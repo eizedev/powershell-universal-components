@@ -95,7 +95,8 @@ the anonymous user, switch PSU's theme and open the report at phone width.
 
 `tests/powershell/PivotReport.Tests.ps1` runs `Invoke-UDPivotReport` and `Get-UDPivotSource` against
 a stand-in command line and a stand-in server in CI; `PivotUserToken.Tests.ps1` checks the tokens of
-`New-UDPivotUserToken` with Node's Ed25519. Opt-in tests run them against the real pivotkit:
+`New-UDPivotUserToken` with Node's Ed25519, and `PivotTokenSigner.Tests.ps1` its signer. Opt-in tests
+run them against the real pivotkit:
 
 ```powershell
 $env:PIVOTKIT_TEST_CLI = '1'          # the pivotkit command line on the PATH (npm install --global pivotkit-cli)
