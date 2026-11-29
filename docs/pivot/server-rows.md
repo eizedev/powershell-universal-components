@@ -62,9 +62,11 @@ the details. In short:
 }
 ```
 
-- A token PSU signs for the person also works ([tokens from another
-  system](https://pivotkit.eize.dev/reference/rest/#external-issuers)). PSU has no command for that;
-  you sign it in your own script. It cannot read a source with a token exchange.
+- Without OpenID Connect, `-Token` takes a token of `New-UDPivotUserToken` for `$User` instead
+  ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)). The server
+  then runs `auth.mode` `"token"` with PSU in `auth.externalIssuers`, in place of steps 1 to 3. The
+  page signs a new token each time it renders. Such a token cannot read a source with a token
+  exchange, and `create_link` makes it links at the level `signedIn` only.
 - A static token and OAuth client credentials get no rows: the server hands rows only to a person.
 
 The server's limits for this route decide how many people can open the report at once:

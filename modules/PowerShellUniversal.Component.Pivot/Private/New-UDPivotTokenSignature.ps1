@@ -6,7 +6,9 @@ function New-UDPivotTokenSignature {
         Compiles Ed25519.cs ($Script:Ed25519Source) on first use in the process; .NET has no Ed25519
         of its own. Without Add-Type (constrained language mode) there is no signature, and the error
         says so. Reads the key with ConvertFrom-UDPivotSigningKey and clears its bytes afterwards, also
-        on an error.
+        on an error. Verifies the signature with the public key derived from the private key
+        (Test-UDPivotTokenSignature) and throws instead of returning one that does not verify: a fault
+        while signing can leak the private key through the signature.
     .PARAMETER PrivateKey
         The Ed25519 private key in PKCS#8 PEM, as a string or SecureString.
     .PARAMETER Message
@@ -35,6 +37,12 @@ function New-UDPivotTokenSignature {
         $type = $Script:Ed25519Type -as [type]
     }
     $seed = ConvertFrom-UDPivotSigningKey -PrivateKey $PrivateKey
-    try { , $type::Sign($seed, $Message) }
+    try {
+        $signature = $type::Sign($seed, $Message)
+        if (-not (Test-UDPivotTokenSignature -PublicKey ($type::PublicKey($seed)) -Message $Message -Signature $signature)) {
+            throw 'New-UDPivotUserToken: the signature did not verify with the key''s own public key, so no token is returned. Try again; if it happens again, the machine computes wrongly (memory or CPU fault).'
+        }
+        , $signature
+    }
     finally { [Array]::Clear($seed) }
 }

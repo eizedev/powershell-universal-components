@@ -1,8 +1,8 @@
 function New-UDPivotUserToken {
     <#
     .SYNOPSIS
-        Signs a short-lived pivotkit token for the user signed in to PowerShell Universal, for
-        Invoke-UDPivotReport -Engine Rest and Get-UDPivotSource -Token.
+        Signs a short-lived pivotkit token for the user signed in to PowerShell Universal, for -Token of
+        Invoke-UDPivotReport -Engine Rest, Get-UDPivotSource and New-UDPivotReport -Uri -Source.
     .DESCRIPTION
         Opt-in: a pivotkit-server (0.3.0 or later) accepts these tokens only when its operator added
         PSU as an issuer (auth.externalIssuers) with the public key of the pair; PSU keeps the private
@@ -18,7 +18,8 @@ function New-UDPivotUserToken {
         The user name becomes sub in Unicode NFC: 1 to 256 characters, no spaces, control, format,
         private-use or unassigned characters. A name the server would refuse is refused here.
 
-        The key never reaches an error message, a stream or the output. The decoded key bytes are
+        Each signature is verified with the key's own public key before the token is returned. The key
+        never reaches an error message, a stream or the output. The decoded key bytes are
         cleared after signing; the key's text stays in memory as long as the caller's secret does
         (.NET strings cannot be cleared). Each call signs a new token; nothing is kept. A token works
         until it expires, on every pivotkit-server that trusts the key: there is no way to revoke it

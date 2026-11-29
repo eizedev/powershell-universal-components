@@ -7,18 +7,33 @@ namespace PivotToken
     /// <summary>
     /// Ed25519 signatures (RFC 8032, PureEdDSA) for the tokens New-UDPivotUserToken signs. .NET has no
     /// Ed25519 (checked on .NET 10), and pivotkit-server takes only EdDSA for tokens of another issuer.
-    /// The field and group arithmetic follows TweetNaCl (public domain, tweetnacl.cr.yp.to): sixteen
-    /// limbs of 16 bits in longs, conditional swaps by mask instead of branches, the same steps for
-    /// every bit of a secret scalar. That makes it constant-time by construction, not by measurement:
-    /// the JIT and the garbage collector give no such guarantee. The curve's constants are public; they are computed once with
-    /// BigInteger instead of being written down as limbs. Only signing: the server verifies.
+    ///
+    /// Source: TweetNaCl (public domain, https://tweetnacl.cr.yp.to/), the C reference tweetnacl.c of
+    /// release 20140427, the only release there. Which file and version this code was first ported from
+    /// was not recorded. It matches tweetnacl.c 20140427 function by function (car25519, sel25519,
+    /// pack25519, par25519, M, inv25519, pow2523, add, cswap, pack, scalarmult, modL, reduce,
+    /// crypto_sign, unpack25519, neq25519, unpackneg, crypto_sign_open), with names in C# style. It
+    /// carries with 64-bit shifts as tweetnacl.c does; tweetnacl-js (nacl.js) carries with Math.floor
+    /// instead. tweetnacl-js 1.0.3 fixed a carry in modL that used 32-bit bit operations on larger
+    /// numbers; here every limb is a long, so that bug cannot occur.
+    ///
+    /// Sixteen limbs of 16 bits in longs, conditional swaps by mask instead of branches, the same steps
+    /// for every bit of a secret scalar. That makes signing constant-time by construction, not by
+    /// measurement: the JIT and the garbage collector give no such guarantee. The curve's constants are
+    /// public; they are computed once with BigInteger instead of being written down as limbs.
+    ///
+    /// Verify checks a signature from its bytes alone. New-UDPivotTokenSignature verifies every
+    /// signature it makes with the public key derived from the private key, so a fault while signing
+    /// (which can leak the key) never leaves the process as a token.
     /// </summary>
     public static class Ed25519_SUFFIX
     {
         private static readonly BigInteger P = BigInteger.Pow(2, 255) - 19;
         private static readonly long[] Gf0 = new long[16];
         private static readonly long[] Gf1 = Limbs(BigInteger.One);
+        private static readonly long[] D;
         private static readonly long[] D2;
+        private static readonly long[] SqrtM1;
         private static readonly long[] BaseX;
         private static readonly long[] BaseY;
 
@@ -38,7 +53,9 @@ namespace PivotToken
             BigInteger x = BigInteger.ModPow(xx, (P + 3) / 8, P);
             if (Mod(x * x - xx) != 0) x = Mod(x * BigInteger.ModPow(2, (P - 1) / 4, P));
             if (!x.IsEven) x = P - x;
+            D = Limbs(d);
             D2 = Limbs(Mod(2 * d));
+            SqrtM1 = Limbs(BigInteger.ModPow(2, (P - 1) / 4, P));
             BaseX = Limbs(x);
             BaseY = Limbs(y);
         }
@@ -114,6 +131,116 @@ namespace PivotToken
                 if (buffer != null) Array.Clear(buffer);
                 if (r != null) Array.Clear(r);
             }
+        }
+
+        /// <summary>
+        /// Whether a 64-byte signature is a message's signature under a 32-byte public key: [S]B equals
+        /// R + [k]A with k = SHA-512(R || A || M) mod L, and S below L (RFC 8032 5.1.7). As TweetNaCl's
+        /// crypto_sign_open, it computes [S]B - [k]A and compares it packed with R. It works on public
+        /// values only, so it branches.
+        /// </summary>
+        public static bool Verify(byte[] publicKey, byte[] message, byte[] signature)
+        {
+            if (publicKey == null || publicKey.Length != 32) throw new ArgumentException("an Ed25519 public key has 32 bytes", nameof(publicKey));
+            if (message == null) throw new ArgumentNullException(nameof(message));
+            if (signature == null || signature.Length != 64) return false;
+            if (!BelowL(signature, 32)) return false;
+            var q = NewPoint();
+            if (!UnpackNegative(q, publicKey)) return false;
+
+            var kInput = new byte[64 + message.Length];
+            Buffer.BlockCopy(signature, 0, kInput, 0, 32);
+            Buffer.BlockCopy(publicKey, 0, kInput, 32, 32);
+            Buffer.BlockCopy(message, 0, kInput, 64, message.Length);
+            byte[] k = SHA512.HashData(kInput);
+            Reduce(k);
+            var p = NewPoint();
+            ScalarMult(p, q, k);
+
+            var s = new byte[32];
+            Buffer.BlockCopy(signature, 32, s, 0, 32);
+            var sB = NewPoint();
+            ScalarBase(sB, s);
+            PointAdd(p, sB);
+            var t = new byte[32];
+            Pack(t, p);
+            return CryptographicOperations.FixedTimeEquals(t, new ReadOnlySpan<byte>(signature, 0, 32));
+        }
+
+        /// <summary>Whether the 32 little-endian bytes at offset are a number below the group order L.</summary>
+        private static bool BelowL(byte[] b, int offset)
+        {
+            for (int i = 31; i >= 0; i--)
+            {
+                if (b[offset + i] < L[i]) return true;
+                if (b[offset + i] > L[i]) return false;
+            }
+            return false;
+        }
+
+        private static void Unpack25519(long[] o, byte[] n)
+        {
+            for (int i = 0; i < 16; i++) o[i] = n[2 * i] + ((long)n[2 * i + 1] << 8);
+            o[15] &= 0x7fff;
+        }
+
+        private static bool Equal25519(long[] a, long[] b)
+        {
+            var c = new byte[32];
+            var d = new byte[32];
+            Pack25519(c, 0, a);
+            Pack25519(d, 0, b);
+            return CryptographicOperations.FixedTimeEquals(c, d);
+        }
+
+        private static void Pow2523(long[] o, long[] i)
+        {
+            var c = new long[16];
+            Set(c, i);
+            for (int a = 250; a >= 0; a--)
+            {
+                Mul(c, c, c);
+                if (a != 1) Mul(c, c, i);
+            }
+            Set(o, c);
+        }
+
+        /// <summary>The negated point of a packed public key, as TweetNaCl's unpackneg; false for no point on the curve.</summary>
+        private static bool UnpackNegative(long[][] r, byte[] p)
+        {
+            long[] t = new long[16], chk = new long[16], num = new long[16], den = new long[16];
+            long[] den2 = new long[16], den4 = new long[16], den6 = new long[16];
+            Set(r[2], Gf1);
+            Unpack25519(r[1], p);
+            Mul(num, r[1], r[1]);
+            Mul(den, num, D);
+            Sub(num, num, r[2]);
+            Add(den, r[2], den);
+
+            Mul(den2, den, den);
+            Mul(den4, den2, den2);
+            Mul(den6, den4, den2);
+            Mul(t, den6, num);
+            Mul(t, t, den);
+
+            Pow2523(t, t);
+            Mul(t, t, num);
+            Mul(t, t, den);
+            Mul(t, t, den);
+            Mul(r[0], t, den);
+
+            Mul(chk, r[0], r[0]);
+            Mul(chk, chk, den);
+            if (!Equal25519(chk, num)) Mul(r[0], r[0], SqrtM1);
+
+            Mul(chk, r[0], r[0]);
+            Mul(chk, chk, den);
+            if (!Equal25519(chk, num)) return false;
+
+            if (Parity(r[0]) == (p[31] >> 7)) Sub(r[0], Gf0, r[0]);
+
+            Mul(r[3], r[0], r[1]);
+            return true;
         }
 
         private static void CheckSeed(byte[] seed)

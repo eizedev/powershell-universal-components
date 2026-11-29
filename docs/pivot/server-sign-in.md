@@ -62,14 +62,16 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
 2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. A secret
    that keeps one line takes the base64 between the `BEGIN` and `END` lines.
 3. Give the operator `psu.pub`. They add PSU as an issuer with the key's ID, the scopes and profiles
-   its tokens may get, and `maxMinutes`. Where the server requires a scope for REST
+   its tokens may get, and `maxMinutes`. Issuers work only with `auth.mode` `"token"`, and each key
+   is an Ed25519 public key in PEM. Where the server requires a scope for REST
    (`rest.requiredScopes`, here `pivotkit:rest`), the entry's `scopes` must hold it
    ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
 
     ```json
-    "externalIssuers": [{ "issuer": "psu", "typ": "psu+jwt", "maxMinutes": 15,
-      "scopes": ["pivotkit:rest"], "profiles": ["staff"], "profile": "staff",
-      "keys": [{ "kid": "psu-2026-11", "publicKey": { "file": "keys/psu.pub" } }] }]
+    "auth": { "mode": "token",
+      "externalIssuers": [{ "issuer": "psu", "typ": "psu+jwt", "maxMinutes": 15,
+        "scopes": ["pivotkit:rest"], "profiles": ["staff"], "profile": "staff",
+        "keys": [{ "kid": "psu-2026-11", "publicKey": { "file": "keys/psu.pub" } }] }] }
     ```
 
 4. Sign a token where the report runs, and pass it as `-Token`:
@@ -99,8 +101,8 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
   `-KeyId` once the server has restarted.
 - The server gives such a token no link bound to a sign-in (`-AsLink` with `Bound` `signIn`): the
   person signed in at PSU, not at the server.
-- The function signs with its own Ed25519 code, since .NET has none; it needs full language mode, as
-  the module does.
+- The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
+  before it returns the token. It needs full language mode, as the module does.
 
 ## Authentik
 
