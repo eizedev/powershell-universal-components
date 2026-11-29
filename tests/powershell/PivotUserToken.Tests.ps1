@@ -131,7 +131,7 @@ require("node:fs").writeFileSync(process.argv[3], JSON.stringify(cases));
 Describe 'New-UDPivotUserToken' {
     It 'signs a token Node verifies with the pair''s public key, with the claims pivotkit-server checks' {
         $before = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-        $token = New-UDPivotUserToken -UserName 'ada@example.com' -PrivateKey $script:pair.privatePem -KeyId 'psu-2026-11'
+        $token = New-UDPivotUserToken -UserName 'ada@example.com' -PrivateKey $script:pair.privatePem -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
         $token | Should -BeOfType [securestring]
         $result = Test-Token -Token $token
         $result.ok | Should -BeTrue
@@ -144,7 +144,7 @@ Describe 'New-UDPivotUserToken' {
         $result.claims.iat | Should -BeGreaterOrEqual $before
         $result.claims.iat | Should -BeLessOrEqual ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
         ($result.claims.exp - $result.claims.iat) | Should -Be 300 -Because 'the default lifetime is 5 minutes'
-        $result.claims.PSObject.Properties.Name | Should -Not -Contain 'scope' -Because 'without -Scope the server gives the issuer''s scopes'
+        $result.claims.scope | Should -BeExactly 'pivotkit:rest'
         $result.claims.PSObject.Properties.Name | Should -Not -Contain 'profile'
     }
 
@@ -152,7 +152,7 @@ Describe 'New-UDPivotUserToken' {
         $other = Get-TestPair
         $otherFile = Join-Path $TestDrive 'other.pem'
         Set-Content -LiteralPath $otherFile -Value $other.publicPem -NoNewline -Encoding utf8NoBOM
-        (Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1') -PublicFile $otherFile).ok | Should -BeFalse
+        (Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest') -PublicFile $otherFile).ok | Should -BeFalse
     }
 
     It 'takes the issuer, type, profile, scopes and lifetime, and the key as a SecureString' {
@@ -168,26 +168,30 @@ Describe 'New-UDPivotUserToken' {
 
     It 'takes the key''s base64 alone, as a one-line secret' {
         $oneLine = $script:pair.privatePem -replace '-----(BEGIN|END) PRIVATE KEY-----', '' -replace '\s', ''
-        (Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $oneLine -KeyId 'k1')).ok | Should -BeTrue
+        (Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $oneLine -KeyId 'k1' -Scope 'pivotkit:rest')).ok | Should -BeTrue
+    }
+
+    It 'requires -Scope, so a token never gets every scope of the entry by default' {
+        (Get-Command New-UDPivotUserToken).Parameters['Scope'].Attributes.Where({ $_ -is [System.Management.Automation.ParameterAttribute] }).Mandatory | Should -BeTrue
     }
 
     It 'gives each token its own ID' {
-        $a = Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1')
-        $b = Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1')
+        $a = Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest')
+        $b = Test-Token -Token (New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest')
         $a.claims.jti | Should -Not -Be $b.claims.jti
     }
 
     It 'takes $User of the caller, in Unicode NFC' {
         # the function reads $User of its caller, as PSU sets it
         Set-Variable -Name User -Value ('Jos' + [char]0x0065 + [char]0x0301)
-        $result = Test-Token -Token (New-UDPivotUserToken -PrivateKey $script:pair.privatePem -KeyId 'k1')
+        $result = Test-Token -Token (New-UDPivotUserToken -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest')
         $result.claims.sub | Should -BeExactly ('Jos' + [char]0x00e9)
     }
 
     It 'refuses a call without a signed-in user' {
         Set-Variable -Name User -Value $null
-        { New-UDPivotUserToken -PrivateKey $script:pair.privatePem -KeyId 'k1' } | Should -Throw '*no signed-in user*'
-        { New-UDPivotUserToken -UserName '' -PrivateKey $script:pair.privatePem -KeyId 'k1' } | Should -Throw '*no signed-in user*'
+        { New-UDPivotUserToken -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' } | Should -Throw '*no signed-in user*' -ErrorId 'PivotUserNameRefused*'
+        { New-UDPivotUserToken -UserName '' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' } | Should -Throw '*no signed-in user*' -ErrorId 'PivotUserNameRefused*'
     }
 
     It 'refuses a user name the server would refuse: <Why>' -ForEach @(
@@ -198,7 +202,7 @@ Describe 'New-UDPivotUserToken' {
         @{ Why = 'a lone surrogate'; Name = 'ada' + [char]0xD800 }
         @{ Why = 'a lone low surrogate'; Name = 'a' + [char]0xDC00 + 'b' }
     ) {
-        { New-UDPivotUserToken -UserName $Name -PrivateKey $script:pair.privatePem -KeyId 'k1' } | Should -Throw '-UserName: pivotkit-server takes*'
+        { New-UDPivotUserToken -UserName $Name -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' } | Should -Throw '-UserName: pivotkit-server takes*' -ErrorId 'PivotUserNameRefused*'
     }
 
     It 'takes and refuses the same user names as pivotkit-server''s rule (auth.js EXTERNAL_SUBJECT, in Node)' {
@@ -214,28 +218,28 @@ Describe 'New-UDPivotUserToken' {
 
     It 'signs for a user name with a character outside the Basic Multilingual Plane' {
         $name = 'ada' + [char]::ConvertFromUtf32(0x1F600)
-        $result = Test-Token -Token (New-UDPivotUserToken -UserName $name -PrivateKey $script:pair.privatePem -KeyId 'k1')
+        $result = Test-Token -Token (New-UDPivotUserToken -UserName $name -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest')
         $result.claims.sub | Should -BeExactly $name
     }
 
     It 'refuses the server''s own issuer and type, and values the server''s configuration cannot hold' {
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Issuer 'pivotkit-server' } | Should -Throw '*-Issuer "pivotkit-server"*'
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Type 'pivotkit+jwt' } | Should -Throw '*-Type "pivotkit+jwt"*'
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k/1' } | Should -Throw '*-KeyId*'
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -ProfileName '-staff' } | Should -Throw '*-ProfileName*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' -Issuer 'pivotkit-server' } | Should -Throw '*-Issuer "pivotkit-server"*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' -Type 'pivotkit+jwt' } | Should -Throw '*-Type "pivotkit+jwt"*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k/1' -Scope 'pivotkit:rest' } | Should -Throw '*-KeyId*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' -ProfileName '-staff' } | Should -Throw '*-ProfileName*'
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'a b' } | Should -Throw '*-Scope*'
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope @() } | Should -Throw '*Scope*' -Because 'an empty list would mean every scope of the entry'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope @() } | Should -Throw '-Scope: at least one scope*' -ErrorId 'ParameterArgumentValidationError*' -Because 'an empty list would mean every scope of the entry'
         foreach ($name in 'KeyId', 'Issuer', 'Type', 'ProfileName', 'Scope') {
-            $arguments = @{ UserName = 'ada'; PrivateKey = $script:pair.privatePem; KeyId = 'k1' }
+            $arguments = @{ UserName = 'ada'; PrivateKey = $script:pair.privatePem; KeyId = 'k1'; Scope = 'pivotkit:rest' }
             $arguments[$name] = "value`n"
             { New-UDPivotUserToken @arguments } | Should -Throw "*-$name*" -Because 'the server''s patterns refuse a final line break'
         }
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Minutes 0 } | Should -Throw '*-Minutes*'
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Minutes 1441 } | Should -Throw '*-Minutes*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' -Minutes 0 } | Should -Throw '*-Minutes*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' -Minutes 1441 } | Should -Throw '*-Minutes*'
     }
 
     It 'refuses a token longer than the server takes' {
-        { New-UDPivotUserToken -UserName ('a' * 256) -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope @(1..12 | ForEach-Object { 'scope{0}-{1}' -f $_, ('x' * 90) }) } | Should -Throw '*more than the 2048*'
+        { New-UDPivotUserToken -UserName ('a' * 256) -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope @(1..12 | ForEach-Object { 'scope{0}-{1}' -f $_, ('x' * 90) }) } | Should -Throw '*more than the 2048*' -ErrorId 'PivotTokenTooLong*'
     }
 
     It 'refuses <Why>, and the error holds no part of the key' -ForEach @(
@@ -247,23 +251,24 @@ Describe 'New-UDPivotUserToken' {
     ) {
         $text = & $Key
         $caught = $null
-        try { New-UDPivotUserToken -UserName 'ada' -PrivateKey $text -KeyId 'k1' } catch { $caught = $_ }
+        try { New-UDPivotUserToken -UserName 'ada' -PrivateKey $text -KeyId 'k1' -Scope 'pivotkit:rest' } catch { $caught = $_ }
         $caught | Should -Not -BeNullOrEmpty
         $caught.Exception.Message | Should -BeLike $Message
+        $caught.FullyQualifiedErrorId | Should -BeLike 'PivotKeyInvalid*'
         $body = ($text -split "`n" | Where-Object { $_ -and $_ -notmatch '-----' }) -join ''
         if ($body) { $caught.Exception.Message | Should -Not -Match ([regex]::Escape($body.Substring(0, [Math]::Min(12, $body.Length)))) }
     }
 
     It 'returns no token when the signature does not verify with the key''s own public key' {
         Mock -ModuleName $script:module.Name Test-UDPivotTokenSignature { $false }
-        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' } | Should -Throw '*did not verify*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' } | Should -Throw '*did not verify*' -ErrorId 'PivotSignerFailed*'
         Should -Invoke -ModuleName $script:module.Name Test-UDPivotTokenSignature -Times 1 -Exactly
     }
 
     It 'leaves no record that holds the key in $Error' {
         $global:Error.Clear()
-        $null = New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1'
-        try { New-UDPivotUserToken -UserName 'ada' -PrivateKey 'not a key at all!' -KeyId 'k1' } catch { $null = $_ }
+        $null = New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest'
+        try { New-UDPivotUserToken -UserName 'ada' -PrivateKey 'not a key at all!' -KeyId 'k1' -Scope 'pivotkit:rest' } catch { $null = $_ }
         $body = ($script:pair.privatePem -split "`n" | Where-Object { $_ -and $_ -notmatch '-----' }) -join ''
         ($global:Error | Out-String) | Should -Not -Match ([regex]::Escape($body.Substring(0, 24)))
         ($global:Error | Out-String) | Should -Not -Match 'not a key at all'
@@ -310,8 +315,8 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         $csv | Should -Match 'Grand Total,31.5'
     }
 
-    It 'renders a report without -Scope and -ProfileName: the entry''s scopes and profile' {
-        $token = New-UDPivotUserToken -UserName ('ada' + [char]::ConvertFromUtf32(0x1F600)) -PrivateKey $script:pair.privatePem -KeyId 'psu-test'
+    It 'renders a report without -ProfileName: the entry''s profile' {
+        $token = New-UDPivotUserToken -UserName ('ada' + [char]::ConvertFromUtf32(0x1F600)) -PrivateKey $script:pair.privatePem -KeyId 'psu-test' -Scope 'pivotkit:rest'
         { Invoke-UDPivotReport -Engine Rest -Uri $script:uri -Token $token -Data $script:rows -Layout $script:layout -Format csv } | Should -Not -Throw
     }
 
@@ -330,14 +335,14 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         @{ Why = 'a profile the issuer does not allow'; Extra = @{ ProfileName = 'other' } }
         @{ Why = 'another issuer'; Extra = @{ Issuer = 'nope' } }
     ) {
-        $arguments = @{ UserName = 'ada'; PrivateKey = $script:pair.privatePem; KeyId = 'psu-test' }
+        $arguments = @{ UserName = 'ada'; PrivateKey = $script:pair.privatePem; KeyId = 'psu-test'; Scope = 'pivotkit:rest' }
         foreach ($name in $Extra.Keys) { $arguments[$name] = $Extra[$name] }
         $token = New-UDPivotUserToken @arguments
         { Invoke-UDPivotReport -Engine Rest -Uri $script:uri -Token $token -Data $script:rows -Layout $script:layout -Format csv } | Should -Throw -ErrorId 'PivotTokenRefused*'
     }
 
     It 'is refused for a token of another key with the same ID' {
-        $token = New-UDPivotUserToken -UserName 'ada' -PrivateKey (Get-TestPair).privatePem -KeyId 'psu-test'
+        $token = New-UDPivotUserToken -UserName 'ada' -PrivateKey (Get-TestPair).privatePem -KeyId 'psu-test' -Scope 'pivotkit:rest'
         { Invoke-UDPivotReport -Engine Rest -Uri $script:uri -Token $token -Data $script:rows -Layout $script:layout -Format csv } | Should -Throw -ErrorId 'PivotTokenRefused*'
     }
 }

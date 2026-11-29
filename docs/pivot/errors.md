@@ -5,9 +5,9 @@ description: "The error ids of Invoke-UDPivotReport, Get-UDPivotSource and New-U
 
 # Errors
 
-Every failure of `Invoke-UDPivotReport` and `Get-UDPivotSource`, and every answer the server refuses
-to `New-UDPivotReport -Uri` ([rows from a server](server-rows.md#when-the-server-gives-no-rows)), is an
-ErrorRecord with a fixed error id (`$_.FullyQualifiedErrorId`, or `catch` and `Should -Throw -ErrorId` in a test).
+Every failure of `Invoke-UDPivotReport`, `Get-UDPivotSource` and `New-UDPivotUserToken`, and every
+answer the server refuses to `New-UDPivotReport -Uri`
+([rows from a server](server-rows.md#when-the-server-gives-no-rows)), is an ErrorRecord with a fixed error id (`$_.FullyQualifiedErrorId`, or `catch` and `Should -Throw -ErrorId` in a test).
 
 For an answer of pivotkit-server, `$_.TargetObject` is the server's
 [problem document](https://pivotkit.eize.dev/reference/rest/) as a `PivotServerProblem`. It has these
@@ -67,6 +67,10 @@ catch {
 | `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 429, 500, 502, 503 and so on). The three ids above apply to the rows route only; on the other routes these answers stay `PivotServerError` |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
+| `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
+| `PivotUserNameRefused` | `New-UDPivotUserToken`: no signed-in user, or a user name pivotkit-server refuses ([sign-in](server-sign-in.md#a-token-for-the-signed-in-user)) |
+| `PivotTokenTooLong` | `New-UDPivotUserToken`: the token would be longer than the 2048 characters pivotkit-server takes |
+| `PivotSignerFailed` | `New-UDPivotUserToken`: the signer could not be compiled (constrained language mode), or a signature did not verify |
 
 Wrong or missing parameters (an engine's parameter given to the other, `-Uri` without https) are
 plain errors before anything runs.

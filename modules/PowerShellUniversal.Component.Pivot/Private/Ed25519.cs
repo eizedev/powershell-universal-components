@@ -18,9 +18,10 @@ namespace PivotToken
     /// numbers; here every limb is a long, so that bug cannot occur.
     ///
     /// Sixteen limbs of 16 bits in longs, conditional swaps by mask instead of branches, the same steps
-    /// for every bit of a secret scalar. That makes signing constant-time by construction, not by
-    /// measurement: the JIT and the garbage collector give no such guarantee. The curve's constants are
-    /// public; they are computed once with BigInteger instead of being written down as limbs.
+    /// for every bit of a secret scalar: no branches or table lookups that depend on secret values.
+    /// Timing on the JIT is not measured, and the JIT and the garbage collector give no guarantee. The
+    /// curve's constants are public; they are computed once with BigInteger instead of being written
+    /// down as limbs.
     ///
     /// Verify checks a signature from its bytes alone. New-UDPivotTokenSignature verifies every
     /// signature it makes with the public key derived from the private key, so a fault while signing

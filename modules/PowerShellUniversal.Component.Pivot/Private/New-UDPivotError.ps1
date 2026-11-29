@@ -5,8 +5,9 @@ function New-UDPivotError {
         ($_.FullyQualifiedErrorId, Should -Throw -ErrorId).
     .DESCRIPTION
         The ids: PivotServerUnreachable, PivotRedirectRefused, PivotTokenRefused, PivotDataTooLarge,
-        PivotViewHasErrors, PivotNoLink, PivotServerError, PivotCliNotFound, PivotCliFailed, and for the
-        rows route PivotRowsNotAllowed, PivotNoData and PivotServerBusy. Data holds
+        PivotViewHasErrors, PivotNoLink, PivotServerError, PivotCliNotFound, PivotCliFailed, for the
+        rows route PivotRowsNotAllowed, PivotNoData and PivotServerBusy, and for New-UDPivotUserToken
+        PivotKeyInvalid, PivotUserNameRefused, PivotTokenTooLong and PivotSignerFailed. Data holds
         what the caller may act on, where the server sent it: Status, Code, Title, Detail, RetryAfter
         (the Retry-After header: seconds or an HTTP date), Retryable (bool: whether the same request may
         work when tried again) and RequestId (from the problem document, else the X-Request-Id header).
@@ -32,7 +33,7 @@ function New-UDPivotError {
     [CmdletBinding()]
     [OutputType([System.Management.Automation.ErrorRecord])]
     param(
-        [Parameter(Mandatory)][ValidateSet('PivotServerUnreachable', 'PivotRedirectRefused', 'PivotTokenRefused', 'PivotDataTooLarge', 'PivotViewHasErrors', 'PivotNoLink', 'PivotServerError', 'PivotCliNotFound', 'PivotCliFailed', 'PivotRowsNotAllowed', 'PivotNoData', 'PivotServerBusy')][string]$Id,
+        [Parameter(Mandatory)][ValidateSet('PivotServerUnreachable', 'PivotRedirectRefused', 'PivotTokenRefused', 'PivotDataTooLarge', 'PivotViewHasErrors', 'PivotNoLink', 'PivotServerError', 'PivotCliNotFound', 'PivotCliFailed', 'PivotRowsNotAllowed', 'PivotNoData', 'PivotServerBusy', 'PivotKeyInvalid', 'PivotUserNameRefused', 'PivotTokenTooLong', 'PivotSignerFailed')][string]$Id,
         [Parameter(Mandatory)][string]$Message,
         [System.Management.Automation.ErrorCategory]$Category = 'InvalidResult',
         [hashtable]$Data,

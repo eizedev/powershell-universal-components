@@ -32,7 +32,7 @@ function New-UDPivotTokenSignature {
         catch {
             # another runspace of the process may have compiled the same type a moment before: use it
             $type = $Script:Ed25519Type -as [type]
-            if (-not $type) { throw ('New-UDPivotUserToken: the Ed25519 signer could not be compiled ({0}); it needs Add-Type, which constrained language mode blocks.' -f $_.Exception.Message) }
+            if (-not $type) { throw (New-UDPivotError -Id PivotSignerFailed -Category NotEnabled -Message ('New-UDPivotUserToken: the Ed25519 signer could not be compiled ({0}); it needs Add-Type, which constrained language mode blocks.' -f $_.Exception.Message)) }
         }
         $type = $Script:Ed25519Type -as [type]
     }
@@ -40,7 +40,7 @@ function New-UDPivotTokenSignature {
     try {
         $signature = $type::Sign($seed, $Message)
         if (-not (Test-UDPivotTokenSignature -PublicKey ($type::PublicKey($seed)) -Message $Message -Signature $signature)) {
-            throw 'New-UDPivotUserToken: the signature did not verify with the key''s own public key, so no token is returned. Try again; if it happens again, the machine computes wrongly (memory or CPU fault).'
+            throw (New-UDPivotError -Id PivotSignerFailed -Message 'New-UDPivotUserToken: the signature did not verify with the key''s own public key, so no token is returned. Try again; if it happens again, the machine computes wrongly (memory or CPU fault).')
         }
         , $signature
     }

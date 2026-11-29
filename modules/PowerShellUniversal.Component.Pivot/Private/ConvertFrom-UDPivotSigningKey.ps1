@@ -19,9 +19,9 @@ function ConvertFrom-UDPivotSigningKey {
     [OutputType([byte[]])]
     param([Parameter(Mandatory)][AllowNull()][object]$PrivateKey)
     $text = if ($PrivateKey -is [securestring]) { [System.Net.NetworkCredential]::new('', $PrivateKey).Password } elseif ($PrivateKey -is [string]) { $PrivateKey } else { $null }
-    if ([string]::IsNullOrWhiteSpace($text)) { throw '-PrivateKey: the Ed25519 private key in PEM, as a string or SecureString (a PSU secret).' }
-    if ($text -match 'ENCRYPTED PRIVATE KEY') { throw '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in <file> -out <new file>) and keep it as a PSU secret instead.' }
-    if ($text -match 'PUBLIC KEY') { throw '-PrivateKey: this is a public key. The public key goes to pivotkit-server (auth.externalIssuers); PSU signs with the private key.' }
+    if ([string]::IsNullOrWhiteSpace($text)) { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the Ed25519 private key in PEM, as a string or SecureString (a PSU secret).') }
+    if ($text -match 'ENCRYPTED PRIVATE KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in <file> -out <new file>) and keep it as a PSU secret instead.') }
+    if ($text -match 'PUBLIC KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: this is a public key. The public key goes to pivotkit-server (auth.externalIssuers); PSU signs with the private key.') }
     $body = $text -replace '-----(BEGIN|END) PRIVATE KEY-----', '' -replace '\s', ''
     $der = $null
     try { $der = [Convert]::FromBase64String($body) } catch { Remove-UDPivotErrorRecord -ErrorRecord $_; $der = $null }
@@ -31,7 +31,7 @@ function ConvertFrom-UDPivotSigningKey {
     $isEd25519 = $null -ne $der -and $der.Length -eq ($prefix.Length + 32) -and [System.Linq.Enumerable]::SequenceEqual([byte[]]$der[0..($prefix.Length - 1)], $prefix)
     if (-not $isEd25519) {
         if ($der) { [Array]::Clear($der) }
-        throw '-PrivateKey: not an unencrypted Ed25519 private key in PKCS#8 version 1 PEM (-----BEGIN PRIVATE KEY-----, as openssl genpkey -algorithm ed25519 writes it).'
+        throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: not an unencrypted Ed25519 private key in PKCS#8 version 1 PEM (-----BEGIN PRIVATE KEY-----, as openssl genpkey -algorithm ed25519 writes it).')
     }
     $seed = [byte[]]::new(32)
     [Array]::Copy($der, $prefix.Length, $seed, 0, 32)
