@@ -72,6 +72,8 @@ New-UDApp -Title 'Reports' -Stylesheets @('/assets/corporate.css') -Pages @( ...
 
 For a single page, or to try values out, a `<style>` element on the page works the same way. The
 properties apply to every chart and report of the page, so this site shows no live example of them.
+A stylesheet that loads after the report, or a `<style>` added later, reaches the table and the chart
+without a theme switch.
 
 ```powershell
 New-UDHtml -Markup '<style>:root, .ud-pivot-report [data-pk-theme="light"] { --psu-chart-1: #003b6f; } :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-chart-1: #6fa8dc; }</style>'
@@ -88,14 +90,22 @@ in light mode and near-black in dark.
 Every property, what it falls back to when unset and its default without a corporate stylesheet:
 [Theme properties](theme-properties.md).
 
-With pivotkit 0.11.0 or later in the module, colour marks the zones, not the field types: the type
-icons are the muted text. The zone colours are pivotkit's own; a corporate one needs 4.5:1 on `--psu-pivot-surface-2` (the values colour also on
-`--psu-pivot-total-strong`) and 3:1 on its chips' fill. For coloured type icons, as the report had
-before, set the four type properties per mode:
+Colour marks the zones, not the field types: the type icons are the muted text. The zone colours are
+pivotkit's own; a corporate one needs 4.5:1 on `--psu-pivot-surface-2` (the values colour also on
+`--psu-pivot-total-strong`) and 3:1 on its chips' fill. For coloured type icons, set the four type
+properties per mode:
 
 ```css
 :root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-type-string: #6250d6; --psu-pivot-type-number: #1a7f5a; --psu-pivot-type-date: #b5560b; --psu-pivot-type-boolean: #a3367a; }
 :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-type-string: #a99dff; --psu-pivot-type-number: #5fd3a3; --psu-pivot-type-date: #f2a65a; --psu-pivot-type-boolean: #f08cc6; }
+```
+
+A treemap writes its labels in white. A tile too pale for them is drawn darker, only as far as the
+white text needs (4.6:1). To keep every tile's colour as set, turn this off:
+
+```css
+:root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-chart-tile-contrast: 0; }
+:root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-chart-tile-contrast: 0; }
 ```
 
 A colour scale a reader adds without picking colours runs from light to strong blue, the heatmap's

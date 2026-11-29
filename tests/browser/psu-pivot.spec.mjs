@@ -72,6 +72,15 @@ async function dragField(report, field, zone) {
     await page.mouse.up();
 }
 
+// the pixels of a chart's canvas drawn in exactly this colour (#rrggbb), such as a series' bars
+const chartPixels = (canvas, hex) =>
+    canvas.evaluate((c, rgb) => {
+        const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] === rgb[0] && data[i + 1] === rgb[1] && data[i + 2] === rgb[2]) n++;
+        return n;
+    }, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+
 // Reset is disabled while the report shows its start view
 async function expectAtStart(report) {
     const { button, close } = await resetButton(report);
@@ -791,22 +800,30 @@ test.describe("pivot showcase on PSU", () => {
         const canvas = report.locator("[data-testid=pivot-chart] canvas");
         await expect(canvas).toBeVisible({ timeout: 15000 });
         const token = (name) => report.evaluate((e, n) => getComputedStyle(e).getPropertyValue(n).trim(), name);
-        // pixels of the chart drawn in exactly this colour (the first series' bars)
-        const pixels = (hex) =>
-            canvas.evaluate((c, rgb) => {
-                const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-                let n = 0;
-                for (let i = 0; i < data.length; i += 4) if (data[i] === rgb[0] && data[i + 1] === rgb[1] && data[i + 2] === rgb[2]) n++;
-                return n;
-            }, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
         for (const [mode, accent, series] of [["light", "#b35c00", "#003b6f"], ["dark", "#f6b26b", "#6fa8dc"]]) {
             // switched by PSU's toggle, without a reload
             await setTheme(page, mode);
             await expect(report).toHaveAttribute("data-pk-theme", mode);
             await expect.poll(() => token("--pk-accent")).toBe(accent);
             await expect.poll(() => token("--pk-chart-1")).toBe(series);
-            await expect.poll(() => pixels(series), { timeout: 10000 }).toBeGreaterThan(100);
+            await expect.poll(() => chartPixels(canvas, series), { timeout: 10000 }).toBeGreaterThan(100);
         }
+    });
+
+    test("a stylesheet added after the chart is drawn recolours it without a theme switch (pivotkit#1000)", async ({ page }) => {
+        await open(page, "tickets");
+        const report = page.locator(REPORT);
+        await setTheme(page, "light");
+        await report.locator("[data-testid=show-chart]").click();
+        const canvas = report.locator("[data-testid=pivot-chart] canvas");
+        await expect(canvas).toBeVisible({ timeout: 15000 });
+        // first drawn in PSU's first series colour, then the app's stylesheet arrives late
+        await expect.poll(() => chartPixels(canvas, "#2a78d6"), { timeout: 10000 }).toBeGreaterThan(100);
+        await page.addStyleTag({ content: ':root, .ud-pivot-report [data-pk-theme="light"] { --psu-chart-1: #003b6f; }' });
+        // the drawn canvas, not the DOM: the bars change colour while the page stays light
+        await expect.poll(() => chartPixels(canvas, "#003b6f"), { timeout: 10000 }).toBeGreaterThan(100);
+        expect(await chartPixels(canvas, "#2a78d6")).toBe(0);
+        await expect(report).toHaveAttribute("data-pk-theme", "light");
     });
 
     test("--psu-pivot-type-* and --psu-pivot-tab-* from the app's stylesheet colour the field type icons and the shown tab, per PSU mode (#137)", async ({ page }) => {
