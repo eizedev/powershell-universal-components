@@ -24,7 +24,7 @@ its signed-in user, or OAuth client credentials ([Reports from a pivotkit-server
     public key ([below](#a-token-for-the-signed-in-user)):
 
     ```powershell
-    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11'
+    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
     Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Data $rows -View $view
     ```
 
@@ -54,6 +54,7 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
 1. Make an Ed25519 key pair where PSU runs, so the private key never leaves it:
 
     ```bash
+    umask 077
     openssl genpkey -algorithm ed25519 -out psu.key
     openssl pkey -in psu.key -pubout -out psu.pub
     ```
@@ -74,17 +75,17 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
 4. Sign a token where the report runs, and pass it as `-Token`:
 
     ```powershell
-    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -ProfileName 'staff'
+    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest' -ProfileName 'staff'
     ```
 
 | Parameter | Default | In the token |
 | --- | --- | --- |
 | `-PrivateKey` | - | signs it (Ed25519, `alg` `EdDSA`) |
 | `-KeyId` | - | `kid`: the key's ID in `keys` |
-| `-UserName` | `$User` | `sub`, in Unicode NFC: 1 to 256 characters, no spaces or invisible characters |
+| `-UserName` | `$User` | `sub`, in Unicode NFC: 1 to 256 characters, no spaces or invisible characters. Never a name a reader can set |
 | `-Issuer`, `-Type` | `psu`, `psu+jwt` | `iss` and `typ`: the entry's `issuer` and `typ` |
 | `-ProfileName` | the entry's `profile` | `profile`: one of the entry's `profiles` |
-| `-Scope` | the entry's `scopes` | `scope`, cut to the entry's `scopes` |
+| `-Scope` | all of the entry's `scopes` | `scope`, cut to the entry's `scopes`: pass what the call needs |
 | `-Minutes` | 5 | `exp`: at most the entry's `maxMinutes` |
 
 - A token works until it expires, on every pivotkit-server that trusts the key: nothing revokes it

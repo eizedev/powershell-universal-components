@@ -149,6 +149,12 @@ Describe 'New-UDPivotUserToken' {
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k/1' } | Should -Throw '*-KeyId*'
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -ProfileName '-staff' } | Should -Throw '*-ProfileName*'
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'a b' } | Should -Throw '*-Scope*'
+        { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope @() } | Should -Throw '*Scope*' -Because 'an empty list would mean every scope of the entry'
+        foreach ($name in 'KeyId', 'Issuer', 'Type', 'ProfileName', 'Scope') {
+            $arguments = @{ UserName = 'ada'; PrivateKey = $script:pair.privatePem; KeyId = 'k1' }
+            $arguments[$name] = "value`n"
+            { New-UDPivotUserToken @arguments } | Should -Throw "*-$name*" -Because 'the server''s patterns refuse a final line break'
+        }
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Minutes 0 } | Should -Throw '*-Minutes*'
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Minutes 1441 } | Should -Throw '*-Minutes*'
     }
@@ -219,6 +225,11 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         $csv = [System.Text.Encoding]::UTF8.GetString((Invoke-UDPivotReport -Engine Rest -Uri $script:uri -Token $token -Data $script:rows -Layout $script:layout -Format csv))
         $csv | Should -Match 'T0,18'
         $csv | Should -Match 'Grand Total,31.5'
+    }
+
+    It 'renders a report without -Scope and -ProfileName: the entry''s scopes and profile' {
+        $token = New-UDPivotUserToken -UserName ('ada' + [char]::ConvertFromUtf32(0x1F600)) -PrivateKey $script:pair.privatePem -KeyId 'psu-test'
+        { Invoke-UDPivotReport -Engine Rest -Uri $script:uri -Token $token -Data $script:rows -Layout $script:layout -Format csv } | Should -Not -Throw
     }
 
     It 'is refused (PivotTokenRefused) for <Why>' -ForEach @(

@@ -1,20 +1,21 @@
 # Short-lived tokens for the signed-in PSU user: New-UDPivotUserToken. The patterns and limits are
 # what pivotkit-server checks for a token of another system (auth.externalIssuers: its
 # options/external.js, external-issuers.js, signed-tokens.js and auth.js), so a token this module
-# signs is refused here, with a reason, instead of with a 401 there.
+# signs is refused here, with a reason, instead of with a 401 there. They end in \z, not $: .NET's $
+# also matches before a final line break, JavaScript's does not.
 # the issuer's name (iss): printable ASCII without spaces, at most 200; never the server's own
-$Script:TokenIssuerPattern = '^[\x21-\x7e]{1,200}$'
+$Script:TokenIssuerPattern = '^[\x21-\x7e]{1,200}\z'
 # the token's type (typ in the header), a media type's subtype such as psu+jwt; never the server's own
-$Script:TokenTypePattern = '^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}$'
+$Script:TokenTypePattern = '^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\z'
 # the server's own issuer and type, which no other system may take
 $Script:TokenServerIssuer = 'pivotkit-server'
 $Script:TokenServerType = 'pivotkit+jwt'
 # the key's ID (kid)
-$Script:TokenKeyIdPattern = '^[A-Za-z0-9._-]{1,64}$'
+$Script:TokenKeyIdPattern = '^[A-Za-z0-9._-]{1,64}\z'
 # a profile's name, as policy.profiles names one
-$Script:TokenProfilePattern = '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+$Script:TokenProfilePattern = '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z'
 # a scope: one word without spaces, double quotes or backslashes (RFC 6749 3.3)
-$Script:TokenScopePattern = '^[\x21\x23-\x5b\x5d-\x7e]{1,200}$'
+$Script:TokenScopePattern = '^[\x21\x23-\x5b\x5d-\x7e]{1,200}\z'
 # the person (sub): at most 256 UTF-16 code units after Unicode NFC (Test-UDPivotTokenSubject has the
 # characters it refuses)
 $Script:TokenSubjectMaxLength = 256

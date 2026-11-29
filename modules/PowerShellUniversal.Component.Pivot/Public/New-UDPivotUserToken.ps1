@@ -33,7 +33,8 @@ function New-UDPivotUserToken {
     .PARAMETER UserName
         The person the token is for. Default: $User of the caller, the signed-in user of the app or the
         endpoint. Pass $User when the call runs in a script block or function defined in the app
-        script, which does not see it.
+        script, which does not see it. Never a name a reader can set (a text box, a query string): the
+        token is that person's on the server.
     .PARAMETER Issuer
         The issuer's name, as the entry names it (auth.externalIssuers[].issuer). Default: psu.
     .PARAMETER Type
@@ -43,14 +44,15 @@ function New-UDPivotUserToken {
         auth.defaultProfile.
     .PARAMETER Scope
         Scopes to ask for, cut by the server to the entry's scopes. Without it the token gets exactly
-        the entry's scopes.
+        the entry's scopes: pass the scopes the call needs. An empty list is refused, since it would
+        mean every scope of the entry.
     .PARAMETER Minutes
         The token's lifetime, from 1 to 1440 minutes; at most the entry's maxMinutes. Default: 5.
     .EXAMPLE
         # an endpoint with authentication: the report from a pivotkit-server, signed in as the caller
         New-PSUEndpoint -Url '/reports/tickets' -Authentication -Endpoint {
             Import-Module PowerShellUniversal.Component.Pivot
-            $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11'
+            $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
             $bytes = Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Source 'tickets' -View $view -Format html
             New-PSUApiResponse -Data $bytes -ContentType 'text/html; charset=utf-8'
         }
@@ -73,7 +75,7 @@ function New-UDPivotUserToken {
         [ValidateScript({ $_ -cmatch $Script:TokenIssuerPattern -and $_ -cne $Script:TokenServerIssuer }, ErrorMessage = '-Issuer "{0}": printable without spaces, at most 200 characters, and never pivotkit-server''s own name.')][string]$Issuer = 'psu',
         [ValidateScript({ $_ -cmatch $Script:TokenTypePattern -and $_ -cne $Script:TokenServerType }, ErrorMessage = '-Type "{0}": a type such as psu+jwt, and never pivotkit-server''s own pivotkit+jwt.')][string]$Type = 'psu+jwt',
         [ValidateScript({ $_ -cmatch $Script:TokenProfilePattern }, ErrorMessage = '-ProfileName "{0}": a profile''s name as policy.profiles of the server names it.')][string]$ProfileName,
-        [ValidateScript({ $_ -cmatch $Script:TokenScopePattern }, ErrorMessage = '-Scope "{0}": one word per scope, without spaces.')][string[]]$Scope,
+        [ValidateNotNullOrEmpty()][ValidateScript({ $_ -cmatch $Script:TokenScopePattern }, ErrorMessage = '-Scope "{0}": one word per scope, without spaces.')][string[]]$Scope,
         [ValidateScript({ $_ -ge 1 -and $_ -le $Script:TokenMaxMinutes }, ErrorMessage = '-Minutes {0}: from 1 to 1440, and at most the issuer''s maxMinutes.')][int]$Minutes = $Script:TokenDefaultMinutes
     )
     # -ErrorVariable gets the error itself, not each step it took through the module

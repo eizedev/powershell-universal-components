@@ -43,7 +43,7 @@ short-lived token PSU signs for that user instead of a static one
 ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)):
 
 ```powershell
-$token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11'
+$token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
 Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Source 'tickets' -View $view -OutFile ./tickets.xlsx
 ```
 
