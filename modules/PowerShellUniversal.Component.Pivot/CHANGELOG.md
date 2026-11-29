@@ -7,6 +7,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
+- Theme properties for a treemap's labels: `--psu-pivot-chart-tile-text`, `-chart-tile-contrast`,
+  `-chart-tile-size`, `-chart-tile-weight` and `-chart-tile-padding`, listed on the Theme properties
+  page. Without them the report keeps pivotkit's values: white labels, 4.6:1, the chart's text size,
+  `--psu-pivot-weight-strong` and `8px`
+  ([#256](https://github.com/eizedev/powershell-universal-components/issues/256)).
 - `New-UDPivotUserToken` signs a short-lived pivotkit token for the user signed in to PSU (`$User`),
   so `Invoke-UDPivotReport -Engine Rest` and `Get-UDPivotSource` call a pivotkit-server as that
   person without a static token or an OAuth client. Opt-in: the token is an Ed25519 JWT that the
@@ -18,6 +23,23 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   signature before it returns the token. Its refusals have the error ids `PivotKeyInvalid`,
   `PivotUserNameRefused`, `PivotTokenTooLong` and `PivotSignerFailed`. The Sign-in page has the steps
   ([#131](https://github.com/eizedev/powershell-universal-components/issues/131)).
+
+### Changed
+
+- The report runs on pivotkit-core and pivotkit-react 0.12.0, pivotkit-report 0.8.0 and
+  pivotkit-xlsx 0.9.0. A treemap's labels are white at each tile's top left, as in ECharts, and a
+  tile too pale for them is drawn darker, only as far as the text needs (4.6:1), also in the HTML
+  report; `--psu-pivot-chart-tile-contrast: 0` keeps every tile's colour. The treemap's Entries in the
+  chart settings show each tile's colour, and the menu search says when it shows only its first
+  results. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.12.0/packages/pivotkit-react/CHANGELOG.md)
+  has every change ([#256](https://github.com/eizedev/powershell-universal-components/issues/256)).
+
+### Fixed
+
+- A stylesheet that loads after the report, such as one from `New-UDApp -Stylesheets`, or a
+  `<style>` added later, now recolours the chart without a theme switch. Before, the chart kept its
+  first colours until the next switch
+  ([#256](https://github.com/eizedev/powershell-universal-components/issues/256)).
 
 ## [0.11.0] - 2026-11-26
 

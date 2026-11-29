@@ -48,6 +48,10 @@
     --psu-default-weight-medium: 500;
     --psu-default-weight-strong: 600;
     --psu-default-weight-bold: 700;
+    /* a treemap's labels: white, a tile darkened just far enough for 4.6:1 behind them, 8px from its edge (pivotkit's) */
+    --psu-default-chart-tile-text: #ffffff;
+    --psu-default-chart-tile-contrast: 4.6;
+    --psu-default-chart-tile-padding: 8px;
     /* the admin panel's lines and code background: shares of the page's text colour */
     --psu-default-admin-border: color-mix(in srgb, currentColor 22%, transparent);
     --psu-default-admin-rule: color-mix(in srgb, currentColor 12%, transparent);
@@ -229,6 +233,13 @@
     --pk-sort-arrow-rest: var(--psu-pivot-sort-arrow-rest, var(--pk-muted));
     --pk-field-hover: var(--psu-pivot-field-hover, var(--pk-surface));
     --pk-chart-reference: var(--psu-pivot-chart-reference, var(--pk-muted));
+    /* a treemap's labels: their colour, the contrast a tile keeps behind them (0 keeps every tile's
+       colour), their size, weight and distance from the tile's edge. Without a value of the app pivotkit's */
+    --pk-chart-tile-text: var(--psu-pivot-chart-tile-text, var(--psu-default-chart-tile-text));
+    --pk-chart-tile-contrast: var(--psu-pivot-chart-tile-contrast, var(--psu-default-chart-tile-contrast));
+    --pk-chart-tile-size: var(--psu-pivot-chart-tile-size, var(--pk-chart-text-size));
+    --pk-chart-tile-weight: var(--psu-pivot-chart-tile-weight, var(--pk-weight-strong));
+    --pk-chart-tile-padding: var(--psu-pivot-chart-tile-padding, var(--psu-default-chart-tile-padding));
 
     /* the tabs (Table, Chart) and the buttons; without a value of the app, derived as pivotkit does */
     --pk-tab-bg: var(--psu-pivot-tab-bg, var(--psu-default-tab-bg));

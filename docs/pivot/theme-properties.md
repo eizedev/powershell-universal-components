@@ -7,10 +7,7 @@ description: "Every CSS custom property New-UDPivotReport reads from the app's s
 
 The properties an app's stylesheet sets for the report, per light and dark mode, as
 [Themes and corporate design](themes.md) shows. A property without a value falls back to the next one
-in its row; without any, the report keeps the default of its mode. The rows from
-`--psu-pivot-zone-rows` to `--psu-pivot-field-hover` take effect with pivotkit 0.11.0 or later in the
-module; with an older pivotkit they set nothing. `--psu-pivot-chart-reference`, after them, needs no
-minimum.
+in its row; without any, the report keeps the default of its mode.
 
 | Property | Falls back to | What it sets in the report | Light | Dark |
 | --- | --- | --- | --- | --- |
@@ -54,6 +51,11 @@ minimum.
 | `--psu-pivot-sort-arrow-rest` | `--psu-pivot-muted`, `--psu-chart-muted` | the up-down mark behind every other header that sorts | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
 | `--psu-pivot-field-hover` | `--psu-pivot-surface` | a field in the field list on hover | `#ffffff` | `#121212` |
 | `--psu-pivot-chart-reference` | `--psu-pivot-muted`, `--psu-chart-muted` | the chart's reference lines that belong to no series | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
+| `--psu-pivot-chart-tile-text` | - | a treemap's labels on its tiles | `#ffffff` | `#ffffff` |
+| `--psu-pivot-chart-tile-contrast` | - | the contrast a treemap tile keeps behind its labels: a paler tile is drawn darker, only as far as this ratio needs; `0` keeps every tile's colour | `4.6` | `4.6` |
+| `--psu-pivot-chart-tile-size` | - | text size of a treemap's labels | the chart's text size | the chart's text size |
+| `--psu-pivot-chart-tile-weight` | `--psu-pivot-weight-strong` | font weight of a tile's name in a treemap; the tile's value line takes `--psu-pivot-weight-normal` | `600` | `600` |
+| `--psu-pivot-chart-tile-padding` | - | distance of a treemap's labels from the tile's edge | `8px` | `8px` |
 | `--psu-pivot-tab-bg` | - | a tab not shown (Table, Chart): its background | `transparent` | `transparent` |
 | `--psu-pivot-tab-text` | `--psu-pivot-muted`, `--psu-chart-muted` | a tab not shown: its text | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
 | `--psu-pivot-tab-selected-bg` | `--psu-pivot-surface` | the tab shown: its background | `#ffffff` | `#121212` |
