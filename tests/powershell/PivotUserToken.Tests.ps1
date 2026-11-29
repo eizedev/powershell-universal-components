@@ -120,8 +120,27 @@ Describe 'New-UDPivotUserToken' {
         @{ Why = 'a control character'; Name = "ada`t" }
         @{ Why = 'a format character'; Name = 'ada' + [char]0x200b }
         @{ Why = 'more than 256 characters'; Name = 'a' * 257 }
+        @{ Why = 'a lone surrogate'; Name = 'ada' + [char]0xD800 }
+        @{ Why = 'a lone low surrogate'; Name = 'a' + [char]0xDC00 + 'b' }
     ) {
         { New-UDPivotUserToken -UserName $Name -PrivateKey $script:pair.privatePem -KeyId 'k1' } | Should -Throw '-UserName: pivotkit-server takes*'
+    }
+
+    It 'takes and refuses the same user names as pivotkit-server''s rule (auth.js EXTERNAL_SUBJECT, in Node)' {
+        # the rule as the server writes it; JavaScript's /u flag reads code points. A lone surrogate
+        # cannot travel to Node in UTF-8: the test of the refused names has it
+        $names = @('ada', 'ada@example.com', ('x' + [char]::ConvertFromUtf32(0x1F600)), ('x' + [char]::ConvertFromUtf32(0x20000)), 'Ada L', "a`t", ('a' + [char]0x200b), ('a' + [char]0x00a0), ('x' + [char]::ConvertFromUtf32(0xF0000)), ('x' + [char]0xE000), ('x' + [char]0x0378))
+        $file = Join-Path $TestDrive 'names.json'
+        Set-Content -LiteralPath $file -Value (ConvertTo-Json -InputObject $names -Compress) -Encoding utf8NoBOM
+        $expected = node -e 'const r=/^[^\s\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}]+$/u; const n=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log(JSON.stringify(n.map((s)=>r.test(s)&&s.length<=256)))' $file | ConvertFrom-Json
+        $actual = & $script:module { param($List) foreach ($name in $List) { Test-UDPivotTokenSubject -Subject $name } } $names
+        $actual | Should -Be $expected
+    }
+
+    It 'signs for a user name with a character outside the Basic Multilingual Plane' {
+        $name = 'ada' + [char]::ConvertFromUtf32(0x1F600)
+        $result = Test-Token -Token (New-UDPivotUserToken -UserName $name -PrivateKey $script:pair.privatePem -KeyId 'k1')
+        $result.claims.sub | Should -BeExactly $name
     }
 
     It 'refuses the server''s own issuer and type, and values the server''s configuration cannot hold' {
@@ -141,8 +160,8 @@ Describe 'New-UDPivotUserToken' {
     It 'refuses <Why>, and the error holds no part of the key' -ForEach @(
         @{ Why = 'a public key'; Key = { $script:pair.publicPem }; Message = '*public key*' }
         @{ Why = 'an encrypted key'; Key = { "-----BEGIN ENCRYPTED PRIVATE KEY-----`nMIGbMFcGCSqGSIb3DQEFDTBK`n-----END ENCRYPTED PRIVATE KEY-----" }; Message = '*encrypted*' }
-        @{ Why = 'another kind of key'; Key = { "-----BEGIN PRIVATE KEY-----`nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg`n-----END PRIVATE KEY-----" }; Message = '*not an Ed25519 private key*' }
-        @{ Why = 'text that is no base64'; Key = { 'not a key at all!' }; Message = '*not an Ed25519 private key*' }
+        @{ Why = 'another kind of key'; Key = { "-----BEGIN PRIVATE KEY-----`nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg`n-----END PRIVATE KEY-----" }; Message = '*not an unencrypted Ed25519 private key*' }
+        @{ Why = 'text that is no base64'; Key = { 'not a key at all!' }; Message = '*not an unencrypted Ed25519 private key*' }
         @{ Why = 'nothing'; Key = { '' }; Message = '*-PrivateKey: the Ed25519 private key*' }
     ) {
         $text = & $Key

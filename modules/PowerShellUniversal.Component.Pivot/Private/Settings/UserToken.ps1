@@ -15,9 +15,8 @@ $Script:TokenKeyIdPattern = '^[A-Za-z0-9._-]{1,64}$'
 $Script:TokenProfilePattern = '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
 # a scope: one word without spaces, double quotes or backslashes (RFC 6749 3.3)
 $Script:TokenScopePattern = '^[\x21\x23-\x5b\x5d-\x7e]{1,200}$'
-# the person (sub): no whitespace, control, format, surrogate, private-use or unassigned characters,
-# at most 256 UTF-16 code units after Unicode NFC
-$Script:TokenSubjectPattern = '^[^\s\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}]+$'
+# the person (sub): at most 256 UTF-16 code units after Unicode NFC (Test-UDPivotTokenSubject has the
+# characters it refuses)
 $Script:TokenSubjectMaxLength = 256
 # the longest token the server tries to verify
 $Script:TokenMaxLength = 2048

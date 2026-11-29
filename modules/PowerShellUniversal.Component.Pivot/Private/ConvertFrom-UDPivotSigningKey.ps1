@@ -5,7 +5,7 @@ function ConvertFrom-UDPivotSigningKey {
     .DESCRIPTION
         Takes the key as openssl genpkey -algorithm ed25519 or Node's generateKeyPairSync('ed25519')
         write it: "-----BEGIN PRIVATE KEY-----", base64 of the 48-byte PKCS#8 DER (RFC 8410), "-----END
-        PRIVATE KEY-----". The base64 alone, on one or more lines, is taken too, for a secret store that
+        PRIVATE KEY-----". PKCS#8 version 2 (with the public key inside) is refused. The base64 alone, on one or more lines, is taken too, for a secret store that
         keeps one line. An encrypted key, a public key and any other kind of key are refused. No error
         holds any part of the key. The caller clears the bytes it gets.
     .PARAMETER PrivateKey
@@ -31,7 +31,7 @@ function ConvertFrom-UDPivotSigningKey {
     $isEd25519 = $null -ne $der -and $der.Length -eq ($prefix.Length + 32) -and [System.Linq.Enumerable]::SequenceEqual([byte[]]$der[0..($prefix.Length - 1)], $prefix)
     if (-not $isEd25519) {
         if ($der) { [Array]::Clear($der) }
-        throw '-PrivateKey: not an Ed25519 private key in PKCS#8 PEM (-----BEGIN PRIVATE KEY-----, as openssl genpkey -algorithm ed25519 writes it).'
+        throw '-PrivateKey: not an unencrypted Ed25519 private key in PKCS#8 version 1 PEM (-----BEGIN PRIVATE KEY-----, as openssl genpkey -algorithm ed25519 writes it).'
     }
     $seed = [byte[]]::new(32)
     [Array]::Copy($der, $prefix.Length, $seed, 0, 32)

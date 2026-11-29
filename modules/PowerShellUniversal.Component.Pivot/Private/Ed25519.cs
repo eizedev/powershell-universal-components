@@ -9,7 +9,8 @@ namespace PivotToken
     /// Ed25519 (checked on .NET 10), and pivotkit-server takes only EdDSA for tokens of another issuer.
     /// The field and group arithmetic follows TweetNaCl (public domain, tweetnacl.cr.yp.to): sixteen
     /// limbs of 16 bits in longs, conditional swaps by mask instead of branches, the same steps for
-    /// every bit of a secret scalar. The curve's constants are public; they are computed once with
+    /// every bit of a secret scalar. That makes it constant-time by construction, not by measurement:
+    /// the JIT and the garbage collector give no such guarantee. The curve's constants are public; they are computed once with
     /// BigInteger instead of being written down as limbs. Only signing: the server verifies.
     /// </summary>
     public static class Ed25519_SUFFIX

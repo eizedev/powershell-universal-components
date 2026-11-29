@@ -18,9 +18,11 @@ function New-UDPivotUserToken {
         The user name becomes sub in Unicode NFC: 1 to 256 characters, no spaces, control, format,
         private-use or unassigned characters. A name the server would refuse is refused here.
 
-        The key never reaches an error message, a stream or the output; its bytes are cleared after
-        signing. Each call signs a new token; nothing is kept. A token works until it expires: there is
-        no way to revoke it earlier, so keep -Minutes short.
+        The key never reaches an error message, a stream or the output. The decoded key bytes are
+        cleared after signing; the key's text stays in memory as long as the caller's secret does
+        (.NET strings cannot be cleared). Each call signs a new token; nothing is kept. A token works
+        until it expires, on every pivotkit-server that trusts the key: there is no way to revoke it
+        earlier, so keep -Minutes short and send it only to the -Uri of your script.
     .PARAMETER PrivateKey
         The issuer's Ed25519 private key in PKCS#8 PEM (-----BEGIN PRIVATE KEY-----), or its base64
         alone, as a string or SecureString - a PSU secret ($Secret:PivotkitSigningKey). Never a literal
@@ -54,7 +56,7 @@ function New-UDPivotUserToken {
         }
     .EXAMPLE
         # in an app's event handler, with a profile and a scope of the issuer's entry
-        $token = New-UDPivotUserToken -UserName $User -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -ProfileName 'staff' -Scope 'pivotkit:read' -Minutes 2
+        $token = New-UDPivotUserToken -UserName $User -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -ProfileName 'staff' -Scope 'pivotkit:rest' -Minutes 2
     .OUTPUTS
         System.Security.SecureString
     .LINK
@@ -81,8 +83,9 @@ function New-UDPivotUserToken {
     if (-not $PSBoundParameters.ContainsKey('UserName')) { $UserName = [string]$PSCmdlet.SessionState.PSVariable.GetValue('User') }
     if ([string]::IsNullOrWhiteSpace($UserName)) { throw 'New-UDPivotUserToken: no signed-in user ($User is empty). Turn on authentication for the app or the endpoint, or pass -UserName.' }
     # compared in NFC by the server: one person written with composed or decomposed letters is one identity
-    $subject = $UserName.Normalize([System.Text.NormalizationForm]::FormC)
-    if ($subject.Length -gt $Script:TokenSubjectMaxLength -or $subject -notmatch $Script:TokenSubjectPattern) {
+    # Normalize throws for a lone surrogate, which the server refuses as well: an empty subject is refused below
+    $subject = try { $UserName.Normalize([System.Text.NormalizationForm]::FormC) } catch [System.ArgumentException] { Remove-UDPivotErrorRecord -ErrorRecord $_; '' }
+    if (-not (Test-UDPivotTokenSubject -Subject $subject)) {
         throw '-UserName: pivotkit-server takes a user name of 1 to 256 characters without spaces, control or invisible characters; pass a form of the name that has none (for example the e-mail address or the account name).'
     }
 

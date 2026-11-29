@@ -61,7 +61,8 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
 2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. A secret
    that keeps one line takes the base64 between the `BEGIN` and `END` lines.
 3. Give the operator `psu.pub`. They add PSU as an issuer with the key's ID, the scopes and profiles
-   its tokens may get, and `maxMinutes`
+   its tokens may get, and `maxMinutes`. Where the server requires a scope for REST
+   (`rest.requiredScopes`, here `pivotkit:rest`), the entry's `scopes` must hold it
    ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
 
     ```json
@@ -80,13 +81,15 @@ is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
 | --- | --- | --- |
 | `-PrivateKey` | - | signs it (Ed25519, `alg` `EdDSA`) |
 | `-KeyId` | - | `kid`: the key's ID in `keys` |
-| `-UserName` | `$User` | `sub`, in Unicode NFC: 1 to 256 characters, no spaces |
+| `-UserName` | `$User` | `sub`, in Unicode NFC: 1 to 256 characters, no spaces or invisible characters |
 | `-Issuer`, `-Type` | `psu`, `psu+jwt` | `iss` and `typ`: the entry's `issuer` and `typ` |
 | `-ProfileName` | the entry's `profile` | `profile`: one of the entry's `profiles` |
 | `-Scope` | the entry's `scopes` | `scope`, cut to the entry's `scopes` |
 | `-Minutes` | 5 | `exp`: at most the entry's `maxMinutes` |
 
-- A token works until it expires: nothing revokes it earlier. Keep `-Minutes` short.
+- A token works until it expires, on every pivotkit-server that trusts the key: nothing revokes it
+  earlier. Keep `-Minutes` short, and send it only to the `-Uri` of your script, never to an
+  address a reader chose.
 - Whoever holds the private key can sign a token for any user, within the entry's scopes and
   profiles. Keep it a PSU secret, never a literal or a file in the repository.
 - The server refuses a token whose `iat` is more than its clock tolerance (30 seconds) ahead of its
