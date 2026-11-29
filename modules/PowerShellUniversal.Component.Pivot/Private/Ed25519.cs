@@ -8,9 +8,9 @@ namespace PivotToken
     /// Ed25519 signatures (RFC 8032, PureEdDSA) for the tokens New-UDPivotUserToken signs. .NET has no
     /// Ed25519 (checked on .NET 10), and pivotkit-server takes only EdDSA for tokens of another issuer.
     ///
-    /// Source: TweetNaCl (public domain, https://tweetnacl.cr.yp.to/), the C reference tweetnacl.c of
-    /// release 20140427, the only release there. Which file and version this code was first ported from
-    /// was not recorded. It matches tweetnacl.c 20140427 function by function (car25519, sel25519,
+    /// Source: TweetNaCl (public domain, https://tweetnacl.cr.yp.to/software.html), the C reference
+    /// tweetnacl.c. Which file and version this code was first ported from was not recorded. It matches
+    /// release 20140427, the latest there (pack25519 clears m[14], the fix over 20131229), function by function (car25519, sel25519,
     /// pack25519, par25519, M, inv25519, pow2523, add, cswap, pack, scalarmult, modL, reduce,
     /// crypto_sign, unpack25519, neq25519, unpackneg, crypto_sign_open), with names in C# style. It
     /// carries with 64-bit shifts as tweetnacl.c does; tweetnacl-js (nacl.js) carries with Math.floor
