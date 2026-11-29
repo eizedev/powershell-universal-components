@@ -32,3 +32,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0008](0008-modules-released-on-their-own.md) | Each module is released on its own | accepted | 2026-11-06 |
 | [0009](0009-pivot-dark-values-on-data-pk-theme.md) | The pivot module's dark values follow the report's theme | accepted | 2026-11-14 |
 | [0010](0010-growth-guards-are-a-ratchet.md) | The growth guards are a ratchet | accepted | 2026-11-22 |
+| [0011](0011-ed25519-signer-in-the-module.md) | The pivot module signs user tokens with its own Ed25519 code | accepted | 2026-11-29 |
