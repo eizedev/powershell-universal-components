@@ -122,10 +122,7 @@ No static token and no OAuth client is needed. It is opt-in on both sides and ne
     ```
 
 The [reference](reference.md#new-udpivotusertoken) has every parameter's default and rules. The
-server takes no spaces in the user name. Where `$User` is a display name, pass an account name
-from the sign-in's claims instead, for example
-`-UserName $ClaimsPrincipal.FindFirst('preferred_username').Value` (the claim's name depends on the
-sign-in).
+server takes no spaces in the user name: where `$User` has one, pass an account name as `-UserName`.
 
 - A token works until it expires, on every pivotkit-server that trusts the key: nothing revokes it
   earlier. Keep `-Minutes` short, and send it only to the `-Uri` of your script, never to an
