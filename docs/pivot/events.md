@@ -91,6 +91,9 @@ templates: [Templates, view files and roles](templates.md).
   `-OnDataLoad` sends something about it: the file's name, size and type, its sheet and column names
   ([Readers' own files](import.md#security)).
 - The report loads nothing from the internet.
+- A PSU secret with the signing key of `New-UDPivotUserToken` lets any script that reads it sign a
+  token for any user, within the issuer's scopes
+  ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)).
 
 ## Network requests
 

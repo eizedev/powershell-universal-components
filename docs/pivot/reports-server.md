@@ -28,9 +28,10 @@ arrived).
 `-Data` (and with it `-DataName` and `-DataAsOf`) and `-Parameter` need pivotkit-server 0.2.0 or
 later; `-Locale`, `-Numbers` and `-FlatHeader` ([Reports without a browser](reports.md#two-engines)) 0.3.0 or later.
 
-The token comes from the server's operator, who makes it with `pivotkit-server token new`; keep it in
-a PSU secret. pivotkit-server refuses a static token that is easy to guess
-([pivotkit's rule](https://pivotkit.eize.dev/security/#rest)).
+The function signs in with a static token from the server's operator, a token PSU signs for the
+signed-in user (`New-UDPivotUserToken`), or OAuth client credentials:
+[Sign-in to a pivotkit-server](server-sign-in.md). pivotkit-server refuses a static token that is
+easy to guess ([pivotkit's rule](https://pivotkit.eize.dev/security/#rest)).
 
 With `-Source` instead of `-Data` the report runs over a source the operator configured, with
 `-Parameter` for its parameters; that needs a caller whose policy has `results: true`:

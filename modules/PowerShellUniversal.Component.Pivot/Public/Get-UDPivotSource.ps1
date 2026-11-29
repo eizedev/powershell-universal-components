@@ -29,7 +29,8 @@ function Get-UDPivotSource {
         The REST service's address, https://reports.example.com/api/v1. An address with a user name or
         password, a query string or a fragment in it is refused.
     .PARAMETER Token
-        A static token, as a string or SecureString - a PSU secret ($Secret:PivotkitToken).
+        A static token, as a string or SecureString - a PSU secret ($Secret:PivotkitToken) - or the
+        short-lived token New-UDPivotUserToken signs for the signed-in user.
     .PARAMETER Credential
         OAuth client credentials, the client id as user name and the client secret as password - a PSU
         secret of type PSCredential ($Secret:PivotkitClient). Needs -TokenUri.

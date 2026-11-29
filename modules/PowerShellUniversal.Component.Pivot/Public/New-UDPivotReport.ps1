@@ -51,7 +51,8 @@ function New-UDPivotReport {
         server made for the source opens here.
     .PARAMETER Token
         With -Uri: the signed-in person's access token, $AccessToken of PSU's OpenID Connect sign-in
-        (Authentication__OIDC__SaveTokens=true; on app pages and in New-UDDynamic, not in API endpoints).
+        (Authentication__OIDC__SaveTokens=true; on app pages and in New-UDDynamic, not in API endpoints),
+        or a token of New-UDPivotUserToken for $User where the server trusts PSU as an issuer.
         The server hands rows only to a person: a static token or OAuth client credentials get no rows.
         Never sent to the browser.
     .PARAMETER Parameter

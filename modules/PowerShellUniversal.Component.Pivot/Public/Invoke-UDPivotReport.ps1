@@ -21,7 +21,7 @@ function Invoke-UDPivotReport {
         runs over a source the operator configured (the caller needs results: true). -Data and
         -Parameter need pivotkit-server 0.2.0 or later, -Locale, -Numbers and -FlatHeader 0.3.0 or
         later; the error of an older server's answer to them says so. Sign-in: a static
-        token (-Token), or OAuth client credentials (-Credential with -TokenUri), the access token kept
+        token or one New-UDPivotUserToken signs for the signed-in user (-Token), or OAuth client credentials (-Credential with -TokenUri), the access token kept
         per runspace until shortly before it expires and fetched again once after a 401. Only https, or
         http to this machine; redirects are not followed; neither the token nor the client secret is
         ever written to an error, a log or the output.
@@ -78,7 +78,8 @@ function Invoke-UDPivotReport {
         -Engine Rest: the REST service's address, https://reports.example.com/api/v1. An address with a user
         name or password, a query string (?...) or a fragment (#...) in it is refused.
     .PARAMETER Token
-        -Engine Rest: a static token, as a string or SecureString - a PSU secret ($Secret:PivotkitToken).
+        -Engine Rest: a static token, as a string or SecureString - a PSU secret ($Secret:PivotkitToken) -
+        or the short-lived token New-UDPivotUserToken signs for the signed-in user.
     .PARAMETER Credential
         -Engine Rest: OAuth client credentials, the client id as user name and the client secret as
         password - a PSU secret of type PSCredential ($Secret:PivotkitClient). Needs -TokenUri.
