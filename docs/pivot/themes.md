@@ -104,7 +104,8 @@ A treemap writes its labels in white. A tile too pale for them is drawn darker, 
 white text needs (4.6:1). To keep every tile's colour as set, turn this off:
 
 ```css
-.ud-pivot-report .pk-root { --pk-chart-tile-contrast: 0; }
+:root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-chart-tile-contrast: 0; }
+:root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-chart-tile-contrast: 0; }
 ```
 
 A colour scale a reader adds without picking colours runs from light to strong blue, the heatmap's

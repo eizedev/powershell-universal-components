@@ -550,6 +550,7 @@ for (const mode of ["light", "dark"]) {
             if (name === "--pk-font") assert.equal(value, undefined, "pivotkit inherits the page's font");
             else if (name === "--pk-scale-mid") assert.equal(value, undefined, "a two-colour scale");
             else if (name === "--pk-chart-axis") assert.equal(value, undefined, "without an app's value pivotkit draws the axis in --pk-border");
+            else if (name === "--pk-chart-tile-size") assert.equal(value, undefined, "without an app's value the labels follow pivotkit's --pk-chart-text-size");
             else assert.ok(value && !value.includes("var("), `${name}: ${value}`);
         }
     });
@@ -622,6 +623,17 @@ const PK_ZONES = [
     { "--pk-zone-rows": "#8db4ff", "--pk-zone-columns": "#f2b559", "--pk-zone-values": "#5fd6ac", "--pk-chart-reference": "var(--pk-muted)" },
 ];
 const ZONE_TOKENS = Object.keys(PK_ZONES[0]);
+
+// pivotkit-react 0.12.0's treemap label tokens (styles.css), the same in both modes
+const PK_TILES = {
+    "--pk-chart-tile-text": "#ffffff",
+    "--pk-chart-tile-contrast": "4.6",
+    "--pk-chart-tile-size": "var(--pk-chart-text-size)",
+    "--pk-chart-tile-weight": "var(--pk-weight-strong)",
+    "--pk-chart-tile-padding": "8px",
+    "--pk-chart-text-size": "var(--pk-small)",
+    "--pk-small": "max(14px, 0.93em)",
+};
 const pkZones = (index) => (existsSync(pkStylesUrl) && pkDeclarations(0)["--pk-zone-rows"] ? pkDeclarations(index) : PK_ZONES[index]);
 
 for (const [mode, index] of [["light", 0], ["dark", 1]]) {
@@ -637,6 +649,18 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
         }
         // the type icons follow the muted text, also a corporate one
         assert.equal(tokensOf(mode, { "--psu-chart-muted": "#4a5263" })["--pk-type-number"], "#4a5263");
+    });
+
+    test(`theme bridge (${mode}): a treemap's label tokens are pivotkit's without an app's value, --psu-pivot-chart-tile-* sets each (#256)`, () => {
+        // pivotkit-react 0.12.0's values; the installed styles.css where the module's packages are there
+        const pk = existsSync(pkStylesUrl) ? pkDeclarations(0) : PK_TILES;
+        // pivotkit's own declarations sit on the same element: they fill what the bridge leaves to them
+        const t = tokensOf(mode, pk);
+        for (const name of Object.keys(PK_TILES).filter((n) => n.startsWith("--pk-chart-tile-"))) {
+            assert.equal(t[name], substitute(pk[name], {}, { ...pk, ...t }, new Set()), `${name} as pivotkit has it`);
+            assert.equal(tokensOf(mode, { ...pk, [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
+        }
+        assert.equal(tokensOf(mode, { ...pk, "--psu-pivot-weight-strong": "700" })["--pk-chart-tile-weight"], "700", "the labels' weight follows --psu-pivot-weight-strong");
     });
 
     test(`theme bridge (${mode}): each zone colour 4.5:1 on PSU's zone section, the values colour also on the grand total's header; 3:1 on its own fill; the chip controls 3:1 on every fill`, () => {
