@@ -38,6 +38,15 @@ file's bytes, for an endpoint's answer or a mail attachment.
 | HTML print template | `-Template` | the server's source decides |
 | Result | the file | the file, or a link that expires (`-AsLink`) |
 
+`-Engine Rest` can call the server as the user signed in to the app or the endpoint, with a
+short-lived token PSU signs for that user instead of a static one
+([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)):
+
+```powershell
+$token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11'
+Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Source 'tickets' -View $view -OutFile ./tickets.xlsx
+```
+
 Both take `-View` (a hashtable, JSON text or a view file) or `-Layout` (the view by field names), and
 both check the view against the data first: a view with errors writes nothing, and the error lists
 what pivotkit found (the field it did not find, the name it probably meant).

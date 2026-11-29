@@ -1,0 +1,40 @@
+function ConvertFrom-UDPivotSigningKey {
+    <#
+    .SYNOPSIS
+        The 32 bytes of an Ed25519 private key in PKCS#8, from PEM text or its base64 alone.
+    .DESCRIPTION
+        Takes the key as openssl genpkey -algorithm ed25519 or Node's generateKeyPairSync('ed25519')
+        write it: "-----BEGIN PRIVATE KEY-----", base64 of the 48-byte PKCS#8 DER (RFC 8410), "-----END
+        PRIVATE KEY-----". The base64 alone, on one or more lines, is taken too, for a secret store that
+        keeps one line. An encrypted key, a public key and any other kind of key are refused. No error
+        holds any part of the key. The caller clears the bytes it gets.
+    .PARAMETER PrivateKey
+        The key as a string or SecureString.
+    .EXAMPLE
+        $seed = ConvertFrom-UDPivotSigningKey -PrivateKey $Secret:PivotkitSigningKey
+    .OUTPUTS
+        System.Byte[]
+    #>
+    [CmdletBinding()]
+    [OutputType([byte[]])]
+    param([Parameter(Mandatory)][AllowNull()][object]$PrivateKey)
+    $text = if ($PrivateKey -is [securestring]) { [System.Net.NetworkCredential]::new('', $PrivateKey).Password } elseif ($PrivateKey -is [string]) { $PrivateKey } else { $null }
+    if ([string]::IsNullOrWhiteSpace($text)) { throw '-PrivateKey: the Ed25519 private key in PEM, as a string or SecureString (a PSU secret).' }
+    if ($text -match 'ENCRYPTED PRIVATE KEY') { throw '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in <file> -out <new file>) and keep it as a PSU secret instead.' }
+    if ($text -match 'PUBLIC KEY') { throw '-PrivateKey: this is a public key. The public key goes to pivotkit-server (auth.externalIssuers); PSU signs with the private key.' }
+    $body = $text -replace '-----(BEGIN|END) PRIVATE KEY-----', '' -replace '\s', ''
+    $der = $null
+    try { $der = [Convert]::FromBase64String($body) } catch { Remove-UDPivotErrorRecord -ErrorRecord $_; $der = $null }
+    $text = $null
+    $body = $null
+    $prefix = $Script:Ed25519Pkcs8Prefix
+    $isEd25519 = $null -ne $der -and $der.Length -eq ($prefix.Length + 32) -and [System.Linq.Enumerable]::SequenceEqual([byte[]]$der[0..($prefix.Length - 1)], $prefix)
+    if (-not $isEd25519) {
+        if ($der) { [Array]::Clear($der) }
+        throw '-PrivateKey: not an Ed25519 private key in PKCS#8 PEM (-----BEGIN PRIVATE KEY-----, as openssl genpkey -algorithm ed25519 writes it).'
+    }
+    $seed = [byte[]]::new(32)
+    [Array]::Copy($der, $prefix.Length, $seed, 0, 32)
+    [Array]::Clear($der)
+    , $seed
+}

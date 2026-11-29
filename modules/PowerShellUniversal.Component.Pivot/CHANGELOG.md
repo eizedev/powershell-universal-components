@@ -5,6 +5,16 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `New-UDPivotUserToken` signs a short-lived pivotkit token for the user signed in to PSU (`$User`),
+  so `Invoke-UDPivotReport -Engine Rest` and `Get-UDPivotSource` call a pivotkit-server as that
+  person without a static token or an OAuth client. Opt-in: the token is an Ed25519 JWT that the
+  server accepts only when its operator added PSU's public key as an issuer
+  (`auth.externalIssuers`, pivotkit-server 0.3.0 or later); PSU keeps the private key as a secret.
+  `-ProfileName`, `-Scope` and `-Minutes` (default 5) set the claims. The Sign-in page has the steps
+  ([#131](https://github.com/eizedev/powershell-universal-components/issues/131)).
+
 ## [0.11.0] - 2026-11-26
 
 ### Added
