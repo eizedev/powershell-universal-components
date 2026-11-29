@@ -52,7 +52,7 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-field-hover` | `--psu-pivot-surface` | a field in the field list on hover | `#ffffff` | `#121212` |
 | `--psu-pivot-chart-reference` | `--psu-pivot-muted`, `--psu-chart-muted` | the chart's reference lines that belong to no series | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
 | `--psu-pivot-chart-tile-text` | - | a treemap's labels on its tiles | `#ffffff` | `#ffffff` |
-| `--psu-pivot-chart-tile-contrast` | - | the contrast a treemap tile keeps behind its labels: a paler tile is drawn darker, only as far as this ratio needs; `0` keeps every tile's colour | `4.6` | `4.6` |
+| `--psu-pivot-chart-tile-contrast` | - | the contrast a treemap tile keeps behind its labels; `0` keeps every tile's colour ([themes](themes.md)) | `4.6` | `4.6` |
 | `--psu-pivot-chart-tile-size` | - | text size of a treemap's labels | the chart's text size | the chart's text size |
 | `--psu-pivot-chart-tile-weight` | `--psu-pivot-weight-strong` | font weight of a tile's name in a treemap; the tile's value line takes `--psu-pivot-weight-normal` | `600` | `600` |
 | `--psu-pivot-chart-tile-padding` | - | distance of a treemap's labels from the tile's edge | `8px` | `8px` |

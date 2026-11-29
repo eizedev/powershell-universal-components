@@ -56,7 +56,7 @@ the details. In short:
 
 ```json
 {
-  "rest": { "audience": ["https://reports.example.com/api/v1", "psu-app"], "requiredScopes": ["pivotkit"] },
+  "rest": { "audience": ["https://reports.example.com/api/v1", "psu-app"], "requiredScopes": ["pivotkit:rest"] },
   "sources": { "orders": { "linkParams": ["customer"], "link": "https://psu.example.com/reports/orders", "linkKey": "orders" } },
   "policy": { "profiles": { "staff": { "records": ["orders"], "default": "hide", "fields": { "order": "show", "region": "show" } } } },
   "auth": { "mode": "oauth", "issuer": "https://login.example.com", "resource": "https://reports.example.com/mcp", "defaultProfile": "staff" }
@@ -81,12 +81,12 @@ page as well (default 32 MB, at most 64 MB).
 
 ```powershell
 New-UDPage -Name 'Orders' -Url '/orders' -Content {
-    New-UDPivotReport -Id 'orders' -Uri 'https://reports.example.com/api/v1' -Source 'orders' -Token (New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit')
+    New-UDPivotReport -Id 'orders' -Uri 'https://reports.example.com/api/v1' -Source 'orders' -Token (New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest')
 }
 ```
 
 It replaces the steps on PSU, and steps 1, 2 and 5 on pivotkit-server with PSU's entry in
-`auth.externalIssuers` (`auth.mode` `"token"`): its `scopes` hold those of step 3, its `profile` is
+`auth.externalIssuers` (`auth.mode` `"token"`): its `scopes` hold the source's `scopes`, its `profile` is
 step 4's. It reads no source with a token exchange; `create_link` makes it `signedIn` links only.
 
 ## What leaves the server

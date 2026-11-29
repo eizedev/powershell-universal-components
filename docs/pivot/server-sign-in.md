@@ -90,16 +90,27 @@ No static token and no OAuth client is needed. It is opt-in on both sides and ne
     On Windows, run the two `openssl` commands with the `openssl.exe` of Git for Windows
     (`& 'C:\Program Files\Git\usr\bin\openssl.exe' genpkey ...`), in a folder only you can read.
 
-2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. A secret
-   that keeps one line takes the base64 between the `BEGIN` and `END` lines.
+2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. Store the
+   file's text as a string:
+
+    ```powershell
+    New-PSUVariable -Name 'PivotkitSigningKey' -Vault 'Database' -Value ([System.IO.File]::ReadAllText((Convert-Path ./psu.key)))
+    ```
+
+    `-Value (Get-Content psu.key -Raw)` stores an object instead: `$Secret:PivotkitSigningKey` is
+    then empty, and `New-UDPivotUserToken` throws `PivotKeyInvalid`. A secret field that keeps one
+    line takes the base64 between the `BEGIN` and `END` lines.
+
 3. Give the operator `psu.pub`. They add PSU to `auth.externalIssuers`
    ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
-    - `auth.mode` is `"token"`: issuers work in no other mode. That mode also needs a token of the
-      server's own, in `auth.tokens` or `$PIVOTKIT_TOKEN`, or the server does not start.
+    - `auth.mode` is `"token"`: issuers work in no other mode. A server that serves OAuth clients
+      (`"oauth"`) cannot take PSU's tokens as well; run a second instance for them. Token mode also
+      needs a token of the server's own, in `auth.tokens` or `$PIVOTKIT_TOKEN`, or the server does not start.
     - `issuer` and `typ` are what you sign with as `-Issuer` and `-Type` (default `psu`, `psu+jwt`).
     - `keys` holds `psu.pub` under the ID you sign with as `-KeyId`.
-    - `scopes` lists the scopes PSU's tokens may get; `-Scope` is cut to them. Where the server
-      requires a scope for REST (`rest.requiredScopes`, here `pivotkit:rest`), it must be among them.
+    - `scopes` lists the scopes PSU's tokens may get; `-Scope` is cut to them. A source's `scopes`
+      (`sources.<id>.scopes`) and an operation's (`auth.toolScopes`) must be among them.
+      `rest.requiredScopes` applies to OAuth tokens only.
     - Each name in `profiles` and `profile` must be in `policy.profiles`, or the server does not start.
       `-ProfileName` picks one of `profiles`; without it, the token gets `profile`. The profile needs
       `data: true` for `-Data`, `results: true` for `Invoke-UDPivotReport -Source`, and `records` for
