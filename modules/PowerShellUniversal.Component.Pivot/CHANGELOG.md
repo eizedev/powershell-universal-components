@@ -5,6 +5,23 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The report runs on pivotkit-core and pivotkit-react 0.12.0, pivotkit-report 0.8.0 and
+  pivotkit-xlsx 0.9.0. A treemap's labels are white at each tile's top left, as in ECharts, and a
+  tile too pale for them is drawn darker, only as far as the text needs (4.6:1), also in the HTML
+  report; `--pk-chart-tile-contrast: 0` keeps every tile's colour. The treemap's Entries in the
+  chart settings show each tile's colour, and the menu search says when it shows only its first
+  results. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.12.0/packages/pivotkit-react/CHANGELOG.md)
+  has every change ([#256](https://github.com/eizedev/powershell-universal-components/issues/256)).
+
+### Fixed
+
+- A stylesheet that loads after the report, such as one from `New-UDApp -Stylesheets`, or a
+  `<style>` added later, now recolours the chart without a theme switch. Before, the chart kept its
+  first colours until the next switch
+  ([#256](https://github.com/eizedev/powershell-universal-components/issues/256)).
+
 ## [0.11.0] - 2026-11-26
 
 ### Added
