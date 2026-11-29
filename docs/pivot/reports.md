@@ -32,20 +32,11 @@ file's bytes, for an endpoint's answer or a mail attachment.
 | | `-Engine Node` | `-Engine Rest` |
 | --- | --- | --- |
 | Runs | pivotkit's command line on the PSU server | a pivotkit-server somewhere else |
-| Needs | Node 24 or later and `npm install --global pivotkit-cli` (0.2.1 or later) on the PSU server | a pivotkit-server, its address and a token or OAuth client ([which server](reports-server.md#rest-a-pivotkit-server)) |
+| Needs | Node 24 or later and `npm install --global pivotkit-cli` (0.2.1 or later) on the PSU server | a pivotkit-server, its address and a sign-in: a static token, a token for the signed-in user or an OAuth client ([sign-in](server-sign-in.md)) |
 | Data | `-Data`, written to a temporary folder of its own (mode 0700 on Linux and macOS; on Windows it inherits the ACL of the user's TEMP folder), removed afterwards | `-Data`, sent in the request; or `-Source`, a source the server's operator configured |
 | Language, time zone | `-Locale`, `-TimeZone` | `-Locale`; the time zone is the server's |
 | HTML print template | `-Template` | the server's source decides |
 | Result | the file | the file, or a link that expires (`-AsLink`) |
-
-`-Engine Rest` can call the server as the user signed in to the app or the endpoint, with a
-short-lived token PSU signs for that user instead of a static one
-([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)):
-
-```powershell
-$token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
-Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Source 'tickets' -View $view -OutFile ./tickets.xlsx
-```
 
 Both take `-View` (a hashtable, JSON text or a view file) or `-Layout` (the view by field names), and
 both check the view against the data first: a view with errors writes nothing, and the error lists
@@ -164,5 +155,6 @@ render with `-Source`. `-Data` is for what a script has at hand, a few megabytes
 
 - [Reports from a pivotkit-server](reports-server.md): `-Engine Rest`, the server's sources and
   reports as links.
-- [Sign-in to a pivotkit-server](server-sign-in.md): a token, or OAuth client credentials.
+- [Sign-in to a pivotkit-server](server-sign-in.md): a static token, a token PSU signs for the
+  signed-in user (`New-UDPivotUserToken`), or OAuth client credentials.
 - [Errors](errors.md): the error ids of the report functions and of pivotkit-server's answers.

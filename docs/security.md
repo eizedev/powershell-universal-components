@@ -32,6 +32,9 @@ elsewhere.
 What the modules trust because it comes from the app author, such as `-Options` or a theme, and
 what is not a vulnerability by design:
 [SECURITY.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/SECURITY.md#scope).
+A PSU secret with the pivot module's signing key lets any script that reads it sign a pivotkit-server
+token for any user, within the issuer's scopes
+([a token for the signed-in user](pivot/server-sign-in.md#a-token-for-the-signed-in-user)).
 
 ## Network requests
 

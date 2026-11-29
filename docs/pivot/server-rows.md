@@ -50,8 +50,9 @@ the details. In short:
 3. The token carries the scopes of `rest.requiredScopes` and of the source. The OIDC provider must put
    them into the access token PSU gets.
 4. A profile names the source in `records`. Only fields at `show` for the person leave the server.
-5. The profile is bound to people, for example with `auth.defaultProfile` or `auth.groupProfiles`.
-6. For links with parameters, `sources.<id>.linkParams` lists them.
+5. The profile is bound to people, for example with `auth.defaultProfile` or `auth.groupProfiles`. A
+   static token and OAuth client credentials get no rows: the server hands rows only to a person.
+6. For [links with parameters](links.md#links-with-parameters), `sources.<id>.linkParams` lists them.
 
 ```json
 {
@@ -61,14 +62,6 @@ the details. In short:
   "auth": { "mode": "oauth", "issuer": "https://login.example.com", "resource": "https://reports.example.com/mcp", "defaultProfile": "staff" }
 }
 ```
-
-- Without OpenID Connect, `-Token` takes a token of `New-UDPivotUserToken` for `$User` instead
-  ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)). The server
-  then runs `auth.mode` `"token"` with PSU in `auth.externalIssuers`, in place of steps 1 and 2, and
-  the entry's `scopes` hold the scopes of step 3. The page signs a new token each time it renders.
-  Such a token cannot read a source with a token exchange, and `create_link` makes it links at the
-  level `signedIn` only.
-- A static token and OAuth client credentials get no rows: the server hands rows only to a person.
 
 The server's limits for this route decide how many people can open the report at once:
 
@@ -81,7 +74,20 @@ The server's limits for this route decide how many people can open the report at
 The default limits answer about 8 MiB for 20 columns. When you raise them, raise `-MaxBytes` on the
 page as well (default 32 MB, at most 64 MB).
 
-`Get-UDPivotSource` shows `Records` as `$true` for each source the caller may read the rows of.
+### Without OpenID Connect
+
+`New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`, anew on each render
+([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)):
+
+```powershell
+New-UDPage -Name 'Orders' -Url '/orders' -Content {
+    New-UDPivotReport -Id 'orders' -Uri 'https://reports.example.com/api/v1' -Source 'orders' -Token (New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit')
+}
+```
+
+It replaces the steps on PSU, and steps 1, 2 and 5 on pivotkit-server with PSU's entry in
+`auth.externalIssuers` (`auth.mode` `"token"`): its `scopes` hold those of step 3, its `profile` is
+step 4's. It reads no source with a token exchange; `create_link` makes it `signedIn` links only.
 
 ## What leaves the server
 
@@ -91,10 +97,6 @@ page as well (default 32 MB, at most 64 MB).
   source puts them into its address.
 - The rows reach the browser, and the browser is not access control. Show only fields the person may
   take home.
-
-## Links with parameters
-
-A link can name parameters of the source in the page's query string: [Links with parameters](links.md#links-with-parameters).
 
 ## When the server gives no rows
 

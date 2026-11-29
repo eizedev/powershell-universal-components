@@ -45,65 +45,6 @@ its signed-in user, or OAuth client credentials ([Reports from a pivotkit-server
     changed secret is checked at the token endpoint, and a token never goes to another server. A 401
     from the server gets one new token and one more try. A token without `expires_in` is not kept.
 
-## A token for the signed-in user
-
-`New-UDPivotUserToken` signs a token for `$User`, the user signed in to the app or the endpoint. The
-server gives that person what the operator allows PSU's tokens: no static token and no OAuth client
-is needed. It is opt-in on both sides and needs pivotkit-server 0.3.0 or later.
-
-1. Make an Ed25519 key pair where PSU runs, so the private key never leaves it:
-
-    ```bash
-    umask 077
-    openssl genpkey -algorithm ed25519 -out psu.key
-    openssl pkey -in psu.key -pubout -out psu.pub
-    ```
-
-2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. A secret
-   that keeps one line takes the base64 between the `BEGIN` and `END` lines.
-3. Give the operator `psu.pub`. They add PSU as an issuer with the key's ID, the scopes and profiles
-   its tokens may get, and `maxMinutes`. Issuers work only with `auth.mode` `"token"`, and each key
-   is an Ed25519 public key in PEM. Where the server requires a scope for REST
-   (`rest.requiredScopes`, here `pivotkit:rest`), the entry's `scopes` must hold it
-   ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
-
-    ```json
-    "auth": { "mode": "token",
-      "externalIssuers": [{ "issuer": "psu", "typ": "psu+jwt", "maxMinutes": 15,
-        "scopes": ["pivotkit:rest"], "profiles": ["staff"], "profile": "staff",
-        "keys": [{ "kid": "psu-2026-11", "publicKey": { "file": "keys/psu.pub" } }] }] }
-    ```
-
-4. Sign a token where the report runs, and pass it as `-Token`:
-
-    ```powershell
-    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest' -ProfileName 'staff'
-    ```
-
-| Parameter | Default | In the token |
-| --- | --- | --- |
-| `-PrivateKey` | - | signs it (Ed25519, `alg` `EdDSA`) |
-| `-KeyId` | - | `kid`: the key's ID in `keys` |
-| `-UserName` | `$User` | `sub`, in Unicode NFC: 1 to 256 characters, no spaces or invisible characters. Never a name a reader can set |
-| `-Issuer`, `-Type` | `psu`, `psu+jwt` | `iss` and `typ`: the entry's `issuer` and `typ` |
-| `-ProfileName` | the entry's `profile` | `profile`: one of the entry's `profiles` |
-| `-Scope` | all of the entry's `scopes` | `scope`, cut to the entry's `scopes`: pass what the call needs |
-| `-Minutes` | 5 | `exp`: at most the entry's `maxMinutes` |
-
-- A token works until it expires, on every pivotkit-server that trusts the key: nothing revokes it
-  earlier. Keep `-Minutes` short, and send it only to the `-Uri` of your script, never to an
-  address a reader chose.
-- Whoever holds the private key can sign a token for any user, within the entry's scopes and
-  profiles. Keep it a PSU secret, never a literal or a file in the repository.
-- The server refuses a token whose `iat` is more than its clock tolerance (30 seconds) ahead of its
-  clock: keep both clocks synchronized.
-- To change the key, the operator adds the new public key next to the old one; sign with the new
-  `-KeyId` once the server has restarted.
-- The server gives such a token no link bound to a sign-in (`-AsLink` with `Bound` `signIn`): the
-  person signed in at PSU, not at the server.
-- The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
-  before it returns the token. It needs full language mode, as the module does.
-
 ## Authentik
 
 On the pivotkit-server side, set up the provider as pivotkit's
@@ -128,3 +69,76 @@ This sequence was run against Authentik 2026.8.5: the client ID and secret as a 
 PSCredential, `-TokenUri` `/application/o/token/` and `-Scope` with the REST scope. Labels and
 defaults can change between Authentik releases; decode an access token of your own to check its
 `aud` and `scope`.
+
+## A token for the signed-in user
+
+`New-UDPivotUserToken` signs a short-lived token for `$User`, the user signed in to the app or the
+endpoint. The server gives that person only the scopes and profile that PSU's issuer entry allows.
+No static token and no OAuth client is needed. It is opt-in on both sides and needs pivotkit-server
+0.3.0 or later.
+
+1. Make an Ed25519 key pair where PSU runs, so the private key never leaves it. Any unencrypted
+   Ed25519 private key in PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----`, as OpenSSL and Node write it)
+   works. With OpenSSL:
+
+    ```bash
+    umask 077
+    openssl genpkey -algorithm ed25519 -out psu.key
+    openssl pkey -in psu.key -pubout -out psu.pub
+    ```
+
+    On Windows, run the two `openssl` commands with the `openssl.exe` of Git for Windows
+    (`& 'C:\Program Files\Git\usr\bin\openssl.exe' genpkey ...`), in a folder only you can read.
+
+2. Keep `psu.key` as a PSU secret, for example `PivotkitSigningKey`, and delete the file. A secret
+   that keeps one line takes the base64 between the `BEGIN` and `END` lines.
+3. Give the operator `psu.pub`. They add PSU to `auth.externalIssuers`
+   ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
+    - `auth.mode` is `"token"`: issuers work in no other mode. That mode also needs a token of the
+      server's own, in `auth.tokens` or `$PIVOTKIT_TOKEN`, or the server does not start.
+    - `issuer` and `typ` are what you sign with as `-Issuer` and `-Type` (default `psu`, `psu+jwt`).
+    - `keys` holds `psu.pub` under the ID you sign with as `-KeyId`.
+    - `scopes` lists the scopes PSU's tokens may get; `-Scope` is cut to them. Where the server
+      requires a scope for REST (`rest.requiredScopes`, here `pivotkit:rest`), it must be among them.
+    - Each name in `profiles` and `profile` must be in `policy.profiles`, or the server does not start.
+      `-ProfileName` picks one of `profiles`; without it, the token gets `profile`. The profile needs
+      `data: true` for `-Data`, `results: true` for `Invoke-UDPivotReport -Source`, and `records` for
+      [rows on a page](server-rows.md).
+    - `maxMinutes` caps `-Minutes`.
+
+    ```json
+    "policy": { "profiles": { "staff": { "data": true, "results": true } } },
+    "auth": { "mode": "token", "tokens": [{ "name": "ops", "file": "/run/secrets/ops" }],
+      "externalIssuers": [{ "issuer": "psu", "typ": "psu+jwt", "maxMinutes": 15,
+        "scopes": ["pivotkit:rest"], "profiles": ["staff"], "profile": "staff",
+        "keys": [{ "kid": "psu-2026-11", "publicKey": { "file": "keys/psu.pub" } }] }] }
+    ```
+
+4. Sign a token where the report runs, and pass it as `-Token`:
+
+    ```powershell
+    $token = New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest' -ProfileName 'staff'
+    Invoke-UDPivotReport -Engine Rest -Uri 'https://reports.example.com/api/v1' -Token $token -Source 'tickets' -View $view -OutFile ./tickets.xlsx
+    ```
+
+The [reference](reference.md#new-udpivotusertoken) has every parameter's default and rules. The
+server takes no spaces in the user name. Where `$User` is a display name, pass an account name
+from the sign-in's claims instead, for example
+`-UserName $ClaimsPrincipal.FindFirst('preferred_username').Value` (the claim's name depends on the
+sign-in).
+
+- A token works until it expires, on every pivotkit-server that trusts the key: nothing revokes it
+  earlier. Keep `-Minutes` short, and send it only to the `-Uri` of your script, never to an
+  address a reader chose.
+- Any script that can read the PSU secret with the private key can sign a token for any user, within
+  the entry's scopes and profiles. Keep it a PSU secret that only these scripts read, never a
+  literal or a file in the repository.
+- The server refuses a token whose `iat` is more than its clock tolerance (30 seconds) ahead of its
+  clock: keep both clocks synchronized.
+- To change the key, the operator adds the new public key next to the old one; sign with the new
+  `-KeyId` once the server has restarted.
+- The server returns no link bound to a sign-in (`Bound` = `signIn`) for such a token: the person
+  signed in at PSU, not at the server.
+- The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
+  before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).
+  It needs full language mode, as the module does.
