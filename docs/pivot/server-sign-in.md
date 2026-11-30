@@ -155,12 +155,12 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
     - PSU's clock is ahead of the server's by more than the clock tolerance above, or behind it by
       more than the token's lifetime plus that tolerance; PSU's own clock still counts it as valid.
     - The token is signed with a new key before the server restarted with it.
-- The module recognises the token per runspace, as the object the function returned. Sign it in the
-  script block that calls `New-UDPivotReport`. Inside a `New-UDDynamic`, sign it inside that dynamic,
-  never in the page around it: PSU can run a dynamic in another runspace, and a refusal then shows
-  "Sign in again".
-- An expired token, a copy or a token made again from its text gets the sign-in message, as any
-  other token.
+- On a page, sign a new token on each render, ideally inside the `New-UDDynamic` that reads the rows:
+  a refresh after the token's lifetime then signs a new one. Never keep it in `$Session:` or
+  `$Cache:`: a stored token expires, and readers see "Sign in again" until their PSU session ends.
+- `Sync-UDElement` without `-ArgumentList` runs a dynamic with no arguments: a token passed in with
+  `-ArgumentList` is then empty, and the reader sees "Sign in again".
+- An expired token gets the sign-in message, as any other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
   before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).
   It needs full language mode, as the module does.

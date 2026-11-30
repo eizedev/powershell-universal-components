@@ -75,10 +75,9 @@ The default limits answer about 8 MiB for 20 columns. When you raise them, raise
 
 ### Without OpenID Connect
 
-`New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`, anew on each render
-([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)). Sign it in the
-same script block that calls `New-UDPivotReport`, as here. Inside a `New-UDDynamic`, sign it inside
-that dynamic, not in the page around it.
+`New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`, anew on each render.
+Where a `New-UDDynamic` reads the rows, sign it inside that dynamic, so a refresh gets a new one too
+([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)).
 
 ```powershell
 New-UDPage -Name 'Orders' -Url '/orders' -Content {
