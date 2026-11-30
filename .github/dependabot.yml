@@ -15,6 +15,8 @@ updates:
       - "/"
       - "/modules/*"
       - "/docs/site"
+      # the pivotkit-server of the user-token tests: a bump moves docs/compatibility.md with it
+      - "/tests/pivotkit-server"
     schedule:
       interval: "weekly"
     cooldown:

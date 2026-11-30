@@ -119,11 +119,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Node 24: the engines of the pivotkit-server below (tests/js/ci.test.js checks it)
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
+      # the real server checks the tokens of New-UDPivotUserToken (PivotUserToken.Tests.ps1), in the
+      # version docs/compatibility.md names; no install scripts, as in the javascript job
+      - name: Install pivotkit-server
+        run: npm ci --no-audit --no-fund --ignore-scripts --prefix tests/pivotkit-server
       - name: Pester and PSScriptAnalyzer
         shell: pwsh
+        env:
+          PIVOTKIT_TEST_SERVER: ${{ github.workspace }}/tests/pivotkit-server/node_modules/pivotkit-server/bin/pivotkit-server.js
         run: |
           $ErrorActionPreference = 'Stop'
           Install-PSResource -Name Pester -Version 6.2.0 -TrustRepository -Quiet
@@ -132,9 +139,13 @@ jobs:
           Import-Module Pester -RequiredVersion 6.2.0
           $config = New-PesterConfiguration
           $config.Run.Path = 'tests/powershell'
-          $config.Run.Exit = $true
+          $config.Run.PassThru = $true
           $config.Output.Verbosity = 'Detailed'
-          Invoke-Pester -Configuration $config
+          $result = Invoke-Pester -Configuration $config
+          if ($result.Result -ne 'Passed') { throw 'Pester failed.' }
+          # the real-server tests skip without the server: none passed means none ran
+          $real = @($result.Tests | Where-Object { $_.ExpandedPath -like 'New-UDPivotUserToken against the real pivotkit-server*' -and $_.Result -eq 'Passed' })
+          if ($real.Count -lt 1) { throw 'The tokens of New-UDPivotUserToken were not checked against the real pivotkit-server.' }
 
   site:
     # the documentation site the browser tests open (Build-Site.ps1 needs pwsh, which the Playwright
