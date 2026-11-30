@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- A report of `New-UDPivotReport -Uri -Source` whose rows request gets a 429 without
+  pivotkit-server's code, for example from a proxy or from PSU, tells the reader that the service is
+  busy, with the wait of `Retry-After` where the answer has one. Before, the reader read "The report
+  could not be loaded". The error id is `PivotServerBusy`, as for 429 `RATE_LIMITED`
+  ([#277](https://github.com/eizedev/powershell-universal-components/issues/277)).
+
 ## [0.12.1] - 2026-11-30
 
 ### Changed

@@ -64,8 +64,8 @@ catch {
 | `PivotNoLink` | `-AsLink`: the server saved the report without a download link, or it has no output directory (409 `NO_OUTPUT`) |
 | `PivotRowsNotAllowed` | `New-UDPivotReport -Uri`: the rows route answered 403 `NOT_ALLOWED` |
 | `PivotNoData` | `New-UDPivotReport -Uri`: the rows route answered 404 `SOURCE_NOT_FOUND` or `DATA_NOT_AVAILABLE` |
-| `PivotServerBusy` | `New-UDPivotReport -Uri`: the rows route answered 429 `RATE_LIMITED` or 503 `BUSY` |
-| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 429, 500, 502, 503 and so on). The three ids above apply to the rows route only; on the other routes these answers stay `PivotServerError` |
+| `PivotServerBusy` | `New-UDPivotReport -Uri`: the rows route answered 429 (`RATE_LIMITED`, or no code from a proxy or PSU) or 503 `BUSY` |
+| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 500, 502, 503 and so on). The three ids above apply to the rows route only. On every other route, any answer that is no report is `PivotServerError`, a 429 and a 503 `BUSY` too |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
 | `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, not a string or SecureString (the message names its type), encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
