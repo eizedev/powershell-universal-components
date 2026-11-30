@@ -115,7 +115,7 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
 | 404 `SOURCE_NOT_FOUND`, `DATA_NOT_AVAILABLE` | `PivotNoData` | No data |
 | 413 `LIMIT_EXCEEDED` | `PivotDataTooLarge` | The server's own message, which names the limit |
 | more than `-MaxBytes` | `PivotDataTooLarge` | Too many rows to open here |
-| 429 `RATE_LIMITED`, 503 `BUSY` | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After` |
+| 429 `RATE_LIMITED`, a 429 without a code (from a proxy or PSU), 503 `BUSY` | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After`, else in a moment |
 | 502 `SOURCE_UNAVAILABLE`, any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
 | no answer | `PivotServerUnreachable` | The service does not answer |
 
