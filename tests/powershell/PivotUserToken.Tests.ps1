@@ -194,6 +194,9 @@ Describe 'New-UDPivotUserToken' {
         # its text is no longer the module's token: it may be a person's, who can sign in again
         (New-UDPivotReport @report -Token ([System.Net.NetworkCredential]::new('', $token).Password))['problem'].kind | Should -Be 'signIn'
         (New-UDPivotReport @report -Token 'static-token')['problem'].kind | Should -Be 'signIn'
+        # an expired token, kept in $Cache: or on a page left open: a new page signs a new one
+        & $script:module { param($t) $Script:UserTokens.AddOrUpdate($t, [long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1)) } $token
+        (New-UDPivotReport @report -Token $token)['problem'].kind | Should -Be 'signIn'
     }
 
     It 'returns no token when the signature does not verify with the key''s own public key' {

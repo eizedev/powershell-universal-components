@@ -26,8 +26,8 @@ $Script:TokenMaxLength = 2048
 $Script:TokenDefaultMinutes = 5
 $Script:TokenMaxMinutes = 1440
 # the tokens New-UDPivotUserToken returned in this runspace, as the objects themselves (no copy of a
-# token): a refusal of one is the issuer's setup, never an expired sign-in (#262). Weak: a token
-# nobody holds any more leaves the table with it
+# token), each with its exp: a refusal of one before exp is the issuer's setup, not an expired
+# sign-in (#262). Weak: a token nobody holds any more leaves the table with it
 $Script:UserTokens = [System.Runtime.CompilerServices.ConditionalWeakTable[securestring, object]]::new()
 # an Ed25519 private key in PKCS#8 (RFC 8410): this DER prefix, then the 32-byte key
 $Script:Ed25519Pkcs8Prefix = [byte[]](0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20)

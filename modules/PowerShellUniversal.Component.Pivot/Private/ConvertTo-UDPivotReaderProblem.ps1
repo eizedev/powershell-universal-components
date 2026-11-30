@@ -14,7 +14,7 @@ function ConvertTo-UDPivotReaderProblem {
     .PARAMETER ErrorRecord
         The error of the rows request.
     .PARAMETER UserToken
-        The request's token came from New-UDPivotUserToken (Test-UDPivotUserToken).
+        The request's token came from New-UDPivotUserToken and has not expired (Test-UDPivotUserToken).
     .EXAMPLE
         ConvertTo-UDPivotReaderProblem -ErrorRecord $_ -UserToken:(Test-UDPivotUserToken -Token $token)
     .OUTPUTS

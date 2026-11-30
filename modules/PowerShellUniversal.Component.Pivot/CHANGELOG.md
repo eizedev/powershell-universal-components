@@ -8,9 +8,10 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Fixed
 
 - A report of `New-UDPivotReport -Uri -Source` whose token from `New-UDPivotUserToken` the server
-  refuses (401) tells the reader that it is not set up for their sign-in and to tell the operator.
-  Before, it asked them to sign in again, which cannot help: PSU signs the token for each page, so a
-  401 means the issuer's setup does not fit. The operator's warning keeps the server's answer
+  refuses (401) before it expires tells the reader that it is not set up for their sign-in and to
+  tell the operator. Before, it asked them to sign in again, which cannot help: such a 401 means the
+  issuer's setup does not fit. An expired token still asks to sign in again. The operator's warning
+  keeps the server's answer
   ([#262](https://github.com/eizedev/powershell-universal-components/issues/262)).
 - `New-UDPivotUserToken` says which of three causes its `PivotKeyInvalid` has: `-PrivateKey` is empty
   (a secret stored with `Get-Content` is an object, and `$Secret:` is then empty), it is not a string
