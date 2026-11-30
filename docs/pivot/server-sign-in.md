@@ -153,8 +153,10 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
   over `maxMinutes`, `-ProfileName`, the key), PSU's clock is ahead of the server's by more than the
   tolerance above (the token's `iat`), or the token is signed with a new key before the server
   restarted with it; the warning has the server's answer. The module
-  recognises the token per runspace, as the object the function returned. An expired token, a copy
-  or a token made again from its text gets the sign-in message, as any other token.
+  recognises the token per runspace, as the object the function returned: sign it in the script
+  block that calls `New-UDPivotReport`, also inside `New-UDDynamic`, never in the page around it.
+  PSU can run a dynamic in another runspace, and a refusal then shows "Sign in again". An expired
+  token, a copy or a token made again from its text gets the sign-in message, as any other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
   before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).
   It needs full language mode, as the module does.

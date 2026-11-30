@@ -71,13 +71,14 @@ The server's limits for this route decide how many people can open the report at
 | `rest.records.maxRows`, `rest.records.maxCells` | 50,000 rows, 1,000,000 values | Above them the reader gets the server's "too many rows" message |
 | `rest.records.writeMs` | 10 seconds | The module reads the answer at once; a slow link to PSU counts here |
 
-The default limits answer about 8 MiB for 20 columns. When you raise them, raise `-MaxBytes` on the
-page as well (default 32 MB, at most 64 MB).
+The default limits answer about 8 MiB for 20 columns. When you raise them, raise `-MaxBytes` too.
 
 ### Without OpenID Connect
 
 `New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`, anew on each render
-([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)):
+([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)). Sign it in the
+script block that calls `New-UDPivotReport`, as here, also inside `New-UDDynamic`, never in the page
+around it: otherwise a refusal for the server's setup shows "Sign in again".
 
 ```powershell
 New-UDPage -Name 'Orders' -Url '/orders' -Content {
