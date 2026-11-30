@@ -57,7 +57,7 @@ catch {
 | --- | --- |
 | `PivotServerUnreachable` | pivotkit-server or the token endpoint did not answer (no connection, a time-out) |
 | `PivotRedirectRefused` | the server or the token endpoint answered with a redirect, which is not followed |
-| `PivotTokenRefused` | the server answered 401, or 403 `INSUFFICIENT_SCOPE` (the token lacks the REST scope: with client credentials ask for it with `-Scope`; for `New-UDPivotReport -Uri` see [rows from a server](server-rows.md#when-the-server-gives-no-rows)), or the token endpoint refused the client credentials or gave no usable token, or `New-UDPivotReport -Uri` got no token |
+| `PivotTokenRefused` | the server answered 401, or 403 `INSUFFICIENT_SCOPE` (the token lacks the REST scope: with client credentials ask for it with `-Scope`; for `New-UDPivotReport -Uri` see [rows from a server](server-rows.md#when-the-server-gives-no-rows)), or the token endpoint refused the client credentials or gave no usable token, or `New-UDPivotReport -Uri` got no token. The reader of `New-UDPivotReport -Uri` reads "sign in again", or "not set up for your sign-in" for 403 `INSUFFICIENT_SCOPE` and for a 401 of an unexpired token of `New-UDPivotUserToken` |
 | `PivotDataTooLarge` | `-Data` passed `-MaxBytes`, or the server answered 413: `BODY_TOO_LARGE` (the request is over the server's cap: send fewer rows or columns, or use `-Source`) or `LIMIT_EXCEEDED` (the report is over a limit of the server, rows, cells or memory: make the view smaller or filter) |
 | `PivotViewHasErrors` | the view has errors: the server's 422 (with `-AsLink` its 200 with `ok: false`) or the command line's findings (exit 1) |
 | `PivotNoLink` | `-AsLink`: the server saved the report without a download link, or it has no output directory (409 `NO_OUTPUT`) |
@@ -67,7 +67,7 @@ catch {
 | `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 429, 500, 502, 503 and so on). The three ids above apply to the rows route only; on the other routes these answers stay `PivotServerError` |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
-| `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
+| `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, not a string or SecureString (the message names its type), encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
 | `PivotUserNameRefused` | `New-UDPivotUserToken`: no signed-in user, or a user name pivotkit-server refuses ([sign-in](server-sign-in.md#a-token-for-the-signed-in-user)) |
 | `PivotTokenTooLong` | `New-UDPivotUserToken`: the token would be longer than the 2048 characters pivotkit-server takes |
 | `PivotSignerFailed` | `New-UDPivotUserToken`: the signer could not be compiled (constrained language mode), or a signature did not verify |

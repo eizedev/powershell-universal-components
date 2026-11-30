@@ -9,9 +9,11 @@ function New-UDPivotUserToken {
         key as a secret. The server gives the token at most the scopes and profiles of that entry.
 
         The token is an Ed25519 (EdDSA) JWT with a random ID and a lifetime of -Minutes. Each call signs
-        a new one; nothing is kept, and nothing revokes a token before it expires: keep -Minutes short
-        and send the token only to the -Uri of your script. The key never reaches an error, a stream
-        or the output.
+        a new one, and nothing revokes a token before it expires: keep -Minutes short and send the
+        token only to the -Uri of your script. The module keeps no copy; it only recognises the
+        returned object in this runspace, so New-UDPivotReport tells the reader of one refused
+        before it expires to ask the operator instead of signing in again. The key never reaches an
+        error, a stream or the output.
 
         Setup, the issuer entry and the security notes:
         https://powershell-universal-components.eize.dev/pivot/server-sign-in/#a-token-for-the-signed-in-user
@@ -97,5 +99,7 @@ function New-UDPivotUserToken {
     $signature = New-UDPivotTokenSignature -PrivateKey $PrivateKey -Message ([System.Text.Encoding]::ASCII.GetBytes($signingInput))
     $token = '{0}.{1}' -f $signingInput, (& $base64Url $signature)
     if ($token.Length -gt $Script:TokenMaxLength) { throw (New-UDPivotError -Id PivotTokenTooLong -Category LimitsExceeded -Message ('New-UDPivotUserToken: the token has {0} characters, more than the {1} pivotkit-server takes; use a shorter user name, fewer scopes or a shorter -KeyId.' -f $token.Length, $Script:TokenMaxLength)) }
-    [System.Net.NetworkCredential]::new('', $token).SecurePassword
+    $secure = [System.Net.NetworkCredential]::new('', $token).SecurePassword
+    $Script:UserTokens.Add($secure, [long]$claims['exp'])
+    $secure
 }

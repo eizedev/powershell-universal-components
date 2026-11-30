@@ -9,7 +9,8 @@ function ConvertFrom-UDPivotSigningKey {
         keeps one line. An encrypted key, a public key and any other kind of key are refused. No error
         holds any part of the key. The caller clears the bytes it gets.
     .PARAMETER PrivateKey
-        The key as a string or SecureString.
+        The key as a string or SecureString. Empty, another type and a text that is no such key each
+        have their own message.
     .EXAMPLE
         $seed = ConvertFrom-UDPivotSigningKey -PrivateKey $Secret:PivotkitSigningKey
     .OUTPUTS
@@ -18,8 +19,14 @@ function ConvertFrom-UDPivotSigningKey {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param([Parameter(Mandatory)][AllowNull()][object]$PrivateKey)
-    $text = if ($PrivateKey -is [securestring]) { [System.Net.NetworkCredential]::new('', $PrivateKey).Password } elseif ($PrivateKey -is [string]) { $PrivateKey } else { $null }
-    if ([string]::IsNullOrWhiteSpace($text)) { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the Ed25519 private key in PEM, as a string or SecureString (a PSU secret).') }
+    # the three causes an administrator looks for in different places: the secret, how it was stored, the key
+    $storeAsText = 'store the text of the key file as the secret, as a string ([System.IO.File]::ReadAllText, step 2 of the Sign-in page)'
+    if ($null -ne $PrivateKey -and $PrivateKey -isnot [securestring] -and $PrivateKey -isnot [string]) {
+        # the type alone: the value may hold the key
+        throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message ('-PrivateKey is a {0}, not a string or SecureString: {1}.' -f $PrivateKey.GetType().FullName, $storeAsText))
+    }
+    $text = if ($PrivateKey -is [securestring]) { [System.Net.NetworkCredential]::new('', $PrivateKey).Password } else { [string]$PrivateKey }
+    if ([string]::IsNullOrWhiteSpace($text)) { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message ('-PrivateKey is empty: the secret holds no text. Check its name in $Secret:, and {0}; a value stored with Get-Content is an object, and $Secret: is then empty.' -f $storeAsText)) }
     if ($text -match 'ENCRYPTED PRIVATE KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in <file> -out <new file>) and keep it as a PSU secret instead.') }
     if ($text -match 'PUBLIC KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: this is a public key. The public key goes to pivotkit-server (auth.externalIssuers); PSU signs with the private key.') }
     $body = $text -replace '-----(BEGIN|END) PRIVATE KEY-----', '' -replace '\s', ''

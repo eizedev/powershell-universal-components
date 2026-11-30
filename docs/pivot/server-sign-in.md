@@ -98,8 +98,8 @@ No static token and no OAuth client is needed. It is opt-in on both sides and ne
     ```
 
     `-Value (Get-Content psu.key -Raw)` stores an object instead: `$Secret:PivotkitSigningKey` is
-    then empty, and `New-UDPivotUserToken` throws `PivotKeyInvalid`. A secret field that keeps one
-    line takes the base64 between the `BEGIN` and `END` lines.
+    then empty, and `New-UDPivotUserToken` throws `PivotKeyInvalid` with "-PrivateKey is empty". A
+    secret field that keeps one line takes the base64 between the `BEGIN` and `END` lines.
 
 3. Give the operator `psu.pub`. They add PSU to `auth.externalIssuers`
    ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):
@@ -147,6 +147,12 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
   `-KeyId` once the server has restarted.
 - The server returns no link bound to a sign-in (`Bound` = `signIn`) for such a token: the person
   signed in at PSU, not at the server.
+- When the server refuses the token (401) before it expires, a report of `New-UDPivotReport -Uri
+  -Source` tells the reader it is not set up for their sign-in, and to tell the operator: signing in
+  again cannot help. The call does not fit the issuer entry (`-KeyId`, `-Type`, `-Issuer`, `-Minutes`
+  over `maxMinutes`, `-ProfileName`, the key); the warning has the server's answer. The module
+  recognises the token per runspace, as the object the function returned. An expired token, a copy
+  or a token made again from its text gets the sign-in message, as any other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
   before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).
   It needs full language mode, as the module does.
