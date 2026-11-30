@@ -24,6 +24,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   The Sign-in page no longer says that `rest.requiredScopes` applies to PSU's tokens: it applies to
   OAuth tokens only
   ([#265](https://github.com/eizedev/powershell-universal-components/pull/265)).
+- The help of `New-UDPivotReport -Token` and the docs say to sign a token of `New-UDPivotUserToken`
+  in the script block that calls `New-UDPivotReport`, also inside `New-UDDynamic`. Signed in the page
+  around a `New-UDDynamic`, PSU can read it in another runspace, and a refusal for the server's setup
+  then asks the reader to sign in again
+  ([#272](https://github.com/eizedev/powershell-universal-components/issues/272)).
 
 ## [0.12.0] - 2026-11-29
 
