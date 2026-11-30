@@ -141,22 +141,26 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
 - Any script that can read the PSU secret with the private key can sign a token for any user, within
   the entry's scopes and profiles. Keep it a PSU secret that only these scripts read, never a
   literal or a file in the repository.
-- The server refuses a token whose `iat` is more than its clock tolerance (30 seconds) ahead of its
-  clock: keep both clocks synchronized.
+- The server refuses a token whose `iat` is ahead of its clock by more than its clock tolerance
+  (30 seconds by default, `auth.clockTolerance`): keep both clocks synchronized.
 - To change the key, the operator adds the new public key next to the old one; sign with the new
   `-KeyId` once the server has restarted.
 - The server returns no link bound to a sign-in (`Bound` = `signIn`) for such a token: the person
   signed in at PSU, not at the server.
 - When the server refuses the token (401) before it expires, a report of `New-UDPivotReport -Uri
   -Source` tells the reader it is not set up for their sign-in, and to tell the operator: signing in
-  again cannot help. The call does not fit the issuer entry (`-KeyId`, `-Type`, `-Issuer`, `-Minutes`
-  over `maxMinutes`, `-ProfileName`, the key), PSU's clock is ahead of the server's by more than the
-  tolerance above (the token's `iat`), or the token is signed with a new key before the server
-  restarted with it; the warning has the server's answer. The module
-  recognises the token per runspace, as the object the function returned: sign it in the script
-  block that calls `New-UDPivotReport`, also inside `New-UDDynamic`, never in the page around it.
-  PSU can run a dynamic in another runspace, and a refusal then shows "Sign in again". An expired
-  token, a copy or a token made again from its text gets the sign-in message, as any other token.
+  again cannot help. The warning has the server's answer. The causes:
+    - The call does not fit the issuer entry: `-KeyId`, `-Type`, `-Issuer`, `-Minutes` over
+      `maxMinutes`, `-ProfileName` or the key.
+    - PSU's clock is ahead of the server's by more than the clock tolerance above, or behind it by
+      more than the token's lifetime.
+    - The token is signed with a new key before the server restarted with it.
+- The module recognises the token per runspace, as the object the function returned. Sign it in the
+  script block that calls `New-UDPivotReport`. Inside a `New-UDDynamic`, sign it inside that dynamic,
+  never in the page around it: PSU can run a dynamic in another runspace, and a refusal then shows
+  "Sign in again".
+- An expired token, a copy or a token made again from its text gets the sign-in message, as any
+  other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
   before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).
   It needs full language mode, as the module does.

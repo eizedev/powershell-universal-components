@@ -77,8 +77,8 @@ The default limits answer about 8 MiB for 20 columns. When you raise them, raise
 
 `New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`, anew on each render
 ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)). Sign it in the
-script block that calls `New-UDPivotReport`, as here, also inside `New-UDDynamic`, never in the page
-around it: otherwise a refusal for the server's setup shows "Sign in again".
+same script block that calls `New-UDPivotReport`, as here. Inside a `New-UDDynamic`, sign it inside
+that dynamic, not in the page around it.
 
 ```powershell
 New-UDPage -Name 'Orders' -Url '/orders' -Content {
