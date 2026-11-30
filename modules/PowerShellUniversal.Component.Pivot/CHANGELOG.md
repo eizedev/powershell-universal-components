@@ -12,6 +12,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   busy, with the wait of `Retry-After` where the answer has one. Before, the reader read "The report
   could not be loaded". The error id is `PivotServerBusy`, as for 429 `RATE_LIMITED`
   ([#277](https://github.com/eizedev/powershell-universal-components/issues/277)).
+- The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server
+  version for its tokens, 0.3.0: the page names it, and the help links the page
+  ([#269](https://github.com/eizedev/powershell-universal-components/issues/269)).
 
 ## [0.12.1] - 2026-11-30
 

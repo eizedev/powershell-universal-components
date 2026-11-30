@@ -114,7 +114,8 @@ No static token and no OAuth client is needed. It is opt-in on both sides and ne
     - Each name in `profiles` and `profile` must be in `policy.profiles`, or the server does not start.
       `-ProfileName` picks one of `profiles`; without it, the token gets `profile`. The profile needs
       `data: true` for `-Data`, `results: true` for `Invoke-UDPivotReport -Source`, and `records` for
-      [rows on a page](server-rows.md).
+      [rows on a page](server-rows.md). A server older than the one that page names refuses
+      `records` and does not start.
     - `maxMinutes` caps `-Minutes`.
 
     ```json
