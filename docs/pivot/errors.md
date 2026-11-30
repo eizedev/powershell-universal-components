@@ -89,3 +89,13 @@ catch {
     }
 }
 ```
+
+## A reader sends a request id { #reader-request-id }
+
+A report of `New-UDPivotReport -Uri` that gets no rows ends its message with
+`For the operator: request <id>`.
+
+1. Search the app's log for the id. Its warning names the error id of the table above and
+   pivotkit-server's code: `PivotServerBusy: pivotkit-server ...: BUSY (503) ...`.
+2. pivotkit-server's log holds the request's lines under the same id. What the code means and what
+   to change on the server: [A reader sends you a code](https://pivotkit.eize.dev/reference/operations/#support-codes).
