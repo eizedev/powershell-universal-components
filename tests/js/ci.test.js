@@ -212,5 +212,16 @@ test("the PowerShell job runs the user-token tests against the pinned pivotkit-s
     assert.ok(!lines.includes("$config.Run.Exit = $true"), "Run.Exit ends the step before the real-server tests are counted");
     assert.ok(lines.includes("$result = Invoke-Pester -Configuration $config"), "the step does not read Pester's result");
     assert.ok(lines.includes("if ($result.Result -ne 'Passed') { throw 'Pester failed.' }"), "the step does not fail with a failed test or container");
-    assert.ok(lines.some((line) => line.includes("against the real pivotkit-server") && line.includes("throw")), "the step does not fail when the real-server tests did not run");
+    // only passed real-server tests count: a failed or skipped one is no check of the tokens
+    assert.ok(lines.includes("$real = @($result.Tests | Where-Object { $_.ExpandedPath -like 'New-UDPivotUserToken against the real pivotkit-server*' -and $_.Result -eq 'Passed' })"), "the step does not count the passed real-server tests");
+    assert.ok(lines.includes("if ($real.Count -lt 1) { throw 'The tokens of New-UDPivotUserToken were not checked against the real pivotkit-server.' }"), "the step does not fail when the real-server tests did not run");
+});
+
+// decision 0004: updates of a pinned package come as Dependabot pull requests, the server of the
+// user-token tests too; its bump fails compatibility.test.js until the tested version moves with it
+test("Dependabot updates the pivotkit-server of the user-token tests", async () => {
+    const { parse } = await import("yaml");
+    const config = parse(readFileSync(new URL(".github/dependabot.yml", root), "utf8"));
+    const npm = config.updates.find((update) => update["package-ecosystem"] === "npm");
+    assert.ok(npm?.directories?.includes("/tests/pivotkit-server"), "dependabot.yml does not update tests/pivotkit-server");
 });
