@@ -9,9 +9,10 @@ function New-UDPivotUserToken {
         key as a secret. The server gives the token at most the scopes and profiles of that entry.
 
         The token is an Ed25519 (EdDSA) JWT with a random ID and a lifetime of -Minutes. Each call signs
-        a new one; nothing is kept, and nothing revokes a token before it expires: keep -Minutes short
-        and send the token only to the -Uri of your script. The key never reaches an error, a stream
-        or the output.
+        a new one, and nothing revokes a token before it expires: keep -Minutes short and send the
+        token only to the -Uri of your script. The module keeps no copy; it only recognises the
+        returned object, so New-UDPivotReport tells the reader of a refused one to ask the operator
+        instead of signing in again. The key never reaches an error, a stream or the output.
 
         Setup, the issuer entry and the security notes:
         https://powershell-universal-components.eize.dev/pivot/server-sign-in/#a-token-for-the-signed-in-user
