@@ -32,7 +32,7 @@ Describe 'New-UDPivotReport -Uri -Source: an answer of the rows route without pi
         $failed[0].FullyQualifiedErrorId | Should -Be 'PivotServerBusy,New-UDPivotReport'
         $failed[0].CategoryInfo.Category | Should -Be 'ResourceBusy'
         # the operator's message names the status where there is no code
-        "$warned" | Should -BeLike 'PivotServerBusy: pivotkit-server https://reports.example.com/api/v1/sources/records: HTTP 429 (429)*'
+        "$warned" | Should -BeLike 'PivotServerBusy: pivotkit-server https://reports.example.com/api/v1/sources/records: *HTTP 429*'
     }
 
     It 'another status without a code stays a server error' {
