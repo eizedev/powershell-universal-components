@@ -97,5 +97,7 @@ function New-UDPivotUserToken {
     $signature = New-UDPivotTokenSignature -PrivateKey $PrivateKey -Message ([System.Text.Encoding]::ASCII.GetBytes($signingInput))
     $token = '{0}.{1}' -f $signingInput, (& $base64Url $signature)
     if ($token.Length -gt $Script:TokenMaxLength) { throw (New-UDPivotError -Id PivotTokenTooLong -Category LimitsExceeded -Message ('New-UDPivotUserToken: the token has {0} characters, more than the {1} pivotkit-server takes; use a shorter user name, fewer scopes or a shorter -KeyId.' -f $token.Length, $Script:TokenMaxLength)) }
-    [System.Net.NetworkCredential]::new('', $token).SecurePassword
+    $secure = [System.Net.NetworkCredential]::new('', $token).SecurePassword
+    $Script:UserTokens.Add($secure, $null)
+    $secure
 }

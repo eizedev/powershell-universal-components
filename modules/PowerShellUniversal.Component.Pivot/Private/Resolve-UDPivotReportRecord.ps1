@@ -43,7 +43,7 @@ function Resolve-UDPivotReportRecord {
     }
     catch {
         if ($_.FullyQualifiedErrorId -notmatch '^Pivot[A-Za-z]+$') { throw }
-        $problem = ConvertTo-UDPivotReaderProblem -ErrorRecord $_
+        $problem = ConvertTo-UDPivotReaderProblem -ErrorRecord $_ -UserToken:(Test-UDPivotUserToken -Token $Bound['Token'])
         Write-Warning ('{0}: {1}' -f ($_.FullyQualifiedErrorId -split ',')[0], $_.Exception.Message)
         if ($Bound.ContainsKey('ErrorAction') -or $Bound.ContainsKey('ErrorVariable')) {
             # -ErrorVariable holds this error once, not the module's steps on the way (#153)

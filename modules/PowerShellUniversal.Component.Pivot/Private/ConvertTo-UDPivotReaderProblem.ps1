@@ -6,19 +6,23 @@ function ConvertTo-UDPivotReaderProblem {
     .DESCRIPTION
         kind: signIn (PivotTokenRefused), notAllowed (PivotRowsNotAllowed, with fields from notShown),
         badLink (the server's 400: a parameter's value or a view name that does not fit), notSetUp
-        (403 INSUFFICIENT_SCOPE: the sign-in lacks a scope the server asks for), noData (PivotNoData), tooLarge (PivotDataTooLarge, with the server's detail as it is), busy
+        (403 INSUFFICIENT_SCOPE: the sign-in lacks a scope the server asks for; 401 for a token of
+        New-UDPivotUserToken: PSU signed it just now, so the issuer's setup is wrong), noData
+        (PivotNoData), tooLarge (PivotDataTooLarge, with the server's detail as it is), busy
         (PivotServerBusy, with retryAfter in seconds where the server sent them), unreachable
         (PivotServerUnreachable) or serverError (the rest). requestId is the server's, for the operator.
     .PARAMETER ErrorRecord
         The error of the rows request.
+    .PARAMETER UserToken
+        The request's token came from New-UDPivotUserToken (Test-UDPivotUserToken).
     .EXAMPLE
-        ConvertTo-UDPivotReaderProblem -ErrorRecord $_
+        ConvertTo-UDPivotReaderProblem -ErrorRecord $_ -UserToken:(Test-UDPivotUserToken -Token $token)
     .OUTPUTS
         System.Management.Automation.PSCustomObject
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param([Parameter(Mandatory)][System.Management.Automation.ErrorRecord]$ErrorRecord)
+    param([Parameter(Mandatory)][System.Management.Automation.ErrorRecord]$ErrorRecord, [switch]$UserToken)
     $id = ($ErrorRecord.FullyQualifiedErrorId -split ',')[0]
     $kind = switch ($id) {
         'PivotTokenRefused' { 'signIn' }
@@ -34,6 +38,8 @@ function ConvertTo-UDPivotReaderProblem {
     if ($kind -eq 'serverError' -and $p -and $p.Status -eq 400) { $kind = 'badLink' }
     # the token lacks a scope the server asks for: the operator's setting, signing in again cannot help
     if ($p -and $p.Status -eq 403 -and $p.Code -eq 'INSUFFICIENT_SCOPE') { $kind = 'notSetUp' }
+    # PSU signed the token a moment ago: a 401 means the call does not fit the issuer's entry (#262)
+    if ($UserToken -and $p -and $p.Status -eq 401) { $kind = 'notSetUp' }
     $out = [ordered]@{ kind = $kind }
     if ($p -and $p.NotShown -and $p.NotShown.Count) { $out['fields'] = [string[]]@($p.NotShown | Select-Object -First 64 | ForEach-Object { Limit-UDPivotText -Text $_ -MaxLength $Script:MaxNameLength }) }
     $seconds = 0

@@ -108,9 +108,8 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
 
 | Server answer | Error id | The reader reads |
 | --- | --- | --- |
-| no token on the page | `PivotTokenRefused` | Sign in again |
-| 401 | `PivotTokenRefused` | Sign in again |
-| 403 `INSUFFICIENT_SCOPE` | `PivotTokenRefused` | Not set up for your sign-in: tell the operator |
+| no token on the page, 401 | `PivotTokenRefused` | Sign in again |
+| 403 `INSUFFICIENT_SCOPE`, 401 for a token of `New-UDPivotUserToken` ([why](server-sign-in.md#a-token-for-the-signed-in-user)) | `PivotTokenRefused` | Not set up for your sign-in: tell the operator |
 | 403 `NOT_ALLOWED` | `PivotRowsNotAllowed` | Not available for you, with the fields from `notShown` |
 | 400 `INVALID_INPUT` | `PivotServerError` | The link does not fit: a value or a view name is wrong |
 | 404 `SOURCE_NOT_FOUND`, `DATA_NOT_AVAILABLE` | `PivotNoData` | No data |
