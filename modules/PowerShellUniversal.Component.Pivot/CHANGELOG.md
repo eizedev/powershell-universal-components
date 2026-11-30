@@ -7,11 +7,15 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Fixed
 
-- A report of `New-UDPivotReport -Uri -Source` whose rows request gets a 429 without
-  pivotkit-server's code, for example from a proxy or from PSU, tells the reader that the service is
-  busy, with the wait of `Retry-After` where the answer has one. Before, the reader read "The report
-  could not be loaded". The error id is `PivotServerBusy`, as for 429 `RATE_LIMITED`
-  ([#277](https://github.com/eizedev/powershell-universal-components/issues/277)).
+- A report of `New-UDPivotReport -Uri -Source` tells the reader that the service is busy, with the
+  wait of `Retry-After` where the answer has one, when the rows request or the lookup of a link's
+  parameters (`GET /sources`) gets a 429 or a 503, also one without pivotkit-server's code from a
+  proxy or from PSU. Before, the reader read "The report could not be loaded" for a 429 without a
+  code, any 429 of the lookup and a 503 other than `BUSY`. The error id is `PivotServerBusy`, as
+  pivotkit-react reads these statuses; a 503 `SOURCE_UNAVAILABLE` stays `PivotServerError`.
+  `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink` keep `PivotServerError`
+  ([#277](https://github.com/eizedev/powershell-universal-components/issues/277),
+  [#286](https://github.com/eizedev/powershell-universal-components/issues/286)).
 - The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server
   version for its tokens, 0.3.0: the page names it, and the help links the page
   ([#269](https://github.com/eizedev/powershell-universal-components/issues/269)).

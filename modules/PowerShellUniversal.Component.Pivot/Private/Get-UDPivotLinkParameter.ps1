@@ -6,7 +6,8 @@ function Get-UDPivotLinkParameter {
         Asks GET /sources for the source's linkParams and keeps the query's keys that it lists (names
         compared without case, the server's spelling kept). A source without the list, or one the
         caller does not see, takes none. Anyone can write a URL by hand: the server checks the values
-        again with the rights of the person.
+        again with the rights of the person. The reader waits for the answer, so a busy one is
+        PivotServerBusy, as on the rows route.
     .PARAMETER Uri
         The REST service's address.
     .PARAMETER Source
@@ -33,7 +34,7 @@ function Get-UDPivotLinkParameter {
     )
     $out = [ordered]@{}
     if (-not $Query.Count) { return $out }
-    $response = Invoke-UDPivotRestCall -Uri $Uri -Route '/sources' -Auth $Auth -TimeoutSec $TimeoutSec
+    $response = Invoke-UDPivotRestCall -Uri $Uri -Route '/sources' -Auth $Auth -TimeoutSec $TimeoutSec -ForReader
     try { $answer = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($response.Content)) -Depth 16 } catch { Remove-UDPivotErrorRecord -ErrorRecord $_; $answer = $null }
     $entry = if ($answer -is [System.Management.Automation.PSCustomObject] -and $answer.sources) { @($answer.sources | Where-Object { $_ -and $_.id -ceq $Source }) | Select-Object -First 1 }
     $allowed = if ($entry -and $entry.linkParams) { @($entry.linkParams | Where-Object { $_ -is [string] }) } else { @() }

@@ -21,8 +21,12 @@ function Invoke-UDPivotRestCall {
         The longest wait for the answer.
     .PARAMETER TextMaxBytes
         Read a success as text, at most this many bytes (Invoke-UDPivotHttp's TextMaxBytes).
+    .PARAMETER ForReader
+        A reader waits for the answer (New-UDPivotReport -Uri -Source): 429 and 503 are busy
+        (New-UDPivotServerError).
     .PARAMETER RowsRoute
-        The route is POST /sources/records: its codes and a 429 pick the error id (New-UDPivotServerError).
+        The route is POST /sources/records: its codes pick the error id (New-UDPivotServerError).
+        Implies -ForReader.
     .EXAMPLE
         Invoke-UDPivotRestCall -Uri 'https://reports.example.com/api/v1' -Route '/sources' -Auth @{ Token = $Secret:PivotkitToken }
     .OUTPUTS
@@ -37,6 +41,7 @@ function Invoke-UDPivotRestCall {
         [Parameter(Mandatory)][hashtable]$Auth,
         [ValidateRange(1, 3600)][int]$TimeoutSec = $Script:ReportTimeoutSec,
         [long]$TextMaxBytes = 0,
+        [switch]$ForReader,
         [switch]$RowsRoute
     )
     $target = [uri]((Get-UDPivotSafeAddress -Uri $Uri).TrimEnd('/') + $Route)
@@ -68,6 +73,6 @@ function Invoke-UDPivotRestCall {
         if ($status -ge 200 -and $status -lt 300) { return $response }
         if ($status -eq 401 -and $oauth -and $attempt -eq 1) { continue }
         if ($status -ge 300 -and $status -lt 400) { throw (New-UDPivotError -Id PivotRedirectRefused -Category SecurityError -Data @{ Status = $status } -Message ('pivotkit-server {0} answered with a redirect ({1}); it is not followed, so the token stays with this server: use the address it names in -Uri.' -f $where, $status)) }
-        throw (New-UDPivotServerError -Response $response -Where $where -RowsRoute:$RowsRoute)
+        throw (New-UDPivotServerError -Response $response -Where $where -ForReader:$ForReader -RowsRoute:$RowsRoute)
     }
 }

@@ -6,7 +6,8 @@ function New-UDPivotError {
     .DESCRIPTION
         The ids: PivotServerUnreachable, PivotRedirectRefused, PivotTokenRefused, PivotDataTooLarge,
         PivotViewHasErrors, PivotNoLink, PivotServerError, PivotCliNotFound, PivotCliFailed, for the
-        rows route PivotRowsNotAllowed, PivotNoData and PivotServerBusy, and for New-UDPivotUserToken
+        reader's calls of New-UDPivotReport -Uri -Source PivotRowsNotAllowed, PivotNoData and
+        PivotServerBusy, and for New-UDPivotUserToken
         PivotKeyInvalid, PivotUserNameRefused, PivotTokenTooLong and PivotSignerFailed. Data holds
         what the caller may act on, where the server sent it: Status, Code, Title, Detail, RetryAfter
         (the Retry-After header: seconds or an HTTP date), Retryable (bool: whether the same request may
