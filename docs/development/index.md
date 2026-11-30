@@ -14,7 +14,9 @@ layout and the rules that keep modules working inside PSU.
 
 ## Build and test
 
-Requires Node.js 22.18 or newer 22.x, or 24.11 or newer (Babel 8; CI tests the latest 22.x), and PowerShell 7.4+.
+Requires Node.js 22.18 or newer 22.x, or 24.11 or newer (Babel 8), and PowerShell 7.4+. CI builds
+and runs the unit and browser tests with the latest 22.x. Its Pester job runs all Pester tests with the
+latest 24.x, which the pinned pivotkit-server needs ([below](#report-command-against-the-real-pivotkit)).
 
 ```powershell
 npm ci; npm test                                   # JavaScript unit tests
@@ -95,15 +97,19 @@ the anonymous user, switch PSU's theme and open the report at phone width.
 
 `tests/powershell/PivotReport.Tests.ps1` runs `Invoke-UDPivotReport` and `Get-UDPivotSource` against
 a stand-in command line and a stand-in server in CI; `PivotUserToken.Tests.ps1` checks the tokens of
-`New-UDPivotUserToken` with Node's Ed25519, and `PivotTokenSigner.Tests.ps1` its signer. Opt-in tests
-run them against the real pivotkit:
+`New-UDPivotUserToken` with Node's Ed25519, and `PivotTokenSigner.Tests.ps1` its signer. CI also checks
+the user tokens against the real pivotkit-server that `tests/pivotkit-server` pins (on the Node of
+[Build and test](#build-and-test)), and fails when those tests did not run. Dependabot proposes new
+versions of that server; such a pull request fails `tests/js/compatibility.test.js` until the tested
+version on the compatibility page moves with it. Locally, these tests are opt-in:
 
 ```powershell
 $env:PIVOTKIT_TEST_CLI = '1'          # the pivotkit command line on the PATH (npm install --global pivotkit-cli)
 $env:PIVOTKIT_TEST_URL = 'http://127.0.0.1:3333/api/v1'; $env:PIVOTKIT_TEST_TOKEN = '<token>'   # a pivotkit-server whose token may send data (policy.data)
 $env:PIVOTKIT_TEST_LINK_SOURCE = 'sales'; $env:PIVOTKIT_TEST_LINK_ROWS = 'Region'   # -AsLink: an open source of that server (output.dir set) and a field of it
 Invoke-Pester -Path tests/powershell/PivotReport.Tests.ps1
-$env:PIVOTKIT_TEST_SERVER = '<pivotkit>/packages/pivotkit-server/bin/pivotkit-server.js'   # New-UDPivotUserToken: the test starts this server on loopback
+npm ci --prefix tests/pivotkit-server --ignore-scripts   # the server CI uses; or a pivotkit checkout's packages/pivotkit-server
+$env:PIVOTKIT_TEST_SERVER = (Convert-Path tests/pivotkit-server/node_modules/pivotkit-server/bin/pivotkit-server.js)   # New-UDPivotUserToken: the test starts this server on loopback
 Invoke-Pester -Path tests/powershell/PivotUserToken.Tests.ps1
 ```
 

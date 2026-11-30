@@ -188,3 +188,40 @@ test("the whole-change check runs on every pull request event that can fix it, r
     assert.equal(checkout.with["persist-credentials"], false);
     assert.equal(checkout.with["fetch-depth"], 2, "without the merge commit's parent there is nothing to compare with");
 });
+
+// New-UDPivotUserToken's tokens are checked by the real pivotkit-server on every pull request
+// (tests/powershell/PivotUserToken.Tests.ps1). Its tests skip without PIVOTKIT_TEST_SERVER, so the job
+// sets it to the server tests/pivotkit-server pins, and fails when they did not run
+test("the PowerShell job runs the user-token tests against the pinned pivotkit-server, and fails when they did not run", () => {
+    const steps = jobOf("ci.yml", "powershell").steps;
+    const lock = JSON.parse(readFileSync(new URL("tests/pivotkit-server/package-lock.json", root), "utf8"));
+    const server = lock.packages["node_modules/pivotkit-server"];
+    assert.ok(server, "tests/pivotkit-server/package-lock.json locks no pivotkit-server");
+    const install = stepRunning(steps, "npm ci ");
+    assert.ok(install !== -1, "the powershell job does not install tests/pivotkit-server");
+    assert.deepEqual(commandsOf(steps[install]), ["npm ci --no-audit --no-fund --ignore-scripts --prefix tests/pivotkit-server"], "the server is not installed from its lock file, without install scripts");
+    // the server's engines: ">=24" asks for Node 24 or later
+    const node = steps.find((step) => String(step.uses ?? "").startsWith("actions/setup-node@"));
+    const needed = Number(/^>=\s*(\d+)/.exec(server.engines?.node ?? "")?.[1]);
+    assert.ok(needed, `pivotkit-server ${server.version} names no lowest Node version (engines.node)`);
+    assert.ok(Number(node?.with?.["node-version"]) >= needed, `the powershell job runs Node ${node?.with?.["node-version"]}, pivotkit-server ${server.version} needs ${server.engines.node}`);
+    const pester = stepRunning(steps, "Install-PSResource -Name Pester ");
+    assert.ok(pester > install, "the powershell job runs Pester before the server is installed");
+    assert.equal(steps[pester].env?.PIVOTKIT_TEST_SERVER, `\${{ github.workspace }}/tests/pivotkit-server/node_modules/pivotkit-server/${server.bin["pivotkit-server"]}`, "PIVOTKIT_TEST_SERVER is not the installed server's command");
+    const lines = commandsOf(steps[pester]);
+    assert.ok(!lines.includes("$config.Run.Exit = $true"), "Run.Exit ends the step before the real-server tests are counted");
+    assert.ok(lines.includes("$result = Invoke-Pester -Configuration $config"), "the step does not read Pester's result");
+    assert.ok(lines.includes("if ($result.Result -ne 'Passed') { throw 'Pester failed.' }"), "the step does not fail with a failed test or container");
+    // only passed real-server tests count: a failed or skipped one is no check of the tokens
+    assert.ok(lines.includes("$real = @($result.Tests | Where-Object { $_.ExpandedPath -like 'New-UDPivotUserToken against the real pivotkit-server*' -and $_.Result -eq 'Passed' })"), "the step does not count the passed real-server tests");
+    assert.ok(lines.includes("if ($real.Count -lt 1) { throw 'The tokens of New-UDPivotUserToken were not checked against the real pivotkit-server.' }"), "the step does not fail when the real-server tests did not run");
+});
+
+// decision 0004: updates of a pinned package come as Dependabot pull requests, the server of the
+// user-token tests too; its bump fails compatibility.test.js until the tested version moves with it
+test("Dependabot updates the pivotkit-server of the user-token tests", async () => {
+    const { parse } = await import("yaml");
+    const config = parse(readFileSync(new URL(".github/dependabot.yml", root), "utf8"));
+    const npm = config.updates.find((update) => update["package-ecosystem"] === "npm");
+    assert.ok(npm?.directories?.includes("/tests/pivotkit-server"), "dependabot.yml does not update tests/pivotkit-server");
+});
