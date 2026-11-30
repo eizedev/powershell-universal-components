@@ -1,13 +1,17 @@
 function Test-UDPivotUserToken {
     <#
     .SYNOPSIS
-        Whether a token is one New-UDPivotUserToken returned in this runspace, and has not expired.
+        Whether a token has the form New-UDPivotUserToken signs, and has not expired.
     .DESCRIPTION
-        Only the SecureString New-UDPivotUserToken returned counts: its text, a copy, or a token of
-        another runspace is not recognised and counts as any other token. From its exp on, the
-        server may refuse it as expired, and a new page signs a new one: then it counts as any
-        other token too. Before exp, pivotkit-server's clock tolerance (auth.clockTolerance, 30
-        seconds by default) only lengthens what it accepts, so a refusal is not the expiry.
+        The one place that recognises the module's own token, by its header and claims alone: the
+        algorithm, a typ and kid, an iss and a sub that New-UDPivotUserToken would sign
+        (Private/Settings/UserToken.ps1), and an exp in whole seconds still ahead. It keeps no list of
+        tokens, so it answers the same wherever PSU runs the caller, for the returned SecureString, a
+        copy or its text. It does not check the signature: the module has no key here, and the answer
+        only chooses the reader's message, never access. From its exp on, the server may refuse the
+        token as expired, so it counts as any other token. Before exp, pivotkit-server's clock
+        tolerance (auth.clockTolerance, 30 seconds by default) only lengthens what it accepts, so a
+        refusal is not the expiry. Never throws, and leaves no record in $Error.
     .PARAMETER Token
         The -Token of the calling command.
     .EXAMPLE
@@ -18,7 +22,18 @@ function Test-UDPivotUserToken {
     [CmdletBinding()]
     [OutputType([bool])]
     param([AllowNull()][object]$Token)
-    if ($Token -isnot [securestring]) { return $false }
-    $expires = $null
-    $Script:UserTokens.TryGetValue($Token, [ref]$expires) -and [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -lt [long]$expires
+    $text = if ($Token -is [securestring]) { [System.Net.NetworkCredential]::new('', $Token).Password } elseif ($Token -is [string]) { $Token } else { return $false }
+    if ($text.Length -gt $Script:TokenMaxLength -or $text -cnotmatch '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z') { return $false }
+    $parts = $text.Split('.')
+    $header = ConvertFrom-UDPivotTokenPart -Part $parts[0]
+    $claims = ConvertFrom-UDPivotTokenPart -Part $parts[1]
+    if ($null -eq $header -or $null -eq $claims) { return $false }
+    # each value is checked for its type first: a number or a list must not reach a pattern or a [string] parameter
+    $form = $header['alg'] -is [string] -and $header['alg'] -ceq $Script:TokenAlgorithm -and
+        $header['typ'] -is [string] -and $header['typ'] -cmatch $Script:TokenTypePattern -and
+        $header['kid'] -is [string] -and $header['kid'] -cmatch $Script:TokenKeyIdPattern -and
+        $claims['iss'] -is [string] -and $claims['iss'] -cmatch $Script:TokenIssuerPattern -and
+        $claims['sub'] -is [string] -and (Test-UDPivotTokenSubject -Subject $claims['sub']) -and
+        ($claims['exp'] -is [long] -or $claims['exp'] -is [int])
+    $form -and [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -lt [long]$claims['exp']
 }

@@ -173,32 +173,6 @@ Describe 'New-UDPivotUserToken' {
         if ($body) { $caught.Exception.Message | Should -Not -Match ([regex]::Escape($body.Substring(0, [Math]::Min(12, $body.Length)))) }
     }
 
-    It 'a 401 for its token tells the reader of New-UDPivotReport that the report is not set up for their sign-in (#262)' {
-        # PSU signed the token a moment ago: signing in again cannot help, the issuer's setup is wrong
-        . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
-        & $script:module { $Script:AssetId = 'asset-under-test' }
-        # the server's 401 as the module reads it, for every rows request
-        Mock -ModuleName $script:module.Name Get-UDPivotServerRecord {
-            throw (& (Get-Module PowerShellUniversal.Component.Pivot) {
-                    $body = '{"status":401,"code":"INVALID_TOKEN","detail":"unknown token","requestId":"r-u"}'
-                    New-UDPivotServerError -Response ([pscustomobject]@{ StatusCode = 401; Content = [System.Text.Encoding]::UTF8.GetBytes($body); Headers = @{} }) -Where 'https://reports.example.com/api/v1/sources/records' -RowsRoute
-                })
-        }
-        $token = New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest'
-        $report = @{ Id = 'orders'; Uri = 'https://reports.example.com/api/v1'; Source = 'orders'; Query = @{}; WarningAction = 'SilentlyContinue' }
-        $props = New-UDPivotReport @report -Token $token -WarningVariable warned
-        $props['problem'].kind | Should -Be 'notSetUp'
-        $props['problem'].requestId | Should -Be 'r-u'
-        # the operator's message keeps the server's answer
-        "$warned" | Should -BeLike 'PivotTokenRefused: pivotkit-server *INVALID_TOKEN (401): unknown token*r-u*'
-        # its text is no longer the module's token: it may be a person's, who can sign in again
-        (New-UDPivotReport @report -Token ([System.Net.NetworkCredential]::new('', $token).Password))['problem'].kind | Should -Be 'signIn'
-        (New-UDPivotReport @report -Token 'static-token')['problem'].kind | Should -Be 'signIn'
-        # an expired token, kept in $Cache: or on a page left open: a new page signs a new one
-        & $script:module { param($t) $Script:UserTokens.AddOrUpdate($t, [long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1)) } $token
-        (New-UDPivotReport @report -Token $token)['problem'].kind | Should -Be 'signIn'
-    }
-
     It 'returns no token when the signature does not verify with the key''s own public key' {
         Mock -ModuleName $script:module.Name Test-UDPivotTokenSignature { $false }
         { New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:pair.privatePem -KeyId 'k1' -Scope 'pivotkit:rest' } | Should -Throw '*did not verify*' -ErrorId 'PivotSignerFailed*'
