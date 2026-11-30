@@ -150,7 +150,9 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
 - When the server refuses the token (401) before it expires, a report of `New-UDPivotReport -Uri
   -Source` tells the reader it is not set up for their sign-in, and to tell the operator: signing in
   again cannot help. The call does not fit the issuer entry (`-KeyId`, `-Type`, `-Issuer`, `-Minutes`
-  over `maxMinutes`, `-ProfileName`, the key); the warning has the server's answer. The module
+  over `maxMinutes`, `-ProfileName`, the key), PSU's clock is ahead of the server's by more than the
+  tolerance above (the token's `iat`), or the token is signed with a new key before the server
+  restarted with it; the warning has the server's answer. The module
   recognises the token per runspace, as the object the function returned. An expired token, a copy
   or a token made again from its text gets the sign-in message, as any other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
