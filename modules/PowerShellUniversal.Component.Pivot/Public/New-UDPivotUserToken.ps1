@@ -10,10 +10,9 @@ function New-UDPivotUserToken {
 
         The token is an Ed25519 (EdDSA) JWT with a random ID and a lifetime of -Minutes. Each call signs
         a new one, and nothing revokes a token before it expires: keep -Minutes short and send the
-        token only to the -Uri of your script. The module keeps no copy; it only recognises the
-        returned object in this runspace, so New-UDPivotReport tells the reader of one refused
-        before it expires to ask the operator instead of signing in again. The key never reaches an
-        error, a stream or the output.
+        token only to the -Uri of your script. The module keeps no copy. When the server refuses such a
+        token before it expires, New-UDPivotReport tells the reader to ask the operator instead of
+        signing in again. The key never reaches an error, a stream or the output.
 
         Setup, the issuer entry and the security notes:
         https://powershell-universal-components.eize.dev/pivot/server-sign-in/#a-token-for-the-signed-in-user
@@ -66,8 +65,8 @@ function New-UDPivotUserToken {
         [Parameter(Mandatory)][AllowNull()][object]$PrivateKey,
         [Parameter(Mandatory)][ValidateScript({ $_ -match $Script:TokenKeyIdPattern }, ErrorMessage = '-KeyId "{0}": letters, digits, ".", "_" and "-", at most 64, as the issuer''s entry names the key.')][string]$KeyId,
         [AllowNull()][AllowEmptyString()][string]$UserName,
-        [ValidateScript({ $_ -cmatch $Script:TokenIssuerPattern -and $_ -cne $Script:TokenServerIssuer }, ErrorMessage = '-Issuer "{0}": printable without spaces, at most 200 characters, and never pivotkit-server''s own name.')][string]$Issuer = 'psu',
-        [ValidateScript({ $_ -cmatch $Script:TokenTypePattern -and $_ -cne $Script:TokenServerType }, ErrorMessage = '-Type "{0}": a type such as psu+jwt, and never pivotkit-server''s own pivotkit+jwt.')][string]$Type = 'psu+jwt',
+        [ValidateScript({ $_ -cmatch $Script:TokenIssuerPattern }, ErrorMessage = '-Issuer "{0}": printable without spaces, at most 200 characters, and never pivotkit-server''s own name.')][string]$Issuer = 'psu',
+        [ValidateScript({ $_ -cmatch $Script:TokenTypePattern }, ErrorMessage = '-Type "{0}": a type such as psu+jwt, and never pivotkit-server''s own pivotkit+jwt.')][string]$Type = 'psu+jwt',
         [ValidateScript({ $_ -cmatch $Script:TokenProfilePattern }, ErrorMessage = '-ProfileName "{0}": a profile''s name as policy.profiles of the server names it.')][string]$ProfileName,
         # an empty list reaches the body, which refuses it in the module's words; validation attributes never see an empty array
         [Parameter(Mandatory)][AllowEmptyCollection()][ValidateScript({ $_ -cmatch $Script:TokenScopePattern }, ErrorMessage = '-Scope "{0}": one word per scope, without spaces.')][string[]]$Scope,
@@ -93,13 +92,11 @@ function New-UDPivotUserToken {
     $claims = [ordered]@{ iss = $Issuer; sub = $subject; jti = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(16)).ToLowerInvariant(); iat = $now; exp = $now + 60 * $Minutes }
     $claims['scope'] = @($Scope) -join ' '
     if ($ProfileName) { $claims['profile'] = $ProfileName }
-    $header = [ordered]@{ alg = 'EdDSA'; kid = $KeyId; typ = $Type }
+    $header = [ordered]@{ alg = $Script:TokenAlgorithm; kid = $KeyId; typ = $Type }
     $base64Url = { param([byte[]]$Bytes) [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
     $signingInput = '{0}.{1}' -f (& $base64Url ([System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $header -Compress)))), (& $base64Url ([System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $claims -Compress))))
     $signature = New-UDPivotTokenSignature -PrivateKey $PrivateKey -Message ([System.Text.Encoding]::ASCII.GetBytes($signingInput))
     $token = '{0}.{1}' -f $signingInput, (& $base64Url $signature)
     if ($token.Length -gt $Script:TokenMaxLength) { throw (New-UDPivotError -Id PivotTokenTooLong -Category LimitsExceeded -Message ('New-UDPivotUserToken: the token has {0} characters, more than the {1} pivotkit-server takes; use a shorter user name, fewer scopes or a shorter -KeyId.' -f $token.Length, $Script:TokenMaxLength)) }
-    $secure = [System.Net.NetworkCredential]::new('', $token).SecurePassword
-    $Script:UserTokens.Add($secure, [long]$claims['exp'])
-    $secure
+    [System.Net.NetworkCredential]::new('', $token).SecurePassword
 }

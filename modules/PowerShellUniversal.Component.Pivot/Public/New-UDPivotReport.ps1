@@ -54,12 +54,10 @@ function New-UDPivotReport {
         (Authentication__OIDC__SaveTokens=true; on app pages and in New-UDDynamic, not in API endpoints),
         or a token of New-UDPivotUserToken for $User where the server trusts PSU as an issuer. When
         the server refuses such a token (401) before it expires, the reader is told to ask the
-        operator, not to sign in again; this holds per runspace and for the object the function
-        returned, not for a copy or a token made again from its text. Sign the token in the script
-        block that calls New-UDPivotReport; inside a New-UDDynamic, inside that dynamic, never in the
-        page around it: PSU can run a dynamic in another runspace, and a refusal then shows "Sign in
-        again". The server hands rows only to a person: a static token or OAuth client credentials
-        get no rows.
+        operator, not to sign in again. Sign a new token on each render, inside the New-UDDynamic
+        that reads the rows where there is one. Never keep it in $Session: or $Cache: (a stored token
+        expires, and the reader then sees "Sign in again"). The server hands rows only to a person: a
+        static token or OAuth client credentials get no rows.
         Never sent to the browser.
     .PARAMETER Parameter
         With -Uri: the source's parameters, @{ customer = 'acme' }, sent as they are. Without it the
