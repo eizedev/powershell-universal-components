@@ -157,7 +157,8 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
     - The token is signed with a new key before the server restarted with it.
 - On a page, sign a new token on each render, ideally inside the `New-UDDynamic` that reads the rows:
   a refresh after the token's lifetime then signs a new one. Never keep it in `$Session:` or
-  `$Cache:`: a stored token expires, and readers see "Sign in again" until their PSU session ends.
+  `$Cache:`: a stored token expires, and readers see "Sign in again" until it is replaced (for
+  `$Session:`, until their PSU session ends).
 - `Sync-UDElement` without `-ArgumentList` runs a dynamic with no arguments: a token passed in with
   `-ArgumentList` is then empty, and the reader sees "Sign in again".
 - An expired token gets the sign-in message, as any other token.
