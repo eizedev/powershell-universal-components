@@ -149,11 +149,11 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
   signed in at PSU, not at the server.
 - When the server refuses the token (401) before it expires, a report of `New-UDPivotReport -Uri
   -Source` tells the reader it is not set up for their sign-in, and to tell the operator: signing in
-  again cannot help. The warning has the server's answer. The causes:
+  again cannot help. The warning has the server's answer. Among the causes:
     - The call does not fit the issuer entry: `-KeyId`, `-Type`, `-Issuer`, `-Minutes` over
       `maxMinutes`, `-ProfileName` or the key.
     - PSU's clock is ahead of the server's by more than the clock tolerance above, or behind it by
-      more than the token's lifetime.
+      more than the token's lifetime plus that tolerance; PSU's own clock still counts it as valid.
     - The token is signed with a new key before the server restarted with it.
 - The module recognises the token per runspace, as the object the function returned. Sign it in the
   script block that calls `New-UDPivotReport`. Inside a `New-UDDynamic`, sign it inside that dynamic,
