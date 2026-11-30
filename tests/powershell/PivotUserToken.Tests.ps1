@@ -184,8 +184,9 @@ Describe 'New-UDPivotUserToken' {
     }
 }
 
-# PIVOTKIT_TEST_SERVER: pivotkit-server's bin/pivotkit-server.js (0.7.0 or later). The test starts it on
-# loopback with an issuer entry for a key pair Node makes, and calls a report with the token alone.
+# PIVOTKIT_TEST_SERVER: pivotkit-server's bin/pivotkit-server.js (0.7.0 or later; CI sets it to the one
+# tests/pivotkit-server pins). The test starts it on loopback with an issuer entry for a key pair Node
+# makes, and calls a report with the token alone.
 Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_SERVER)' -Skip:(-not $env:PIVOTKIT_TEST_SERVER) {
     BeforeAll {
         . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')

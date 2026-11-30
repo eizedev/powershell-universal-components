@@ -14,6 +14,7 @@ has checked it.
 | PowerShell | 7.4 or later, in the PSU environment the app runs in | the PowerShell 7 of GitHub's runner, not pinned; 7.4 itself is not tested | Pester tests on every pull request, and each built component module loaded in a new process |
 | Browsers | desktop browsers built on Chromium, Firefox and WebKit | Chromium, Firefox and WebKit, the engine of Safari | Playwright: the components on this site on every pull request, the showcase apps on PSU by hand |
 | pivotkit's command line, for `Invoke-UDPivotReport -Engine Node` | what [Two engines](pivot/reports.md#two-engines) names | pivotkit-cli 0.5.0, 0.6.0 and 0.7.0 | the pivot module's opt-in tests against the real command line ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
+| pivotkit-server, for the tokens of `New-UDPivotUserToken` | what [the Sign-in page](pivot/server-sign-in.md#a-token-for-the-signed-in-user) names | pivotkit-server 0.7.0 | Pester against the real server on every pull request ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 
 Not tested: the Safari app, iOS and Android browsers. Windows PowerShell 5.1 does not load the
 modules.

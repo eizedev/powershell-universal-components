@@ -30,3 +30,12 @@ test("the start page's Requirements name the versions of the compatibility page"
     assert.ok(requirements.includes(`PowerShell Universal ${psu[1]} or ${psu[2]}`), `docs/index.md, Requirements: name PowerShell Universal ${psu[1]} or ${psu[2]}`);
     assert.ok(requirements.includes(`PowerShell ${powershell} or later`), `docs/index.md, Requirements: name PowerShell ${powershell} or later`);
 });
+
+// the pivotkit-server the Pester tests of New-UDPivotUserToken run against in CI (tests/pivotkit-server)
+test("the compatibility page names the pivotkit-server tests/pivotkit-server pins", () => {
+    const page = readFileSync(new URL("docs/compatibility.md", root), "utf8");
+    const pinned = JSON.parse(readFileSync(new URL("tests/pivotkit-server/package.json", root), "utf8")).dependencies["pivotkit-server"];
+    const documented = /^\| pivotkit-server\b[^|]*\|[^|]*\| pivotkit-server (\S+) \|/m.exec(page)?.[1];
+    assert.ok(documented, 'docs/compatibility.md has no row "| pivotkit-server ... | ... | pivotkit-server <version> | ..."');
+    assert.equal(documented, pinned, "raise the version in docs/compatibility.md and tests/pivotkit-server together");
+});
