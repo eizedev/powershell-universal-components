@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- `New-UDPivotUserToken` says which of three causes its `PivotKeyInvalid` has: `-PrivateKey` is empty
+  (a secret stored with `Get-Content` is an object, and `$Secret:` is then empty), it is not a string
+  or SecureString (with its type), or its text is no Ed25519 private key. Before, an empty or
+  wrong-typed secret read like a fault in the key
+  ([#264](https://github.com/eizedev/powershell-universal-components/issues/264)).
+
 ## [0.12.0] - 2026-11-29
 
 ### Added

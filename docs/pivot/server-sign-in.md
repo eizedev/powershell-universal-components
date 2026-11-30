@@ -98,8 +98,8 @@ No static token and no OAuth client is needed. It is opt-in on both sides and ne
     ```
 
     `-Value (Get-Content psu.key -Raw)` stores an object instead: `$Secret:PivotkitSigningKey` is
-    then empty, and `New-UDPivotUserToken` throws `PivotKeyInvalid`. A secret field that keeps one
-    line takes the base64 between the `BEGIN` and `END` lines.
+    then empty, and `New-UDPivotUserToken` throws `PivotKeyInvalid` with "-PrivateKey is empty". A
+    secret field that keeps one line takes the base64 between the `BEGIN` and `END` lines.
 
 3. Give the operator `psu.pub`. They add PSU to `auth.externalIssuers`
    ([tokens from another system](https://pivotkit.eize.dev/reference/tokens/#external-issuers)):

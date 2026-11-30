@@ -156,7 +156,12 @@ Describe 'New-UDPivotUserToken' {
         @{ Why = 'an encrypted key'; Key = { "-----BEGIN ENCRYPTED PRIVATE KEY-----`nMIGbMFcGCSqGSIb3DQEFDTBK`n-----END ENCRYPTED PRIVATE KEY-----" }; Message = '*encrypted*' }
         @{ Why = 'another kind of key'; Key = { "-----BEGIN PRIVATE KEY-----`nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg`n-----END PRIVATE KEY-----" }; Message = '*not an unencrypted Ed25519 private key*' }
         @{ Why = 'text that is no base64'; Key = { 'not a key at all!' }; Message = '*not an unencrypted Ed25519 private key*' }
-        @{ Why = 'nothing'; Key = { '' }; Message = '*-PrivateKey: the Ed25519 private key*' }
+        @{ Why = 'an empty string'; Key = { '' }; Message = '-PrivateKey is empty:*' }
+        @{ Why = 'white space'; Key = { " `n " }; Message = '-PrivateKey is empty:*' }
+        @{ Why = 'null, as $Secret: of a secret PSU could not read'; Key = { $null }; Message = '-PrivateKey is empty:*' }
+        @{ Why = 'an empty SecureString'; Key = { [securestring]::new() }; Message = '-PrivateKey is empty:*' }
+        @{ Why = 'an object'; Key = { [pscustomobject]@{ Value = 'x' } }; Message = '-PrivateKey is a System.Management.Automation.PSCustomObject, not a string or SecureString:*' }
+        @{ Why = 'bytes'; Key = { , [byte[]](1, 2, 3) }; Message = '-PrivateKey is a System.Byte`[`], not a string or SecureString:*' }
     ) {
         $text = & $Key
         $caught = $null

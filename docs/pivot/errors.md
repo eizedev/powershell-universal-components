@@ -67,7 +67,7 @@ catch {
 | `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 429, 500, 502, 503 and so on). The three ids above apply to the rows route only; on the other routes these answers stay `PivotServerError` |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
-| `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
+| `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, not a string or SecureString (the message names its type), encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
 | `PivotUserNameRefused` | `New-UDPivotUserToken`: no signed-in user, or a user name pivotkit-server refuses ([sign-in](server-sign-in.md#a-token-for-the-signed-in-user)) |
 | `PivotTokenTooLong` | `New-UDPivotUserToken`: the token would be longer than the 2048 characters pivotkit-server takes |
 | `PivotSignerFailed` | `New-UDPivotUserToken`: the signer could not be compiled (constrained language mode), or a signature did not verify |
