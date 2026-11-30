@@ -10,14 +10,15 @@ function New-UDPivotServerError {
         Status, Code, Title, Detail, RetryAfter, Retryable and RequestId. The error ids: PivotTokenRefused (401, 403
         INSUFFICIENT_SCOPE), PivotDataTooLarge (413), PivotViewHasErrors (422), PivotServerError
         (anything else). With -RowsRoute, by the rows route's codes: PivotRowsNotAllowed (403
-        NOT_ALLOWED), PivotNoData (404 SOURCE_NOT_FOUND, DATA_NOT_AVAILABLE), PivotServerBusy (429
-        RATE_LIMITED, 503 BUSY); 503 SOURCE_UNAVAILABLE and the rest stay PivotServerError.
+        NOT_ALLOWED), PivotNoData (404 SOURCE_NOT_FOUND, DATA_NOT_AVAILABLE), PivotServerBusy (503 BUSY,
+        and every 429 by its status, also one without a problem document from a proxy or PSU); 503
+        SOURCE_UNAVAILABLE and the rest stay PivotServerError.
     .PARAMETER Response
         Invoke-UDPivotHttp's answer.
     .PARAMETER Where
         The address called, as messages show it (Get-UDPivotSafeAddress).
     .PARAMETER RowsRoute
-        The answer is one of POST /sources/records: its codes pick the error id.
+        The answer is one of POST /sources/records: its codes, and the status 429, pick the error id.
     .EXAMPLE
         throw (New-UDPivotServerError -Response $response -Where 'https://reports.example.com/api/v1/sources')
     .OUTPUTS
@@ -67,6 +68,8 @@ function New-UDPivotServerError {
         # the rows route's codes (pivotkit's rows route): the same status means different things
         $byCode = @{ NOT_ALLOWED = 'PivotRowsNotAllowed'; SOURCE_NOT_FOUND = 'PivotNoData'; DATA_NOT_AVAILABLE = 'PivotNoData'; RATE_LIMITED = 'PivotServerBusy'; BUSY = 'PivotServerBusy' }
         if ($p.Code -and $byCode.ContainsKey($p.Code)) { $id = $byCode[$p.Code] }
+        # a 429 is busy by its status, as pivotkit-react reads it: a proxy's or PSU's has no code (#277)
+        elseif ($status -eq 429) { $id = 'PivotServerBusy' }
     }
     $category = switch ($status) { 401 { 'AuthenticationError' } 403 { 'PermissionDenied' } 413 { 'LimitsExceeded' } 422 { 'InvalidData' } default { 'InvalidResult' } }
     if ($id -eq 'PivotServerBusy') { $category = 'ResourceBusy' } elseif ($id -eq 'PivotNoData') { $category = 'ObjectNotFound' }

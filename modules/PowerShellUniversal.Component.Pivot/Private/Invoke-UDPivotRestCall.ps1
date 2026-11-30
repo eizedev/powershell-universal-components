@@ -22,7 +22,7 @@ function Invoke-UDPivotRestCall {
     .PARAMETER TextMaxBytes
         Read a success as text, at most this many bytes (Invoke-UDPivotHttp's TextMaxBytes).
     .PARAMETER RowsRoute
-        The route is POST /sources/records: its codes pick the error id (New-UDPivotServerError).
+        The route is POST /sources/records: its codes and a 429 pick the error id (New-UDPivotServerError).
     .EXAMPLE
         Invoke-UDPivotRestCall -Uri 'https://reports.example.com/api/v1' -Route '/sources' -Auth @{ Token = $Secret:PivotkitToken }
     .OUTPUTS
