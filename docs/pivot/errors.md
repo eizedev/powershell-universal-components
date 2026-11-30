@@ -97,9 +97,11 @@ A report of `New-UDPivotReport -Uri` that gets no rows ends its message with
 `For the operator: request <id>`. The PSU admin and the person who runs pivotkit-server may be
 different people: the id leads to both logs.
 
-1. Find the app's warning with the id in PSU's log, in the admin console under Observe > Logging >
+1. Search PSU's log for the id itself, not the reader's wording: the log says
+   `Request id for the operator: <id>`. The log is in the admin console under Observe > Logging >
    Live Logs ([PSU's logging](https://docs.devolutions.net/powershell-universal/development/logging)).
-   It names the error id of the table above and pivotkit-server's code, and ends with the id:
+   The app's warning names the error id of the table above and pivotkit-server's code, and ends
+   with the id:
 
     ```text
     PivotServerBusy: pivotkit-server <address>: BUSY (503): <detail>
