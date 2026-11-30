@@ -17,7 +17,9 @@ New-UDPage -Name 'Orders' -Url '/orders' -Content {
 
 How it works:
 
-1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token.
+1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token. With a
+   query string on the page, it first asks `GET /sources` for the source's [link parameters](links.md#links-with-parameters);
+   its sign-in and busy answers read as in the table below, any other refusal as a server error.
 2. The server answers with the rows the person may see, as JSON text in pivotkit's columnar shape.
 3. The module hands that text to the report as it is. It never turns the rows into PowerShell objects.
 4. The report parses the text in the browser and works as with `-Data`.
@@ -110,13 +112,13 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
 | --- | --- | --- |
 | no token on the page, 401 | `PivotTokenRefused` | Sign in again |
 | 403 `INSUFFICIENT_SCOPE`, 401 for a token of `New-UDPivotUserToken` ([why](server-sign-in.md#a-token-for-the-signed-in-user)) | `PivotTokenRefused` | Not set up for your sign-in: tell the operator |
-| 403 `NOT_ALLOWED` | `PivotRowsNotAllowed` | Not available for you, with the fields from `notShown` |
+| 403 `NOT_ALLOWED`, also for a source that does not exist (no hint which sources exist) | `PivotRowsNotAllowed` | Not available for you, with the fields from `notShown` |
 | 400 `INVALID_INPUT` | `PivotServerError` | The link does not fit: a value or a view name is wrong |
 | 404 `SOURCE_NOT_FOUND`, `DATA_NOT_AVAILABLE` | `PivotNoData` | No data |
 | 413 `LIMIT_EXCEEDED` | `PivotDataTooLarge` | The server's own message, which names the limit |
 | more than `-MaxBytes` | `PivotDataTooLarge` | Too many rows to open here |
-| 429 `RATE_LIMITED`, a 429 without a code (from a proxy or PSU), 503 `BUSY` | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After`, else in a moment |
-| 502 `SOURCE_UNAVAILABLE`, any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
+| 429 or 503, with or without pivotkit-server's code (also from a proxy or PSU) | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After`, else in a moment |
+| `SOURCE_UNAVAILABLE` (502, also a 503), any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
 | no answer | `PivotServerUnreachable` | The service does not answer |
 
 - `$_.TargetObject` is the server's answer as a `PivotServerProblem` ([errors](errors.md#errors)).
@@ -125,8 +127,6 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
   request id, for the operator ([what to do with it](errors.md#reader-request-id)).
 - A link's view that needs a field the server did not hand out says which field above the report,
   and that the operator decides. The report does not leave the field out silently.
-- The server answers 403 `NOT_ALLOWED` for a source that does not exist too, so a person cannot tell
-  which sources there are.
 
 ## What stays on the PSU server
 
