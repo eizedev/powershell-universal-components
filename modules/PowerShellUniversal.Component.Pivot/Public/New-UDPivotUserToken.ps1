@@ -5,7 +5,8 @@ function New-UDPivotUserToken {
         Invoke-UDPivotReport -Engine Rest, Get-UDPivotSource and New-UDPivotReport -Uri -Source.
     .DESCRIPTION
         Opt-in: a pivotkit-server accepts these tokens only when its operator added PSU as an issuer
-        (auth.externalIssuers) with the public key of the pair; PSU keeps the private key as a secret. The server gives the token at most the scopes and profiles of that entry.
+        (auth.externalIssuers) with the public key of the pair; PSU keeps the private key as a secret.
+        The server gives the token at most the scopes and profiles of that entry.
 
         The token is an Ed25519 (EdDSA) JWT with a random ID and a lifetime of -Minutes. Each call signs
         a new one, and nothing revokes a token before it expires: keep -Minutes short and send the

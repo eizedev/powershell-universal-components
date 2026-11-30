@@ -75,8 +75,7 @@ defaults can change between Authentik releases; decode an access token of your o
 `New-UDPivotUserToken` signs a short-lived token for `$User`, the user signed in to the app or the
 endpoint. The server gives that person only the scopes and profile that PSU's issuer entry allows.
 No static token and no OAuth client is needed. It is opt-in on both sides and needs pivotkit-server
-0.3.0 or later. What a call does with the token can need more, as its page says: rows on a page need
-the version that [Rows from a server](server-rows.md) names.
+0.3.0 or later.
 
 1. Make an Ed25519 key pair where PSU runs, so the private key never leaves it. Any unencrypted
    Ed25519 private key in PKCS#8 PEM (`-----BEGIN PRIVATE KEY-----`, as OpenSSL and Node write it)
@@ -115,7 +114,8 @@ the version that [Rows from a server](server-rows.md) names.
     - Each name in `profiles` and `profile` must be in `policy.profiles`, or the server does not start.
       `-ProfileName` picks one of `profiles`; without it, the token gets `profile`. The profile needs
       `data: true` for `-Data`, `results: true` for `Invoke-UDPivotReport -Source`, and `records` for
-      [rows on a page](server-rows.md).
+      [rows on a page](server-rows.md). A server older than the one that page names refuses
+      `records` and does not start.
     - `maxMinutes` caps `-Minutes`.
 
     ```json

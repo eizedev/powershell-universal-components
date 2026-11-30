@@ -7,9 +7,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Fixed
 
-- The lowest pivotkit-server version for the tokens of `New-UDPivotUserToken` is named in one place,
-  the Sign-in page: 0.3.0 or later, which added the issuers these tokens need. The command's help
-  links that page instead of naming the version as well, and the tests no longer suggest 0.7.0
+- The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server
+  version for its tokens, 0.3.0: the page names it, and the help links the page
   ([#269](https://github.com/eizedev/powershell-universal-components/issues/269)).
 
 ## [0.12.1] - 2026-11-30
