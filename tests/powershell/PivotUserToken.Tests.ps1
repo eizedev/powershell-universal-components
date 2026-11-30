@@ -1,8 +1,8 @@
 #Requires -Version 7.4
 # Pester tests for New-UDPivotUserToken: each token checked by Node with the public key of a pair Node
 # made, so the check does not use the code that signed (the signer itself: PivotTokenSigner.Tests.ps1).
-# The claims are held against what pivotkit-server verifies (external-issuers.js, signed-tokens.js,
-# auth.js of pivotkit-server 0.7.0).
+# The claims are held against what pivotkit-server verifies (external-issuers.js, signed-tokens.js and
+# auth.js, the same from 0.3.0 to 0.7.1).
 
 BeforeAll {
     $script:module = Import-Module (Join-Path $PSScriptRoot '..' '..' 'modules' 'PowerShellUniversal.Component.Pivot' 'PowerShellUniversal.Component.Pivot.psm1') -Force -PassThru
@@ -189,9 +189,9 @@ Describe 'New-UDPivotUserToken' {
     }
 }
 
-# PIVOTKIT_TEST_SERVER: pivotkit-server's bin/pivotkit-server.js (0.7.0 or later; CI sets it to the one
-# tests/pivotkit-server pins). The test starts it on loopback with an issuer entry for a key pair Node
-# makes, and calls a report with the token alone.
+# PIVOTKIT_TEST_SERVER: pivotkit-server's bin/pivotkit-server.js (0.4.0 or later, for records in the
+# profile below; CI sets it to the one tests/pivotkit-server pins). The test starts it on loopback
+# with an issuer entry for a key pair Node makes, and calls a report with the token alone.
 Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_SERVER)' -Skip:(-not $env:PIVOTKIT_TEST_SERVER) {
     BeforeAll {
         . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')

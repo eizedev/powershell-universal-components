@@ -4,9 +4,8 @@ function New-UDPivotUserToken {
         Signs a short-lived pivotkit token for the user signed in to PowerShell Universal, for -Token of
         Invoke-UDPivotReport -Engine Rest, Get-UDPivotSource and New-UDPivotReport -Uri -Source.
     .DESCRIPTION
-        Opt-in: a pivotkit-server (0.3.0 or later) accepts these tokens only when its operator added
-        PSU as an issuer (auth.externalIssuers) with the public key of the pair; PSU keeps the private
-        key as a secret. The server gives the token at most the scopes and profiles of that entry.
+        Opt-in: a pivotkit-server accepts these tokens only when its operator added PSU as an issuer
+        (auth.externalIssuers) with the public key of the pair; PSU keeps the private key as a secret. The server gives the token at most the scopes and profiles of that entry.
 
         The token is an Ed25519 (EdDSA) JWT with a random ID and a lifetime of -Minutes. Each call signs
         a new one, and nothing revokes a token before it expires: keep -Minutes short and send the
@@ -14,7 +13,7 @@ function New-UDPivotUserToken {
         token before it expires, New-UDPivotReport tells the reader to ask the operator instead of
         signing in again. The key never reaches an error, a stream or the output.
 
-        Setup, the issuer entry and the security notes:
+        The lowest pivotkit-server version, the setup, the issuer entry and the security notes:
         https://powershell-universal-components.eize.dev/pivot/server-sign-in/#a-token-for-the-signed-in-user
     .PARAMETER PrivateKey
         The issuer's Ed25519 private key in PKCS#8 PEM (-----BEGIN PRIVATE KEY-----), or its base64
