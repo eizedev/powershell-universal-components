@@ -64,8 +64,8 @@ catch {
 | `PivotNoLink` | `-AsLink`: the server saved the report without a download link, or it has no output directory (409 `NO_OUTPUT`) |
 | `PivotRowsNotAllowed` | `New-UDPivotReport -Uri`: the rows route answered 403 `NOT_ALLOWED` |
 | `PivotNoData` | `New-UDPivotReport -Uri`: the rows route answered 404 `SOURCE_NOT_FOUND` or `DATA_NOT_AVAILABLE` |
-| `PivotServerBusy` | `New-UDPivotReport -Uri`: the rows route or the lookup of a link's parameters (`GET /sources`) answered 429 or 503, with pivotkit-server's code or none from a proxy or PSU; a 503 `SOURCE_UNAVAILABLE` is `PivotServerError` |
-| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 500, 502, 503 and so on). The three ids above apply only to `New-UDPivotReport -Uri`, whose reader sees the message. For `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink`, any answer that is no report is `PivotServerError`, a 429 and a 503 too |
+| `PivotServerBusy` | `New-UDPivotReport -Uri`: 429 or 503 on the rows route or on the lookup of a link's parameters (`GET /sources`), with or without pivotkit-server's code |
+| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 500, 502, 503 `SOURCE_UNAVAILABLE` and so on). The three ids above are for the reader of `New-UDPivotReport -Uri` only: `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink` get `PivotServerError` for a 429 and a 503 too |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
 | `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, not a string or SecureString (the message names its type), encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |

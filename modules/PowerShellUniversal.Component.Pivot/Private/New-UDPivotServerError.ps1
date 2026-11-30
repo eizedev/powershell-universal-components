@@ -18,7 +18,8 @@ function New-UDPivotServerError {
     .PARAMETER Where
         The address called, as messages show it (Get-UDPivotSafeAddress).
     .PARAMETER ForReader
-        The answer is one a reader waits for (New-UDPivotReport -Uri -Source): 429 and 503 are busy.
+        The answer is one a reader waits for (New-UDPivotReport -Uri -Source): 429 and 503 are busy,
+        and 403 INSUFFICIENT_SCOPE names PSU's sign-in, not -Scope.
     .PARAMETER RowsRoute
         The answer is one of POST /sources/records: its codes pick the error id. Implies -ForReader.
     .EXAMPLE
@@ -60,14 +61,17 @@ function New-UDPivotServerError {
     elseif ($status -eq 400 -and $code -eq 'INVALID_INPUT' -and $p.Detail -match 'no key "(locale|numbers|flatHeader)"') {
         $message += [Environment]::NewLine + '-Locale, -Numbers and -FlatHeader need pivotkit-server 0.3.0 or later.'
     }
+    $reader = $ForReader -or $RowsRoute
     $scopeMissing = $status -eq 403 -and $code -eq 'INSUFFICIENT_SCOPE'
-    if ($scopeMissing -and $RowsRoute) { $message += [Environment]::NewLine + 'The person''s token lacks a scope the server needs (rest.requiredScopes and the source''s scopes): let PSU''s OpenID Connect sign-in ask the provider for it, and make sure the provider puts it into the access token.' }
+    if ($scopeMissing -and $reader) { $message += [Environment]::NewLine + 'The person''s token lacks a scope the server needs (rest.requiredScopes and the source''s scopes): let PSU''s OpenID Connect sign-in ask the provider for it, and make sure the provider puts it into the access token.' }
     elseif ($scopeMissing) { $message += [Environment]::NewLine + 'The token lacks a scope the server needs: ask the token endpoint for it with -Scope (the scope the operator set in rest.requiredScopes, for example pivotkit:rest), and make sure the OAuth provider grants it to this client.' }
     if ($RowsRoute -and $p.NotShown.Count) { $message += [Environment]::NewLine + ('Fields this person may not take from the server (not at "show" in their profile): {0}. The operator decides which fields leave the server.' -f ($p.NotShown -join ', ')) }
     if ($p.RequestId) { $message += [Environment]::NewLine + ('Request id for the operator: {0}' -f $p.RequestId) }
     $id = if ($scopeMissing) { 'PivotTokenRefused' } else { switch ($status) { 401 { 'PivotTokenRefused' } 413 { 'PivotDataTooLarge' } 422 { 'PivotViewHasErrors' } default { 'PivotServerError' } } }
-    if (($ForReader -or $RowsRoute) -and -not $scopeMissing) {
-        # the same status means different things: a code that names the cause decides first
+    if ($reader -and -not $scopeMissing) {
+        # the same status means different things: a code that names the cause decides first. pivotkit-react
+        # reads every 503 as busy; SOURCE_UNAVAILABLE (pivotkit-server sends it as 502) stays a server
+        # error here with any status: it names the source, not the server's load
         $byCode = @{ RATE_LIMITED = 'PivotServerBusy'; BUSY = 'PivotServerBusy'; SOURCE_UNAVAILABLE = 'PivotServerError' }
         if ($RowsRoute) { $byCode['NOT_ALLOWED'] = 'PivotRowsNotAllowed'; $byCode['SOURCE_NOT_FOUND'] = 'PivotNoData'; $byCode['DATA_NOT_AVAILABLE'] = 'PivotNoData' }
         # 429 and 503 are busy by their status, as pivotkit-react reads them: a proxy's or PSU's answer

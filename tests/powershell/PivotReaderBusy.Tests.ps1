@@ -23,7 +23,7 @@ BeforeAll {
         param([string]$Route, [int]$Status, [string]$Body, [hashtable]$Headers = @{})
         $script:answers = @{ '/sources' = (New-Answer -Status 200 -Body $script:sourcesOk); '/sources/records' = (New-Answer -Status 200 -Body $script:rowsOk) }
         $script:answers[$Route] = New-Answer -Status $Status -Body $Body -Headers $Headers
-        Mock -ModuleName $script:module.Name Invoke-UDPivotHttp { $script:answers[([uri]$Request.Uri).AbsolutePath.Substring(7)] }
+        Mock -ModuleName $script:module.Name Invoke-UDPivotHttp { $script:answers[([uri]$Request.Uri).AbsolutePath -replace '^/api/v1'] }
     }
 }
 
@@ -36,6 +36,7 @@ Describe 'New-UDPivotReport -Uri -Source: a busy answer on a call the reader wai
         @{ Route = '/sources/records'; Status = 503; Why = 'the server starting (#286)'; Body = '{"type":"x","title":"t","status":503,"code":"NOT_READY","detail":"the server is starting"}'; RetryAfter = '5'; Named = 'NOT_READY (503)' }
         @{ Route = '/sources'; Status = 429; Why = 'pivotkit-server''s rate limit (#286)'; Body = '{"type":"x","title":"t","status":429,"code":"RATE_LIMITED","detail":"too many requests"}'; RetryAfter = '9'; Named = 'RATE_LIMITED (429)' }
         @{ Route = '/sources'; Status = 429; Why = 'an empty body (#286)'; Body = ''; RetryAfter = $null; Named = 'HTTP 429' }
+        @{ Route = '/sources'; Status = 503; Why = 'pivotkit-server busy (#286)'; Body = '{"type":"x","title":"t","status":503,"code":"BUSY","detail":"busy"}'; RetryAfter = '5'; Named = 'BUSY (503)' }
         @{ Route = '/sources'; Status = 503; Why = 'a problem document without code (#286)'; Body = '{"type":"about:blank","title":"Service Unavailable","status":503}'; RetryAfter = '10'; Named = 'HTTP 503' }
     ) {
         Set-Answer -Route $Route -Status $Status -Body $Body -Headers $(if ($RetryAfter) { @{ 'Retry-After' = $RetryAfter } } else { @{} })
@@ -63,6 +64,16 @@ Describe 'New-UDPivotReport -Uri -Source: a busy answer on a call the reader wai
         $body = if ($Code) { '{{"type":"x","title":"t","status":{0},"code":"{1}","detail":"d"}}' -f $Status, $Code } else { '' }
         Set-Answer -Route $Route -Status $Status -Body $body
         (New-UDPivotReport @report -WarningAction SilentlyContinue)['problem'].kind | Should -Be $Problem
+    }
+}
+
+Describe 'New-UDPivotReport -Uri -Source: the lookup of a link''s parameters speaks to the reader''s operator' {
+    It 'a 403 INSUFFICIENT_SCOPE names PSU''s sign-in, not -Scope, as on the rows route' {
+        Set-Answer -Route '/sources' -Status 403 -Body '{"type":"x","title":"t","status":403,"code":"INSUFFICIENT_SCOPE","detail":"missing scope"}'
+        $props = New-UDPivotReport @report -WarningVariable warned -WarningAction SilentlyContinue
+        $props['problem'].kind | Should -Be 'notSetUp'
+        "$warned" | Should -BeLike 'PivotTokenRefused: pivotkit-server *sources: INSUFFICIENT_SCOPE (403)*PSU''s OpenID Connect sign-in*'
+        "$warned" | Should -Not -BeLike '*-Scope*'
     }
 }
 

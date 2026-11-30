@@ -8,12 +8,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Fixed
 
 - A report of `New-UDPivotReport -Uri -Source` tells the reader that the service is busy, with the
-  wait of `Retry-After` where the answer has one, when the rows request or the lookup of a link's
-  parameters (`GET /sources`) gets a 429 or a 503, also one without pivotkit-server's code from a
-  proxy or from PSU. Before, the reader read "The report could not be loaded" for a 429 without a
-  code, any 429 of the lookup and a 503 other than `BUSY`. The error id is `PivotServerBusy`, as
-  pivotkit-react reads these statuses; a 503 `SOURCE_UNAVAILABLE` stays `PivotServerError`.
-  `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink` keep `PivotServerError`
+  wait of `Retry-After` where the answer has one, for every 429 and 503 of the rows request and of
+  the lookup of a link's parameters (`GET /sources`), also one without pivotkit-server's code from a
+  proxy or from PSU. Before, several of them showed "The report could not be loaded". The error id
+  is `PivotServerBusy`, as pivotkit-react reads these statuses. A 503 `SOURCE_UNAVAILABLE` stays
+  `PivotServerError`, and so do all errors of `Get-UDPivotSource`, `Invoke-UDPivotReport` and
+  `-AsLink`. A 403 `INSUFFICIENT_SCOPE` of the lookup names PSU's sign-in in the app's log, as the
+  rows request does
   ([#277](https://github.com/eizedev/powershell-universal-components/issues/277),
   [#286](https://github.com/eizedev/powershell-universal-components/issues/286)).
 - The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server

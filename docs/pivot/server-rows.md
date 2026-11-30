@@ -17,9 +17,9 @@ New-UDPage -Name 'Orders' -Url '/orders' -Content {
 
 How it works:
 
-1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token. When
-   the page has a query string, it first asks `GET /sources` which keys are the source's
-   [link parameters](links.md#links-with-parameters).
+1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token. With a
+   query string on the page, it first asks `GET /sources` for the source's [link parameters](links.md#links-with-parameters);
+   a sign-in, busy or server error there reads as in the table below.
 2. The server answers with the rows the person may see, as JSON text in pivotkit's columnar shape.
 3. The module hands that text to the report as it is. It never turns the rows into PowerShell objects.
 4. The report parses the text in the browser and works as with `-Data`.
@@ -108,11 +108,11 @@ purpose: PSU shows an error of a page to the reader as a toast. With `-ErrorActi
 `-ErrorVariable` the error goes to the error stream as well, and `-ErrorAction Stop` throws it, for a
 page that handles it itself. `-ErrorVariable` holds the error once (with `-ErrorAction Ignore`, nothing).
 
-| Answer to either request | Error id | The reader reads |
+| Server answer | Error id | The reader reads |
 | --- | --- | --- |
 | no token on the page, 401 | `PivotTokenRefused` | Sign in again |
 | 403 `INSUFFICIENT_SCOPE`, 401 for a token of `New-UDPivotUserToken` ([why](server-sign-in.md#a-token-for-the-signed-in-user)) | `PivotTokenRefused` | Not set up for your sign-in: tell the operator |
-| 403 `NOT_ALLOWED`, also for a source that does not exist, so a person cannot tell which there are | `PivotRowsNotAllowed` | Not available for you, with the fields from `notShown` |
+| 403 `NOT_ALLOWED`, also for a source that does not exist (no hint which sources exist) | `PivotRowsNotAllowed` | Not available for you, with the fields from `notShown` |
 | 400 `INVALID_INPUT` | `PivotServerError` | The link does not fit: a value or a view name is wrong |
 | 404 `SOURCE_NOT_FOUND`, `DATA_NOT_AVAILABLE` | `PivotNoData` | No data |
 | 413 `LIMIT_EXCEEDED` | `PivotDataTooLarge` | The server's own message, which names the limit |
