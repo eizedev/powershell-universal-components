@@ -101,9 +101,10 @@ properties per mode:
 ```
 
 A treemap writes its labels in `--psu-pivot-chart-tile-text`, white by default. A tile on which that
-colour does not reach 4.6:1 is drawn darker, for a dark text lighter, only as far as it needs. To keep
-every tile's colour as set, turn this off. The white text is then unreadable on pale tiles: set with it
-a text colour that reads on every tile of your palette, here a dark one for a pale palette:
+colour does not reach 4.6:1 is drawn darker for light text and lighter for dark text, only as far as
+the contrast needs. To keep every tile's colour as set, turn this off. The white text is then
+unreadable on pale tiles: set with it a text colour that reads on every tile of your palette, here a
+dark one for a pale palette:
 
 ```css
 :root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-chart-tile-contrast: 0; --psu-pivot-chart-tile-text: #1f2328; }

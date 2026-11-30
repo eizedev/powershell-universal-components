@@ -18,6 +18,17 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   or SecureString (with its type), or its text is no Ed25519 private key. Before, an empty or
   wrong-typed secret read like a fault in the key
   ([#264](https://github.com/eizedev/powershell-universal-components/issues/264)).
+- The examples on the Rows from a server page used the scope `pivotkit` where the setup expects
+  `pivotkit:rest`, in `rest.requiredScopes` and in `New-UDPivotUserToken -Scope`. If you copied them
+  from the 0.12.0 docs, check that your server's configuration and your tokens use the same scope.
+  The Sign-in page no longer says that `rest.requiredScopes` applies to PSU's tokens: it applies to
+  OAuth tokens only
+  ([#265](https://github.com/eizedev/powershell-universal-components/pull/265)).
+- The help of `New-UDPivotReport -Token` and the docs say to sign a token of `New-UDPivotUserToken`
+  in the script block that calls `New-UDPivotReport`, also inside `New-UDDynamic`. Signed in the page
+  around a `New-UDDynamic`, PSU can read it in another runspace, and a refusal for the server's setup
+  then asks the reader to sign in again
+  ([#272](https://github.com/eizedev/powershell-universal-components/issues/272)).
 
 ## [0.12.0] - 2026-11-29
 
