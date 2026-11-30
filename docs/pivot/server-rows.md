@@ -19,7 +19,7 @@ How it works:
 
 1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token. With a
    query string on the page, it first asks `GET /sources` for the source's [link parameters](links.md#links-with-parameters);
-   a sign-in, busy or server error there reads as in the table below.
+   its sign-in and busy answers read as in the table below, any other refusal as a server error.
 2. The server answers with the rows the person may see, as JSON text in pivotkit's columnar shape.
 3. The module hands that text to the report as it is. It never turns the rows into PowerShell objects.
 4. The report parses the text in the browser and works as with `-Data`.
@@ -117,7 +117,7 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
 | 404 `SOURCE_NOT_FOUND`, `DATA_NOT_AVAILABLE` | `PivotNoData` | No data |
 | 413 `LIMIT_EXCEEDED` | `PivotDataTooLarge` | The server's own message, which names the limit |
 | more than `-MaxBytes` | `PivotDataTooLarge` | Too many rows to open here |
-| 429 or 503: `RATE_LIMITED`, `BUSY`, `NOT_READY`, or no code (from a proxy or PSU) | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After`, else in a moment |
+| 429 or 503, with or without pivotkit-server's code (also from a proxy or PSU) | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After`, else in a moment |
 | `SOURCE_UNAVAILABLE` (502, also a 503), any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
 | no answer | `PivotServerUnreachable` | The service does not answer |
 

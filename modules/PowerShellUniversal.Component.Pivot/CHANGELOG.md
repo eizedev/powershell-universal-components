@@ -13,10 +13,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   proxy or from PSU. Before, several of them showed "The report could not be loaded". The error id
   is `PivotServerBusy`, as pivotkit-react reads these statuses. A 503 `SOURCE_UNAVAILABLE` stays
   `PivotServerError`, and so do all errors of `Get-UDPivotSource`, `Invoke-UDPivotReport` and
-  `-AsLink`. A 403 `INSUFFICIENT_SCOPE` of the lookup names PSU's sign-in in the app's log, as the
-  rows request does
+  `-AsLink`
   ([#277](https://github.com/eizedev/powershell-universal-components/issues/277),
   [#286](https://github.com/eizedev/powershell-universal-components/issues/286)).
+- A 403 `INSUFFICIENT_SCOPE` of the lookup of a link's parameters names PSU's sign-in in the app's
+  log, as the rows request does, not `-Scope`
+  ([#286](https://github.com/eizedev/powershell-universal-components/issues/286)).
 - The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server
   version for its tokens, 0.3.0: the page names it, and the help links the page
   ([#269](https://github.com/eizedev/powershell-universal-components/issues/269)).

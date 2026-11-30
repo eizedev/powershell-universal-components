@@ -65,7 +65,7 @@ catch {
 | `PivotRowsNotAllowed` | `New-UDPivotReport -Uri`: the rows route answered 403 `NOT_ALLOWED` |
 | `PivotNoData` | `New-UDPivotReport -Uri`: the rows route answered 404 `SOURCE_NOT_FOUND` or `DATA_NOT_AVAILABLE` |
 | `PivotServerBusy` | `New-UDPivotReport -Uri`: 429 or 503 on the rows route or on the lookup of a link's parameters (`GET /sources`), with or without pivotkit-server's code |
-| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 500, 502, 503 `SOURCE_UNAVAILABLE` and so on). The three ids above are for the reader of `New-UDPivotReport -Uri` only: `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink` get `PivotServerError` for a 429 and a 503 too |
+| `PivotServerError` | any other answer of the server that is no report (400, 403, 404, 500, 502, 503 `SOURCE_UNAVAILABLE` and so on); for `Get-UDPivotSource`, `Invoke-UDPivotReport` and `-AsLink` a 429 and a 503 too: the three ids above are for the reader of `New-UDPivotReport -Uri` only |
 | `PivotCliNotFound` | `pivotkit` (or `node` for a .js) was not found, or `-CliPath` is no file |
 | `PivotCliFailed` | the command line did not start, took longer than `-TimeoutSec`, gave no `--json` answer or failed otherwise (exit 2) |
 | `PivotKeyInvalid` | `New-UDPivotUserToken`: `-PrivateKey` is empty, not a string or SecureString (the message names its type), encrypted, a public key, or no Ed25519 private key in PKCS#8 version 1 |
