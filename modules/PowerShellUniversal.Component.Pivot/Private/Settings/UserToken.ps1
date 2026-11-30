@@ -1,5 +1,5 @@
 # Short-lived tokens for the signed-in PSU user: New-UDPivotUserToken. The patterns and limits are
-# copied by hand from what pivotkit-server 0.7.0 checks for a token of another system
+# copied by hand from what pivotkit-server 0.7.1 checks for a token of another system
 # (auth.externalIssuers); each names its file in packages/pivotkit-server/src of that release. A token
 # this module signs is refused here, with a reason, instead of with a 401 there. The patterns end in
 # \z, not $: .NET's $ also matches before a final line break, JavaScript's does not.
