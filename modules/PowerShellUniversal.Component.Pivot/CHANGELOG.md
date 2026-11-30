@@ -11,11 +11,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 - The report runs on pivotkit-core and pivotkit-react 0.12.1, pivotkit-report 0.8.1 and
   pivotkit-xlsx 0.9.1. The list of items of a filter rule, opened again right after the first rule
-  was added, no longer closes at once. A comparison rule on dates before year 1 or after 9999 has a
-  text field instead of a date picker. A long hit of a menu's search puts its path on a line below
-  instead of running into it. On a phone, the sort mark in the table's header stays inside the
-  field's zone, and in German the buttons beside the tabs Table and Chart no longer take a line of
-  their own. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.12.1/packages/pivotkit-react/CHANGELOG.md)
+  was added, no longer closes at once. For dates before year 1 or after 9999, relative quick choices
+  count whole days, and a comparison rule has a text field instead of a date picker. A long hit of
+  a menu's search puts its path on a line below instead of running into it. On a phone, the sort
+  mark in the table's header stays inside the field's zone, and in German the buttons beside the
+  tabs Table and Chart no longer take a line of their own. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.12.1/packages/pivotkit-react/CHANGELOG.md)
   has every change.
 
 ### Fixed
