@@ -8,6 +8,7 @@ description: "The error ids of Invoke-UDPivotReport, Get-UDPivotSource and New-U
 Every failure of `Invoke-UDPivotReport`, `Get-UDPivotSource` and `New-UDPivotUserToken`, and every
 answer the server refuses to `New-UDPivotReport -Uri`
 ([rows from a server](server-rows.md#when-the-server-gives-no-rows)), is an ErrorRecord with a fixed error id (`$_.FullyQualifiedErrorId`, or `catch` and `Should -Throw -ErrorId` in a test).
+A reader's request id: [below](#reader-request-id).
 
 For an answer of pivotkit-server, `$_.TargetObject` is the server's
 [problem document](https://pivotkit.eize.dev/reference/rest/) as a `PivotServerProblem`. It has these
@@ -89,3 +90,28 @@ catch {
     }
 }
 ```
+
+## A reader sends a request id { #reader-request-id }
+
+A report of `New-UDPivotReport -Uri` that gets no rows ends its message with
+`For the operator: request <id>`. The PSU admin and the person who runs pivotkit-server may be
+different people: the id leads to both logs.
+
+1. Search PSU's log for the id itself, not the reader's wording: the log says
+   `Request id for the operator: <id>`. The log is in the admin console under Observe > Logging >
+   Live Logs ([PSU's logging](https://docs.devolutions.net/powershell-universal/development/logging)).
+   The app's warning names the error id of the table above and pivotkit-server's code, and ends
+   with the id:
+
+    ```text
+    PivotServerBusy: pivotkit-server <address>: BUSY (503): <detail>
+    Request id for the operator: <id>
+    ```
+
+2. Give the id to whoever runs pivotkit-server. Its log holds the request's lines under the same id.
+   What the code means and what to change on the server:
+   [A reader sends you a code](https://pivotkit.eize.dev/reference/operations/#support-codes).
+
+A message without a request id ("The report service does not answer") means that no answer came.
+The warning is then `PivotServerUnreachable: pivotkit-server <address> did not answer: <reason>`.
+Check `-Uri`, the network and TLS between PSU and the server.

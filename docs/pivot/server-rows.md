@@ -116,13 +116,13 @@ page that handles it itself. `-ErrorVariable` holds the error once (with `-Error
 | 413 `LIMIT_EXCEEDED` | `PivotDataTooLarge` | The server's own message, which names the limit |
 | more than `-MaxBytes` | `PivotDataTooLarge` | Too many rows to open here |
 | 429 `RATE_LIMITED`, 503 `BUSY` | `PivotServerBusy` | The service is busy, try again in the seconds of `Retry-After` |
-| 503 `SOURCE_UNAVAILABLE`, any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
+| 502 `SOURCE_UNAVAILABLE`, any other 5xx, a redirect, an answer cut off | `PivotServerError` | Try again later |
 | no answer | `PivotServerUnreachable` | The service does not answer |
 
 - `$_.TargetObject` is the server's answer as a `PivotServerProblem` ([errors](errors.md#errors)).
   `NotShown` lists the fields of a `NOT_ALLOWED` answer.
 - A reader never sees the server's address, the token or a stack trace. The message ends with the
-  request id, for the operator.
+  request id, for the operator ([what to do with it](errors.md#reader-request-id)).
 - A link's view that needs a field the server did not hand out says which field above the report,
   and that the operator decides. The report does not leave the field out silently.
 - The server answers 403 `NOT_ALLOWED` for a source that does not exist too, so a person cannot tell
