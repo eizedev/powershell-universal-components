@@ -80,15 +80,16 @@ goes by its name: `-View 'by-region'`. Only the fields it uses leave the server,
 starts with that view, as with any [`-View`](views.md#the-start-view-view).
 
 - After the rows, the module asks for the view itself, `GET /sources/{id}/views/{name}`, with the same
-  token. It keeps the answer per token for 10 minutes in the PowerShell runspace, so a page with
-  PSU's `$AccessToken` does not ask on every render. A token of
-  [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user), signed anew on each
-  render, asks each time and is not kept. A view
-  the operator changed shows within those 10 minutes.
-- The route needs a pivotkit-server newer than 0.7.1: its
-  [REST reference](https://pivotkit.eize.dev/reference/rest/) lists it.
+  token. The route needs a pivotkit-server whose [REST reference](https://pivotkit.eize.dev/reference/rest/)
+  lists it.
+- The module keeps the answer per token for 10 minutes in the PowerShell runspace. A page with PSU's
+  `$AccessToken` therefore asks once in that time, and a view the operator changed shows within it.
+  A token of [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user) is signed anew
+  on each render, so that page asks each time.
 - The report starts without the view, with a link's view or empty, when the server answers 404 or
   403 `NOT_ALLOWED` (the view holds values of a field the person sees only at `summary`). The warning
-  stream, the app's log, says why. An older server answers 404: it is asked, and warns, on every
-  render until it is updated.
-- Any other refusal of the view reads as one of the rows, in the table of [when the server gives no rows](server-rows.md#when-the-server-gives-no-rows).
+  stream, the app's log, says why. A server without the route answers 404: it is asked, and warns,
+  on every render until it is updated.
+- Any other refusal of the view shows the reader the same message as a refusal of the rows
+  ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)): the sign-in, a
+  busy or failing server. The rows are not shown then.

@@ -43,10 +43,12 @@ function Get-UDPivotNamedView {
     )
     $route = '/sources/{0}/views/{1}' -f [uri]::EscapeDataString($Source), [uri]::EscapeDataString($Name)
     $where = Get-UDPivotSafeAddress -Uri ([uri]((Get-UDPivotSafeAddress -Uri $Uri).TrimEnd('/') + $route))
-    $cache = @{ Cache = $Script:NamedViewCache; Key = '{0}|{1}' -f $where, (Get-UDPivotSha256 -Text (ConvertTo-UDPivotPlainText -Secret $Auth['Token'] -Name '-Token')); Minutes = $Script:NamedViewCacheMinutes }
     $keep = -not (Test-UDPivotUserToken -Token $Auth['Token'])
-    $cached = if ($keep) { Get-UDPivotCachedValue @cache }
-    if ($null -ne $cached) { return $cached }
+    if ($keep) {
+        $cache = @{ Cache = $Script:NamedViewCache; Key = '{0}|{1}' -f $where, (Get-UDPivotSha256 -Text (ConvertTo-UDPivotPlainText -Secret $Auth['Token'] -Name '-Token')); Minutes = $Script:NamedViewCacheMinutes }
+        $cached = Get-UDPivotCachedValue @cache
+        if ($null -ne $cached) { return $cached }
+    }
     $leftOut = 'the report starts without the view "{0}".' -f $Name
     try {
         $response = Invoke-UDPivotRestCall -Uri $Uri -Route $route -Auth $Auth -TimeoutSec $TimeoutSec -ForReader
