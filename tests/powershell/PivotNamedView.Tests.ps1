@@ -95,6 +95,7 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         @{ Status = 503; Why = 'BUSY'; Body = '{"type":"x","title":"t","status":503,"code":"BUSY","detail":"busy","requestId":"r503"}'; Said = '*: BUSY (503): busy*' }
         @{ Status = 500; Why = 'INTERNAL'; Body = '{"type":"x","title":"t","status":500,"code":"INTERNAL","detail":"crashed","requestId":"r500"}'; Said = '*: INTERNAL (500): crashed*' }
         @{ Status = 502; Why = 'a proxy''s page'; Body = '<html>bad gateway</html>'; Said = '*: HTTP 502 (502)*' }
+        @{ Status = 302; Why = 'a redirect, not followed'; Body = ''; Said = '*answered with a redirect (302)*' }
     ) {
         Set-Answer -Status $Status -Body $Body
         $before = $global:Error.Count
@@ -122,6 +123,12 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         $props.ContainsKey('problem') | Should -BeFalse
         $failed.Count | Should -Be 0
         "$warned" | Should -BeLike '*no answer*the report starts without the view "by-region".*'
+    }
+
+    It 'a fault that is no error of the module still stops the page' {
+        Set-Answer
+        Mock -ModuleName $module.Name Invoke-UDPivotHttp { throw 'a fault' } -ParameterFilter $askedView
+        { New-UDPivotReport @report -WarningAction SilentlyContinue } | Should -Throw '*a fault*'
     }
 
     It 'a refused sign-in (401) is the reader''s problem as for the rows' {

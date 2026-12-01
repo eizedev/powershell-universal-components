@@ -20,8 +20,8 @@ How it works:
 1. PowerShell asks the server's rows route, `POST /sources/records`, with the person's token. With a
    query string on the page, it first asks `GET /sources` for the source's [link parameters](links.md#links-with-parameters);
    its sign-in and busy answers read as in the table below, any other refusal as a server error.
-   With a [view's name](links.md#start-with-a-view-of-the-server) in `-View`, it then asks for that view.
 2. The server answers with the rows the person may see, as JSON text in pivotkit's columnar shape.
+   After them, with a [view's name](links.md#start-with-a-view-of-the-server) in `-View`, it asks for that view.
 3. The module hands that text to the report as it is. It never turns the rows into PowerShell objects.
 4. The report parses the text in the browser and works as with `-Data`.
 
