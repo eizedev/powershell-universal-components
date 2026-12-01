@@ -1,8 +1,9 @@
 function Resolve-UDPivotReportRecord {
     <#
     .SYNOPSIS
-        The rows of a report on a pivotkit-server source (New-UDPivotReport -Uri -Source), or the problem
-        the reader sees instead when the server or the sign-in refuses.
+        The rows of a report on a pivotkit-server source (New-UDPivotReport -Uri -Source) and the content
+        of the view -View names, or the problem the reader sees instead when the server or the sign-in
+        refuses.
     .DESCRIPTION
         The page still gets a report that tells the reader what happened. The operator's message (the
         server's address and answer) goes to the warning stream, the app's log: PSU shows an error of a
@@ -16,7 +17,8 @@ function Resolve-UDPivotReportRecord {
     .PARAMETER ErrorMark
         New-UDPivotReport's mark of Get-UDPivotErrorMark.
     .PARAMETER ViewName
-        The name of a view the server publishes for the source, or nothing.
+        The name of a view the server publishes for the source, or nothing. Its content is asked for
+        once the rows came (Get-UDPivotNamedView).
     .PARAMETER MaxBytes
         The most bytes of the answer to read.
     .PARAMETER TimeoutSec
@@ -24,7 +26,8 @@ function Resolve-UDPivotReportRecord {
     .EXAMPLE
         $server = Resolve-UDPivotReportRecord -Bound $PSBoundParameters -Cmdlet $PSCmdlet -ErrorMark $errorMark -MaxBytes $MaxBytes -TimeoutSec $TimeoutSec
     .OUTPUTS
-        PSCustomObject with Records (of Get-UDPivotRecordText) or Problem (of ConvertTo-UDPivotReaderProblem).
+        PSCustomObject with Records (of Get-UDPivotRecordText) and View (of Get-UDPivotNamedView, or
+        $null), or Problem (of ConvertTo-UDPivotReaderProblem).
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -39,7 +42,10 @@ function Resolve-UDPivotReportRecord {
     $auth = Resolve-UDPivotRestSignIn -Bound @{ Uri = $Bound['Uri']; Token = $Bound['Token'] } -TimeoutSec $TimeoutSec
     try {
         $records = Get-UDPivotServerRecord -Bound $Bound -Cmdlet $Cmdlet -Auth $auth -ViewName $ViewName -MaxBytes $MaxBytes -TimeoutSec $TimeoutSec
-        return [pscustomobject]@{ Records = $records; Problem = $null }
+        $view = if ($ViewName) { Get-UDPivotNamedView -Uri $Bound['Uri'] -Source $Bound['Source'] -Name $ViewName -Auth $auth -TimeoutSec $TimeoutSec }
+        # what the module caught and handled on the way (a server without the view route) is no error of the call
+        Reset-UDPivotErrorVariable -Mark $ErrorMark
+        return [pscustomobject]@{ Records = $records; View = $view; Problem = $null }
     }
     catch {
         if ($_.FullyQualifiedErrorId -notmatch '^Pivot[A-Za-z]+$') { throw }
@@ -52,6 +58,6 @@ function Resolve-UDPivotReportRecord {
             if (-not $Bound.ContainsKey('ErrorAction')) { $ErrorActionPreference = 'Continue' }
             $Cmdlet.WriteError($_)
         }
-        [pscustomobject]@{ Records = $null; Problem = $problem }
+        [pscustomobject]@{ Records = $null; View = $null; Problem = $problem }
     }
 }

@@ -22,6 +22,10 @@ $Script:RecordsMaxBytesLimit = 64MB
 $Script:ErrorBodyMaxBytes = 1MB
 # the name of a view the server publishes for a source (pivotkit-server's named views)
 $Script:ViewNamePattern = '^[A-Za-z0-9_-]{1,80}$'
+# the content of such a view (Get-UDPivotNamedView) is kept this long per server, view and person (a
+# hash of the token) in this runspace, so a page does not ask for it on every render: @{ View; Time }
+$Script:NamedViewCacheMinutes = 10
+$Script:NamedViewCache = @{}
 # a request body above this gets a warning: pivotkit-server's default rest.data.maxBytes
 $Script:ReportDataWarnBytes = 10MB
 # ReportWriter.cs writes rows into JSON without a PowerShell statement per cell: in PowerShell 100,000

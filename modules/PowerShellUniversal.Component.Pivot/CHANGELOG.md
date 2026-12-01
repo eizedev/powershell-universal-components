@@ -5,6 +5,16 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `New-UDPivotReport -Uri -Source -View 'by-region'` starts with the content of the view the server
+  publishes under that name, and **Start over** goes back to it. The module reads it from pivotkit-server's
+  `GET /sources/{id}/views/{name}` after the rows and keeps it per person for 10 minutes. A server
+  without that route answers 404: the report starts as before, with the view of a link or empty, and
+  a warning in the app's log says why. Other refusals of the view show the reader the same messages
+  as those of the rows
+  ([#284](https://github.com/eizedev/powershell-universal-components/issues/284)).
+
 ### Fixed
 
 - A report of `New-UDPivotReport -Uri -Source` tells the reader that the service is busy, with the

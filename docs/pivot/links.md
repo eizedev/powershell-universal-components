@@ -72,6 +72,17 @@ it in the browser as every link ([links from pivotkit](#links-from-pivotkit-crea
 - Give the report an `-Id`. Without it, the key the reader's view is kept under follows the server's
   columns, and a person with another profile gets another key.
 
-A view the server publishes for the source goes by its name: `-View 'by-region'`. Then only the fields
-it uses leave the server. The server lists its views' names, not the views, so the report starts with
-the view of the link, else empty.
+A view the server publishes for the source ([named views](https://pivotkit.eize.dev/reference/sources/#views))
+goes by its name: `-View 'by-region'`. Then only the fields it uses leave the server, and the report
+starts with that view. **Start over** goes back to it, and a view in the address bar, such as a
+link's, still wins over it.
+
+- After the rows, the module asks the server for the view itself, `GET /sources/{id}/views/{name}`,
+  with the same token. It keeps the answer per person for 10 minutes in the PowerShell runspace, so
+  a page does not ask on every render. A view the operator changed shows within that time.
+- A server without that route answers 404. The report then starts with the view of the link, else
+  empty, and the warning stream, the app's log, says why. Update pivotkit-server to a release whose
+  [REST reference](https://pivotkit.eize.dev/reference/rest/) lists the route.
+- Any other refusal of the view reads as one of the rows ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)).
+  A name the person may not know, because the view uses a field hidden from them, is a link that does
+  not fit.
