@@ -1,9 +1,9 @@
 /*
  * The import worker of -AllowImport (webpack.config.js builds pivotkit-react/import-worker into a file
- * of its own, import-worker.<hash>.js). PSU serves a module's registered files under the address of
- * its bundle (/api/internal/javascript/<file>?dashboardId=<n>; without the query PSU answers 500), so
- * the worker's address is the bundle's own with the file name replaced. Pure, apart from reading the
- * page's scripts once.
+ * of its own, import-worker.<version>.<hash>.js). PSU serves a module's registered files under the
+ * address of its bundle (/api/internal/javascript/<file>?dashboardId=<n>; without the query PSU
+ * answers 500), so the worker's address is the bundle's own with the file name replaced. Pure,
+ * apart from reading the page's scripts once.
  */
 
 // the bundle as PSU serves it: index.<hash>.bundle.js
@@ -13,7 +13,7 @@ const BUNDLE_PATTERN = /\/index\.[0-9a-f]+\.bundle\.js$/;
  * The worker's address next to the bundle's, or null when the bundle's address is unknown or on
  * another origin than the page (a worker runs only from the page's own origin anyway).
  * @param {string | null | undefined} bundleUrl  the src of the bundle's script element
- * @param {string} workerFile  import-worker.<hash>.js
+ * @param {string} workerFile  import-worker.<version>.<hash>.js
  * @param {string} pageOrigin  location.origin
  */
 export function workerUrlOf(bundleUrl, workerFile, pageOrigin) {

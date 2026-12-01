@@ -145,4 +145,15 @@ Describe 'Build-Module.ps1 with the pivot module' {
             (Get-FileHash -LiteralPath $file).Hash | Should -Be (Get-FileHash -LiteralPath (Join-Path $script:pivotCore 'schema' $name)).Hash
         }
     }
+
+    It 'the import worker''s file name carries the module version, and the bundle starts that file (#299)' -Skip:(-not $pivotInstalled) {
+        # PSU finds a registered file by its name: two installed versions must never share the worker's
+        $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module $script:pivot -OutputPath (Join-Path $TestDrive 'out') -SkipNpmInstall 6>$null
+        $version = (Import-PowerShellDataFile -LiteralPath (Join-Path $script:repo 'modules' $script:pivot "$script:pivot.psd1")).ModuleVersion
+        $workers = @(Get-ChildItem -LiteralPath $built.FullName -Filter 'import-worker.*.js' -File)
+        $workers.Count | Should -Be 1
+        $workers[0].Name | Should -Match ('^import-worker\.{0}\.[0-9a-f]+\.js$' -f [regex]::Escape($version))
+        $bundle = Get-ChildItem -LiteralPath $built.FullName -Filter 'index.*.bundle.js' -File
+        (Get-Content -LiteralPath $bundle.FullName -Raw).Contains(('"{0}"' -f $workers[0].Name)) | Should -BeTrue -Because 'the bundle starts the worker by its file name'
+    }
 }

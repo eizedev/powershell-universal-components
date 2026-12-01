@@ -22,6 +22,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - The Sign-in page and the help of `New-UDPivotUserToken` agree on the lowest pivotkit-server
   version for its tokens, 0.3.0: the page names it, and the help links the page
   ([#269](https://github.com/eizedev/powershell-universal-components/issues/269)).
+- The import worker of `-AllowImport` carries the module version in its file name
+  (`import-worker.<version>.<hash>.js`). PSU finds a registered file by its name, and two installed
+  versions built with the same pivotkit shared the worker's. After removing one of them, PSU
+  answered 404 for the worker, and the report read files on the page instead. Versions up to
+  0.12.1 still share the name among themselves
+  ([#299](https://github.com/eizedev/powershell-universal-components/issues/299)).
 
 ## [0.12.1] - 2026-11-30
 
