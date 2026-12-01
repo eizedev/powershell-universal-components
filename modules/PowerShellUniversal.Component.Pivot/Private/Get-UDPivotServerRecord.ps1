@@ -4,11 +4,11 @@ function Get-UDPivotServerRecord {
         The rows of a pivotkit-server source for New-UDPivotReport -Uri -Source: the token checked, the
         parameters sent, the answer read.
     .PARAMETER Bound
-        New-UDPivotReport's $PSBoundParameters: Uri, Source, Token, Parameter and Query.
+        New-UDPivotReport's $PSBoundParameters: Uri, Source, Parameter and Query.
     .PARAMETER Cmdlet
         New-UDPivotReport's $PSCmdlet: without -Parameter and -Query, $Query of the page that calls it.
     .PARAMETER Auth
-        The sign-in of Resolve-UDPivotRestSignIn.
+        The sign-in of Resolve-UDPivotRestSignIn, with the token to send.
     .PARAMETER ViewName
         The name of a view the server publishes for the source, or nothing.
     .PARAMETER MaxBytes
@@ -30,11 +30,9 @@ function Get-UDPivotServerRecord {
         [Parameter(Mandatory)][long]$MaxBytes,
         [Parameter(Mandatory)][int]$TimeoutSec
     )
-    $token = $Bound['Token']
-    # no token: a visitor who is not signed in, or PSU's sign-in without SaveTokens. The reader is
-    # asked to sign in; nothing is sent
-    $empty = $null -eq $token -or ($token -is [string] -and $token -eq '') -or ($token -is [securestring] -and $token.Length -eq 0)
-    if ($empty) {
+    # the token as sent: -Token, or what its script block returned (Resolve-UDPivotReportRecord)
+    $token = $Auth['Token']
+    if (Test-UDPivotTokenEmpty -Token $token) {
         throw (New-UDPivotError -Id PivotTokenRefused -Category AuthenticationError -Message '-Token is empty: no access token of the signed-in person. Pass $AccessToken on a page of an app with sign-in, and turn on Authentication__OIDC__SaveTokens in PSU, so PSU keeps the token.')
     }
     # a token of another type or with whitespace in it is the app's mistake: a plain error

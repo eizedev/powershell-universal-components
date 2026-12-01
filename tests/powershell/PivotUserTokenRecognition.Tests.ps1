@@ -74,6 +74,19 @@ Describe 'Test-UDPivotUserToken' {
         $global:Error.Count | Should -Be 0
     }
 
+    It 'with -Expired, recognises only a token of its own form whose exp has passed: <Why>' -ForEach @(
+        @{ Why = 'expired'; Claims = @{ iss = 'psu'; sub = 'ada'; exp = -1 }; Expected = $true }
+        @{ Why = 'not expired'; Claims = @{ iss = 'psu'; sub = 'ada'; exp = 300 }; Expected = $false }
+        @{ Why = 'expired, of pivotkit-server''s own issuer'; Claims = @{ iss = 'pivotkit-server'; sub = 'ada'; exp = -1 }; Expected = $false }
+    ) {
+        # a script block of -Token can replace such a token by signing anew (#279)
+        $all = @{}
+        foreach ($k in $Claims.Keys) { $all[$k] = $Claims[$k] }
+        $all['exp'] = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + $Claims['exp']
+        $token = & $script:module { param($key, $c) New-UDPivotTestToken -PrivateKey $key -Header @{ alg = 'EdDSA'; kid = 'k1'; typ = 'psu+jwt' } -Claims $c } $script:key $all
+        & $script:module { param($t) Test-UDPivotUserToken -Token $t -Expired } $token | Should -Be $Expected
+    }
+
     It 'recognises its token in another runspace, where the module was imported again (#274)' {
         # PSU runs a New-UDDynamic now and then in another runspace of the process, with its own module
         $token = New-UDPivotUserToken -UserName 'ada' -PrivateKey $script:key -KeyId 'k1' -Scope 'pivotkit:rest'
