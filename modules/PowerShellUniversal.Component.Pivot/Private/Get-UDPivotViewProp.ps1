@@ -6,8 +6,10 @@ function Get-UDPivotViewProp {
         New-UDPivotReport's $PSBoundParameters.
     .PARAMETER ViewName
         Set when -View names a view of the server (-Uri): it is no view of its own then.
+    .PARAMETER NamedView
+        The content the server gave for ViewName (Get-UDPivotNamedView): the start view then.
     .EXAMPLE
-        $props += Get-UDPivotViewProp -Bound $PSBoundParameters -ViewName $viewName
+        $props += Get-UDPivotViewProp -Bound $PSBoundParameters -ViewName $viewName -NamedView $server.View
     .OUTPUTS
         System.Collections.Hashtable: the props to add.
     #>
@@ -15,9 +17,11 @@ function Get-UDPivotViewProp {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$Bound,
-        [string]$ViewName
+        [string]$ViewName,
+        [AllowNull()][pscustomobject]$NamedView
     )
     $props = @{}
+    if ($ViewName -and $null -ne $NamedView) { $props['view'] = $NamedView }
     if ($Bound.ContainsKey('View') -and $null -ne $Bound['View'] -and -not $ViewName) {
         try { $props['view'] = ConvertFrom-UDPivotView -InputObject $Bound['View'] }
         catch { throw ('-View: {0}' -f $_.Exception.Message) }

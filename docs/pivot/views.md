@@ -41,7 +41,8 @@ The keys of a view:
 
 The simplest way to a view is to build it in the report and copy it: **Views, Share, Copy view as JSON** (a
 [view file](templates.md#view-files); `-View` takes its `view`), or `$EventData.json` of `-OnViewChange`.
-`-View` takes that JSON as it is.
+`-View` takes that JSON as it is. With [rows from a server](server-rows.md), `-View` also takes the
+name of a view the server publishes ([a view of the server](links.md#start-with-a-view-of-the-server)).
 
 **Start over** in the toolbar goes back to `-View`. `Set-UDElement -Id <id> -Properties @{ view = $view }`
 shows another view (the reader can undo it), and `(Get-UDElement -Id <id>).view` is the view the reader

@@ -1,12 +1,13 @@
 ---
 title: Links into a report
-description: "Links that open a view in New-UDPivotReport: links from pivotkit's create_link with the report's -Id as linkKey, and links whose query string names parameters of a pivotkit-server source."
+description: "Links that open a view in New-UDPivotReport: links from pivotkit's create_link with the report's -Id as linkKey, links whose query string names parameters of a pivotkit-server source, and a view the server publishes by name as the start view."
 ---
 
 # Links into a report
 
 A link can open a [view](views.md) in a report. pivotkit makes such links with `create_link`;
-a link to [rows from a server](server-rows.md) can also carry parameters of the source.
+a link to [rows from a server](server-rows.md) can also carry parameters of the source. A report on
+such rows can also [start with a view of the server](#start-with-a-view-of-the-server).
 
 ## Links from pivotkit (create_link)
 
@@ -72,6 +73,23 @@ it in the browser as every link ([links from pivotkit](#links-from-pivotkit-crea
 - Give the report an `-Id`. Without it, the key the reader's view is kept under follows the server's
   columns, and a person with another profile gets another key.
 
-A view the server publishes for the source goes by its name: `-View 'by-region'`. Then only the fields
-it uses leave the server. The server lists its views' names, not the views, so the report starts with
-the view of the link, else empty.
+## Start with a view of the server
+
+A view the server publishes for the source ([named views](https://pivotkit.eize.dev/reference/sources/#views))
+goes by its name: `-View 'by-region'`. Only the fields it uses leave the server, and the report
+starts with that view, as with any [`-View`](views.md#the-start-view-view).
+
+- After the rows, the module asks for the view itself, `GET /sources/{id}/views/{name}`, with the same
+  token. The route needs a pivotkit-server whose [REST reference](https://pivotkit.eize.dev/reference/rest/)
+  lists it.
+- The module keeps the answer per token for 10 minutes in the PowerShell runspace. A page with PSU's
+  `$AccessToken` therefore asks once in that time, and a view the operator changed shows within it.
+  A token of [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user) is signed anew
+  on each render, so that page asks each time.
+- When the server gives no view, for any answer but 401 and when it does not answer, the report
+  starts without it, with a link's view or empty. The warning stream, the app's log, says why: a
+  server without the route (404), a view with values of a field the person sees only at `summary`
+  (403 `NOT_ALLOWED`), a busy or failing server. Nothing of this is kept, so such a server is asked,
+  warns and may hold up the page until `-TimeoutSec` on every render.
+- Only a refused sign-in (401) shows the reader the message of a refused sign-in for the rows
+  ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)).

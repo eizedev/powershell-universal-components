@@ -87,8 +87,9 @@ function New-UDPivotReport {
         goes in as it is. Default: an empty report with the hint where to start. A view in the address bar (#pivot-<id>=..., written by the report on every
         change unless -NoAddressBar, so a copied link opens the same layout) wins over it. With -Uri also
         the name of a view the server publishes for the source, such as 'by-region': only the fields it
-        uses leave the server, and the report starts with the view of a link, else empty (the server
-        lists its views' names, not the views).
+        uses leave the server, and the report starts with that view (GET /sources/{id}/views/{name}).
+        When the server gives no view (no such route, a refusal other than 401, busy) the report starts
+        with the view of a link, else empty, and a warning tells the operator why.
     .PARAMETER SavedView
         The reader's own view stored by the app (from -OnViewChange or a "save as my default" action),
         a hashtable or JSON. A browser tab without a view of its own (in its address bar or its
@@ -461,7 +462,7 @@ function New-UDPivotReport {
     $storageKey = if ($PSBoundParameters.ContainsKey('Id')) { $Id } else { Get-UDPivotStorageKey -Invocation $MyInvocation -ColumnName $columnNames }
     $props = New-UDPivotReportProp -Id $Id -StorageKey $storageKey -ColumnName $columnNames -Rows $rows -Server $server -Locale $Locale -TimeZone $TimeZone -Theme $Theme -FileName $FileName -NoDrillDown:$NoDrillDown -NoAddressBar:$NoAddressBar
     $props += Get-UDPivotExportProp -Bound $PSBoundParameters -ColumnName $columnNames
-    $props += Get-UDPivotViewProp -Bound $PSBoundParameters -ViewName $viewName
+    $props += Get-UDPivotViewProp -Bound $PSBoundParameters -ViewName $viewName -NamedView $server.View
     # the data the view files and links name; a view made for another id asks before it is loaded
     $dataSource = [ordered]@{ id = if ($SourceId) { $SourceId } elseif ($fromServer) { $Source } else { $storageKey } }
     if ($SourceName) { $dataSource['name'] = $SourceName } elseif ($Label) { $dataSource['name'] = $Label }

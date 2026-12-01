@@ -365,7 +365,7 @@ Describe 'New-UDPivotReport: fields, schema, chart options and tips' {
 
     It '-Schema: an https URL is fetched once and kept per runspace' {
         & $script:module {
-            $Script:SchemaCache['https://schemas.example.invalid/openapi.json'] = @{ Text = '{"properties":{}}'; Time = [datetime]::UtcNow }
+            Set-UDPivotCachedValue -Cache $Script:SchemaCache -Key 'https://schemas.example.invalid/openapi.json' -Value '{"properties":{}}' -Minutes $Script:SchemaCacheMinutes
         }
         (New-UDPivotReport -Data $rows -Schema 'https://schemas.example.invalid/openapi.json').schema | Should -Be '{"properties":{}}'
         # an outdated entry is fetched again; the address does not resolve, so the error names it

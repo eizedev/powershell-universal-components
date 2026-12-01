@@ -202,7 +202,7 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         node $env:PIVOTKIT_TEST_SERVER token new --file (Join-Path $dir 'ops.token') | Out-Null
         if (-not $IsWindows) { chmod 600 (Join-Path $dir 'ops.token') (Join-Path $dir 'psu.pub') }
         $config = @{
-            sources = @{ orders = @{ file = 'orders.csv' } }
+            sources = @{ orders = @{ file = 'orders.csv'; views = @{ 'by-team' = @{ rows = @('Team'); values = @(@{ field = 'Hours'; agg = 'sum' }) } } } }
             policy  = @{ profiles = @{ staff = @{ default = 'show'; data = $true; records = @('orders') }; other = @{ default = 'summary' } } }
             auth   = @{
                 mode            = 'token'
@@ -218,6 +218,8 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         foreach ($i in 1..50) {
             try { if ((Invoke-WebRequest -Uri ('http://127.0.0.1:{0}/healthz' -f $port) -SkipHttpErrorCheck -TimeoutSec 2).StatusCode -eq 200) { break } } catch { Start-Sleep -Milliseconds 200 }
         }
+        # GET /sources/{id}/views/{name} came after the pinned server: one without it answers 404 before the sign-in, one with it 401
+        $script:viewRoute = (Invoke-WebRequest -Uri ($script:uri + '/sources/orders/views/by-team') -SkipHttpErrorCheck -TimeoutSec 10).StatusCode -ne 404
         $script:rows = 1..6 | ForEach-Object { [pscustomobject]@{ Team = 'T{0}' -f ($_ % 2); Hours = $_ * 1.5 } }
         $script:layout = @{ rows = 'Team'; values = @{ field = 'Hours'; agg = 'sum' } }
     }
@@ -241,6 +243,27 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         $props = New-UDPivotReport -Id 'orders' -Uri $script:uri -Source 'orders' -Token $token -Query @{}
         $props['records'] | Should -Match '"columns":\["Team","Hours"\]'
         $props['records'] | Should -Match '"rowCount":2'
+    }
+
+    It 'starts New-UDPivotReport -Uri -View ''by-team'' with the content of the server''s view (#284)' {
+        if (-not $script:viewRoute) { Set-ItResult -Skipped -Because 'this pivotkit-server has no GET /sources/{id}/views/{name}' }
+        & $script:module { $Script:AssetId = 'asset-under-test' }
+        $token = New-UDPivotUserToken -UserName 'ada@example.com' -PrivateKey $script:pair.privatePem -KeyId 'psu-test' -Scope 'pivotkit:rest'
+        $props = New-UDPivotReport -Id 'orders' -Uri $script:uri -Source 'orders' -Token $token -Query @{} -View 'by-team'
+        $props['records'] | Should -Match '"columns":\["Team","Hours"\]'
+        $props['view'].rows | Should -Be @('Team')
+        $props['view'].values[0].field | Should -Be 'Hours'
+    }
+
+    It 'starts New-UDPivotReport -Uri -View ''by-team'' as before on a server without the view route, with a warning (#284)' {
+        if ($script:viewRoute) { Set-ItResult -Skipped -Because 'this pivotkit-server has GET /sources/{id}/views/{name}' }
+        & $script:module { $Script:AssetId = 'asset-under-test' }
+        $token = New-UDPivotUserToken -UserName 'ada@example.com' -PrivateKey $script:pair.privatePem -KeyId 'psu-test' -Scope 'pivotkit:rest'
+        $props = New-UDPivotReport -Id 'orders' -Uri $script:uri -Source 'orders' -Token $token -Query @{} -View 'by-team' -WarningVariable warned -WarningAction SilentlyContinue
+        $props['records'] | Should -Match '"columns":\["Team","Hours"\]'
+        $props.ContainsKey('view') | Should -BeFalse
+        $props.ContainsKey('problem') | Should -BeFalse
+        "$warned" | Should -BeLike '*404*GET /sources/{id}/views/{name}*by-team*'
     }
 
     It 'shows the rows with a script block of -Token, and signs anew when the server refuses its expired token (#279)' {

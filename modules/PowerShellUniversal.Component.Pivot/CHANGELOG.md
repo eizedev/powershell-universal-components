@@ -7,6 +7,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
+- `New-UDPivotReport -Uri -Source -View 'by-region'` starts with the content of the view the server
+  publishes under that name, and **Start over** goes back to it. The module reads it from
+  pivotkit-server's `GET /sources/{id}/views/{name}` after the rows and keeps it per token for
+  10 minutes. When the server gives no view (any answer but 401, or none),
+  the report starts as before, with the view of a link or empty, and a warning in
+  the app's log says why. Only a refused sign-in (401) shows the reader the sign-in message
+  ([#284](https://github.com/eizedev/powershell-universal-components/issues/284)).
 - `New-UDPivotReport -Uri -Source -Token` takes a script block that returns the token, such as
   `-Token { New-UDPivotUserToken ... }`. The module runs it on each read, so a `New-UDDynamic` that
   refreshes after the token's lifetime reads with a new token instead of asking the reader to sign in
