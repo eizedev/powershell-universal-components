@@ -134,6 +134,30 @@ Describe 'Build-Module.ps1 with the pivot module' {
         (($listed.Groups[2].Value -split ', | and ') | Sort-Object -CaseSensitive) -join ',' | Should -BeExactly (($installed.Notices | Sort-Object -CaseSensitive) -join ',')
     }
 
+    It '-HelpTopics takes the built-in questions of the installed pivotkit-react, in its order, and its help lists them (#283)' -Skip:(-not $pivotkitReactInstalled) {
+        # the help chunk lists each question as an entry of HELP_TOPICS: "id" first, "group" next
+        $dist = Join-Path $script:repo 'modules' $script:pivot 'node_modules' 'pivotkit-react' 'dist'
+        $chunk = Get-ChildItem -LiteralPath $dist -Recurse -Filter '*.js' -File |
+            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('var HELP_TOPICS = Object.freeze([') } | Select-Object -First 1
+        if (-not $chunk) { throw "pivotkit-react's bundle declares no HELP_TOPICS: update this reader." }
+        $text = Get-Content -LiteralPath $chunk.FullName -Raw
+        $start = $text.IndexOf('var HELP_TOPICS = Object.freeze([')
+        $block = $text.Substring($start, $text.IndexOf('var ', $start + 10) - $start)
+        $installed = @([regex]::Matches($block, '(?m)^    id: "([a-z0-9-]+)",\r?\n    group: ') | ForEach-Object { $_.Groups[1].Value })
+        $installed.Count | Should -BeGreaterThan 20 -Because 'the reader found the questions'
+        $settings = Join-Path $script:repo 'modules' $script:pivot 'Private' 'Settings' 'Help.ps1'
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($settings, [ref]$null, [ref]$null)
+        $assignment = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$Script:HelpTopicIds' }, $false)
+        $assignment.Right.Expression.SafeGetValue() -join ',' | Should -BeExactly ($installed -join ',')
+        $command = Join-Path $script:repo 'modules' $script:pivot 'Public' 'New-UDPivotReport.ps1'
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($command, [ref]$null, [ref]$null)
+        $function = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'New-UDPivotReport' }, $false)
+        $help = $function.GetHelpContent().Parameters['HELPTOPICS'] -replace '\s+', ' '
+        $listed = [regex]::Match($help, 'or their ids \(([^)]+)\)')
+        $listed.Success | Should -BeTrue -Because "the help of -HelpTopics lists the ids: $help"
+        $listed.Groups[1].Value -split ', ' -join ',' | Should -BeExactly ($installed -join ',')
+    }
+
     It 'the built module carries pivotkit-core''s view-file and view schemas of the version the bundle uses (#138)' -Skip:(-not $pivotInstalled) {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module $script:pivot -OutputPath (Join-Path $TestDrive 'out') -SkipNpmInstall 6>$null
         $lock = Get-Content -LiteralPath (Join-Path $script:repo 'modules' $script:pivot 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable

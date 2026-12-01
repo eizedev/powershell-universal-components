@@ -258,6 +258,29 @@ test("mergeFieldDefaults: the server over the schema key by key, names without r
     assert.equal(Object.getPrototypeOf(odd), Object.prototype);
 });
 
+test("helpOf, helpTopicsOf and docsUrlOf: -Help, -HelpTopics with -HelpQuestions and -HelpDocs as pivotkit takes them (#283)", () => {
+    assert.equal(mod.helpOf("off"), false);
+    assert.equal(mod.helpOf("More"), "more");
+    // On and nothing leave pivotkit's default, the button in the toolbar
+    assert.equal(mod.helpOf("on"), undefined);
+    assert.equal(mod.helpOf(undefined), undefined);
+    const topics = mod.helpTopicsOf('{"builtIn":["filter"],"own":[{"id":"Access","question":"Who?","answer":"IT."}]}');
+    // the ids arrive as written: PowerShell sends JSON text, so PSU does not camelCase them
+    assert.deepEqual(topics, { builtIn: ["filter"], own: [{ id: "Access", question: "Who?", answer: "IT." }] });
+    assert.equal(mod.helpTopicsOf("[1]"), undefined);
+    assert.equal(mod.helpTopicsOf("x".repeat(mod.MAX_HELP_LENGTH + 1)), undefined);
+    assert.equal(mod.docsUrlOf(false), false);
+    assert.equal(mod.docsUrlOf("false"), false);
+    assert.equal(mod.docsUrlOf(" https://intranet.example/reports/ "), "https://intranet.example/reports/");
+    assert.equal(mod.docsUrlOf(undefined, undefined), undefined, "pivotkit's own docs");
+    const byId = mod.docsUrlOf(undefined, '{"filter":"https://intranet.example/filter","access":"/help/access"}');
+    assert.equal(byId("filter"), "https://intranet.example/filter");
+    assert.equal(byId("access"), "/help/access");
+    // a question the table does not name has no link, also one named like an object's own property
+    assert.equal(byId("top-n"), null);
+    assert.equal(byId("toString"), null);
+});
+
 test("tipsOf and switchOf", () => {
     assert.equal(mod.tipsOf("off"), "off");
     assert.equal(mod.tipsOf("On"), "on");
@@ -698,6 +721,60 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
         assert.equal(corporate["--pk-primary-bg"], "#003b6f");
         // a primary button of its own: its hover follows it, not the accent
         assert.match(tokensOf(mode, { "--psu-pivot-primary-bg": "#005500" })["--pk-primary-hover-bg"], /^color-mix\(in srgb, #005500 /);
+    });
+}
+
+// pivotkit-react's tokens of the help "How do I…?" (theming.md, pivotkit#919), light and dark's own;
+// where the installed pivotkit-react has them, the test reads its styles.css instead
+const PK_HELP = [
+    {
+        "--pk-help-button-text": "var(--pk-accent)",
+        "--pk-help-button-border": "var(--pk-accent)",
+        "--pk-help-button-bg": "var(--pk-surface)",
+        "--pk-help-all-text": "var(--pk-accent)",
+        "--pk-help-all-count-bg": "var(--pk-surface-2)",
+        "--pk-guide-ring": "#b54a00",
+        "--pk-guide-width": "3px",
+        "--pk-guide-card-bg": "var(--pk-surface-raised)",
+        "--pk-guide-card-border": "#b54a00",
+        "--pk-guide-card-text": "var(--pk-text)",
+        "--pk-guide-arrow": "14px",
+        "--pk-guide-origin": "var(--pk-guide-ring)",
+        "--pk-guide-origin-offset": "3px",
+        "--pk-guide-dim": "rgb(10 14 22 / 0.3)"
+    },
+    { "--pk-guide-ring": "#ffa65c", "--pk-guide-card-border": "#ffa65c", "--pk-guide-dim": "rgb(0 0 0 / 0.5)" }
+];
+const HELP_TOKENS = Object.keys(PK_HELP[0]);
+const pkHelp = (index) => (existsSync(pkStylesUrl) && pkDeclarations(0)["--pk-guide-ring"] ? pkDeclarations(index) : PK_HELP[index]);
+
+for (const [mode, index] of [["light", 0], ["dark", 1]]) {
+    test(`theme bridge (${mode}): the help's tokens are pivotkit's without an app's value, the dim PSU's black; --psu-pivot-* sets each (#283)`, () => {
+        const t = tokensOf(mode);
+        const pk = { ...pkHelp(0), ...(index ? pkHelp(1) : {}) };
+        const general = Object.fromEntries(Object.entries(t).filter(([n]) => !HELP_TOKENS.includes(n) || n === "--pk-guide-ring"));
+        for (const name of HELP_TOKENS) {
+            assert.ok(pk[name], `pivotkit-react has ${name}`);
+            if (name !== "--pk-guide-dim") assert.equal(t[name], substitute(pk[name], {}, general, new Set()), `${name} as pivotkit has it`);
+            assert.equal(tokensOf(mode, { [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
+        }
+        assert.match(t["--pk-guide-dim"], /^rgba\(0, 0, 0, 0\.\d\)$/, "neutral black, as PSU's greys");
+        // an app's own ring takes the card's frame and the origin's ring along
+        const ring = tokensOf(mode, { "--psu-pivot-guide-ring": "#7a1fa2" });
+        assert.deepEqual([ring["--pk-guide-card-border"], ring["--pk-guide-origin"]], ["#7a1fa2", "#7a1fa2"]);
+    });
+
+    test(`theme bridge (${mode}): Show me's ring 3:1 on every surface and apart from the focus ring; the card's text 4.5:1, the help's button 4.5:1 (#283)`, () => {
+        const t = tokensOf(mode);
+        for (const surface of ["--pk-surface", "--pk-surface-2", "--pk-surface-3", "--pk-surface-raised", "--pk-accent-soft", "--pk-note"]) {
+            assert.ok(contrastRatio(parseColor(t["--pk-guide-ring"]), parseColor(t[surface])) >= 3, `ring on ${surface}`);
+        }
+        assert.notEqual(t["--pk-guide-ring"], t["--pk-focus"]);
+        const card = parseColor(t["--pk-guide-card-bg"]);
+        assert.ok(contrastRatio(over(t["--pk-guide-card-text"], t["--pk-guide-card-bg"]), card) >= 4.5, "card text");
+        assert.ok(contrastRatio(parseColor(t["--pk-guide-card-border"]), card) >= 3, "card frame and step count");
+        assert.ok(contrastRatio(parseColor(t["--pk-help-button-text"]), parseColor(t["--pk-help-button-bg"])) >= 4.5, "help button");
+        assert.ok(contrastRatio(parseColor(t["--pk-help-all-text"]), parseColor(t["--pk-surface-raised"])) >= 4.5, "All questions");
     });
 }
 

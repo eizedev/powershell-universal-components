@@ -54,6 +54,14 @@ async function reset(report) {
     await (await resetButton(report)).button.click();
 }
 
+// the help "How do I…?" of the page's first report: its button (or "?" on a narrow toolbar), its list
+async function openHelp(page) {
+    await page.locator(REPORT).first().getByRole("button", { name: /^(How do I…\?|Wie geht …\?)$/ }).click();
+    const panel = page.locator("[data-testid=help-panel]");
+    await expect(panel.locator("[data-testid=help-list]")).toBeVisible();
+    return panel;
+}
+
 // the Views menu, its levels and the chip menus: tests/browser/pivot-menus.mjs
 
 // the fields on a zone (rows, cols, values, filters), by their chips
@@ -1131,6 +1139,116 @@ test.describe("pivot showcase on PSU", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         const height = await page.locator(REPORT).evaluate((e) => e.getBoundingClientRect().height);
         expect(height).toBeGreaterThan(700);
+    });
+
+    // ---- the help "How do I…?" (-Help, -HelpTopics, -HelpQuestions, -HelpDocs, #283) ----------------
+
+    test("How do I…?: the app's own questions first, no question about sharing a link, the docs of -HelpDocs; Show me rings the page's button", async ({ page }) => {
+        const errors = await open(page, "help");
+        const panel = await openHelp(page);
+        const questions = await panel.getByRole("option").allTextContents();
+        expect(questions.slice(0, 2)).toEqual(["Who keeps this data?", "How do I see the tickets of another team?"]);
+        await panel.locator("[data-testid=help-all]").click();
+        const all = await panel.getByRole("option").allTextContents();
+        expect(all.length).toBeGreaterThan(25);
+        // the module offers no Copy link: "save or share a view" would end at one (-HelpTopics leaves it out)
+        expect(all.filter((q) => /share/i.test(q))).toEqual([]);
+        // -HelpDocs names the top 10's page; built-in questions it does not name have no link
+        await panel.getByRole("option", { name: "How do I show only the top 10?" }).click();
+        await expect(panel.locator("[data-testid=help-docs]")).toHaveAttribute("href", "https://pivotkit.eize.dev/use/filters/#top-n");
+        await panel.locator("[data-testid=help-back]").click();
+        await panel.getByRole("option", { name: "How do I filter?" }).click();
+        await expect(panel.locator("[data-testid=help-steps]")).toBeVisible();
+        await expect(panel.locator("[data-testid=help-docs]")).toHaveCount(0);
+        // Escape goes back a level, then closes the help
+        await expect(async () => {
+            await page.keyboard.press("Escape");
+            await expect(panel).toHaveCount(0, { timeout: 500 });
+        }).toPass({ timeout: 5000 });
+        // an own question's Show me scrolls to the element of -HelpQuestions' Show, rings it and gives it the focus
+        const help = await openHelp(page);
+        await help.getByRole("option", { name: "How do I see the tickets of another team?" }).click();
+        await help.locator("[data-testid=help-show]").click();
+        const button = page.locator("#request-access-button");
+        await expect(button).toBeFocused();
+        await expect(page.locator("[data-testid=help-card]")).toHaveText(/Click Request access\./);
+        const [ring, target] = await Promise.all([page.locator(".pk-guide-ring").boundingBox(), button.boundingBox()]);
+        expect(ring.x).toBeLessThanOrEqual(target.x);
+        expect(ring.x + ring.width).toBeGreaterThanOrEqual(target.x + target.width);
+        expect(ring.y + ring.height).toBeGreaterThanOrEqual(target.y + target.height);
+        await page.keyboard.press("Escape");
+        await expect(page.locator("[data-testid=help-card]")).toHaveCount(0);
+        expect(errors).toEqual([]);
+    });
+
+    test("How do I…? in German and PSU's dark mode: the own questions' German texts, Show me's ring and card in psu.css's dark values", async ({ page }) => {
+        await open(page, "tickets");
+        await page.getByRole("combobox", { name: "Language" }).click();
+        await page.getByRole("option", { name: "Deutsch" }).click();
+        await expect(page.locator(REPORT).getByRole("region", { name: "Spalten" })).toBeVisible({ timeout: 30000 });
+        try {
+            const errors = await open(page, "help");
+            await setTheme(page, "dark");
+            const panel = await openHelp(page);
+            expect((await panel.getByRole("option").allTextContents()).slice(0, 2)).toEqual(["Wer pflegt diese Daten?", "Wie sehe ich die Tickets eines anderen Teams?"]);
+            await panel.getByRole("option", { name: "Wie filtere ich?" }).click();
+            await panel.locator("[data-testid=help-show]").click();
+            // the first step rings a chip of the zones; the card says the step
+            await expect(page.locator("[data-testid=help-card-count]")).toHaveText(/Schritt 1 von \d/);
+            const colours = await page.locator("[data-testid=help-card]").evaluate((card) => {
+                const style = getComputedStyle(card);
+                const marked = document.querySelector("[data-pk-guided]");
+                return { card: style.backgroundColor, frame: style.borderTopColor, ring: getComputedStyle(marked).getPropertyValue("--pk-guide-ring").trim(), dim: getComputedStyle(marked).getPropertyValue("--pk-guide-dim").trim() };
+            });
+            // psu.css's dark values: PSU's raised surface, pivotkit's orange of the dark theme, PSU's black dim
+            expect(colours).toEqual({ card: "rgb(31, 31, 31)", frame: "rgb(255, 166, 92)", ring: "#ffa65c", dim: "rgba(0, 0, 0, 0.5)" });
+            await page.locator("[data-pk-guided]").click();
+            await expect(page.locator("[data-testid=help-card-count]")).toHaveText(/Schritt 2 von \d/);
+            await page.keyboard.press("Escape");
+            await setTheme(page, "light");
+            expect(errors).toEqual([]);
+        } finally {
+            await open(page, "tickets");
+            await page.getByRole("combobox", { name: "Language" }).click();
+            await page.getByRole("option", { name: "English" }).click();
+            await expect(page.locator(REPORT).getByRole("region", { name: "Columns" })).toBeVisible({ timeout: 30000 });
+        }
+    });
+
+    test("-Help More keeps the help in More, -Help Off with -Tips Off leaves More its Help", async ({ page }) => {
+        await open(page, "layouts");
+        const half = page.locator(".ud-pivot-report", { has: page.getByRole("region", { name: "Tickets per category" }) });
+        await expect(half.getByRole("button", { name: "How do I…?" })).toHaveCount(0);
+        await half.getByRole("button", { name: "More", exact: true }).click();
+        const more = page.getByRole("menu").last();
+        await expect(more.getByRole("menuitem", { name: "How do I…?" })).toBeVisible();
+        // no button, so no switch for it
+        await expect(more.getByRole("menuitemcheckbox", { name: "Help button in the toolbar" })).toHaveCount(0);
+        await more.getByRole("menuitem", { name: "How do I…?" }).click();
+        await expect(page.locator("[data-testid=help-list]")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.getByRole("tab", { name: /Second tab/ }).click();
+        const off = page.locator(".ud-pivot-report", { has: page.getByRole("region", { name: "Lead time per customer" }) });
+        await expect(off.getByRole("button", { name: "More", exact: true })).toBeVisible();
+        await expect(off.getByRole("button", { name: "How do I…?" })).toHaveCount(0);
+        await off.getByRole("button", { name: "More", exact: true }).click();
+        expect(await page.getByRole("menu").last().getByRole("menuitem").allTextContents()).toEqual(["Help and keyboard shortcuts"]);
+    });
+
+    test("How do I…? on a phone: the button shows its ? alone, Show me reaches the page's button below the report", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, "help");
+        const button = page.locator(REPORT).getByRole("button", { name: "How do I…?" });
+        await expect(button).toBeVisible();
+        expect((await button.innerText()).trim()).toBe("");
+        const panel = await openHelp(page);
+        await panel.getByRole("option", { name: "How do I see the tickets of another team?" }).click();
+        await panel.locator("[data-testid=help-show]").click();
+        const target = page.locator("#request-access-button");
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        await expect(page.locator("[data-testid=help-card]")).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
 });
 

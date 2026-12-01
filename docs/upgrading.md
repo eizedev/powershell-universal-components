@@ -60,6 +60,14 @@ ECharts module:
     - What to do: set `-Locale` on that chart and name the series in that language, or set
       `-Locale en-US` to keep the English names.
 
+Pivot module:
+
+- **`{count}` of `-Labels @{ searchMore = '...' }` is the number of the menu search's hits beyond
+  the eight it shows**, no longer the eight shown.
+    - Who is affected: an app whose own `searchMore` text names the hits shown.
+    - What to do: write it for the hits not shown, such as `'{count} more results'`, or give it
+      plural forms: `@{ one = '...'; other = '...' }`.
+
 ### ECharts 0.3 { #echarts }
 
 - **A tooltip of a bar, line, area or step chart shows the element under the pointer**, with the
