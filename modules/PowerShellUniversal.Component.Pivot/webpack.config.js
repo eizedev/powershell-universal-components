@@ -23,7 +23,7 @@ if (versions.length !== 1 || !/^\d+\.\d+\.\d+$/.test(versions[0])) throw new Err
 const VERSION = versions[0];
 
 // any worker file, also one of an earlier version or build, so the build removes it
-const WORKER_PATTERN = /^import-worker\.[0-9a-f.]+\.js$/;
+const WORKER_PATTERN = /^import-worker\.(\d+\.\d+\.\d+\.)?[0-9a-f]+\.js$/;
 const oneChunk = () => new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 });
 
 const worker = base(__dirname);
