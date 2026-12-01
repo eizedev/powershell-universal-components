@@ -43,7 +43,8 @@ function Resolve-UDPivotReportRecord {
     try {
         $records = Get-UDPivotServerRecord -Bound $Bound -Cmdlet $Cmdlet -Auth $auth -ViewName $ViewName -MaxBytes $MaxBytes -TimeoutSec $TimeoutSec
         $view = if ($ViewName) { Get-UDPivotNamedView -Uri $Bound['Uri'] -Source $Bound['Source'] -Name $ViewName -Auth $auth -TimeoutSec $TimeoutSec }
-        # what the module caught and handled on the way (a server without the view route) is no error of the call
+        # the call wrote no error here (only the catch below does): what -ErrorVariable gained since the
+        # mark are the module's own handled steps, such as a server without the view route
         Reset-UDPivotErrorVariable -Mark $ErrorMark
         return [pscustomobject]@{ Records = $records; View = $view; Problem = $null }
     }

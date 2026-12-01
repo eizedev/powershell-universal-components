@@ -2,16 +2,19 @@ function Get-UDPivotNamedView {
     <#
     .SYNOPSIS
         The content of a view pivotkit-server publishes for a source, as the start view of
-        New-UDPivotReport -Uri -View <name>; nothing where the server has no route for it.
+        New-UDPivotReport -Uri -View <name>; nothing where the server does not give it.
     .DESCRIPTION
         GET /sources/{id}/views/{name} with the person's token (Invoke-UDPivotRestCall -ForReader). The
         answer depends on the person (a view that uses a field hidden from them is not there), so it is
         kept per token, for $Script:NamedViewCacheMinutes in this runspace.
 
-        A 404 other than SOURCE_NOT_FOUND (a server without the route, a proxy's answer) and a success
-        that holds no view ConvertFrom-UDPivotView takes return nothing, with a warning for the
-        operator: the report starts as without the view. Any other refusal is thrown as the module's
-        error (New-UDPivotServerError), which the caller turns into the reader's problem.
+        Called after the rows came, so the token and the view's name have passed the rows route. Where
+        the view is only the start of a report the reader can already use, the report starts without it
+        and a warning tells the operator why: a 404 (a server without the route, a proxy's page; also
+        SOURCE_NOT_FOUND), a 403 NOT_ALLOWED (the view holds values of a field the person sees at
+        summary) and a success that holds no view ConvertFrom-UDPivotView takes. Any other refusal is
+        thrown as the module's error (New-UDPivotServerError), which the caller turns into the reader's
+        problem: the sign-in, a busy or failing server.
     .PARAMETER Uri
         The REST service's address.
     .PARAMETER Source
@@ -37,12 +40,10 @@ function Get-UDPivotNamedView {
         [int]$TimeoutSec = $Script:ReportTimeoutSec
     )
     $route = '/sources/{0}/views/{1}' -f [uri]::EscapeDataString($Source), [uri]::EscapeDataString($Name)
-    $person = Get-UDPivotSha256 -Text (ConvertTo-UDPivotPlainText -Secret $Auth['Token'] -Name '-Token')
-    $key = '{0}{1}|{2}' -f (Get-UDPivotSafeAddress -Uri $Uri).TrimEnd('/'), $route, $person
-    $now = [datetime]::UtcNow
-    $cached = $Script:NamedViewCache[$key]
-    if ($cached -and $cached.Time -gt $now.AddMinutes(-$Script:NamedViewCacheMinutes)) { return $cached.View }
     $where = Get-UDPivotSafeAddress -Uri ([uri]((Get-UDPivotSafeAddress -Uri $Uri).TrimEnd('/') + $route))
+    $cache = @{ Cache = $Script:NamedViewCache; Key = '{0}|{1}' -f $where, (Get-UDPivotSha256 -Text (ConvertTo-UDPivotPlainText -Secret $Auth['Token'] -Name '-Token')); Minutes = $Script:NamedViewCacheMinutes }
+    $cached = Get-UDPivotCachedValue @cache
+    if ($null -ne $cached) { return $cached }
     $leftOut = 'the report starts without the view "{0}".' -f $Name
     try {
         $response = Invoke-UDPivotRestCall -Uri $Uri -Route $route -Auth $Auth -TimeoutSec $TimeoutSec -ForReader
@@ -50,9 +51,14 @@ function Get-UDPivotNamedView {
     catch {
         Remove-UDPivotErrorRecord -ErrorRecord $_
         $p = $_.TargetObject
-        $noRoute = $_.FullyQualifiedErrorId -eq 'PivotServerError' -and $p -and $p.Status -eq 404 -and $p.Code -ne 'SOURCE_NOT_FOUND'
-        if (-not $noRoute) { throw }
-        Write-Warning ('pivotkit-server {0} answered 404: it has no route GET /sources/{{id}}/views/{{name}} for the content of a named view (a newer pivotkit-server has it); {1}' -f $where, $leftOut)
+        if ($_.FullyQualifiedErrorId -ne 'PivotServerError' -or -not $p) { throw }
+        if ($p.Status -eq 404 -and $p.Code -ne 'SOURCE_NOT_FOUND') {
+            Write-Warning ('pivotkit-server {0} answered 404: a pivotkit-server without the route GET /sources/{{id}}/views/{{name}}, or a proxy in front of it; {1}' -f $where, $leftOut)
+        }
+        elseif ($p.Status -eq 404 -or ($p.Status -eq 403 -and $p.Code -eq 'NOT_ALLOWED')) {
+            Write-Warning ('{0} {1}' -f $_.Exception.Message, $leftOut)
+        }
+        else { throw }
         return
     }
     try {
@@ -65,8 +71,6 @@ function Get-UDPivotNamedView {
         Write-Warning ('pivotkit-server {0}: {1} {2}' -f $where, $_.Exception.Message, $leftOut)
         return
     }
-    # a token lives an hour or less: what is older than the cache's time goes, so the cache stays small
-    foreach ($old in @($Script:NamedViewCache.Keys | Where-Object { $Script:NamedViewCache[$_].Time -le $now.AddMinutes(-$Script:NamedViewCacheMinutes) })) { $Script:NamedViewCache.Remove($old) }
-    $Script:NamedViewCache[$key] = @{ View = $view; Time = $now }
+    Set-UDPivotCachedValue @cache -Value $view
     $view
 }

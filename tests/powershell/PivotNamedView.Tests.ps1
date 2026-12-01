@@ -56,17 +56,24 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         $other = $report.Clone(); $other['Token'] = 'other-token-0123456789'
         (New-UDPivotReport @other)['view'].rows | Should -Be @('Name')
         Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 2 -Exactly -ParameterFilter $askedView
+        # another source with a view of the same name is another view
+        $script:answers['/sources/sales/views/by-region'] = New-Answer -Status 200 -Body $viewOk
+        $sales = $report.Clone(); $sales['Source'] = 'sales'
+        $null = New-UDPivotReport @sales
+        Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 1 -Exactly -ParameterFilter { ([uri]$Request.Uri).AbsolutePath -eq '/api/v1/sources/sales/views/by-region' }
         # after the time it asks again
         & $module { foreach ($k in @($Script:NamedViewCache.Keys)) { $Script:NamedViewCache[$k].Time = [datetime]::UtcNow.AddMinutes(-$Script:NamedViewCacheMinutes - 1) } }
         $null = New-UDPivotReport @report
         Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 3 -Exactly -ParameterFilter $askedView
     }
 
-    It 'a server without the route (404 <Why>): the report starts as without the view, and the log tells the operator' -ForEach @(
-        @{ Why = 'with an empty body'; Body = '' }
-        @{ Why = 'NOT_FOUND'; Body = '{"type":"x","title":"Not found","status":404,"code":"NOT_FOUND","detail":"no such route","requestId":"r404"}' }
+    It 'a view the server does not give (<Status> <Why>): the report starts as without it, and the log tells the operator' -ForEach @(
+        @{ Status = 404; Why = 'with an empty body: no route'; Body = ''; Said = '*answered 404*GET /sources/{id}/views/{name}*' }
+        @{ Status = 404; Why = 'NOT_FOUND: no route'; Body = '{"type":"x","title":"Not found","status":404,"code":"NOT_FOUND","detail":"no such route","requestId":"r404"}'; Said = '*answered 404*GET /sources/{id}/views/{name}*' }
+        @{ Status = 404; Why = 'SOURCE_NOT_FOUND'; Body = '{"type":"x","title":"t","status":404,"code":"SOURCE_NOT_FOUND","detail":"no source","requestId":"r404"}'; Said = '*: SOURCE_NOT_FOUND (404): no source*' }
+        @{ Status = 403; Why = 'NOT_ALLOWED: values of a field at summary'; Body = '{"type":"x","title":"t","status":403,"code":"NOT_ALLOWED","detail":"the view holds values","requestId":"r403"}'; Said = '*: NOT_ALLOWED (403): the view holds values*' }
     ) {
-        Set-Answer -Status 404 -Body $Body
+        Set-Answer -Status $Status -Body $Body
         $before = $global:Error.Count
         $props = New-UDPivotReport @report -ErrorVariable failed -WarningVariable warned -WarningAction SilentlyContinue
         $props['records'] | Should -Be $rowsOk
@@ -74,9 +81,11 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         $props.ContainsKey('view') | Should -BeFalse
         $failed.Count | Should -Be 0
         $global:Error.Count | Should -Be $before
-        "$warned" | Should -BeLike ('pivotkit-server {0}{1} answered 404*GET /sources/{{id}}/views/{{name}}*"by-region"*' -f $base, $viewRoute)
+        "$warned" | Should -BeLike ('pivotkit-server {0}{1}*' -f $base, $viewRoute)
+        "$warned" | Should -BeLike $Said
+        "$warned" | Should -BeLike '*the report starts without the view "by-region".*'
         "$warned" | Should -Not -BeLike "*$token*"
-        # a missing route is not kept: the next render asks again
+        # nothing is kept: the next render asks again
         $null = New-UDPivotReport @report -WarningAction SilentlyContinue
         Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 2 -Exactly -ParameterFilter $askedView
     }
@@ -85,8 +94,6 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         @{ Status = 401; Code = 'INVALID_TOKEN'; Id = 'PivotTokenRefused'; Problem = 'signIn' }
         @{ Status = 403; Code = 'INSUFFICIENT_SCOPE'; Id = 'PivotTokenRefused'; Problem = 'notSetUp' }
         @{ Status = 400; Code = 'INVALID_INPUT'; Id = 'PivotServerError'; Problem = 'badLink' }
-        @{ Status = 403; Code = 'NOT_ALLOWED'; Id = 'PivotServerError'; Problem = 'serverError' }
-        @{ Status = 404; Code = 'SOURCE_NOT_FOUND'; Id = 'PivotServerError'; Problem = 'serverError' }
         @{ Status = 429; Code = 'RATE_LIMITED'; Id = 'PivotServerBusy'; Problem = 'busy' }
         @{ Status = 503; Code = 'BUSY'; Id = 'PivotServerBusy'; Problem = 'busy' }
         @{ Status = 500; Code = 'INTERNAL'; Id = 'PivotServerError'; Problem = 'serverError' }

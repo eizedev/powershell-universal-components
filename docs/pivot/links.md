@@ -1,12 +1,13 @@
 ---
 title: Links into a report
-description: "Links that open a view in New-UDPivotReport: links from pivotkit's create_link with the report's -Id as linkKey, and links whose query string names parameters of a pivotkit-server source."
+description: "Links that open a view in New-UDPivotReport: links from pivotkit's create_link with the report's -Id as linkKey, links whose query string names parameters of a pivotkit-server source, and a view the server publishes by name as the start view."
 ---
 
 # Links into a report
 
 A link can open a [view](views.md) in a report. pivotkit makes such links with `create_link`;
-a link to [rows from a server](server-rows.md) can also carry parameters of the source.
+a link to [rows from a server](server-rows.md) can also carry parameters of the source. A report on
+such rows can also [start with a view of the server](#start-with-a-view-of-the-server).
 
 ## Links from pivotkit (create_link)
 
@@ -72,17 +73,19 @@ it in the browser as every link ([links from pivotkit](#links-from-pivotkit-crea
 - Give the report an `-Id`. Without it, the key the reader's view is kept under follows the server's
   columns, and a person with another profile gets another key.
 
-A view the server publishes for the source ([named views](https://pivotkit.eize.dev/reference/sources/#views))
-goes by its name: `-View 'by-region'`. Then only the fields it uses leave the server, and the report
-starts with that view. **Start over** goes back to it, and a view in the address bar, such as a
-link's, still wins over it.
+## Start with a view of the server
 
-- After the rows, the module asks the server for the view itself, `GET /sources/{id}/views/{name}`,
-  with the same token. It keeps the answer per person for 10 minutes in the PowerShell runspace, so
-  a page does not ask on every render. A view the operator changed shows within that time.
-- A server without that route answers 404. The report then starts with the view of the link, else
-  empty, and the warning stream, the app's log, says why. Update pivotkit-server to a release whose
-  [REST reference](https://pivotkit.eize.dev/reference/rest/) lists the route.
-- Any other refusal of the view reads as one of the rows ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)).
-  A name the person may not know, because the view uses a field hidden from them, is a link that does
-  not fit.
+A view the server publishes for the source ([named views](https://pivotkit.eize.dev/reference/sources/#views))
+goes by its name: `-View 'by-region'`. Only the fields it uses leave the server, and the report
+starts with that view, as with any [`-View`](views.md#the-start-view-view).
+
+- After the rows, the module asks for the view itself, `GET /sources/{id}/views/{name}`, with the same
+  token. It keeps the answer per token for 10 minutes in the PowerShell runspace, so a page with
+  PSU's `$AccessToken` does not ask on every render. A token signed anew on each render
+  ([New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user)) asks each time. A view
+  the operator changed shows within those 10 minutes.
+- The report starts without the view, with a link's view or empty, when the server answers 404 or
+  403 `NOT_ALLOWED` (the view holds values of a field the person sees only at `summary`). The warning
+  stream, the app's log, says why. A 404 also comes from a pivotkit-server without that route:
+  update it to a release whose [REST reference](https://pivotkit.eize.dev/reference/rest/) lists it.
+- Any other refusal of the view reads as one of the rows, in the table of [when the server gives no rows](server-rows.md#when-the-server-gives-no-rows).

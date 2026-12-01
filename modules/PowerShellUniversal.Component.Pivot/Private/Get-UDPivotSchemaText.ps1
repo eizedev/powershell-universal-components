@@ -24,8 +24,8 @@ function Get-UDPivotSchemaText {
     $value = $Schema.Trim()
     if ($value.StartsWith('{')) { return Test-UDPivotJsonText -Text $value @check }
     if ($value -match '^https://') {
-        $cached = $Script:SchemaCache[$value]
-        if ($cached -and $cached.Time -gt [datetime]::UtcNow.AddMinutes(-$Script:SchemaCacheMinutes)) { return $cached.Text }
+        $cached = Get-UDPivotCachedValue -Cache $Script:SchemaCache -Key $value -Minutes $Script:SchemaCacheMinutes
+        if ($null -ne $cached) { return $cached }
         $client = [System.Net.Http.HttpClient]::new()
         try {
             $client.Timeout = [timespan]::FromSeconds($Script:SchemaTimeoutSec)
@@ -40,7 +40,7 @@ function Get-UDPivotSchemaText {
             $client.Dispose()
         }
         $text = Test-UDPivotJsonText -Text $text @check
-        $Script:SchemaCache[$value] = @{ Text = $text; Time = [datetime]::UtcNow }
+        Set-UDPivotCachedValue -Cache $Script:SchemaCache -Key $value -Value $text -Minutes $Script:SchemaCacheMinutes
         return $text
     }
     if ($value -match '^[A-Za-z][A-Za-z0-9+.-]+://') { throw ('-Schema: only https:// addresses are fetched, not "{0}".' -f ($value -replace '^([A-Za-z0-9+.-]+://).*', '$1')) }
