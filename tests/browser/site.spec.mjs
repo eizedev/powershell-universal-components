@@ -73,7 +73,8 @@ function collectErrors(page) {
 
 // charts and reports are created after charts.js, examples.json and their lazy chunks are loaded, all
 // on the page's main thread (six reports on /pivot/); under load that can take longer than an
-// assertion's 5 s, so wait until every placeholder has its chart or report (after a goto or a reload)
+// assertion's 5 s. After a goto or a reload, wait until every example has drawn (the loading skeleton
+// of /pivot/data/ counts as drawn).
 async function examplesRendered(page) {
     const count = await page.locator(".psu-example").count();
     await expect.poll(async () => (await examplesState(page)).filter((e) => !e.pending).length, { timeout: 30000 }).toBe(count);
