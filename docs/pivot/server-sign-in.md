@@ -162,7 +162,8 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
   `$Cache:`: a stored token expires, and readers see "Sign in again" until it is replaced (for
   `$Session:`, until their PSU session ends).
 - `Sync-UDElement` without `-ArgumentList` runs a dynamic with no arguments: a token passed in with
-  `-ArgumentList` is then empty, and the reader sees "Sign in again".
+  `-ArgumentList` is then empty, and the reader sees "Sign in again". A script block needs no
+  `-ArgumentList`.
 - An expired token gets the sign-in message, as any other token.
 - The function signs with its own Ed25519 code, since .NET has none, and verifies each signature
   before it returns the token ([decision record 0011](../decisions/0011-ed25519-signer-in-the-module.md)).

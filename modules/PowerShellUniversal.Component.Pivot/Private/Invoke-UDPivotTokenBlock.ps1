@@ -6,10 +6,11 @@ function Invoke-UDPivotTokenBlock {
     .DESCRIPTION
         PSU hands a script block written on a page to a New-UDDynamic as the same object, still tied to
         the runspace that ran the page. Run as it is from another runspace, it saw that runspace's
-        variables: on PSU 2026.2.5, under load, it signed tokens for another signed-in user (measured
-        for #279). So the block is created anew from its text in the caller's session state, as if it
+        variables: on PSU 2026.2.5, under load, it signed tokens for another signed-in user (the
+        measurement is in the pull request that closed #279). So the block is created anew from its text in the caller's session state, as if it
         were written where New-UDPivotReport is called: $User, $Secret: and the dynamic's variables
-        are the reader's own. A closure's captured variables (GetNewClosure) do not come along.
+        are the reader's own. A closure's captured variables (GetNewClosure) and a module's private
+        commands, for a block written in a module, do not come along.
         An error the block throws reaches the caller as it is (New-UDPivotReport tells the reader
         that the report is not set up for one of New-UDPivotUserToken's). A block that returns no
         token is PivotTokenRefused, as an empty -Token is (the reader is asked to sign in); one that
