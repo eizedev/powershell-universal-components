@@ -16,6 +16,8 @@ function Resolve-UDPivotRestSignIn {
         $auth = Resolve-UDPivotRestSignIn -Bound $PSBoundParameters -TimeoutSec $TimeoutSec
     .OUTPUTS
         System.Collections.Hashtable: @{ Token } or @{ Credential; TokenUri; Scope; Audience; Resource; ClientAuthentication; TimeoutSec }.
+        For a script block as Token, Resolve-UDPivotReportRecord adds TokenBlock and SessionState and
+        puts the block's token in Token; Invoke-UDPivotRestCall may replace it after a 401.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]

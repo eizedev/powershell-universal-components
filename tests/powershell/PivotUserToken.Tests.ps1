@@ -266,6 +266,26 @@ Describe 'New-UDPivotUserToken against the real pivotkit-server (PIVOTKIT_TEST_S
         "$warned" | Should -BeLike '*404*GET /sources/{id}/views/{name}*by-team*'
     }
 
+    It 'shows the rows with a script block of -Token, and signs anew when the server refuses its expired token (#279)' {
+        & $script:module { $Script:AssetId = 'asset-under-test' }
+        $key = $script:pair.privatePem
+        # the token of a page left open: the real signer, the form New-UDPivotUserToken signs, exp passed
+        $expired = & $script:module {
+            param($key)
+            $part = { param($o) [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $o -Compress))).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+            $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+            $signingInput = '{0}.{1}' -f (& $part ([ordered]@{ alg = 'EdDSA'; kid = 'psu-test'; typ = 'psu+jwt' })), (& $part ([ordered]@{ iss = 'psu'; sub = 'ada'; jti = 'j1'; iat = $now - 600; exp = $now - 300; scope = 'pivotkit:rest' }))
+            '{0}.{1}' -f $signingInput, [Convert]::ToBase64String((New-UDPivotTokenSignature -PrivateKey $key -Message ([System.Text.Encoding]::ASCII.GetBytes($signingInput)))).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+        } $key
+        $runs = [System.Collections.Generic.List[int]]::new()
+        $props = New-UDPivotReport -Id 'orders' -Uri $script:uri -Source 'orders' -Query @{} -Token {
+            $runs.Add(1)
+            if ($runs.Count -eq 1) { $expired } else { New-UDPivotUserToken -UserName 'ada' -PrivateKey $key -KeyId 'psu-test' -Scope 'pivotkit:rest' }
+        }
+        $props['records'] | Should -Match '"rowCount":2'
+        $runs.Count | Should -Be 2
+    }
+
     It 'is refused (PivotTokenRefused) for <Why>' -ForEach @(
         @{ Why = 'a lifetime over the issuer''s maxMinutes'; Extra = @{ Minutes = 16 } }
         @{ Why = 'another type'; Extra = @{ Type = 'other+jwt' } }

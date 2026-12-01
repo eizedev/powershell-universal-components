@@ -7,7 +7,8 @@ function ConvertTo-UDPivotReaderProblem {
         kind: signIn (PivotTokenRefused), notAllowed (PivotRowsNotAllowed, with fields from notShown),
         badLink (the server's 400: a parameter's value or a view name that does not fit), notSetUp
         (403 INSUFFICIENT_SCOPE: the sign-in lacks a scope the server asks for; 401 for an unexpired
-        token of New-UDPivotUserToken: the issuer's setup, a key or a clock is wrong), noData
+        token of New-UDPivotUserToken: the issuer's setup, a key or a clock is wrong; an error of
+        New-UDPivotUserToken in the script block of -Token: the key, the user name or the signer), noData
         (PivotNoData), tooLarge (PivotDataTooLarge, with the server's detail as it is), busy
         (PivotServerBusy, with retryAfter in seconds where the server sent them), unreachable
         (PivotServerUnreachable) or serverError (the rest). requestId is the server's, for the operator.
@@ -32,6 +33,8 @@ function ConvertTo-UDPivotReaderProblem {
         'PivotDataTooLarge' { 'tooLarge' }
         'PivotServerBusy' { 'busy' }
         'PivotServerUnreachable' { 'unreachable' }
+        # New-UDPivotUserToken in the script block of -Token: the key, the app's sign-in or the signer
+        { $_ -in 'PivotKeyInvalid', 'PivotUserNameRefused', 'PivotTokenTooLong', 'PivotSignerFailed' } { 'notSetUp' }
         default { 'serverError' }
     }
     $p = $ErrorRecord.TargetObject

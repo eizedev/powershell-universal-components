@@ -14,6 +14,15 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   the report starts as before, with the view of a link or empty, and a warning in
   the app's log says why. Only a refused sign-in (401) shows the reader the sign-in message
   ([#284](https://github.com/eizedev/powershell-universal-components/issues/284)).
+- `New-UDPivotReport -Uri -Source -Token` takes a script block that returns the token, such as
+  `-Token { New-UDPivotUserToken ... }`. The module runs it on each read, so a `New-UDDynamic` that
+  refreshes after the token's lifetime reads with a new token instead of asking the reader to sign in
+  again. The block runs where `New-UDPivotReport` is called, with that place's `$User` and `$Secret:`,
+  also when PSU runs the dynamic in another runspace than the page that wrote the block. After a 401
+  for its token of `New-UDPivotUserToken` that has expired in between, it runs once more. A block
+  that returns no token asks the reader to sign in, and an error of `New-UDPivotUserToken` in it tells
+  the reader that the report is not set up for their sign-in
+  ([#279](https://github.com/eizedev/powershell-universal-components/issues/279)).
 
 ### Fixed
 
