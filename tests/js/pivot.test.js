@@ -810,14 +810,14 @@ test("import worker: its address is the bundle's, with the file name replaced an
     const w = await import("../../modules/PowerShellUniversal.Component.Pivot/Components/importWorker.js");
     const bundle = "https://psu.example.com/api/internal/javascript/index.0123abcd.bundle.js?dashboardId=12";
     const origin = "https://psu.example.com";
-    assert.equal(w.workerUrlOf(bundle, "import-worker.ff00.js", origin), "https://psu.example.com/api/internal/javascript/import-worker.ff00.js?dashboardId=12");
+    assert.equal(w.workerUrlOf(bundle, "import-worker.0.12.1.ff00.js", origin), "https://psu.example.com/api/internal/javascript/import-worker.0.12.1.ff00.js?dashboardId=12");
     // only a module bundle's address of the page's origin: anything else gives no worker (pivotkit
     // then reads on the page)
     for (const bad of [null, "", "not a url", "https://psu.example.com/app/3f0d01ed.bundle.js", "https://psu.example.com/index.js", "https://cdn.example.net/x/index.0123abcd.bundle.js"]) {
-        assert.equal(w.workerUrlOf(bad, "import-worker.ff00.js", origin), null, String(bad));
+        assert.equal(w.workerUrlOf(bad, "import-worker.0.12.1.ff00.js", origin), null, String(bad));
     }
     assert.equal(w.workerUrlOf(bundle, "", origin), null);
-    assert.equal(w.workerUrlOf(bundle, "import-worker.ff00.js", "https://other.example.com"), null);
+    assert.equal(w.workerUrlOf(bundle, "import-worker.0.12.1.ff00.js", "https://other.example.com"), null);
     // the script element: the one running, else a module bundle of the page; PSU's own bundles do not count
     const script = (src) => ({ src });
     assert.equal(w.bundleScriptOf({ currentScript: script(bundle), scripts: [] }), bundle);
