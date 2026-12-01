@@ -94,7 +94,7 @@ export const IMPORT_WORKER_URL = /\/api\/internal\/javascript\/import-worker\.[0
  * pivotkit's import protocol), by worker address. Call before the page loads. pivotkit falls back to
  * reading on the page, without a sign, when its worker does not start; a preview proves only that the
  * file was read, these messages that the worker read it. Worker stays the page's own constructor
- * (a Proxy), so the page cannot tell the difference.
+ * (a Proxy) and behaves as before.
  * @returns {Promise<() => Promise<Record<string, string[]>>>}  reads the messages so far
  */
 export async function watchWorkerMessages(page) {
