@@ -77,12 +77,11 @@ The default limits answer about 8 MiB for 20 columns. When you raise them, raise
 
 ### Without OpenID Connect
 
-`New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`. Pass the call as a script
-block: the module runs it on each read, so a `New-UDDynamic` that refreshes after the token's lifetime
-gets a new one too ([a token for the signed-in user](server-sign-in.md#a-token-for-the-signed-in-user)).
+`New-UDPivotUserToken` signs a token for `$User` in place of `$AccessToken`. Passed as a script block, it
+signs anew on each read, also when a `New-UDDynamic` refreshes ([setup](server-sign-in.md#a-token-for-the-signed-in-user)):
 
 ```powershell
-New-UDPage -Name 'Orders' -Url '/orders' -Content {
+New-UDDynamic -Id 'orders' -Content {
     New-UDPivotReport -Id 'orders' -Uri 'https://reports.example.com/api/v1' -Source 'orders' -Token { New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest' }
 }
 ```
@@ -108,7 +107,7 @@ purpose: PSU shows an error of a page to the reader as a toast. With `-ErrorActi
 `-ErrorVariable` the error goes to the error stream as well, and `-ErrorAction Stop` throws it, for a
 page that handles it itself. `-ErrorVariable` holds the error once (with `-ErrorAction Ignore`, nothing).
 
-| Server answer | Error id | The reader reads |
+| What happened | Error id | The reader reads |
 | --- | --- | --- |
 | no token on the page or from the script block of `-Token`, 401 | `PivotTokenRefused` | Sign in again |
 | 403 `INSUFFICIENT_SCOPE`, 401 for a token of `New-UDPivotUserToken` ([why](server-sign-in.md#a-token-for-the-signed-in-user)) | `PivotTokenRefused` | Not set up for your sign-in: tell the operator |

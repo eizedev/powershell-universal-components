@@ -58,7 +58,7 @@ catch {
 | --- | --- |
 | `PivotServerUnreachable` | pivotkit-server or the token endpoint did not answer (no connection, a time-out) |
 | `PivotRedirectRefused` | the server or the token endpoint answered with a redirect, which is not followed |
-| `PivotTokenRefused` | the server answered 401, or 403 `INSUFFICIENT_SCOPE` (the token lacks the REST scope: with client credentials ask for it with `-Scope`; for `New-UDPivotReport -Uri` see [rows from a server](server-rows.md#when-the-server-gives-no-rows)), or the token endpoint refused the client credentials or gave no usable token, or `New-UDPivotReport -Uri` got no token. The reader of `New-UDPivotReport -Uri` reads "sign in again", or "not set up for your sign-in" for 403 `INSUFFICIENT_SCOPE` and for a 401 of an unexpired token of `New-UDPivotUserToken` |
+| `PivotTokenRefused` | the server answered 401, or 403 `INSUFFICIENT_SCOPE` (the token lacks the REST scope: with client credentials ask for it with `-Scope`; for `New-UDPivotReport -Uri` see [rows from a server](server-rows.md#when-the-server-gives-no-rows)), or the token endpoint refused the client credentials or gave no usable token, or `New-UDPivotReport -Uri` got no token (none given, or none from the script block of `-Token`). The reader of `New-UDPivotReport -Uri` reads "sign in again", or "not set up for your sign-in" for 403 `INSUFFICIENT_SCOPE` and for a 401 of an unexpired token of `New-UDPivotUserToken` |
 | `PivotDataTooLarge` | `-Data` passed `-MaxBytes`, or the server answered 413: `BODY_TOO_LARGE` (the request is over the server's cap: send fewer rows or columns, or use `-Source`) or `LIMIT_EXCEEDED` (the report is over a limit of the server, rows, cells or memory: make the view smaller or filter) |
 | `PivotViewHasErrors` | the view has errors: the server's 422 (with `-AsLink` its 200 with `ok: false`) or the command line's findings (exit 1) |
 | `PivotNoLink` | `-AsLink`: the server saved the report without a download link, or it has no output directory (409 `NO_OUTPUT`) |
@@ -72,6 +72,8 @@ catch {
 | `PivotUserNameRefused` | `New-UDPivotUserToken`: no signed-in user, or a user name pivotkit-server refuses ([sign-in](server-sign-in.md#a-token-for-the-signed-in-user)) |
 | `PivotTokenTooLong` | `New-UDPivotUserToken`: the token would be longer than the 2048 characters pivotkit-server takes |
 | `PivotSignerFailed` | `New-UDPivotUserToken`: the signer could not be compiled (constrained language mode), or a signature did not verify |
+
+In the script block of `New-UDPivotReport -Token`, an error of `New-UDPivotUserToken` tells the reader "not set up for your sign-in".
 
 Wrong or missing parameters (an engine's parameter given to the other, `-Uri` without https) are
 plain errors before anything runs.

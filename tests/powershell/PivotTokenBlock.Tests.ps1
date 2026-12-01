@@ -90,6 +90,33 @@ Describe 'New-UDPivotReport -Uri -Source -Token with a script block' {
         (Get-Claim -Token $sent[1]).exp | Should -BeGreaterThan ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
     }
 
+    It 'tells the reader by the token it signed anew: a 401 for it before its exp is the setup, not the sign-in' {
+        # the classification reads the token last sent, which Invoke-UDPivotRestCall replaced in the sign-in
+        Set-RowsAnswer -Answer @{ Status = 401; Body = $refused }
+        $runs = [System.Collections.Generic.List[int]]::new()
+        $expired = $script:expired
+        $key = $script:key
+        $props = New-UDPivotReport @report -Token { $runs.Add(1); if ($runs.Count -eq 1) { $expired } else { New-UDPivotUserToken -UserName 'ada' -PrivateKey $key -KeyId 'k1' -Scope 'pivotkit:rest' } }
+        $props['problem'].kind | Should -Be 'notSetUp'
+        $runs.Count | Should -Be 2
+    }
+
+    It 'sends a SecureString the block returns, as New-UDPivotUserToken gives it' {
+        Set-RowsAnswer -Answer @{ Status = 200; Body = $rowsOk }
+        (New-UDPivotReport @report -Token { [System.Net.NetworkCredential]::new('', 'secure-token').SecurePassword }).ContainsKey('records') | Should -BeTrue
+        @($sent) | Should -Be @('secure-token')
+    }
+
+    It 'sees the variables where New-UDPivotReport is called, not those a closure captured' {
+        Set-RowsAnswer -Answer @{ Status = 200; Body = $rowsOk }
+        $block = & { $name = 'captured'; { "token-$name" }.GetNewClosure() }
+        & {
+            Set-Variable -Name name -Value 'caller'
+            $null = New-UDPivotReport @report -Token $block
+        }
+        @($sent) | Should -Be @('token-caller')
+    }
+
     It 'tries once more only: a second 401 asks the reader to sign in again' {
         Set-RowsAnswer -Answer @{ Status = 401; Body = $refused }
         $runs = [System.Collections.Generic.List[int]]::new()

@@ -6,8 +6,8 @@ function Invoke-UDPivotTokenBlock {
     .DESCRIPTION
         PSU hands a script block written on a page to a New-UDDynamic as the same object, still tied to
         the runspace that ran the page. Run as it is from another runspace, it saw that runspace's
-        variables: on PSU 2026.2.5 it signed tokens for another signed-in user in 51 of 95 such reads
-        (#279). So the block is created anew from its text in the caller's session state, as if it
+        variables: on PSU 2026.2.5, under load, it signed tokens for another signed-in user (measured
+        for #279). So the block is created anew from its text in the caller's session state, as if it
         were written where New-UDPivotReport is called: $User, $Secret: and the dynamic's variables
         are the reader's own. A closure's captured variables (GetNewClosure) do not come along.
         An error the block throws reaches the caller as it is (New-UDPivotReport tells the reader
@@ -34,6 +34,7 @@ function Invoke-UDPivotTokenBlock {
         Remove-UDPivotErrorRecord -ErrorRecord $_
         $inner = $_.Exception.InnerException
         if ($inner -is [System.Management.Automation.IContainsErrorRecord]) { throw $inner.ErrorRecord }
+        if ($inner) { throw $inner }
         throw
     }
     # InvokeScript wraps each value in a PSObject; the token goes on as it is

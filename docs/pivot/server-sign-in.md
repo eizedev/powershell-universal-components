@@ -156,13 +156,11 @@ server takes no spaces in the user name: where `$User` has one, pass an account 
     - PSU's clock is ahead of the server's by more than the clock tolerance above, or behind it by
       more than the token's lifetime plus that tolerance; PSU's own clock still counts it as valid.
     - The token is signed with a new key before the server restarted with it.
-- On a page, pass the call to `New-UDPivotReport -Token` as a script block,
-  `-Token { New-UDPivotUserToken ... }`. The module runs it on each read, where `New-UDPivotReport`
-  is called, with that place's `$User`, `$Secret:` and variables (not those a closure captured), and
-  once more after a 401 for its token that expired in between. A refresh of a `New-UDDynamic` after
-  the token's lifetime then reads with a new token. Never keep a token in `$Session:` or `$Cache:`:
-  a stored token expires, and readers see "Sign in again" until it is replaced (for `$Session:`,
-  until their PSU session ends).
+- On a page, pass the call as a script block, `New-UDPivotReport -Token { New-UDPivotUserToken ... }`:
+  it signs anew on each read, also when a `New-UDDynamic` refreshes after the token's lifetime
+  ([`-Token`](reference.md#new-udpivotreport) has the details). Never keep a token in `$Session:` or
+  `$Cache:`: a stored token expires, and readers see "Sign in again" until it is replaced (for
+  `$Session:`, until their PSU session ends).
 - `Sync-UDElement` without `-ArgumentList` runs a dynamic with no arguments: a token passed in with
   `-ArgumentList` is then empty, and the reader sees "Sign in again".
 - An expired token gets the sign-in message, as any other token.
