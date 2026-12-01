@@ -4,7 +4,7 @@
 // examples/showcase.ps1. The template test saves and deletes a template of the anonymous user.
 import { test, expect } from "@playwright/test";
 import { chipMenu, expectChartType, openSaveAs, openShare, openViews } from "./pivot-menus.mjs";
-import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, openDataMenu, pickFile, preview, TICKETS_CSV, XLSX } from "./pivot-import.mjs";
+import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, openDataMenu, pickFile, preview, TICKETS_CSV, watchWorkerMessages, XLSX } from "./pivot-import.mjs";
 import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
 // the component's own link and storage format, so the tests write views exactly as the report does
 // (prepare.js is no public API; a change there changes these tests with it)
@@ -348,14 +348,21 @@ test.describe("pivot showcase on PSU", () => {
 
     // -AllowImport (pivotkit#44): the reader's file next to the app's data, on the page "Your file"
     test("-AllowImport: a CSV dropped onto the report is read in the module's worker, previewed and loaded; -OnDataLoad hears of it", async ({ page }) => {
+        const workerMessages = await watchWorkerMessages(page);
         const errors = await open(page, "your-file");
         const report = page.locator(REPORT);
         const tickets = await fieldNames(report);
         expect(tickets).toContain("Lead hours");
         // the worker is a file of the module, served by PSU next to the bundle (with the bundle's query)
-        const worker = page.waitForEvent("worker", { timeout: 15000 });
+        const WORKER_URL = /\/api\/internal\/javascript\/import-worker\.[0-9a-f]+\.js\?dashboardId=\d+$/;
+        const script = page.waitForResponse(WORKER_URL, { timeout: 15000 });
+        const workers = [];
+        page.on("worker", (w) => workers.push(w.url()));
         await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("tickets.csv", CSV, TICKETS_CSV)]);
-        expect((await worker).url()).toMatch(/\/api\/internal\/javascript\/import-worker\.[0-9a-f]+\.js\?dashboardId=\d+$/);
+        expect((await script).status(), "PSU serves the worker's file").toBe(200);
+        await expect.poll(() => workers).toEqual([expect.stringMatching(WORKER_URL)]);
+        // and the worker, not the page, reads the file: it says it is ready, then hands back the table
+        await expect.poll(async () => Object.values(await workerMessages()).map((types) => types.filter((t) => t !== "progress"))).toEqual([["ready", "done"]]);
         const dialog = page.getByRole("dialog", { name: "Load tickets.csv" });
         const p = await preview(dialog);
         expect(p.columns).toEqual(["Id", "Team", "Opened", "Hours", "Zip"]);

@@ -86,6 +86,30 @@ export async function dropFiles(page, target, files) {
     await expect(page.getByTestId("drop-overlay")).toHaveCount(0);
 }
 
+/**
+ * Records the type of every message the page's workers send ("ready", "progress", "done", "error":
+ * pivotkit's import protocol), by worker address. Call before the page loads. pivotkit falls back to
+ * reading on the page, without a sign, when its worker does not start; a preview proves only that the
+ * file was read, these messages that the worker read it. Worker stays the page's own constructor
+ * (a Proxy), so the page cannot tell the difference.
+ * @returns {Promise<() => Promise<Record<string, string[]>>>}  reads the messages so far
+ */
+export async function watchWorkerMessages(page) {
+    await page.addInitScript(() => {
+        const messages = {};
+        Object.defineProperty(window, "__workerMessages", { value: messages });
+        window.Worker = new Proxy(window.Worker, {
+            construct(target, args, newTarget) {
+                const worker = Reflect.construct(target, args, newTarget);
+                const list = (messages[String(args[0])] ??= []);
+                worker.addEventListener("message", (event) => list.push(String(event.data?.type)));
+                return worker;
+            }
+        });
+    });
+    return () => page.evaluate(() => structuredClone(window.__workerMessages));
+}
+
 /** Opens the Data menu: its own button, or its entry under "More" on a narrow report. */
 export async function openDataMenu(report) {
     const page = report.page();
