@@ -57,12 +57,13 @@ function examplesState(page) {
 }
 
 // errors of the page itself; the repository facts in the header come from api.github.com, which may
-// answer 404 or rate-limit without anything being wrong with the site
+// answer 404 or rate-limit (403 or 429) without anything being wrong with the site. The browser's
+// "Failed to load resource" message names the address only in its location, not in its text.
 function collectErrors(page) {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
-        if (m.type() === "error" && !/api\.github\.com|status of 40[34]/.test(m.text())) errors.push(m.text());
+        if (m.type() === "error" && !/api\.github\.com/.test(`${m.text()} ${m.location().url}`)) errors.push(m.text());
     });
     page.on("response", (r) => {
         if (r.status() >= 400 && !r.url().includes("api.github.com")) errors.push(`${r.status()} ${r.url()}`);
@@ -70,12 +71,18 @@ function collectErrors(page) {
     return errors;
 }
 
-async function openPage(page, path) {
-    await page.goto(path);
+// charts and reports are created after charts.js, examples.json and their lazy chunks are loaded, all
+// on the page's main thread (six reports on /pivot/); under load that can take longer than an
+// assertion's 5 s, so wait until every placeholder has its chart or report (after a goto or a reload)
+async function examplesRendered(page) {
     const count = await page.locator(".psu-example").count();
-    // charts are created after examples.json is loaded; wait until every placeholder has one
     await expect.poll(async () => (await examplesState(page)).filter((e) => !e.pending).length, { timeout: 30000 }).toBe(count);
     return count;
+}
+
+async function openPage(page, path) {
+    await page.goto(path);
+    return examplesRendered(page);
 }
 
 test("the site has its pages", () => {
@@ -309,7 +316,7 @@ test("Pivot: a colour scale without colours runs over the heatmap's blues in bot
     const errors = collectErrors(page);
     // the DataTable example with a colour scale on the count, as a reader adds it (no colours of its own)
     const view = { rows: ["Team"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count", conditional: { type: "colorScale" } }] };
-    await page.goto(`/pivot/${writeLinkView("", "pivot-datatable", view)}`);
+    await openPage(page, `/pivot/${writeLinkView("", "pivot-datatable", view)}`);
     const example = page.locator('[data-example="pivot-report-from-a-datatable"]');
     const report = example.locator(".pk-root");
     const table = report.getByRole("tabpanel", { name: "Table" });
@@ -650,7 +657,7 @@ const linkPath = (address) => { const url = new URL(address); return url.pathnam
 test("Pivot: a create_link link opens its view, the address bar then holds the report's own entry, and a reload keeps it (#116)", async ({ page }) => {
     const errors = collectErrors(page);
     expect(links.keyed).toMatch(/#pivot-pivot-datatable=1\./);
-    await page.goto(linkPath(links.keyed));
+    await openPage(page, linkPath(links.keyed));
     const report = page.locator('[data-example="pivot-report-from-a-datatable"] .pk-root');
     const table = report.getByRole("tabpanel", { name: "Table" });
     // the link's layout: priorities on the rows, no teams on the columns
@@ -659,6 +666,7 @@ test("Pivot: a create_link link opens its view, the address bar then holds the r
     await expect.poll(() => page.evaluate(() => location.hash)).not.toContain("=1.");
     expect(await page.evaluate(() => location.hash)).toMatch(/^#pivot-pivot-datatable=[A-Za-z0-9_-]+$/);
     await page.reload();
+    await examplesRendered(page);
     await expect(table).toContainText("P4");
     await expect(table).not.toContainText("Service Desk");
     expect(errors).toEqual([]);
@@ -667,7 +675,7 @@ test("Pivot: a create_link link opens its view, the address bar then holds the r
 test("Pivot: a link without linkKey opens in the report of its data and leaves the address (#116)", async ({ page }) => {
     const errors = collectErrors(page);
     expect(links.bare).toMatch(/#pivot=1\./);
-    await page.goto(linkPath(links.bare));
+    await openPage(page, linkPath(links.bare));
     const report = page.locator('[data-example="pivot-report-from-a-datatable"] .pk-root');
     const table = report.getByRole("tabpanel", { name: "Table" });
     await expect(table).toContainText("P4");
@@ -680,7 +688,7 @@ test("Pivot: a create_link link made for other data is not loaded; the report ke
     const errors = collectErrors(page);
     const warnings = [];
     page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
-    await page.goto(linkPath(links.other));
+    await openPage(page, linkPath(links.other));
     const table = page.locator('[data-example="pivot-report-from-a-datatable"] .pk-root').getByRole("tabpanel", { name: "Table" });
     await expect(table).toContainText("1,200");
     // -View: teams on the rows
@@ -701,7 +709,7 @@ test("Pivot: the tab's own view with 60 filters stays whole after a reload; only
     const storage = { getItem: (k) => (items.has(k) ? items.get(k) : null), setItem: (k, v) => items.set(k, String(v)), removeItem: (k) => items.delete(k) };
     expect(writeStoredView(storage, "/pivot/#pivot-datatable", serverKey, view)).toBe(true);
     await page.addInitScript((entries) => { for (const [k, v] of entries) sessionStorage.setItem(k, v); }, [...items]);
-    await page.goto("/pivot/" + writeLinkView("", "pivot-datatable", view));
+    await openPage(page, "/pivot/" + writeLinkView("", "pivot-datatable", view));
     const report = page.locator('[data-example="pivot-report-from-a-datatable"] .pk-root');
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("1,200");
     const shown = async () => readLinkView(await page.evaluate(() => location.hash), "pivot-datatable")?.filters?.length;
@@ -709,9 +717,10 @@ test("Pivot: the tab's own view with 60 filters stays whole after a reload; only
 
     // the same address in a new tab (no stored view): a link from outside, 50 filters
     const other = await page.context().newPage();
-    await other.goto("/pivot/" + writeLinkView("", "pivot-datatable", view));
+    await openPage(other, "/pivot/" + writeLinkView("", "pivot-datatable", view));
     await other.evaluate(() => sessionStorage.clear());
     await other.reload();
+    await examplesRendered(other);
     await expect(other.locator('[data-example="pivot-report-from-a-datatable"] .pk-root').getByRole("tabpanel", { name: "Table" })).toContainText("1,200");
     await expect.poll(async () => readLinkView(await other.evaluate(() => location.hash), "pivot-datatable")?.filters?.length).toBe(50);
     expect(errors).toEqual([]);
