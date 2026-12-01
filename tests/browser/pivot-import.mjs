@@ -86,8 +86,9 @@ export async function dropFiles(page, target, files) {
     await expect(page.getByTestId("drop-overlay")).toHaveCount(0);
 }
 
-// the pivot module's import worker as PSU serves it: next to the bundle, with the bundle's query
-export const IMPORT_WORKER_URL = /\/api\/internal\/javascript\/import-worker\.[0-9a-f]+\.js\?dashboardId=\d+$/;
+// the pivot module's import worker as PSU serves it: next to the bundle, with the bundle's query and
+// the module version in its name
+export const IMPORT_WORKER_URL = /\/api\/internal\/javascript\/import-worker\.\d+\.\d+\.\d+\.[0-9a-f]+\.js\?dashboardId=\d+$/;
 
 /**
  * Records the type of every message the page's workers send ("ready", "progress", "done", "error":

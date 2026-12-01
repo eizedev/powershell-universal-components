@@ -92,8 +92,8 @@ needs a sign-in.
 The pivot tests (`examples/showcase.ps1` of the pivot module deployed as an app) drag a field, export a
 workbook, run `-OnCellClick` and `-OnViewChange` on the server, save, refuse and delete a template of
 the anonymous user, switch PSU's theme and open the report at phone width. The CSV import test also
-checks that PSU serves the module's import worker (`import-worker.<hash>.js`) and that the worker reads
-the file. Where PSU answers 404 for it, the test fails with "PSU serves the worker's file"; the report
+checks that PSU serves the module's import worker (`import-worker.<version>.<hash>.js`) and that the
+worker reads the file. Where PSU answers 404 for it, the test fails with "PSU serves the worker's file"; the report
 itself still works and reads the file on the page.
 
 ## Report command against the real pivotkit
