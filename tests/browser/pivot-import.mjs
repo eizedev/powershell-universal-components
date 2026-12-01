@@ -86,6 +86,9 @@ export async function dropFiles(page, target, files) {
     await expect(page.getByTestId("drop-overlay")).toHaveCount(0);
 }
 
+// the pivot module's import worker as PSU serves it: next to the bundle, with the bundle's query
+export const IMPORT_WORKER_URL = /\/api\/internal\/javascript\/import-worker\.[0-9a-f]+\.js\?dashboardId=\d+$/;
+
 /**
  * Records the type of every message the page's workers send ("ready", "progress", "done", "error":
  * pivotkit's import protocol), by worker address. Call before the page loads. pivotkit falls back to
@@ -97,7 +100,7 @@ export async function dropFiles(page, target, files) {
 export async function watchWorkerMessages(page) {
     await page.addInitScript(() => {
         const messages = {};
-        Object.defineProperty(window, "__workerMessages", { value: messages });
+        Object.defineProperty(window, "__pivotTestWorkerMessages", { value: messages });
         window.Worker = new Proxy(window.Worker, {
             construct(target, args, newTarget) {
                 const worker = Reflect.construct(target, args, newTarget);
@@ -107,7 +110,7 @@ export async function watchWorkerMessages(page) {
             }
         });
     });
-    return () => page.evaluate(() => structuredClone(window.__workerMessages));
+    return () => page.evaluate(() => structuredClone(window.__pivotTestWorkerMessages));
 }
 
 /** Opens the Data menu: its own button, or its entry under "More" on a narrow report. */
