@@ -67,6 +67,23 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 3 -Exactly -ParameterFilter $askedView
     }
 
+    It 'keeps no view for a token of New-UDPivotUserToken, signed anew on each render' {
+        Set-Answer
+        Mock -ModuleName $module.Name Test-UDPivotUserToken { $true }
+        $null = New-UDPivotReport @report
+        $null = New-UDPivotReport @report
+        Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 2 -Exactly -ParameterFilter $askedView
+        & $module { $Script:NamedViewCache.Count } | Should -Be 0
+    }
+
+    It 'drops the entries older than the cache''s time when it keeps a new one' {
+        Set-Answer
+        & $module { Set-UDPivotCachedValue -Cache $Script:NamedViewCache -Key 'old' -Value 'x' -Minutes $Script:NamedViewCacheMinutes; $Script:NamedViewCache['old'].Time = [datetime]::UtcNow.AddHours(-1) }
+        $null = New-UDPivotReport @report
+        & $module { @($Script:NamedViewCache.Keys) } | Should -Not -Contain 'old'
+        & $module { $Script:NamedViewCache.Count } | Should -Be 1
+    }
+
     It 'a view the server does not give (<Status> <Why>): the report starts as without it, and the log tells the operator' -ForEach @(
         @{ Status = 404; Why = 'with an empty body: no route'; Body = ''; Said = '*answered 404*GET /sources/{id}/views/{name}*' }
         @{ Status = 404; Why = 'NOT_FOUND: no route'; Body = '{"type":"x","title":"Not found","status":404,"code":"NOT_FOUND","detail":"no such route","requestId":"r404"}'; Said = '*answered 404*GET /sources/{id}/views/{name}*' }

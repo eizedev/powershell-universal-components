@@ -6,7 +6,9 @@ function Get-UDPivotNamedView {
     .DESCRIPTION
         GET /sources/{id}/views/{name} with the person's token (Invoke-UDPivotRestCall -ForReader). The
         answer depends on the person (a view that uses a field hidden from them is not there), so it is
-        kept per token, for $Script:NamedViewCacheMinutes in this runspace.
+        kept per token, for $Script:NamedViewCacheMinutes in this runspace. A token of
+        New-UDPivotUserToken is signed anew on each render, so its answer is not kept: it would never
+        be read again.
 
         Called after the rows came, so the token and the view's name have passed the rows route. Where
         the view is only the start of a report the reader can already use, the report starts without it
@@ -42,7 +44,8 @@ function Get-UDPivotNamedView {
     $route = '/sources/{0}/views/{1}' -f [uri]::EscapeDataString($Source), [uri]::EscapeDataString($Name)
     $where = Get-UDPivotSafeAddress -Uri ([uri]((Get-UDPivotSafeAddress -Uri $Uri).TrimEnd('/') + $route))
     $cache = @{ Cache = $Script:NamedViewCache; Key = '{0}|{1}' -f $where, (Get-UDPivotSha256 -Text (ConvertTo-UDPivotPlainText -Secret $Auth['Token'] -Name '-Token')); Minutes = $Script:NamedViewCacheMinutes }
-    $cached = Get-UDPivotCachedValue @cache
+    $keep = -not (Test-UDPivotUserToken -Token $Auth['Token'])
+    $cached = if ($keep) { Get-UDPivotCachedValue @cache }
     if ($null -ne $cached) { return $cached }
     $leftOut = 'the report starts without the view "{0}".' -f $Name
     try {
@@ -71,6 +74,6 @@ function Get-UDPivotNamedView {
         Write-Warning ('pivotkit-server {0}: {1} {2}' -f $where, $_.Exception.Message, $leftOut)
         return
     }
-    Set-UDPivotCachedValue @cache -Value $view
+    if ($keep) { Set-UDPivotCachedValue @cache -Value $view }
     $view
 }

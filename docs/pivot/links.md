@@ -81,11 +81,14 @@ starts with that view, as with any [`-View`](views.md#the-start-view-view).
 
 - After the rows, the module asks for the view itself, `GET /sources/{id}/views/{name}`, with the same
   token. It keeps the answer per token for 10 minutes in the PowerShell runspace, so a page with
-  PSU's `$AccessToken` does not ask on every render. A token signed anew on each render
-  ([New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user)) asks each time. A view
+  PSU's `$AccessToken` does not ask on every render. A token of
+  [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user), signed anew on each
+  render, asks each time and is not kept. A view
   the operator changed shows within those 10 minutes.
+- The route needs a pivotkit-server newer than 0.7.1: its
+  [REST reference](https://pivotkit.eize.dev/reference/rest/) lists it.
 - The report starts without the view, with a link's view or empty, when the server answers 404 or
   403 `NOT_ALLOWED` (the view holds values of a field the person sees only at `summary`). The warning
-  stream, the app's log, says why. A 404 also comes from a pivotkit-server without that route:
-  update it to a release whose [REST reference](https://pivotkit.eize.dev/reference/rest/) lists it.
+  stream, the app's log, says why. An older server answers 404: it is asked, and warns, on every
+  render until it is updated.
 - Any other refusal of the view reads as one of the rows, in the table of [when the server gives no rows](server-rows.md#when-the-server-gives-no-rows).
