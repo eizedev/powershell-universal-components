@@ -22,6 +22,8 @@ function Test-UDPivotHelpAddress {
     )
     $text = if ($Address -is [uri]) { $Address.OriginalString } elseif ($Address -is [string]) { $Address } else { $null }
     if ([string]::IsNullOrWhiteSpace($text)) { throw ('{0}: expected an address.' -f $Name) }
+    # white space or a control character inside hides a scheme from the check below (java<newline>script:)
+    if ($text.Trim() -match '[\s\p{Cc}]') { throw ('{0}: "{1}" holds white space or a control character.' -f $Name, $text) }
     # a scheme is letters, digits, "+", "-" or "." before the first ":" (RFC 3986); without one the address is relative
     $scheme = [regex]::Match($text.Trim(), '^([A-Za-z][A-Za-z0-9+.-]*):')
     if ($scheme.Success -and $scheme.Groups[1].Value -notin 'http', 'https') {

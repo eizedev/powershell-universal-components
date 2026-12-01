@@ -759,6 +759,9 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
             assert.equal(tokensOf(mode, { [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
         }
         assert.match(t["--pk-guide-dim"], /^rgba\(0, 0, 0, 0\.\d\)$/, "neutral black, as PSU's greys");
+        // a data bar's room from its cell's edges: pivotkit's 3px, an app's own wins
+        assert.equal(t["--pk-bar-inset"], "3px");
+        assert.equal(tokensOf(mode, { "--psu-pivot-bar-inset": "0px" })["--pk-bar-inset"], "0px");
         // an app's own ring takes the card's frame and the origin's ring along
         const ring = tokensOf(mode, { "--psu-pivot-guide-ring": "#7a1fa2" });
         assert.deepEqual([ring["--pk-guide-card-border"], ring["--pk-guide-origin"]], ["#7a1fa2", "#7a1fa2"]);

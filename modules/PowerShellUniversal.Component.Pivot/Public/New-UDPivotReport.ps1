@@ -201,7 +201,7 @@ function New-UDPivotReport {
         the switches of the tips and the explanations). The questions are English and German, after
         -Locale.
     .PARAMETER HelpTopics
-        The built-in questions the help lists: All (default), None, or their ids (add-field, filter,
+        The built-in questions the help lists: All (default, but share), None, or their ids (add-field, filter,
         date-range, top-n, sort-value, group-dates, filter-rule, number-ranges, drill-down, subtotals,
         grand-totals, expand-collapse, swap, chart, chart-type, value-labels, legend, chart-title,
         reference-line, chart-image, percent, summarize, number-format, highlight, rename, export,
@@ -218,7 +218,7 @@ function New-UDPivotReport {
         for every language or @{ en = '...'; de = '...' }. At most 50 count; pivotkit leaves out a
         question it cannot take (too long, markup) and says why in the browser console.
     .PARAMETER HelpDocs
-        Where the help's "Read more in the docs" links go: Off for none, an address the page of each
+        Where the help's "Read more in the docs" links go: Off (or $false) for none, an address the page of each
         built-in question follows (as on https://pivotkit.eize.dev/, the default), or a hashtable of
         question id and address; questions it does not name then have no link. An own question's Docs
         wins.

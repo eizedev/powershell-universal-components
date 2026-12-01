@@ -33,11 +33,12 @@ function Get-UDPivotHelpProp {
     }
     # assigned in each branch: an if expression would unroll a list of one id into a string
     if (-not $Bound.ContainsKey('HelpTopics') -or $topics[0] -eq 'All') { $builtIn = @($Script:HelpTopicIds | Where-Object { $_ -notin $Script:HelpTopicsLeftOut }) }
-    elseif ($topics[0] -eq 'None') { $builtIn = $false }
+    # an empty list names no question, as None does
+    elseif ($topics.Count -eq 0 -or $topics[0] -eq 'None') { $builtIn = $false }
     # each id in pivotkit's spelling and order, whatever case and order it was given in
     else { $builtIn = @($Script:HelpTopicIds | Where-Object { $_ -in $topics }) }
     $own = @(ConvertTo-UDPivotHelpQuestion -Question $Bound['HelpQuestions'])
-    if ($builtIn -is [bool] -and $own.Count -eq 0) { throw '-HelpTopics None leaves the help without a question: give -HelpQuestions, or -Help Off.' }
+    if ($builtIn -is [bool] -and $own.Count -eq 0) { throw '-HelpTopics None (or an empty list) leaves the help without a question: give -HelpQuestions, or -Help Off.' }
     $helpTopics = [ordered]@{ builtIn = $builtIn; own = $own }
     $props['helpTopics'] = ConvertTo-UDPivotJsonText -InputObject $helpTopics -Name '-HelpQuestions' -MaxLength $Script:MaxHelpLength -MaxDepth 6
     if ($Bound.ContainsKey('HelpDocs')) {

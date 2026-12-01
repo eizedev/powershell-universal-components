@@ -45,6 +45,7 @@ Describe 'New-UDPivotReport -Help' {
         { New-UDPivotReport -Data $rows -HelpTopics All, filter } | Should -Throw '*alone*'
         { New-UDPivotReport -Data $rows -HelpTopics filtre } | Should -Throw '*"filtre"*add-field*full-screen*'
         { New-UDPivotReport -Data $rows -HelpTopics None } | Should -Throw '*without a question*'
+        { New-UDPivotReport -Data $rows -HelpTopics @() } | Should -Throw '*without a question*'
         $none = Get-HelpTopic (New-UDPivotReport -Data $rows -HelpTopics None -HelpQuestions @{ Id = 'access'; Question = 'Who?'; Answer = 'IT.' })
         $none.builtIn | Should -BeFalse
     }
@@ -85,6 +86,7 @@ Describe 'New-UDPivotReport -Help' {
 
     It '-HelpDocs: Off, a base address, or question id -> address for built-in and own questions' {
         (New-UDPivotReport -Data $rows -HelpDocs Off).helpDocsUrl | Should -BeFalse
+        (New-UDPivotReport -Data $rows -HelpDocs $false).helpDocsUrl | Should -BeFalse
         (New-UDPivotReport -Data $rows -HelpDocs 'https://intranet.example/pivot/').helpDocsUrl | Should -Be 'https://intranet.example/pivot/'
         (New-UDPivotReport -Data $rows -HelpDocs '/docs/pivot/').helpDocsUrl | Should -Be '/docs/pivot/'
         $c = New-UDPivotReport -Data $rows -HelpQuestions @{ Id = 'Access'; Question = 'Q'; Answer = 'A' } -HelpDocs @{ 'TOP-N' = 'https://intranet.example/top'; Access = '/help/access' }
@@ -95,6 +97,7 @@ Describe 'New-UDPivotReport -Help' {
         { New-UDPivotReport -Data $rows -HelpDocs @{ topn = 'https://x.example/' } } | Should -Throw '*"topn" is no question*'
         { New-UDPivotReport -Data $rows -HelpQuestions @{ Id = 'Access'; Question = 'Q'; Answer = 'A' } -HelpDocs @{ access = '/a' } } | Should -Throw '*"access" is no question*' -Because 'pivotkit compares own ids exactly'
         { New-UDPivotReport -Data $rows -HelpDocs 'ftp://x.example/' } | Should -Throw '*no http or https address*'
+        { New-UDPivotReport -Data $rows -HelpDocs "java`nscript:alert(1)" } | Should -Throw '*control character*'
         { New-UDPivotReport -Data $rows -HelpDocs 42 } | Should -Throw '*expected Off, an address*'
     }
 }

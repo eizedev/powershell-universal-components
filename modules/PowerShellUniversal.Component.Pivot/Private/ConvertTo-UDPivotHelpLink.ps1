@@ -9,7 +9,7 @@ function ConvertTo-UDPivotHelpLink {
         address per question id, built-in or one of -HelpQuestions; questions it does not name have no
         link, own questions with Docs keep theirs.
     .PARAMETER HelpDocs
-        Off, an address, or a hashtable of question id -> address.
+        Off (or $false), an address, or a hashtable of question id -> address.
     .PARAMETER OwnId
         The ids of the own questions (-HelpQuestions).
     .EXAMPLE
@@ -23,7 +23,8 @@ function ConvertTo-UDPivotHelpLink {
         [AllowNull()][object]$HelpDocs,
         [AllowEmptyCollection()][string[]]$OwnId
     )
-    if ($HelpDocs -is [string] -and $HelpDocs -eq 'Off') { return $false }
+    # Off, or $false as an own question's Docs takes it
+    if (($HelpDocs -is [string] -and $HelpDocs -eq 'Off') -or ($HelpDocs -is [bool] -and -not $HelpDocs)) { return $false }
     if ($HelpDocs -is [System.Collections.IDictionary]) {
         $map = [ordered]@{}
         foreach ($key in $HelpDocs.Keys) {
