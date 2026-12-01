@@ -3,6 +3,7 @@
 // the payload PowerShell would get, and export its rows. Build first: docs/site/Build-Site.ps1, then
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
 import { CSV, fileOf, openDataMenu, pickFile } from "./pivot-import.mjs";
@@ -60,8 +61,7 @@ function examplesState(page) {
 // answer 404 or rate-limit (403 or 429) without anything being wrong with the site. The browser's
 // "Failed to load resource" message names the address only in its location, not in its text.
 function collectErrors(page) {
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    const errors = collectPageErrors(page, test.info());
     page.on("console", (m) => {
         if (m.type() === "error" && !/api\.github\.com/.test(`${m.text()} ${m.location().url}`)) errors.push(m.text());
     });

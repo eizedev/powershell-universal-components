@@ -5,6 +5,7 @@
 // back from the signed-in person, and PSU_PIVOT_ROWS_PROBLEM_URL (optional) a page whose report the
 // server refuses. The page's report needs -Id; the fragment it writes is #pivot-<id>=...
 import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
 
 const url = process.env.PSU_PIVOT_ROWS_URL || "";
 const withheld = process.env.PSU_PIVOT_ROWS_WITHHELD || "";
@@ -15,8 +16,7 @@ test.describe("PSU: rows from a pivotkit-server", () => {
     test.skip(!url, "PSU_PIVOT_ROWS_URL is not set");
 
     test("the report shows the server's rows; a changed view keeps the link's query string, so a copied link still names it", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(url);
         const report = page.locator(REPORT).first();
         await expect(report).toBeVisible({ timeout: 30000 });

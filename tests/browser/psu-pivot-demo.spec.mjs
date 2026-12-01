@@ -6,6 +6,7 @@
 // -ServerSource but without sign-in and without pivotkit's command line: its page "Rows from a server"
 // says that it needs a sign-in, and "Report as a file" says what to install.
 import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
 import { strFromU8, unzipSync } from "fflate";
 import { expectChartType, openViews } from "./pivot-menus.mjs";
 import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, openDataMenu, pickFile, preview, TICKETS_CSV, XLSX } from "./pivot-import.mjs";
@@ -26,8 +27,7 @@ test.describe("pivot demo showcase on PSU", () => {
     test.skip(!base, "PSU_PIVOT_DEMO_URL is not set");
 
     test("the first page opens with the table and the chart side by side, the high and low points marked", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/`);
         const report = page.locator(REPORT);
         await expect(report.locator(".pk-result td").first()).toBeVisible({ timeout: 30000 });
@@ -75,8 +75,7 @@ test.describe("pivot demo showcase on PSU", () => {
     });
 
     test("Report as a file: the buttons download the reader's view as an Excel workbook and an HTML report", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/report-file`);
         const report = page.locator(REPORT);
         await expect(report.locator(".pk-result td").first()).toBeVisible({ timeout: 30000 });
@@ -146,8 +145,7 @@ test.describe("pivot demo showcase on PSU", () => {
     });
 
     test("Your data: the reader's files are read in the browser, nothing goes to the server; views are kept per file", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         // what the page sends to the server while files are loaded: none of their content
         const posted = [];
         page.on("request", (r) => {
@@ -200,8 +198,7 @@ test.describe("pivot demo showcase on PSU", () => {
     });
 
     test("Your data: the loaded file stays when the language switch draws the report again (Sync-UDElement)", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/upload`);
         const report = page.locator(".ud-pivot-report .pk-root");
         await expect(report).toBeVisible({ timeout: 30000 });
