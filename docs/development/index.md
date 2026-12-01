@@ -80,7 +80,8 @@ $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu
 
 The role tests of the pivot spec run against `examples/templates.ps1` in an app with sign-in:
 `PSU_PIVOT_AUTH_URL`, plus `PSU_PIVOT_READER_USER`, `PSU_PIVOT_READER_PASSWORD`, `PSU_PIVOT_ADMIN_USER` and
-`PSU_PIVOT_ADMIN_PASSWORD`. Shared helpers: `pivot-menus.mjs` drives pivotkit's menus, `pivot-import.mjs`
+`PSU_PIVOT_ADMIN_PASSWORD`. Shared helpers: `page-errors.mjs` collects a page's errors for every spec, this
+site's too (a test may see dnd-kit's ResizeObserver loop message once; the file says why), `pivot-menus.mjs` drives pivotkit's menus, `pivot-import.mjs`
 drops and picks real CSV and Excel files and records the import worker's messages, `pivot-colors.mjs`
 reads the colours of a colour scale on screen and in an exported workbook.
 

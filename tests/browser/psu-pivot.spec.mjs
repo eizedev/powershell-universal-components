@@ -3,6 +3,7 @@
 // playwright test psu-pivot); skipped in CI. The app is modules/PowerShellUniversal.Component.Pivot/
 // examples/showcase.ps1. The template test saves and deletes a template of the anonymous user.
 import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
 import { chipMenu, expectChartType, openSaveAs, openShare, openViews } from "./pivot-menus.mjs";
 import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, IMPORT_WORKER_URL, openDataMenu, pickFile, preview, TICKETS_CSV, watchWorkerMessages, XLSX } from "./pivot-import.mjs";
 import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
@@ -15,8 +16,7 @@ const base = (process.env.PSU_PIVOT_URL || "").replace(/\/$/, "");
 const REPORT = ".ud-pivot-report:not(.ud-pivot-placeholder) .pk-root";
 
 async function open(page, path) {
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    const errors = collectPageErrors(page, test.info());
     await page.goto(`${base}/${path}`);
     // the report itself, not the placeholder the Tickets page shows while the data loads
     await expect(page.locator(REPORT).first()).toBeVisible({ timeout: 30000 });
@@ -103,8 +103,7 @@ test.describe("pivot showcase on PSU", () => {
     });
 
     test("the placeholder shows the report's frame while the server builds the data, where the report will be", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         // hold the report's data back for two seconds, as a slow server would
         await page.route(/\/api\/internal\/component\/element\/tickets-report/, async (route) => {
             await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -1148,8 +1147,7 @@ const auth = {
 async function signIn(browser, who) {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    const errors = collectPageErrors(page, test.info());
     await page.goto(`${auth.url}/requests`);
     if (page.url().includes("/login")) {
         await page.locator("input[type=text]:visible, input:not([type]):visible").first().fill(who.user);

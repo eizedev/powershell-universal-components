@@ -1,6 +1,7 @@
 // Optional: the showcase app on a PSU instance in all three browsers. Runs only when PSU_URL points
 // at the app (e.g. PSU_URL=https://psu.example.com/echarts npx playwright test psu); skipped in CI.
 import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
 import { waitForCharts } from "./echarts-page.mjs";
 
 const base = process.env.PSU_URL;
@@ -12,8 +13,7 @@ test.describe("showcase on PSU", () => {
     test.skip(!base, "set PSU_URL to the showcase app to run these");
     for (const name of pages) {
         test(name, async ({ page }) => {
-            const errors = [];
-            page.on("pageerror", (e) => errors.push(e.message));
+            const errors = collectPageErrors(page, test.info());
             await page.goto(`${base.replace(/\/$/, "")}/${name}`);
             await waitForCharts(page);
             await expect(page.locator("[role=alert]")).toHaveCount(0);
@@ -29,8 +29,7 @@ test.describe("showcase on PSU", () => {
 test.describe("linked charts on PSU", () => {
     test.skip(!base, "set PSU_URL to the showcase app to run these");
     test("hovering a bar in one linked chart shows the other chart's tooltip at the same time", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(`${base.replace(/\/$/, "")}/technical`);
         const card = page.locator(".MuiCard-root", { hasText: "Linked charts" }).first();
         await card.scrollIntoViewIfNeeded();
@@ -64,8 +63,7 @@ test.describe("linked charts on PSU", () => {
 test.describe("Get-UDElement on PSU", () => {
     test.skip(!base, "set PSU_URL to the showcase app to run these");
     test("returns the last click and the zoom of a chart", async ({ page }) => {
-        const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        const errors = collectPageErrors(page, test.info());
         await page.goto(`${base.replace(/\/$/, "")}/basics`);
         const chart = page.locator("#state-chart");
         await chart.scrollIntoViewIfNeeded();
