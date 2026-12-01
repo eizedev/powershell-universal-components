@@ -89,6 +89,12 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         @{ Status = 404; Why = 'NOT_FOUND: no route'; Body = '{"type":"x","title":"Not found","status":404,"code":"NOT_FOUND","detail":"no such route","requestId":"r404"}'; Said = '*answered 404*GET /sources/{id}/views/{name}*' }
         @{ Status = 404; Why = 'SOURCE_NOT_FOUND'; Body = '{"type":"x","title":"t","status":404,"code":"SOURCE_NOT_FOUND","detail":"no source","requestId":"r404"}'; Said = '*: SOURCE_NOT_FOUND (404): no source*' }
         @{ Status = 403; Why = 'NOT_ALLOWED: values of a field at summary'; Body = '{"type":"x","title":"t","status":403,"code":"NOT_ALLOWED","detail":"the view holds values","requestId":"r403"}'; Said = '*: NOT_ALLOWED (403): the view holds values*' }
+        @{ Status = 403; Why = 'INSUFFICIENT_SCOPE: the scopes of describe_source'; Body = '{"type":"x","title":"t","status":403,"code":"INSUFFICIENT_SCOPE","detail":"needs a scope","requestId":"r403"}'; Said = '*: INSUFFICIENT_SCOPE (403): needs a scope*' }
+        @{ Status = 400; Why = 'INVALID_INPUT'; Body = '{"type":"x","title":"t","status":400,"code":"INVALID_INPUT","detail":"no view","requestId":"r400"}'; Said = '*: INVALID_INPUT (400): no view*' }
+        @{ Status = 429; Why = 'RATE_LIMITED'; Body = '{"type":"x","title":"t","status":429,"code":"RATE_LIMITED","detail":"too many","requestId":"r429"}'; Said = '*: RATE_LIMITED (429): too many*' }
+        @{ Status = 503; Why = 'BUSY'; Body = '{"type":"x","title":"t","status":503,"code":"BUSY","detail":"busy","requestId":"r503"}'; Said = '*: BUSY (503): busy*' }
+        @{ Status = 500; Why = 'INTERNAL'; Body = '{"type":"x","title":"t","status":500,"code":"INTERNAL","detail":"crashed","requestId":"r500"}'; Said = '*: INTERNAL (500): crashed*' }
+        @{ Status = 502; Why = 'a proxy''s page'; Body = '<html>bad gateway</html>'; Said = '*: HTTP 502 (502)*' }
     ) {
         Set-Answer -Status $Status -Body $Body
         $before = $global:Error.Count
@@ -107,23 +113,27 @@ Describe 'New-UDPivotReport -Uri -View ''by-region'': the server''s view as the 
         Should -Invoke -ModuleName $module.Name Invoke-UDPivotHttp -Times 2 -Exactly -ParameterFilter $askedView
     }
 
-    It 'a refusal of the view is the reader''s problem as for the rows: <Problem> for <Status> <Code>' -ForEach @(
-        @{ Status = 401; Code = 'INVALID_TOKEN'; Id = 'PivotTokenRefused'; Problem = 'signIn' }
-        @{ Status = 403; Code = 'INSUFFICIENT_SCOPE'; Id = 'PivotTokenRefused'; Problem = 'notSetUp' }
-        @{ Status = 400; Code = 'INVALID_INPUT'; Id = 'PivotServerError'; Problem = 'badLink' }
-        @{ Status = 429; Code = 'RATE_LIMITED'; Id = 'PivotServerBusy'; Problem = 'busy' }
-        @{ Status = 503; Code = 'BUSY'; Id = 'PivotServerBusy'; Problem = 'busy' }
-        @{ Status = 500; Code = 'INTERNAL'; Id = 'PivotServerError'; Problem = 'serverError' }
-    ) {
-        Set-Answer -Status $Status -Body ('{{"type":"x","title":"t","status":{0},"code":"{1}","detail":"what the server says","requestId":"view-{0}"}}' -f $Status, $Code)
+    It 'a server that does not answer the view: the report starts as without it' {
+        $unreachable = & $module { New-UDPivotError -Id PivotServerUnreachable -Category ConnectionError -Message 'pivotkit-server: no answer' }
+        Set-Answer
+        Mock -ModuleName $module.Name Invoke-UDPivotHttp { throw $unreachable } -ParameterFilter $askedView
+        $props = New-UDPivotReport @report -ErrorVariable failed -WarningVariable warned -WarningAction SilentlyContinue
+        $props['records'] | Should -Be $rowsOk
+        $props.ContainsKey('problem') | Should -BeFalse
+        $failed.Count | Should -Be 0
+        "$warned" | Should -BeLike '*no answer*the report starts without the view "by-region".*'
+    }
+
+    It 'a refused sign-in (401) is the reader''s problem as for the rows' {
+        Set-Answer -Status 401 -Body '{"type":"x","title":"t","status":401,"code":"INVALID_TOKEN","detail":"what the server says","requestId":"view-401"}'
         $props = New-UDPivotReport @report -ErrorVariable failed -ErrorAction SilentlyContinue -WarningVariable warned -WarningAction SilentlyContinue
-        $props['problem'].kind | Should -Be $Problem
-        $props['problem'].requestId | Should -Be ('view-{0}' -f $Status)
+        $props['problem'].kind | Should -Be 'signIn'
+        $props['problem'].requestId | Should -Be 'view-401'
         $props.ContainsKey('records') | Should -BeFalse
         $props.ContainsKey('view') | Should -BeFalse
         $failed.Count | Should -Be 1
-        $failed[0].FullyQualifiedErrorId | Should -Be ('{0},New-UDPivotReport' -f $Id)
-        "$warned" | Should -BeLike ('{0}: pivotkit-server {1}{2}: {3} ({4}): what the server says*' -f $Id, $base, $viewRoute, $Code, $Status)
+        $failed[0].FullyQualifiedErrorId | Should -Be 'PivotTokenRefused,New-UDPivotReport'
+        "$warned" | Should -BeLike ('PivotTokenRefused: pivotkit-server {0}{1}: INVALID_TOKEN (401): what the server says*' -f $base, $viewRoute)
         "$warned" | Should -Not -BeLike "*$token*"
     }
 

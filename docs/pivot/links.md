@@ -86,10 +86,10 @@ starts with that view, as with any [`-View`](views.md#the-start-view-view).
   `$AccessToken` therefore asks once in that time, and a view the operator changed shows within it.
   A token of [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user) is signed anew
   on each render, so that page asks each time.
-- The report starts without the view, with a link's view or empty, when the server answers 404 or
-  403 `NOT_ALLOWED` (the view holds values of a field the person sees only at `summary`). The warning
-  stream, the app's log, says why. A server without the route answers 404: it is asked, and warns,
-  on every render until it is updated.
-- Any other refusal of the view shows the reader the same message as a refusal of the rows
-  ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)): the sign-in, a
-  busy or failing server. The rows are not shown then.
+- When the server gives no view, the report starts without it, with a link's view or empty, and the
+  warning stream, the app's log, says why. That holds for a 404, a 403 (such as `NOT_ALLOWED`: the
+  view holds values of a field the person sees only at `summary`), a 400, a busy or failing server
+  and no answer. A server without the route answers 404: it is asked, and warns, on every render
+  until it is updated.
+- Only a refused sign-in (401) shows the reader the message of a refused sign-in for the rows
+  ([when the server gives no rows](server-rows.md#when-the-server-gives-no-rows)).

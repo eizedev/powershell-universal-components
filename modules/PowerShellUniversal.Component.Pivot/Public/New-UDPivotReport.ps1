@@ -84,8 +84,8 @@ function New-UDPivotReport {
         change unless -NoAddressBar, so a copied link opens the same layout) wins over it. With -Uri also
         the name of a view the server publishes for the source, such as 'by-region': only the fields it
         uses leave the server, and the report starts with that view (GET /sources/{id}/views/{name}).
-        On a server without that route the report starts with the view of a link, else empty, and a
-        warning tells the operator why.
+        When the server gives no view (no such route, a refusal other than 401, busy) the report starts
+        with the view of a link, else empty, and a warning tells the operator why.
     .PARAMETER SavedView
         The reader's own view stored by the app (from -OnViewChange or a "save as my default" action),
         a hashtable or JSON. A browser tab without a view of its own (in its address bar or its

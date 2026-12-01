@@ -10,13 +10,13 @@ function Get-UDPivotNamedView {
         New-UDPivotUserToken is signed anew on each render, so its answer is not kept: it would never
         be read again.
 
-        Called after the rows came, so the token and the view's name have passed the rows route. Where
-        the view is only the start of a report the reader can already use, the report starts without it
-        and a warning tells the operator why: a 404 (a server without the route, a proxy's page; also
-        SOURCE_NOT_FOUND), a 403 NOT_ALLOWED (the view holds values of a field the person sees at
-        summary) and a success that holds no view ConvertFrom-UDPivotView takes. Any other refusal is
-        thrown as the module's error (New-UDPivotServerError), which the caller turns into the reader's
-        problem: the sign-in, a busy or failing server.
+        Called after the rows came: the view is only the start of a report the reader can already use.
+        So the report starts without it, and a warning tells the operator why, for every answer that
+        brings no view: a 404 (a server without the route, a proxy's page), a 403 (NOT_ALLOWED: the view
+        holds values of a field the person sees at summary; INSUFFICIENT_SCOPE), a 400, a busy or
+        failing server, no answer, and a success that holds no view ConvertFrom-UDPivotView takes. Only
+        a refused sign-in (401) is thrown as the module's error (New-UDPivotServerError), which the
+        caller turns into the reader's problem, as for the rows.
     .PARAMETER Uri
         The REST service's address.
     .PARAMETER Source
@@ -56,14 +56,12 @@ function Get-UDPivotNamedView {
     catch {
         Remove-UDPivotErrorRecord -ErrorRecord $_
         $p = $_.TargetObject
-        if ($_.FullyQualifiedErrorId -ne 'PivotServerError' -or -not $p) { throw }
-        if ($p.Status -eq 404 -and $p.Code -ne 'SOURCE_NOT_FOUND') {
+        # a refused sign-in is the reader's to act on; an error that is not the module's is a fault
+        if ($_.FullyQualifiedErrorId -notmatch '^Pivot[A-Za-z]+$' -or ($p -and $p.Status -eq 401)) { throw }
+        if ($p -and $p.Status -eq 404 -and $p.Code -ne 'SOURCE_NOT_FOUND') {
             Write-Warning ('pivotkit-server {0} answered 404: a pivotkit-server without the route GET /sources/{{id}}/views/{{name}}, or a proxy in front of it; {1}' -f $where, $leftOut)
         }
-        elseif ($p.Status -eq 404 -or ($p.Status -eq 403 -and $p.Code -eq 'NOT_ALLOWED')) {
-            Write-Warning ('{0} {1}' -f $_.Exception.Message, $leftOut)
-        }
-        else { throw }
+        else { Write-Warning ('{0} {1}' -f $_.Exception.Message, $leftOut) }
         return
     }
     try {
