@@ -4,7 +4,7 @@
 // examples/showcase.ps1. The template test saves and deletes a template of the anonymous user.
 import { test, expect } from "@playwright/test";
 import { chipMenu, expectChartType, openSaveAs, openShare, openViews } from "./pivot-menus.mjs";
-import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, openDataMenu, pickFile, preview, TICKETS_CSV, XLSX } from "./pivot-import.mjs";
+import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, IMPORT_WORKER_URL, openDataMenu, pickFile, preview, TICKETS_CSV, watchWorkerMessages, XLSX } from "./pivot-import.mjs";
 import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
 // the component's own link and storage format, so the tests write views exactly as the report does
 // (prepare.js is no public API; a change there changes these tests with it)
@@ -348,14 +348,23 @@ test.describe("pivot showcase on PSU", () => {
 
     // -AllowImport (pivotkit#44): the reader's file next to the app's data, on the page "Your file"
     test("-AllowImport: a CSV dropped onto the report is read in the module's worker, previewed and loaded; -OnDataLoad hears of it", async ({ page }) => {
+        const workerMessages = await watchWorkerMessages(page);
         const errors = await open(page, "your-file");
         const report = page.locator(REPORT);
         const tickets = await fieldNames(report);
         expect(tickets).toContain("Lead hours");
         // the worker is a file of the module, served by PSU next to the bundle (with the bundle's query)
-        const worker = page.waitForEvent("worker", { timeout: 15000 });
-        await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("tickets.csv", CSV, TICKETS_CSV)]);
-        expect((await worker).url()).toMatch(/\/api\/internal\/javascript\/import-worker\.[0-9a-f]+\.js\?dashboardId=\d+$/);
+        const workers = [];
+        page.on("worker", (w) => workers.push(w.url()));
+        const [script] = await Promise.all([
+            page.waitForResponse(IMPORT_WORKER_URL, { timeout: 15000 }),
+            dropFiles(page, report.getByTestId("pivot-table"), [fileOf("tickets.csv", CSV, TICKETS_CSV)])
+        ]);
+        expect(script.status(), "PSU serves the worker's file").toBe(200);
+        await expect.poll(() => workers).toEqual([script.url()]);
+        // and the worker, not the page, reads the file: it says it is ready, then hands back the table
+        const readBy = async () => Object.entries(await workerMessages()).map(([url, types]) => [url, types.filter((t) => t !== "progress")]);
+        await expect.poll(readBy, { message: "the messages of each worker, by address" }).toEqual([[script.url(), ["ready", "done"]]]);
         const dialog = page.getByRole("dialog", { name: "Load tickets.csv" });
         const p = await preview(dialog);
         expect(p.columns).toEqual(["Id", "Team", "Opened", "Hours", "Zip"]);
@@ -611,7 +620,8 @@ test.describe("pivot showcase on PSU", () => {
 
     test("-AllowImport: where the worker cannot load, the file is read on the page", async ({ page }) => {
         // as under a Content-Security-Policy without worker-src for it, or a module copied without it
-        await page.route(/\/import-worker\.[0-9a-f]+\.js/, (route) => route.fulfill({ status: 404, body: "" }));
+        await page.route(IMPORT_WORKER_URL, (route) => route.fulfill({ status: 404, body: "" }));
+        const workerMessages = await watchWorkerMessages(page);
         const errors = await open(page, "your-file");
         const report = page.locator(REPORT);
         await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("tickets.csv", CSV, TICKETS_CSV)]);
@@ -619,6 +629,8 @@ test.describe("pivot showcase on PSU", () => {
         expect((await preview(dialog)).columns).toEqual(["Id", "Team", "Opened", "Hours", "Zip"]);
         await dialog.getByTestId("import-apply").click();
         await expect.poll(() => fieldNames(report)).toEqual(["Id", "Team", "Opened", "Hours", "Zip"]);
+        // the page tried the worker, which never answered
+        expect(Object.values(await workerMessages())).toEqual([[]]);
         expect(errors).toEqual([]);
     });
 

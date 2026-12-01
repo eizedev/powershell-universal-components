@@ -81,8 +81,8 @@ $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu
 The role tests of the pivot spec run against `examples/templates.ps1` in an app with sign-in:
 `PSU_PIVOT_AUTH_URL`, plus `PSU_PIVOT_READER_USER`, `PSU_PIVOT_READER_PASSWORD`, `PSU_PIVOT_ADMIN_USER` and
 `PSU_PIVOT_ADMIN_PASSWORD`. Shared helpers: `pivot-menus.mjs` drives pivotkit's menus, `pivot-import.mjs`
-drops and picks real CSV and Excel files, `pivot-colors.mjs` reads the colours of a colour scale on screen
-and in an exported workbook.
+drops and picks real CSV and Excel files and records the import worker's messages, `pivot-colors.mjs`
+reads the colours of a colour scale on screen and in an exported workbook.
 
 The demo tests download the files of the page "Report as a file", so that app needs pivotkit's command
 line on the PSU server (`-PivotkitPath`). `PSU_PIVOT_DEMO_SERVER_URL` names a second app started with
@@ -91,7 +91,10 @@ needs a sign-in.
 
 The pivot tests (`examples/showcase.ps1` of the pivot module deployed as an app) drag a field, export a
 workbook, run `-OnCellClick` and `-OnViewChange` on the server, save, refuse and delete a template of
-the anonymous user, switch PSU's theme and open the report at phone width.
+the anonymous user, switch PSU's theme and open the report at phone width. The CSV import test also
+checks that PSU serves the module's import worker (`import-worker.<version>.<hash>.js`) and that the
+worker reads the file. Where PSU answers 404 for it, the test fails with "PSU serves the worker's
+file"; the report itself still works and reads the file on the page.
 
 ## Report command against the real pivotkit
 
