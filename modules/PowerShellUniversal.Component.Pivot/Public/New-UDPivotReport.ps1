@@ -52,12 +52,16 @@ function New-UDPivotReport {
     .PARAMETER Token
         With -Uri: the signed-in person's access token, $AccessToken of PSU's OpenID Connect sign-in
         (Authentication__OIDC__SaveTokens=true; on app pages and in New-UDDynamic, not in API endpoints),
-        or a token of New-UDPivotUserToken for $User where the server trusts PSU as an issuer. When
-        the server refuses such a token (401) before it expires, the reader is told to ask the
-        operator, not to sign in again. Sign a new token on each render, inside the New-UDDynamic
-        that reads the rows where there is one. Never keep it in $Session: or $Cache: (a stored token
-        expires, and the reader then sees "Sign in again"). The server hands rows only to a person: a
-        static token or OAuth client credentials get no rows.
+        or a token of New-UDPivotUserToken for $User where the server trusts PSU as an issuer: a
+        string, a SecureString, or a script block that returns one, { New-UDPivotUserToken ... }.
+        The module runs the block on each read, where New-UDPivotReport is called, so it sees the
+        reader's $User and $Secret: (not a closure's variables), and runs it once more after a 401
+        for a token of New-UDPivotUserToken that has expired by then. A refresh of a New-UDDynamic
+        after the token's lifetime then reads with a new token. When the server refuses a token of
+        New-UDPivotUserToken (401) before it expires, the reader is told to ask the operator, not to
+        sign in again. Never keep a token in $Session: or $Cache: (a stored token expires, and the
+        reader then sees "Sign in again"). The server hands rows only to a person: a static token or
+        OAuth client credentials get no rows.
         Never sent to the browser.
     .PARAMETER Parameter
         With -Uri: the source's parameters, @{ customer = 'acme' }, sent as they are. Without it the
@@ -351,6 +355,13 @@ function New-UDPivotReport {
         # the rows of a pivotkit-server source for the signed-in person; a link such as
         # /reports/vms?customer=acme#pivot-vms=1.... opens on that customer's rows
         New-UDPivotReport -Id 'vms' -Uri 'https://reports.example.com/api/v1' -Source 'vms' -Token $AccessToken
+    .EXAMPLE
+        # without OpenID Connect: PSU signs a token for the reader on each read, also when the dynamic refreshes
+        New-UDDynamic -Id 'orders' -Content {
+            New-UDPivotReport -Id 'orders' -Uri 'https://reports.example.com/api/v1' -Source 'orders' -Token {
+                New-UDPivotUserToken -PrivateKey $Secret:PivotkitSigningKey -KeyId 'psu-2026-11' -Scope 'pivotkit:rest'
+            }
+        }
     .EXAMPLE
         # a new tab continues with the reader's last view; open tabs keep their own
         New-UDPivotReport -Id 'tickets' -Data $tickets -View $startView -SavedView $Session:PivotView -OnViewChange {

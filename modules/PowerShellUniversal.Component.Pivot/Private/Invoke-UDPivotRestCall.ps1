@@ -5,7 +5,9 @@ function Invoke-UDPivotRestCall {
         (2xx); any other answer becomes the server's error.
     .DESCRIPTION
         GET (no body) or POST (the body as UTF-8 JSON) to <Uri><Route>. No redirect is followed (the
-        token would go along). With a credential, a 401 gets one new token and one more try. Any other
+        token would go along). With a credential, a 401 gets one new token and one more try; so does a
+        token of a script block (New-UDPivotReport -Token { ... }) that New-UDPivotUserToken signed and
+        that has expired by then: the block runs once more, and its token stays in -Auth. Any other
         answer that is no success becomes New-UDPivotServerError's record. Every route of the module
         goes through here, so the sign-in and the errors are the same on each.
     .PARAMETER Uri
@@ -16,7 +18,8 @@ function Invoke-UDPivotRestCall {
         The input as UTF-8 JSON for a POST; none for a GET.
     .PARAMETER Auth
         @{ Token } or @{ Credential; TokenUri; Scope; Audience; Resource; ClientAuthentication }
-        (Resolve-UDPivotRestSignIn).
+        (Resolve-UDPivotRestSignIn); with a script block also TokenBlock and SessionState
+        (Invoke-UDPivotTokenBlock).
     .PARAMETER TimeoutSec
         The longest wait for the answer.
     .PARAMETER TextMaxBytes
@@ -71,7 +74,13 @@ function Invoke-UDPivotRestCall {
         }
         $status = $response.StatusCode
         if ($status -ge 200 -and $status -lt 300) { return $response }
-        if ($status -eq 401 -and $oauth -and $attempt -eq 1) { continue }
+        if ($status -eq 401 -and $attempt -eq 1) {
+            if ($oauth) { continue }
+            if ($Auth['TokenBlock'] -and (Test-UDPivotUserToken -Token $Auth['Token'] -Expired)) {
+                $Auth['Token'] = Invoke-UDPivotTokenBlock -Block $Auth['TokenBlock'] -SessionState $Auth['SessionState']
+                continue
+            }
+        }
         if ($status -ge 300 -and $status -lt 400) { throw (New-UDPivotError -Id PivotRedirectRefused -Category SecurityError -Data @{ Status = $status } -Message ('pivotkit-server {0} answered with a redirect ({1}); it is not followed, so the token stays with this server: use the address it names in -Uri.' -f $where, $status)) }
         throw (New-UDPivotServerError -Response $response -Where $where -ForReader:$ForReader -RowsRoute:$RowsRoute)
     }

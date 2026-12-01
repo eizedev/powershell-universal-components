@@ -38,12 +38,19 @@ function Resolve-UDPivotReportRecord {
     )
     $auth = Resolve-UDPivotRestSignIn -Bound @{ Uri = $Bound['Uri']; Token = $Bound['Token'] } -TimeoutSec $TimeoutSec
     try {
+        # a script block signs a token on each read, where New-UDPivotReport is called
+        if ($auth['Token'] -is [scriptblock]) {
+            $auth['TokenBlock'] = $auth['Token']
+            $auth['SessionState'] = $Cmdlet.SessionState
+            $auth['Token'] = Invoke-UDPivotTokenBlock -Block $auth['TokenBlock'] -SessionState $auth['SessionState']
+        }
         $records = Get-UDPivotServerRecord -Bound $Bound -Cmdlet $Cmdlet -Auth $auth -ViewName $ViewName -MaxBytes $MaxBytes -TimeoutSec $TimeoutSec
         return [pscustomobject]@{ Records = $records; Problem = $null }
     }
     catch {
         if ($_.FullyQualifiedErrorId -notmatch '^Pivot[A-Za-z]+$') { throw }
-        $problem = ConvertTo-UDPivotReaderProblem -ErrorRecord $_ -UserToken:(Test-UDPivotUserToken -Token $Bound['Token'])
+        # the token last sent, also one its script block signed anew after a 401
+        $problem = ConvertTo-UDPivotReaderProblem -ErrorRecord $_ -UserToken:(Test-UDPivotUserToken -Token $auth['Token'])
         Write-Warning ('{0}: {1}' -f ($_.FullyQualifiedErrorId -split ',')[0], $_.Exception.Message)
         if ($Bound.ContainsKey('ErrorAction') -or $Bound.ContainsKey('ErrorVariable')) {
             # -ErrorVariable holds this error once, not the module's steps on the way (#153)

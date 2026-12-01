@@ -1,7 +1,8 @@
 function Test-UDPivotUserToken {
     <#
     .SYNOPSIS
-        Whether a token has the form New-UDPivotUserToken signs, and has not expired.
+        Whether a token has the form New-UDPivotUserToken signs, and has not expired (with -Expired:
+        has expired).
     .DESCRIPTION
         The one place that recognises the module's own token, by its header and claims alone: the
         algorithm, a typ and kid, an iss and a sub that New-UDPivotUserToken would sign
@@ -14,6 +15,8 @@ function Test-UDPivotUserToken {
         refusal is not the expiry. Never throws, and leaves no record in $Error.
     .PARAMETER Token
         The -Token of the calling command.
+    .PARAMETER Expired
+        Whether the token has the form and its exp has passed: a token that signing it anew can replace.
     .EXAMPLE
         Test-UDPivotUserToken -Token $Bound['Token']
     .OUTPUTS
@@ -21,7 +24,7 @@ function Test-UDPivotUserToken {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
-    param([AllowNull()][object]$Token)
+    param([AllowNull()][object]$Token, [switch]$Expired)
     $text = if ($Token -is [securestring]) { [System.Net.NetworkCredential]::new('', $Token).Password } elseif ($Token -is [string]) { $Token } else { return $false }
     if ($text.Length -gt $Script:TokenMaxLength -or $text -cnotmatch '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z') { return $false }
     $parts = $text.Split('.')
@@ -35,5 +38,7 @@ function Test-UDPivotUserToken {
         $claims['iss'] -is [string] -and $claims['iss'] -cmatch $Script:TokenIssuerPattern -and
         $claims['sub'] -is [string] -and (Test-UDPivotTokenSubject -Subject $claims['sub']) -and
         ($claims['exp'] -is [long] -or $claims['exp'] -is [int])
-    $form -and [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -lt [long]$claims['exp']
+    if (-not $form) { return $false }
+    $ahead = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -lt [long]$claims['exp']
+    if ($Expired) { -not $ahead } else { $ahead }
 }
