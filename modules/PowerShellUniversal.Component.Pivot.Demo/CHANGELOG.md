@@ -11,11 +11,14 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
 
 - The ticket showcase has a page Help: the report's help **How do I…?** with two questions of the
   app's own, one with Show me on a button below the report. On the page Layouts, a half-width report
-  keeps the help in More (`-Help More`) and the hidden tab's report has neither help nor tips
+  keeps the help in More (`-Help More`) and the hidden tab's report has neither help nor tips; the
+  second report on the page Without Id keeps the help in More too
   ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
 
 ### Changed
 
+- Every other report of the app shows the help **How do I…?** at the end of its toolbar: Pivot 0.13.0
+  turns it on by default ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
 - Requires PowerShellUniversal.Component.Pivot 0.13.0: the page Help uses `-Help`, `-HelpQuestions`
   and `-HelpDocs` ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
 
