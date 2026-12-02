@@ -12,6 +12,11 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
   keeps the help in More (`-Help More`) and the hidden tab's report has neither help nor tips
   ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
 
+### Changed
+
+- Requires PowerShellUniversal.Component.Pivot 0.13.0: the page Help uses `-Help`, `-HelpQuestions`
+  and `-HelpDocs` ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
+
 ## [0.7.0] - 2026-11-26
 
 ### Fixed

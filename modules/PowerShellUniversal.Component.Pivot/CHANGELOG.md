@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-02
+
 ### Added
 
 - The help **How do I…?** of pivotkit: a button at the end of the toolbar with a searchable list of
@@ -52,7 +54,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   hits beyond the eight it shows, no longer the eight shown, and the text takes plural forms
   (`@{ one = '…'; other = '…' }`). Who is affected: apps whose own `searchMore` text names the hits
   shown. What to do: write it for the hits not shown, such as `'{count} more results'`
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
   [#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 
 ### Fixed
@@ -871,7 +873,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   them); `examples/templates.ps1`: an app with sign-in, readers' views on the server, publishing for
   two roles and the admin panel.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...PowerShellUniversal.Component.Pivot-v0.13.0
 [0.12.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.0...PowerShellUniversal.Component.Pivot-v0.12.1
 [0.12.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.11.0...PowerShellUniversal.Component.Pivot-v0.12.0
 [0.11.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.10.1...PowerShellUniversal.Component.Pivot-v0.11.0
