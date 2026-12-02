@@ -62,6 +62,23 @@ async function openHelp(page) {
     return panel;
 }
 
+// runs fn with the app in German: the Tickets page's language select sets it for the session
+// (Sync-UDElement rebuilds the report on the server); English again afterwards, also when fn fails
+async function inGerman(page, fn) {
+    const language = async (option, columns) => {
+        await page.goto(`${base}/tickets`);
+        await page.getByRole("combobox", { name: "Language" }).click();
+        await page.getByRole("option", { name: option }).click();
+        await expect(page.locator(REPORT).getByRole("region", { name: columns })).toBeVisible({ timeout: 30000 });
+    };
+    await language("Deutsch", "Spalten");
+    try {
+        await fn();
+    } finally {
+        await language("English", "Columns");
+    }
+}
+
 // the Views menu, its levels and the chip menus: tests/browser/pivot-menus.mjs
 
 // the fields on a zone (rows, cols, values, filters), by their chips
@@ -1182,11 +1199,7 @@ test.describe("pivot showcase on PSU", () => {
     });
 
     test("How do I…? in German and PSU's dark mode: the own questions' German texts, Show me's ring and card in psu.css's dark values", async ({ page }) => {
-        await open(page, "tickets");
-        await page.getByRole("combobox", { name: "Language" }).click();
-        await page.getByRole("option", { name: "Deutsch" }).click();
-        await expect(page.locator(REPORT).getByRole("region", { name: "Spalten" })).toBeVisible({ timeout: 30000 });
-        try {
+        await inGerman(page, async () => {
             const errors = await open(page, "help");
             await setTheme(page, "dark");
             const panel = await openHelp(page);
@@ -1207,13 +1220,46 @@ test.describe("pivot showcase on PSU", () => {
             await page.keyboard.press("Escape");
             await setTheme(page, "light");
             expect(errors).toEqual([]);
-        } finally {
-            await open(page, "tickets");
-            await page.getByRole("combobox", { name: "Language" }).click();
-            await page.getByRole("option", { name: "English" }).click();
-            await expect(page.locator(REPORT).getByRole("region", { name: "Columns" })).toBeVisible({ timeout: 30000 });
-        }
+        });
     });
+
+    // PSU mounts the report with the legacy ReactDOM.render. There a click on Show me's ringed control
+    // ended the guide with pivotkit-react 0.13.0, while Enter and "Do it for me" went on (pivotkit#1190).
+    // So each step is taken here by the mouse, to the last one and its Done.
+    const SHOW_ME = {
+        en: { stepOf: "Step {n} of {m}", done: "Done", filter: "How do I filter?", "group-dates": "How do I group dates by month or year?" },
+        de: { stepOf: "Schritt {n} von {m}", done: "Fertig", filter: "Wie filtere ich?", "group-dates": "Wie gruppiere ich Daten nach Monat oder Jahr?" }
+    };
+    for (const lang of ["en", "de"]) {
+        for (const id of ["filter", "group-dates"]) {
+            test(`Show me by pointer: a click on each ringed control takes the step, to the last one, ${id}, ${lang} (#309)`, async ({ page }) => {
+                const texts = SHOW_ME[lang];
+                const stepOf = (n, m) => texts.stepOf.replace("{n}", String(n)).replace("{m}", String(m));
+                const walk = async () => {
+                    const errors = await open(page, "help");
+                    const panel = await openHelp(page);
+                    await panel.locator("[data-testid=help-search]").fill(texts[id]);
+                    await panel.locator(`[data-testid=help-${id}]`).click();
+                    await panel.locator("[data-testid=help-show]").click();
+                    const count = page.locator("[data-testid=help-card-count]");
+                    await expect(count).toHaveText(new RegExp(`^${stepOf(1, "\\d+")}$`));
+                    const steps = Number((await count.innerText()).match(/(\d+)$/)[1]);
+                    expect(steps, "more than one step").toBeGreaterThan(1);
+                    for (let n = 1; n <= steps; n++) {
+                        await expect(count, `step ${n}`).toHaveText(stepOf(n, steps));
+                        if (n < steps) await page.locator("[data-pk-guided]").click();
+                    }
+                    const done = page.locator("[data-testid=help-done]");
+                    await expect(done).toHaveText(texts.done);
+                    await done.click();
+                    await expect(page.locator("[data-testid=help-card]")).toHaveCount(0);
+                    expect(errors).toEqual([]);
+                };
+                if (lang === "de") await inGerman(page, walk);
+                else await walk();
+            });
+        }
+    }
 
     test("-Help More keeps the help in More, -Help Off with -Tips Off leaves More its Help", async ({ page }) => {
         await open(page, "layouts");
