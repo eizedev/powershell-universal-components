@@ -63,6 +63,13 @@
     --psu-default-mix-primary-hover: 88%;
     /* how much of a zone's colour its fill takes (pivotkit's) */
     --psu-default-zone-tint: 16%;
+    /* a data bar's room from its cell's left and right edge (pivotkit's) */
+    --psu-default-bar-inset: 3px;
+    /* the help's Show me: the width of its ring (and of the card's frame), its card's arrow, the room of
+       the ring around the control a menu opened from (pivotkit's) */
+    --psu-default-guide-width: 3px;
+    --psu-default-guide-arrow: 14px;
+    --psu-default-guide-origin-offset: 3px;
 }
 
 /* ---- PSU's defaults, light ------------------------------------------------------------------- */
@@ -105,6 +112,10 @@
     --psu-default-zone-rows: #1d5fcc;
     --psu-default-zone-columns: #a85a00;
     --psu-default-zone-values: #0b785c;
+    /* Show me's ring, apart from the focus ring in PSU's blue: pivotkit's orange, 3:1 on every surface;
+       the report around it dimmed in PSU's neutral black instead of pivotkit's blue-grey */
+    --psu-default-guide-ring: #b54a00;
+    --psu-default-guide-dim: rgba(0, 0, 0, 0.3);
 }
 
 /* ---- PSU's defaults, dark -------------------------------------------------------------------- */
@@ -145,6 +156,8 @@
     --psu-default-zone-rows: #8db4ff;
     --psu-default-zone-columns: #f2b559;
     --psu-default-zone-values: #5fd6ac;
+    --psu-default-guide-ring: #ffa65c;
+    --psu-default-guide-dim: rgba(0, 0, 0, 0.5);
 }
 
 /* ---- the bridge, one declaration per token for both modes ------------------------------------ */
@@ -240,6 +253,28 @@
     --pk-chart-tile-size: var(--psu-pivot-chart-tile-size, var(--pk-chart-text-size));
     --pk-chart-tile-weight: var(--psu-pivot-chart-tile-weight, var(--pk-weight-strong));
     --pk-chart-tile-padding: var(--psu-pivot-chart-tile-padding, var(--psu-default-chart-tile-padding));
+
+    /* a data bar's room from its cell's edges (also in the HTML report) */
+    --pk-bar-inset: var(--psu-pivot-bar-inset, var(--psu-default-bar-inset));
+
+    /* the help "How do I...?": its button after More and its "All questions"; without a value of the
+       app, derived as pivotkit does */
+    --pk-help-button-text: var(--psu-pivot-help-button-text, var(--pk-accent));
+    --pk-help-button-border: var(--psu-pivot-help-button-border, var(--pk-accent));
+    --pk-help-button-bg: var(--psu-pivot-help-button-bg, var(--pk-surface));
+    --pk-help-all-text: var(--psu-pivot-help-all-text, var(--pk-accent));
+    --pk-help-all-count-bg: var(--psu-pivot-help-all-count-bg, var(--pk-surface-2));
+    /* Show me: the ring of the control it marks, its card at it, the ring of the control a menu opened
+       from (the guide ring unless the app sets its own) and the report dimmed around it */
+    --pk-guide-ring: var(--psu-pivot-guide-ring, var(--psu-default-guide-ring));
+    --pk-guide-width: var(--psu-pivot-guide-width, var(--psu-default-guide-width));
+    --pk-guide-card-bg: var(--psu-pivot-guide-card-bg, var(--pk-surface-raised));
+    --pk-guide-card-border: var(--psu-pivot-guide-card-border, var(--pk-guide-ring));
+    --pk-guide-card-text: var(--psu-pivot-guide-card-text, var(--pk-text));
+    --pk-guide-arrow: var(--psu-pivot-guide-arrow, var(--psu-default-guide-arrow));
+    --pk-guide-origin: var(--psu-pivot-guide-origin, var(--pk-guide-ring));
+    --pk-guide-origin-offset: var(--psu-pivot-guide-origin-offset, var(--psu-default-guide-origin-offset));
+    --pk-guide-dim: var(--psu-pivot-guide-dim, var(--psu-default-guide-dim));
 
     /* the tabs (Table, Chart) and the buttons; without a value of the app, derived as pivotkit does */
     --pk-tab-bg: var(--psu-pivot-tab-bg, var(--psu-default-tab-bg));

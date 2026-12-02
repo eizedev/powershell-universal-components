@@ -45,10 +45,11 @@ New-UDPivotReport -Id 'tickets' -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Ticke
 Readers drag fields from a searchable list into **Rows**, **Columns**, **Values** and **Filters** and
 get a table with totals or a chart, with date grouping, drill-down to the source rows, shared views and
 views readers keep (roles decide who publishes), undo, Excel, CSV, PNG, SVG and HTML export and print,
-and their own CSV, JSON and Excel files read in the browser ([`-AllowImport`](import.md)); English and
-German; themed from the same stylesheet as the charts. `Invoke-UDPivotReport` renders the same views
-into Excel, HTML, CSV, JSON or SVG files from endpoints and schedules, without a browser, or into a
-link that expires from a pivotkit-server ([Reports without a browser](reports.md)).
+and their own CSV, JSON and Excel files read in the browser ([`-AllowImport`](import.md)). The help
+**How do I…?** shows them each step ([`-Help`](readers.md#the-help)). English and German; themed from
+the same stylesheet as the charts. `Invoke-UDPivotReport` renders the same views into Excel, HTML,
+CSV, JSON or SVG files from endpoints and schedules, without a browser, or into a link that expires
+from a pivotkit-server ([Reports without a browser](reports.md)).
 
 To see it with data first, the [showcase app](demo.md) is a module of its own
 (`New-UDPivotShowcase`): these examples, weather data, your own CSV and JSON files and a ticket report.

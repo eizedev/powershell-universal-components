@@ -28,10 +28,10 @@ upsert, see [Saving a name that exists](stores.md#in-files-on-the-server-new-udp
 your own `-OnSaveTemplate` and `-OnPublishTemplate` must do the same. Undo and Redo carry the view's
 name with the view; Reset and New take it away. The menu is a flat list to scan; Save as…, Share and
 the questions before a delete, a publish or a Save over a shared view open levels of their own, with
-‹ Back. **Share** (under its own heading, Share this view) has **Copy link**, **Copy view as JSON**,
-**Download view** (a [view file](#view-files)) and **Load view…** (a view file, JSON or a link). **More** is
-always at the end of the toolbar, with Help first. Toolbar buttons that do not fit move into it
-below Help: Data first, then Start over, and Views last, only when the report is narrow.
+‹ Back. **Share** (under its own heading, Share this view) has **Copy view as JSON**, **Download view**
+(a [view file](#view-files)) and **Load view…** (a view file, JSON or a link). The view is in the
+page's address, so the report has no Copy link. A narrow report moves Views into **More**
+([pivotkit's toolbar](https://pivotkit.eize.dev/use/layout/)).
 
 | What you want | Parameters |
 | --- | --- |

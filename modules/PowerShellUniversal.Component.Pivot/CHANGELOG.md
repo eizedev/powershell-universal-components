@@ -5,8 +5,25 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-02
+
 ### Added
 
+- The help **How do I…?** of pivotkit: a button at the end of the toolbar with a searchable list of
+  questions about the report, their steps and **Show me**, which walks the reader through them. It is
+  on by default, in English and German after `-Locale`. `-Help More` keeps it in More only, `-Help Off`
+  leaves it out. `-HelpTopics` picks the built-in questions, `-HelpQuestions` adds your own, also with
+  Show me on an element of the page by its `-Id`, and `-HelpDocs` sets where "Read more in the docs"
+  goes: `Off`, a base address or an address per question. "How do I save or share a view?" is left
+  out unless `-HelpTopics` names `share`: it ends at a Copy link the report does not offer
+  ([#283](https://github.com/eizedev/powershell-universal-components/issues/283)).
+- Theme properties for the help and for Show me, with PSU's light and dark values:
+  `--psu-pivot-help-button-text`, `-border` and `-bg`, `--psu-pivot-help-all-text` and
+  `-count-bg`, `--psu-pivot-guide-ring`, `-width`, `-card-bg`, `-card-border`, `-card-text`, `-arrow`,
+  `-origin`, `-origin-offset` and `-dim`; and `--psu-pivot-bar-inset`, a data bar's room from its
+  cell's edges ([theme properties](https://powershell-universal-components.eize.dev/pivot/theme-properties/),
+  [#283](https://github.com/eizedev/powershell-universal-components/issues/283),
+  [#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 - `New-UDPivotReport -Uri -Source -View 'by-region'` starts with the content of the view the server
   publishes under that name, and **Start over** goes back to it. The module reads it from
   pivotkit-server's `GET /sources/{id}/views/{name}` after the rows and keeps it per token for
@@ -23,6 +40,22 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   that returns no token asks the reader to sign in, and an error of `New-UDPivotUserToken` in it tells
   the reader that the report is not set up for their sign-in
   ([#279](https://github.com/eizedev/powershell-universal-components/issues/279)).
+
+### Changed
+
+- The report runs on the packages of the pivotkit 0.13.0 release (pivotkit-core, pivotkit-react,
+  pivotkit-report and pivotkit-xlsx). What readers see besides the help: **More** starts with the
+  group Tips and help in place of Help; the HTML report and the page to print write relative date
+  filters in plain English ("Date is this year", "Date is before the last 2 months") and their words
+  in the report's language; data bars keep 3 px from their cell's edges; the menu search says how many
+  more hits match; a date rule's text field shows its format. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)
+  has every change ([#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
+- **Breaking:** the `{count}` of `-Labels @{ searchMore = '…' }` is the number of the menu search's
+  hits beyond the eight it shows, no longer the eight shown, and the text takes plural forms
+  (`@{ one = '…'; other = '…' }`). Who is affected: apps whose own `searchMore` text names the hits
+  shown. What to do: write it for the hits not shown, such as `'{count} more results'`
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
+  [#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 
 ### Fixed
 
@@ -840,7 +873,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   them); `examples/templates.ps1`: an app with sign-in, readers' views on the server, publishing for
   two roles and the admin panel.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...PowerShellUniversal.Component.Pivot-v0.13.0
 [0.12.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.0...PowerShellUniversal.Component.Pivot-v0.12.1
 [0.12.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.11.0...PowerShellUniversal.Component.Pivot-v0.12.0
 [0.11.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.10.1...PowerShellUniversal.Component.Pivot-v0.11.0

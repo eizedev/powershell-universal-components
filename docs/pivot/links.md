@@ -80,8 +80,8 @@ goes by its name: `-View 'by-region'`. Only the fields it uses leave the server,
 starts with that view, as with any [`-View`](views.md#the-start-view-view).
 
 - After the rows, the module asks for the view itself, `GET /sources/{id}/views/{name}`, with the same
-  token. The route needs a pivotkit-server whose [REST reference](https://pivotkit.eize.dev/reference/rest/)
-  lists it.
+  token. The route needs pivotkit-server 0.8.0 or later
+  ([REST reference](https://pivotkit.eize.dev/reference/rest/)).
 - The module keeps the answer per token for 10 minutes in the PowerShell runspace. A page with PSU's
   `$AccessToken` therefore asks once in that time, and a view the operator changed shows within it.
   A token of [New-UDPivotUserToken](server-sign-in.md#a-token-for-the-signed-in-user) is signed anew
