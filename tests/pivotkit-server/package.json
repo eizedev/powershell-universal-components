@@ -5,6 +5,6 @@
   "description": "The pivotkit-server the Pester tests of New-UDPivotUserToken start in CI (PIVOTKIT_TEST_SERVER): the version docs/compatibility.md names as tested",
   "license": "MIT",
   "dependencies": {
-    "pivotkit-server": "0.7.1"
+    "pivotkit-server": "0.8.0"
   }
 }

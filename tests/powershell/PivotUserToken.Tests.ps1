@@ -2,7 +2,7 @@
 # Pester tests for New-UDPivotUserToken: each token checked by Node with the public key of a pair Node
 # made, so the check does not use the code that signed (the signer itself: PivotTokenSigner.Tests.ps1).
 # The claims are held against what pivotkit-server verifies (external-issuers.js, signed-tokens.js and
-# auth.js, the same from 0.3.0 to 0.7.1).
+# auth.js, the same from 0.3.0 to 0.8.0).
 
 BeforeAll {
     $script:module = Import-Module (Join-Path $PSScriptRoot '..' '..' 'modules' 'PowerShellUniversal.Component.Pivot' 'PowerShellUniversal.Component.Pivot.psm1') -Force -PassThru

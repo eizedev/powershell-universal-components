@@ -72,7 +72,7 @@ The server's limits for this route decide how many people can open the report at
 | --- | --- | --- |
 | `rest.records.concurrency` | 1 | One person at a time. A second person, or a second load of the same person, gets the "busy" message. Raise it together with `compute.workers`, and keep it below the workers |
 | `rest.records.maxRows`, `rest.records.maxCells` | 50,000 rows, 1,000,000 values | Above them the reader gets the server's "too many rows" message. The defaults answer about 8 MiB for 20 columns: raise `-MaxBytes` with them |
-| `rest.records.loadMs` | 10 seconds | How long a code or HTTP source may load for this route. Over it the server answers with the source's last good data, else `SOURCE_UNAVAILABLE`, and the reader reads "Try again later" ([below](#when-the-server-gives-no-rows)). Raise it for a slower source, at most to the source's `timeMs` |
+| `rest.records.loadMs` | 10 seconds | pivotkit-server 0.8.0 or later. How long a code or HTTP source may load for this route. Over it the server answers with the source's last good data, else `SOURCE_UNAVAILABLE`, and the reader reads "Try again later" ([below](#when-the-server-gives-no-rows)). Raise it for a slower source, at most to the source's `timeMs` |
 | `rest.records.writeMs` | 10 seconds | The module reads the answer at once; a slow link to PSU counts here |
 
 ### Without OpenID Connect
