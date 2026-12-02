@@ -1227,41 +1227,38 @@ test.describe("pivot showcase on PSU", () => {
     // ended the guide with pivotkit-react 0.13.0, while Enter and "Do it for me" went on (pivotkit#1190).
     // So each step is taken here by the mouse, to the last one and its Done.
     const SHOW_ME = {
-        en: { stepOf: "Step {n} of {m}", filter: "How do I filter?", "group-dates": "How do I group dates by month or year?" },
-        de: { stepOf: "Schritt {n} von {m}", filter: "Wie filtere ich?", "group-dates": "Wie gruppiere ich Daten nach Monat oder Jahr?" }
+        en: { stepOf: "Step {n} of {m}", done: "Done", filter: "How do I filter?", "group-dates": "How do I group dates by month or year?" },
+        de: { stepOf: "Schritt {n} von {m}", done: "Fertig", filter: "Wie filtere ich?", "group-dates": "Wie gruppiere ich Daten nach Monat oder Jahr?" }
     };
     for (const lang of ["en", "de"]) {
-        test(`Show me by pointer: a click on each ringed control takes the step, to the last one, ${lang} (#309)`, async ({ page }) => {
-            const texts = SHOW_ME[lang];
-            const walk = async () => {
-                const errors = await open(page, "help");
-                for (const id of ["filter", "group-dates"]) {
-                    // each question on the report as the page starts it
-                    if (id !== "filter") {
-                        await page.reload();
-                        await expect(page.locator(REPORT).first()).toBeVisible({ timeout: 30000 });
-                    }
+        for (const id of ["filter", "group-dates"]) {
+            test(`Show me by pointer: a click on each ringed control takes the step, to the last one, ${id}, ${lang} (#309)`, async ({ page }) => {
+                const texts = SHOW_ME[lang];
+                const stepOf = (n, m) => texts.stepOf.replace("{n}", String(n)).replace("{m}", String(m));
+                const walk = async () => {
+                    const errors = await open(page, "help");
                     const panel = await openHelp(page);
                     await panel.locator("[data-testid=help-search]").fill(texts[id]);
                     await panel.locator(`[data-testid=help-${id}]`).click();
                     await panel.locator("[data-testid=help-show]").click();
                     const count = page.locator("[data-testid=help-card-count]");
-                    const stepOf = (n, m) => texts.stepOf.replace("{n}", String(n)).replace("{m}", String(m));
                     await expect(count).toHaveText(new RegExp(`^${stepOf(1, "\\d+")}$`));
                     const steps = Number((await count.innerText()).match(/(\d+)$/)[1]);
-                    expect(steps, `${id} has more than one step`).toBeGreaterThan(1);
+                    expect(steps, "more than one step").toBeGreaterThan(1);
                     for (let n = 1; n <= steps; n++) {
-                        await expect(count, `${id}: step ${n}`).toHaveText(stepOf(n, steps));
+                        await expect(count, `step ${n}`).toHaveText(stepOf(n, steps));
                         if (n < steps) await page.locator("[data-pk-guided]").click();
                     }
-                    await page.locator("[data-testid=help-done]").click();
+                    const done = page.locator("[data-testid=help-done]");
+                    await expect(done).toHaveText(texts.done);
+                    await done.click();
                     await expect(page.locator("[data-testid=help-card]")).toHaveCount(0);
-                }
-                expect(errors).toEqual([]);
-            };
-            if (lang === "de") await inGerman(page, walk);
-            else await walk();
-        });
+                    expect(errors).toEqual([]);
+                };
+                if (lang === "de") await inGerman(page, walk);
+                else await walk();
+            });
+        }
     }
 
     test("-Help More keeps the help in More, -Help Off with -Tips Off leaves More its Help", async ({ page }) => {
