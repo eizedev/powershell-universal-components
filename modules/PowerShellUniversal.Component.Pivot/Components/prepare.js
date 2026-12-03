@@ -646,6 +646,32 @@ export function switchOf(value) {
     return v === "on" || v === "off" ? v : undefined;
 }
 
+/* -Help as pivotkit's help: false (Off), "more" (More only), else undefined (pivotkit's default, on). */
+export function helpOf(value) {
+    const v = String(value ?? "").toLowerCase();
+    return v === "off" ? false : v === "more" ? "more" : undefined;
+}
+
+/* -HelpTopics and -HelpQuestions: the JSON text of pivotkit's helpTopics ({ builtIn, own }), or undefined. */
+export const MAX_HELP_LENGTH = 256 * 1024;
+export function helpTopicsOf(text) {
+    return parseJsonObject(text, MAX_HELP_LENGTH);
+}
+
+/*
+ * -HelpDocs as pivotkit's docsUrl: false, an address (`url`), or, from the JSON text of question id ->
+ * address (`mapText`), a function of the question's id that returns its address or null (no link).
+ * Undefined without either: pivotkit's own docs. pivotkit makes a link only of an http(s) or relative
+ * address.
+ */
+export function docsUrlOf(url, mapText) {
+    if (url === false || url === "false") return false;
+    if (typeof url === "string" && url.trim()) return url.trim();
+    const map = parseJsonObject(mapText, MAX_HELP_LENGTH);
+    if (!map) return undefined;
+    return (id) => (Object.hasOwn(map, id) && typeof map[id] === "string" ? map[id] : null);
+}
+
 /*
  * New-UDPivotReport -Uri -Source: pivotkit-server's rows route answer, as the JSON text PowerShell
  * passed on (records). Its columns, types and data are the columnar data pivotkit-core's encode takes

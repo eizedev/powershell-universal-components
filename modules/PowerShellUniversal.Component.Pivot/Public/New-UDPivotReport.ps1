@@ -180,20 +180,48 @@ function New-UDPivotReport {
         e.g. @{ legend = @{ top = 0 }; grid = @{ left = 80 } }; it wins over the view's chart settings.
         pivotkit leaves out options that are markup or addresses (formatter strings, rich, link, image).
     .PARAMETER Tips
-        The tips above the result: On (default), Off (none, and no switch in More, Help), or the ids of the
+        The tips above the result: On (default), Off (none, and no switch in More), or the ids of the
         tips allowed (showAs, colSubtotals, chartOverTime, pieSlices, stackedTotal, pieColumns, chartDates, chartTrend, chartSeries,
         textValue, dateUngrouped, manyColumns, afterDrag, values, saveTemplate, menus, cells; the
         notices filterEmpty, top and chartCapped always show). Dismissed tips are remembered per report
         in the browser's localStorage.
     .PARAMETER FieldInfo
         On or Off: the "i" with the field descriptions. Without it the reader switches it ("Show
-        explanations" in More, Help).
+        explanations" in More).
     .PARAMETER ZoneInfo
         On or Off: the "i" next to the zone titles that explains each zone. Without it the reader
-        switches it ("Show explanations" in More, Help).
+        switches it ("Show explanations" in More).
     .PARAMETER SettingInfo
         On or Off: the "i" next to settings that need explaining (totals, Show as, export formats, chart
-        labels). Without it the reader switches it ("Show explanations" in More, Help).
+        labels). Without it the reader switches it ("Show explanations" in More).
+    .PARAMETER Help
+        The help "How do I...?", a searchable list of questions about the report with their steps and
+        Show me, which walks the reader through them: On (default) a button at the end of the toolbar
+        and the first entry of More, More only the entry in More, Off neither (More then holds Help with
+        the switches of the tips and the explanations). The questions are English and German, after
+        -Locale.
+    .PARAMETER HelpTopics
+        The built-in questions the help lists: All (default, but share), None, or their ids (add-field, filter,
+        date-range, top-n, sort-value, group-dates, filter-rule, number-ranges, drill-down, subtotals,
+        grand-totals, expand-collapse, swap, chart, chart-type, value-labels, legend, chart-title,
+        reference-line, chart-image, percent, summarize, number-format, highlight, rename, export,
+        export-csv, print, share, load-data, undo, start-over, full-screen). All leaves out share, "How
+        do I save or share a view?": it ends at pivotkit's Copy link, which the report does not offer;
+        list it to keep it. Questions about the rows behind a number, the reader's own file or full
+        screen show only where the report offers them.
+    .PARAMETER HelpQuestions
+        Questions of your own, listed before the built-in ones: hashtables with Id (letters, digits, -
+        or _), Question and Answer, and optionally Group (a heading of your own or a built-in group's
+        id: fields, filter, table, chart, values, export), Docs (the address of "Read more in the
+        docs", or $false) and Show, the id of an element of the page (such as a New-UDButton's -Id): Show
+        me then scrolls to it and rings it, and ShowText says what to do there. Each text is one text
+        for every language or @{ en = '...'; de = '...' }. At most 50 count; pivotkit leaves out a
+        question it cannot take (too long, markup) and says why in the browser console.
+    .PARAMETER HelpDocs
+        Where the help's "Read more in the docs" links go: Off (or $false) for none, an address the page of each
+        built-in question follows (as on https://pivotkit.eize.dev/, the default), or a hashtable of
+        question id and address; questions it does not name then have no link. An own question's Docs
+        wins.
     .PARAMETER FieldList
         Open or Collapsed: how the field list starts on a wide report (collapsed: a rail of about 40
         pixels). Without it the reader's last choice decides.
@@ -408,6 +436,10 @@ function New-UDPivotReport {
         [ValidateSet('On', 'Off')][string]$FieldInfo,
         [ValidateSet('On', 'Off')][string]$ZoneInfo,
         [ValidateSet('On', 'Off')][string]$SettingInfo,
+        [ValidateSet('On', 'Off', 'More')][string]$Help,
+        [ValidateScript({ ($_ -in (@('All', 'None') + $Script:HelpTopicIds)) -or $(throw ('HelpTopics "{0}": expected All, None or question ids ({1}).' -f $_, ($Script:HelpTopicIds -join ', '))) })][string[]]$HelpTopics,
+        [AllowEmptyCollection()][object[]]$HelpQuestions,
+        [object]$HelpDocs,
         [ValidateSet('Open', 'Collapsed')][string]$FieldList,
         [ValidateSet('Open', 'Folded')][string]$Zones,
         [ValidateSet('On', 'Off')][string]$Grow,
@@ -474,6 +506,7 @@ function New-UDPivotReport {
     $props += $templateInfo.Props
     $props += Get-UDPivotFieldProp -Bound $PSBoundParameters
     $props += Get-UDPivotDisplayProp -Bound $PSBoundParameters
+    $props += Get-UDPivotHelpProp -Bound $PSBoundParameters
     $props += Register-UDPivotReportEvent -Id $Id -Bound $PSBoundParameters -StoreHandler $templateInfo.Handlers -Cmdlet $PSCmdlet
     if ($templateInfo.IsAdmin) {
         $rowCount = if ($fromServer) { if ($records) { $records.RowCount } else { 0 } } else { @($rows).Count }

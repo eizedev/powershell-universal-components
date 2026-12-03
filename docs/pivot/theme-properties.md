@@ -67,6 +67,17 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-primary-bg` | `--psu-pivot-accent`, `--psu-chart-accent` | the main action of a dialog (Apply, Save, Load): its fill and frame | `#1976d2` | `#90caf9` |
 | `--psu-pivot-primary-text` | `--psu-pivot-accent-text` | the main action's text | `#ffffff` | `#0b1a2a` |
 | `--psu-pivot-primary-hover-bg` | - | the main action's fill on hover | 88 % of its fill, mixed with the text colour | 88 % of its fill, mixed with the text colour |
+| `--psu-pivot-bar-inset` | - | a data bar's room from its cell's left and right edge, in the table and the HTML report | `3px` | `3px` |
+| `--psu-pivot-help-button-text`, `--psu-pivot-help-button-border`, `--psu-pivot-help-all-text` | `--psu-pivot-accent`, `--psu-chart-accent` | the help's button **How do I…?** after More (its text, icon and frame) and **All questions** below its list | `#1976d2` | `#90caf9` |
+| `--psu-pivot-help-button-bg` | `--psu-pivot-surface` | the help's button: its fill | `#ffffff` | `#121212` |
+| `--psu-pivot-help-all-count-bg` | `--psu-pivot-surface-2` | the fill behind the count of All questions | `#f5f6f8` | `#1a1a1a` |
+| `--psu-pivot-guide-ring` | - | the ring of the control **Show me** marks, apart from the focus ring | `#b54a00` | `#ffa65c` |
+| `--psu-pivot-guide-card-border`, `--psu-pivot-guide-origin` | `--psu-pivot-guide-ring` | Show me's card: its frame and step count; the ring of the control a menu opened from (a chip, a toolbar button), kept to the end | `#b54a00` | `#ffa65c` |
+| `--psu-pivot-guide-width`, `--psu-pivot-guide-origin-offset` | - | the width of Show me's rings, the card's frame and arrow; the room of the origin's ring outside its control | `3px` | `3px` |
+| `--psu-pivot-guide-arrow` | - | the size of the card's arrow | `14px` | `14px` |
+| `--psu-pivot-guide-card-bg` | `--psu-pivot-surface-raised` | Show me's card: its fill | `#ffffff` | `#1f1f1f` |
+| `--psu-pivot-guide-card-text` | `--psu-pivot-text`, `--psu-chart-text` | Show me's card: its text | `rgba(0, 0, 0, 0.87)` | `rgba(255, 255, 255, 0.87)` |
+| `--psu-pivot-guide-dim` | - | the report around what Show me marks, dimmed; none in forced colours | `rgba(0, 0, 0, 0.3)` | `rgba(0, 0, 0, 0.5)` |
 | `--psu-pivot-radius` | - | corner radius of the report, panels, zones and popovers | `8px` | `8px` |
 | `--psu-pivot-radius-sm` | - | corner radius of buttons, chips, notes, the fields in the field list and their hover, and a field's name in the table's header; pivotkit's smaller corners (links, a chip's grip, badges, a field's type icon) follow it. The default is pivotkit's `7px` | `7px` | `7px` |
 | `--psu-pivot-font` | - | font family | the page's font | the page's font |

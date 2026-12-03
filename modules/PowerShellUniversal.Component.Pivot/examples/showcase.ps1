@@ -162,6 +162,31 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
         }
     }
 
+    New-UDPage -Name 'Help' -Url '/help' -Content {
+        $locale = if ($Session:PivotLocale) { $Session:PivotLocale } else { 'en-US' }
+        New-UDTypography -Variant h5 -Text 'How do I...? The report''s help with questions of your own'
+        New-UDTypography -Variant body2 -Text 'Open How do I...? at the end of the toolbar. The two questions under Access are this app''s own: one links to its own page, one shows the button below the report. The language follows the switch on the Tickets page.' -Style @{ marginBottom = '12px' }
+        # readers save views in the browser; the help leaves out "save or share a view", which ends at a Copy link the module does not offer
+        New-UDPivotReport -Id 'help-report' -Data $tickets -View $startView -Height 640px -FieldDefaults $fieldDefaults -Label 'Tickets with help' -Locale $locale -TemplateStore Browser `
+            -HelpQuestions @(
+            @{
+                Id = 'data-owner'; Group = @{ en = 'Access'; de = 'Zugriff' }
+                Question = @{ en = 'Who keeps this data?'; de = 'Wer pflegt diese Daten?' }
+                Answer = @{ en = 'The service desk team keeps the tickets. Ask them about a ticket that looks wrong.'; de = 'Das Service-Desk-Team pflegt die Tickets. Frag dort nach, wenn ein Ticket falsch aussieht.' }
+                Docs = 'https://powershell-universal-components.eize.dev/pivot/readers/'
+            }
+            @{
+                Id = 'request-access'; Group = @{ en = 'Access'; de = 'Zugriff' }
+                Question = @{ en = 'How do I see the tickets of another team?'; de = 'Wie sehe ich die Tickets eines anderen Teams?' }
+                Answer = @{ en = 'Ask for access with the button Request access below the report.'; de = 'Frag mit dem Knopf Zugriff anfragen unter dem Bericht nach Zugriff.' }
+                Show = 'request-access-button'; ShowText = @{ en = 'Click Request access.'; de = 'Klicke auf Zugriff anfragen.' }
+            }
+        ) -HelpDocs @{ 'top-n' = 'https://pivotkit.eize.dev/use/filters/#top-n' }
+        New-UDButton -Id 'request-access-button' -Text $(if ($locale -like 'de*') { 'Zugriff anfragen' } else { 'Request access' }) -Style @{ marginTop = '12px' } -OnClick {
+            Show-UDToast -Message 'Request sent.' -Duration 3000
+        }
+    }
+
     New-UDPage -Name 'Events' -Url '/events' -Content {
         New-UDTypography -Variant h5 -Text 'What the events send to the server ($EventData)'
         New-UDTypography -Variant body2 -Text 'Change the view or click a value: the last event appears below the report.' -Style @{ marginBottom = '12px' }
@@ -238,8 +263,9 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
             New-UDTab -Text 'In a tab' -Content {
                 New-UDPivotReport -Id 'layout-tab-1' -Data $tickets -View $builtInTemplates[1].View -Height 640px -Label 'Tickets per month'
             }
+            # without the help and the tips: More holds Help with the tips' switches and the keyboard shortcuts
             New-UDTab -Text 'Second tab (starts hidden)' -Content {
-                New-UDPivotReport -Id 'layout-tab-2' -Data $tickets -View $builtInTemplates[2].View -Height 640px -Label 'Lead time per customer'
+                New-UDPivotReport -Id 'layout-tab-2' -Data $tickets -View $builtInTemplates[2].View -Height 640px -Label 'Lead time per customer' -Help Off -Tips Off
             }
         }
         # a card of a fixed height: the report keeps inside its -Height (pivotkit's grow is off with a
@@ -252,8 +278,9 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
             New-UDPivotReport -Id 'layout-card' -Data $tickets -View $builtInTemplates[3].View -Height 640px -NoAddressBar -Label 'Cost per team'
         }
         New-UDStack -Direction row -Spacing 2 -Content {
+            # the help only in More: no button in a half-width toolbar
             New-UDCard -Title 'Half width' -Style @{ flex = '1 1 0'; minWidth = 0 } -Content {
-                New-UDPivotReport -Id 'layout-half-1' -Data $tickets -View @{ rows = @('Category'); values = @(@{ field = 'Ticket'; agg = 'count' }) } -Height 640px -Label 'Tickets per category'
+                New-UDPivotReport -Id 'layout-half-1' -Data $tickets -View @{ rows = @('Category'); values = @(@{ field = 'Ticket'; agg = 'count' }) } -Height 640px -Label 'Tickets per category' -Help More
             }
             New-UDCard -Title 'Half width, German' -Style @{ flex = '1 1 0'; minWidth = 0 } -Content {
                 New-UDPivotReport -Id 'layout-half-2' -Data $tickets -View @{ rows = @('Status'); values = @(@{ field = 'Cost'; agg = 'sum'; format = 'currency:EUR' }) } -Locale de-DE -Height 640px -Label 'Kosten je Status'
@@ -266,6 +293,6 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
         New-UDTypography -Variant h5 -Text 'Two reports without -Id'
         New-UDTypography -Variant body2 -Text 'Each keeps its own view when the theme switches or the page reloads.' -Style @{ marginBottom = '12px' }
         New-UDPivotReport -Data $tickets -View $startView -Height 640px -Label 'Tickets per team'
-        New-UDPivotReport -Data $tickets -View @{ rows = @('Category'); values = @(@{ field = 'Ticket'; agg = 'count' }) } -Height 640px -Label 'Tickets per category'
+        New-UDPivotReport -Data $tickets -View @{ rows = @('Category'); values = @(@{ field = 'Ticket'; agg = 'count' }) } -Height 640px -Label 'Tickets per category' -Help More
     }
 )

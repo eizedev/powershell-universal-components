@@ -22,12 +22,24 @@ app decide.
 | Save, pick and share views | [Views, saving and sharing](https://pivotkit.eize.dev/use/views/) | Shared views, readers' own views and roles ([Templates, view files and roles](templates.md)) |
 | Export and print | [Export and copy](https://pivotkit.eize.dev/use/export/) | Source data with `-ExportData` ([below](#source-data-exportdata)), the colours ([Themes](themes.md#one-stylesheet-for-echarts-and-the-pivot-report)) |
 | Load their own file | [Load your own data](https://pivotkit.eize.dev/use/load-data/) | `-AllowImport` ([Readers' own files](import.md)) |
-| Tips, small screens | [Small screens, menus and tips](https://pivotkit.eize.dev/use/layout/) | `-Tips`, `-Height`, `-Zones` ([below](#size-and-layout)) |
+| Tips, small screens | [Small screens, menus and tips](https://pivotkit.eize.dev/use/layout/) | `-Tips` (`Off`, or the tip ids to keep), `-FieldInfo`, `-ZoneInfo` and `-SettingInfo` for the "i" explanations, `-Height`, `-Zones` ([below](#size-and-layout)) |
+| Ask the report how | [How do I…? Help in the report](https://pivotkit.eize.dev/use/help/) | `-Help`, the questions and their docs links ([below](#the-help)) |
 
-Tips appear above the result for a layout that could be clearer, one at a time; readers dismiss each
-one. `-Tips Off` turns them off, a list of tip ids keeps only those; the help of `-Tips` lists the ids,
-and an unknown id is refused. `-FieldInfo`, `-ZoneInfo` and `-SettingInfo` decide whether the "i"
-explanations next to fields, zones and settings show.
+## The help (How do I…?) { #the-help }
+
+The help **How do I…?** is on by default, in English or German after `-Locale`. `-Help More` keeps
+it in **More**, `-Help Off` leaves it out. `-HelpTopics` picks the built-in questions, `-HelpQuestions`
+adds your own, also with **Show me** on an element of the page by its `-Id`, and `-HelpDocs` points
+**Read more in the docs** to your pages. The [reference](reference.md#new-udpivotreport) has their
+rules, and why "How do I save or share a view?" shows only where `-HelpTopics` names `share`.
+
+```powershell
+New-UDPivotReport -Id 'tickets' -Data $tickets -HelpTopics filter, top-n, chart, export -HelpQuestions @(
+    @{ Id = 'request'; Group = 'Access'; Question = @{ en = 'Where do I ask for access?'; de = 'Wo frage ich nach Zugriff?' }
+       Answer = 'Use the button Request access below the report.'; Show = 'request-access'; ShowText = 'Click Request access.' }
+) -HelpDocs @{ 'top-n' = 'https://intranet.example/pivot-top-n' }
+New-UDButton -Id 'request-access' -Text 'Request access' -OnClick { Show-UDToast -Message 'Your request is on its way.' }
+```
 
 ## Source data (-ExportData)
 
@@ -37,9 +49,6 @@ menu. `-ExportDataColumn` keeps these files, and the drill-down panel's copies a
 columns it names (matched without regard to case, checked against the columns of the first row); a
 name that is no column of `-Data` is an error, so a typo never widens the export. The explanation next
 to Source data then names those columns.
-
-`-DrillDownExport` gives the drill-down panel its Export menu alone, with every column. Source data
-stays off.
 
 !!! warning "-ExportDataColumn is no access control"
     It narrows two kinds of download, nothing else. The field list, the drill-down panel itself, the
@@ -56,9 +65,8 @@ What each part hands out:
   chart.
 - **Drill-down**: up to 1,000 rows behind a clicked value (all rows behind the grand total); the panel
   shows every column. Its Export menu (copies and files) is there with `-ExportData`, holding only the
-  columns of `-ExportDataColumn`, or with `-DrillDownExport`, holding every column. The Export menu
-  is off by default: turn it on with `-ExportData` or `-DrillDownExport`. `-NoDrillDown` turns the
-  panel off.
+  columns of `-ExportDataColumn`, or with `-DrillDownExport`, holding every column; without
+  either it is off. `-NoDrillDown` turns the panel off.
 - **Source data**: every row and every column of `-Data`, or only the columns of `-ExportDataColumn`,
   also the rows the filters leave out. Off without `-ExportData`, the default.
 
@@ -80,8 +88,6 @@ The report adapts to its own width, to touch screens and to a low window by itse
 - **Zones open or folded**: In a low report the zones start folded under **Fields in the report**, so
   the table keeps its room. `-Zones Open` or `-Zones Folded` decides it for every height; give
   `-Zones Open` about 700 pixels, or the table gets only a few rows.
-- **Containers**: In a card, a tab or a stack the report stays inside its container, and the table
-  scrolls inside it.
 - **Light and dark**: The report follows the app's switch and takes PSU's colours. `-Theme Light` or
   `-Theme Dark` pins it. Corporate colours come from the app's stylesheet: [Themes and corporate
   design](themes.md).

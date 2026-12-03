@@ -24,8 +24,8 @@ Pages:
 - Your data: a CSV, TSV, JSON or Excel file of the reader's own, read in the browser.
 - Report as a file: the reader's view as an Excel workbook or an HTML report, made on the server.
 - Rows from a server: a pivotkit-server source for the signed-in person.
-- Tickets, Templates, Charts, Events, Fields, Layouts, and Without Id: the pivot module's ticket
-  showcase with 5,000 generated tickets.
+- Tickets, Templates, Charts, Help, Events, Your file, Fields, Layouts, and Without Id: the pivot
+  module's ticket showcase with 5,000 generated tickets.
 
 The public data comes from snapshots shipped with the module, so the app works without internet
 access. The Live data switch calls Open-Meteo's free API, whose terms allow non-commercial use only:

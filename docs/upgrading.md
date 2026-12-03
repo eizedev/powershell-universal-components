@@ -67,6 +67,14 @@ ECharts module:
     - Who is affected: readers who compare the series of a position in the tooltip.
     - What to do: `-TooltipMode Axis` lists every series at the position.
 
+### Pivot 0.13 { #pivot }
+
+- **`{count}` of `-Labels @{ searchMore = '...' }` is the number of the menu search's hits beyond
+  the eight it shows**, no longer the eight shown.
+    - Who is affected: an app whose own `searchMore` text names the hits shown.
+    - What to do: write it for the hits not shown, such as `'{count} more results'`, or give it
+      plural forms: `@{ one = '...'; other = '...' }`.
+
 ### Older releases { #older }
 
 The breaks of every release, marked **Breaking:**, are in each module's `CHANGELOG.md`:
