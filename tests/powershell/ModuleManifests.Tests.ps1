@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 # Pester tests for the manifests of every module: what the PowerShell Gallery shows a newcomer. The
-# project link is the module's page on the docs site, and the description names it in its first line
-# (#200).
+# project link is the module's page on the docs site, and the description names it in its opening
+# clause (#200).
 
 BeforeDiscovery {
     $script:modules = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '..' '..' 'modules' '*' '*.psd1') -File |
@@ -29,7 +29,8 @@ Describe 'The manifest of <Name>' -ForEach $script:modules {
         @($pages | Where-Object { Test-Path -LiteralPath $_ }).Count | Should -Be 1
     }
 
-    It 'names that page in the first line of its description' {
-        ($script:manifest.Description -split "`n")[0] | Should -BeLike "*$($script:projectUri)*"
+    It 'names that page in the opening clause of its description, before the list of what it does' {
+        # "<what it is> (docs: <page>): <what it does>", the link before the first colon of the text
+        $script:manifest.Description | Should -Match ('^[^:]+ \(docs: {0}\): ' -f [regex]::Escape($script:projectUri))
     }
 }

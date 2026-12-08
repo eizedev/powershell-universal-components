@@ -20,13 +20,14 @@ param(
     [string]$PivotkitPath
 )
 
-$projectUri = (Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..' 'PowerShellUniversal.Component.Pivot.Demo.psd1')).PrivateData.PSData.ProjectUri
+# the repository, from the manifest's LicenseUri (<repository>/blob/<branch>/LICENSE; ProjectUri is the docs page)
+$repositoryUri = (Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..' 'PowerShellUniversal.Component.Pivot.Demo.psd1')).PrivateData.PSData.LicenseUri -replace '/blob/.*$'
 $dataPath = Resolve-ShowcasePath -Path 'Data'
 # the day of the snapshots, as Update-Data.ps1 writes it into SOURCES.md
 $snapshotDay = [regex]::Match((Get-Content -LiteralPath (Join-Path $dataPath 'SOURCES.md') -Raw), '(?m)^Fetched on (\d{4}-\d{2}-\d{2})').Groups[1].Value
 # the documentation site, for links to its pages
 $docsUri = 'https://powershell-universal-components.eize.dev'
-$sourcesLink = '[sources and licences]({0}/blob/HEAD/docs/site/data/SOURCES.md)' -f $projectUri
+$sourcesLink = '[sources and licences]({0}/blob/HEAD/docs/site/data/SOURCES.md)' -f $repositoryUri
 
 # text for a single-quoted PowerShell string
 # PowerShell's own escaping: it doubles every character the parser reads as a single quote (also the
