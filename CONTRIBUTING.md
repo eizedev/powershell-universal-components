@@ -26,6 +26,9 @@ Thanks for helping.
 5. Open a pull request. Use Conventional Commits with the module as scope: `fix(pivot): ...`.
    A change to docs or code fills in the template's whole-change check: what you read whole, and how
    you reshaped it instead of appending. CI fails without it; editing the description runs it again.
+   An independent review before you open it is strongly recommended: have code an AI assistant wrote
+   reviewed by someone who did not write it, and read, run and understand it yourself. Every pull
+   request gets an independent review before the merge anyway ([AGENTS.md](AGENTS.md#reviews-and-merging)).
 
 ## Check your change
 
@@ -41,7 +44,8 @@ pwsh -c 'Invoke-Pester -Path tests/powershell'
 ```
 
 When `npm run growth` reports that something shrank, lower the baseline in the same pull request with
-`node build/growth.js --update`.
+`node build/growth.js --update`. When it reports growth, [AGENTS.md](AGENTS.md#commands) says what
+you may raise yourself and what a maintainer decides.
 
 Then, depending on what you changed:
 
@@ -59,12 +63,18 @@ Then, depending on what you changed:
 - A fix comes with a test that fails without it: watch it fail, then fix the code.
 - Never weaken, skip or delete a test to get green. If a test fails, say in the pull request whether
   the code or the test was wrong.
+- A test checks what people see or get: the visible result, with data shaped like real data, driven
+  as a person drives it (mouse and keyboard in a browser test). It checks values and types, not the
+  wording of a message.
 - Logic goes into plain `.js` modules tested with `node --test` in `tests/js/`, PowerShell into Pester
   tests in `tests/powershell/`. Rendering needs a browser: a Playwright test in `tests/browser/`.
 
 ## Dependencies
 
 - Check the licence of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
+- Check that it is maintained: its last release, whether its repository is archived, whether npm
+  marks it deprecated, and whether a successor is announced. Maintainers check the same for every
+  dependency before each release ([Releases](docs/development/release.md#1-the-release-pull-request)).
 - Pin every package to an exact version and commit the lock file.
 - Prefer a small own wrapper over a wrapper package.
 - Never bundle React, ReactDOM or `UniversalDashboard`: PSU provides them ([AGENTS.md](AGENTS.md#rules-that-matter-here)).

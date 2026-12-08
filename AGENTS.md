@@ -13,6 +13,11 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   as the people who use, run, and build on the modules. A change is done when the product is better.
 - **Shape what exists.** Edit, merge, move or delete until the result reads as if written today.
   Adding is the last option.
+- **Smallest fix first, judged as a user.** For a defect, start from the smallest change that fixes
+  its cause, and name a larger rework as an option with its cost. When readers or app authors see the
+  problem, in the app, in messages or in exports, judge the fix as they would: switching something
+  off is not the smallest fix.
+- **A refactor keeps behaviour.** It changes no output, and you check that against the output before it.
 - **One place per fact.** A rule, a fact or a piece of logic lives in one place. Others link or import it.
 - **Small units.** A module's exported functions live one per file in `Public/`, helpers in `Private/`.
   The `.psm1` only loads them. A function does one job. C# goes into `.cs` files, never into here-strings.
@@ -21,6 +26,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   A deviation names its reason.
 - **Say what does not fit.** Duplication, a growing function or a page nobody can read: name it in the
   pull request and propose the fix.
+- **A setting keeps its job.** Before a parameter, a limit or an option takes a second job, read its
+  docs and who sets it. An app that set it for the first job must not get the second without a word:
+  give the second job a parameter of its own.
 
 ## Layout
 
@@ -61,6 +69,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 ## Commands
 
+Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change); CI
+runs the rest. All commands, for reference:
+
 ```bash
 npm ci && npm test                                   # JavaScript unit tests (repository root)
 npm run growth                                       # the growth guards, below
@@ -88,9 +99,16 @@ The offenders over a limit are in `build/growth-baseline.json`. A new or grown o
 fails until `node build/growth.js --update` lowers the baseline in the same pull request. A raised
 baseline needs its reason in the pull request's whole-change check.
 
+**Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
+cut words only to pass a number. A pull request may raise the docs total in
+`build/growth-baseline.json` by up to 2 % itself, after measuring, and names the raise with its
+measurement in the whole-change check. Any other raised entry, or a larger raise, waits for a
+maintainer's decision.
+
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
 narrow and a wide window, the events it fires) before it is called done; unit tests do not cover
-rendering.
+rendering. A far-reaching pivotkit change is checked in the pivot module before pivotkit merges it:
+[A pivotkit change on PSU](docs/development/pivotkit-changes.md).
 
 ## Rules that matter here
 
@@ -142,8 +160,26 @@ rendering.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
 
+## Reviews and merging
+
+- A review judges the product after the change, not the diff: whole files, pages and flows. It also
+  asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
+- Whoever wrote a change does not review it. AI-written changes get an independent review before
+  the pull request. Findings come back as change requests.
+- A larger feature gets reviews as reader, app author and developer, run with the built module on a
+  PSU instance.
+- Every pull request needs green CI on its exact head and an independent review before the merge.
+  `fix`, `docs`, `test` and `ci` pull requests, Dependabot updates, and small outside pull requests
+  that break nothing are merged once both are there. A maintainer merges features, releases and
+  changes to rule files: `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`, `RELEASING.md`,
+  `docs/development/release.md` and the decision records.
+- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
+  design decision on an issue is written as a comment there; a lasting one becomes a decision record.
+
 ## Do not
 
 - Commit `node_modules/`, `dist/` or `output/`.
 - Add a module without the `PowerShellUniversal` tag in its manifest, a README and an example app.
 - Put secrets, host names or anything about a particular installation into code, examples or tests.
+- Name a vulnerability in public before the fixed release is out: no issue, commit or pull request
+  text describes it until then; then the changelog does ([SECURITY.md](SECURITY.md)).
