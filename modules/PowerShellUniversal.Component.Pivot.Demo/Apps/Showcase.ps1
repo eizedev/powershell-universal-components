@@ -20,7 +20,8 @@ param(
     [string]$PivotkitPath
 )
 
-# the repository, from the manifest's LicenseUri (<repository>/blob/<branch>/LICENSE; ProjectUri is the docs page)
+# the repository, from the manifest's LicenseUri (<repository>/blob/<branch>/LICENSE; ProjectUri is the docs
+# page), as build/Build-Module.ps1 takes it for the README's links
 $repositoryUri = (Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..' 'PowerShellUniversal.Component.Pivot.Demo.psd1')).PrivateData.PSData.LicenseUri -replace '/blob/.*$'
 $dataPath = Resolve-ShowcasePath -Path 'Data'
 # the day of the snapshots, as Update-Data.ps1 writes it into SOURCES.md
