@@ -32,7 +32,9 @@ released after it: the gallery checks that the required version is there.
 Build the module from the merge commit (`./build/Build-Module.ps1`, or the zip of a
 [trial run](#trial-run)) and install it on a PSU instance. Follow
 [Getting started](../getting-started.md) and the module's overview page as written. Fix what does not
-run before you tag: a published version cannot be changed.
+run before you tag: a published version cannot be changed. Then set, in the PowerShell Universal row's
+"Tested with" in [Compatibility](../compatibility.md), the version of the line the walk ran on (2026.2 or
+2026.3) to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
 
 ### 3. Tag
 
