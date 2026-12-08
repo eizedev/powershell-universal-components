@@ -13,6 +13,11 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   as the people who use, run, and build on the modules. A change is done when the product is better.
 - **Shape what exists.** Edit, merge, move or delete until the result reads as if written today.
   Adding is the last option.
+- **Smallest fix first, judged as a user.** For a defect, start from the smallest change that fixes
+  its cause, and name a larger rework as an option with its cost. When readers or app authors see the
+  problem, in the app, in messages or in exports, judge the fix as they would: switching something
+  off is not the smallest fix.
+- **A refactor keeps behaviour.** It changes no output, and you check that against the output before it.
 - **One place per fact.** A rule, a fact or a piece of logic lives in one place. Others link or import it.
 - **Small units.** A module's exported functions live one per file in `Public/`, helpers in `Private/`.
   The `.psm1` only loads them. A function does one job. C# goes into `.cs` files, never into here-strings.
@@ -21,14 +26,16 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   A deviation names its reason.
 - **Say what does not fit.** Duplication, a growing function or a page nobody can read: name it in the
   pull request and propose the fix.
+- **A setting keeps its job.** Before a parameter, a limit or an option takes a second job, read its
+  docs and who sets it. An app that set it for the first job must not get the second without a word:
+  give the second job a parameter of its own.
 
 ## Layout
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
-  A split module (Pivot and ECharts) has `Public/` and `Private/` with one function per file; the pivot
-  module also keeps its `$Script:` limits and state in `Private/Settings/` (loaded after the functions)
-  and C# in `Private/*.cs`. Perspective and the demo modules have one or three functions, still in the `.psm1`.
+  A split module (Pivot and ECharts) has `Public/` and `Private/` with one function per file. A module
+  with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
   pivot demo carries the site's examples and data snapshots and the pivot showcase), so each is defined once.
@@ -61,6 +68,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 ## Commands
 
+Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change); CI
+runs the rest. All commands, for reference:
+
 ```bash
 npm ci && npm test                                   # JavaScript unit tests (repository root)
 npm run growth                                       # the growth guards, below
@@ -88,9 +98,18 @@ The offenders over a limit are in `build/growth-baseline.json`. A new or grown o
 fails until `node build/growth.js --update` lowers the baseline in the same pull request. A raised
 baseline needs its reason in the pull request's whole-change check.
 
+**Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
+cut words only to pass a number. A pull request may raise the docs total in
+`build/growth-baseline.json` (with `node build/growth.js --update --accept-growth`) by up to 2 % over
+its value on main itself, after measuring, and names the raise with its measurement in the
+whole-change check. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
+Any other raised entry, or a larger raise, waits for a maintainer's decision.
+
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
 narrow and a wide window, the events it fires) before it is called done; unit tests do not cover
-rendering.
+rendering. A far-reaching change in [pivotkit](https://github.com/eizedev/pivotkit) is checked in the
+pivot module before pivotkit merges it:
+[A pivotkit change on PSU](docs/development/pivotkit-changes.md).
 
 ## Rules that matter here
 
@@ -109,15 +128,10 @@ rendering.
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
-  The pivot module's `psu.css` writes its dark values for pivotkit's `[data-pk-theme="dark"]`, never for
-  the page's `data-theme` (an export reads each theme from the report itself), and every visual value there is a token
-  (literals only in the `--psu-default-*` blocks; `tests/js/pivot.test.js` checks both).
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
     key a helper reads is a parameter of a public command, and that `Public/` matches `FunctionsToExport`.
-  - In the pivot module, a `catch` around an HTTP request or the reading of its answer calls
-    `Remove-UDPivotErrorRecord -ErrorRecord $_` first, so no request, header or token stays in `$Error`.
 - Behaviour is documented on the site pages in `docs/`; the root README and the module READMEs stay
   short (what it is, install, a quick example, links to the pages). Where pivotkit's docs own a topic
   (how readers use the report, the view format), link them instead of copying.
@@ -142,8 +156,28 @@ rendering.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
 
+## Reviews and merging
+
+- A review judges the product after the change, not the diff: whole files, pages and flows. It also
+  asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
+- Whoever wrote a change does not review it. An independent review is done by a person or a
+  separate AI session that did not write the change. A maintainer's AI-written change gets one
+  before the pull request; for outside contributors it is strongly recommended
+  ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
+- A larger feature gets reviews as reader, app author and developer, run with the built module on a
+  PSU instance.
+- Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
+  head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
+  has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
+  maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
+  `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
+- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
+  design decision on an issue is written as a comment there; a lasting one becomes a decision record.
+
 ## Do not
 
 - Commit `node_modules/`, `dist/` or `output/`.
 - Add a module without the `PowerShellUniversal` tag in its manifest, a README and an example app.
 - Put secrets, host names or anything about a particular installation into code, examples or tests.
+- Name a vulnerability in public before the fixed release is out: no issue, commit or pull request
+  text describes it until then; then the changelog does ([SECURITY.md](SECURITY.md)).

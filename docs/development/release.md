@@ -7,7 +7,8 @@ description: "The maintainers' checklist for a module release: the release pull 
 Only maintainers release. This page is their checklist. Each module has its own SemVer
 `ModuleVersion` and `CHANGELOG.md` and is released on its own, from a tag `<Module>-v<Version>` on
 `main`. A module that requires another one (a showcase app requires its component module) is
-released after it: the gallery checks that the required version is there.
+released after it: the gallery checks that the required version is there. Each pivotkit release is
+followed by a pivot module release that pins the new pivotkit versions.
 
 ## Each release
 
@@ -20,6 +21,9 @@ released after it: the gallery checks that the required version is there.
   manifest or the CHANGELOG section disagree.
 - For a showcase app that uses something new of its component module, raise the minimum version in
   its `RequiredModules`, and release the component module first.
+- Check that every dependency is still maintained, as
+  [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#dependencies)
+  says for a new one. Name what you find in the pull request.
 - Update [Upgrading](../upgrading.md). `tests/js/upgrading.test.js` checks it against the changelogs:
     - A new minor version with breaks: move the module's entries from "In the next release" into a
       section of their own for that version, in place of the module's section for the minor before.
@@ -31,8 +35,11 @@ released after it: the gallery checks that the required version is there.
 
 Build the module from the merge commit (`./build/Build-Module.ps1`, or the zip of a
 [trial run](#trial-run)) and install it on a PSU instance. Follow
-[Getting started](../getting-started.md) and the module's overview page as written. Fix what does not
-run before you tag: a published version cannot be changed. Then set, in the PowerShell Universal row's
+[Getting started](../getting-started.md) and the module's overview page as written. Have someone who
+did not write them review the docs and the built module against the release. For the pivot module,
+test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
+with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
+before you tag: a published version cannot be changed. Then set, in the PowerShell Universal row's
 "Tested with" in [Compatibility](../compatibility.md), the version of the line the walk ran on (2026.2 or
 2026.3) to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
 

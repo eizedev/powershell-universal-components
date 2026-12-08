@@ -73,7 +73,7 @@ const ADVICE = {
 };
 
 /** The way out when the growth is right, said under every guard that grew. */
-const ACCEPT = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check and the maintainer's approval. Never merge lines or cut words only to pass the number.`;
+const ACCEPT = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
 
 const posix = (path, base = root) => relative(base, path).split(sep).join("/");
 
