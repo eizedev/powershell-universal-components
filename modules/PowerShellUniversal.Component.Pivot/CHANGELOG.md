@@ -117,7 +117,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   hits beyond the eight it shows, no longer the eight shown, and the text takes plural forms
   (`@{ one = '…'; other = '…' }`). Who is affected: apps whose own `searchMore` text names the hits
   shown. What to do: write it for the hits not shown, such as `'{count} more results'`
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#older),
   [#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 
 ### Fixed
