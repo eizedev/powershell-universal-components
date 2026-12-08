@@ -61,7 +61,7 @@ to Source data then names those columns.
 
 What each part hands out:
 
-- **Export (Excel, Table as CSV, HTML report, Print, PNG, SVG)**: the result shown: groups, totals, the
+- **Export** (**Excel workbook**, **Table as CSV**, **HTML report**, **Print**, **Chart image**): the result shown: groups, totals, the
   chart.
 - **Drill-down**: up to 1,000 rows behind a clicked value (all rows behind the grand total); the panel
   shows every column. Its Export menu (copies and files) is there with `-ExportData`, holding only the

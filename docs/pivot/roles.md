@@ -13,7 +13,7 @@ with your own code instead of a store.
 `-AdminRole` names PSU roles (`$Roles`), for example `-AdminRole 'Administrator'` or a role of your own
 from claims mapping. A reader with one of them gets:
 
-- **Publish as shared view** next to each of their own views (asked in a level of the menu), and **Save “…”** on a
+- **Publish … as a shared view** next to each of their own views (asked in a level of the menu), and **Save “…”** on a
   shared view they loaded (after "Replace the shared view “…” for everyone?"),
 - a delete button on every shared view, and
 - the **admin panel** under the report: the current view as JSON, the columns with the type pivotkit
