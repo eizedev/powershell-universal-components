@@ -62,10 +62,11 @@ ECharts module:
 
 Pivot module:
 
-- **An address of `-HelpDocs`, of a question's `Docs` or of `-HelpLink` that starts with `//` or
-  holds a backslash is an error** when the app starts.
-    - Who is affected: an app with such an address, such as `//intranet.example/pivot/`.
-    - What to do: write it with `https://`, or as a path on the PSU server such as `/docs/pivot/`.
+- **An address of `-HelpDocs` or of a question's `Docs` that the report's help would leave out is
+  an error** when the app starts: one that starts with `//`, holds a backslash, has a colon before
+  its first `/` (`https:foo`, `intranet:8080/x`) or is `https://` without a host.
+    - Who is affected: an app with such an address.
+    - What to do: write it as `https://host/...`, or as a path on the PSU server such as `/docs/pivot/`.
 
 ### ECharts 0.3 { #echarts }
 

@@ -103,7 +103,7 @@ Describe 'New-UDPivotReport -Help' {
         { New-UDPivotReport -Data $rows -HelpDocs 42 } | Should -Throw '*expected Off, an address*'
     }
 
-    It 'an address of -HelpDocs, Docs or -HelpLink that starts with // or holds a backslash is an error, as pivotkit-react would drop it' {
+    It 'an address of -HelpDocs, Docs or -HelpLink that pivotkit-react would drop is an error: // or a backslash, https:foo, a colon in the first segment' {
         foreach ($address in '//evil.example/x', ' //evil.example/x', '/\evil.example/x', 'https://intranet.example\pivot/', '\\server\share') {
             { New-UDPivotReport -Data $rows -HelpDocs $address } | Should -Throw '*starts with // or holds a backslash*' -Because "-HelpDocs '$address'"
             { New-UDPivotReport -Data $rows -HelpDocs @{ filter = $address } } | Should -Throw '*-HelpDocs.filter: *starts with // or holds a backslash*'
@@ -111,7 +111,19 @@ Describe 'New-UDPivotReport -Help' {
             { New-UDPivotReport -Data $rows -HelpLink $address } | Should -Throw '*-HelpLink: *starts with // or holds a backslash*'
             { New-UDPivotReport -Data $rows -HelpLink @{ Url = $address } } | Should -Throw '*-HelpLink.Url: *starts with // or holds a backslash*'
         }
-        # a path on this server, with or without a leading /, still counts
+        # pivotkit-react's own rule: http(s):// with a host, else no ":" before the first /, ? or #
+        foreach ($address in 'https:foo', 'https:/foo', 'https://', 'HTTP://?x', 'a_b:c', '1a:b', 'mailto:x@intranet.example') {
+            { New-UDPivotReport -Data $rows -HelpDocs $address } | Should -Throw '*no http or https address with a host*' -Because "-HelpDocs '$address'"
+            { New-UDPivotReport -Data $rows -HelpDocs @{ filter = $address } } | Should -Throw '*-HelpDocs.filter: *no http or https address*'
+            { New-UDPivotReport -Data $rows -HelpQuestions @{ Id = 'a'; Question = 'Q'; Answer = 'A'; Docs = $address } } | Should -Throw '*`[0`].Docs: *no http or https address*'
+            { New-UDPivotReport -Data $rows -HelpLink $address } | Should -Throw '*-HelpLink: *no http or https address*'
+            { New-UDPivotReport -Data $rows -HelpLink @{ Url = $address } } | Should -Throw '*-HelpLink.Url: *no http or https address*'
+        }
+        # a path on this server, with or without a leading /, still counts, also with a ":" after its first /, ? or #
+        (New-UDPivotReport -Data $rows -HelpDocs 'HTTPS://intranet.example:8443/pivot/').helpDocsUrl | Should -Be 'HTTPS://intranet.example:8443/pivot/'
+        (New-UDPivotReport -Data $rows -HelpDocs 'docs/a:b').helpDocsUrl | Should -Be 'docs/a:b'
+        (New-UDPivotReport -Data $rows -HelpDocs '?page=a:b').helpDocsUrl | Should -Be '?page=a:b'
+        (New-UDPivotReport -Data $rows -HelpDocs '#top:1').helpDocsUrl | Should -Be '#top:1'
         (New-UDPivotReport -Data $rows -HelpDocs '/docs/pivot/').helpDocsUrl | Should -Be '/docs/pivot/'
         (New-UDPivotReport -Data $rows -HelpDocs 'docs/pivot/').helpDocsUrl | Should -Be 'docs/pivot/'
     }
@@ -136,6 +148,9 @@ Describe 'New-UDPivotReport -HelpLink' {
         (New-UDPivotReport -Data $rows -HelpLink Off).helpLink | Should -BeExactly $false
         (New-UDPivotReport -Data $rows -HelpLink $false).helpLink | Should -BeExactly $false
         (New-UDPivotReport -Data $rows -HelpDocs 'https://intranet.example/pivot/' -HelpLink Off).helpLink | Should -BeExactly $false
+        (New-UDPivotReport -Data $rows -HelpDocs @{ 'top-n' = 'https://intranet.example/top' } -HelpLink Off).helpLink | Should -BeExactly $false
+        # -HelpDocs Off leaves the questions without links; the link below the list stays
+        (Get-HelpLink (New-UDPivotReport -Data $rows -HelpDocs Off -HelpLink '/help/')).url | Should -Be '/help/'
         $link = Get-HelpLink (New-UDPivotReport -Data $rows -HelpLink ' https://intranet.example/reports/ ')
         $link.Keys | Should -Be @('url')
         $link.url | Should -Be 'https://intranet.example/reports/'
@@ -156,6 +171,7 @@ Describe 'New-UDPivotReport -HelpLink' {
         { New-UDPivotReport -Data $rows -HelpLink @{ Url = '' } } | Should -Throw '*-HelpLink.Url: expected an address*'
         { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Text = ' ' } } | Should -Throw '*-HelpLink.Text: no text*'
         { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Text = @{ fr = 'Aide' } } } | Should -Throw '*-HelpLink.Text: unknown language "fr"*'
+        { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Text = @{ de = 'Handbuch' } } } | Should -Throw '*-HelpLink.Text: needs en*'
         { New-UDPivotReport -Data $rows -HelpLink 42 } | Should -Throw '*-HelpLink: expected Off, an address*'
     }
 }
