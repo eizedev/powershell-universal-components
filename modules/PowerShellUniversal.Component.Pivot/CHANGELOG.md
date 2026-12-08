@@ -23,6 +23,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - **Show me**'s card at a number stands above the table instead of over the numbers below it, and
       beside a menu it keeps clear of the toolbar and the zones.
 
+  New keys of `-Labels`: `stateValueDesc`, `stateValueAsc`, `stateCustom`, `stateCustomDesc` and
+  `headerSortedHint` for the sort texts, and `inZones` for a field in two or more zones. An app that
+  writes the report's texts in a language of its own with `-Labels` shows these in English or German
+  after `-Locale` until it sets them; no key was removed.
+
   pivotkit-react's two breaking changes to the help need nothing in an app: a question of
   `-HelpQuestions` has the test id `help-own-<id>` (no longer `help-<id>`; test ids are no public
   interface), and a `-HelpDocs` hashtable still leaves the built-in questions it does not name
