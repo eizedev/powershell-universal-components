@@ -173,10 +173,9 @@ pivot module before pivotkit merges it:
 - A larger feature gets reviews as reader, app author and developer, run with the built module on a
   PSU instance.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
-  head and an independent review before the merge. `fix`, `docs`, `test` and `ci` pull requests,
-  Dependabot updates, and small outside pull requests that break nothing: a maintainer, or an agent
-  working for one, merges them once both are there. Features, releases and changes to rule files
-  wait for a maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
+  head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
+  has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
+  maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
   `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
   design decision on an issue is written as a comment there; a lasting one becomes a decision record.
