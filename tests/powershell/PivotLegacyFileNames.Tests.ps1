@@ -88,11 +88,21 @@ Describe 'A view under a file name of version 0.1.0: <Kind> store' -ForEach @(@{
 Describe 'A custom store that fails while renaming' {
     BeforeEach {
         $script:data = [System.Collections.Generic.Dictionary[string, string]]::new()
+        # the script block that throws: Save or Delete
+        $script:refuse = 'Save'
         $script:store = New-UDPivotTemplateStore -Get {
             param($Request)
             $prefix = 'users/{0}/' -f $Request.UserKey
             foreach ($k in @($script:data.Keys | Where-Object { $_.StartsWith($prefix) })) { $script:data[$k] }
-        } -Save { throw 'storage is down' } -Delete { param($Request) $null = $script:data.Remove($Request.Key) }
+        } -Save {
+            param($Request)
+            if ($script:refuse -eq 'Save') { throw 'storage is down' }
+            $script:data[$Request.Key] = $Request.Json
+        } -Delete {
+            param($Request)
+            if ($script:refuse -eq 'Delete') { throw 'storage is down' }
+            $null = $script:data.Remove($Request.Key)
+        }
         $script:run = { param([hashtable]$a) & $script:module { param($x) Invoke-UDPivotTemplateStore @x } (@{ Store = $script:store; Scope = 'user'; UserName = 'alex'; SourceId = 'tickets' } + $a) }
         # a view file as version 0.1.0 wrote it, at the key 0.1.0 gave it
         $script:legacy = {
@@ -109,5 +119,17 @@ Describe 'A custom store that fails while renaming' {
         "$(@($out | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }))" | Should -BeLike '*storage is down*'
         @($out | Where-Object { $_ -isnot [System.Management.Automation.WarningRecord] } | ForEach-Object Name) | Should -Be @('Sales')
         @($script:data.Keys) | Should -Be $before
+    }
+
+    It 'a view saved under its new name whose old one could not be deleted: a warning that says so, not "renamed"' {
+        & $script:legacy 'Sales'
+        $old = @($script:data.Keys)[0]
+        $script:refuse = 'Delete'
+        $out = @(& $script:run @{ Action = 'List' } 3>&1)
+        $warned = @($out | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | ForEach-Object Message)
+        $warned.Count | Should -Be 1
+        $warned[0] | Should -BeLike ('*{0}*storage is down*' -f ($old -split '/')[-1])
+        $warned[0] | Should -Not -BeLike '*renamed*'
+        @($script:data.Keys).Count | Should -Be 2
     }
 }
