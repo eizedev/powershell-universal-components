@@ -16,6 +16,9 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 - The Bars page names its last card "Monthly trend as stacked bars, close together", which it shows.
   The diverging survey chart lost an `-Options` entry that changed nothing.
 - The help and README say that the generated data counts its dates from today.
+- The PowerShell Gallery links the docs: the project link (`ProjectUri`) is the module's page on
+  the docs site, no longer the repository, and the description names it in its first sentence
+  ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
 
 ### Fixed
 

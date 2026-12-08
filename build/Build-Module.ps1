@@ -103,8 +103,13 @@ foreach ($folder in 'Public', 'Private') {
 if ($component) { $null = & (Join-Path $PSScriptRoot 'Copy-SharedCode.ps1') -Destination (Join-Path $out 'Private') -SharedPath (Join-Path $repo 'shared') }
 # README and CHANGELOG travel with the module (PowerShell Gallery, an installed copy), where links
 # relative to the repository lead nowhere: they become links to the same file on the default branch
-# (images to the raw file). Code spans and fenced code blocks stay as they are.
-$projectUri = (Import-PowerShellDataFile -LiteralPath $manifest).PrivateData.PSData.ProjectUri
+# (images to the raw file). Code spans and fenced code blocks stay as they are. The repository's
+# address comes from LicenseUri (<repository>/blob/<branch>/LICENSE); ProjectUri is the docs page.
+$licenseUri = [string](Import-PowerShellDataFile -LiteralPath $manifest).PrivateData.PSData.LicenseUri
+$repositoryUri = if ($licenseUri) {
+    if ($licenseUri -notmatch '^(?<repository>https://github\.com/[^/]+/[^/]+)/blob/') { throw ('{0}: LicenseUri must be a file on GitHub (https://github.com/<owner>/<repository>/blob/...), the build takes the repository from it.' -f $manifest) }
+    $Matches['repository']
+}
 $absoluteLink = {
     param($m)
     # resolve ../ against modules/<Module>/ without touching the file system
@@ -114,13 +119,13 @@ $absoluteLink = {
         elseif ($part -and $part -ne '.') { $parts.Add($part) }
     }
     $kind = if ($m.Groups['image'].Success) { 'raw' } else { 'blob' }
-    '{0}[{1}]({2}/{3}/HEAD/{4}{5})' -f $m.Groups['image'].Value, $m.Groups['text'].Value, $projectUri.TrimEnd('/'), $kind, ($parts -join '/'), $m.Groups['title'].Value
+    '{0}[{1}]({2}/{3}/HEAD/{4}{5})' -f $m.Groups['image'].Value, $m.Groups['text'].Value, $repositoryUri.TrimEnd('/'), $kind, ($parts -join '/'), $m.Groups['title'].Value
 }
 foreach ($extra in 'README.md', 'CHANGELOG.md') {
     $file = Join-Path $source $extra
     if (-not (Test-Path -LiteralPath $file)) { continue }
     $text = Get-Content -LiteralPath $file -Raw
-    if ($projectUri) {
+    if ($repositoryUri) {
         # odd pieces of this split are code (fenced blocks or spans) and are kept unchanged
         $pieces = [regex]::Split($text, '((?ms)^```.*?^```[^\n]*$|`[^`\n]+`)')
         $text = -join (0..($pieces.Count - 1) | ForEach-Object {
