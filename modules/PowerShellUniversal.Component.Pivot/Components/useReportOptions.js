@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { fieldDefaultsFromSchema } from "pivotkit-core";
-import { docsUrlOf, exportDataLabels, exportDataOf, helpOf, helpTopicsOf, MAX_OPTIONS_LENGTH, MAX_SCHEMA_LENGTH, mergeFieldDefaults, parseJsonObject, schemaUrlOf, sourceOf, tipsOf } from "./prepare";
+import { docsUrlOf, exportDataLabels, exportDataOf, helpLinkOf, helpOf, helpTopicsOf, MAX_OPTIONS_LENGTH, MAX_SCHEMA_LENGTH, mergeFieldDefaults, parseJsonObject, schemaUrlOf, sourceOf, tipsOf } from "./prepare";
 
 /*
  * What -Schema says about the fields (pivotkit-core's fieldDefaultsFromSchema: names, descriptions,
@@ -38,10 +38,11 @@ export function useReportOptions(props) {
     const exportData = useMemo(() => exportDataOf(JSON.parse(exportDataKey)), [exportDataKey]);
     const labelsKey = JSON.stringify(props.labels ?? null);
     const labels = useMemo(() => exportDataLabels(JSON.parse(labelsKey) || undefined, exportData, props.locale), [labelsKey, exportData, props.locale]);
-    // ---- the help: where it is, its questions (JSON text) and its docs links -----------------------
+    // ---- the help: where, its questions (JSON text), its docs links, the link below its list ----
     const help = helpOf(props.help);
     const helpTopics = useMemo(() => helpTopicsOf(props.helpTopics), [props.helpTopics]);
     // one function per value of the props, so the help does not see a new docsUrl on every render
     const docsUrl = useMemo(() => docsUrlOf(props.helpDocsUrl, props.helpDocsMap), [props.helpDocsUrl, props.helpDocsMap]);
-    return { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, source, schemaUrl, exportData, labels };
+    const helpLink = useMemo(() => helpLinkOf(props.helpLink), [props.helpLink]);
+    return { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels };
 }

@@ -1,41 +1,35 @@
 function ConvertTo-UDPivotHelpLink {
     <#
     .SYNOPSIS
-        New-UDPivotReport -HelpDocs as pivotkit-react's docsUrl: an address, $false, or a table of
-        question id -> address.
+        New-UDPivotReport -HelpLink as pivotkit-react's helpLink: $false, or { url, text } as JSON text.
     .DESCRIPTION
-        Off gives $false: no "Read more in the docs" links. An address is the base the page's path and
-        anchor of each built-in question follow, as for pivotkit's own docs. A hashtable names the
-        address per question id, built-in or one of -HelpQuestions; questions it does not name have no
-        link, own questions with Docs keep theirs.
-    .PARAMETER HelpDocs
-        Off (or $false), an address, or a hashtable of question id -> address.
-    .PARAMETER OwnId
-        The ids of the own questions (-HelpQuestions).
+        pivotkit-react shows the help's link "Documentation" below its list. Off gives $false: no link.
+        An address, or a hashtable with Url and optionally Text, sets where it goes and what it says;
+        Text is one text for every language or a hashtable with en and de. The value goes as JSON text,
+        so PSU does not camelCase it.
+    .PARAMETER HelpLink
+        Off (or $false), an address, or a hashtable with Url and optionally Text.
     .EXAMPLE
-        ConvertTo-UDPivotHelpLink -HelpDocs @{ filter = 'https://intranet.example/reports/filter' } -OwnId @()
+        ConvertTo-UDPivotHelpLink -HelpLink @{ Url = 'https://intranet.example/reports/'; Text = @{ en = 'Report handbook'; de = 'Handbuch' } }
     .OUTPUTS
-        System.String, System.Boolean or System.Collections.Specialized.OrderedDictionary.
+        System.Boolean ($false) or System.String (JSON text).
     #>
     [CmdletBinding()]
-    [OutputType([string], [bool], [System.Collections.Specialized.OrderedDictionary])]
-    param(
-        [AllowNull()][object]$HelpDocs,
-        [AllowEmptyCollection()][string[]]$OwnId
-    )
-    # Off, or $false as an own question's Docs takes it
-    if (($HelpDocs -is [string] -and $HelpDocs -eq 'Off') -or ($HelpDocs -is [bool] -and -not $HelpDocs)) { return $false }
-    if ($HelpDocs -is [System.Collections.IDictionary]) {
-        $map = [ordered]@{}
-        foreach ($key in $HelpDocs.Keys) {
-            # a built-in id in pivotkit's spelling; an own id as given (pivotkit compares them exactly)
-            $id = @($Script:HelpTopicIds | Where-Object { $_ -eq $key })[0]
-            if (-not $id) { $id = @($OwnId | Where-Object { $_ -ceq $key })[0] }
-            if (-not $id) { throw ('-HelpDocs: "{0}" is no question; give a built-in question''s id ({1}) or one of -HelpQuestions.' -f $key, ($Script:HelpTopicIds -join ', ')) }
-            $map[$id] = Test-UDPivotHelpAddress -Address $HelpDocs[$key] -Name ('-HelpDocs.{0}' -f $key)
+    [OutputType([bool], [string])]
+    param([AllowNull()][object]$HelpLink)
+    if (($HelpLink -is [string] -and $HelpLink -eq 'Off') -or ($HelpLink -is [bool] -and -not $HelpLink)) { return $false }
+    $link = [ordered]@{}
+    if ($HelpLink -is [string] -or $HelpLink -is [uri]) { $link['url'] = Test-UDPivotHelpAddress -Address $HelpLink -Name '-HelpLink' }
+    elseif ($HelpLink -is [System.Collections.IDictionary]) {
+        foreach ($key in $HelpLink.Keys) {
+            if ($key -notin 'Url', 'Text') { throw ('-HelpLink: unknown key "{0}"; the keys are Url and Text.' -f $key) }
         }
-        return $map
+        # pivotkit-react takes { text } alone too, with the address of -HelpDocs; the module asks for
+        # the address, so the link never goes somewhere the operator did not name
+        if (-not $HelpLink.Contains('Url')) { throw '-HelpLink: needs Url, the address of the link.' }
+        $link['url'] = Test-UDPivotHelpAddress -Address $HelpLink['Url'] -Name '-HelpLink.Url'
+        if ($HelpLink.Contains('Text')) { $link['text'] = ConvertTo-UDPivotHelpText -Value $HelpLink['Text'] -Name '-HelpLink.Text' }
     }
-    if ($HelpDocs -is [string] -or $HelpDocs -is [uri]) { return Test-UDPivotHelpAddress -Address $HelpDocs -Name '-HelpDocs' }
-    throw '-HelpDocs: expected Off, an address, or a hashtable of question id -> address.'
+    else { throw '-HelpLink: expected Off, an address, or a hashtable with Url and Text.' }
+    ConvertTo-UDPivotJsonText -InputObject $link -Name '-HelpLink' -MaxLength $Script:MaxHelpLength -MaxDepth 3
 }

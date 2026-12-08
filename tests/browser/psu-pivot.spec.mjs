@@ -1158,13 +1158,15 @@ test.describe("pivot showcase on PSU", () => {
         expect(height).toBeGreaterThan(700);
     });
 
-    // ---- the help "How do I…?" (-Help, -HelpTopics, -HelpQuestions, -HelpDocs, #283) ----------------
+    // ---- the help "How do I…?" (-Help, -HelpTopics, -HelpQuestions, -HelpDocs, #283; #319) ----------
 
     test("How do I…?: the app's own questions first, no question about sharing a link, the docs of -HelpDocs; Show me rings the page's button", async ({ page }) => {
         const errors = await open(page, "help");
         const panel = await openHelp(page);
         const questions = await panel.getByRole("option").allTextContents();
         expect(questions.slice(0, 2)).toEqual(["Who keeps this data?", "How do I see the tickets of another team?"]);
+        // the -HelpDocs hashtable points the questions to own pages: no Documentation link to pivotkit's docs (#319)
+        await expect(panel.locator("[data-testid=help-link]")).toHaveCount(0);
         await panel.locator("[data-testid=help-all]").click();
         const all = await panel.getByRole("option").allTextContents();
         expect(all.length).toBeGreaterThan(25);

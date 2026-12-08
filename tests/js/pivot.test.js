@@ -281,6 +281,17 @@ test("helpOf, helpTopicsOf and docsUrlOf: -Help, -HelpTopics with -HelpQuestions
     assert.equal(byId("toString"), null);
 });
 
+test("helpLinkOf: -HelpLink, or false for a -HelpDocs hashtable, as pivotkit's helpLink (#319)", () => {
+    assert.equal(mod.helpLinkOf(false), false);
+    assert.equal(mod.helpLinkOf("false"), false);
+    assert.deepEqual(mod.helpLinkOf('{"url":"https://intranet.example/reports/"}'), { url: "https://intranet.example/reports/" });
+    assert.deepEqual(mod.helpLinkOf('{"url":"/help/","text":{"en":"Handbook","de":"Handbuch"}}'), { url: "/help/", text: { en: "Handbook", de: "Handbuch" } });
+    // without it, or with text that is no link, the link follows docsUrl as pivotkit has it
+    assert.equal(mod.helpLinkOf(undefined), undefined);
+    assert.equal(mod.helpLinkOf('{"text":"Handbook"}'), undefined);
+    assert.equal(mod.helpLinkOf("not json"), undefined);
+});
+
 test("tipsOf and switchOf", () => {
     assert.equal(mod.tipsOf("off"), "off");
     assert.equal(mod.tipsOf("On"), "on");

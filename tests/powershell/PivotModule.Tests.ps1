@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 # Pester tests for helpers the commands of PowerShellUniversal.Component.Pivot share: the admin panel
-# after the split (#163), and what a failed request leaves in $Error. The files of the split modules:
+# after the split (#163), the report's data source, and what a failed request leaves in $Error. The files of the split modules:
 # ModuleFiles.Tests.ps1. PSU's [Endpoint] type is a stub.
 
 BeforeAll {
@@ -23,6 +23,21 @@ Describe 'New-UDPivotReport: the admin panel' {
     It 'takes an empty -Id' {
         $c = New-UDPivotReport -Id '' -Data @([pscustomobject]@{ A = 1 })
         $c.id | Should -Be ''
+    }
+}
+
+Describe 'Get-UDPivotDataSource: the data view files and links name' {
+    It 'id: -SourceId, else -Source with -Uri, else the storage key; name: -SourceName, else -Label' {
+        & $script:module {
+            $s = Get-UDPivotDataSource -Bound @{} -StorageKey 'key'
+            $s.id | Should -Be 'key'
+            $s.Contains('name') | Should -BeFalse
+            (Get-UDPivotDataSource -Bound @{} -StorageKey '').id | Should -Be ''
+            (Get-UDPivotDataSource -Bound @{ Source = 'vms' } -StorageKey 'key' -FromServer).id | Should -Be 'vms'
+            (Get-UDPivotDataSource -Bound @{ Source = 'vms'; SourceId = 'own' } -StorageKey 'key' -FromServer).id | Should -Be 'own'
+            (Get-UDPivotDataSource -Bound @{ Label = 'Tickets' } -StorageKey 'key').name | Should -Be 'Tickets'
+            (Get-UDPivotDataSource -Bound @{ Label = 'Tickets'; SourceName = 'All tickets' } -StorageKey 'key').name | Should -Be 'All tickets'
+        }
     }
 }
 

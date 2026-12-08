@@ -673,6 +673,18 @@ export function docsUrlOf(url, mapText) {
 }
 
 /*
+ * -HelpLink, or a -HelpDocs hashtable without it, as pivotkit's helpLink: false, or { url, text } from
+ * JSON text (text a string or { en, de }). Undefined without it: the link follows docsUrl. pivotkit
+ * checks the address and the text again and leaves out a link it cannot take.
+ */
+export function helpLinkOf(value) {
+    if (value === false || value === "false") return false;
+    const link = parseJsonObject(value, MAX_HELP_LENGTH);
+    if (!link || typeof link.url !== "string") return undefined;
+    return link.text === undefined ? { url: link.url } : { url: link.url, text: link.text };
+}
+
+/*
  * New-UDPivotReport -Uri -Source: pivotkit-server's rows route answer, as the JSON text PowerShell
  * passed on (records). Its columns, types and data are the columnar data pivotkit-core's encode takes
  * as it is (one array per column); { table, withheld, rowCount }, or undefined for anything else: text

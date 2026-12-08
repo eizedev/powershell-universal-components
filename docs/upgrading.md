@@ -60,6 +60,14 @@ ECharts module:
     - What to do: set `-Locale` on that chart and name the series in that language, or set
       `-Locale en-US` to keep the English names.
 
+Pivot module:
+
+- **An address of `-HelpDocs` or of a question's `Docs` that the report's help would leave out is
+  an error** when the app starts: one that starts with `//`, holds a backslash, has a colon before
+  its first `/` (`https:foo`, `a_b:c`) or is `https://` without a host.
+    - Who is affected: an app with such an address.
+    - What to do: write it as `https://host/...`, or as a path on the PSU server such as `/docs/pivot/`.
+
 ### ECharts 0.3 { #echarts }
 
 - **A tooltip of a bar, line, area or step chart shows the element under the pointer**, with the

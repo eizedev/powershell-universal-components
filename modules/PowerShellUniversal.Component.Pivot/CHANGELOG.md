@@ -5,16 +5,25 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-HelpLink` sets the help's link **Documentation** below its list: `Off`, an address, or
+  `@{ Url = '…'; Text = '…' }` with a text of your own, one text or `@{ en = '…'; de = '…' }`.
+  `-Help Off` with `-HelpLink` is an error, as with `-HelpDocs`
+  ([#319](https://github.com/eizedev/powershell-universal-components/issues/319)).
+
 ### Changed
 
 - The report bundles pivotkit-react 0.14.0; pivotkit-core 0.13.0, pivotkit-report 0.9.0 and
   pivotkit-xlsx 0.10.0 stay. What readers see:
     - The help's list ends with a link **Documentation** below **All questions**, in German
-      **Dokumentation (Englisch)** where it goes to pivotkit's docs. It follows `-HelpDocs`: a base
-      address is where it goes, `-HelpDocs Off` leaves it out, and without `-HelpDocs` or with a
-      hashtable it goes to pivotkit's docs. In German, **Mehr in der Doku** of a question adds
-      "(Englisch)" only where it goes to pivotkit's docs. A screen reader reads the links' text and
-      "(opens in a new tab)", no longer the arrow after them.
+      **Dokumentation (Englisch)** where it goes to pivotkit's docs. Without `-HelpLink` it follows
+      `-HelpDocs`: a base address is where it goes, `Off` or a hashtable leaves it out, and without
+      `-HelpDocs` it goes to pivotkit's docs. A hashtable points the questions to your own pages, so
+      the report adds no link to pivotkit's English docs there
+      ([#319](https://github.com/eizedev/powershell-universal-components/issues/319)). In German,
+      **Mehr in der Doku** of a question adds "(Englisch)" only where it goes to pivotkit's docs. A
+      screen reader reads the links' text and "(opens in a new tab)", no longer the arrow after them.
     - A sort by a value has a mark of its own, bars beside the arrow, on the field's name in the
       table, its chip and its menu. The tooltip of a sorted name says the order and what the next
       click does. A sort by a value of an outer row field or of a column field shows on the name too,
@@ -33,13 +42,19 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   pivotkit-react's two breaking changes to the help need nothing in an app: a question of
   `-HelpQuestions` has the test id `help-own-<id>` (no longer `help-<id>`; test ids are no public
   interface), and a `-HelpDocs` hashtable still leaves the built-in questions it does not name
-  without a link. An address of `-HelpDocs` or of a question's `Docs` that starts with `//` or holds
-  a backslash gives no link ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). The
-  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.14.0/packages/pivotkit-react/CHANGELOG.md)
+  without a link. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.14.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
 - The bundle adds its stylesheets with webpack's own CSS support instead of css-loader and style-loader.
   The page gets the same CSS rules; a bundle loaded a second time no longer adds them again, and two
   versions of the module on one page each keep their own ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
+- **Breaking:** an address of `-HelpDocs` or of a question's `Docs` that pivotkit-react 0.14.0 would
+  leave out without a word is an error when the app starts: one that starts with `//`, holds a
+  backslash, has a colon before its first `/` (`https:foo`, `a_b:c`) or is `https://`
+  without a host ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). `-HelpLink`
+  follows the same rule. Who is affected: apps with such an address. What to do: write it as
+  `https://host/...` or as a path on the PSU server such as `/docs/pivot/`
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  [#319](https://github.com/eizedev/powershell-universal-components/issues/319)).
 
 ### Fixed
 
