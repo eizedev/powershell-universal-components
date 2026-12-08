@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
 ### Added
 
 - `-HelpLink` sets the help's link **Documentation** below its list: `Off`, an address, or
@@ -53,7 +55,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   without a host ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). `-HelpLink`
   follows the same rule. Who is affected: apps with such an address. What to do: write it as
   `https://host/...` or as a path on the PSU server such as `/docs/pivot/`
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
   [#319](https://github.com/eizedev/powershell-universal-components/issues/319)).
 
 ### Fixed
@@ -115,7 +117,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   hits beyond the eight it shows, no longer the eight shown, and the text takes plural forms
   (`@{ one = '…'; other = '…' }`). Who is affected: apps whose own `searchMore` text names the hits
   shown. What to do: write it for the hits not shown, such as `'{count} more results'`
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#older),
   [#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 
 ### Fixed
@@ -934,7 +936,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   them); `examples/templates.ps1`: an app with sign-in, readers' views on the server, publishing for
   two roles and the admin panel.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...PowerShellUniversal.Component.Pivot-v0.14.0
 [0.13.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...PowerShellUniversal.Component.Pivot-v0.13.0
 [0.12.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.0...PowerShellUniversal.Component.Pivot-v0.12.1
 [0.12.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.11.0...PowerShellUniversal.Component.Pivot-v0.12.0
