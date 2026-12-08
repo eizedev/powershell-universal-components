@@ -21,8 +21,9 @@ followed by a pivot module release that pins the new pivotkit versions.
   manifest or the CHANGELOG section disagree.
 - For a showcase app that uses something new of its component module, raise the minimum version in
   its `RequiredModules`, and release the component module first.
-- Check that every dependency is still maintained: its last release, an archived repository, an npm
-  deprecation, an announced successor. Name what you find in the pull request.
+- Check that every dependency is still maintained, as
+  [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#dependencies)
+  says for a new one. Name what you find in the pull request.
 - Update [Upgrading](../upgrading.md). `tests/js/upgrading.test.js` checks it against the changelogs:
     - A new minor version with breaks: move the module's entries from "In the next release" into a
       section of their own for that version, in place of the module's section for the minor before.

@@ -101,13 +101,15 @@ baseline needs its reason in the pull request's whole-change check.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise the docs total in
-`build/growth-baseline.json` by up to 2 % itself, after measuring, and names the raise with its
-measurement in the whole-change check. Any other raised entry, or a larger raise, waits for a
-maintainer's decision.
+`build/growth-baseline.json` (with `node build/growth.js --update --accept-growth`) by up to 2 % over
+its value on main itself, after measuring, and names the raise with its measurement in the
+whole-change check. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
+Any other raised entry, or a larger raise, waits for a maintainer's decision.
 
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
 narrow and a wide window, the events it fires) before it is called done; unit tests do not cover
-rendering. A far-reaching pivotkit change is checked in the pivot module before pivotkit merges it:
+rendering. A far-reaching change in [pivotkit](https://github.com/eizedev/pivotkit) is checked in the
+pivot module before pivotkit merges it:
 [A pivotkit change on PSU](docs/development/pivotkit-changes.md).
 
 ## Rules that matter here
@@ -164,15 +166,18 @@ rendering. A far-reaching pivotkit change is checked in the pivot module before 
 
 - A review judges the product after the change, not the diff: whole files, pages and flows. It also
   asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
-- Whoever wrote a change does not review it. AI-written changes get an independent review before
-  the pull request. Findings come back as change requests.
+- Whoever wrote a change does not review it. An independent review is done by a person or a
+  separate AI session that did not write the change. A maintainer's AI-written change gets one
+  before the pull request; for outside contributors it is strongly recommended
+  ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
 - A larger feature gets reviews as reader, app author and developer, run with the built module on a
   PSU instance.
-- Every pull request needs green CI on its exact head and an independent review before the merge.
-  `fix`, `docs`, `test` and `ci` pull requests, Dependabot updates, and small outside pull requests
-  that break nothing are merged once both are there. A maintainer merges features, releases and
-  changes to rule files: `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`, `RELEASING.md`,
-  `docs/development/release.md` and the decision records.
+- Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
+  head and an independent review before the merge. `fix`, `docs`, `test` and `ci` pull requests,
+  Dependabot updates, and small outside pull requests that break nothing: a maintainer, or an agent
+  working for one, merges them once both are there. Features, releases and changes to rule files
+  wait for a maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
+  `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
   design decision on an issue is written as a comment there; a lasting one becomes a decision record.
 

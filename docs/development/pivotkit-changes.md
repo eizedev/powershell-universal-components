@@ -1,34 +1,40 @@
 ---
-description: "When and how maintainers check a pivotkit change in the pivot module on a PSU instance before it is merged or released: the criteria for a far-reaching change and the preview build."
+description: "When and how maintainers check a change in pivotkit-react in the pivot module on a PSU instance before pivotkit merges it: the criteria for a far-reaching change and the preview build."
 ---
 
 # A pivotkit change on PSU
 
-The pivot module draws pivotkit's report inside PSU, where React 18, PSU's theme switch and its page
-events can break what pivotkit's own tests pass. Maintainers therefore check the pivot module on a PSU
-instance with a preview build:
+The pivot module draws its report with [pivotkit](https://github.com/eizedev/pivotkit)'s
+`pivotkit-react` inside PSU, where React 18, PSU's theme switch and its page events can break what
+pivotkit's own tests pass. A release of the pivot module is checked on PSU in its
+[release walk](release.md#2-walk-through-the-docs-with-the-built-module). This page covers the check
+before a far-reaching change in pivotkit-react is merged in pivotkit, with a preview build of the
+pivot module.
 
-- once per release of the pivot module
-- before a far-reaching change to pivotkit-react or pivotkit-element is merged in pivotkit
-
-A change in pivotkit-react or pivotkit-element is far-reaching when it:
+A change in pivotkit-react is far-reaching when it:
 
 1. adds a feature or a new way to operate the report
 2. touches events on the page or document, the keyboard, focus or the clipboard
-3. changes how the report loads or mounts: React 18's legacy root, lazy loading, load groups, drag and drop
-4. removes or renames an option, prop, attribute or export the pivot module passes on
+3. changes how the report loads or mounts: under React 18's `ReactDOM.render`, as PSU mounts it,
+   lazily loaded parts, or drag and drop
+4. removes or renames an option, prop or export the pivot module passes on
 5. changes shared styles, tokens or the layout of many views
 
 One colour, one text, the CSS of one place, tests, docs and server changes the pivot module does not
 call are not far-reaching. A maintainer's pull request in pivotkit says in one line whether it needs
 the check, and why.
 
-The check, on a branch you do not push:
+The check, on a local branch you never push:
 
-1. Pack the change's pivotkit packages (`npm pack` in pivotkit) and install them into the pivot
-   module's folder.
-2. Set `ModuleVersion` to a preview version such as `x.y.9000` and build the module.
-3. Install it on the PSU instance next to the released version.
-4. Run the pivot specs of [Browser tests on PSU](index.md#browser-tests-on-psu) and `site.spec.mjs`,
-   and try the task the change is for.
-5. Remove the preview version. It is never published.
+1. In pivotkit, at the change's commit, build and `npm pack` the packages the pivot module pins
+   (`pivotkit-core`, `pivotkit-react`, `pivotkit-report`, `pivotkit-xlsx`), so there is one copy of each.
+2. In the pivot module's folder, `npm install` those tarballs. This rewrites `package.json` and
+   `package-lock.json`; never commit them.
+3. Set `ModuleVersion` to a preview version such as `x.y.9000` and build with
+   `./build/Build-Module.ps1 -Module PowerShellUniversal.Component.Pivot -SkipNpmInstall`. Without
+   `-SkipNpmInstall` the build runs `npm ci` and puts the released pivotkit back.
+4. Install it on a PSU test instance and point a showcase app at it.
+5. Run the pivot specs of [Browser tests on PSU](index.md#browser-tests-on-psu), and try the task the
+   change is for.
+6. Remove the preview version from the instance, delete the branch and run `npm ci` in the module's
+   folder. The preview is never published.
