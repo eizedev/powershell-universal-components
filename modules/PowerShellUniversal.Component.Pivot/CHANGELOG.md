@@ -13,10 +13,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
       **Dokumentation (Englisch)** where it goes to pivotkit's docs. It follows `-HelpDocs`: a base
       address is where it goes, `-HelpDocs Off` leaves it out, and without `-HelpDocs` or with a
       hashtable it goes to pivotkit's docs. In German, **Mehr in der Doku** of a question adds
-      "(Englisch)" only where it goes to pivotkit's docs.
+      "(Englisch)" only where it goes to pivotkit's docs. A screen reader reads the links' text and
+      "(opens in a new tab)", no longer the arrow after them.
     - A sort by a value has a mark of its own, bars beside the arrow, on the field's name in the
       table, its chip and its menu. The tooltip of a sorted name says the order and what the next
-      click does. A sort by a value of an outer row field or of a column field shows on the name too.
+      click does. A sort by a value of an outer row field or of a column field shows on the name too,
+      with `aria-sort="other"`.
     - A row label keeps its words whole while the first value column still fits beside it.
     - German texts name a zone after "Bereich": "Zum Bereich Werte hinzufügen", "In den Bereich
       Zeilen verschieben".
@@ -31,7 +33,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   pivotkit-react's two breaking changes to the help need nothing in an app: a question of
   `-HelpQuestions` has the test id `help-own-<id>` (no longer `help-<id>`; test ids are no public
   interface), and a `-HelpDocs` hashtable still leaves the built-in questions it does not name
-  without a link. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)
+  without a link. An address of `-HelpDocs` or of a question's `Docs` that starts with `//` or holds
+  a backslash gives no link ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). The
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.14.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
 - The bundle adds its stylesheets with webpack's own CSS support instead of css-loader and style-loader.
   The page gets the same CSS rules; a bundle loaded a second time no longer adds them again, and two
