@@ -27,6 +27,9 @@ Invoke-Pester -Path ./tests/powershell
 
 A change to a component is checked on a PSU instance in a browser - light and dark theme, a narrow and a
 wide window, the events it fires - before it is called done; unit tests do not cover rendering.
+After a webpack update, run the browser tests and compare in Chromium the CSS rules each module's bundle
+adds to the page with those of the bundle before: the bundles use webpack's built-in CSS
+(`experiments.css`), which is still experimental.
 
 ## This site
 

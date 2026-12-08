@@ -5,6 +5,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The bundle adds its stylesheets with webpack's own CSS support instead of css-loader and style-loader.
+  The page gets the same CSS rules; a bundle loaded a second time no longer adds them again, and two
+  versions of the module on one page each keep their own ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
+
 ## [0.13.0] - 2026-12-02
 
 ### Added

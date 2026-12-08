@@ -12,15 +12,11 @@
 //    versions from sharing the worker, which the content hash alone does not when both bundle the same
 //    pivotkit (#299).
 const fs = require("fs");
-const path = require("path");
 const webpack = require("webpack");
 const base = require("../../build/webpack.base.cjs");
 
-// the manifest's ModuleVersion, as Build-Module.ps1 names the module folder
-const manifest = fs.readFileSync(path.join(__dirname, `${path.basename(__dirname)}.psd1`), "utf8");
-const versions = [...manifest.matchAll(/^\s*ModuleVersion\s*=\s*'([^']*)'/gm)].map((m) => m[1]);
-if (versions.length !== 1 || !/^\d+\.\d+\.\d+$/.test(versions[0])) throw new Error(`expected one ModuleVersion x.y.z in the manifest, found ${JSON.stringify(versions)}`);
-const VERSION = versions[0];
+// the manifest's ModuleVersion (build/webpack.base.cjs reads it)
+const VERSION = base.moduleVersion(__dirname);
 
 // any worker file, also one of an earlier version or build, so the build removes it
 const WORKER_PATTERN = /^import-worker\.(\d+\.\d+\.\d+\.)?[0-9a-f]+\.js$/;
