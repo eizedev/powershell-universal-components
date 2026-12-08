@@ -21,15 +21,14 @@ Views, with a dot while it has unsaved changes. The menu starts with **This view
 | --- | --- |
 | **Save “…”** | Writes the loaded view under its own name in one click: one of My views through the store or `-OnSaveTemplate`; a shared view through Publish, only for a reader with a role of `-AdminRole` and after "Replace the shared view “…” for everyone?". Off, with the reason, for a shared view the reader may not change, a view from a file or a link, and an empty report. |
 | **Save as…** | Saves the view as one of My views under a name; a name the reader's views have asks "“…” exists. Replace it?" first (Cancel has the focus). |
-| **New, empty report** | Empties the report to its start screen in one undo step; the report then shows no saved view. |
 
 Save and a confirmed Save as send the name of a view that exists: the store replaces that view (an
 upsert, see [Saving a name that exists](stores.md#in-files-on-the-server-new-udpivotfiletemplatestore)), and
 your own `-OnSaveTemplate` and `-OnPublishTemplate` must do the same. Undo and Redo carry the view's
-name with the view; Reset and New take it away. The menu is a flat list to scan; Save as…, Share and
-the questions before a delete, a publish or a Save over a shared view open levels of their own, with
-‹ Back. **Share** (under its own heading, Share this view) has **Copy view as JSON**, **Download view**
-(a [view file](#view-files)) and **Load view…** (a view file, JSON or a link). The view is in the
+name with the view; Reset and New take it away. The menu is a flat list to scan; Save as…, Open view
+file… and the questions before a delete, a publish or a Save over a shared view open levels of their
+own, with ‹ Back. **Share this view** has **Copy view as JSON**, **Download view** (a
+[view file](#view-files)) and **Open view file…** (a view file, JSON or a link). The view is in the
 page's address, so the report has no Copy link. A narrow report moves Views into **More**
 ([pivotkit's toolbar](https://pivotkit.eize.dev/use/layout/)).
 

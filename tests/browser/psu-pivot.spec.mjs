@@ -713,7 +713,7 @@ test.describe("pivot showcase on PSU", () => {
             await expect(panel.locator("button").first()).toBeVisible();
             await page.keyboard.press("Escape");
         }
-        // the Views menu's Share level, and a chip menu with its Filter level: all from the same bundle
+        // the Views menu's group Share this view, and a chip menu with its Filter level: all from the same bundle
         const views = await openViews(report);
         await openShare(views);
         await expect(views).toContainText("Copy view as JSON");

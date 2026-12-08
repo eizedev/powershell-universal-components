@@ -33,7 +33,7 @@ New-UDApp -Title 'Tickets' -Pages @(
 ```
 
 Every signed-in reader saves views under My views and finds them on every device. Readers with a role
-of `-AdminRole` publish their views as shared views (Publish as shared view, asked in a level of the menu) and
+of `-AdminRole` publish their views as shared views (Publish … as a shared view, asked in a level of the menu) and
 delete shared views; everyone else sees shared views read-only. The store keeps view files:
 
 | Path below `-Path` | What |

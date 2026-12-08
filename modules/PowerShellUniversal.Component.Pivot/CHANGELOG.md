@@ -11,6 +11,14 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   The page gets the same CSS rules; a bundle loaded a second time no longer adds them again, and two
   versions of the module on one page each keep their own ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
 
+### Fixed
+
+- The help of `-OnPublishTemplate`, the templates example and the pages Templates, Views, Roles,
+  Stores and Readers name the menu entries as pivotkit-react shows them: "Publish … as a shared
+  view", "Open view file…", the group Share this view, New, empty report under Start over, and the
+  Export entries. A unit test now checks every bold label of the pivot pages against the installed
+  pivotkit-react ([#316](https://github.com/eizedev/powershell-universal-components/issues/316)).
+
 ## [0.13.0] - 2026-12-02
 
 ### Added

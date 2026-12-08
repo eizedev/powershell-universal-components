@@ -344,7 +344,7 @@ function New-UDPivotReport {
         Runs when the reader deletes a deletable template (after confirming in the menu). $EventData:
         name, scope (user or shared). Throw, or return @{ error = 'message' }, to refuse.
     .PARAMETER OnPublishTemplate
-        With -AdminRole: "Publish as shared view" on the reader's own views and Save on a shared view, for
+        With -AdminRole: "Publish ... as a shared view" on the reader's own views and Save on a shared view, for
         readers with one of the roles. $EventData: name, view, json. A name the shared views have replaces
         that view (an upsert by name). Check $Roles in it again: the browser only hides the button.
     .EXAMPLE
