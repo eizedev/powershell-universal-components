@@ -35,7 +35,7 @@ New-UDApp -Title 'Pivot templates with sign-in' -Pages @(
     New-UDPage -Name 'Requests' -Url '/requests' -Content {
         New-UDTypography -Variant h5 -Text 'Service requests'
         New-UDTypography -Id 'signed-in' -Variant body2 -Style @{ marginBottom = '12px' } -Text $(
-            if (@($Roles) | Where-Object { $_ -in $adminRoles }) { "Signed in as ${User}, an admin: Views offers Publish as shared view, and the admin panel is under the report." }
+            if (@($Roles) | Where-Object { $_ -in $adminRoles }) { "Signed in as ${User}, an admin: Views offers Publish ... as a shared view, and the admin panel is under the report." }
             else { "Signed in as ${User}: save your own views under Views; shared views are read-only for you." }
         )
         # -UserName and -Roles default to $User and $Roles of this page; 640 pixels, not the default of

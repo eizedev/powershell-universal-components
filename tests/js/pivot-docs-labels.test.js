@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const docsDir = new URL("../../docs/pivot/", import.meta.url);
 const moduleDir = new URL("../../modules/PowerShellUniversal.Component.Pivot/", import.meta.url);
@@ -28,7 +29,7 @@ const NOT_PIVOTKIT = {
     "a term the page defines": ["template", "view", "sessionStorage"],
 };
 const EXCEPTIONS = new Set(Object.values(NOT_PIVOTKIT).flat());
-// a bold with a link or inline code emphasises prose; no label has either
+// a bold with a link or inline code emphasises prose; no label has either, so such bold text is not checked
 const PROSE = /\]\(|`/;
 
 /**
@@ -47,7 +48,8 @@ function boldTerms(text) {
 /**
  * The texts the docs may name: every string of LABELS.en; also with each {placeholder} written "…"
  * ("Only {value}" as "Only …") and without a trailing file type ("Download view (.pivotkit.json)" as
- * "Download view"). Exact matches only, so a renamed label fails.
+ * "Download view"). Exact matches only, so a renamed label fails. The pool is every string of LABELS.en,
+ * not only menu entries, so a short word such as "Name" can match an unrelated text.
  * @param {object} labels
  */
 function labelTexts(labels) {
@@ -67,7 +69,7 @@ function labelTexts(labels) {
 
 async function installedLabels() {
     const require = createRequire(new URL("package.json", moduleDir));
-    const { LABELS } = await import(require.resolve("pivotkit-react/labels"));
+    const { LABELS } = await import(pathToFileURL(require.resolve("pivotkit-react/labels")).href);
     return labelTexts(LABELS.en);
 }
 
@@ -76,7 +78,8 @@ const pages = readdirSync(docsDir).filter((name) => name.endsWith(".md")).sort()
 
 test("every bold UI label in docs/pivot is a text of the installed pivotkit-react", { skip }, async () => {
     const texts = await installedLabels();
-    // "Views, Copy view as JSON": a path through the menus, each step a label
+    // "Views, Copy view as JSON": a path through the menus, each step a label; which menu holds an
+    // entry is not checked
     const isLabel = (term) => texts.has(term) || term.split(", ").every((step) => texts.has(step));
     const checked = [];
     const missing = [];
