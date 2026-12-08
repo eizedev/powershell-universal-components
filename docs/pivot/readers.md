@@ -30,8 +30,10 @@ app decide.
 The help **How do I…?** is on by default, in English or German after `-Locale`. `-Help More` keeps
 it in **More**, `-Help Off` leaves it out. `-HelpTopics` picks the built-in questions, `-HelpQuestions`
 adds your own, also with **Show me** on an element of the page by its `-Id`, and `-HelpDocs` points
-**Read more in the docs** to your pages. The [reference](reference.md#new-udpivotreport) has their
-rules, and why "How do I save or share a view?" shows only where `-HelpTopics` names `share`.
+**Read more in the docs** to your pages. The help's **Documentation** link below its list follows
+`-HelpDocs` as well: to its base address, none with `Off`, else to pivotkit's docs. The
+[reference](reference.md#new-udpivotreport) has their rules, and why "How do I save or share a
+view?" shows only where `-HelpTopics` names `share`.
 
 ```powershell
 New-UDPivotReport -Id 'tickets' -Data $tickets -HelpTopics filter, top-n, chart, export -HelpQuestions @(

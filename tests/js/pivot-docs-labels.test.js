@@ -18,7 +18,7 @@ const skip = installed ? false : "the pivot module's packages are not installed 
 // not be a label (then it needs no exception).
 const NOT_PIVOTKIT = {
     "a control of the demo app, not of pivotkit": ["Live data", "Language", "Download Excel workbook", "Download HTML report"],
-    "a text of pivotkit-react's help, which it does not export": ["All questions", "Show me", "Read more in the docs"],
+    "a text of pivotkit-react's help, which it does not export": ["All questions", "Show me", "Read more in the docs", "Documentation"],
     "a name in PSU or its identity provider, not in the report": ["Integrated", "PowerShell 7", "Client Type", "Confidential", "Client ID", "Client Secret"],
     "the pivot module's own panel (Components/AdminPanel.jsx), which has no label": ["admin panel"],
     "the lead-in of a list item, not a control": [
