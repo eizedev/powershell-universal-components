@@ -49,7 +49,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   versions of the module on one page each keep their own ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
 - **Breaking:** an address of `-HelpDocs` or of a question's `Docs` that pivotkit-react 0.14.0 would
   leave out without a word is an error when the app starts: one that starts with `//`, holds a
-  backslash, has a colon before its first `/` (`https:foo`, `intranet:8080/x`) or is `https://`
+  backslash, has a colon before its first `/` (`https:foo`, `a_b:c`) or is `https://`
   without a host ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). `-HelpLink`
   follows the same rule. Who is affected: apps with such an address. What to do: write it as
   `https://host/...` or as a path on the PSU server such as `/docs/pivot/`
