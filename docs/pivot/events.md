@@ -128,7 +128,7 @@ the limit is what the server sends and the browser holds. A layout with more cel
 show says so instead of drawing them. ECharts, the menus, the Excel export and the HTML report are set up on first use;
 they are all in the module's one bundle, with the German texts and the tips, so a German report
 renders in German from the first frame and needs no request of its own. The one file next to it is the import worker of
-`-AllowImport` (about 28 KB), which PSU serves like the bundle and the browser loads only when a
+`-AllowImport` ([Large files and the import worker](import.md#large-files-and-the-import-worker)), which PSU serves like the bundle and the browser loads only when a
 reader's CSV or JSON file is read.
 
 A file a reader loads is bounded by pivotkit's limits (100 MiB, 1,000,000 rows, 1,000 columns,
