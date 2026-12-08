@@ -49,6 +49,22 @@ Describe 'A view under a file name of version 0.1.0: <Kind> store' -ForEach @(@{
         $script:writes | Should -BeNullOrEmpty
     }
 
+    It 'moves a file a later version saved in place under the old name as it is, extensions and all' {
+        if ($Kind -eq 'CustomJsonOnly') {
+            Set-ItResult -Skipped -Because 'without FileName from -Get only a file 0.1.0 wrote says where it is stored'
+            return
+        }
+        $legacy = & $script:placeLegacy 'Sales'
+        $json = (ConvertTo-UDPivotViewFile -View $script:other -Name 'Sales' -SourceId 'tickets') -replace '"extensions": \{\}', '"extensions": { "x-team": { "pinned": true } }'
+        $json | Should -Match 'x-team'
+        & $script:place $legacy $json
+        $target = & $script:currentKey 'Sales'
+        $null = & $script:list
+        @(& $script:stored) | Should -Be @($target)
+        & $script:readStored $target | Should -BeExactly $json
+        if ($Kind -eq 'Custom') { $script:writes | Should -Be @("save $target Sales", "delete $legacy Sales") }
+    }
+
     It 'keeps both and warns when a view is stored under its current file name already (a clash)' {
         $legacy = & $script:placeLegacy 'Sales'
         $target = & $script:currentKey 'Sales'

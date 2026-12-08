@@ -64,6 +64,8 @@ function Rename-UDPivotLegacyView {
                 }
                 catch { Write-Warning ('Pivot template store: the view file {0} was not renamed: {1}' -f $entry.Legacy, $_.Exception.Message) }
             }
+            # -Get gets no Name
+            $Context.Request.Remove('Name')
         }
     }
     catch {

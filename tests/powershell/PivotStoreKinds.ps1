@@ -7,7 +7,7 @@ $script:folder = & $script:newFolder
 # the custom store keeps view files in memory by Key, and Get returns where each one is stored
 $script:data = [System.Collections.Generic.Dictionary[string, string]]::new()
 $data = $script:data
-# every Save and Delete of the custom store, by key
+# every Save and Delete of the custom store: key and name
 $script:writes = [System.Collections.Generic.List[string]]::new()
 $writes = $script:writes
 $withFileName = $Kind -eq 'Custom'
@@ -18,7 +18,7 @@ $script:store = if ($Kind -eq 'File') { New-UDPivotFileTemplateStore -Path $scri
         foreach ($k in @($data.Keys | Where-Object { $_.StartsWith($prefix) } | Sort-Object)) {
             if ($withFileName) { [pscustomobject]@{ FileName = $k.Substring($prefix.Length); Json = $data[$k] } } else { $data[$k] }
         }
-    }.GetNewClosure() -Save { param($Request) $writes.Add("save $($Request.Key)"); $data[$Request.Key] = $Request.Json }.GetNewClosure() -Delete { param($Request) $writes.Add("delete $($Request.Key)"); $null = $data.Remove($Request.Key) }.GetNewClosure()
+    }.GetNewClosure() -Save { param($Request) $writes.Add("save $($Request.Key) $($Request.Name)"); $data[$Request.Key] = $Request.Json }.GetNewClosure() -Delete { param($Request) $writes.Add("delete $($Request.Key) $($Request.Name)"); $null = $data.Remove($Request.Key) }.GetNewClosure()
 }
 $script:invoke = { param([hashtable]$Arguments) & $script:module { param($a) Invoke-UDPivotTemplateStore @a } $Arguments }
 $script:save = { param($Name, $View = $script:view, $User = 'alex', $SourceId = 'tickets') & $script:invoke @{ Store = $script:store; Action = 'Save'; Scope = 'user'; UserName = $User; Name = $Name; View = $View; SourceId = $SourceId } }
