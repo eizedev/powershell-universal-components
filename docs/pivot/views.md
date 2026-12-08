@@ -46,7 +46,8 @@ name of a view the server publishes ([a view of the server](links.md#start-with-
 
 **Start over** in the toolbar goes back to `-View` (**Reset**) or empties the report in one undo step
 (**New, empty report**). `Set-UDElement -Id <id> -Properties @{ view = $view }` shows another view
-(the reader can undo it), and `(Get-UDElement -Id <id>).view` is the view the reader has now. `Get-UDElement` returns only `id` and `view`, not the rows.
+(the reader can undo it), and `(Get-UDElement -Id <id>).view` is the view the reader has now.
+`Get-UDElement` returns only `id` and `view`, not the rows.
 
 The browser tab keeps the reader's view: PSU builds the report anew when the app switches between
 light and dark, and the report comes back with the same fields, table or chart, chart type and
