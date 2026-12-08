@@ -109,9 +109,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   PSU's React root ([pivotkit#1190](https://github.com/eizedev/pivotkit/issues/1190),
   [#309](https://github.com/eizedev/powershell-universal-components/issues/309)). What readers see
   besides the help: **More** starts with the group Tips and help in place of Help; the HTML report and
-  the page to print write relative date filters in plain English ("Date is this year", "Date is before the last 2 months") and their words
-  in the report's language; data bars keep 3 px from their cell's edges; the menu search says how many
-  more hits match; a date rule's text field shows its format. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)
+  the page to print write relative date filters in plain English ("Date is this year", "Date is
+  before the last 2 months") and their words in the report's language; data bars keep 3 px from
+  their cell's edges; the menu search says how many more hits match; a date rule's text field shows
+  its format. The
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)
   has every change ([#285](https://github.com/eizedev/powershell-universal-components/issues/285)).
 - **Breaking:** the `{count}` of `-Labels @{ searchMore = '…' }` is the number of the menu search's
   hits beyond the eight it shows, no longer the eight shown, and the text takes plural forms

@@ -116,7 +116,7 @@ reader's files must not reach the server.
 ## Large files and the import worker
 
 CSV, TSV, text and JSON files are read in a Web Worker, so the page stays responsive: the module's
-build makes pivotkit's worker a file of its own (`import-worker.<version>.<hash>.js`, about 28 KB),
+build makes pivotkit's worker a file of its own (`import-worker.<version>.<hash>.js`, about 31 KB),
 which PSU serves next to the bundle; each installed module version (x.y.z) has its own. Where a
 worker cannot start - a Content-Security-Policy without `worker-src 'self'`, a browser without
 workers - pivotkit reads the file on the page, with progress and Cancel. Excel workbooks are always
