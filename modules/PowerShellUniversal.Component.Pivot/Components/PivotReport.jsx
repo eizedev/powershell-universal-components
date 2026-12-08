@@ -58,7 +58,7 @@ export default function PsuPivotReport(props) {
     const { view, setView, remember, fileRef, hostView, shownKey } = useStoredView(props, latest);
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
     const { shownTemplates, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
-    const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, source, schemaUrl, exportData, labels } = useReportOptions(props);
+    const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
 
     // ---- clicks ----------------------------------------------------------------------------------
     const viewRef = useLatest(view);
@@ -110,10 +110,11 @@ export default function PsuPivotReport(props) {
                 fieldDefaults={fieldDefaults}
                 chartOptions={chartOptions}
                 tips={tips}
-                // -Help, -HelpTopics with -HelpQuestions, -HelpDocs: undefined keeps pivotkit's default
+                // -Help, -HelpTopics with -HelpQuestions, -HelpDocs, -HelpLink: undefined keeps pivotkit's default
                 help={help}
                 helpTopics={helpTopics}
                 docsUrl={docsUrl}
+                helpLink={helpLink}
                 fieldInfo={switchOf(props.fieldInfo)}
                 zoneInfo={switchOf(props.zoneInfo)}
                 settingInfo={switchOf(props.settingInfo)}

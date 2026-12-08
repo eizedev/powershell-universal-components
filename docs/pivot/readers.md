@@ -30,16 +30,26 @@ app decide.
 The help **How do I…?** is on by default, in English or German after `-Locale`. `-Help More` keeps
 it in **More**, `-Help Off` leaves it out. `-HelpTopics` picks the built-in questions, `-HelpQuestions`
 adds your own, also with **Show me** on an element of the page by its `-Id`, and `-HelpDocs` points
-**Read more in the docs** to your pages. The help's **Documentation** link below its list follows
-`-HelpDocs` as well: to its base address, none with `Off`, else to pivotkit's docs. The
-[reference](reference.md#new-udpivotreport) has their rules, and why "How do I save or share a
+**Read more in the docs** to your pages. `-HelpLink` sets the help's link **Documentation** below
+its list: `Off`, an address, or an address with a text of your own. Without it the link follows
+`-HelpDocs`:
+
+| `-HelpDocs` | **Documentation** goes to |
+| --- | --- |
+| not set | pivotkit's docs |
+| `Off` | no link |
+| an address | that address |
+| a hashtable | no link, as the questions point to your own pages |
+
+The [reference](reference.md#new-udpivotreport) has their rules, and why "How do I save or share a
 view?" shows only where `-HelpTopics` names `share`.
 
 ```powershell
 New-UDPivotReport -Id 'tickets' -Data $tickets -HelpTopics filter, top-n, chart, export -HelpQuestions @(
     @{ Id = 'request'; Group = 'Access'; Question = @{ en = 'Where do I ask for access?'; de = 'Wo frage ich nach Zugriff?' }
        Answer = 'Use the button Request access below the report.'; Show = 'request-access'; ShowText = 'Click Request access.' }
-) -HelpDocs @{ 'top-n' = 'https://intranet.example/pivot-top-n' }
+) -HelpDocs @{ 'top-n' = 'https://intranet.example/pivot-top-n' } -HelpLink @{
+    Url = 'https://intranet.example/reports/'; Text = @{ en = 'Report handbook'; de = 'Handbuch zu den Berichten' } }
 New-UDButton -Id 'request-access' -Text 'Request access' -OnClick { Show-UDToast -Message 'Your request is on its way.' }
 ```
 

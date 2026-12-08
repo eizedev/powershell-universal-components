@@ -221,8 +221,13 @@ function New-UDPivotReport {
         Where the help's "Read more in the docs" links go: Off (or $false) for none, an address the page of each
         built-in question follows (as on https://pivotkit.eize.dev/, the default), or a hashtable of
         question id and address; questions it does not name then have no link. An own question's Docs
-        wins. The help's "Documentation" link at the end of its list follows it too: to the base
-        address, none with Off, and to https://pivotkit.eize.dev/ without -HelpDocs or with a hashtable.
+        wins.
+    .PARAMETER HelpLink
+        The help's link "Documentation" at the end of its list: Off (or $false) for none, an address, or
+        @{ Url = '...'; Text = '...' } with a text of your own, one text or @{ en = '...'; de = '...' }.
+        Without it the link follows -HelpDocs: to its base address, none with Off or a hashtable, and
+        to https://pivotkit.eize.dev/ without -HelpDocs. An address here, in -HelpDocs and in Docs is
+        http, https or a path on this server, never one that starts with // or holds a backslash.
     .PARAMETER FieldList
         Open or Collapsed: how the field list starts on a wide report (collapsed: a rail of about 40
         pixels). Without it the reader's last choice decides.
@@ -441,6 +446,7 @@ function New-UDPivotReport {
         [ValidateScript({ ($_ -in (@('All', 'None') + $Script:HelpTopicIds)) -or $(throw ('HelpTopics "{0}": expected All, None or question ids ({1}).' -f $_, ($Script:HelpTopicIds -join ', '))) })][string[]]$HelpTopics,
         [AllowEmptyCollection()][object[]]$HelpQuestions,
         [object]$HelpDocs,
+        [object]$HelpLink,
         [ValidateSet('Open', 'Collapsed')][string]$FieldList,
         [ValidateSet('Open', 'Folded')][string]$Zones,
         [ValidateSet('On', 'Off')][string]$Grow,
@@ -497,8 +503,7 @@ function New-UDPivotReport {
     $props += Get-UDPivotExportProp -Bound $PSBoundParameters -ColumnName $columnNames
     $props += Get-UDPivotViewProp -Bound $PSBoundParameters -ViewName $viewName -NamedView $server.View
     # the data the view files and links name; a view made for another id asks before it is loaded
-    $dataSource = [ordered]@{ id = if ($SourceId) { $SourceId } elseif ($fromServer) { $Source } else { $storageKey } }
-    if ($SourceName) { $dataSource['name'] = $SourceName } elseif ($Label) { $dataSource['name'] = $Label }
+    $dataSource = Get-UDPivotDataSource -Bound $PSBoundParameters -StorageKey $storageKey -FromServer:$fromServer
     $props['source'] = [pscustomobject]$dataSource
     # -SchemaUrl, else the module-wide default; a path goes as it is, the browser adds its origin
     $schemaAddress = Get-UDPivotSchemaUrl -SchemaUrl $SchemaUrl -Given:$PSBoundParameters.ContainsKey('SchemaUrl')

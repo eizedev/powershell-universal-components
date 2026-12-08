@@ -1,6 +1,6 @@
 #Requires -Version 7.4
 # Pester tests for the help "How do I...?" of New-UDPivotReport (-Help, -HelpTopics, -HelpQuestions,
-# -HelpDocs, #283): the props pivotkit-react gets and the errors an app author sees. The list of
+# -HelpDocs, #283; -HelpLink, #319): the props pivotkit-react gets and the errors an app author sees. The list of
 # built-in questions is checked against the installed pivotkit-react in Build-Module.Tests.ps1.
 
 BeforeAll {
@@ -21,6 +21,7 @@ Describe 'New-UDPivotReport -Help' {
         $c.ContainsKey('help') | Should -BeFalse
         $c.ContainsKey('helpDocsUrl') | Should -BeFalse
         $c.ContainsKey('helpDocsMap') | Should -BeFalse
+        $c.ContainsKey('helpLink') | Should -BeFalse
         $topics = Get-HelpTopic $c
         $topics.builtIn | Should -Be @($builtInIds | Where-Object { $_ -ne 'share' })
         @($topics.own).Count | Should -Be 0
@@ -34,6 +35,7 @@ Describe 'New-UDPivotReport -Help' {
         $off.ContainsKey('helpTopics') | Should -BeFalse
         { New-UDPivotReport -Data $rows -Help Off -HelpTopics filter } | Should -Throw '*-HelpTopics needs the help*'
         { New-UDPivotReport -Data $rows -Help Off -HelpDocs Off } | Should -Throw '*-HelpDocs needs the help*'
+        { New-UDPivotReport -Data $rows -Help Off -HelpLink Off } | Should -Throw '*-HelpLink needs the help*'
         { New-UDPivotReport -Data $rows -Help Sometimes } | Should -Throw
     }
 
@@ -99,5 +101,61 @@ Describe 'New-UDPivotReport -Help' {
         { New-UDPivotReport -Data $rows -HelpDocs 'ftp://x.example/' } | Should -Throw '*no http or https address*'
         { New-UDPivotReport -Data $rows -HelpDocs "java`nscript:alert(1)" } | Should -Throw '*control character*'
         { New-UDPivotReport -Data $rows -HelpDocs 42 } | Should -Throw '*expected Off, an address*'
+    }
+
+    It 'an address of -HelpDocs, Docs or -HelpLink that starts with // or holds a backslash is an error, as pivotkit-react would drop it' {
+        foreach ($address in '//evil.example/x', ' //evil.example/x', '/\evil.example/x', 'https://intranet.example\pivot/', '\\server\share') {
+            { New-UDPivotReport -Data $rows -HelpDocs $address } | Should -Throw '*starts with // or holds a backslash*' -Because "-HelpDocs '$address'"
+            { New-UDPivotReport -Data $rows -HelpDocs @{ filter = $address } } | Should -Throw '*-HelpDocs.filter: *starts with // or holds a backslash*'
+            { New-UDPivotReport -Data $rows -HelpQuestions @{ Id = 'a'; Question = 'Q'; Answer = 'A'; Docs = $address } } | Should -Throw '*`[0`].Docs: *starts with // or holds a backslash*'
+            { New-UDPivotReport -Data $rows -HelpLink $address } | Should -Throw '*-HelpLink: *starts with // or holds a backslash*'
+            { New-UDPivotReport -Data $rows -HelpLink @{ Url = $address } } | Should -Throw '*-HelpLink.Url: *starts with // or holds a backslash*'
+        }
+        # a path on this server, with or without a leading /, still counts
+        (New-UDPivotReport -Data $rows -HelpDocs '/docs/pivot/').helpDocsUrl | Should -Be '/docs/pivot/'
+        (New-UDPivotReport -Data $rows -HelpDocs 'docs/pivot/').helpDocsUrl | Should -Be 'docs/pivot/'
+    }
+}
+
+Describe 'New-UDPivotReport -HelpLink' {
+    BeforeAll {
+        function Get-HelpLink { param($Component) $Component.helpLink | ConvertFrom-Json -AsHashtable }
+    }
+
+    It 'without -HelpLink the link follows -HelpDocs; a -HelpDocs hashtable leaves it out' {
+        # none: pivotkit's docs; Off: docsUrl false leaves it out; an address: the link goes there
+        (New-UDPivotReport -Data $rows).ContainsKey('helpLink') | Should -BeFalse
+        (New-UDPivotReport -Data $rows -HelpDocs Off).ContainsKey('helpLink') | Should -BeFalse
+        (New-UDPivotReport -Data $rows -HelpDocs 'https://intranet.example/pivot/').ContainsKey('helpLink') | Should -BeFalse
+        # pivotkit would link pivotkit's English docs: the questions point to the operator's own pages
+        $c = New-UDPivotReport -Data $rows -HelpDocs @{ 'top-n' = 'https://intranet.example/top' }
+        $c.helpLink | Should -BeExactly $false
+    }
+
+    It '-HelpLink: Off, an address, or Url with a text of its own, also over a -HelpDocs hashtable' {
+        (New-UDPivotReport -Data $rows -HelpLink Off).helpLink | Should -BeExactly $false
+        (New-UDPivotReport -Data $rows -HelpLink $false).helpLink | Should -BeExactly $false
+        (New-UDPivotReport -Data $rows -HelpDocs 'https://intranet.example/pivot/' -HelpLink Off).helpLink | Should -BeExactly $false
+        $link = Get-HelpLink (New-UDPivotReport -Data $rows -HelpLink ' https://intranet.example/reports/ ')
+        $link.Keys | Should -Be @('url')
+        $link.url | Should -Be 'https://intranet.example/reports/'
+        $link = Get-HelpLink (New-UDPivotReport -Data $rows -HelpLink @{ url = '/help/'; TEXT = 'Report handbook' })
+        $link.url | Should -Be '/help/'
+        $link.text | Should -Be 'Report handbook'
+        $c = New-UDPivotReport -Data $rows -HelpDocs @{ 'top-n' = 'https://intranet.example/top' } -HelpLink @{ Url = [uri]'https://intranet.example/'; Text = @{ EN = 'Handbook'; de = 'Handbuch' } }
+        $link = Get-HelpLink $c
+        $link.url | Should -Be 'https://intranet.example/'
+        $link.text.en | Should -Be 'Handbook'
+        $link.text.de | Should -Be 'Handbuch'
+    }
+
+    It '-HelpLink: an unknown key, no Url, a wrong address or text is an error' {
+        { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Title = 'x' } } | Should -Throw '*-HelpLink: unknown key "Title"*'
+        { New-UDPivotReport -Data $rows -HelpLink @{ Text = 'Handbook' } } | Should -Throw '*-HelpLink: needs Url*'
+        { New-UDPivotReport -Data $rows -HelpLink 'javascript:alert(1)' } | Should -Throw '*-HelpLink: *no http or https address*'
+        { New-UDPivotReport -Data $rows -HelpLink @{ Url = '' } } | Should -Throw '*-HelpLink.Url: expected an address*'
+        { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Text = ' ' } } | Should -Throw '*-HelpLink.Text: no text*'
+        { New-UDPivotReport -Data $rows -HelpLink @{ Url = '/help/'; Text = @{ fr = 'Aide' } } } | Should -Throw '*-HelpLink.Text: unknown language "fr"*'
+        { New-UDPivotReport -Data $rows -HelpLink 42 } | Should -Throw '*-HelpLink: expected Off, an address*'
     }
 }
