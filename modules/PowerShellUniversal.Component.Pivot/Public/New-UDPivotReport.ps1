@@ -221,7 +221,8 @@ function New-UDPivotReport {
         Where the help's "Read more in the docs" links go: Off (or $false) for none, an address the page of each
         built-in question follows (as on https://pivotkit.eize.dev/, the default), or a hashtable of
         question id and address; questions it does not name then have no link. An own question's Docs
-        wins.
+        wins. The help's "Documentation" link at the end of its list follows it too: to the base
+        address, none with Off, and to https://pivotkit.eize.dev/ without -HelpDocs or with a hashtable.
     .PARAMETER FieldList
         Open or Collapsed: how the field list starts on a wide report (collapsed: a rail of about 40
         pixels). Without it the reader's last choice decides.
