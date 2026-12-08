@@ -6,8 +6,8 @@ const path = require("path");
  * from the page. Perspective and the pivot report are lazy chunks (perspective.js, pivot.js), loaded only
  * by a page that shows them; the pivot chunk carries its stylesheets as text for the shadow root it is
  * drawn in. Packages resolve from this folder first, then from the modules' own
- * node_modules (Perspective and its CSS loaders, pivotkit), so every package keeps the version pinned in
- * its module's lock file.
+ * node_modules (Perspective, pivotkit), so every package keeps the version pinned in its module's lock
+ * file. CSS is webpack's own, configured as in build/webpack.base.cjs.
  */
 const repoRoot = path.resolve(__dirname, "..", "..");
 const siteModules = path.join(__dirname, "node_modules");
@@ -50,18 +50,23 @@ module.exports = {
                 test: /\.css$/,
                 oneOf: [
                     // the pivot report's styles as text: charts.jsx puts them into the report's shadow root
-                    // (the module's side-effect imports of them then add nothing to the page)
+                    // (the module's side-effect imports of them then add nothing to the page). The files
+                    // have no @import or url(), so their source is the text. Not exportType "text":
+                    // webpack 5.113 writes a CSS module that is not concatenated into its importer
+                    // (pivotkit's, in another chunk) as module.exports = "...", while the importer reads
+                    // its default export and gets undefined
                     {
                         include: [path.join(pivotModules, "pivotkit-react"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "Components")],
-                        use: [{ loader: "css-loader", options: { exportType: "string" } }]
+                        type: "asset/source"
                     },
-                    { use: ["style-loader", "css-loader"] }
+                    { parser: { exportType: "style" } }
                 ]
             }
         ]
     },
-    experiments: { asyncWebAssembly: false, syncWebAssembly: false },
+    experiments: { asyncWebAssembly: false, syncWebAssembly: false, css: true },
+    optimization: { minimizeOptions: { css: false } },
     resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, "node_modules"] },
-    resolveLoader: { modules: [siteModules, perspectiveModules, "node_modules"] },
+    resolveLoader: { modules: [siteModules, "node_modules"] },
     performance: { hints: false }
 };

@@ -17,6 +17,9 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- The bundle adds Perspective's themes with webpack's own CSS support instead of css-loader and
+  style-loader, which are no longer maintained upstream. The page gets the same CSS rules
+  ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
 - `ConvertTo-PSUComponentData`, the data conversion all modules share, keeps its C# converter in
   `RowConverter.cs` and its helpers one function per file. The rows it returns are unchanged.
 - Data conversion is about ten times faster (a DataTable of 5000 rows and 12 columns: 2.4 to 2.9 s

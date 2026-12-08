@@ -22,7 +22,15 @@ module.exports = function config(moduleDir) {
             libraryTarget: "umd",
             clean: true
         },
+        // webpack's own CSS (still an experiment in webpack 5): an imported .css file becomes a module
+        // that adds a <style> to the page when the bundle runs (exportType "style"), so the one
+        // registered bundle carries the styles; PSU would not serve a separate .css file
+        experiments: { css: true },
+        // keep the CSS as its packages ship it: the CSS minimizer rewrites rules for the browserslist
+        // target (light-dark() in Perspective's themes among them), which changes what the page sees
+        optimization: { minimizeOptions: { css: false } },
         module: {
+            parser: { css: { exportType: "style" } },
             rules: [
                 {
                     test: /\.(js|jsx|mjs)$/,
@@ -41,7 +49,6 @@ module.exports = function config(moduleDir) {
                         }
                     }
                 },
-                { test: /\.css$/, use: ["style-loader", "css-loader"] },
                 // ESM folders ("type": "module", for node --test) would require file extensions in
                 // every import; webpack resolves them like in CommonJS
                 { test: /\.(js|jsx|mjs)$/, resolve: { fullySpecified: false } }
