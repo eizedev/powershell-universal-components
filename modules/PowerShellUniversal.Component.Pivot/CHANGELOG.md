@@ -8,16 +8,15 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Deprecated
 
 - Views that Pivot 0.1.0 saved in a template store, under its file names (`<name>-<hash>.pivotkit.json`
-  with a hash of the name in lower case): 0.17.0 stops supporting these names. Listing a store now
-  renames such a view to the file name of this version and writes a warning to the app's log that
-  names both files; when a view is stored under the new name already, both are kept and the warning
-  says so. A custom store gets the new file through `-Save` and loses the old one through `-Delete`,
-  also for shared views, which any reader's page load renames. Without the rename, 0.17.0 still lists
-  such a view, but in a custom store whose `-Get` returns only the Json a save adds a second copy of
-  it and a delete leaves it; the file store and a custom store that returns `FileName` are not
-  affected. A reader's own views are renamed when that reader opens a report: before you update to
-  0.17.0, open each report that uses such a store once, and have readers open it, or delete their
-  old views ([#332](https://github.com/eizedev/powershell-universal-components/issues/332)).
+  with a hash of the name in lower case): 0.17.0 stops reading these names
+  ([#333](https://github.com/eizedev/powershell-universal-components/issues/333)). Listing a store now
+  renames such a view to the file name of this version, with a warning in the app's log that names
+  both files; when a view is stored under the new name already, both are kept and the warning says so
+  ([#332](https://github.com/eizedev/powershell-universal-components/issues/332)).
+    - A custom store gets the new file through `-Save` and loses the old one through `-Delete`, also
+      for shared views, on any reader's page load.
+    - A reader's own views are renamed when that reader opens a report. Before you update to 0.17.0,
+      open each report that uses a template store once, and have its readers open it.
 
 ## [0.14.0] - 2026-12-08
 

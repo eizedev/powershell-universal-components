@@ -52,6 +52,7 @@ function Rename-UDPivotLegacyView {
                         continue
                     }
                     if (-not $targetPath) {
+                        $Context.Request['Name'] = $entry.Name
                         Write-UDPivotStoredView -Context $Context -FileName $target -Json (ConvertTo-UDPivotRenamedViewFile -Entry $entry) -View $entry.View
                         try { Clear-UDPivotStoredCopy -Context $Context -Found @($entry) -All $stored -Name $entry.Legacy -Keep $target -Strict -WarningAction SilentlyContinue }
                         catch {
