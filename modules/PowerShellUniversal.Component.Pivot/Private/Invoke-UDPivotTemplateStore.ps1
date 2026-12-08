@@ -9,6 +9,7 @@ function Invoke-UDPivotTemplateStore {
         name the report lists (the same characters in the same case, as pivotkit compares names; one
         made for this report's data first, else one made for no named data) is replaced where it is
         stored, and a copy of it stored twice goes; Delete removes the views of the name the same way.
+        List first moves views stored under a file name of version 0.1.0 (Rename-UDPivotLegacyView).
     .PARAMETER Store
         A store of New-UDPivotFileTemplateStore or New-UDPivotTemplateStore.
     .PARAMETER Action
@@ -58,13 +59,17 @@ function Invoke-UDPivotTemplateStore {
     # -SchemaUrl only when given: ConvertTo-UDPivotViewFile picks pivotkit's schema of the format otherwise
     $schemaArgument = @{}
     if ($PSBoundParameters.ContainsKey('SchemaUrl')) { $schemaArgument['SchemaUrl'] = Get-UDPivotSchemaUrl -SchemaUrl $SchemaUrl -Given }
-    if ($Action -eq 'List') { return Get-UDPivotStoredView -Context $context | Where-Object { Test-UDPivotListedView -Entry $_ -ReportData $reportData } }
-
-    $checkedName = ConvertTo-UDPivotTemplateName -Name $Name
-    $context.Request['Name'] = $checkedName
     # a folder, or a custom store's scope and user: list and write as one step, so two saves of a new
     # name at the same moment neither store it twice nor go over the limit
     $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { 'store|{0}|{1}|{2}' -f (Get-UDPivotSha256 -Text $Store.Save.ToString()), $context.Scope, $context.UserKey }
+    if ($Action -eq 'List') {
+        # every view of the scope, before the report's own are picked: one load moves all old file names
+        $all = Rename-UDPivotLegacyView -Context $context -All @(Get-UDPivotStoredView -Context $context) -LockName $lockName
+        return $all | Where-Object { Test-UDPivotListedView -Entry $_ -ReportData $reportData }
+    }
+
+    $checkedName = ConvertTo-UDPivotTemplateName -Name $Name
+    $context.Request['Name'] = $checkedName
 
     if ($Action -eq 'Delete') {
         Invoke-UDPivotStoreLock -Name $lockName -ScriptBlock {

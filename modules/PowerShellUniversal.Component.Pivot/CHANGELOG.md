@@ -5,6 +5,16 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Deprecated
+
+- Views stored under a file name of version 0.1.0 (a hash of the name in lower case): 0.17.0 stops
+  supporting these names. Listing a template store now renames such a view to the file name a save
+  of it gives, with a warning in the app's log that names both files. When a view is stored under
+  that name already, both are kept and the warning says so. A reader's own views are renamed when
+  that reader opens a report, the shared views when anyone does: open each report that uses a
+  template store once before you update to 0.17.0
+  ([#332](https://github.com/eizedev/powershell-universal-components/issues/332)).
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

@@ -41,6 +41,9 @@ $Script:MaxTemplates = 500
 $Script:DefaultMaxUserViews = 50
 $Script:DefaultMaxSharedViews = 200
 $Script:StoreLockTimeoutSec = 10
+# the release that stops reading the file names of version 0.1.0 (Get-UDPivotViewFileName -Legacy):
+# until then, listing a store renames such files (Rename-UDPivotLegacyView)
+$Script:LegacyFileNamesEnd = '0.17.0'
 # the stores of the reports, for the event handlers the module registers for them: PSU runs a handler
 # in a runspace of its own, which does not see the module's state of the page's runspace, but the same
 # process. Process-wide, keyed by a hash of the app, the report and its settings.
