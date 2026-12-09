@@ -12,7 +12,7 @@ list, with Ctrl+V (Cmd+V on a Mac) on the report or under **Data**, **Paste data
 the same preview and is then handled like a file named "Pasted data" ("Eingefügte Daten" in German),
 also for its views: a later paste with the same columns finds them. A view or a link pasted on the
 report loads nothing; the report says to open it under Views.
-The file is read in the browser; nothing is uploaded, the server never sees its rows, and after a
+The file or pasted data is read in the browser; nothing is uploaded, the server never sees its rows, and after a
 reload the app's data is back.
 
 ```powershell
