@@ -1,14 +1,17 @@
 ---
 title: Readers' own files
-description: "New-UDPivotReport -AllowImport: readers load a CSV, TSV, JSON or Excel file into the report, read in the browser and never uploaded; views per file, -OnDataLoad, -ImportLimit, how it works with -SourceId, -TemplateStore and the events."
+description: "New-UDPivotReport -AllowImport: readers load a CSV, TSV, JSON or Excel file or pasted cells into the report, read in the browser and never uploaded; views per file, -OnDataLoad, -ImportLimit, how it works with -SourceId, -TemplateStore and the events."
 ---
 
 # Readers' own files
 
 `-AllowImport` lets readers pivot a file of their own next to the app's data: they drop it onto the
-report or pick it under **Data**, **Load data…**, check a preview and load it. The file is read in
-the browser; nothing is uploaded, the server never sees its rows, and after a reload the app's data
-is back.
+report or pick it under **Data**, **Load data…**, check a preview and load it. They can also paste
+data: cells copied in Excel, Google Sheets or LibreOffice, lines of a CSV or text file, or a JSON
+list, with Ctrl+V (Cmd+V on a Mac) on the report or under **Data**, **Paste data…**. Pasted data opens
+the same preview and is then handled like a file named "Pasted data" ("Eingefügte Daten" in German).
+The file is read in the browser; nothing is uploaded, the server never sees its rows, and after a
+reload the app's data is back.
 
 ```powershell
 # the app's data, and the reader's own file next to it
@@ -90,9 +93,9 @@ server, so it cannot refuse a file.
 
 | Key | What |
 | --- | --- |
-| `cause` | `load` (a file), `original` (the app's data again), `undo`, `redo`, `restore` (the report was drawn again and shows the file it had) |
+| `cause` | `load` (a file or pasted data), `original` (the app's data again), `undo`, `redo`, `restore` (the report was drawn again and shows the file it had) |
 | `source` | `id`, `name` of the data shown: the file's, or the report's `-SourceId` and `-SourceName` |
-| `file` | `name`, `size` (bytes), `type` of the file shown; `$null` for the app's data |
+| `file` | `name`, `size` (bytes), `type` of the file shown; for pasted data the name "Pasted data" in the report's language and `text/plain` or `application/json`; `$null` for the app's data |
 | `sheet` | the sheet of a workbook, else `$null` |
 | `rows`, `columnCount` | the size of the data shown |
 | `columns` | the first 200 columns: `name`, `type` (`string`, `number`, `date`, `boolean`) |

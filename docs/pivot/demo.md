@@ -51,7 +51,7 @@ Both switches are kept per session.
 ![Your data in the dark theme: a CSV file loaded into the report, with its columns in the field list and "only in this browser" under the table](../assets/pivot-showcase-upload-dark.png#only-dark)
 
 The page "Your data" is a report without data of its own and with `-AllowImport`: the reader drops a
-CSV, TSV, JSON or Excel file (`.xlsx`) onto it, or picks one under **Data**, **Load data…**, checks
+CSV, TSV, JSON or Excel file (`.xlsx`) onto it, or picks one under **Data**, **Load data…**, or pastes cells with Ctrl+V, checks
 the preview with a type per column (and the sheet of a workbook) and loads it. The file is read in the
 browser and never uploaded; after a reload it is gone. Readers save their views in their browser
 (`-TemplateStore Browser`), per file: the same file loaded again offers them, another file does not.
