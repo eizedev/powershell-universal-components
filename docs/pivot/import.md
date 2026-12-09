@@ -9,7 +9,9 @@ description: "New-UDPivotReport -AllowImport: readers load a CSV, TSV, JSON or E
 report or pick it under **Data**, **Load data…**, check a preview and load it. They can also paste
 data: cells copied in Excel, Google Sheets or LibreOffice, lines of a CSV or text file, or a JSON
 list, with Ctrl+V (Cmd+V on a Mac) on the report or under **Data**, **Paste data…**. Pasted data opens
-the same preview and is then handled like a file named "Pasted data" ("Eingefügte Daten" in German).
+the same preview and is then handled like a file named "Pasted data" ("Eingefügte Daten" in German),
+also for its views: a later paste with the same columns finds them. A view or a link pasted on the
+report loads nothing; the report says to open it under Views.
 The file is read in the browser; nothing is uploaded, the server never sees its rows, and after a
 reload the app's data is back.
 
@@ -95,7 +97,7 @@ server, so it cannot refuse a file.
 | --- | --- |
 | `cause` | `load` (a file or pasted data), `original` (the app's data again), `undo`, `redo`, `restore` (the report was drawn again and shows the file it had) |
 | `source` | `id`, `name` of the data shown: the file's, or the report's `-SourceId` and `-SourceName` |
-| `file` | `name`, `size` (bytes), `type` of the file shown; for pasted data the name "Pasted data" in the report's language and `text/plain` or `application/json`; `$null` for the app's data |
+| `file` | `name`, `size` (bytes), `type` of the file shown; for pasted data the name "Pasted data" after `-Locale` (or `dataImport.pastedName` of `-Labels`) and `text/plain` or `application/json`; `$null` for the app's data |
 | `sheet` | the sheet of a workbook, else `$null` |
 | `rows`, `columnCount` | the size of the data shown |
 | `columns` | the first 200 columns: `name`, `type` (`string`, `number`, `date`, `boolean`) |

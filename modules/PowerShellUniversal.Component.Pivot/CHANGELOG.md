@@ -29,7 +29,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
       that it opens a new tab.
 
   New keys of `-Labels`: `ctrlKey`, `emptyPaste`, `layoutCount` (with plural forms) and `newTab`,
-  and the paste texts of the import under `dataImport`. An app that writes the report's texts in a
+  the paste texts of the import under `dataImport` and the help's shortcut text `shortcuts.paste`;
+  `dataLoaded` and the format name `compact` have new default texts. `-OnDataLoad` can name the new
+  note `JSON_KEYS_MERGED`. An app that writes the report's texts in a
   language of its own with `-Labels` shows these in English or German after `-Locale` until it sets
   them; no key was removed. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.15.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
