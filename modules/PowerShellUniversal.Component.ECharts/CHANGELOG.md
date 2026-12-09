@@ -53,6 +53,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   for its event handlers are kept in a ref written in an effect, not during render
   ([#217](https://github.com/eizedev/powershell-universal-components/issues/217)). Clicks, selections, zoom, the
   export buttons and the theme switch work as before.
+- The PowerShell Gallery links the docs: the project link (`ProjectUri`) is the module's page on
+  the docs site, no longer the repository, and the description names it in its first sentence
+  ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
 
 ## [0.3.1] - 2026-11-22
 

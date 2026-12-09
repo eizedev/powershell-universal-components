@@ -483,6 +483,15 @@ test("narrow window: charts shrink with the page", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("phone: the start page shows Getting started on its first screen", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPage(page, "/");
+    const start = page.locator("article").getByRole("link", { name: "Getting started" });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await start.click();
+    await expect(page).toHaveURL(/\/getting-started\/$/);
+});
+
 test("CSV export downloads the rows", async ({ page }) => {
     await openPage(page, "/echarts/");
     const download = page.waitForEvent("download");

@@ -10,6 +10,8 @@ apps, each one a PowerShell module you install on its own. Pass the data as it c
 from SQL, objects from `Invoke-RestMethod` or any PowerShell command - name the columns, and the
 component is drawn in the browser.
 
+[Getting started](getting-started.md){ .md-button .md-button--primary }
+
 <div class="cards" markdown>
 
 - [**ECharts**](echarts/index.md)<br>`New-UDEChart`: interactive charts, from bars and lines to gantt and network graphs.
@@ -20,7 +22,6 @@ component is drawn in the browser.
 
 Every chart on these pages is drawn by the module's own component, with the props that the PowerShell
 next to it returns; events that would run a script block on the server show their `$EventData` instead.
-Start with [Getting started](getting-started.md).
 
 ## ECharts
 

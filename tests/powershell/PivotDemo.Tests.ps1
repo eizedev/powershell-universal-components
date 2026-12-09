@@ -93,6 +93,13 @@ Describe 'Pivot demo module' {
         @($weather.data).Count | Should -Be (6 * 731)
     }
 
+    It 'links the data''s sources and licences in the repository, not on the docs page the manifest''s project link names' {
+        $page = (New-UDPivotShowcase).Pages | Where-Object Name -EQ 'Weather'
+        $link = [regex]::Match($page.Content.ToString(), '\[sources and licences\]\((?<uri>[^)]+)\)').Groups['uri'].Value
+        $link | Should -Match '^https://github\.com/[^/]+/[^/]+/blob/HEAD/docs/site/data/SOURCES\.md$'
+        Test-Path -LiteralPath (Join-Path $script:repo 'docs' 'site' 'data' 'SOURCES.md') | Should -BeTrue
+    }
+
     It 'gives its reports and their placeholder no -Height, so the default fills the window' {
         # the pages' code is text in Showcase.ps1 (shown on the pages too): read it as text
         $text = Get-Content -Raw -LiteralPath (Join-Path $script:demoDir 'Apps' 'Showcase.ps1')
