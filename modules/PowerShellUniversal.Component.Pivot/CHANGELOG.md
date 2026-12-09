@@ -11,6 +11,19 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   the docs site, no longer the repository, and the description names it in its first sentence
   ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
 
+### Deprecated
+
+- Views that Pivot 0.1.0 saved in a template store, under its file names (`<name>-<hash>.pivotkit.json`
+  with a hash of the name in lower case): 0.17.0 stops reading these names
+  ([#333](https://github.com/eizedev/powershell-universal-components/issues/333)). Listing a store now
+  renames such a view to the file name of this version, with a warning in the app's log that names
+  both files; when a view is stored under the new name already, both are kept and the warning says so
+  ([#332](https://github.com/eizedev/powershell-universal-components/issues/332)).
+    - A custom store gets the new file through `-Save` and loses the old one through `-Delete`, also
+      for shared views, on any reader's page load.
+    - A reader's own views are renamed when that reader opens a report. Before you update to 0.17.0,
+      open each report that uses a template store once, and have its readers open it.
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

@@ -38,6 +38,11 @@ What to check:
   `pivot-views` next to the repository (`New-UDPivotFileTemplateStore`), or in your own storage
   (`New-UDPivotTemplateStore`). A release refuses view files of a newer format than it reads, so
   check before you go back to an older one: [View files](pivot/templates.md#view-files).
+- **Views saved by Pivot 0.1.0** in a template store are renamed to the current file name when a
+  report lists the store, with a warning in the app's log; Pivot 0.17.0 stops reading the old names.
+  Before you update to 0.17.0, open each report that uses a template store once. A reader's own views
+  are renamed when that reader opens a report. A warning that both files are kept means two copies of
+  a view: remove the one you do not need.
 - **A published folder for the pivot schema** names the old version folder:
   [Your own copy of the schema](pivot/schema.md#your-own-copy-of-the-schema).
 - **A showcase app** requires a minimum version of its component module. Update the component
