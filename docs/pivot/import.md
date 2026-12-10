@@ -98,6 +98,7 @@ server, so it cannot refuse a file.
 | `cause` | `load` (a file or pasted data), `original` (the app's data again), `undo`, `redo`, `restore` (the report was drawn again and shows the file it had) |
 | `source` | `id`, `name` of the data shown: the file's, or the report's `-SourceId` and `-SourceName` |
 | `file` | `name`, `size` (bytes), `type` of the file shown; for pasted data the name "Pasted data" after `-Locale` (or `dataImport.pastedName` of `-Labels`) and `text/plain` or `application/json`; `$null` for the app's data |
+| `pasted` | `$true` while the data shown is pasted data (also on `undo`, `redo` and `restore`), `$false` for a file and for the app's data: tells pasted data from a file without matching its name |
 | `sheet` | the sheet of a workbook, else `$null` |
 | `rows`, `columnCount` | the size of the data shown |
 | `columns` | the first 200 columns: `name`, `type` (`string`, `number`, `date`, `boolean`) |
@@ -105,7 +106,9 @@ server, so it cannot refuse a file.
 
 ```powershell
 New-UDPivotReport -Id 'tickets' -Data $tickets -AllowImport -OnDataLoad {
-    if ($EventData.file) {
+    if ($EventData.pasted) {
+        Write-Information ('{0} pasted {1} rows' -f $User, $EventData.rows)
+    } elseif ($EventData.file) {
         Write-Information ('{0} loaded {1}: {2} rows' -f $User, $EventData.file.name, $EventData.rows)
     }
 }
