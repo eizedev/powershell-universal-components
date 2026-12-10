@@ -325,7 +325,8 @@ function New-UDPivotReport {
     .PARAMETER OnDataLoad
         With -AllowImport: runs on the server after the data shown changed. It only reports; it cannot
         refuse a file. $EventData: cause (load, original, undo, redo, restore), source (id, name), file (name,
-        size, type; $null for the app's data), sheet, rows, columnCount, columns (the first 200, name and
+        size, type; pasted data comes as a file named "Pasted data" after -Locale, type text/plain or
+        application/json; $null for the app's data), sheet, rows, columnCount, columns (the first 200, name and
         type) and notes (the codes of the readers' notes). Never a value of the file; the names come from
         the reader's file, so show them as text.
     .PARAMETER ClassName

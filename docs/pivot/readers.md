@@ -21,7 +21,7 @@ app decide.
 | The rows behind a number | [The rows behind a number](https://pivotkit.eize.dev/use/drill-down/) | `-NoDrillDown`, `-DrillDownExport`, `-ExportData` ([below](#source-data-exportdata)) |
 | Save, pick and share views | [Views, saving and sharing](https://pivotkit.eize.dev/use/views/) | Shared views, readers' own views and roles ([Templates, view files and roles](templates.md)) |
 | Export and print | [Export and copy](https://pivotkit.eize.dev/use/export/) | Source data with `-ExportData` ([below](#source-data-exportdata)), the colours ([Themes](themes.md#one-stylesheet-for-echarts-and-the-pivot-report)) |
-| Load their own file | [Load your own data](https://pivotkit.eize.dev/use/load-data/) | `-AllowImport` ([Readers' own files](import.md)) |
+| Load their own file or paste data | [Load your own data](https://pivotkit.eize.dev/use/load-data/) | `-AllowImport` ([Readers' own files](import.md)) |
 | Tips, small screens | [Small screens, menus and tips](https://pivotkit.eize.dev/use/layout/) | `-Tips` (`Off`, or the tip ids to keep), `-FieldInfo`, `-ZoneInfo` and `-SettingInfo` for the "i" explanations, `-Height`, `-Zones` ([below](#size-and-layout)) |
 | Ask the report how | [How do I…? Help in the report](https://pivotkit.eize.dev/use/help/) | `-Help`, the questions and their docs links ([below](#the-help)) |
 

@@ -26,7 +26,7 @@ elsewhere.
 - what comes back from the browser: a view from a link, the address bar or a save, and `$EventData`
   (which the app checks as well)
 - view files, from `-TemplatePath` or a template store
-- a file a reader loads into a pivot report (`-AllowImport`)
+- a file or pasted data a reader loads into a pivot report (`-AllowImport`)
 - the request headers the pivot module takes the origin of a view file's `$schema` from
 
 What the modules trust because it comes from the app author, such as `-Options` or a theme, and

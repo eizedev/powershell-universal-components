@@ -72,14 +72,6 @@ ECharts module:
     - Who is affected: readers who compare the series of a position in the tooltip.
     - What to do: `-TooltipMode Axis` lists every series at the position.
 
-### Pivot 0.14 { #pivot }
-
-- **An address of `-HelpDocs` or of a question's `Docs` that the report's help would leave out is
-  an error** when the app starts: one that starts with `//`, holds a backslash, has a colon before
-  its first `/` (`https:foo`, `a_b:c`) or is `https://` without a host.
-    - Who is affected: an app with such an address.
-    - What to do: write it as `https://host/...`, or as a path on the PSU server such as `/docs/pivot/`.
-
 ### Older releases { #older }
 
 The breaks of every release, marked **Breaking:**, are in each module's `CHANGELOG.md`:
