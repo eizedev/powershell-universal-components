@@ -5,8 +5,36 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
 ### Changed
 
+- The report bundles pivotkit-react 0.15.0, pivotkit-core 0.14.0, pivotkit-xlsx 0.11.0 and
+  pivotkit-report 0.10.0 (only its range of pivotkit-core changed). What readers see:
+    - With `-AllowImport`, readers also load data by pasting: Ctrl+V (⌘V on a Mac) on the report, or
+      **Data**, **Paste data…**. Cells copied in Excel, Google Sheets or LibreOffice, lines of a CSV
+      or text file and a JSON list open the same preview as a file, as "Pasted data" ("Eingefügte
+      Daten"). A view or a link pasted on the report loads nothing and says to open it under Views.
+      The empty report, the help's keyboard shortcuts and the Data menu say so, in German with
+      "Strg+V" and "Strg+Z". `-OnDataLoad` reports pasted data as a file of that name.
+    - The Data button's dot reads "Your own data" ("Eigene Daten") instead of "Data from a file".
+    - Where the folded line beside **Fields in the report** would be cut, such as on a phone, it
+      shows how many fields are placed ("4 fields"); the whole list is its tooltip.
+    - The innermost field in Rows shows its sort by a value on its own name in the table's header,
+      as every other field does.
+    - The number format **Compact** (German **Kompakt**) has no example in its name; the example
+      beside it is in the millions ("1.2M", "1,2 Mio.").
+    - A loaded file keeps its first row as the header when one wide row follows it; a JSON file's
+      empty object `{}` is a blank cell. **Learn more** of a field description tells a screen reader
+      that it opens a new tab.
+
+  New keys of `-Labels`: `ctrlKey`, `emptyPaste`, `layoutCount` (with plural forms) and `newTab`,
+  the paste texts of the import under `dataImport` and the help's shortcut text `shortcuts.paste`;
+  `dataLoaded` and the format name `compact` have new default texts. `-OnDataLoad` can name the new
+  note `JSON_KEYS_MERGED`. An app that writes the report's texts in a
+  language of its own with `-Labels` shows these in English or German after `-Locale` until it sets
+  them; no key was removed. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.15.0/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
 - The PowerShell Gallery links the docs: the project link (`ProjectUri`) is the module's page on
   the docs site, no longer the repository, and the description names it in its first sentence
   ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
@@ -74,7 +102,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   without a host ([pivotkit#1246](https://github.com/eizedev/pivotkit/pull/1246)). `-HelpLink`
   follows the same rule. Who is affected: apps with such an address. What to do: write it as
   `https://host/...` or as a path on the PSU server such as `/docs/pivot/`
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
+  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#older),
   [#319](https://github.com/eizedev/powershell-universal-components/issues/319)).
 
 ### Fixed
@@ -957,7 +985,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   them); `examples/templates.ps1`: an app with sign-in, readers' views on the server, publishing for
   two roles and the admin panel.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.14.0...PowerShellUniversal.Component.Pivot-v0.15.0
 [0.14.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...PowerShellUniversal.Component.Pivot-v0.14.0
 [0.13.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...PowerShellUniversal.Component.Pivot-v0.13.0
 [0.12.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.0...PowerShellUniversal.Component.Pivot-v0.12.1

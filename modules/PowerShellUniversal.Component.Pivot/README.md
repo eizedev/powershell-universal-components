@@ -6,7 +6,7 @@ Readers drag fields into Rows, Columns, Values and Filters and get a table with 
 - Dates grouped by month, quarter or year; a click on a value shows the rows behind it.
 - Views kept in the browser, in files or your own store; roles decide who publishes shared views.
 - Export to Excel, CSV, PNG, SVG and HTML, and print. `-ExportData` adds the source rows as a download.
-- `-AllowImport`: readers pivot a CSV, JSON or Excel file of their own, read in the browser, never uploaded.
+- `-AllowImport`: readers pivot a CSV, JSON or Excel file of their own or pasted cells, read in the browser, never uploaded.
 - `Invoke-UDPivotReport` renders the same views into files from endpoints and schedules.
 - Light and dark theme in PSU's colours, English and German, from a phone to a wide screen.
 
