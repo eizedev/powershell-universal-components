@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 
 - `-Type strip`: every value of `-Y` as a point in its `-X` category, coloured by `-GroupBy`, so
@@ -207,7 +209,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Labels inside funnel stages, pie slices, treemap tiles and sunburst rings take dark or white text,
   whichever contrasts more with the fill, so they stay readable on palettes with dark and light colours.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.4.0...HEAD
+[0.4.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.1...PowerShellUniversal.Component.ECharts-v0.4.0
 [0.3.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.0...PowerShellUniversal.Component.ECharts-v0.3.1
 [0.3.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.2.0...PowerShellUniversal.Component.ECharts-v0.3.0
 [0.2.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.1.0...PowerShellUniversal.Component.ECharts-v0.2.0
