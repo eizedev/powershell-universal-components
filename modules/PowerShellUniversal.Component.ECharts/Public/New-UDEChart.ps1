@@ -93,7 +93,9 @@ function New-UDEChart {
         Name of the band in the legend. Default: "<lower> - <upper>".
     .PARAMETER MarkArea
         Shaded ranges: @{ from = '2026-11-03T02:00'; to = '2026-11-03T04:00'; name = 'Maintenance' }
-        on the x axis, or with axis = 'y' a value range (e.g. the SLA corridor); color optional.
+        on the x axis, or with axis = 'y' a value range (e.g. the SLA corridor); color optional. On a
+        category axis a range covers its categories whole, and from = to shades one category. label
+        takes ECharts label options for the range's name, e.g. @{ position = 'insideBottom' }.
     .PARAMETER GaugeStyle
         Progress (default, one value), Ring (one ring per row, e.g. availability per service) or Grade
         (arc coloured by -Thresholds, with a needle).

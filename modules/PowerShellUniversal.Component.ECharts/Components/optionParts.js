@@ -276,15 +276,17 @@ export function markAreaOf(props, xType, horizontal) {
     }
     const value = (v, axis) => (axis === "x" && xType === "time" && typeof v === "string" ? Date.parse(v) : v);
     return {
-        silent: false,
-        label: { position: "insideTop", fontSize: 11 },
+        // the range belongs to no data series: hovering it highlights none, and it stays when a series
+        // is hovered (ECharts needs a series to draw it on)
+        silent: true,
+        emphasis: { disabled: true },
+        blur: { itemStyle: { opacity: 1 }, label: { opacity: 1 } },
+        label: { position: "insideTop" },
         data: items.map((m) => {
             const axis = (m.axis || "x").toLowerCase();
             const key = (axis === "x") !== horizontal ? "xAxis" : "yAxis";
-            return [
-                { name: m.name || "", [key]: value(m.from, axis), itemStyle: { color: m.color || SHADE } },
-                { [key]: value(m.to, axis) }
-            ];
+            const start = { name: m.name || "", [key]: value(m.from, axis), itemStyle: { color: m.color || SHADE } };
+            return [isPlainObject(m.label) ? { ...start, label: m.label } : start, { [key]: value(m.to, axis) }];
         })
     };
 }
@@ -330,10 +332,18 @@ export function addStatisticLines(series, props, horizontal, fmt) {
     if (statistics.length === 0) {
         return;
     }
-    series.slice(1).forEach((s) => {
+    // the data series after the first, which has its lines from markLineOf already; a trend line or a
+    // band's helper series keeps its own mark lines (a trend's target line) and gets no statistic
+    series.filter((s) => !isHelperSeries(s)).slice(1).forEach((s) => {
         s.markLine = markLineOf({ markLine: statistics }, horizontal, fmt);
     });
     placeStatisticLabels(series, horizontal);
+}
+
+// the series the module adds beside the data: a -Trend line, the two series of a -Band, the
+// series that carries -MarkArea ranges on a category axis
+export function isHelperSeries(s) {
+    return String(s.id || "").startsWith("__trend") || s.id === "__markArea" || s.stack === "__band";
 }
 
 // the value a statistic line is drawn at, as ECharts computes it (marker/markerHelper.js numCalculate)

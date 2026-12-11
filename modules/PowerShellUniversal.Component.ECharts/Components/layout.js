@@ -1,4 +1,5 @@
 import { textOn, lighten } from "./contrast.js";
+import { layoutFacets } from "./cartesian.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -168,7 +169,10 @@ function fitCentered(items, bands, width, height) {
         if (!fit) continue;
         group.forEach((g, i) => {
             if (g.locked) return;
-            g.set({ center: [center[0], Math.round(fit.cy)], radius: [Math.round(radii[i][0] * fit.scale), Math.round(radii[i][1] * fit.scale)] });
+            const outerR = Math.round(radii[i][1] * fit.scale);
+            // a gauge takes only one number: with [inner, outer] it draws nothing (#58)
+            const radius = g.obj.type === "gauge" ? outerR : [Math.round(radii[i][0] * fit.scale), outerR];
+            g.set({ center: [center[0], Math.round(fit.cy)], radius });
         });
     }
 }
@@ -323,7 +327,7 @@ function fitRingNames(option, width, height, user) {
 // charts whose plot fitPlot() places: their layout depends on the chart's size, so the component
 // applies the option again when the size changes noticeably
 export function needsFit(option) {
-    return Boolean(option && (option.polar || option.radar || list(option.series).some((s) => RECT_BOX.has(s.type) || PIE_BOX.has(s.type) || CENTERED.has(s.type) || isPlacedGraph(s))));
+    return Boolean(option && (option.facetLayout || option.polar || option.radar || list(option.series).some((s) => RECT_BOX.has(s.type) || PIE_BOX.has(s.type) || CENTERED.has(s.type) || isPlacedGraph(s))));
 }
 
 /*
@@ -333,6 +337,14 @@ export function needsFit(option) {
 export function fitPlot(option, size, user) {
     const width = size && size.width;
     const height = size && size.height;
+    if (option && option.facetLayout) {
+        // small multiples: their cells for the measured height; the layout key is not for ECharts
+        const { facetLayout, ...rest } = option;
+        if (!(height > 0)) return rest;
+        const cells = layoutFacets(facetLayout, height);
+        const own = list(rest.title).slice(0, list(rest.title).length - cells.title.length);
+        return { ...rest, grid: cells.grid, title: [...own, ...cells.title] };
+    }
     if (!(width > 0 && height > 0) || !option) return option;
     if (!needsFit(option)) return option;
     const series = list(option.series);
@@ -413,7 +425,7 @@ function itemLabel(series, item) {
 }
 
 /*
- * Labels drawn on a fill (funnel stages, pie slices with inside labels, treemap tiles,
+ * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
  * sunburst rings) get the text colour with the higher contrast to that fill. The fills are the
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them).
@@ -422,7 +434,15 @@ export function insideLabelColors(option, palette, text) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     let changed = false;
-    const series = list(option.series).map((s) => {
+    const series = list(option.series).map((s, index) => {
+        // labels inside the bars of a stack: ECharts fills a series with the palette colour of its index
+        if (s.type === "bar" && isInside(s.label) && !s.label.color) {
+            const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || colors[index % colors.length];
+            const color = textOn(fill);
+            if (!color) return s;
+            changed = true;
+            return { ...s, label: { ...s.label, color } };
+        }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;
             const pick = paletteByName(colors);
