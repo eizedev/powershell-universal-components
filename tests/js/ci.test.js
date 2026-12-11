@@ -225,3 +225,18 @@ test("Dependabot updates the pivotkit-server of the user-token tests", async () 
     const npm = config.updates.find((update) => update["package-ecosystem"] === "npm");
     assert.ok(npm?.directories?.includes("/tests/pivotkit-server"), "dependabot.yml does not update tests/pivotkit-server");
 });
+
+// the tests that skip themselves without a module's packages run where the build job installed them,
+// through a runner that fails on a skip (#239)
+test("the build job runs the tests that need a module's packages, and a skip fails it", async () => {
+    const steps = jobOf("ci.yml", "build").steps;
+    for (const [module, files] of [["ECharts", ["tests/js/echarts.test.js", "tests/js/echarts-view.test.js"]], ["Pivot", ["tests/js/pivot.test.js"]]]) {
+        const step = steps.find((s) => s.if === `matrix.module == 'PowerShellUniversal.Component.${module}'` && commandsOf(s).some((line) => line.startsWith("node build/test-without-skips.js ")));
+        assert.ok(step, `no step runs the ${module} module's package tests through build/test-without-skips.js`);
+        for (const file of files) assert.ok(commandsOf(step)[0].split(" ").includes(file), `${file} is not in the ${module} step`);
+    }
+    const { skippedOf } = await import("../../build/test-without-skips.js");
+    assert.equal(skippedOf("# pass 3\n# skipped 2\n# todo 0"), 2);
+    assert.equal(skippedOf("# pass 3\n# skipped 0\n"), 0);
+    assert.equal(skippedOf("no summary"), undefined);
+});
