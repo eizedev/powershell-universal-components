@@ -11,6 +11,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   clusters and gaps show that a boxplot hides. Up to 2000 points they lie side by side without
   overlap; above that, and with `-Horizontal`, they are spread at random and drawn translucent. The
   tooltip shows the point's row ([#353](https://github.com/eizedev/powershell-universal-components/issues/353)).
+- `-Type events`: one circle per row at its `-Start` time in its `-X` lane, coloured by `-GroupBy`,
+  sized by `-Size`; the rows of a gantt work as they are. `-EventStyle Lanes` draws a time line per
+  lane, `Grid` one time axis with the lanes as rows; `Auto` (default) takes Lanes while each lane
+  gets about 50 px of the chart's height. One zoom moves every lane
+  ([#354](https://github.com/eizedev/powershell-universal-components/issues/354)).
 
 ### Fixed
 

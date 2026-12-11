@@ -31,7 +31,7 @@ PSU repository. Then use `New-UDEChart` in any app. To update, see
 | Topic | Page |
 | --- | --- |
 | Data: DataTables, objects, wide and long data, `-Aggregate` | [Data](https://powershell-universal-components.eize.dev/echarts/data/) |
-| The 30 chart types | [Overview](https://powershell-universal-components.eize.dev/echarts/) and one page per family |
+| The 31 chart types | [Overview](https://powershell-universal-components.eize.dev/echarts/) and one page per family |
 | Click, range selection, linked charts, `$EventData` | [Interaction and events](https://powershell-universal-components.eize.dev/echarts/interaction/) |
 | Number and date formats, labels, tooltips | [Formats](https://powershell-universal-components.eize.dev/echarts/formats/), [Labels and tooltips](https://powershell-universal-components.eize.dev/echarts/labels/) |
 | Light and dark, corporate themes, `-ColorMap` | [Themes and corporate design](https://powershell-universal-components.eize.dev/echarts/themes/) |

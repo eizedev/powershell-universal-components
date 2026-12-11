@@ -41,6 +41,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `sankey` | `-Source`, `-Target`, `-Value` | | [Relations](relations.md) |
 | `treemap`, `sunburst` | `-Path` (columns from the root, or one column "a/b/c"), `-Y` | click to zoom in | [Shares](shares.md) |
 | `waterfall` | `-X` (step), `-Y` (change), `-Totals` | steps in `-Totals` show the running total | [Finance](finance.md) |
+| `events` | `-X` (lane), `-Start`, `-GroupBy` (colour), `-Size` | one circle per event; a time line per lane, or one grid for many lanes | [Operations](operations.md) |
 | `gantt` | `-X` (lane), `-Start`, `-End`, `-GroupBy` (colour), `-Value` (label) | backup windows, maintenance, on-call; zoom along time | [Operations](operations.md) |
 | `graph` | `-Source`, `-Target`, `-GroupBy`, `-TargetGroup` | dependencies and topology; `-Layout Force \| Circular \| Layered`, `-EdgeLabel` (ports on the lines), `-Undirected` | [Relations](relations.md) |
 | `tree` | `-Path` (levels, or one column "a/b/c") | folders, vCenter > cluster > host > VM; `-Orient LR \| TB \| Radial`, `-Depth`, `-RootName` | [Relations](relations.md) |

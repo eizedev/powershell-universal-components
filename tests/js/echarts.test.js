@@ -170,6 +170,63 @@ test("strip: ECharts draws the points of a category side by side without overlap
     }
 });
 
+test("events: Grid for many lanes, Lanes for few or when asked; one zoom range for every lane (#354)", async () => {
+    const { eventsForHeight, LANE_PX } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
+    const rowsFor = (n) => Array.from({ length: n * 2 }, (_, i) => ({ svc: `s${i % n}`, at: `2026-11-0${1 + (i % 9)}T10:00:00Z`, kind: i % 3 ? "Change" : "Incident", users: i + 1 }));
+    const props = (n, extra = {}) => ({ chartType: "events", data: rowsFor(n), x: "svc", start: "at", groupBy: "kind", size: "users", ...extra });
+    const five = buildOption(props(5), { locale: "en-US" });
+    // without a height: the Grid option, with what Lanes needs aside
+    assert.deepEqual(five.yAxis.data, ["s0", "s1", "s2", "s3", "s4"]);
+    assert.equal(five.eventLanes.lanes.length, 5);
+    const lanes = eventsForHeight(five, 400);
+    assert.equal(lanes.singleAxis.length, 5);
+    assert.equal(lanes.eventLanes, undefined);
+    assert.equal(lanes.xAxis, undefined);
+    // every lane has the same time range, so one zoom moves them together
+    assert.equal(new Set(lanes.singleAxis.map((a) => `${a.min}-${a.max}`)).size, 1);
+    assert.ok(lanes.dataZoom.every((z) => z.singleAxisIndex.length === 5));
+    // the time labels only below the last line, clear of the largest circle
+    assert.deepEqual(lanes.singleAxis.map((a) => a.axisLabel.show), [false, false, false, false, true]);
+    assert.ok(lanes.singleAxis[4].axisLabel.margin >= 15);
+    // one series per group and lane, each point on its lane
+    assert.ok(lanes.series.every((s) => s.data.every((d) => rowFor(s, d))));
+    function rowFor(s, d) {
+        return `s${s.singleAxisIndex}` === rowsFor(5)[d.rowIndex].svc;
+    }
+    // Auto: below LANE_PX per lane the Grid; asked for, the style stays
+    assert.equal(eventsForHeight(five, 5 * LANE_PX - 1).singleAxis, undefined);
+    assert.equal(eventsForHeight(buildOption(props(20), {}), 400).singleAxis, undefined);
+    assert.equal(eventsForHeight(buildOption(props(20, { eventStyle: "lanes" }), {}), 400).singleAxis.length, 20);
+    assert.equal(buildOption(props(5, { eventStyle: "grid" }), {}).eventLanes, undefined);
+    // -Size: larger values, larger circles
+    const sizes = five.series.flatMap((s) => s.data.map((d) => [rowsFor(5)[d.rowIndex].users, d.symbolSize])).sort((a, b) => a[0] - b[0]);
+    assert.ok(sizes[0][1] < sizes[sizes.length - 1][1]);
+    // the tooltip names lane, group and time; data from outside is escaped
+    const tip = String(five.tooltip.formatter({ marker: "", seriesName: "Incident", data: five.series[1].data[0] }));
+    assert.match(tip, /<b>s0<\/b> · Incident/);
+    const evil = buildOption({ chartType: "events", data: [{ svc: "<img src=x onerror=alert(1)>", at: "2026-11-01T10:00:00Z" }], x: "svc", start: "at" }, {});
+    assert.ok(!String(evil.tooltip.formatter({ marker: "", seriesName: "svc", data: evil.series[0].data[0] })).includes("<img"));
+});
+
+test("events: ECharts draws both styles, the circles of a lane on its line (#354)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const { eventsForHeight } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
+    const rows = Array.from({ length: 30 }, (_, i) => ({ svc: `s${i % 5}`, at: `2026-11-${String(1 + (i % 20)).padStart(2, "0")}T10:00:00Z` }));
+    for (const eventStyle of ["lanes", "grid"]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
+        chart.setOption({ ...eventsForHeight(buildOption({ chartType: "events", data: rows, x: "svc", start: "at", eventStyle }, {}), 400), animation: false });
+        const circles = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return Math.round(r.y + r.height / 2); });
+        if (eventStyle === "lanes") {
+            // the lines' heights: one per lane, every circle on one of them
+            const lines = chart.getModel().getComponent("singleAxis", 0) && [0, 1, 2, 3, 4].map((i) => Math.round(chart.getModel().getComponent("singleAxis", i).coordinateSystem.getRect().y));
+            assert.ok(circles.every((y) => lines.includes(y)), `circles off their lines: ${[...new Set(circles)]} vs ${lines}`);
+        }
+        chart.dispose();
+        assert.equal(circles.length, 30, eventStyle);
+    }
+});
+
 test("every formatter returns a string", () => {
     const o = buildOption({ chartType: "line", data: days, x: "day", y: ["opened"], dataLabels: true }, {});
     const label = o.series[0].label.formatter({ value: ["x", 5] });

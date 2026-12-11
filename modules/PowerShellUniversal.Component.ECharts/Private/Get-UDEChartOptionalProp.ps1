@@ -38,7 +38,7 @@ function Get-UDEChartOptionalProp {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = $Bound[$name] }
     }
     # choices in lower case, as the browser side takes them
-    foreach ($name in 'CellType', 'LegendType', 'Aggregate', 'Layout', 'Trend', 'Legend') {
+    foreach ($name in 'CellType', 'LegendType', 'Aggregate', 'Layout', 'EventStyle', 'Trend', 'Legend') {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = ([string]$Bound[$name]).ToLowerInvariant() }
     }
     if ($Bound['Undirected']) { $props['directed'] = $false }

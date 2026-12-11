@@ -71,7 +71,9 @@ series type and option is available through `-Options`; the parameters cover wha
 | linear regression | Parameter: `-Trend Linear` (with `-Forecast`, `-TrendTarget`) |
 | exponential, logarithmic, polynomial regression, clustering | Server side: compute in PowerShell and pass the fitted line as a series; not built in |
 | punch card (weekday x hour) | Parameter: `-Type heatmap` or a bubble scatter |
-| single axis scatter, scatter matrix (SPLOM), jitter | -Options, untested |
+| single axis scatter | Parameter: `-Type events -EventStyle Lanes` |
+| jitter | Parameter: `-Type strip` |
+| scatter matrix (SPLOM) | -Options, untested |
 | effect scatter (ripples) | -Options (`type = 'effectScatter'`), untested |
 | scatter on maps (scatter-map, effectScatter-bmap) | Not included: needs map data (see Maps) |
 

@@ -191,6 +191,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Palette '#e53935', '#43a047', '#fb8c00' -Height 340px
         }
     }
+    @{ Section = 'Operations'; Title = 'Events per service'; Text = 'One circle per event at its -Start time, sized by -Size. Five lanes at 400 px get a time line each; many lanes become rows of one grid.'; Code = {
+            $rng = [System.Random]::new(4)
+            $events = foreach ($i in 1..60) { [pscustomobject]@{ Service = @('Mail', 'VPN', 'ERP', 'File shares', 'Web shop')[$rng.Next(5)]; Time = ([datetime]'2026-11-02').AddHours($rng.Next(14 * 24)); Kind = @('Incident', 'Change', 'Deployment')[$rng.Next(3)]; Users = 5 + $rng.Next(400) } }
+            New-UDEChart -Data $events -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 400px
+        }
+    }
     @{ Section = 'Operations'; Title = 'Gauge with bands'; Code = {
             New-UDEChart -Data @([pscustomobject]@{ SLA = 98.7 }) -Type gauge -Y SLA -Min 90 -Max 100 -GaugeStyle Grade -Format 'percent100:1' `
                 -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' } -Height 300px

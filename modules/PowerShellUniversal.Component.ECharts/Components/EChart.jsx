@@ -6,6 +6,7 @@ import { ensureTheme, themeObject, pageFontSize } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
+import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
 import { defaultLocale } from "./formatters.js";
@@ -171,7 +172,7 @@ export default function EChart(props) {
     const keyOf = (w, h) => {
         const base = w <= TINY ? "tiny" : w <= NARROW ? "narrow" : "wide";
         const o = latestOption.current;
-        return o && needsFit(o) ? `${base}|${Math.round(w / 32)}|${Math.round(h / 16)}|${legendRows(o, w)}` : base;
+        return o && (needsFit(o) || o.eventLanes) ? `${base}|${Math.round(w / 32)}|${Math.round(h / 16)}|${legendRows(o, w)}` : base;
     };
 
     // the component goes (not only the chart, made again for another renderer or locale): its chart
@@ -233,10 +234,13 @@ export default function EChart(props) {
         }
         const width = chart.getWidth();
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
-        const sized = scaleFonts(optionForWidth(option.value, option.rules, width), pageFontSize());
+        // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
+        const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
+        const sized = scaleFonts(optionForWidth(styled, option.rules, width), pageFontSize());
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         const theme = themeObject(mode, psuTheme, customTheme);
-        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color), { replaceMerge: REPLACED });
+        // a new style of -Type events: the other style's axes and zoom go entirely
+        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
