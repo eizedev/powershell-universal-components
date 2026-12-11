@@ -5,12 +5,34 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-11
+
 ### Added
 
 - `-OnDataLoad`: `$EventData.pasted` is `$true` when the reader pasted the data and `$false` for a
   file or the app's data, so an app tells pasted data from a file without matching its name, which
   follows the reader's language
   ([#340](https://github.com/eizedev/powershell-universal-components/issues/340)).
+
+### Changed
+
+- The report bundles pivotkit-react 0.16.0; pivotkit-core 0.14.0, pivotkit-report 0.10.0 and
+  pivotkit-xlsx 0.11.0 stay. What readers see:
+    - Dragging a field no longer makes the browser report "ResizeObserver loop completed with
+      undelivered notifications". PSU mounts the report with React 18's legacy `ReactDOM.render`,
+      where each drag raised it ([pivotkit#1130](https://github.com/eizedev/pivotkit/issues/1130)).
+    - Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y (Cmd on a Mac) work again after a click on **Undo** or
+      **Redo** that takes its last step, and after a click on a status note's **Undo** or **×**
+      ([pivotkit#1274](https://github.com/eizedev/pivotkit/issues/1274)).
+    - A dropped field moves to its new place at the speed of the report's other animations.
+
+  Drag and drop runs on `@dnd-kit/dom` 0.5.3, the maintained successor of `@dnd-kit/core` and
+  `@dnd-kit/sortable`. Dragging works as before, by mouse, touch and keyboard. Its code is in the
+  module's one bundle, as PSU requires, and runs only when a pointer or the focus first reaches a
+  field, chip or header. Once it has run, it keeps an empty `touchmove` listener on the window for
+  the life of the page ([drag and drop and the host page](https://pivotkit.eize.dev/reference/react-layout/#drag-and-drop-and-the-host-page)).
+  The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.0/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
 
 ## [0.15.0] - 2026-12-10
 
@@ -992,7 +1014,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   them); `examples/templates.ps1`: an app with sign-in, readers' views on the server, publishing for
   two roles and the admin panel.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.15.0...PowerShellUniversal.Component.Pivot-v0.16.0
 [0.15.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.14.0...PowerShellUniversal.Component.Pivot-v0.15.0
 [0.14.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.13.0...PowerShellUniversal.Component.Pivot-v0.14.0
 [0.13.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Pivot-v0.12.1...PowerShellUniversal.Component.Pivot-v0.13.0

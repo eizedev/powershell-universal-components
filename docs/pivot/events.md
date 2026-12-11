@@ -119,13 +119,13 @@ endpoint follow no redirect, so a token never goes to another host.
 
 ## Size and limits
 
-The module's bundle is about 2.0 MB, 630 KB with gzip (pivotkit, the parts of Apache ECharts the
+The module's bundle is about 2.1 MB, 655 KB with gzip (pivotkit, the parts of Apache ECharts the
 chart uses, drag and drop, the readers of `-AllowImport` with the Excel reader);
 the browser downloads it once and caches it. The pivot runs in the browser: tens of thousands of rows
 stay fast (measured by hand on one laptop: about a tenth of a second to read 100,000 rows once, a frame
 or two for a change of the view);
 the limit is what the server sends and the browser holds. A layout with more cells than the table can
-show says so instead of drawing them. ECharts, the menus, the Excel export and the HTML report are set up on first use;
+show says so instead of drawing them. ECharts, the menus, drag and drop, the Excel export and the HTML report are set up on first use;
 they are all in the module's one bundle, with the German texts and the tips, so a German report
 renders in German from the first frame and needs no request of its own. The one file next to it is the small import worker of
 `-AllowImport` ([Large files and the import worker](import.md#large-files-and-the-import-worker)), which PSU serves like the bundle and the browser loads only when a

@@ -87,7 +87,7 @@ The role tests of the pivot spec run against `examples/templates.ps1` in an app 
 drops and picks real CSV and Excel files and records the import worker's messages, `pivot-colors.mjs`
 reads the colours of a colour scale on screen and in an exported workbook. Every spec, `site.spec.mjs`
 included, collects page errors through `page-errors.mjs`: a test fails on any of them, except one
-ResizeObserver loop message from dnd-kit per test (the file says why).
+ResizeObserver loop message per test, kept until the pivot specs pass without it in WebKit on PSU (the file says why).
 
 The demo tests download the files of the page "Report as a file", so that app needs pivotkit's command
 line on the PSU server (`-PivotkitPath`). `PSU_PIVOT_DEMO_SERVER_URL` names a second app started with
