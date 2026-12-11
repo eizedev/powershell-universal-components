@@ -64,10 +64,12 @@ Describe 'New-UDEChart' {
         $c.data[0].When | Should -Be '2026-01-02T03:04:05.0000000'
         $null -eq $c.data[0].V | Should -BeTrue
     }
-    It 'registers endpoints under the chart id' {
-        $c = New-UDEChart -Id 'clicky' -Data @() -OnClick { 'x' } -OnSelect { 'y' }
-        $c.onClick.RegisteredId | Should -Be 'clicky'
-        $c.onSelect.RegisteredId | Should -Be 'clicky'
+    It 'registers each endpoint under an id of its own (#61)' {
+        # endpoints registered under one id replace each other: in PSU 2026.3.5 a click ran -OnLegendChange
+        $c = New-UDEChart -Id 'clicky' -Data @() -OnClick { 'x' } -OnSelect { 'y' } -OnLegendChange { 'z' }
+        $c.onClick.RegisteredId | Should -Be 'clicky-onClick'
+        $c.onSelect.RegisteredId | Should -Be 'clicky-onSelect'
+        $c.onLegendChange.RegisteredId | Should -Be 'clicky-onLegendChange'
         $c.ContainsKey('onZoom') | Should -BeFalse
     }
     It 'rejects formats that are not a known name' {
