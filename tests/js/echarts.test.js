@@ -139,7 +139,7 @@ test("strip: one point per value in its category, the row in the tooltip, random
     const h = buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal: true }, {});
     assert.deepEqual(h.yAxis.data, ["a", "b"]);
     assert.deepEqual(h.series[0].data.map((d) => d.value), [[3, 1], [1, 0]]);
-    assert.equal(h.yAxis.jitterOverlap, true);
+    assert.equal(h.yAxis.jitterOverlap, false);
     // data from outside is escaped in the tooltip
     const evil = buildOption({ chartType: "strip", data: [{ team: "<img src=x onerror=alert(1)>", h: 1, note: "<b>x</b>" }], x: "team", y: ["h"] }, {});
     const evilTip = String(evil.tooltip.formatter({ marker: "", seriesName: "h", value: [0, 1], data: evil.series[0].data[0] }));
@@ -152,20 +152,23 @@ test("strip: ECharts draws the points of a category side by side where the band 
     const echarts = await import(echartsUrl);
     // 120 points on 8 values per category: on one line they would lie on top of each other
     const rows = Array.from({ length: 240 }, (_, i) => ({ team: i % 2 ? "a" : "b", h: (i % 8) * 5 }));
-    // vertical only: -Horizontal spreads at random, as ECharts 6.1.0 does not avoid overlaps on a y axis
-    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
-    chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"] }, {}), animation: false });
-    const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
-        .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
-    chart.dispose();
-    assert.equal(points.length, 240, "points drawn");
-    let overlaps = 0;
-    for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) {
-            if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
+    // the band along the category axis needs room for 15 points side by side: the chart is wide when
+    // the categories run along x, and high with -Horizontal
+    for (const horizontal of [false, true]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: horizontal ? 400 : 700, height: horizontal ? 700 : 400 });
+        chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal }, {}), animation: false });
+        const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        chart.dispose();
+        assert.equal(points.length, 240, `horizontal ${horizontal}: points drawn`);
+        let overlaps = 0;
+        for (let i = 0; i < points.length; i++) {
+            for (let j = i + 1; j < points.length; j++) {
+                if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
+            }
         }
+        assert.equal(overlaps, 0, `horizontal ${horizontal}: points overlap`);
     }
-    assert.equal(overlaps, 0, "points overlap");
 });
 
 test("events: Grid for many lanes, Lanes for few or when asked; one zoom range for every lane (#354)", async () => {

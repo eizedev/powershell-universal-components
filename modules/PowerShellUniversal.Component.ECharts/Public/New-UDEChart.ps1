@@ -24,7 +24,7 @@ function New-UDEChart {
         - boxplot: -X (group, optional), -Y (values) - quartiles, whiskers and outliers are computed
         - strip: -X (category, optional), -Y (values), -GroupBy (colour) - every value as a point, placed
           side by side up to 2000 points (where a band is full they still overlap), spread at random
-          above and with -Horizontal
+          above
         - histogram: -Y (values), -Bins - with a median line unless -MarkLine says otherwise
         - candlestick: -X (date), -Open, -Close, -Low, -High, -Volume (optional, own panel)
         - gauge: -Y (value) of the first row, -Min, -Max

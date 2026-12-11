@@ -133,12 +133,11 @@ export function boxplot(props, rows, keys, ctx) {
 /*
  * strip: every value of -Y as a point in its -X category, so clusters and outliers show that a
  * boxplot hides. ECharts' jitter spreads the points across the category's band. Up to
- * STRIP_NO_OVERLAP points it tries to place them side by side; where a band is full, and between
- * the series of -GroupBy, they still overlap, so they are always translucent. That layout grows with the
- * points (ECharts 6.1.0: about 40 ms for 2000 points, 210 ms for 8000, measured with server-side
- * rendering), and it runs again on every resize. Above it the points are spread at random. So are
- * they with -Horizontal: ECharts 6.1.0 places points on a category y axis on top of each other when
- * asked to avoid overlaps (measured; on the x axis it works).
+ * STRIP_NO_OVERLAP points it tries to place them side by side; where a band is full (a narrow band:
+ * many categories, or -Horizontal in a low chart), and between the series of -GroupBy, they still
+ * overlap, so they are always translucent. That layout grows with the points (ECharts 6.1.0: about
+ * 40 ms for 2000 points, 210 ms for 8000, measured with server-side rendering), and it runs again on
+ * every resize. Above it the points are spread at random.
  */
 export const STRIP_NO_OVERLAP = 2000;
 // ECharts limits the spread to the category's band; any larger value means "the whole band"
@@ -158,7 +157,7 @@ export function strip(props, rows, keys, ctx) {
         .map((r, rowIndex) => ({ r, rowIndex, v: num(r[vKey]) }))
         .filter((p) => p.v !== null);
     const others = keys.filter((k) => k !== catKey && k !== vKey && k !== groupKey).slice(0, TOOLTIP_COLUMNS);
-    const random = horizontal || points.length > STRIP_NO_OVERLAP;
+    const random = points.length > STRIP_NO_OVERLAP;
     const cat = {
         type: "category",
         data: categories,
