@@ -377,7 +377,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Year to date' -Content {
                     New-UDEChart -Data $cumulative -Type area -X Month -Y 'Actual YTD', 'Plan YTD' -Format compact -Locale de-DE -Height 320px `
-                        -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Not closed'; label = @{ position = 'insideBottom' } } `
+                        -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Not closed'; label = @{ position = 'insideBottomRight' } } `
                         -Options @{ series = @(@{}, @{ areaStyle = @{ opacity = 0 }; lineStyle = @{ type = 'dashed' } }) }
                 }
             }
