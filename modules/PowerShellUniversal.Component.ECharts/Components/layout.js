@@ -1,4 +1,5 @@
 import { textOn, lighten } from "./contrast.js";
+import { mergeOptions } from "./optionParts.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -341,9 +342,14 @@ export function fitPlot(option, size, user) {
         const { facetLayout, ...rest } = option;
         if (!(height > 0)) return rest;
         const cells = layoutFacets(facetLayout, height);
-        const own = list(rest.title).slice(0, list(rest.title).length - cells.title.length);
-        // what the user set in -Options grid for a cell stays
-        return { ...rest, grid: cells.grid.map((g, i) => ({ ...g, ...userPart(user, "grid", i) })), title: [...own, ...cells.title] };
+        // the chart's own title comes first, then one per cell; what -Options set for a grid or a
+        // title stays (entries -Options added beyond the cells too)
+        const own = facetLayout.title ? 1 : 0;
+        const title = list(rest.title).slice();
+        cells.title.forEach((t, i) => {
+            title[own + i] = mergeOptions(t, userPart(user, "title", own + i));
+        });
+        return { ...rest, grid: cells.grid.map((g, i) => mergeOptions(g, userPart(user, "grid", i))), title };
     }
     if (!(width > 0 && height > 0) || !option) return option;
     if (!needsFit(option)) return option;
@@ -434,10 +440,14 @@ export function insideLabelColors(option, palette, text) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     let changed = false;
+    // ECharts gives a series the palette colour of its name, in the order the names first appear, so
+    // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
+    const seriesColor = paletteByName(colors);
     const series = list(option.series).map((s, index) => {
-        // labels inside the bars of a stack: ECharts fills a series with the palette colour of its index
+        const paletteFill = seriesColor(s.name !== undefined && s.name !== null ? String(s.name) : `\u0000${index}`);
+        // labels inside the bars of a stack, on the fill of their series
         if (s.type === "bar" && isInside(s.label) && !s.label.color) {
-            const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || colors[index % colors.length];
+            const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || paletteFill;
             const color = textOn(fill);
             if (!color) return s;
             changed = true;

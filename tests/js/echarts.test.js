@@ -704,6 +704,11 @@ test("insideLabelColors: labels inside stacked bars contrast with their series' 
     // labels above unstacked bars sit on the page and keep the theme's text colour
     const plain = buildOption({ ...props, stacked: false }, { locale: "en-US" });
     assert.equal(insideLabelColors(plain, ["#003452"]), plain);
+    // -Facet repeats each series per cell: ECharts colours by name, so every cell's "b" is dark, not
+    // the next palette colour of its index
+    const cells = ["c1", "c2"].flatMap((cell) => rows.map((r) => ({ ...r, cell })));
+    const faceted = insideLabelColors(buildOption({ ...props, data: cells, facet: "cell" }, { locale: "en-US" }), ["#cfe3ff", "#003452", "#003452", "#cfe3ff"]);
+    assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1f2430", "#ffffff", "#1f2430", "#ffffff"]);
 });
 
 test("fitPlot: funnel labels too large for their stage go right of a narrower funnel on one line", async () => {
@@ -1180,6 +1185,11 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
     assert.equal(fitPlot(o, { width: 800, height: 600 }, { grid: { left: 5 } }).grid[3].left, 5);
     const perCell = fitPlot(o, { width: 800, height: 600 }, { grid: [{ top: 7 }] });
     assert.deepEqual([perCell.grid[0].top, perCell.grid[1].top], [7, drawn.grid[1].top]);
+    // and for the cell titles: their text style, merged into the layout's
+    const styled = { textStyle: { color: "red", fontSize: 20 } };
+    const withTitles = fitPlot(buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", options: { title: styled } }, { locale: "en-US" }), { width: 800, height: 600 }, { title: styled });
+    assert.ok(withTitles.title.every((t) => t.textStyle.color === "red" && t.textStyle.fontSize === 20), JSON.stringify(withTitles.title[0]));
+    assert.equal(withTitles.title[1].text, "Tue");
 });
 
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {

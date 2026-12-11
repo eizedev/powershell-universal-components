@@ -20,11 +20,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   Before, they stayed empty, seen with `-GaugeStyle Ring`, and only the legend showed ([#58](https://github.com/eizedev/powershell-universal-components/issues/58)).
 - `-MarkArea`: the range's name is in the theme's text colour at the chart's font size, a range takes
   part in no series' hover (it no longer highlights the first series or fades with it), and a range
-  over one category (`from` = `to`) shades that category. An item's `label` sets the name's label
-  options ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
+  over one category (`from` = `to`) shades that category
+  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 - A chart with more than one of `-OnClick`, `-OnSelect`, `-OnZoom` and `-OnLegendChange` runs the right
   script block for each event. Before, all were registered under the chart's id and the last one ran
-  for every event, e.g. a click ran `-OnLegendChange`
+  for every event: a click ran `-OnLegendChange`, for example
   ([#61](https://github.com/eizedev/powershell-universal-components/issues/61)).
 - A chart takes the colours of an app stylesheet that loads after the chart was first drawn, or that is
   removed again (`--psu-chart-*`, see Themes). Before, it kept its first colours until the next switch
@@ -54,6 +54,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   statistic on the same axis, a label position for a series' whole `markLine` in `-Options` no
   longer moves these labels; set it per line instead:
   `markLine = @{ data = @(@{ label = @{ position = 'insideStartBottom' } }) }`.
+
+### Added
+
+- `-MarkArea`: an item's `label` sets the label options of the range's name
+  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 
 ### Changed
 

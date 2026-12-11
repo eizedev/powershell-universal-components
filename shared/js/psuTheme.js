@@ -52,7 +52,8 @@ function watchPage(onChange) {
     const observer = new MutationObserver((records) => {
         if (themeMayChange(records)) update();
     });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // light or dark, and themes that set the tokens for a class on <html>
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
     // a <style> or <link> anywhere in head or body: New-UDHtml puts one deep into the page
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
