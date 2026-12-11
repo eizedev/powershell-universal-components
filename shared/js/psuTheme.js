@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { chartTokenValues } from "./chartTokens.js";
 
 /*
  * PowerShell Universal gives custom components no theme object (UniversalDashboard.design is false,
@@ -27,22 +28,46 @@ export function readPsuTheme() {
         surface: cssColor(paper, "backgroundColor"),
         text: cssColor(body, "color"),
         primary: cssColor(bar, "backgroundColor"),
-        fontFamily: getComputedStyle(body).fontFamily
+        fontFamily: getComputedStyle(body).fontFamily,
+        // the --psu-chart-* values: a stylesheet that sets them after the first render shows up here
+        chartTokens: chartTokenValues((name) => getComputedStyle(root).getPropertyValue(name).trim())
     };
 }
 
-// Re-renders the caller whenever PSU switches between light and dark.
+/*
+ * Re-renders the caller whenever PSU switches between light and dark, and when a stylesheet that
+ * loads, or is removed, after the first render changes the theme's colours or the --psu-chart-*
+ * tokens. The same values again keep the object: no new render, and effects that depend on the
+ * theme do not run again (MUI adds style elements all the time; most change nothing read here).
+ */
 export function usePsuTheme() {
     const [theme, setTheme] = useState(readPsuTheme);
     useEffect(() => {
-        // the same colours again (data-theme set to the value it has) keep the object: no new render,
-        // and effects that depend on the theme do not run again
-        const observer = new MutationObserver(() => {
-            const next = readPsuTheme();
-            setTheme((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
-        });
+        let frame = 0;
+        const update = () => {
+            if (frame) return;
+            // once per frame, after the browser applied the new styles
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                const next = readPsuTheme();
+                setTheme((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
+            });
+        };
+        const observer = new MutationObserver(update);
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-        return () => observer.disconnect();
+        // a <style> or <link> added or removed anywhere in head or body
+        observer.observe(document.head, { childList: true, subtree: true });
+        observer.observe(document.body, { childList: true });
+        // a <link rel="stylesheet"> applies only once loaded; load does not bubble, so listen on capture
+        const onLoad = (e) => {
+            if (e.target && e.target.tagName === "LINK") update();
+        };
+        document.addEventListener("load", onLoad, true);
+        return () => {
+            observer.disconnect();
+            document.removeEventListener("load", onLoad, true);
+            if (frame) cancelAnimationFrame(frame);
+        };
     }, []);
     return theme;
 }

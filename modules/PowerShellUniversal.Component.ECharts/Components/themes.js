@@ -1,4 +1,5 @@
 import { parseFontSize } from "./fonts.js";
+import { CHART_TOKENS, SERIES_TOKENS } from "../../../shared/js/chartTokens.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of
@@ -15,24 +16,23 @@ const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8e
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
 const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
 
-// CSS custom properties read from <html>; --psu-chart-1 ... --psu-chart-12 are the series colours
-const TOKENS = { text: "--psu-chart-text", muted: "--psu-chart-muted", axis: "--psu-chart-axis", split: "--psu-chart-grid", tooltip: "--psu-chart-tooltip", tooltipBorder: "--psu-chart-tooltip-border", accent: "--psu-chart-accent" };
-
+// CSS custom properties read from <html> (shared/js/chartTokens.js)
 export function readCssTokens(read) {
     const out = {};
-    for (const [key, name] of Object.entries(TOKENS)) {
+    for (const [key, name] of Object.entries(CHART_TOKENS)) {
+        if (key === "fontSize") continue;
         const v = read(name);
         if (v) out[key] = v;
     }
     // --psu-chart-N replaces the N-th series colour only; positions without a property keep theirs
     const palette = [];
-    for (let i = 1; i <= 12; i++) {
-        const v = read(`--psu-chart-${i}`);
-        if (v) palette[i - 1] = v;
-    }
+    SERIES_TOKENS.forEach((name, i) => {
+        const v = read(name);
+        if (v) palette[i] = v;
+    });
     if (palette.length) out.palette = palette;
     // --psu-chart-font-size: the base text size of every chart (see fonts.js)
-    const fontSize = parseFontSize(read("--psu-chart-font-size"), parseFloat(read("font-size")) || 16);
+    const fontSize = parseFontSize(read(CHART_TOKENS.fontSize), parseFloat(read("font-size")) || 16);
     if (fontSize) out.fontSize = fontSize;
     return out;
 }
@@ -93,6 +93,7 @@ function themeFor(c, psu) {
         visualMap: { textStyle: { color: text } },
         calendar: { dayLabel: { color: c.muted }, monthLabel: { color: c.muted }, yearLabel: { color: c.muted }, itemStyle: { color: "transparent", borderColor: c.split }, splitLine: { lineStyle: { color: c.axis } } },
         markLine: { label: { color: text } },
+        markArea: { label: { color: text } },
         // labels outside a shape take the page's text colour, without the light outline ECharts draws
         pie: { label: { color: text, textBorderWidth: 0 } },
         funnel: { label: { textBorderWidth: 0 } },
