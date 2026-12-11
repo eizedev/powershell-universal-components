@@ -1,9 +1,11 @@
 // The errors a page throws, shared by every browser spec: a test fails on any of them, with one
-// exception. dnd-kit (inside pivotkit-react) observes the document again inside its own
-// ResizeObserver callback while PSU's React root commits a drag synchronously; the browser then
-// reports RESIZE_OBSERVER_LOOP once per drag, and Playwright's WebKit passes it on as a page error.
-// No element changes size. A test may see it once; a second one, or any other error, still fails, so
-// a test that drags twice fails on the second drag (decision in issue #258 of this repository).
+// exception. Up to pivotkit-react 0.15, its drag and drop (@dnd-kit/core) observed the document again
+// inside its own ResizeObserver callback while PSU's React root committed a drag synchronously; the
+// browser then reported RESIZE_OBSERVER_LOOP once per drag, and Playwright's WebKit passed it on as a
+// page error. No element changed size. A test may see it once; a second one, or any other error, still
+// fails, so a test that drags twice fails on the second drag (decision in issue #258 of this repository).
+// pivotkit-react 0.16 (@dnd-kit/dom) fixes the cause; the allowance goes once the pivot specs pass
+// without it in WebKit on PSU.
 // Only pages a test collects errors from count; a page without a collector fails on nothing.
 // Upstream: https://github.com/clauderic/dnd-kit/issues/1334, https://github.com/eizedev/pivotkit/issues/1130
 // No Playwright import, so tests/js can test it with a stand-in page.
