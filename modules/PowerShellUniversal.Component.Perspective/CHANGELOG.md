@@ -17,6 +17,9 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- All viewers on a page share one light and dark detection instead of one each. The viewer
+  looks the same
+  ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - The bundle adds Perspective's themes with webpack's own CSS support instead of css-loader and
   style-loader. The page gets the same CSS rules
   ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).

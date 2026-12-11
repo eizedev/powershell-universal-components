@@ -23,9 +23,10 @@ later and reads the same tokens (#66).
 ## Decision Outcome
 
 Chosen option: one set of `--psu-chart-*` tokens (#66). Today the ECharts module reads them in
-`Components/themes.js` and the pivot module in `psu.css`; `docs/echarts/themes.md` documents them.
+`Components/themes.js`, with their names in `shared/js/chartTokens.js`, and the pivot module in
+`psu.css`; `docs/echarts/themes.md` documents them.
 
-- A token is added to that page and to its reader together.
+- A token is added to that page, to `chartTokens.js` and to its readers together.
 - Renaming or removing a token is a breaking change in every module.
 
 The reason recorded in #23 for the tokens: charts take a company's design without passing `-Palette`

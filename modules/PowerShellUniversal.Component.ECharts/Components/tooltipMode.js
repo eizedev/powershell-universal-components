@@ -69,6 +69,7 @@ export function tooltipState() {
  *   state       tooltipState() of the chart, or undefined (no hover tracking: as axis)
  */
 export function cartesianTooltipFormatter({ mode, series, valueOf, rowText, header, pointAt, totalLabel, fmt, state }) {
+    // helper series (optionParts.js isHelperSeries: trend, band, mark area) all hide their tooltip
     const helper = new Set(series.map((s, i) => (s && s.tooltip && s.tooltip.show === false ? i : -1)).filter((i) => i >= 0));
     // type and stack as drawn now: the toolbox may have switched them since the option was built
     const live = (i) => (state && state.live ? state.live[i] : undefined);

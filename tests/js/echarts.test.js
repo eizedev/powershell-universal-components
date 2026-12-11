@@ -761,9 +761,10 @@ test("fitPlot: a sunburst under the toolbox moves down and shrinks, gauge rings 
     const g = fitPlot(rings, { width: 300, height: 200 }, undefined).series;
     assert.equal(typeof g[0].center[1], "number");
     assert.equal(g[0].center[1], g[1].center[1]);
-    assert.ok(g[0].center[1] - g[0].radius[1] >= plotBands(rings, 300).top, "outer ring below the title");
+    // a gauge's radius is one number (#58)
+    assert.ok(g[0].center[1] - g[0].radius >= plotBands(rings, 300).top, "outer ring below the title");
     const before = rings.series.map((x) => parseFloat(x.radius));
-    assert.ok(Math.abs(g[0].radius[1] / g[1].radius[1] - before[0] / before[1]) < 0.02);
+    assert.ok(Math.abs(g[0].radius / g[1].radius - before[0] / before[1]) < 0.02);
 });
 
 test("fitPlot: a pie keeps its place when nothing is in the way, cartesian charts are not touched", async () => {
@@ -801,6 +802,33 @@ test("insideLabelColors: labels on funnel stages, treemap tiles and sunburst rin
     // a label colour from -Options stays
     const own = { ...funnel, series: [{ ...funnel.series[0], data: [{ name: "Leads", value: 1, label: { color: "red" } }] }] };
     assert.equal(insideLabelColors(own, palette).series[0].data[0].label.color, "red");
+});
+
+test("insideLabelColors: labels inside stacked bars contrast with their series' fill (#331)", async () => {
+    const { insideLabelColors } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const rows = [{ m: "Jan", a: 20, b: 12 }, { m: "Feb", a: 24, b: 15 }];
+    const props = { chartType: "bar", data: rows, x: "m", y: ["a", "b"], stacked: true, dataLabels: true };
+    // a pale first colour gets dark text, a dark second colour white text
+    const o = insideLabelColors(buildOption({ ...props, palette: ["#cfe3ff", "#003452"] }, { locale: "en-US" }), ["#999999"]);
+    assert.deepEqual(o.series.map((s) => s.label.color), ["#1f2430", "#ffffff"]);
+    // without -Palette the theme's palette decides
+    const themed = insideLabelColors(buildOption(props, { locale: "en-US" }), ["#ffd10a", "#003452"]);
+    assert.deepEqual(themed.series.map((s) => s.label.color), ["#1f2430", "#ffffff"]);
+    // labels above unstacked bars sit on the page and keep the theme's text colour
+    const plain = buildOption({ ...props, stacked: false }, { locale: "en-US" });
+    assert.equal(insideLabelColors(plain, ["#003452"]), plain);
+    // -Facet repeats each series per cell: ECharts colours by name, so every cell's "b" is dark, not
+    // the next palette colour of its index
+    const cells = ["c1", "c2"].flatMap((cell) => rows.map((r) => ({ ...r, cell })));
+    const faceted = insideLabelColors(buildOption({ ...props, data: cells, facet: "cell" }, { locale: "en-US" }), ["#cfe3ff", "#003452", "#003452", "#cfe3ff"]);
+    assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1f2430", "#ffffff", "#1f2430", "#ffffff"]);
+    // -NegativeColor colours each bar by its sign: no one fill to contrast with, ECharts' colour stays
+    // -NegativeColor: each bar's label contrasts with the fill of its sign
+    const mixed = [{ m: "Jan", a: 20, b: -12 }, { m: "Feb", a: -24, b: 15 }];
+    const signed = insideLabelColors(buildOption({ ...props, data: mixed, negativeColor: "#fff3b0" }, { locale: "en-US" }), ["#cfe3ff", "#003452"]);
+    const labelOf = (d) => d.label.color;
+    // a: pale fill when positive, pale -NegativeColor when negative; b: dark fill, pale when negative
+    assert.deepEqual(signed.series.map((s) => s.data.map(labelOf)), [["#1f2430", "#1f2430"], ["#1f2430", "#ffffff"]]);
 });
 
 test("fitPlot: funnel labels too large for their stage go right of a narrower funnel on one line", async () => {
@@ -1240,4 +1268,119 @@ test("events: a data item's rowIndex finds its row also when -Data holds rows th
     assert.equal(rowOf(dataRows(data), { data: items[0] }).Team, "A");
     assert.equal(rowOf(dataRows(data), { data: items[1] }).Team, "B");
     assert.equal(rowOf(dataRows(data), { data: [1, 2] }), undefined);
+});
+
+test("statistic mark lines go to data series only, not to a trend or a band (#238)", () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({ d: `2026-11-0${i + 1}`, a: 10 + i, b: 20 - i, lo: 5, hi: 25 }));
+    const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a", "b"], trend: "linear", trendTarget: 30, band: ["lo", "hi"], markLine: ["average", { value: 18, name: "SLA" }] }, { locale: "en-US" });
+    const statistics = (s) => ((s.markLine && s.markLine.data) || []).filter((m) => m.type === "average").length;
+    const data = o.series.filter((s) => s.name === "a" || s.name === "b");
+    assert.deepEqual(data.map(statistics), [1, 1]);
+    // the first data series keeps its fixed line as well
+    assert.ok(data[0].markLine.data.some((m) => m.yAxis === 18));
+    for (const helper of o.series.filter((s) => s.stack === "__band" || String(s.id || "").startsWith("__trend"))) {
+        assert.equal(statistics(helper), 0, helper.name);
+    }
+});
+
+test("-Facet lays out its cells for the measured height, also for -Height 70vh (#190)", async () => {
+    const { fitPlot, needsFit } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const rows = ["Mon", "Tue", "Wed", "Thu"].flatMap((day) => [0, 6, 12, 18].map((hour) => ({ day, hour, load: hour + 10 })));
+    const o = buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", facetColumns: 2, height: "70vh" }, { locale: "en-US" });
+    assert.ok(needsFit(o));
+    const top = (g) => parseFloat(g.top);
+    const drawn = fitPlot(o, { width: 800, height: 600 }, undefined);
+    // the second row of cells starts in the lower half of a 600 px chart, not below 70 px of it
+    assert.ok(top(drawn.grid[2]) > 45 && top(drawn.grid[2]) < 60, `second row at ${drawn.grid[2].top}`);
+    assert.equal(drawn.title.length, 4);
+    assert.equal(drawn.facetLayout, undefined, "the layout key does not reach ECharts");
+    // the same cells, laid out for another height, keep the fixed bands in px: they take less of a taller chart
+    const tall = fitPlot(o, { width: 800, height: 1200 }, undefined);
+    assert.ok(top(tall.grid[0]) < top(drawn.grid[0]));
+    // a chart title stays first
+    const titled = fitPlot(buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", title: "Load" }, { locale: "en-US" }), { width: 800, height: 600 }, undefined);
+    assert.equal(titled.title[0].text, "Load");
+    assert.equal(titled.title.length, 5);
+    // what -Options sets for a cell's grid stays: for every cell, or per cell as an array
+    assert.equal(fitPlot(o, { width: 800, height: 600 }, { grid: { left: 5 } }).grid[3].left, 5);
+    const perCell = fitPlot(o, { width: 800, height: 600 }, { grid: [{ top: 7 }] });
+    assert.deepEqual([perCell.grid[0].top, perCell.grid[1].top], [7, drawn.grid[1].top]);
+    // and for the cell titles: their text style, merged into the layout's
+    const styled = { textStyle: { color: "red", fontSize: 20 } };
+    const withTitles = fitPlot(buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", options: { title: styled } }, { locale: "en-US" }), { width: 800, height: 600 }, { title: styled });
+    assert.ok(withTitles.title.every((t) => t.textStyle.color === "red" && t.textStyle.fontSize === 20), JSON.stringify(withTitles.title[0]));
+    assert.equal(withTitles.title[1].text, "Tue");
+    // as EChart.jsx draws: fonts scaled for --psu-chart-font-size first, then laid out; the cell
+    // titles keep the scaled size (16 px base: 12 becomes 16)
+    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const scaled = fitPlot(scaleFonts(o, 16), { width: 800, height: 600 }, undefined);
+    assert.ok(scaled.title.every((t) => t.textStyle.fontSize === 16), JSON.stringify(scaled.title.map((t) => t.textStyle.fontSize)));
+    assert.deepEqual(scaled.grid.map((g) => g.top), drawn.grid.map((g) => g.top));
+});
+
+test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const data = [["IaaS", 99.97], ["SQL", 99.91], ["K8s", 99.85], ["Backup", 99.99]].map(([s, v]) => ({ s, v }));
+    const o = buildOption({ chartType: "gauge", gaugeStyle: "Ring", data, x: "s", y: ["v"], min: 99, max: 100 }, { locale: "en-US" });
+    // wide and low: the rings are made smaller to clear the legend
+    const fitted = fitPlot(o, { width: 1200, height: 340 }, undefined).series;
+    assert.ok(fitted.every((s) => typeof s.radius === "number"), JSON.stringify(fitted.map((s) => s.radius)));
+    assert.ok(fitted[0].radius > fitted[3].radius);
+});
+
+test("-MarkArea with -Facet: one range series per cell, unique ids, no legend entry (#350)", () => {
+    const rows = ["Mon", "Tue"].flatMap((d) => ["a", "b", "c"].map((x, i) => ({ d, x, v: i + 1 })));
+    const o = buildOption({ chartType: "line", data: rows, x: "x", y: ["v"], facet: "d", markArea: [{ from: "b", to: "b", name: "B" }] }, {});
+    const ids = o.series.map((s) => s.id).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, `duplicate series ids: ${ids}`);
+    assert.equal(o.series.filter((s) => String(s.id).startsWith("__markArea")).length, 2);
+    // one data series: no legend, and no room kept for one
+    assert.equal(o.legend.show, false);
+    assert.equal(o.facetLayout.legend, false);
+});
+
+test("-MarkArea: readable label, no part in a series' hover, one category has its width (#350)", async () => {
+    const { themeObject } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const rows = [];
+    for (let w = 1; w <= 4; w++) for (const s of ["Alpha", "Beta"]) rows.push({ Week: `W0${w}`, Series: s, Value: w * 10 });
+    const ranges = [{ from: "W01", to: "W01", name: "Estimated", label: { position: "insideBottom" } }, { from: "W02", to: "W03", name: "Estimated" }];
+    const o = buildOption({ chartType: "line", data: rows, x: "Week", y: ["Value"], groupBy: "Series", markArea: ranges }, { locale: "en-US", exportIcons });
+    // on a category axis the ranges hang on an empty bar series: ECharts fills whole categories only there
+    const carrier = o.series.find((s) => s.id === "__markArea");
+    assert.equal(carrier.type, "bar");
+    assert.deepEqual(carrier.data, []);
+    assert.ok(o.series.filter((s) => s.id !== "__markArea").every((s) => !s.markArea));
+    // hovering the range highlights no series, hovering a series does not fade the range
+    assert.equal(carrier.markArea.silent, true);
+    assert.equal(carrier.markArea.emphasis.disabled, true);
+    assert.equal(carrier.markArea.blur.itemStyle.opacity, 1);
+    // label options per range; otherwise the theme's text colour at the chart's font size
+    assert.equal(carrier.markArea.data[0][0].label.position, "insideBottom");
+    assert.equal(carrier.markArea.label.fontSize, undefined);
+    assert.equal(themeObject("dark", undefined, undefined, {}).markArea.label.color, themeObject("dark", undefined, undefined, {}).markLine.label.color);
+    // the toolbox's line/bar switch leaves the carrier alone
+    const data = o.series.map((s, i) => (s.id === "__markArea" ? -1 : i)).filter((i) => i >= 0);
+    assert.deepEqual(o.toolbox.feature.magicType.seriesIndex, { line: data, bar: data });
+    // one series and a range: still no legend
+    const single = buildOption({ chartType: "line", data: rows.filter((r) => r.Series === "Alpha"), x: "Week", y: ["Value"], markArea: ranges }, { locale: "en-US" });
+    assert.equal(single.legend.show, false);
+    // bars fill categories themselves: the range stays on the first series, no extra bar slot
+    const bars = buildOption({ chartType: "bar", data: rows, x: "Week", y: ["Value"], groupBy: "Series", markArea: ranges }, { locale: "en-US" });
+    assert.ok(bars.series[0].markArea);
+    assert.ok(!bars.series.some((s) => s.id === "__markArea"));
+});
+
+// the empty carrier series takes no palette slot: with -Facet a series first seen in a later cell
+// keeps the colour it has without -MarkArea (ECharts colours series by name, in order)
+test("-MarkArea leaves the series colours as they are, also with -Facet (#350)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = [{ d: "x", h: "1", v: 1, g: "A" }, { d: "x", h: "1", v: 2, g: "B" }, { d: "y", h: "1", v: 3, g: "C" }, { d: "y", h: "1", v: 4, g: "A" }];
+    const fills = (extra) => {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+        chart.setOption({ ...buildOption({ chartType: "line", data: rows, x: "h", y: ["v"], groupBy: "g", facet: "d", ...extra }, { locale: "en-US" }), animation: false });
+        const out = chart.getModel().getSeries().filter((s) => !String(s.id).startsWith("__markArea")).map((s) => `${s.name}=${s.getData().getVisual("style").fill}`);
+        chart.dispose();
+        return out;
+    };
+    assert.deepEqual(fills({ markArea: [{ from: "1", to: "1", name: "Estimated" }] }), fills({}));
 });

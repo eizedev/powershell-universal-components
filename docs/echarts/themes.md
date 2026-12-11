@@ -64,10 +64,21 @@ charts ([Layout](layout.md)):
 ```
 
 The properties are read from the page root (`:root`), so they apply to every chart of the app. An app
-sets them in its stylesheet (`New-UDApp -Stylesheets`, see [Pivot themes](../pivot/themes.md#adding-the-stylesheet-to-an-app)), or on the page with
-`New-UDHtml -Markup '<style>:root { --psu-chart-font-size: 14px; }</style>'`. They apply to the whole
-page, so this site shows no live example of them (it would restyle every chart here). The pivot report
-reads the same properties, so one stylesheet themes both: [Pivot themes and corporate design](../pivot/themes.md).
+sets them in its stylesheet (`New-UDApp -Stylesheets`, see
+[Pivot themes](../pivot/themes.md#adding-the-stylesheet-to-an-app)), or on the page with
+`New-UDHtml -Markup '<style>:root { --psu-chart-font-size: 14px; }</style>'`.
+
+Charts already drawn follow a `<style>` or stylesheet `<link>` that is added, removed or rewritten
+later, and switch with the `data-theme` or a `class` of `<html>`. They do not see:
+
+- rules added by script (`insertRule`, `adoptedStyleSheets`)
+- an inline `style` on `<html>` or a class on `<body>`
+- a change of a stylesheet's `media` or `disabled`
+- the browser's own light or dark setting
+
+The properties apply to the whole page, so this site shows no live example of them (it would restyle
+every chart here). The pivot report reads the same properties, so one stylesheet themes both:
+[Pivot themes and corporate design](../pivot/themes.md).
 
 ## Fixed colours per category
 
@@ -98,4 +109,5 @@ Without a map, palette colours follow the order of the series or items:
 The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, then `-Palette`,
 `-ColorMap` and `-Options` of the single chart. The chart's background always stays transparent (it sits on the card),
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
-pinned with `-Theme Light` or `Dark`, and are read when the chart is created and when the mode changes.
+pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
+when a stylesheet changes (see above).

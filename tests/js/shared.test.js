@@ -92,3 +92,92 @@ test("answerStateRequests ignores other messages; its result ends the subscripti
     }
     assert.equal(pubsub.count, 0);
 });
+
+test("chartTokenValues: one string of every --psu-chart-* value, changed by any token (#257)", async () => {
+    const { chartTokenValues, CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } = await import("../../shared/js/chartTokens.js");
+    const css = { "--psu-chart-text": "#111" };
+    const before = chartTokenValues((n) => css[n] || "");
+    css["--psu-chart-12"] = "#e53935";
+    assert.notEqual(chartTokenValues((n) => css[n] || ""), before);
+    // every token the ECharts theme reads is in the list
+    const { readCssTokens } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const read = [];
+    readCssTokens((n) => { read.push(n); return ""; });
+    const listed = new Set([...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...SERIES_TOKENS]);
+    assert.deepEqual(read.filter((n) => n.startsWith("--psu-chart")).filter((n) => !listed.has(n)), []);
+});
+
+test("themeMayChange: style elements and stylesheet links count, other DOM changes do not (#257)", async () => {
+    const { themeMayChange } = await import("../../shared/js/themeMutations.js");
+    // nodes as the MutationObserver records hold them
+    const el = (nodeName, extra = {}) => ({ nodeName, nodeType: 1, querySelector: () => null, ...extra });
+    const style = el("STYLE");
+    const sheet = el("LINK", { rel: "stylesheet" });
+    const wrapper = el("DIV", { firstElementChild: style, querySelector: (q) => (q.startsWith("style") ? style : null) });
+    const added = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: nodes, removedNodes: [] });
+    const removed = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: [], removedNodes: nodes });
+    assert.equal(themeMayChange([{ type: "attributes", target: el("HTML") }]), true);
+    assert.equal(themeMayChange([added(style)]), true);
+    assert.equal(themeMayChange([added(sheet)]), true);
+    assert.equal(themeMayChange([removed(wrapper)]), true, "a wrapper with a style inside (New-UDHtml)");
+    assert.equal(themeMayChange([{ type: "childList", target: style, addedNodes: [{ nodeName: "#text", nodeType: 3 }], removedNodes: [] }]), true, "a style's text replaced");
+    assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: style } }]), true, "a style's text edited");
+    // a tooltip's text, an icon link, a menu: no theme change
+    assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: el("DIV") } }]), false);
+    assert.equal(themeMayChange([added(el("LINK", { rel: "icon" }))]), false);
+    assert.equal(themeMayChange([added(el("DIV"), { nodeName: "#text", nodeType: 3 })]), false);
+});
+
+test("createThemeWatch: one watch while mounted, current values on every mount (#257)", async () => {
+    const { createThemeWatch } = await import("../../shared/js/themeWatch.js");
+    let page = { mode: "light" };
+    let onChange = null;
+    let starts = 0;
+    let stops = 0;
+    const watch = createThemeWatch({
+        read: () => ({ ...page }),
+        start: (callback) => {
+            starts++;
+            onChange = callback;
+            return () => stops++;
+        }
+    });
+    const component = () => {
+        const got = [];
+        const seen = watch.current();
+        return { seen, got, listener: (t) => got.push(t.mode) };
+    };
+    // two charts share one watch; a change reaches both, the same values again reach none
+    const a = component();
+    const b = component();
+    const offA = watch.subscribe(a.listener, a.seen);
+    const offB = watch.subscribe(b.listener, b.seen);
+    assert.equal(starts, 1);
+    page = { mode: "dark" };
+    onChange();
+    onChange();
+    assert.deepEqual([a.got, b.got], [["dark"], ["dark"]]);
+    // a chart mounting while watched starts from the current theme and gets no extra call
+    const c = component();
+    assert.equal(c.seen.mode, "dark");
+    const offC = watch.subscribe(c.listener, c.seen);
+    assert.deepEqual(c.got, []);
+    // the last one leaving stops the watch; a change meanwhile is not served stale
+    offA();
+    offB();
+    offC();
+    assert.equal(stops, 1);
+    page = { mode: "light" };
+    const d = component();
+    assert.equal(d.seen.mode, "light");
+    // StrictMode: mount, unmount, mount again restarts cleanly
+    watch.subscribe(d.listener, d.seen)();
+    const offD = watch.subscribe(d.listener, d.seen);
+    assert.deepEqual([starts, stops], [3, 2]);
+    // a change between a component's render and its subscription reaches it
+    const e = component();
+    page = { mode: "dark" };
+    offD();
+    watch.subscribe(e.listener, e.seen);
+    assert.deepEqual(e.got, ["dark"]);
+});

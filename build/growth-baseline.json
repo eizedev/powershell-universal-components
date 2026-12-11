@@ -3,7 +3,7 @@
         "pages": {
             "README.md": [110]
         },
-        "totalLines": 5691
+        "totalLines": 5712
     },
     "javascript": {
         "complexity": {
@@ -11,12 +11,12 @@
             "Function 'formatter'": [26],
             "Function 'histogram'": [27],
             "Function 'responsive'": [35],
-            "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [35]
+            "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },
         "lines": {
             "Function 'EChart'": [252],
             "Function 'Perspective'": [135],
-            "Function 'cartesian'": [333],
+            "Function 'cartesian'": [327],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
         }
     },

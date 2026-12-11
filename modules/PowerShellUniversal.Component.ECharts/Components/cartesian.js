@@ -1,7 +1,8 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
+import { layoutFacets } from "./layout.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
 
@@ -137,8 +138,6 @@ export function cartesian(props_, rows, keys, ctx) {
             s.label = {
                 show: true,
                 position: seriesType === "bar" ? (props.stacked ? "inside" : horizontal ? "right" : "top") : "top",
-                // inside a coloured bar the page's text colour can be unreadable
-                color: seriesType === "bar" && props.stacked ? "#fff" : undefined,
                 formatter: (p) => {
                     const v = Array.isArray(p.value) ? p.value[horizontal ? 0 : 1] : p.value;
                     // in a 100 % stack, a label in a sliver below 4 % only collides with its neighbours
@@ -151,12 +150,11 @@ export function cartesian(props_, rows, keys, ctx) {
             s.labelLayout = { hideOverlap: true };
         }
         if (props.negativeColor && seriesType === "bar") {
-            s.itemStyle = {
-                color: (p) => {
-                    const v = Array.isArray(p.value) ? p.value[horizontal ? 0 : 1] : p.value;
-                    return v < 0 ? props.negativeColor : p.color;
-                }
-            };
+            const valueOf = (value) => (Array.isArray(value) ? value[horizontal ? 0 : 1] : value);
+            const color = (p) => (valueOf(p.value) < 0 ? props.negativeColor : p.color);
+            // for the labels inside the bars (layout.js insideLabelColors): which fill a value gets
+            color.negative = { color: props.negativeColor, valueOf };
+            s.itemStyle = { color };
         }
         const mp = props.markPoint ? markPointOf(props, def.name, i === 0, fmt) : undefined;
         if (mp && !horizontal) {
@@ -167,13 +165,10 @@ export function cartesian(props_, rows, keys, ctx) {
             if (ml) {
                 s.markLine = ml;
             }
-            const ma = markAreaOf(props, xType, horizontal);
-            if (ma) {
-                s.markArea = ma;
-            }
         }
         return s;
     });
+    addMarkArea(series, markAreaOf(props, xType, horizontal), Boolean(categories), seriesType);
     // -Band Lower, Upper: a shaded range (forecast, confidence, normal operating range) behind the
     // series, drawn as an invisible base plus the stacked difference
     const band = resolveColumns(props.band, keys);
@@ -217,7 +212,7 @@ export function cartesian(props_, rows, keys, ctx) {
     if (String(props.trend || "").toLowerCase() === "linear" && !horizontal && !props.normalize) {
         const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
         series.slice().forEach((s) => {
-            if (s.stack === "__band") {
+            if (isHelperSeries(s)) {
                 return;
             }
             const pts = [];
@@ -312,7 +307,7 @@ export function cartesian(props_, rows, keys, ctx) {
     const stops = list(props.thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null && t.color).sort((a, b) => a.value - b.value);
     let visualMap;
     if (stops.length && seriesType === "line" && !horizontal) {
-        const lines = series.map((s, i) => (s.type === "line" && s.stack !== "__band" && !String(s.id || "").startsWith("__trend") ? i : -1)).filter((i) => i >= 0);
+        const lines = series.map((s, i) => (s.type === "line" && !isHelperSeries(s) ? i : -1)).filter((i) => i >= 0);
         const pieces = stops.map((t, i) => ({ gt: i === 0 ? undefined : stops[i - 1].value, lte: t.value, color: t.color }));
         pieces.push({ gt: stops[stops.length - 1].value, color: stops[stops.length - 1].color });
         visualMap = { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
@@ -368,7 +363,8 @@ export function cartesian(props_, rows, keys, ctx) {
         });
         return tip;
     };
-    const legend = legendOf(props, series.length > 1);
+    // the series that carries -MarkArea ranges is no series for the reader: no legend for it alone
+    const legend = legendOf(props, series.filter((s) => !isMarkAreaSeries(s)).length > 1);
     return {
         title: titleOf(props),
         legend,
@@ -381,7 +377,7 @@ export function cartesian(props_, rows, keys, ctx) {
         yAxis: horizontal ? { ...categoryAxis, inverse: true } : yAxes,
         dataZoom: dataZoomOf(props, horizontal, legend.show && legend.bottom !== undefined),
         brush: props.brush ? { xAxisIndex: "all", brushLink: "all", brushType: "lineX", outOfBrush: { colorAlpha: 0.2 } } : undefined,
-        toolbox: toolboxOf(props, true, ctx),
+        toolbox: withoutMarkAreaSeries(toolboxOf(props, true, ctx), series),
         series
     };
 }
@@ -447,49 +443,64 @@ export function sparkline(props, rows, keys, ctx) {
     };
 }
 
+// -MarkArea: on a category axis ECharts fills whole categories only for a range on a bar series
+// (a line's range runs between category centres, and one category alone has no width), so other
+// chart types draw their ranges on an empty bar series of their own
+function addMarkArea(series, markArea, categoryAxis, seriesType) {
+    if (!markArea || !series.length) return;
+    if (categoryAxis && seriesType !== "bar") {
+        // a colour of its own: a series without one takes a palette slot and would shift the colours
+        // of the series after it (with -Facet, a series first seen in a later cell)
+        series.push({ type: "bar", id: MARK_AREA_ID, data: [], silent: true, tooltip: { show: false }, itemStyle: { color: "transparent" }, markArea });
+    } else {
+        series[0].markArea = markArea;
+    }
+}
+
+// the toolbox's line/bar switch leaves the -MarkArea series a bar: as a line it would lose the
+// category bands its ranges fill
+function withoutMarkAreaSeries(toolbox, series) {
+    const magic = toolbox && toolbox.feature && toolbox.feature.magicType;
+    if (!magic || !series.some(isMarkAreaSeries)) return toolbox;
+    const data = series.map((s, i) => (isMarkAreaSeries(s) ? -1 : i)).filter((i) => i >= 0);
+    return { ...toolbox, feature: { ...toolbox.feature, magicType: { ...magic, seriesIndex: { line: data, bar: data } } } };
+}
+
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
 
 export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
     const values = unique(rows.map((r) => r[facetKey])).map(String);
     const columns = Math.max(1, Math.min(props.facetColumns || Math.min(4, values.length), values.length));
-    const rowsOfGrid = Math.ceil(values.length / columns);
     // linked panels compare one position across all of them: always the values at the position
     const parts = values.map((v) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, rows.filter((r) => String(r[facetKey] ?? "") === v), keys, { ...ctx, tooltipMode: "axis" }));
     // one value scale for all: comparable at a glance
     const allValues = parts.flatMap((p) => p.series.flatMap((s) => s.data.map((d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d)).map((v) => (Array.isArray(v) ? v[1] : v)))).filter((v) => typeof v === "number");
     const max = props.yMax ?? (allValues.length ? maxOf(allValues) : undefined);
     const min = props.yMin ?? (allValues.length && minOf(allValues) < 0 ? minOf(allValues) : 0);
-    // layout in percent of the chart height (ECharts has no calc()); -Height in px gives the scale
-    const heightPx = parseInt(String(props.height || "400"), 10) || 400;
-    const pct = (px) => (px / heightPx) * 100;
-    const headPct = pct((props.title ? 50 : 8) + (props.toolbox === false ? 0 : 28));
-    const legendPct = parts[0] && parts[0].series.length > 1 ? pct(30) : pct(6);
-    const labelPct = pct(18); // the small title above each cell
-    const cellH = (100 - headPct - legendPct) / rowsOfGrid;
-    const cellW = 100 / columns;
-    const grids = [];
     const xAxis = [];
     const yAxis = [];
     const series = [];
-    const titles = props.title ? [titleOf(props)] : [];
     parts.forEach((p, i) => {
         const col = i % columns;
-        const row = Math.floor(i / columns);
-        const cellTop = headPct + row * cellH;
-        grids.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
         xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: 10, hideOverlap: true } });
         yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: 10, show: col === 0 }, name: undefined, splitNumber: 3 });
-        p.series.forEach((s) => series.push({ ...s, xAxisIndex: i, yAxisIndex: i }));
-        titles.push({ text: values[i], textStyle: { fontSize: 12, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
+        // ids are unique across the chart: each cell has its own helper series
+        p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
     });
-    const names = unique(series.map((s) => s.name));
+    // the series that carries -MarkArea ranges is no series for the reader: no legend entry
+    const names = unique(series.filter((s) => !isMarkAreaSeries(s)).map((s) => s.name));
+    // the cells are laid out for the drawn height: fitPlot lays them out again for the measured one,
+    // so -Height 70vh or 30rem works; here a pixel -Height, or 400, gives the first layout
+    const facetLayout = { names: values, columns, title: Boolean(props.title), toolbox: props.toolbox !== false, legend: names.length > 1 };
+    const first = layoutFacets(facetLayout, /^\s*\d+(\.\d+)?\s*(px)?\s*$/.test(String(props.height ?? "")) ? parseFloat(props.height) : 400);
     return {
-        title: titles,
+        title: props.title ? [titleOf(props), ...first.title] : first.title,
+        facetLayout,
         legend: names.length > 1 ? { show: true, type: "scroll", bottom: 0, data: names } : { show: false },
         tooltip: { trigger: "axis", confine: true, valueFormatter: parts[0] ? parts[0].tooltip.valueFormatter : undefined },
         axisPointer: { link: [{ xAxisIndex: "all" }] },
-        grid: grids,
+        grid: first.grid,
         xAxis,
         yAxis,
         toolbox: toolboxOf({ ...props, brush: false }, false, ctx),

@@ -16,9 +16,33 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   lane, `Grid` one time axis with the lanes as rows; `Auto` (default) takes Lanes while each lane
   gets about 50 px of the chart's height. One zoom moves every lane
   ([#354](https://github.com/eizedev/powershell-universal-components/issues/354)).
+- `-MarkArea`: an item's `label` sets the label options of the range's name
+  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 
 ### Fixed
 
+- Labels inside stacked bars (`-Stacked -DataLabels`) take the text colour with the higher contrast
+  to their bar: dark on a pale series, white on a dark one. Before, they were always white
+  ([#331](https://github.com/eizedev/powershell-universal-components/issues/331)).
+- `-MarkLine 'average'` (and `median`, `min`, `max`) with `-Trend` or `-Band` puts its lines on the
+  data series only. Before, the trend line and the band got statistic lines of their own, and a
+  trend's target line was replaced ([#238](https://github.com/eizedev/powershell-universal-components/issues/238)).
+- `-Facet` lays out its cells for the drawn height, so `-Height 70vh` or `30rem` works. Before, the
+  number was read as pixels, and the cells were squeezed into the top of the chart
+  ([#190](https://github.com/eizedev/powershell-universal-components/issues/190)).
+- A gauge that the layout moves or shrinks (a wide, low chart, or below the toolbox) draws its rings.
+  Before, `-GaugeStyle Ring` drew only the legend and no rings ([#58](https://github.com/eizedev/powershell-universal-components/issues/58)).
+- `-MarkArea`: the range's name is in the theme's text colour at the chart's font size, a range takes
+  part in no series' hover (it no longer highlights the first series or fades with it), and a range
+  over one category (`from` = `to`) shades that category
+  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
+- A chart with more than one of `-OnClick`, `-OnSelect`, `-OnZoom` and `-OnLegendChange` runs the right
+  script block for each event. Before, all were registered under the chart's id and the last one ran
+  for every event: a click ran `-OnLegendChange`, for example
+  ([#61](https://github.com/eizedev/powershell-universal-components/issues/61)).
+- A chart takes the colours of an app stylesheet that loads after the chart was first drawn, or that is
+  removed again (`--psu-chart-*`, see Themes). Before, it kept its first colours until the next switch
+  between light and dark ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - A heatmap, faceted charts, a radar and a matrix of more than about 125,000 values no longer fail
   with "Maximum call stack size exceeded": their scale is found with a loop, as `-Aggregate`
   already did.
@@ -47,6 +71,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Changed
 
+- `-MarkArea` on a category axis of a line, area, step or scatter chart covers its categories whole,
+  as on bars: `W04` to `W06` shades from the left edge of `W04` to the right edge of `W06`. Before, it
+  ran from the centre of `W04` to the centre of `W06`.
+- A `-MarkArea` range no longer reacts to the mouse: hovering it highlights nothing and shows no
+  tooltip, and hovering a series no longer fades it.
 - **Breaking:** the chart's own texts follow `-Locale`, or the browser's language without it, as
   ECharts' texts do: the toolbox buttons, "Total" in a stack's tooltip, the box plot statistics and its
   "Outliers" series, the histogram's "Count" axis, the candlestick's "Price" and "Volume" series, and
