@@ -21,7 +21,8 @@ coloured by `-Thresholds` (upper bounds, ascending) with a needle.
 `-EventStyle Lanes` draws one time line per lane with the circles on it, `Grid` one time axis with the
 lanes as rows. `Auto`, the default, takes Lanes while each lane gets about 50 px of the chart's height
 (up to 8 lanes at 400 px) and Grid above that, and switches when the chart's height changes. The zoom moves
-every lane together; a click gives the event's row as `$EventData`.
+every lane together; a click gives the event's row as `$EventData`. `-ColorMap` and series `-Options` apply in
+both styles; `-Options` for `grid`, `xAxis` and `yAxis` apply to Grid only.
 
 ## Gauge with bands
 

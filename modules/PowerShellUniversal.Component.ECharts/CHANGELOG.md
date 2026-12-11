@@ -16,7 +16,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - `-Type events`: one circle per row at its `-Start` time in its `-X` lane, coloured by `-GroupBy`,
   sized by `-Size`; the rows of a gantt work as they are. `-EventStyle Lanes` draws a time line per
   lane, `Grid` one time axis with the lanes as rows; `Auto` (default) takes Lanes while each lane
-  gets about 50 px of the chart's height. One zoom moves every lane
+  gets about 50 px of the chart's height. One zoom moves every lane; `-ColorMap` and series
+  `-Options` reach every lane
   ([#354](https://github.com/eizedev/powershell-universal-components/issues/354)).
 - `-MarkArea`: an item's `label` sets the label options of the range's name
   ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).

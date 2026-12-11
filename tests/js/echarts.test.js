@@ -212,6 +212,16 @@ test("events: Grid for many lanes, Lanes for few or when asked; one zoom range f
     assert.match(tip, /<b>s0<\/b> · Incident/);
     const evil = buildOption({ chartType: "events", data: [{ svc: "<img src=x onerror=alert(1)>", at: "2026-11-01T10:00:00Z" }], x: "svc", start: "at" }, {});
     assert.ok(!String(evil.tooltip.formatter({ marker: "", seriesName: "svc", data: evil.series[0].data[0] })).includes("<img"));
+    // -ColorMap and -Options reach every lane of a group, as in the Grid
+    const styled = eventsForHeight(buildOption(props(5, { colorMap: [{ name: "Incident", light: "#e53935", dark: "#e53935" }], options: { series: [{ itemStyle: { borderColor: "#000" } }] } }), { locale: "en-US" }), 400);
+    const incident = styled.series.filter((s) => s.name === "Incident");
+    assert.equal(incident.length, 5);
+    assert.ok(incident.every((s) => s.itemStyle.color === "#e53935" && s.coordinateSystem === "singleAxis"), JSON.stringify(incident[0].itemStyle));
+    assert.ok(styled.series.filter((s) => s.name === "Change").every((s) => s.itemStyle.borderColor === "#000" && s.itemStyle.opacity === 0.8));
+    assert.deepEqual(styled.series.map((s) => s.singleAxisIndex), lanes.series.map((s) => s.singleAxisIndex));
+    // a series id set through -Options must not repeat on every lane: ECharts refuses duplicate ids
+    const withId = eventsForHeight(buildOption(props(5, { options: { series: [{ id: "first" }] } }), { locale: "en-US" }), 400);
+    assert.ok(withId.series.every((s) => s.id === undefined && s.coordinateSystem === "singleAxis"));
 });
 
 test("events: ECharts draws both styles, the circles of a lane on its line (#354)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
