@@ -1,8 +1,9 @@
 // Shared configuration of all modules (build/webpack.base.cjs), with two changes for pivotkit-react:
 //
-// 1. It loads Apache ECharts, the XLSX export, the link codec and the import UI with import() on first
-//    use. PSU serves only registered files, so every chunk is merged into the one bundle; the imports
-//    still run only when a chart, an export, a link or a file to load is first needed.
+// 1. It loads Apache ECharts, the XLSX export, the link codec, the import UI and drag and drop with
+//    import() on first use. PSU serves only registered files, so every chunk is merged into the one
+//    bundle; the imports still run only when a chart, an export, a link, a file to load or a drag is
+//    first needed.
 // 2. -AllowImport reads CSV and JSON files in a Web Worker, so a large file does not block the page:
 //    pivotkit-react/import-worker is built as a second file of its own (import-worker.<version>.<hash>.js,
 //    with its readers merged in). The module registers it with PSU like the bundle; the bundle finds its
