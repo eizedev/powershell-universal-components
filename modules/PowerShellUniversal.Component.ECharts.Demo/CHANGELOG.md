@@ -5,14 +5,18 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 
 - The Basics page has a chart whose last click and zoom a button reads with `Get-UDElement`.
 
 ### Changed
 
-- Requires PowerShellUniversal.Component.ECharts 0.3.1, where `Get-UDElement` works for charts
-  ([#159](https://github.com/eizedev/powershell-universal-components/issues/159)).
+- Requires PowerShellUniversal.Component.ECharts 0.4.0. It has `Get-UDElement` for charts
+  ([#159](https://github.com/eizedev/powershell-universal-components/issues/159)) and places the
+  labels of close average lines apart: the Ticket report no longer moves the previous period's label
+  to the start of its line ([#237](https://github.com/eizedev/powershell-universal-components/issues/237)).
 - The Bars page names its last card "Monthly trend as stacked bars, close together", which it shows.
   The diverging survey chart lost an `-Options` entry that changed nothing.
 - The help and README say that the generated data counts its dates from today.
@@ -53,7 +57,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 - `New-UDEChartShowcase`: the showcase app of PowerShellUniversal.Component.ECharts as a module.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.3.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.4.0...HEAD
+[0.4.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.3.0...PowerShellUniversal.Component.ECharts.Demo-v0.4.0
 [0.3.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.2.0...PowerShellUniversal.Component.ECharts.Demo-v0.3.0
 [0.2.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.1.0...PowerShellUniversal.Component.ECharts.Demo-v0.2.0
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.ECharts.Demo-v0.1.0

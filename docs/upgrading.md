@@ -50,12 +50,10 @@ What to check:
 
 ## What changed { #changes }
 
-The breaks of each module's newest minor release and of the next release. Each entry names who is
-affected and what to do. Older breaks are in the changelogs, [below](#older).
+The breaks of each module's newest minor release, and of the next release once it has any. Each
+entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
-### In the next release { #next }
-
-ECharts module:
+### ECharts 0.4 { #echarts }
 
 - **The chart's own texts follow `-Locale`**, or the browser's language without it: the toolbox, "Total"
   in a stack's tooltip, the box plot's statistics and its "Outliers" series, the histogram's "Count"
@@ -64,13 +62,6 @@ ECharts module:
       "Volume" or "Price".
     - What to do: set `-Locale` on that chart and name the series in that language, or set
       `-Locale en-US` to keep the English names.
-
-### ECharts 0.3 { #echarts }
-
-- **A tooltip of a bar, line, area or step chart shows the element under the pointer**, with the
-  stack's total for a stacked segment, instead of every series at that position.
-    - Who is affected: readers who compare the series of a position in the tooltip.
-    - What to do: `-TooltipMode Axis` lists every series at the position.
 
 ### Older releases { #older }
 

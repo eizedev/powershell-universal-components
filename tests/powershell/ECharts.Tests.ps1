@@ -248,8 +248,8 @@ Describe 'Demo module' {
             $chart.data | Should -HaveCount 60
             # a day without data would be a zero: the generated data has tickets on every day
             @($chart.data | Where-Object { $_.Current -eq 0 -or $_.Previous -eq 0 }) | Should -BeNullOrEmpty
-            # the first series' average is labelled at the end (the module's default), the second's at the start
-            $chart.options.series[1].markLine.label.position | Should -BeLike 'insideStart*'
+            # the module places the two average labels apart (#236): the app sets no label position
+            $chart.options.series[1].ContainsKey('markLine') | Should -BeFalse
         }
     }
 }
