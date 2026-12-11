@@ -1,7 +1,8 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep } from "./optionParts.js";
+import { layoutFacets } from "./layout.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
 
@@ -364,7 +365,7 @@ export function cartesian(props_, rows, keys, ctx) {
         return tip;
     };
     // the series that carries -MarkArea ranges is no series for the reader: no legend for it alone
-    const legend = legendOf(props, series.filter((s) => s.id !== "__markArea").length > 1);
+    const legend = legendOf(props, series.filter((s) => !isMarkAreaSeries(s)).length > 1);
     return {
         title: titleOf(props),
         legend,
@@ -449,7 +450,7 @@ export function sparkline(props, rows, keys, ctx) {
 function addMarkArea(series, markArea, categoryAxis, seriesType) {
     if (!markArea || !series.length) return;
     if (categoryAxis && seriesType !== "bar") {
-        series.push({ type: "bar", id: "__markArea", data: [], silent: true, tooltip: { show: false }, markArea });
+        series.push({ type: "bar", id: MARK_AREA_ID, data: [], silent: true, tooltip: { show: false }, markArea });
     } else {
         series[0].markArea = markArea;
     }
@@ -459,36 +460,13 @@ function addMarkArea(series, markArea, categoryAxis, seriesType) {
 // category bands its ranges fill
 function withoutMarkAreaSeries(toolbox, series) {
     const magic = toolbox && toolbox.feature && toolbox.feature.magicType;
-    if (!magic || !series.some((s) => s.id === "__markArea")) return toolbox;
-    const data = series.map((s, i) => (s.id === "__markArea" ? -1 : i)).filter((i) => i >= 0);
+    if (!magic || !series.some(isMarkAreaSeries)) return toolbox;
+    const data = series.map((s, i) => (isMarkAreaSeries(s) ? -1 : i)).filter((i) => i >= 0);
     return { ...toolbox, feature: { ...toolbox.feature, magicType: { ...magic, seriesIndex: { line: data, bar: data } } } };
 }
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
 
-/*
- * The grids and cell titles of small multiples for a chart `height` px high, in percent of it
- * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are fixed
- * in px, the cells share the rest.
- */
-export function layoutFacets(layout, height) {
-    const pct = (px) => (px / height) * 100;
-    const rows = Math.ceil(layout.names.length / layout.columns);
-    const headPct = pct((layout.title ? 50 : 8) + (layout.toolbox ? 28 : 0));
-    const legendPct = layout.legend ? pct(30) : pct(6);
-    const labelPct = pct(18); // the small title above each cell
-    const cellH = (100 - headPct - legendPct) / rows;
-    const cellW = 100 / layout.columns;
-    const grid = [];
-    const title = [];
-    layout.names.forEach((name, i) => {
-        const col = i % layout.columns;
-        const cellTop = headPct + Math.floor(i / layout.columns) * cellH;
-        grid.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
-        title.push({ text: name, textStyle: { fontSize: 12, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
-    });
-    return { grid, title };
-}
 
 export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
@@ -507,13 +485,15 @@ export function facets(props, rows, keys, ctx) {
         const col = i % columns;
         xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: 10, hideOverlap: true } });
         yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: 10, show: col === 0 }, name: undefined, splitNumber: 3 });
-        p.series.forEach((s) => series.push({ ...s, xAxisIndex: i, yAxisIndex: i }));
+        // ids are unique across the chart: each cell has its own helper series
+        p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
     });
     // the cells are laid out for the drawn height: fitPlot lays them out again for the measured one,
     // so -Height 70vh or 30rem works; here a pixel -Height, or 400, gives the first layout
-    const facetLayout = { names: values, columns, title: Boolean(props.title), toolbox: props.toolbox !== false, legend: Boolean(parts[0] && parts[0].series.length > 1) };
+    // the series that carries -MarkArea ranges is no series for the reader: no legend entry
+    const names = unique(series.filter((s) => !isMarkAreaSeries(s)).map((s) => s.name));
+    const facetLayout = { names: values, columns, title: Boolean(props.title), toolbox: props.toolbox !== false, legend: names.length > 1 };
     const first = layoutFacets(facetLayout, /^\s*\d+(\.\d+)?\s*(px)?\s*$/.test(String(props.height ?? "")) ? parseFloat(props.height) : 400);
-    const names = unique(series.map((s) => s.name));
     return {
         title: props.title ? [titleOf(props), ...first.title] : first.title,
         facetLayout,

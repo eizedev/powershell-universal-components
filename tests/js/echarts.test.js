@@ -1188,6 +1188,17 @@ test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its r
     assert.ok(fitted[0].radius > fitted[3].radius);
 });
 
+test("-MarkArea with -Facet: one range series per cell, unique ids, no legend entry (#350)", () => {
+    const rows = ["Mon", "Tue"].flatMap((d) => ["a", "b", "c"].map((x, i) => ({ d, x, v: i + 1 })));
+    const o = buildOption({ chartType: "line", data: rows, x: "x", y: ["v"], facet: "d", markArea: [{ from: "b", to: "b", name: "B" }] }, {});
+    const ids = o.series.map((s) => s.id).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, `duplicate series ids: ${ids}`);
+    assert.equal(o.series.filter((s) => String(s.id).startsWith("__markArea")).length, 2);
+    // one data series: no legend, and no room kept for one
+    assert.equal(o.legend.show, false);
+    assert.equal(o.facetLayout.legend, false);
+});
+
 test("-MarkArea: readable label, no part in a series' hover, one category has its width (#350)", async () => {
     const { themeObject } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     const rows = [];

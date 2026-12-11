@@ -53,7 +53,11 @@ export function usePsuTheme() {
                 setTheme((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
             });
         };
-        const observer = new MutationObserver(update);
+        // only style and link elements can change the colours: MUI's menus and dialogs add others
+        const isStyle = (node) => node.nodeName === "STYLE" || node.nodeName === "LINK";
+        const observer = new MutationObserver((records) => {
+            if (records.some((r) => r.type === "attributes" || [...r.addedNodes, ...r.removedNodes].some(isStyle))) update();
+        });
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
         // a <style> or <link> added or removed anywhere in head or body
         observer.observe(document.head, { childList: true, subtree: true });

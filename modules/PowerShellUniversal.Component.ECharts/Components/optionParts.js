@@ -343,7 +343,14 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
 // series that carries -MarkArea ranges on a category axis
 export function isHelperSeries(s) {
-    return String(s.id || "").startsWith("__trend") || s.id === "__markArea" || s.stack === "__band";
+    return String(s.id || "").startsWith("__trend") || isMarkAreaSeries(s) || s.stack === "__band";
+}
+
+// the empty bar series that carries -MarkArea ranges on a category axis (cartesian.js addMarkArea);
+// faceted charts add the cell's index to its id, as ids must be unique
+export const MARK_AREA_ID = "__markArea";
+export function isMarkAreaSeries(s) {
+    return String(s.id || "").startsWith(MARK_AREA_ID);
 }
 
 // the value a statistic line is drawn at, as ECharts computes it (marker/markerHelper.js numCalculate)

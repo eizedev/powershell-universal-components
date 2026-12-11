@@ -1,5 +1,4 @@
 import { textOn, lighten } from "./contrast.js";
-import { layoutFacets } from "./cartesian.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -478,4 +477,28 @@ export function insideLabelColors(option, palette, text) {
         return s;
     });
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
+}
+
+/*
+ * The grids and cell titles of small multiples for a chart `height` px high, in percent of it
+ * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are fixed
+ * in px, the cells share the rest.
+ */
+export function layoutFacets(layout, height) {
+    const pct = (px) => (px / height) * 100;
+    const rows = Math.ceil(layout.names.length / layout.columns);
+    const headPct = pct((layout.title ? 50 : 8) + (layout.toolbox ? 28 : 0));
+    const legendPct = layout.legend ? pct(30) : pct(6);
+    const labelPct = pct(18); // the small title above each cell
+    const cellH = (100 - headPct - legendPct) / rows;
+    const cellW = 100 / layout.columns;
+    const grid = [];
+    const title = [];
+    layout.names.forEach((name, i) => {
+        const col = i % layout.columns;
+        const cellTop = headPct + Math.floor(i / layout.columns) * cellH;
+        grid.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
+        title.push({ text: name, textStyle: { fontSize: 12, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
+    });
+    return { grid, title };
 }
