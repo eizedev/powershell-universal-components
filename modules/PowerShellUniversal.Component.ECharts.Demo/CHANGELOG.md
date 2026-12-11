@@ -19,8 +19,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ### Changed
 
-- The Finance page's year-to-date chart shades October, the month not yet closed, across its whole
-  width ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
+- The Finance page's year-to-date chart shades October, whose figures are preliminary, across its
+  whole width ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 - The small multiples on the Intraday page are 60 % of the window high instead of 460 px
   ([#190](https://github.com/eizedev/powershell-universal-components/issues/190)).
 - Requires PowerShellUniversal.Component.ECharts 0.4.0. It has `Get-UDElement` for charts

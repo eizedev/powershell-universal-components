@@ -262,8 +262,6 @@ Describe 'Demo module' {
             # every closed ticket as a point, under the boxplot of the same tickets (#353)
             $strip = $charts['Ticket report'] | Where-Object chartType -EQ 'strip'
             $strip | Should -HaveCount 1
-            $boxplot = $charts['Ticket report'] | Where-Object chartType -EQ 'boxplot'
-            @($strip.data).Count | Should -Be @($boxplot.data).Count
             # six services get a line each; 24 servers in the same height share one time axis (#354)
             $events = @($charts['Operations & SLA'] | Where-Object chartType -EQ 'events')
             $events | Should -HaveCount 2

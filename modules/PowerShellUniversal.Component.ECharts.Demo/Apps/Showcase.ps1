@@ -219,7 +219,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
-                New-UDCard -Title 'The same tickets one by one (strip; colour = priority): the P1 cluster the boxplot hides' -Content {
+                New-UDCard -Title 'The same tickets one by one (strip, colour = priority): P1 low, P4 the long tail' -Content {
                     New-UDEChart -Data $closed -Type strip -X Team -Y LeadHours -GroupBy Priority -Format 'duration:h' -Height 380px
                 }
             }
@@ -377,7 +377,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Year to date' -Content {
                     New-UDEChart -Data $cumulative -Type area -X Month -Y 'Actual YTD', 'Plan YTD' -Format compact -Locale de-DE -Height 320px `
-                        -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Not closed'; label = @{ position = 'insideBottomRight' } } `
+                        -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Preliminary'; label = @{ position = 'insideBottomRight' } } `
                         -Options @{ series = @(@{}, @{ areaStyle = @{ opacity = 0 }; lineStyle = @{ type = 'dashed' } }) }
                 }
             }
@@ -654,14 +654,14 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
-                New-UDCard -Title 'Changes and incidents per service, last 7 days (events; size = users affected; zoom moves every lane)' -Content {
+                New-UDCard -Title 'Changes and incidents per service, last 7 days (size = users affected)' -Content {
                     New-UDEChart -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
-                        -ColorMap @{ Deployment = '#1e88e5'; Change = '#8e24aa'; Incident = '#e53935' }
+                        -ColorMap @{ Deployment = '#1e88e5', '#64b5f6'; Change = '#8e24aa', '#ce93d8'; Incident = '#e53935', '#ef5350' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
-                New-UDCard -Title 'Alerts on 24 servers (events; too many to give each server its own line, so one shared time axis)' -Content {
-                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap @{ Warning = '#fb8c00'; Failed = '#e53935' }
+                New-UDCard -Title 'Alerts on 24 servers, last 7 days (too many for a line each: one time axis)' -Content {
+                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap @{ Warning = '#c77c00', '#ffa726'; Failed = '#b71c1c', '#ef5350' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 5 -Content {
