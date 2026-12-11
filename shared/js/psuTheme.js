@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { chartTokenValues } from "./chartTokens.js";
+import { themeMayChange } from "./themeMutations.js";
 
 /*
  * PowerShell Universal gives custom components no theme object (UniversalDashboard.design is false,
@@ -35,45 +36,67 @@ export function readPsuTheme() {
 }
 
 /*
+ * One watch for the whole page, shared by every component that uses the theme: one observer and one
+ * read of the theme per frame, however many charts a page has. Started by the first subscriber and
+ * stopped by the last.
+ */
+const watch = { theme: null, listeners: new Set(), stop: null };
+
+function startWatch() {
+    let frame = 0;
+    const update = () => {
+        if (frame) return;
+        // once per frame, after the browser applied the new styles
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            const next = readPsuTheme();
+            // the same values again keep the object: no new render, no effect runs again
+            if (JSON.stringify(watch.theme) === JSON.stringify(next)) return;
+            watch.theme = next;
+            watch.listeners.forEach((listener) => listener(next));
+        });
+    };
+    const observer = new MutationObserver((records) => {
+        if (themeMayChange(records)) update();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // a <style> or <link> anywhere in head or body: New-UDHtml puts one deep into the page
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // a <link rel="stylesheet"> applies only once loaded; load does not bubble, so listen on capture
+    const onLoad = (e) => {
+        if (e.target && e.target.tagName === "LINK") update();
+    };
+    document.addEventListener("load", onLoad, true);
+    watch.stop = () => {
+        observer.disconnect();
+        document.removeEventListener("load", onLoad, true);
+        if (frame) cancelAnimationFrame(frame);
+    };
+}
+
+/*
  * Re-renders the caller whenever PSU switches between light and dark, and when a stylesheet that
- * loads, or is removed, after the first render changes the theme's colours or the --psu-chart-*
- * tokens. The same values again keep the object: no new render, and effects that depend on the
- * theme do not run again (MUI adds style elements all the time; most change nothing read here).
+ * loads, is removed or is rewritten after the first render changes the theme's colours or the
+ * --psu-chart-* tokens.
  */
 export function usePsuTheme() {
-    const [theme, setTheme] = useState(readPsuTheme);
+    const [theme, setTheme] = useState(() => watch.theme || (watch.theme = readPsuTheme()));
     useEffect(() => {
-        let frame = 0;
-        const update = () => {
-            if (frame) return;
-            // once per frame, after the browser applied the new styles
-            frame = requestAnimationFrame(() => {
-                frame = 0;
-                const next = readPsuTheme();
-                setTheme((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
-            });
-        };
-        // only style and link elements can change the colours: MUI's menus and dialogs add others
-        const isStyle = (node) => node.nodeName === "STYLE" || node.nodeName === "LINK";
-        // or an element that holds one (New-UDHtml adds its markup in a wrapper)
-        const holdsStyle = (node) => isStyle(node) || (node.nodeType === 1 && node.querySelector("style, link") !== null);
-        const observer = new MutationObserver((records) => {
-            // a style element added or removed, or the text of one changed
-            if (records.some((r) => r.type === "attributes" || isStyle(r.target) || [...r.addedNodes, ...r.removedNodes].some(holdsStyle))) update();
-        });
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-        // a <style> or <link> anywhere in head or body: New-UDHtml puts one deep into the page
-        observer.observe(document.head, { childList: true, subtree: true });
-        observer.observe(document.body, { childList: true, subtree: true });
-        // a <link rel="stylesheet"> applies only once loaded; load does not bubble, so listen on capture
-        const onLoad = (e) => {
-            if (e.target && e.target.tagName === "LINK") update();
-        };
-        document.addEventListener("load", onLoad, true);
+        watch.listeners.add(setTheme);
+        if (watch.listeners.size === 1) startWatch();
+        // a change between the first render and this effect
+        const now = readPsuTheme();
+        if (JSON.stringify(watch.theme) !== JSON.stringify(now)) {
+            watch.theme = now;
+            watch.listeners.forEach((listener) => listener(now));
+        }
         return () => {
-            observer.disconnect();
-            document.removeEventListener("load", onLoad, true);
-            if (frame) cancelAnimationFrame(frame);
+            watch.listeners.delete(setTheme);
+            if (watch.listeners.size === 0 && watch.stop) {
+                watch.stop();
+                watch.stop = null;
+            }
         };
     }, []);
     return theme;

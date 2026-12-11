@@ -106,3 +106,24 @@ test("chartTokenValues: one string of every --psu-chart-* value, changed by any 
     const listed = new Set([...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...SERIES_TOKENS]);
     assert.deepEqual(read.filter((n) => n.startsWith("--psu-chart")).filter((n) => !listed.has(n)), []);
 });
+
+test("themeMayChange: style elements and stylesheet links count, other DOM changes do not (#257)", async () => {
+    const { themeMayChange } = await import("../../shared/js/themeMutations.js");
+    // nodes as the MutationObserver records hold them
+    const el = (nodeName, extra = {}) => ({ nodeName, nodeType: 1, querySelector: () => null, ...extra });
+    const style = el("STYLE");
+    const sheet = el("LINK", { rel: "stylesheet" });
+    const wrapper = el("DIV", { querySelector: (q) => (q.startsWith("style") ? style : null) });
+    const added = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: nodes, removedNodes: [] });
+    const removed = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: [], removedNodes: nodes });
+    assert.equal(themeMayChange([{ type: "attributes", target: el("HTML") }]), true);
+    assert.equal(themeMayChange([added(style)]), true);
+    assert.equal(themeMayChange([added(sheet)]), true);
+    assert.equal(themeMayChange([removed(wrapper)]), true, "a wrapper with a style inside (New-UDHtml)");
+    assert.equal(themeMayChange([{ type: "childList", target: style, addedNodes: [{ nodeName: "#text", nodeType: 3 }], removedNodes: [] }]), true, "a style's text replaced");
+    assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: style } }]), true, "a style's text edited");
+    // a tooltip's text, an icon link, a menu: no theme change
+    assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: el("DIV") } }]), false);
+    assert.equal(themeMayChange([added(el("LINK", { rel: "icon" }))]), false);
+    assert.equal(themeMayChange([added(el("DIV"), { nodeName: "#text", nodeType: 3 })]), false);
+});
