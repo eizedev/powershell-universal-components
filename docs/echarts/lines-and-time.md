@@ -25,6 +25,10 @@ sits above it and the lower one's below, so the labels of close lines do not ove
 `-MarkPoint 'max', 'min'` pins those values on every series; `@{ x = 'Thu'; y = 306; label = 'Outage' }`
 pins one point (add `series = 'Mail'` for another series than the first).
 
+`-MarkArea @{ from = 'W04'; to = 'W06'; label = 'Release' }` shades a range behind the series. On a
+category axis it covers its categories whole, on every chart type; `from = to` shades one category.
+The range does not react to the mouse.
+
 ## Pins on single values
 
 --8<-- "examples/pins-on-single-values.md"
