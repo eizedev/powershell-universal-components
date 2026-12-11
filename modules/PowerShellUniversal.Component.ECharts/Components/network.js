@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy } from "./optionParts.js";
+import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 
 // sankey, graph, matrix, treemap and sunburst, tree, chord, parallel, themeriver and gantt (buildOption.js)
@@ -230,9 +230,8 @@ export function gantt(props, rows, keys, ctx) {
     const groupKey = resolveColumn(props.groupBy, keys);
     const labelKey = resolveColumn(props.value, keys);
     const lanes = unique(rows.map((r) => r[rowKey])).map(String);
-    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [displayName(rowKey, props.x)];
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [displayName(rowKey, props.x)];
     const dt = formatter("datetime", ctx.locale);
-    const ms = (v) => (typeof v === "number" ? v : Date.parse(v));
     // each bar: [lane index, start ms, end ms, label]
     const renderItem = (params, api) => {
         const lane = api.value(0);
@@ -259,7 +258,7 @@ export function gantt(props, rows, keys, ctx) {
         data: rows
             .map((r, rowIndex) => ({ r, rowIndex }))
             .filter(({ r }) => !groupKey || String(r[groupKey] ?? "") === g)
-            .map(({ r, rowIndex }) => ({ value: [lanes.indexOf(String(r[rowKey] ?? "")), ms(r[startKey]), ms(r[endKey]), labelKey ? String(r[labelKey] ?? "") : ""], rowIndex }))
+            .map(({ r, rowIndex }) => ({ value: [lanes.indexOf(String(r[rowKey] ?? "")), toMs(r[startKey]), toMs(r[endKey]), labelKey ? String(r[labelKey] ?? "") : ""], rowIndex }))
             .filter((d) => !isNaN(d.value[1]) && !isNaN(d.value[2]))
     }));
     return {
@@ -377,7 +376,7 @@ export function parallel(props, rows, keys, ctx) {
             : { dim, name: displayName(k, props.y), type: "category", data: unique(rows.map((r) => String(r[k] ?? ""))), nameTextStyle: { fontSize: 11 } };
     });
     const valueOf = (r) => dims.map((k, i) => (axes[i].type === "value" ? num(r[k]) : String(r[k] ?? "")));
-    const groups = groupKey ? unique(rows.map((r) => String(r[groupKey] ?? ""))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [""];
+    const groups = groupKey ? unique(rows.map((r) => String(r[groupKey] ?? ""))).sort(naturalOrder) : [""];
     const series = groups.map((g) => ({
         type: "parallel",
         name: g || undefined,
@@ -408,7 +407,7 @@ export function themeRiver(props, rows, keys, ctx) {
     const xKey = resolveColumn(props.x, keys) ?? keys[0];
     const groupKey = resolveColumn(props.groupBy, keys) ?? keys[1];
     const yKey = resolveColumns(props.y, keys)[0] ?? keys.find((k) => k !== xKey && k !== groupKey && rows.some((r) => typeof r[k] === "number"));
-    const names = unique(rows.map((r) => String(r[groupKey] ?? ""))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const names = unique(rows.map((r) => String(r[groupKey] ?? ""))).sort(naturalOrder);
     const fmt = valueFormatter(props, ctx.locale);
     const legend = legendOf(props, true);
     const riverTime = axisTypeFor(rows.map((r) => r[xKey]), props.xAxisType, "line") === "time";

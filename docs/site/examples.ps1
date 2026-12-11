@@ -102,6 +102,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $rows -Type boxplot -X Team -Y Hours -Format 'number:1' -Height 320px
         }
     }
+    @{ Section = 'Distributions'; Title = 'Every ticket per team'; Text = 'The same kind of data as single points: clusters and gaps that a boxplot hides. Point at one to see its ticket.'; Code = {
+            $rng = [System.Random]::new(9)
+            $rows = foreach ($team in 'Service Desk', 'Network', 'Server', 'Applications') { 1..80 | ForEach-Object { [pscustomobject]@{ Team = $team; Hours = [math]::Round(4 + $team.Length * $rng.NextDouble() * 3, 1); Ticket = 'INC-{0:D4}' -f $rng.Next(10000) } } }
+            New-UDEChart -Data $rows -Type strip -X Team -Y Hours -Format 'number:1' -Height 320px
+        }
+    }
     #endregion
 
     #region Shares
@@ -183,6 +189,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $night = [datetime]'2026-11-04 21:00'
             $jobs = foreach ($srv in 1..6) { foreach ($k in 0..2) { $s = $night.AddMinutes(20 * $srv + 70 * $k); [pscustomobject]@{ Server = 'srv-{0:00}' -f $srv; Start = $s; End = $s.AddMinutes(45 + 5 * $srv); Result = @('Success', 'Success', 'Warning', 'Failed')[($srv + $k) % 4] } } }
             New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Palette '#e53935', '#43a047', '#fb8c00' -Height 340px
+        }
+    }
+    @{ Section = 'Operations'; Title = 'Events per service'; Text = 'One circle per event at its -Start time, sized by -Size. Five lanes at 400 px get a time line each; many lanes become rows of one grid.'; Code = {
+            $rng = [System.Random]::new(4)
+            $events = foreach ($i in 1..60) { [pscustomobject]@{ Service = @('Mail', 'VPN', 'ERP', 'File shares', 'Web shop')[$rng.Next(5)]; Time = ([datetime]'2026-11-02').AddHours($rng.Next(14 * 24)); Kind = @('Incident', 'Change', 'Deployment')[$rng.Next(3)]; Users = 5 + $rng.Next(400) } }
+            New-UDEChart -Data $events -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 400px
         }
     }
     @{ Section = 'Operations'; Title = 'Gauge with bands'; Code = {

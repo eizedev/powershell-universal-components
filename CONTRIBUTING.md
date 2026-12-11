@@ -53,7 +53,7 @@ Then, depending on what you changed:
 | --- | --- |
 | a component (`Components/`) | `./build/Build-Module.ps1 -Module <Module>`, then check it on a PSU instance: light and dark theme, a narrow and a wide window, the events it fires |
 | `shared/` | build every module that uses it; each gets a `CHANGELOG.md` entry |
-| the pivot module's packages | `npm ci` in its folder first: some unit tests skip without them |
+| the ECharts or pivot module's packages | `npm ci` in its folder first: some unit tests skip without them. CI runs those tests with `node build/test-without-skips.js`, which fails on a skip |
 | a page or an example in `docs/` | `pwsh ./docs/site/Build-Site.ps1`, build the site and `npm run test:browser` ([Development](docs/development/index.md#this-site)); a new page goes into `nav` and one `llmstxt` section of `zensical.toml` |
 | a showcase app or a demo module | the browser tests on PSU ([Development](docs/development/index.md#browser-tests-on-psu)) |
 | a `package.json` or lock file | `npm audit --audit-level=high` in that folder |

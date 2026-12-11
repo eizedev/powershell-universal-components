@@ -123,6 +123,119 @@ test("markLine: ECharts draws the labels of close averages apart, also on horizo
     }
 });
 
+test("strip: one point per value in its category, the row in the tooltip, random spread above the limit (#353)", async () => {
+    const { STRIP_NO_OVERLAP } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/distribution.js");
+    const rows = [{ team: "b", h: 3, prio: "High", ticket: "T1" }, { team: "a", h: 1, prio: "Low", ticket: "T2" }, { team: "a", h: null, prio: "Low", ticket: "T3" }];
+    const o = buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], groupBy: "prio" }, { locale: "en-US" });
+    assert.deepEqual(o.xAxis.data, ["a", "b"]);
+    assert.equal(o.xAxis.jitterOverlap, false);
+    assert.ok(o.xAxis.jitter > 0);
+    // one series per -GroupBy value; the row without a value is no point
+    assert.deepEqual(o.series.map((s) => [s.name, s.data.map((d) => d.value)]), [["High", [[1, 3]]], ["Low", [[0, 1]]]]);
+    const tip = String(o.tooltip.formatter({ marker: "", seriesName: "High", value: [1, 3], data: o.series[0].data[0] }));
+    assert.match(tip, /<b>b<\/b> · High/);
+    assert.match(tip, /ticket: T1/);
+    // horizontal: categories on the y axis
+    const h = buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal: true }, {});
+    assert.deepEqual(h.yAxis.data, ["a", "b"]);
+    assert.deepEqual(h.series[0].data.map((d) => d.value), [[3, 1], [1, 0]]);
+    assert.equal(h.yAxis.jitterOverlap, false);
+    // data from outside is escaped in the tooltip
+    const evil = buildOption({ chartType: "strip", data: [{ team: "<img src=x onerror=alert(1)>", h: 1, note: "<b>x</b>" }], x: "team", y: ["h"] }, {});
+    const evilTip = String(evil.tooltip.formatter({ marker: "", seriesName: "h", value: [0, 1], data: evil.series[0].data[0] }));
+    assert.ok(!evilTip.includes("<img") && !evilTip.includes("<b>x"), evilTip);
+    const many = Array.from({ length: STRIP_NO_OVERLAP + 1 }, (_, i) => ({ team: String(i % 3), h: i }));
+    assert.equal(buildOption({ chartType: "strip", data: many, x: "team", y: ["h"] }, {}).xAxis.jitterOverlap, true);
+});
+
+test("strip: ECharts draws the points of a category side by side where the band has room (#353)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    // 120 points on 8 values per category: on one line they would lie on top of each other
+    const rows = Array.from({ length: 240 }, (_, i) => ({ team: i % 2 ? "a" : "b", h: (i % 8) * 5 }));
+    // the band along the category axis needs room for 15 points side by side: the chart is wide when
+    // the categories run along x, and high with -Horizontal
+    for (const horizontal of [false, true]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: horizontal ? 400 : 700, height: horizontal ? 700 : 400 });
+        chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal }, {}), animation: false });
+        const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        chart.dispose();
+        assert.equal(points.length, 240, `horizontal ${horizontal}: points drawn`);
+        let overlaps = 0;
+        for (let i = 0; i < points.length; i++) {
+            for (let j = i + 1; j < points.length; j++) {
+                if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
+            }
+        }
+        assert.equal(overlaps, 0, `horizontal ${horizontal}: points overlap`);
+    }
+});
+
+test("events: Grid for many lanes, Lanes for few or when asked; one zoom range for every lane (#354)", async () => {
+    const { eventsForHeight, LANE_PX } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
+    const rowsFor = (n) => Array.from({ length: n * 2 }, (_, i) => ({ svc: `s${i % n}`, at: `2026-11-0${1 + (i % 9)}T10:00:00Z`, kind: i % 3 ? "Change" : "Incident", users: i + 1 }));
+    const props = (n, extra = {}) => ({ chartType: "events", data: rowsFor(n), x: "svc", start: "at", groupBy: "kind", size: "users", ...extra });
+    const five = buildOption(props(5), { locale: "en-US" });
+    // without a height: the Grid option, with what Lanes needs aside
+    assert.deepEqual(five.yAxis.data, ["s0", "s1", "s2", "s3", "s4"]);
+    assert.equal(five.eventLanes.lanes.length, 5);
+    const lanes = eventsForHeight(five, 400);
+    // a line per lane, and one never drawn that takes the mouse's zoom for all of them
+    assert.equal(lanes.singleAxis.length, 6);
+    assert.equal(lanes.singleAxis[5].axisLine.show, false);
+    assert.equal(lanes.eventLanes, undefined);
+    assert.equal(lanes.xAxis, undefined);
+    // every lane has the same time range, so one zoom moves them together
+    assert.equal(new Set(lanes.singleAxis.map((a) => `${a.min}-${a.max}`)).size, 1);
+    assert.ok(lanes.dataZoom.every((z) => z.singleAxisIndex.length === 6));
+    // the time labels only below the last line, clear of the largest circle
+    assert.deepEqual(lanes.singleAxis.map((a) => a.axisLabel.show), [false, false, false, false, true, false]);
+    assert.ok(lanes.singleAxis[4].axisLabel.margin >= 15);
+    // one series per group and lane, each point on its lane
+    assert.ok(lanes.series.every((s) => s.data.every((d) => rowFor(s, d))));
+    function rowFor(s, d) {
+        return `s${s.singleAxisIndex}` === rowsFor(5)[d.rowIndex].svc;
+    }
+    // Auto: below LANE_PX per lane the Grid; asked for, the style stays
+    assert.equal(eventsForHeight(five, 5 * LANE_PX - 1).singleAxis, undefined);
+    assert.equal(eventsForHeight(buildOption(props(20), {}), 400).singleAxis, undefined);
+    assert.equal(eventsForHeight(buildOption(props(20, { eventStyle: "lanes" }), {}), 400).singleAxis.length, 21);
+    assert.equal(eventsForHeight(five, 8 * LANE_PX).singleAxis.length, 6, "8 lanes fit 400 px");
+    // Grid names every lane, long names cut
+    assert.equal(buildOption(props(20), {}).yAxis.axisLabel.interval, 0);
+    assert.equal(buildOption(props(5, { eventStyle: "grid" }), {}).eventLanes, undefined);
+    // -Size: larger values, larger circles
+    const sizes = five.series.flatMap((s) => s.data.map((d) => [rowsFor(5)[d.rowIndex].users, d.symbolSize])).sort((a, b) => a[0] - b[0]);
+    assert.ok(sizes[0][1] < sizes[sizes.length - 1][1]);
+    // the tooltip names lane, group and time; data from outside is escaped
+    const tip = String(five.tooltip.formatter({ marker: "", seriesName: "Incident", data: five.series[1].data[0] }));
+    assert.match(tip, /<b>s0<\/b> · Incident/);
+    const evil = buildOption({ chartType: "events", data: [{ svc: "<img src=x onerror=alert(1)>", at: "2026-11-01T10:00:00Z" }], x: "svc", start: "at" }, {});
+    assert.ok(!String(evil.tooltip.formatter({ marker: "", seriesName: "svc", data: evil.series[0].data[0] })).includes("<img"));
+});
+
+test("events: ECharts draws both styles, the circles of a lane on its line (#354)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const { eventsForHeight } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
+    const rows = Array.from({ length: 30 }, (_, i) => ({ svc: `s${i % 5}`, at: `2026-11-${String(1 + (i % 20)).padStart(2, "0")}T10:00:00Z` }));
+    for (const eventStyle of ["lanes", "grid"]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
+        chart.setOption({ ...eventsForHeight(buildOption({ chartType: "events", data: rows, x: "svc", start: "at", eventStyle }, {}), 400), animation: false });
+        const circles = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return Math.round(r.y + r.height / 2); });
+        if (eventStyle === "lanes") {
+            // the lines' heights: one per lane, every circle on one of them
+            const lines = chart.getModel().getComponent("singleAxis", 0) && [0, 1, 2, 3, 4].map((i) => Math.round(chart.getModel().getComponent("singleAxis", i).coordinateSystem.getRect().y));
+            assert.ok(circles.every((y) => lines.includes(y)), `circles off their lines: ${[...new Set(circles)]} vs ${lines}`);
+            // the mouse zooms between the lines too: the hidden axis holds every point of the lanes' area
+            const x = Math.round(chart.getModel().getComponent("singleAxis", 0).coordinateSystem.getRect().x) + 50;
+            assert.ok(chart.containPixel({ singleAxisIndex: 5 }, [x, Math.round((lines[1] + lines[2]) / 2)]));
+        }
+        chart.dispose();
+        assert.equal(circles.length, 30, eventStyle);
+    }
+});
+
 test("every formatter returns a string", () => {
     const o = buildOption({ chartType: "line", data: days, x: "day", y: ["opened"], dataLabels: true }, {});
     const label = o.series[0].label.formatter({ value: ["x", 5] });

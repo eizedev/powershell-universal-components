@@ -33,6 +33,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `heatmap` | `-X`, `-Y` (categories), `-Value` | colour scale with `-Min`, `-Max` | [Heatmaps and calendars](heatmaps.md) |
 | `calendar` | `-X` (date), `-Y` | one calendar per year, limited to the days with data | [Heatmaps and calendars](heatmaps.md) |
 | `boxplot` | `-X` (group), `-Y` (values) | quartiles, whiskers and outliers are computed | [Distributions](distributions.md) |
+| `strip` | `-X` (category), `-Y` (values), `-GroupBy` | every value as a point, side by side | [Distributions](distributions.md) |
 | `histogram` | `-Y` (values), `-Bins` | median line unless `-MarkLine` says otherwise | [Distributions](distributions.md) |
 | `candlestick` | `-X` (date), `-Open`, `-Close`, `-Low`, `-High`, `-Volume` | volume in its own panel | [Finance](finance.md) |
 | `gauge` | `-Y` (first row), `-Min`, `-Max` | `-GaugeStyle Progress \| Ring \| Grade`, `-Thresholds` | [Operations](operations.md) |
@@ -40,6 +41,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `sankey` | `-Source`, `-Target`, `-Value` | | [Relations](relations.md) |
 | `treemap`, `sunburst` | `-Path` (columns from the root, or one column "a/b/c"), `-Y` | click to zoom in | [Shares](shares.md) |
 | `waterfall` | `-X` (step), `-Y` (change), `-Totals` | steps in `-Totals` show the running total | [Finance](finance.md) |
+| `events` | `-X` (lane), `-Start`, `-GroupBy` (colour), `-Size` | one circle per event; a time line per lane, or one grid for many lanes | [Operations](operations.md) |
 | `gantt` | `-X` (lane), `-Start`, `-End`, `-GroupBy` (colour), `-Value` (label) | backup windows, maintenance, on-call; zoom along time | [Operations](operations.md) |
 | `graph` | `-Source`, `-Target`, `-GroupBy`, `-TargetGroup` | dependencies and topology; `-Layout Force \| Circular \| Layered`, `-EdgeLabel` (ports on the lines), `-Undirected` | [Relations](relations.md) |
 | `tree` | `-Path` (levels, or one column "a/b/c") | folders, vCenter > cluster > host > VM; `-Orient LR \| TB \| Radial`, `-Depth`, `-RootName` | [Relations](relations.md) |
