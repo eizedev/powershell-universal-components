@@ -874,9 +874,10 @@ test("dataLoadEvent: what -OnDataLoad sends - who, how much and the note codes, 
         // anything else pivotkit may add later stays in the browser
         data: [[1, 2, 3]]
     });
-    assert.deepEqual(Object.keys(out), ["cause", "source", "file", "sheet", "rows", "columnCount", "columns", "notes"]);
+    assert.deepEqual(Object.keys(out), ["cause", "source", "file", "pasted", "sheet", "rows", "columnCount", "columns", "notes"]);
     assert.equal(out.cause, "load");
     assert.deepEqual(out.file, { name: "tickets.csv", size: 1234, type: "text/csv" });
+    assert.equal(out.pasted, false);
     assert.equal(out.rows, 240);
     assert.equal(out.columnCount, mod.EVENT_COLUMNS + 5);
     assert.equal(out.columns.length, mod.EVENT_COLUMNS);
@@ -886,15 +887,24 @@ test("dataLoadEvent: what -OnDataLoad sends - who, how much and the note codes, 
     assert.equal(mod.dataLoadEvent({ file: { name: "a\nb.csv", size: 1, type: "text/csv" } }).file.name, "a b.csv");
     assert.deepEqual(out.notes, ["ENCODING", "SEPARATOR"]);
     assert.ok(!JSON.stringify(out).includes("utf-8"), "no note parameters (they quote the file)");
+    // pasted data: pivotkit names it like a file and marks it file.pasted; the event says so in a key of its own
+    const paste = mod.dataLoadEvent({ cause: "load", file: { name: "Eingefügte Daten", size: 42, type: "text/plain", pasted: true } });
+    assert.equal(paste.pasted, true);
+    assert.deepEqual(paste.file, { name: "Eingefügte Daten", size: 42, type: "text/plain" });
+    // Undo, Redo and a report drawn again bring the same pasted data back: still pasted
+    assert.equal(mod.dataLoadEvent({ cause: "restore", file: { name: "Pasted data", size: 1, type: "text/plain", pasted: true } }).pasted, true);
+    assert.equal(mod.dataLoadEvent({ cause: "load", file: { name: "Pasted data", size: 1, type: "text/plain", pasted: "yes" } }).pasted, false);
     // the app's data again: no file
     const back = mod.dataLoadEvent({ cause: "original", source: { id: "tickets" }, file: null, sheet: null, rows: 10, columns: [], notes: [] });
     assert.equal(back.file, null);
+    assert.equal(back.pasted, false);
     assert.deepEqual(back.source, { id: "tickets", name: null });
     // a report mounted again shows the file it had: reported as such
     assert.equal(mod.dataLoadEvent({ cause: "restore", file: { name: "t.csv", size: 1, type: "text/csv" } }).cause, "restore");
     // anything else is not trusted
     assert.equal(mod.dataLoadEvent({ cause: "<img>" }).cause, null);
     assert.equal(mod.dataLoadEvent(null).rows, 0);
+    assert.equal(mod.dataLoadEvent(null).pasted, false);
 });
 
 test("import worker: its address is the bundle's, with the file name replaced and PSU's query kept", async () => {

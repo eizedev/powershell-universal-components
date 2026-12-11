@@ -460,10 +460,10 @@ function eventText(value) {
 
 /*
  * What -OnDataLoad sends to the server as $EventData when the data shown changed (pivotkit's
- * onDataLoad): why (cause), which data (source, the file's name, size and type, the sheet), how
- * much (rows, columnCount, the first EVENT_COLUMNS columns with their types) and the codes of the
- * readers' notes. Never a value of the file: names come from the file, so they are cut and sent as
- * text. Names and messages are the reader's; the server shows them as text.
+ * onDataLoad): why (cause), which data (source, the file's name, size and type, whether it was
+ * pasted, the sheet), how much (rows, columnCount, the first EVENT_COLUMNS columns with their types)
+ * and the codes of the readers' notes. Never a value of the file: names come from the file, so they
+ * are cut and sent as text. Names and messages are the reader's; the server shows them as text.
  */
 export function dataLoadEvent(detail) {
     const d = detail && typeof detail === "object" ? detail : {};
@@ -474,6 +474,8 @@ export function dataLoadEvent(detail) {
         cause: ["load", "original", "undo", "redo", "restore"].includes(d.cause) ? d.cause : null,
         source: source ? { id: eventText(source.id), name: eventText(source.name) } : null,
         file: file ? { name: eventText(file.name), size: Number.isFinite(file.size) ? file.size : null, type: eventText(file.type) } : null,
+        // pivotkit names pasted data like a file, in the reader's language, and marks it file.pasted
+        pasted: file?.pasted === true,
         sheet: eventText(d.sheet),
         rows: Number.isFinite(d.rows) ? d.rows : 0,
         columnCount: columns.length,

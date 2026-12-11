@@ -5,6 +5,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-OnDataLoad`: `$EventData.pasted` is `$true` when the reader pasted the data and `$false` for a
+  file or the app's data, so an app tells pasted data from a file without matching its name, which
+  follows the reader's language
+  ([#340](https://github.com/eizedev/powershell-universal-components/issues/340)).
+
 ## [0.15.0] - 2026-12-10
 
 ### Changed
