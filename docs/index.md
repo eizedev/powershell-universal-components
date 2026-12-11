@@ -112,8 +112,8 @@ Ask questions and share ideas in [GitHub Discussions](https://github.com/eizedev
 ## License
 
 MIT. The bundled libraries keep their own licenses: Apache ECharts (Apache-2.0), ZRender
-(BSD-3-Clause), fflate (MIT), tslib (0BSD), Perspective and regular-table (Apache-2.0), pivotkit, dnd-kit and Preact Signals (MIT), PSU's
-universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
+(BSD-3-Clause), fflate (MIT), tslib (0BSD), Perspective and regular-table (Apache-2.0), pivotkit,
+dnd-kit and Preact Signals (MIT), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
 (`buffer-pipe`, `leb128`), MPL-2.0. The build writes their texts into each module's
 `THIRD-PARTY-NOTICES.txt`. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
 and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

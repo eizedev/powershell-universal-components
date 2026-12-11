@@ -30,7 +30,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   `@dnd-kit/sortable`. Dragging works as before, by mouse, touch and keyboard. Its code is in the
   module's one bundle, as PSU requires, and runs only when a pointer or the focus first reaches a
   field, chip or header. Once it has run, it keeps an empty `touchmove` listener on the window for
-  the life of the page. The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.0/packages/pivotkit-react/CHANGELOG.md)
+  the life of the page ([drag and drop and the host page](https://pivotkit.eize.dev/reference/react-layout/#drag-and-drop-and-the-host-page)).
+  The [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
 
 ## [0.15.0] - 2026-12-10

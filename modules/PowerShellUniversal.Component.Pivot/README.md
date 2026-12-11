@@ -66,7 +66,7 @@ scopes ([sign-in](https://powershell-universal-components.eize.dev/pivot/server-
 
 ## License
 
-MIT. The bundle includes libraries under their own licences: pivotkit-core, pivotkit-react, pivotkit-report
-and pivotkit-xlsx (MIT), read-excel-file (MIT), dnd-kit with Preact Signals (MIT), the parts of Apache ECharts the chart uses
-(Apache-2.0) with ZRender (BSD-3-Clause), fflate (MIT), tslib (0BSD) and PSU's universal-dashboard helper
-(ISC). Their licence texts are in `THIRD-PARTY-NOTICES.txt` of the built module.
+MIT. The bundle includes libraries under their own licences: pivotkit-core, pivotkit-react,
+pivotkit-report and pivotkit-xlsx (MIT), read-excel-file (MIT), dnd-kit with Preact Signals (MIT),
+the parts of Apache ECharts the chart uses (Apache-2.0) with ZRender (BSD-3-Clause), fflate (MIT),
+tslib (0BSD) and PSU's universal-dashboard helper (ISC). Their licence texts are in `THIRD-PARTY-NOTICES.txt` of the built module.
