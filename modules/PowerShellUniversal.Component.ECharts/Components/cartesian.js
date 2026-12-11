@@ -467,7 +467,6 @@ function withoutMarkAreaSeries(toolbox, series) {
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
 
-
 export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
     const values = unique(rows.map((r) => r[facetKey])).map(String);
@@ -488,10 +487,10 @@ export function facets(props, rows, keys, ctx) {
         // ids are unique across the chart: each cell has its own helper series
         p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
     });
-    // the cells are laid out for the drawn height: fitPlot lays them out again for the measured one,
-    // so -Height 70vh or 30rem works; here a pixel -Height, or 400, gives the first layout
     // the series that carries -MarkArea ranges is no series for the reader: no legend entry
     const names = unique(series.filter((s) => !isMarkAreaSeries(s)).map((s) => s.name));
+    // the cells are laid out for the drawn height: fitPlot lays them out again for the measured one,
+    // so -Height 70vh or 30rem works; here a pixel -Height, or 400, gives the first layout
     const facetLayout = { names: values, columns, title: Boolean(props.title), toolbox: props.toolbox !== false, legend: names.length > 1 };
     const first = layoutFacets(facetLayout, /^\s*\d+(\.\d+)?\s*(px)?\s*$/.test(String(props.height ?? "")) ? parseFloat(props.height) : 400);
     return {

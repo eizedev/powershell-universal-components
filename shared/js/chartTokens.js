@@ -10,14 +10,16 @@ export const CHART_TOKENS = Object.freeze({
     split: "--psu-chart-grid",
     tooltip: "--psu-chart-tooltip",
     tooltipBorder: "--psu-chart-tooltip-border",
-    accent: "--psu-chart-accent",
-    fontSize: "--psu-chart-font-size"
+    accent: "--psu-chart-accent"
 });
+
+// the base text size of every chart (ECharts fonts.js)
+export const FONT_SIZE_TOKEN = "--psu-chart-font-size";
 
 // --psu-chart-1 ... --psu-chart-12: the series colours
 export const SERIES_TOKENS = Object.freeze(Array.from({ length: 12 }, (_, i) => `--psu-chart-${i + 1}`));
 
 // every token's value on the page, as one string: changes when a stylesheet changes any of them
 export function chartTokenValues(read) {
-    return [...Object.values(CHART_TOKENS), ...SERIES_TOKENS].map((name) => read(name)).join("|");
+    return [...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...SERIES_TOKENS].map((name) => read(name)).join("|");
 }

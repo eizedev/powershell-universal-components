@@ -55,13 +55,16 @@ export function usePsuTheme() {
         };
         // only style and link elements can change the colours: MUI's menus and dialogs add others
         const isStyle = (node) => node.nodeName === "STYLE" || node.nodeName === "LINK";
+        // or an element that holds one (New-UDHtml adds its markup in a wrapper)
+        const holdsStyle = (node) => isStyle(node) || (node.nodeType === 1 && node.querySelector("style, link") !== null);
         const observer = new MutationObserver((records) => {
-            if (records.some((r) => r.type === "attributes" || [...r.addedNodes, ...r.removedNodes].some(isStyle))) update();
+            // a style element added or removed, or the text of one changed
+            if (records.some((r) => r.type === "attributes" || isStyle(r.target) || [...r.addedNodes, ...r.removedNodes].some(holdsStyle))) update();
         });
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-        // a <style> or <link> added or removed anywhere in head or body
+        // a <style> or <link> anywhere in head or body: New-UDHtml puts one deep into the page
         observer.observe(document.head, { childList: true, subtree: true });
-        observer.observe(document.body, { childList: true });
+        observer.observe(document.body, { childList: true, subtree: true });
         // a <link rel="stylesheet"> applies only once loaded; load does not bubble, so listen on capture
         const onLoad = (e) => {
             if (e.target && e.target.tagName === "LINK") update();

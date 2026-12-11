@@ -66,7 +66,7 @@ through entries that do not fit, `Plain` wraps them over several lines.
 ## Labels on filled shapes
 
 Labels inside a filled shape (funnel stages, pie slices with inside labels, treemap tiles, sunburst
-rings, inside labels of bars, e.g. stacked ones) are dark or white, whichever contrasts more with the
+rings, inside labels of bars, for example stacked ones) are dark or white, whichever contrasts more with the
 fill; a `label.color` in `-Options` wins.
 
 A funnel stage too small for its label (the last stages, or every stage of a low chart with many of

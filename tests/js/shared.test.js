@@ -94,7 +94,7 @@ test("answerStateRequests ignores other messages; its result ends the subscripti
 });
 
 test("chartTokenValues: one string of every --psu-chart-* value, changed by any token (#257)", async () => {
-    const { chartTokenValues, CHART_TOKENS, SERIES_TOKENS } = await import("../../shared/js/chartTokens.js");
+    const { chartTokenValues, CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } = await import("../../shared/js/chartTokens.js");
     const css = { "--psu-chart-text": "#111" };
     const before = chartTokenValues((n) => css[n] || "");
     css["--psu-chart-12"] = "#e53935";
@@ -103,6 +103,6 @@ test("chartTokenValues: one string of every --psu-chart-* value, changed by any 
     const { readCssTokens } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     const read = [];
     readCssTokens((n) => { read.push(n); return ""; });
-    const listed = new Set([...Object.values(CHART_TOKENS), ...SERIES_TOKENS]);
+    const listed = new Set([...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...SERIES_TOKENS]);
     assert.deepEqual(read.filter((n) => n.startsWith("--psu-chart")).filter((n) => !listed.has(n)), []);
 });

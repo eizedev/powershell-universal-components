@@ -1,5 +1,5 @@
 import { parseFontSize } from "./fonts.js";
-import { CHART_TOKENS, SERIES_TOKENS } from "../../../shared/js/chartTokens.js";
+import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } from "../../../shared/js/chartTokens.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of
@@ -20,7 +20,6 @@ const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d
 export function readCssTokens(read) {
     const out = {};
     for (const [key, name] of Object.entries(CHART_TOKENS)) {
-        if (key === "fontSize") continue;
         const v = read(name);
         if (v) out[key] = v;
     }
@@ -32,7 +31,7 @@ export function readCssTokens(read) {
     });
     if (palette.length) out.palette = palette;
     // --psu-chart-font-size: the base text size of every chart (see fonts.js)
-    const fontSize = parseFontSize(read(CHART_TOKENS.fontSize), parseFloat(read("font-size")) || 16);
+    const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), parseFloat(read("font-size")) || 16);
     if (fontSize) out.fontSize = fontSize;
     return out;
 }
