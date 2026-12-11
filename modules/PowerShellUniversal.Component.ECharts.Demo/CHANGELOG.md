@@ -10,9 +10,19 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 ### Added
 
 - The Basics page has a chart whose last click and zoom a button reads with `Get-UDElement`.
+- The Ticket report shows every closed ticket's lead time per team as a strip, coloured by priority,
+  under the boxplot of the same data
+  ([#353](https://github.com/eizedev/powershell-universal-components/issues/353)).
+- The Operations page shows changes and incidents of the last seven days per service, and alerts on
+  24 servers, as events. With six services each gets its own time line; the 24 servers share one
+  time axis ([#354](https://github.com/eizedev/powershell-universal-components/issues/354)).
 
 ### Changed
 
+- The Finance page's year-to-date chart shades October, the month not yet closed, across its whole
+  width ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
+- The small multiples on the Intraday page are 60 % of the window high instead of 460 px
+  ([#190](https://github.com/eizedev/powershell-universal-components/issues/190)).
 - Requires PowerShellUniversal.Component.ECharts 0.4.0. It has `Get-UDElement` for charts
   ([#159](https://github.com/eizedev/powershell-universal-components/issues/159)) and places the
   labels of close average lines apart: the Ticket report no longer moves the previous period's label

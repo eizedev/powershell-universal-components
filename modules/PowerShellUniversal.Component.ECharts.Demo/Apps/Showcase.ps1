@@ -218,6 +218,11 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     New-UDEChart -Data $closed -Type boxplot -X Team -Y LeadHours -Format 'duration:h' -Height 320px
                 }
             }
+            New-UDGrid -Item -ExtraSmallSize 12 -Content {
+                New-UDCard -Title 'The same tickets one by one (strip; colour = priority): the P1 cluster the boxplot hides' -Content {
+                    New-UDEChart -Data $closed -Type strip -X Team -Y LeadHours -GroupBy Priority -Format 'duration:h' -Height 380px
+                }
+            }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Tickets per team and priority (click filters the table)' -Content {
                     $byTeam = $tickets | Group-Object Team, Priority | ForEach-Object {
@@ -372,6 +377,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Year to date' -Content {
                     New-UDEChart -Data $cumulative -Type area -X Month -Y 'Actual YTD', 'Plan YTD' -Format compact -Locale de-DE -Height 320px `
+                        -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Not closed'; label = @{ position = 'insideBottom' } } `
                         -Options @{ series = @(@{}, @{ areaStyle = @{ opacity = 0 }; lineStyle = @{ type = 'dashed' } }) }
                 }
             }
@@ -632,6 +638,32 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     New-UDEChart -Data $plan -Type gantt -X Lane -Start Start -End End -GroupBy Kind -Value Who -Height 300px -Zoom Slider
                 }
             }
+            # changes, incidents and alerts of the last seven days, fixed seed
+            $rngEvents = [System.Random]::new(11)
+            $since = (Get-Date).Date.AddDays(-7)
+            $kinds = 'Deployment', 'Change', 'Incident'
+            $changes = foreach ($service in 'Portal', 'API', 'Identity', 'Billing', 'Storage', 'Mail') {
+                foreach ($n in 1..$rngEvents.Next(6, 14)) {
+                    $kind = $kinds[[math]::Min(2, [int][math]::Floor([math]::Pow($rngEvents.NextDouble(), 1.8) * 3))]
+                    [pscustomobject]@{ Service = $service; Time = $since.AddMinutes($rngEvents.Next(0, 7 * 24 * 60)); Kind = $kind; Users = if ($kind -eq 'Incident') { $rngEvents.Next(20, 900) } else { $rngEvents.Next(1, 40) } }
+                }
+            }
+            $alerts = foreach ($h in 1..24) {
+                foreach ($n in 1..$rngEvents.Next(2, 9)) {
+                    [pscustomobject]@{ Host = 'srv-{0:00}' -f $h; Time = $since.AddMinutes($rngEvents.Next(0, 7 * 24 * 60)); Severity = @('Warning', 'Warning', 'Failed')[$rngEvents.Next(0, 3)] }
+                }
+            }
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
+                New-UDCard -Title 'Changes and incidents per service, last 7 days (events; size = users affected; zoom moves every lane)' -Content {
+                    New-UDEChart -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
+                        -ColorMap @{ Deployment = '#1e88e5'; Change = '#8e24aa'; Incident = '#e53935' }
+                }
+            }
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
+                New-UDCard -Title 'Alerts on 24 servers (events; too many to give each server its own line, so one shared time axis)' -Content {
+                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap @{ Warning = '#fb8c00'; Failed = '#e53935' }
+                }
+            }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 5 -Content {
                 New-UDCard -Title 'Availability per service (rings)' -Content {
                     New-UDEChart -Type gauge -GaugeStyle Ring -X Service -Y Availability -Min 99 -Max 100 -Format 'percent100:2' -Height 300px -Data @(
@@ -820,7 +852,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Weekday = $d; Hour = '{0:00}' -f $h; Tickets = [math]::Round($curve * $(if ($weekend) { 6 } else { 28 }) + $rng.Next(0, 4)); Calls = [math]::Round($curve * $(if ($weekend) { 3 } else { 14 }) + $rng.Next(0, 3)) }
                         }
                     }
-                    New-UDEChart -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 460px
+                    New-UDEChart -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 60vh
                 }
             }
             foreach ($kpi in @(@('CPU, last 24 h', '%', 'percent100'), @('Open tickets', '', 'integer'), @('Backup volume', 'TB', 'number:1'), @('Portal latency', 'ms', 'integer'))) {

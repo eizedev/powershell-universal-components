@@ -216,7 +216,7 @@ Describe 'Demo module' {
         Join-Path $built.FullName 'Apps' 'Showcase.ps1' | Should -Exist
     }
 
-    Context 'Ticket report' {
+    Context 'Pages' {
         BeforeAll {
             # what PSU provides: $Cache; the layout commands draw their content, the others draw nothing.
             # New-UDEChart is the real one
@@ -250,6 +250,29 @@ Describe 'Demo module' {
             @($chart.data | Where-Object { $_.Current -eq 0 -or $_.Previous -eq 0 }) | Should -BeNullOrEmpty
             # the module places the two average labels apart (#236): the app sets no label position
             $chart.options.series[1].ContainsKey('markLine') | Should -BeFalse
+        }
+
+        It 'shows the chart types and fixes of ECharts 0.4.0' {
+            $app = . (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts.Demo' 'Apps' 'Showcase.ps1')
+            $charts = @{}
+            foreach ($name in 'Ticket report', 'Operations & SLA', 'Finance', 'Intraday & small multiples') {
+                $page = $app.Pages | Where-Object Name -EQ $name
+                $charts[$name] = @(& $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-echart' })
+            }
+            # every closed ticket as a point, under the boxplot of the same tickets (#353)
+            $strip = $charts['Ticket report'] | Where-Object chartType -EQ 'strip'
+            $strip | Should -HaveCount 1
+            $boxplot = $charts['Ticket report'] | Where-Object chartType -EQ 'boxplot'
+            @($strip.data).Count | Should -Be @($boxplot.data).Count
+            # six services get a line each; 24 servers in the same height share one time axis (#354)
+            $events = @($charts['Operations & SLA'] | Where-Object chartType -EQ 'events')
+            $events | Should -HaveCount 2
+            @($events[0].data.Service | Sort-Object -Unique) | Should -HaveCount 6
+            @($events[1].data.Host | Sort-Object -Unique) | Should -HaveCount 24
+            $events | ForEach-Object { $_.height | Should -Be '420px' }
+            # one category shaded (#350) and small multiples on a height relative to the window (#190)
+            ($charts['Finance'] | Where-Object { $_.markArea }).markArea.from | Should -Be 'Oct'
+            ($charts['Intraday & small multiples'] | Where-Object { $_.facet }).height | Should -Be '60vh'
         }
     }
 }
