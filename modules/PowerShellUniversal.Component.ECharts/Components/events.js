@@ -159,7 +159,17 @@ export function eventsForHeight(option, height) {
             axisPointer: hidden
         }),
         dataZoom,
-        series: l.series
+        // the lanes' series carry what was set on the Grid series of their group after they were built
+        // (-ColorMap, -Options): same name, same style
+        series: l.series.map((s) => ({
+            ...((grid.series || []).find((g) => g.name === s.name) || s),
+            // the lane's own place and points, not the Grid's
+            xAxisIndex: undefined,
+            yAxisIndex: undefined,
+            coordinateSystem: "singleAxis",
+            singleAxisIndex: s.singleAxisIndex,
+            data: s.data
+        }))
     };
 }
 
