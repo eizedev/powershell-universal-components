@@ -22,8 +22,9 @@ function New-UDEChart {
         - heatmap: -X, -Y (both categories), -Value
         - calendar: -X (date), -Y or -Value
         - boxplot: -X (group, optional), -Y (values) - quartiles, whiskers and outliers are computed
-        - strip: -X (category, optional), -Y (values), -GroupBy (colour) - every value as a point, side
-          by side without overlap up to 2000 points, spread at random above and with -Horizontal
+        - strip: -X (category, optional), -Y (values), -GroupBy (colour) - every value as a point, placed
+          side by side up to 2000 points (where a band is full they still overlap), spread at random
+          above and with -Horizontal
         - histogram: -Y (values), -Bins - with a median line unless -MarkLine says otherwise
         - candlestick: -X (date), -Open, -Close, -Low, -High, -Volume (optional, own panel)
         - gauge: -Y (value) of the first row, -Min, -Max
@@ -117,7 +118,7 @@ function New-UDEChart {
     .PARAMETER EventStyle
         How -Type events draws its lanes. Lanes: one time line per lane with the circles on it. Grid: one
         time axis with the lanes as rows, readable with many lanes. Auto (default): Lanes while each
-        lane gets about 50 px of the chart's height (6 lanes at 400 px), Grid above that; the chart
+        lane gets about 50 px of the chart's height (up to 8 lanes at 400 px), Grid above that; the chart
         switches when its height changes. The zoom moves every lane together.
     .PARAMETER Layout
         For graph: Force (default; nodes arrange themselves, drag to move), Circular, or Layered (left

@@ -20,6 +20,8 @@ description: "Distributions with New-UDEChart: a histogram of -Y with -Bins and 
 
 --8<-- "examples/every-ticket-per-team.md"
 
-Up to 2000 points, the points of a category lie side by side without overlap. Above that, and with
-`-Horizontal`, they are spread at random across the category and drawn translucent, so dense spots
-look darker; the spread changes when the chart is drawn again. The tooltip shows the point's row.
+Up to 2000 points, ECharts places the points of a category side by side. Where a category's band is
+full, and between the colours of `-GroupBy`, they still overlap. Above 2000 points, and with
+`-Horizontal`, they are spread at random across the category; the spread changes when the chart is
+drawn again. The points are translucent, so dense spots look darker. The tooltip shows the point's
+row.

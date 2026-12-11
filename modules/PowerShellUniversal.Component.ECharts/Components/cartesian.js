@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep } from "./optionParts.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
 
@@ -39,7 +39,7 @@ export function cartesian(props_, rows, keys, ctx) {
     if (groupKey) {
         const y = yKeys[0];
         // groups in natural order (P1, P2 ... P10), so legend and colours do not depend on row order
-        const groups = unique(rows.map((r) => r[groupKey])).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+        const groups = unique(rows.map((r) => r[groupKey])).sort(naturalOrder);
         for (const g of groups) {
             seriesDefs.push({ name: String(g), y, filter: (r) => String(r[groupKey] ?? "") === String(g) });
         }

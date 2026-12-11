@@ -148,26 +148,24 @@ test("strip: one point per value in its category, the row in the tooltip, random
     assert.equal(buildOption({ chartType: "strip", data: many, x: "team", y: ["h"] }, {}).xAxis.jitterOverlap, true);
 });
 
-test("strip: ECharts draws the points of a category side by side without overlap (#353)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+test("strip: ECharts draws the points of a category side by side where the band has room (#353)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
     const echarts = await import(echartsUrl);
     // 120 points on 8 values per category: on one line they would lie on top of each other
     const rows = Array.from({ length: 240 }, (_, i) => ({ team: i % 2 ? "a" : "b", h: (i % 8) * 5 }));
     // vertical only: -Horizontal spreads at random, as ECharts 6.1.0 does not avoid overlaps on a y axis
-    for (const horizontal of [false]) {
-        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
-        chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal }, {}), animation: false });
-        const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
-            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
-        chart.dispose();
-        assert.equal(points.length, 240, `horizontal ${horizontal}: points drawn`);
-        let overlaps = 0;
-        for (let i = 0; i < points.length; i++) {
-            for (let j = i + 1; j < points.length; j++) {
-                if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
-            }
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
+    chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"] }, {}), animation: false });
+    const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+        .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    chart.dispose();
+    assert.equal(points.length, 240, "points drawn");
+    let overlaps = 0;
+    for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+            if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
         }
-        assert.equal(overlaps, 0, `horizontal ${horizontal}: points overlap`);
     }
+    assert.equal(overlaps, 0, "points overlap");
 });
 
 test("events: Grid for many lanes, Lanes for few or when asked; one zoom range for every lane (#354)", async () => {
@@ -179,14 +177,16 @@ test("events: Grid for many lanes, Lanes for few or when asked; one zoom range f
     assert.deepEqual(five.yAxis.data, ["s0", "s1", "s2", "s3", "s4"]);
     assert.equal(five.eventLanes.lanes.length, 5);
     const lanes = eventsForHeight(five, 400);
-    assert.equal(lanes.singleAxis.length, 5);
+    // a line per lane, and one never drawn that takes the mouse's zoom for all of them
+    assert.equal(lanes.singleAxis.length, 6);
+    assert.equal(lanes.singleAxis[5].axisLine.show, false);
     assert.equal(lanes.eventLanes, undefined);
     assert.equal(lanes.xAxis, undefined);
     // every lane has the same time range, so one zoom moves them together
     assert.equal(new Set(lanes.singleAxis.map((a) => `${a.min}-${a.max}`)).size, 1);
-    assert.ok(lanes.dataZoom.every((z) => z.singleAxisIndex.length === 5));
+    assert.ok(lanes.dataZoom.every((z) => z.singleAxisIndex.length === 6));
     // the time labels only below the last line, clear of the largest circle
-    assert.deepEqual(lanes.singleAxis.map((a) => a.axisLabel.show), [false, false, false, false, true]);
+    assert.deepEqual(lanes.singleAxis.map((a) => a.axisLabel.show), [false, false, false, false, true, false]);
     assert.ok(lanes.singleAxis[4].axisLabel.margin >= 15);
     // one series per group and lane, each point on its lane
     assert.ok(lanes.series.every((s) => s.data.every((d) => rowFor(s, d))));
@@ -196,7 +196,10 @@ test("events: Grid for many lanes, Lanes for few or when asked; one zoom range f
     // Auto: below LANE_PX per lane the Grid; asked for, the style stays
     assert.equal(eventsForHeight(five, 5 * LANE_PX - 1).singleAxis, undefined);
     assert.equal(eventsForHeight(buildOption(props(20), {}), 400).singleAxis, undefined);
-    assert.equal(eventsForHeight(buildOption(props(20, { eventStyle: "lanes" }), {}), 400).singleAxis.length, 20);
+    assert.equal(eventsForHeight(buildOption(props(20, { eventStyle: "lanes" }), {}), 400).singleAxis.length, 21);
+    assert.equal(eventsForHeight(five, 8 * LANE_PX).singleAxis.length, 6, "8 lanes fit 400 px");
+    // Grid names every lane, long names cut
+    assert.equal(buildOption(props(20), {}).yAxis.axisLabel.interval, 0);
     assert.equal(buildOption(props(5, { eventStyle: "grid" }), {}).eventLanes, undefined);
     // -Size: larger values, larger circles
     const sizes = five.series.flatMap((s) => s.data.map((d) => [rowsFor(5)[d.rowIndex].users, d.symbolSize])).sort((a, b) => a[0] - b[0]);
@@ -221,6 +224,9 @@ test("events: ECharts draws both styles, the circles of a lane on its line (#354
             // the lines' heights: one per lane, every circle on one of them
             const lines = chart.getModel().getComponent("singleAxis", 0) && [0, 1, 2, 3, 4].map((i) => Math.round(chart.getModel().getComponent("singleAxis", i).coordinateSystem.getRect().y));
             assert.ok(circles.every((y) => lines.includes(y)), `circles off their lines: ${[...new Set(circles)]} vs ${lines}`);
+            // the mouse zooms between the lines too: the hidden axis holds every point of the lanes' area
+            const x = Math.round(chart.getModel().getComponent("singleAxis", 0).coordinateSystem.getRect().x) + 50;
+            assert.ok(chart.containPixel({ singleAxisIndex: 5 }, [x, Math.round((lines[1] + lines[2]) / 2)]));
         }
         chart.dispose();
         assert.equal(circles.length, 30, eventStyle);

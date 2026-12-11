@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, trusted } from "./html.js";
-import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf } from "./optionParts.js";
+import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder } from "./optionParts.js";
 
 // pie, donut and funnel, heatmaps and calendars, boxplot, strip, histogram and waterfall (buildOption.js)
 
@@ -100,7 +100,7 @@ export function calendar(props, rows, keys, ctx) {
 export function boxplot(props, rows, keys, ctx) {
     const groupKey = resolveColumn(props.x, keys) ?? resolveColumn(props.groupBy, keys);
     const vKey = resolveColumns(props.y, keys)[0] ?? resolveColumn(props.value, keys) ?? keys.find((k) => rows.some((r) => typeof r[k] === "number"));
-    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [vKey];
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [vKey];
     const stats = groups.map((g) => boxStats(rows.filter((r) => !groupKey || String(r[groupKey] ?? "") === g).map((r) => num(r[vKey]))));
     const fmt = valueFormatter(props, ctx.locale);
     const t = ctx.texts;
@@ -133,7 +133,8 @@ export function boxplot(props, rows, keys, ctx) {
 /*
  * strip: every value of -Y as a point in its -X category, so clusters and outliers show that a
  * boxplot hides. ECharts' jitter spreads the points across the category's band. Up to
- * STRIP_NO_OVERLAP points it places them side by side without overlap; that layout grows with the
+ * STRIP_NO_OVERLAP points it tries to place them side by side; where a band is full, and between
+ * the series of -GroupBy, they still overlap, so they are always translucent. That layout grows with the
  * points (ECharts 6.1.0: about 40 ms for 2000 points, 210 ms for 8000, measured with server-side
  * rendering), and it runs again on every resize. Above it the points are spread at random. So are
  * they with -Horizontal: ECharts 6.1.0 places points on a category y axis on top of each other when
@@ -149,9 +150,8 @@ export function strip(props, rows, keys, ctx) {
     const catKey = resolveColumn(props.x, keys);
     const vKey = resolveColumns(props.y, keys)[0] ?? resolveColumn(props.value, keys) ?? keys.find((k) => k !== catKey && rows.some((r) => typeof r[k] === "number"));
     const groupKey = resolveColumn(props.groupBy, keys);
-    const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
-    const categories = catKey ? unique(rows.map((r) => r[catKey])).map(String).sort(natural) : [displayName(vKey, props.y)];
-    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(natural) : [displayName(vKey, props.y)];
+    const categories = catKey ? unique(rows.map((r) => r[catKey])).map(String).sort(naturalOrder) : [displayName(vKey, props.y)];
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [displayName(vKey, props.y)];
     const fmt = valueFormatter(props, ctx.locale);
     const horizontal = Boolean(props.horizontal);
     const points = rows
@@ -173,9 +173,9 @@ export function strip(props, rows, keys, ctx) {
     const series = groups.map((g) => ({
         type: "scatter",
         name: g,
-        // spread at random, points overlap: translucent, so dense spots look darker; smaller when many
+        // translucent, so dense spots look darker; smaller when many
         symbolSize: points.length > STRIP_NO_OVERLAP ? 4 : 6,
-        itemStyle: random ? { opacity: 0.6 } : undefined,
+        itemStyle: { opacity: random ? 0.6 : 0.75 },
         emphasis: { focus: "series" },
         data: points
             .filter((p) => !groupKey || String(p.r[groupKey] ?? "") === g)

@@ -1,7 +1,7 @@
 import { resolveColumn } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, trusted } from "./html.js";
-import { num, unique, displayName, titleOf, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf } from "./optionParts.js";
+import { num, unique, displayName, titleOf, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 
 /*
@@ -14,25 +14,26 @@ import { timeAxisLabel } from "./timeaxis.js";
  * - Grid: one time axis, the lanes as categories on the y axis; it stays readable with many lanes.
  * Auto takes Lanes while each lane gets LANE_PX of the chart's height. The height is known only when
  * the chart is drawn: events() builds the Grid option and keeps what Lanes needs in `eventLanes`;
- * eventsForHeight() picks the style for the drawn height (EChart.jsx, on every resize).
+ * eventsForChart() picks the style for the drawn height (EChart.jsx, on every resize).
+ * -Options for grid, xAxis and yAxis apply to Grid only: Lanes has none of them.
  */
 export const LANE_PX = 50;
 // circle diameter in px: without -Size, and the range of -Size
 const DOT = 10;
 const MIN_DOT = 6;
 const MAX_DOT = 30;
+// the widest lane name in px; longer ones are cut with an ellipsis
+const NAME_PX = 180;
 
 export function events(props, rows, keys, ctx) {
     const laneKey = resolveColumn(props.x, keys) ?? keys[0];
     const timeKey = resolveColumn(props.start ?? "start", keys);
     const groupKey = resolveColumn(props.groupBy, keys);
     const sizeKey = resolveColumn(props.size, keys);
-    const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
     const lanes = unique(rows.map((r) => r[laneKey])).map(String);
-    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(natural) : [displayName(laneKey, props.x)];
-    const ms = (v) => (typeof v === "number" ? v : Date.parse(v));
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [displayName(laneKey, props.x)];
     const points = rows
-        .map((r, rowIndex) => ({ r, rowIndex, t: ms(r[timeKey]), size: sizeKey ? num(r[sizeKey]) : null }))
+        .map((r, rowIndex) => ({ r, rowIndex, t: toMs(r[timeKey]), size: sizeKey ? num(r[sizeKey]) : null }))
         .filter((p) => !isNaN(p.t));
     const sizes = points.map((p) => p.size).filter((v) => v !== null && v > 0);
     const maxSize = sizes.length ? maxOf(sizes) : 0;
@@ -54,12 +55,13 @@ export function events(props, rows, keys, ctx) {
             formatter: (p) => {
                 const row = rows[p.data.rowIndex] || {};
                 const size = sizeKey ? html`<br/>${displayName(sizeKey, props.size)}: ${sizeFmt(num(row[sizeKey]))}` : "";
-                return html`${trusted(p.marker)}<b>${String(row[laneKey] ?? "")}</b>${groupKey ? " · " + p.seriesName : ""}<br/>${dt(ms(row[timeKey]))}${size}`;
+                return html`${trusted(p.marker)}<b>${String(row[laneKey] ?? "")}</b>${groupKey ? " · " + p.seriesName : ""}<br/>${dt(toMs(row[timeKey]))}${size}`;
             }
         },
         grid: gridOf({ ...props, dataLabels: false, zoomAuto: true }, legend),
         xAxis: { type: "time", splitLine: { show: true }, axisLabel: timeAxisLabel(ctx.locale) },
-        yAxis: { type: "category", data: lanes, inverse: true, axisTick: { show: false }, splitLine: { show: true } },
+        // every lane named, long names cut (the tooltip has them whole)
+        yAxis: { type: "category", data: lanes, inverse: true, axisTick: { show: false }, splitLine: { show: true }, axisLabel: { interval: 0, width: NAME_PX, overflow: "truncate" } },
         // the slider's outline of scattered points is noise
         dataZoom: dataZoomOf({ ...props, zoomAuto: true }, false, legend.show && legend.bottom !== undefined).map((z) => (z.type === "slider" ? { ...z, showDataShadow: false } : z)),
         toolbox: toolboxOf(props, false, ctx),
@@ -109,12 +111,16 @@ export function eventsForHeight(option, height) {
     const top = grid.title && grid.title.text ? 60 : grid.toolbox && grid.toolbox.show !== false ? 44 : 16;
     const bottom = 28 + (l.zoom.slider ? 34 : 0) + (legendBottom ? 30 : 0);
     const laneHeight = Math.max(12, (height - top - bottom) / l.lanes.length);
-    // the lane names left of the lines: about 7 px per character
-    const left = Math.min(200, Math.max(60, 16 + 7 * Math.max(...l.lanes.map((n) => n.length))));
-    const all = l.lanes.map((_, i) => i);
+    // the lane names left of the lines: about 7 px per character, at most NAME_PX
+    const left = 20 + Math.min(NAME_PX, Math.max(40, 7 * Math.max(...l.lanes.map((n) => n.length))));
+    // the lines have no height (see below), so a mouse between them would zoom nothing: one more
+    // axis, never drawn, covers the whole area of the lanes and takes the wheel and drag for all
+    const all = [...l.lanes.map((_, i) => i), l.lanes.length];
+    const hidden = { show: false };
+    // zoomed in, events outside the window go: ECharts would draw them across the lane names
     const dataZoom = [];
-    if (l.zoom.inside) dataZoom.push({ type: "inside", singleAxisIndex: all, filterMode: "none" });
-    if (l.zoom.slider) dataZoom.push({ type: "slider", singleAxisIndex: all, filterMode: "none", showDataShadow: false, height: 22, bottom: legendBottom ? 34 : 8 });
+    if (l.zoom.inside) dataZoom.push({ type: "inside", singleAxisIndex: all, filterMode: "filter" });
+    if (l.zoom.slider) dataZoom.push({ type: "slider", singleAxisIndex: all, filterMode: "filter", showDataShadow: false, height: 22, bottom: legendBottom ? 34 : 8 });
     return {
         ...grid,
         grid: undefined,
@@ -133,11 +139,25 @@ export function eventsForHeight(option, height) {
             name,
             nameLocation: "start",
             nameGap: 10,
+            nameTruncate: { maxWidth: left - 20, ellipsis: "…" },
             axisTick: { show: i === l.lanes.length - 1 },
             splitLine: { show: false },
             // the time labels once, below the last line, clear of its largest circle
             axisLabel: { ...l.axisLabel, show: i === l.lanes.length - 1, margin: l.largest / 2 + 6 }
-        })),
+        })).concat({
+            type: "time",
+            min: l.min,
+            max: l.max,
+            top,
+            height: laneHeight * l.lanes.length,
+            left,
+            right: 24,
+            axisLine: hidden,
+            axisTick: hidden,
+            axisLabel: hidden,
+            splitLine: hidden,
+            axisPointer: hidden
+        }),
         dataZoom,
         series: l.series
     };
