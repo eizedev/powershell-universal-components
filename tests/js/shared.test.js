@@ -113,7 +113,7 @@ test("themeMayChange: style elements and stylesheet links count, other DOM chang
     const el = (nodeName, extra = {}) => ({ nodeName, nodeType: 1, querySelector: () => null, ...extra });
     const style = el("STYLE");
     const sheet = el("LINK", { rel: "stylesheet" });
-    const wrapper = el("DIV", { querySelector: (q) => (q.startsWith("style") ? style : null) });
+    const wrapper = el("DIV", { firstElementChild: style, querySelector: (q) => (q.startsWith("style") ? style : null) });
     const added = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: nodes, removedNodes: [] });
     const removed = (...nodes) => ({ type: "childList", target: el("DIV"), addedNodes: [], removedNodes: nodes });
     assert.equal(themeMayChange([{ type: "attributes", target: el("HTML") }]), true);
@@ -126,4 +126,58 @@ test("themeMayChange: style elements and stylesheet links count, other DOM chang
     assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: el("DIV") } }]), false);
     assert.equal(themeMayChange([added(el("LINK", { rel: "icon" }))]), false);
     assert.equal(themeMayChange([added(el("DIV"), { nodeName: "#text", nodeType: 3 })]), false);
+});
+
+test("createThemeWatch: one watch while mounted, current values on every mount (#257)", async () => {
+    const { createThemeWatch } = await import("../../shared/js/themeWatch.js");
+    let page = { mode: "light" };
+    let onChange = null;
+    let starts = 0;
+    let stops = 0;
+    const watch = createThemeWatch({
+        read: () => ({ ...page }),
+        start: (callback) => {
+            starts++;
+            onChange = callback;
+            return () => stops++;
+        }
+    });
+    const component = () => {
+        const got = [];
+        const seen = watch.current();
+        return { seen, got, listener: (t) => got.push(t.mode) };
+    };
+    // two charts share one watch; a change reaches both, the same values again reach none
+    const a = component();
+    const b = component();
+    const offA = watch.subscribe(a.listener, a.seen);
+    const offB = watch.subscribe(b.listener, b.seen);
+    assert.equal(starts, 1);
+    page = { mode: "dark" };
+    onChange();
+    onChange();
+    assert.deepEqual([a.got, b.got], [["dark"], ["dark"]]);
+    // a chart mounting while watched starts from the current theme and gets no extra call
+    const c = component();
+    assert.equal(c.seen.mode, "dark");
+    const offC = watch.subscribe(c.listener, c.seen);
+    assert.deepEqual(c.got, []);
+    // the last one leaving stops the watch; a change meanwhile is not served stale
+    offA();
+    offB();
+    offC();
+    assert.equal(stops, 1);
+    page = { mode: "light" };
+    const d = component();
+    assert.equal(d.seen.mode, "light");
+    // StrictMode: mount, unmount, mount again restarts cleanly
+    watch.subscribe(d.listener, d.seen)();
+    const offD = watch.subscribe(d.listener, d.seen);
+    assert.deepEqual([starts, stops], [3, 2]);
+    // a change between a component's render and its subscription reaches it
+    const e = component();
+    page = { mode: "dark" };
+    offD();
+    watch.subscribe(e.listener, e.seen);
+    assert.deepEqual(e.got, ["dark"]);
 });

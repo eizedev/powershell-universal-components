@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { chartTokenValues } from "./chartTokens.js";
 import { themeMayChange } from "./themeMutations.js";
+import { createThemeWatch } from "./themeWatch.js";
 
 /*
  * PowerShell Universal gives custom components no theme object (UniversalDashboard.design is false,
@@ -36,24 +37,16 @@ export function readPsuTheme() {
 }
 
 /*
- * One watch for the whole page, shared by every component that uses the theme: one observer and one
- * read of the theme per frame, however many charts a page has. Started by the first subscriber and
- * stopped by the last.
+ * Starts watching the page for theme changes and calls onChange at most once per frame, after the
+ * browser applied the new styles. Returns the function that stops it.
  */
-const watch = { theme: null, listeners: new Set(), stop: null };
-
-function startWatch() {
+function watchPage(onChange) {
     let frame = 0;
     const update = () => {
         if (frame) return;
-        // once per frame, after the browser applied the new styles
         frame = requestAnimationFrame(() => {
             frame = 0;
-            const next = readPsuTheme();
-            // the same values again keep the object: no new render, no effect runs again
-            if (JSON.stringify(watch.theme) === JSON.stringify(next)) return;
-            watch.theme = next;
-            watch.listeners.forEach((listener) => listener(next));
+            onChange();
         });
     };
     const observer = new MutationObserver((records) => {
@@ -68,12 +61,15 @@ function startWatch() {
         if (e.target && e.target.tagName === "LINK") update();
     };
     document.addEventListener("load", onLoad, true);
-    watch.stop = () => {
+    return () => {
         observer.disconnect();
         document.removeEventListener("load", onLoad, true);
         if (frame) cancelAnimationFrame(frame);
     };
 }
+
+// one watch per module bundle, shared by all its components (themeWatch.js)
+const watch = createThemeWatch({ read: readPsuTheme, start: watchPage });
 
 /*
  * Re-renders the caller whenever PSU switches between light and dark, and when a stylesheet that
@@ -81,24 +77,8 @@ function startWatch() {
  * --psu-chart-* tokens.
  */
 export function usePsuTheme() {
-    const [theme, setTheme] = useState(() => watch.theme || (watch.theme = readPsuTheme()));
-    useEffect(() => {
-        watch.listeners.add(setTheme);
-        if (watch.listeners.size === 1) startWatch();
-        // a change between the first render and this effect
-        const now = readPsuTheme();
-        if (JSON.stringify(watch.theme) !== JSON.stringify(now)) {
-            watch.theme = now;
-            watch.listeners.forEach((listener) => listener(now));
-        }
-        return () => {
-            watch.listeners.delete(setTheme);
-            if (watch.listeners.size === 0 && watch.stop) {
-                watch.stop();
-                watch.stop = null;
-            }
-        };
-    }, []);
+    const [theme, setTheme] = useState(watch.current);
+    useEffect(() => watch.subscribe(setTheme, theme), []); // eslint-disable-line react-hooks/exhaustive-deps
     return theme;
 }
 

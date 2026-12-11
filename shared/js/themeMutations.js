@@ -6,7 +6,7 @@
 // and ECharts' tooltips add and change others all the time)
 const isStyle = (node) => node.nodeName === "STYLE" || (node.nodeName === "LINK" && /\bstylesheet\b/i.test(node.rel || ""));
 // or an element that holds one (New-UDHtml adds its markup in a wrapper)
-const holdsStyle = (node) => isStyle(node) || (node.nodeType === 1 && typeof node.querySelector === "function" && node.querySelector("style, link[rel~='stylesheet' i]") !== null);
+const holdsStyle = (node) => isStyle(node) || (node.nodeType === 1 && node.firstElementChild && node.querySelector("style, link[rel~='stylesheet' i]") !== null);
 
 /*
  * Whether a batch of MutationObserver records may change the theme: data-theme switched, a style
