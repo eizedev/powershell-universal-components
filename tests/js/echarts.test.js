@@ -1176,6 +1176,10 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
     const titled = fitPlot(buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", title: "Load" }, { locale: "en-US" }), { width: 800, height: 600 }, undefined);
     assert.equal(titled.title[0].text, "Load");
     assert.equal(titled.title.length, 5);
+    // what -Options sets for a cell's grid stays: for every cell, or per cell as an array
+    assert.equal(fitPlot(o, { width: 800, height: 600 }, { grid: { left: 5 } }).grid[3].left, 5);
+    const perCell = fitPlot(o, { width: 800, height: 600 }, { grid: [{ top: 7 }] });
+    assert.deepEqual([perCell.grid[0].top, perCell.grid[1].top], [7, drawn.grid[1].top]);
 });
 
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {

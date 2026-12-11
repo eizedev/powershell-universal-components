@@ -440,6 +440,37 @@ test("the charts follow the site's light/dark switch", async ({ page }) => {
     for (const e of await examplesState(page)) expect(e.colors, `${e.id} keeps a palette`).toBeGreaterThan(0);
 });
 
+test("charts take --psu-chart-* from a stylesheet added, rewritten or removed after the first draw (#257)", async ({ page }) => {
+    await openPage(page, "/echarts/");
+    const example = page.locator('[data-example="a-bar-chart-from-any-powershell-objects"]');
+    // the colour ECharts gives the first series, as drawn now
+    const first = () => example.evaluate((el) => [...el.querySelectorAll("div")].find((n) => n.echarts).echarts.getModel().getSeriesByIndex(0).getData().getVisual("style").fill.toLowerCase());
+    await expect.poll(first).not.toBe("");
+    const before = await first();
+    // a <style> inside a wrapper, as New-UDHtml adds one
+    await page.evaluate(() => {
+        const holder = document.createElement("div");
+        holder.id = "late-style";
+        holder.innerHTML = "<div><style>:root { --psu-chart-1: #e53935; }</style></div>";
+        document.body.appendChild(holder);
+    });
+    await expect.poll(first).toBe("#e53935");
+    // its text rewritten
+    await page.evaluate(() => { document.querySelector("#late-style style").textContent = ":root { --psu-chart-1: #43a047; }"; });
+    await expect.poll(first).toBe("#43a047");
+    // removed: the colour from before comes back
+    await page.evaluate(() => document.querySelector("#late-style").remove());
+    await expect.poll(first).toBe(before);
+    // a stylesheet <link> applies once it has loaded
+    await page.evaluate(() => {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "data:text/css," + encodeURIComponent(":root { --psu-chart-1: #fb8c00; }");
+        document.head.appendChild(link);
+    });
+    await expect.poll(first).toBe("#fb8c00");
+});
+
 test("pages opened without a reload get their charts", async ({ page }) => {
     await openPage(page, "/echarts/");
     await page.evaluate(() => {

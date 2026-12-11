@@ -27,7 +27,9 @@ pins one point (add `series = 'Mail'` for another series than the first).
 
 `-MarkArea @{ from = 'W04'; to = 'W06'; name = 'Release' }` shades a range behind the series. On a
 category axis it covers its categories whole, on every chart type; `from = to` shades one category.
-The range does not react to the mouse. The other keys are in the help of `-MarkArea`.
+The range does not react to the mouse. On bars, and on a value or time axis, it belongs to the first
+series: hidden through the legend, that series takes the range along. The other keys are in the help
+of `-MarkArea`.
 
 ## Pins on single values
 

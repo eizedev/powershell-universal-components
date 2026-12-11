@@ -342,7 +342,8 @@ export function fitPlot(option, size, user) {
         if (!(height > 0)) return rest;
         const cells = layoutFacets(facetLayout, height);
         const own = list(rest.title).slice(0, list(rest.title).length - cells.title.length);
-        return { ...rest, grid: cells.grid, title: [...own, ...cells.title] };
+        // what the user set in -Options grid for a cell stays
+        return { ...rest, grid: cells.grid.map((g, i) => ({ ...g, ...userPart(user, "grid", i) })), title: [...own, ...cells.title] };
     }
     if (!(width > 0 && height > 0) || !option) return option;
     if (!needsFit(option)) return option;
