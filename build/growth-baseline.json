@@ -3,18 +3,18 @@
         "pages": {
             "README.md": [110]
         },
-        "totalLines": 5597
+        "totalLines": 5691
     },
     "javascript": {
         "complexity": {
             "Function 'cartesian'": [45],
             "Function 'formatter'": [26],
             "Function 'histogram'": [27],
-            "Function 'responsive'": [38],
+            "Function 'responsive'": [35],
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [35]
         },
         "lines": {
-            "Function 'EChart'": [251],
+            "Function 'EChart'": [252],
             "Function 'Perspective'": [135],
             "Function 'cartesian'": [333],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
@@ -22,7 +22,7 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [552],
+            "docs/site/examples.ps1": [564],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1330],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [521],
@@ -30,7 +30,7 @@
             "tests/powershell/PivotTemplates.Tests.ps1": [692]
         },
         "functions": {
-            "New-UDEChart": [121]
+            "New-UDEChart": [122]
         }
     }
 }
