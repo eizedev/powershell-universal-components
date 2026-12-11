@@ -446,8 +446,19 @@ export function insideLabelColors(option, palette, text) {
     const seriesColor = paletteByName(colors);
     const series = list(option.series).map((s, index) => {
         const paletteFill = seriesColor(s.name !== undefined && s.name !== null ? String(s.name) : `\u0000${index}`);
-        // labels inside the bars of a stack, on the fill of their series
-        // (-NegativeColor gives a function: no one fill, ECharts' own label colour stays)
+        // labels inside the bars of a stack, on the fill of their series; with -NegativeColor each bar
+        // has the fill of its sign, so each label gets its own colour
+        const negative = s.itemStyle && typeof s.itemStyle.color === "function" && s.itemStyle.color.negative;
+        if (s.type === "bar" && isInside(s.label) && !s.label.color && negative && Array.isArray(s.data)) {
+            changed = true;
+            return {
+                ...s,
+                data: s.data.map((d) => {
+                    const value = d && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+                    return withLabelColor(d, textOn(negative.valueOf(value) < 0 ? negative.color : paletteFill));
+                })
+            };
+        }
         if (s.type === "bar" && isInside(s.label) && !s.label.color && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
             const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || paletteFill;
             const color = textOn(fill);

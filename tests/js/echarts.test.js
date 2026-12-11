@@ -823,9 +823,12 @@ test("insideLabelColors: labels inside stacked bars contrast with their series' 
     const faceted = insideLabelColors(buildOption({ ...props, data: cells, facet: "cell" }, { locale: "en-US" }), ["#cfe3ff", "#003452", "#003452", "#cfe3ff"]);
     assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1f2430", "#ffffff", "#1f2430", "#ffffff"]);
     // -NegativeColor colours each bar by its sign: no one fill to contrast with, ECharts' colour stays
-    const signed = insideLabelColors(buildOption({ ...props, negativeColor: "#e53935" }, { locale: "en-US" }), ["#cfe3ff", "#003452"]);
-    assert.ok(signed.series.every((s) => typeof s.itemStyle.color !== "function" || s.label.color === undefined));
-    assert.ok(signed.series.some((s) => typeof s.itemStyle.color === "function"), "-NegativeColor sets a function");
+    // -NegativeColor: each bar's label contrasts with the fill of its sign
+    const mixed = [{ m: "Jan", a: 20, b: -12 }, { m: "Feb", a: -24, b: 15 }];
+    const signed = insideLabelColors(buildOption({ ...props, data: mixed, negativeColor: "#fff3b0" }, { locale: "en-US" }), ["#cfe3ff", "#003452"]);
+    const labelOf = (d) => d.label.color;
+    // a: pale fill when positive, pale -NegativeColor when negative; b: dark fill, pale when negative
+    assert.deepEqual(signed.series.map((s) => s.data.map(labelOf)), [["#1f2430", "#1f2430"], ["#1f2430", "#ffffff"]]);
 });
 
 test("fitPlot: funnel labels too large for their stage go right of a narrower funnel on one line", async () => {
@@ -1365,4 +1368,19 @@ test("-MarkArea: readable label, no part in a series' hover, one category has it
     const bars = buildOption({ chartType: "bar", data: rows, x: "Week", y: ["Value"], groupBy: "Series", markArea: ranges }, { locale: "en-US" });
     assert.ok(bars.series[0].markArea);
     assert.ok(!bars.series.some((s) => s.id === "__markArea"));
+});
+
+// the empty carrier series takes no palette slot: with -Facet a series first seen in a later cell
+// keeps the colour it has without -MarkArea (ECharts colours series by name, in order)
+test("-MarkArea leaves the series colours as they are, also with -Facet (#350)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = [{ d: "x", h: "1", v: 1, g: "A" }, { d: "x", h: "1", v: 2, g: "B" }, { d: "y", h: "1", v: 3, g: "C" }, { d: "y", h: "1", v: 4, g: "A" }];
+    const fills = (extra) => {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+        chart.setOption({ ...buildOption({ chartType: "line", data: rows, x: "h", y: ["v"], groupBy: "g", facet: "d", ...extra }, { locale: "en-US" }), animation: false });
+        const out = chart.getModel().getSeries().filter((s) => !String(s.id).startsWith("__markArea")).map((s) => `${s.name}=${s.getData().getVisual("style").fill}`);
+        chart.dispose();
+        return out;
+    };
+    assert.deepEqual(fills({ markArea: [{ from: "1", to: "1", name: "Estimated" }] }), fills({}));
 });

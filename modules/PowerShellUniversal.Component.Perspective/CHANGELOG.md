@@ -36,8 +36,8 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Fixed
 
-- The viewer follows a stylesheet that loads after it was first drawn, or that is removed again:
-  the theme bridge it shares with the other modules re-reads the page's colours then
+- The light and dark detection it shares with the ECharts module now runs one watch per page
+  instead of one per component. The viewer looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - New `columnNames` with the same rows (`Set-UDElement -Properties @{ columnNames = ... }`) reach the
   viewer. Before, they waited for the next new data. As with new columns in the data, the view then

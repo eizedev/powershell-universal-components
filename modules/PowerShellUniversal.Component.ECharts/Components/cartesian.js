@@ -150,12 +150,11 @@ export function cartesian(props_, rows, keys, ctx) {
             s.labelLayout = { hideOverlap: true };
         }
         if (props.negativeColor && seriesType === "bar") {
-            s.itemStyle = {
-                color: (p) => {
-                    const v = Array.isArray(p.value) ? p.value[horizontal ? 0 : 1] : p.value;
-                    return v < 0 ? props.negativeColor : p.color;
-                }
-            };
+            const valueOf = (value) => (Array.isArray(value) ? value[horizontal ? 0 : 1] : value);
+            const color = (p) => (valueOf(p.value) < 0 ? props.negativeColor : p.color);
+            // for the labels inside the bars (layout.js insideLabelColors): which fill a value gets
+            color.negative = { color: props.negativeColor, valueOf };
+            s.itemStyle = { color };
         }
         const mp = props.markPoint ? markPointOf(props, def.name, i === 0, fmt) : undefined;
         if (mp && !horizontal) {
@@ -450,7 +449,9 @@ export function sparkline(props, rows, keys, ctx) {
 function addMarkArea(series, markArea, categoryAxis, seriesType) {
     if (!markArea || !series.length) return;
     if (categoryAxis && seriesType !== "bar") {
-        series.push({ type: "bar", id: MARK_AREA_ID, data: [], silent: true, tooltip: { show: false }, markArea });
+        // a colour of its own: a series without one takes a palette slot and would shift the colours
+        // of the series after it (with -Facet, a series first seen in a later cell)
+        series.push({ type: "bar", id: MARK_AREA_ID, data: [], silent: true, tooltip: { show: false }, itemStyle: { color: "transparent" }, markArea });
     } else {
         series[0].markArea = markArea;
     }

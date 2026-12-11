@@ -69,9 +69,12 @@ sets them in its stylesheet (`New-UDApp -Stylesheets`, see
 `New-UDHtml -Markup '<style>:root { --psu-chart-font-size: 14px; }</style>'`.
 
 Charts already drawn follow a `<style>` or stylesheet `<link>` that is added, removed or rewritten
-later, and switch with the `data-theme` or a `class` of `<html>`. Other changes are not seen: rules
-added by script (`insertRule`, `adoptedStyleSheets`), an inline `style` on `<html>`, a class on
-`<body>`, a `media` or `disabled` change of a stylesheet, or the browser's own light or dark setting.
+later, and switch with the `data-theme` or a `class` of `<html>`. They do not see:
+
+- rules added by script (`insertRule`, `adoptedStyleSheets`)
+- an inline `style` on `<html>` or a class on `<body>`
+- a change of a stylesheet's `media` or `disabled`
+- the browser's own light or dark setting
 
 The properties apply to the whole page, so this site shows no live example of them (it would restyle
 every chart here). The pivot report reads the same properties, so one stylesheet themes both:
