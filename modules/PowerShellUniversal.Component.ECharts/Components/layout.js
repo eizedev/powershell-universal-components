@@ -9,7 +9,8 @@ import { mergeOptions } from "./optionParts.js";
  *
  * fitPlot() runs where the chart's size is known (EChart.jsx, after the width rules): it estimates the
  * bands title, toolbox and legend take from the option itself and moves or shrinks the plot out of
- * them. What the user set in -Options for a series or a coordinate system is kept.
+ * them. What the user set in -Options for a series or a coordinate system is kept. -Facet grids are
+ * the one grid case: layoutFacets() places their cells for the chart's real height.
  */
 
 const RECT_BOX = new Set(["funnel", "treemap"]);

@@ -17,6 +17,9 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- All viewers on a page share one light and dark detection instead of one each. The viewer
+  looks the same
+  ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - The bundle adds Perspective's themes with webpack's own CSS support instead of css-loader and
   style-loader. The page gets the same CSS rules
   ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
@@ -36,9 +39,6 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Fixed
 
-- The light and dark detection it shares with the ECharts module now runs one watch per page
-  instead of one per component. The viewer looks the same
-  ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - New `columnNames` with the same rows (`Set-UDElement -Properties @{ columnNames = ... }`) reach the
   viewer. Before, they waited for the next new data. As with new columns in the data, the view then
   starts again from the parameters.

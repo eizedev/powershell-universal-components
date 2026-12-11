@@ -74,6 +74,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - `-MarkArea` on a category axis of a line, area, step or scatter chart covers its categories whole,
   as on bars: `W04` to `W06` shades from the left edge of `W04` to the right edge of `W06`. Before, it
   ran from the centre of `W04` to the centre of `W06`.
+- A `-MarkArea` range no longer reacts to the mouse: hovering it highlights nothing and shows no
+  tooltip, and hovering a series no longer fades it.
 - **Breaking:** the chart's own texts follow `-Locale`, or the browser's language without it, as
   ECharts' texts do: the toolbox buttons, "Total" in a stack's tooltip, the box plot statistics and its
   "Outliers" series, the histogram's "Count" axis, the candlestick's "Price" and "Volume" series, and
