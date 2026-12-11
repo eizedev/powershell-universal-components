@@ -656,12 +656,12 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Changes and incidents per service, last 7 days (size = users affected)' -Content {
                     New-UDEChart -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
-                        -ColorMap @{ Deployment = '#1e88e5', '#64b5f6'; Change = '#8e24aa', '#ce93d8'; Incident = '#e53935', '#ef5350' }
+                        -ColorMap @{ Deployment = '#1565c0', '#64b5f6'; Change = '#8e24aa', '#ce93d8'; Incident = '#d32f2f', '#ef5350' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Alerts on 24 servers, last 7 days (too many for a line each: one time axis)' -Content {
-                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap @{ Warning = '#c77c00', '#ffa726'; Failed = '#b71c1c', '#ef5350' }
+                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap @{ Warning = '#9a5b00', '#ffa726'; Failed = '#b71c1c', '#ef5350' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 5 -Content {
