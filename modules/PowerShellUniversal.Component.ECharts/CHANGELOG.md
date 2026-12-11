@@ -17,7 +17,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   number was read as pixels, and the cells were squeezed into the top of the chart
   ([#190](https://github.com/eizedev/powershell-universal-components/issues/190)).
 - A gauge that the layout moves or shrinks (a wide, low chart, or below the toolbox) draws its rings.
-  Before, they stayed empty, seen with `-GaugeStyle Ring`, and only the legend showed ([#58](https://github.com/eizedev/powershell-universal-components/issues/58)).
+  Before, `-GaugeStyle Ring` drew only the legend and no rings ([#58](https://github.com/eizedev/powershell-universal-components/issues/58)).
 - `-MarkArea`: the range's name is in the theme's text colour at the chart's font size, a range takes
   part in no series' hover (it no longer highlights the first series or fades with it), and a range
   over one category (`from` = `to`) shades that category

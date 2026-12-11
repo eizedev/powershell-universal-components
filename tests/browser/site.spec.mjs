@@ -469,6 +469,16 @@ test("charts take --psu-chart-* from a stylesheet added, rewritten or removed af
         document.head.appendChild(link);
     });
     await expect.poll(first).toBe("#fb8c00");
+    // tokens for a class on <html>: the chart follows the class
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = "html.brand { --psu-chart-1: #8e24aa; }";
+        document.head.appendChild(style);
+    });
+    await page.evaluate(() => document.documentElement.classList.add("brand"));
+    await expect.poll(first).toBe("#8e24aa");
+    await page.evaluate(() => document.documentElement.classList.remove("brand"));
+    await expect.poll(first).toBe("#fb8c00");
 });
 
 test("pages opened without a reload get their charts", async ({ page }) => {

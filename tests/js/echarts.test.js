@@ -709,6 +709,10 @@ test("insideLabelColors: labels inside stacked bars contrast with their series' 
     const cells = ["c1", "c2"].flatMap((cell) => rows.map((r) => ({ ...r, cell })));
     const faceted = insideLabelColors(buildOption({ ...props, data: cells, facet: "cell" }, { locale: "en-US" }), ["#cfe3ff", "#003452", "#003452", "#cfe3ff"]);
     assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1f2430", "#ffffff", "#1f2430", "#ffffff"]);
+    // -NegativeColor colours each bar by its sign: no one fill to contrast with, ECharts' colour stays
+    const signed = insideLabelColors(buildOption({ ...props, negativeColor: "#e53935" }, { locale: "en-US" }), ["#cfe3ff", "#003452"]);
+    assert.ok(signed.series.every((s) => typeof s.itemStyle.color !== "function" || s.label.color === undefined));
+    assert.ok(signed.series.some((s) => typeof s.itemStyle.color === "function"), "-NegativeColor sets a function");
 });
 
 test("fitPlot: funnel labels too large for their stage go right of a narrower funnel on one line", async () => {
@@ -1190,6 +1194,12 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
     const withTitles = fitPlot(buildOption({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", options: { title: styled } }, { locale: "en-US" }), { width: 800, height: 600 }, { title: styled });
     assert.ok(withTitles.title.every((t) => t.textStyle.color === "red" && t.textStyle.fontSize === 20), JSON.stringify(withTitles.title[0]));
     assert.equal(withTitles.title[1].text, "Tue");
+    // as EChart.jsx draws: fonts scaled for --psu-chart-font-size first, then laid out; the cell
+    // titles keep the scaled size (16 px base: 12 becomes 16)
+    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const scaled = fitPlot(scaleFonts(o, 16), { width: 800, height: 600 }, undefined);
+    assert.ok(scaled.title.every((t) => t.textStyle.fontSize === 16), JSON.stringify(scaled.title.map((t) => t.textStyle.fontSize)));
+    assert.deepEqual(scaled.grid.map((g) => g.top), drawn.grid.map((g) => g.top));
 });
 
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {

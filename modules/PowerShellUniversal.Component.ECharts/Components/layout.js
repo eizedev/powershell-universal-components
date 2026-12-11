@@ -342,12 +342,13 @@ export function fitPlot(option, size, user) {
         const { facetLayout, ...rest } = option;
         if (!(height > 0)) return rest;
         const cells = layoutFacets(facetLayout, height);
-        // the chart's own title comes first, then one per cell; what -Options set for a grid or a
-        // title stays (entries -Options added beyond the cells too)
+        // the chart's own title comes first, then one per cell. A cell title as drawn before keeps all
+        // but its place: -Options and the font scale (scaleFonts ran before) are in it already
         const own = facetLayout.title ? 1 : 0;
         const title = list(rest.title).slice();
         cells.title.forEach((t, i) => {
-            title[own + i] = mergeOptions(t, userPart(user, "title", own + i));
+            const drawn = title[own + i];
+            title[own + i] = drawn ? { ...drawn, left: t.left, top: t.top } : t;
         });
         return { ...rest, grid: cells.grid.map((g, i) => mergeOptions(g, userPart(user, "grid", i))), title };
     }
@@ -446,7 +447,8 @@ export function insideLabelColors(option, palette, text) {
     const series = list(option.series).map((s, index) => {
         const paletteFill = seriesColor(s.name !== undefined && s.name !== null ? String(s.name) : `\u0000${index}`);
         // labels inside the bars of a stack, on the fill of their series
-        if (s.type === "bar" && isInside(s.label) && !s.label.color) {
+        // (-NegativeColor gives a function: no one fill, ECharts' own label colour stays)
+        if (s.type === "bar" && isInside(s.label) && !s.label.color && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
             const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || paletteFill;
             const color = textOn(fill);
             if (!color) return s;
