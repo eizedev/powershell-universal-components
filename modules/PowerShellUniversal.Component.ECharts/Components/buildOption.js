@@ -1,7 +1,8 @@
 import { columnsOf, resolveColumn } from "../../../shared/js/columns.js";
 import { cartesian, sparkline, facets } from "./cartesian.js";
 import { applyColorMap } from "./colormap.js";
-import { nameValue, heatmap, calendar, boxplot, histogram, waterfall } from "./distribution.js";
+import { events } from "./events.js";
+import { nameValue, heatmap, calendar, boxplot, strip, histogram, waterfall } from "./distribution.js";
 import { html, joinHtml, trusted } from "./html.js";
 import { sankey, graph, matrixChart, treeChart, gantt, treeDiagram, chord, parallel, themeRiver } from "./network.js";
 import { LARGE, CARTESIAN, list, mergeOptions, normalize } from "./optionParts.js";
@@ -115,6 +116,7 @@ const BUILDERS = {
     heatmap,
     calendar,
     boxplot,
+    strip,
     histogram,
     candlestick,
     gauge,
@@ -124,6 +126,7 @@ const BUILDERS = {
     sunburst: treeChart,
     waterfall,
     gantt,
+    events,
     graph,
     tree: treeDiagram,
     chord,

@@ -1,9 +1,9 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
-import { html } from "./html.js";
-import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf } from "./optionParts.js";
+import { html, trusted } from "./html.js";
+import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder } from "./optionParts.js";
 
-// pie, donut and funnel, heatmaps and calendars, boxplot, histogram and waterfall (buildOption.js)
+// pie, donut and funnel, heatmaps and calendars, boxplot, strip, histogram and waterfall (buildOption.js)
 
 // ---- name / value: pie, donut, funnel ----------------------------------------------------------
 
@@ -100,7 +100,7 @@ export function calendar(props, rows, keys, ctx) {
 export function boxplot(props, rows, keys, ctx) {
     const groupKey = resolveColumn(props.x, keys) ?? resolveColumn(props.groupBy, keys);
     const vKey = resolveColumns(props.y, keys)[0] ?? resolveColumn(props.value, keys) ?? keys.find((k) => rows.some((r) => typeof r[k] === "number"));
-    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [vKey];
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [vKey];
     const stats = groups.map((g) => boxStats(rows.filter((r) => !groupKey || String(r[groupKey] ?? "") === g).map((r) => num(r[vKey]))));
     const fmt = valueFormatter(props, ctx.locale);
     const t = ctx.texts;
@@ -127,6 +127,81 @@ export function boxplot(props, rows, keys, ctx) {
             { type: "boxplot", name: vKey, data: stats.map((s) => s.box), emphasis: { focus: "self" } },
             { type: "scatter", name: t.outliers, data: stats.flatMap((s, i) => s.outliers.map((o) => (horizontal ? [o, i] : [i, o]))), symbolSize: 6 }
         ]
+    };
+}
+
+/*
+ * strip: every value of -Y as a point in its -X category, so clusters and outliers show that a
+ * boxplot hides. ECharts' jitter spreads the points across the category's band. Up to
+ * STRIP_NO_OVERLAP points it tries to place them side by side; where a band is full (a narrow band:
+ * many categories, or -Horizontal in a low chart), and between the series of -GroupBy, they still
+ * overlap, so they are always translucent. That layout grows with the points (ECharts 6.1.0: about
+ * 40 ms for 2000 points, 210 ms for 8000, measured with server-side rendering), and it runs again on
+ * every resize. Above it the points are spread at random.
+ */
+export const STRIP_NO_OVERLAP = 2000;
+// ECharts limits the spread to the category's band; any larger value means "the whole band"
+const WHOLE_BAND = 10000;
+// the columns of a row the tooltip lists beside category and value
+const TOOLTIP_COLUMNS = 6;
+
+export function strip(props, rows, keys, ctx) {
+    const catKey = resolveColumn(props.x, keys);
+    const vKey = resolveColumns(props.y, keys)[0] ?? resolveColumn(props.value, keys) ?? keys.find((k) => k !== catKey && rows.some((r) => typeof r[k] === "number"));
+    const groupKey = resolveColumn(props.groupBy, keys);
+    const categories = catKey ? unique(rows.map((r) => r[catKey])).map(String).sort(naturalOrder) : [displayName(vKey, props.y)];
+    const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [displayName(vKey, props.y)];
+    const fmt = valueFormatter(props, ctx.locale);
+    const horizontal = Boolean(props.horizontal);
+    const points = rows
+        .map((r, rowIndex) => ({ r, rowIndex, v: num(r[vKey]) }))
+        .filter((p) => p.v !== null);
+    const others = keys.filter((k) => k !== catKey && k !== vKey && k !== groupKey).slice(0, TOOLTIP_COLUMNS);
+    const random = points.length > STRIP_NO_OVERLAP;
+    const cat = {
+        type: "category",
+        data: categories,
+        jitter: WHOLE_BAND,
+        jitterOverlap: random,
+        // the borders of the bands: where one category's points end and the next one's begin
+        splitLine: { show: true, interval: 0 },
+        axisTick: { show: false }
+    };
+    const val = { type: props.logScale ? "log" : "value", name: props.yTitle, scale: true, axisLabel: fmt ? { formatter: (v) => fmt(v) } : {} };
+    const legend = legendOf(props, groups.length > 1);
+    const series = groups.map((g) => ({
+        type: "scatter",
+        name: g,
+        // translucent, so dense spots look darker; smaller when many
+        symbolSize: points.length > STRIP_NO_OVERLAP ? 4 : 6,
+        itemStyle: { opacity: random ? 0.6 : 0.75 },
+        emphasis: { focus: "series" },
+        data: points
+            .filter((p) => !groupKey || String(p.r[groupKey] ?? "") === g)
+            .map(({ r, rowIndex, v }) => {
+                const c = catKey ? categories.indexOf(String(r[catKey] ?? "")) : 0;
+                return { value: horizontal ? [v, c] : [c, v], rowIndex };
+            })
+    }));
+    return {
+        title: titleOf(props),
+        legend,
+        tooltip: {
+            trigger: "item",
+            confine: true,
+            formatter: (p) => {
+                const row = rows[p.data.rowIndex] || {};
+                const value = p.value[horizontal ? 0 : 1];
+                const extra = others.map((k) => html`<br/>${k}: ${row[k] ?? ""}`);
+                return html`${trusted(p.marker)}<b>${categories[p.value[horizontal ? 1 : 0]]}</b>${groupKey ? " · " + p.seriesName : ""}<br/>${displayName(vKey, props.y)}: ${fmt ? fmt(value) : value}${extra}`;
+            }
+        },
+        grid: gridOf({ ...props, dataLabels: false }, legend),
+        xAxis: horizontal ? val : cat,
+        yAxis: horizontal ? cat : val,
+        dataZoom: dataZoomOf({ zoom: props.zoom ?? "none" }, horizontal),
+        toolbox: toolboxOf(props, false, ctx),
+        series
     };
 }
 

@@ -605,3 +605,20 @@ export function normalize(value) {
     }
     return value;
 }
+
+// natural order of names (P1, P2 ... P10), so legends and colours do not depend on the rows' order
+export const naturalOrder = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+
+/*
+ * A point in time as ms since 1970: numbers as they are, digits only as a number ("1700000000000"),
+ * PowerShell 5.1's "/Date(1700000000000)/", anything else through Date.parse (ISO 8601). NaN when
+ * none of them reads it.
+ */
+export function toMs(v) {
+    if (typeof v === "number") return v;
+    const s = String(v ?? "").trim();
+    const wrapped = /^\/Date\((-?\d+)[^)]*\)\/$/.exec(s);
+    if (wrapped) return Number(wrapped[1]);
+    if (/^-?\d+$/.test(s)) return Number(s);
+    return s ? Date.parse(s) : NaN;
+}

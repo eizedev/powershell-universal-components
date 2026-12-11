@@ -22,6 +22,9 @@ function New-UDEChart {
         - heatmap: -X, -Y (both categories), -Value
         - calendar: -X (date), -Y or -Value
         - boxplot: -X (group, optional), -Y (values) - quartiles, whiskers and outliers are computed
+        - strip: -X (category, optional), -Y (values), -GroupBy (colour) - every value as a point, placed
+          side by side up to 2000 points (where a band is full they still overlap), spread at random
+          above
         - histogram: -Y (values), -Bins - with a median line unless -MarkLine says otherwise
         - candlestick: -X (date), -Open, -Close, -Low, -High, -Volume (optional, own panel)
         - gauge: -Y (value) of the first row, -Min, -Max
@@ -31,6 +34,8 @@ function New-UDEChart {
         - waterfall: -X (step), -Y (change), -Totals (steps that show the running total)
         - gantt: -X (row: server, job, person), -Start, -End, -GroupBy (colour, e.g. status), -Value
           (text in the bar) - maintenance windows, job runs, on-call shifts
+        - events: -X (lane), -Start (time), -GroupBy (colour), -Size (circle size) - one circle per
+          event, e.g. incidents per service; -EventStyle picks one time line per lane or one grid
         - graph: -Source, -Target, optional -Value, -GroupBy (group of the source node), -TargetGroup
           (group of the target node) - dependency and topology maps; drag, zoom, neighbours on hover
         - tree: -Path (levels, e.g. vCenter, Cluster, Host, VM), -Orient, -Depth - collapsible hierarchy
@@ -81,11 +86,11 @@ function New-UDEChart {
     .PARAMETER Totals
         Waterfall steps (values of -X) that show the running total, e.g. 'Q1', 'Year'.
     .PARAMETER Start
-        Start column for gantt.
+        Start column for gantt; the time of each event for events.
     .PARAMETER End
         End column for gantt.
     .PARAMETER Size
-        Bubble size column for scatter (area grows with the value).
+        Bubble size column for scatter and events (area grows with the value).
     .PARAMETER Band
         Two columns, lower and upper bound, drawn as a shaded range behind the series (forecast,
         confidence or normal operating range).
@@ -110,6 +115,11 @@ function New-UDEChart {
         For tree: levels open at the start (default 2); click a node to open or close it.
     .PARAMETER RootName
         For tree: name of the common root when the data has several top-level values.
+    .PARAMETER EventStyle
+        How -Type events draws its lanes. Lanes: one time line per lane with the circles on it. Grid: one
+        time axis with the lanes as rows, readable with many lanes. Auto (default): Lanes while each
+        lane gets about 50 px of the chart's height (up to 8 lanes at 400 px), Grid above that; the chart
+        switches when its height changes. The zoom moves every lane together.
     .PARAMETER Layout
         For graph: Force (default; nodes arrange themselves, drag to move), Circular, or Layered (left
         to right along the links, e.g. firewall > core switch > access switch > ESXi > VM).
@@ -199,7 +209,7 @@ function New-UDEChart {
     .PARAMETER Stacked
         Stack the series (line, area, bar).
     .PARAMETER Horizontal
-        Horizontal bars (bar, boxplot).
+        Horizontal bars (bar, boxplot, strip).
     .PARAMETER Normalize
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
     .PARAMETER Smooth
@@ -346,7 +356,7 @@ function New-UDEChart {
     param(
         [string]$Id = [guid]::NewGuid().ToString(),
         [Parameter(Mandatory)][AllowNull()][object]$Data,
-        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
+        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'events', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
         [string]$Type = 'line',
         [string]$X,
         [string[]]$Y,
@@ -375,6 +385,7 @@ function New-UDEChart {
         [ValidateRange(1, 20)][int]$Depth,
         [string]$RootName,
         [ValidateSet('Force', 'Circular', 'Layered')][string]$Layout,
+        [ValidateSet('Auto', 'Lanes', 'Grid')][string]$EventStyle,
         [string]$EdgeLabel,
         [ValidateSet('Line', 'Area', 'Bar')][string]$CellType,
         [switch]$Undirected,

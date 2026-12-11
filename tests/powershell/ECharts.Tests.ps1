@@ -150,6 +150,13 @@ Describe 'Parameters for other chart types' {
         $w.Count | Should -Be 1
         "$w" | Should -BeLike '*-Source*sankey*'
     }
+    It 'takes -Start and -EventStyle for -Type events without a warning, and warns about -EventStyle elsewhere' {
+        $rows = @([pscustomobject]@{ Service = 'Mail'; Time = '2026-11-02T10:00:00Z' })
+        $null = New-UDEChart -Data $rows -Type events -X Service -Start Time -EventStyle Lanes -WarningVariable w -WarningAction SilentlyContinue
+        $w | Should -BeNullOrEmpty
+        $null = New-UDEChart -Data $rows -Type bar -X Service -EventStyle Lanes -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Match 'EventStyle is used by -Type events only'
+    }
     It 'stays quiet for the right chart type' {
         $null = New-UDEChart -Data @([pscustomobject]@{ A = 1; B = 2 }) -Type sankey -Source A -Target B -WarningVariable w -WarningAction SilentlyContinue
         $w.Count | Should -Be 0

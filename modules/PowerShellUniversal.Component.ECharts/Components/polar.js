@@ -1,7 +1,7 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows } from "./optionParts.js";
+import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder } from "./optionParts.js";
 
 // candlestick, gauge, radar, polar and radial bars, and bump charts (buildOption.js)
 
@@ -194,7 +194,7 @@ export function polarChart(props, rows, keys, ctx) {
     if (yKeys.length === 0) yKeys = keys.filter((k) => k !== xKey && k !== groupKey && rows.some((r) => typeof r[k] === "number"));
     const categories = unique(rows.map((r) => String(r[xKey] ?? "")));
     const defs = groupKey
-        ? unique(rows.map((r) => String(r[groupKey] ?? ""))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((g) => ({ name: g, y: yKeys[0], filter: (r) => String(r[groupKey] ?? "") === g }))
+        ? unique(rows.map((r) => String(r[groupKey] ?? ""))).sort(naturalOrder).map((g) => ({ name: g, y: yKeys[0], filter: (r) => String(r[groupKey] ?? "") === g }))
         : yKeys.map((y) => ({ name: displayName(y, props.y), y, filter: () => true }));
     const fmt = valueFormatter(props, ctx.locale);
     const series = defs.map((def) => {
