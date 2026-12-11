@@ -16,6 +16,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   lane, `Grid` one time axis with the lanes as rows; `Auto` (default) takes Lanes while each lane
   gets about 50 px of the chart's height. One zoom moves every lane
   ([#354](https://github.com/eizedev/powershell-universal-components/issues/354)).
+- `-MarkArea`: an item's `label` sets the label options of the range's name
+  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 
 ### Fixed
 
@@ -66,11 +68,6 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   statistic on the same axis, a label position for a series' whole `markLine` in `-Options` no
   longer moves these labels; set it per line instead:
   `markLine = @{ data = @(@{ label = @{ position = 'insideStartBottom' } }) }`.
-
-### Added
-
-- `-MarkArea`: an item's `label` sets the label options of the range's name
-  ([#350](https://github.com/eizedev/powershell-universal-components/issues/350)).
 
 ### Changed
 
