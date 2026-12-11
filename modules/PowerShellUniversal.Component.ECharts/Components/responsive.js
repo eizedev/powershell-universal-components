@@ -1,5 +1,8 @@
 import { CARTESIAN, mergeOptions, normalize } from "./optionParts.js";
 
+// charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
+const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip"]);
+
 // the rules that adapt a chart to its own width, applied on every resize (EChart.jsx)
 
 // ---- responsive rules ----------------------------------------------------------------------------
@@ -30,7 +33,7 @@ export function responsive(option, props, ctx = {}) {
             labelLine: { show: false }
         }];
         narrow.legend = { ...(narrow.legend || {}), show: true, type: "scroll", bottom: 0 };
-    } else if (CARTESIAN.has(type) || type === "histogram" || type === "waterfall" || type === "boxplot") {
+    } else if (GRID_CHARTS.has(type)) {
         narrow.grid = { left: 4, right: 8 };
         narrow.xAxis = { axisLabel: { fontSize: 10 } };
         narrow.yAxis = { axisLabel: { fontSize: 10 }, nameTextStyle: { fontSize: 10 } };

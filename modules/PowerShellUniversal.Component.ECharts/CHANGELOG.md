@@ -5,6 +5,13 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-Type strip`: every value of `-Y` as a point in its `-X` category, coloured by `-GroupBy`, so
+  clusters and gaps show that a boxplot hides. Up to 2000 points they lie side by side without
+  overlap; above that, and with `-Horizontal`, they are spread at random and drawn translucent. The
+  tooltip shows the point's row ([#353](https://github.com/eizedev/powershell-universal-components/issues/353)).
+
 ### Fixed
 
 - A heatmap, faceted charts, a radar and a matrix of more than about 125,000 values no longer fail

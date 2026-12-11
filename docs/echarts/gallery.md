@@ -80,6 +80,7 @@ series type and option is available through `-Options`; the parameters cover wha
 | Gallery | How |
 | --- | --- |
 | boxplot, several boxplots | Parameter: `-Type boxplot` (quartiles computed) |
+| scatter with jitter | Parameter: `-Type strip` (points side by side, without overlap up to 2000) |
 | histogram | Parameter: `-Type histogram`, `-Bins` |
 | candlestick with volume, brush, large | Parameter: `-Type candlestick`, `-Volume` |
 | OHLC bars (custom-ohlc), error bars (custom-error-bar) | Not included: custom series need a JavaScript `renderItem` function, which PowerShell cannot send |

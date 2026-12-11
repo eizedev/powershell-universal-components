@@ -32,7 +32,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/echarts-weather-dark.png"><img src="docs/assets/echarts-weather-light.png" alt="ECharts: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider" width="100%"></picture>
 
-`New-UDEChart` draws 29 [Apache ECharts](https://echarts.apache.org/) chart types, from bars and lines to gantt
+`New-UDEChart` draws 30 [Apache ECharts](https://echarts.apache.org/) chart types, from bars and lines to gantt
 charts, network graphs, and KPI matrices. Clicks filter other elements. Readers zoom, export, and go full screen.
 
 - [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)

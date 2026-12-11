@@ -123,6 +123,53 @@ test("markLine: ECharts draws the labels of close averages apart, also on horizo
     }
 });
 
+test("strip: one point per value in its category, the row in the tooltip, random spread above the limit (#353)", async () => {
+    const { STRIP_NO_OVERLAP } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/distribution.js");
+    const rows = [{ team: "b", h: 3, prio: "High", ticket: "T1" }, { team: "a", h: 1, prio: "Low", ticket: "T2" }, { team: "a", h: null, prio: "Low", ticket: "T3" }];
+    const o = buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], groupBy: "prio" }, { locale: "en-US" });
+    assert.deepEqual(o.xAxis.data, ["a", "b"]);
+    assert.equal(o.xAxis.jitterOverlap, false);
+    assert.ok(o.xAxis.jitter > 0);
+    // one series per -GroupBy value; the row without a value is no point
+    assert.deepEqual(o.series.map((s) => [s.name, s.data.map((d) => d.value)]), [["High", [[1, 3]]], ["Low", [[0, 1]]]]);
+    const tip = String(o.tooltip.formatter({ marker: "", seriesName: "High", value: [1, 3], data: o.series[0].data[0] }));
+    assert.match(tip, /<b>b<\/b> · High/);
+    assert.match(tip, /ticket: T1/);
+    // horizontal: categories on the y axis
+    const h = buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal: true }, {});
+    assert.deepEqual(h.yAxis.data, ["a", "b"]);
+    assert.deepEqual(h.series[0].data.map((d) => d.value), [[3, 1], [1, 0]]);
+    assert.equal(h.yAxis.jitterOverlap, true);
+    // data from outside is escaped in the tooltip
+    const evil = buildOption({ chartType: "strip", data: [{ team: "<img src=x onerror=alert(1)>", h: 1, note: "<b>x</b>" }], x: "team", y: ["h"] }, {});
+    const evilTip = String(evil.tooltip.formatter({ marker: "", seriesName: "h", value: [0, 1], data: evil.series[0].data[0] }));
+    assert.ok(!evilTip.includes("<img") && !evilTip.includes("<b>x"), evilTip);
+    const many = Array.from({ length: STRIP_NO_OVERLAP + 1 }, (_, i) => ({ team: String(i % 3), h: i }));
+    assert.equal(buildOption({ chartType: "strip", data: many, x: "team", y: ["h"] }, {}).xAxis.jitterOverlap, true);
+});
+
+test("strip: ECharts draws the points of a category side by side without overlap (#353)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    // 120 points on 8 values per category: on one line they would lie on top of each other
+    const rows = Array.from({ length: 240 }, (_, i) => ({ team: i % 2 ? "a" : "b", h: (i % 8) * 5 }));
+    // vertical only: -Horizontal spreads at random, as ECharts 6.1.0 does not avoid overlaps on a y axis
+    for (const horizontal of [false]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 700, height: 400 });
+        chart.setOption({ ...buildOption({ chartType: "strip", data: rows, x: "team", y: ["h"], horizontal }, {}), animation: false });
+        const points = chart.getZr().storage.getDisplayList(true).filter((el) => el.shape && el.shape.symbolType)
+            .map((el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        chart.dispose();
+        assert.equal(points.length, 240, `horizontal ${horizontal}: points drawn`);
+        let overlaps = 0;
+        for (let i = 0; i < points.length; i++) {
+            for (let j = i + 1; j < points.length; j++) {
+                if (Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]) < 5.9) overlaps++;
+            }
+        }
+        assert.equal(overlaps, 0, `horizontal ${horizontal}: points overlap`);
+    }
+});
+
 test("every formatter returns a string", () => {
     const o = buildOption({ chartType: "line", data: days, x: "day", y: ["opened"], dataLabels: true }, {});
     const label = o.series[0].label.formatter({ value: ["x", 5] });

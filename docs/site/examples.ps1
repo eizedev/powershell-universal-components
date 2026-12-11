@@ -102,6 +102,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $rows -Type boxplot -X Team -Y Hours -Format 'number:1' -Height 320px
         }
     }
+    @{ Section = 'Distributions'; Title = 'Every ticket per team'; Text = 'The same kind of data as single points: clusters and gaps that a boxplot hides. Point at one to see its ticket.'; Code = {
+            $rng = [System.Random]::new(9)
+            $rows = foreach ($team in 'Service Desk', 'Network', 'Server', 'Applications') { 1..80 | ForEach-Object { [pscustomobject]@{ Team = $team; Hours = [math]::Round(4 + $team.Length * $rng.NextDouble() * 3, 1); Ticket = 'INC-{0:D4}' -f $rng.Next(10000) } } }
+            New-UDEChart -Data $rows -Type strip -X Team -Y Hours -Format 'number:1' -Height 320px
+        }
+    }
     #endregion
 
     #region Shares

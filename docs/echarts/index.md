@@ -33,6 +33,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `heatmap` | `-X`, `-Y` (categories), `-Value` | colour scale with `-Min`, `-Max` | [Heatmaps and calendars](heatmaps.md) |
 | `calendar` | `-X` (date), `-Y` | one calendar per year, limited to the days with data | [Heatmaps and calendars](heatmaps.md) |
 | `boxplot` | `-X` (group), `-Y` (values) | quartiles, whiskers and outliers are computed | [Distributions](distributions.md) |
+| `strip` | `-X` (category), `-Y` (values), `-GroupBy` | every value as a point, side by side | [Distributions](distributions.md) |
 | `histogram` | `-Y` (values), `-Bins` | median line unless `-MarkLine` says otherwise | [Distributions](distributions.md) |
 | `candlestick` | `-X` (date), `-Open`, `-Close`, `-Low`, `-High`, `-Volume` | volume in its own panel | [Finance](finance.md) |
 | `gauge` | `-Y` (first row), `-Min`, `-Max` | `-GaugeStyle Progress \| Ring \| Grade`, `-Thresholds` | [Operations](operations.md) |

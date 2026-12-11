@@ -22,6 +22,8 @@ function New-UDEChart {
         - heatmap: -X, -Y (both categories), -Value
         - calendar: -X (date), -Y or -Value
         - boxplot: -X (group, optional), -Y (values) - quartiles, whiskers and outliers are computed
+        - strip: -X (category, optional), -Y (values), -GroupBy (colour) - every value as a point, side
+          by side without overlap up to 2000 points, spread at random above and with -Horizontal
         - histogram: -Y (values), -Bins - with a median line unless -MarkLine says otherwise
         - candlestick: -X (date), -Open, -Close, -Low, -High, -Volume (optional, own panel)
         - gauge: -Y (value) of the first row, -Min, -Max
@@ -199,7 +201,7 @@ function New-UDEChart {
     .PARAMETER Stacked
         Stack the series (line, area, bar).
     .PARAMETER Horizontal
-        Horizontal bars (bar, boxplot).
+        Horizontal bars (bar, boxplot, strip).
     .PARAMETER Normalize
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
     .PARAMETER Smooth
@@ -346,7 +348,7 @@ function New-UDEChart {
     param(
         [string]$Id = [guid]::NewGuid().ToString(),
         [Parameter(Mandatory)][AllowNull()][object]$Data,
-        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
+        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
         [string]$Type = 'line',
         [string]$X,
         [string[]]$Y,

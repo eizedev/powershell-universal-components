@@ -25,7 +25,7 @@ next to it returns; events that would run a script block on the server show thei
 
 ## ECharts
 
-`New-UDEChart` draws 29 chart types on [Apache ECharts](https://echarts.apache.org/), from bars and
+`New-UDEChart` draws 30 chart types on [Apache ECharts](https://echarts.apache.org/), from bars and
 lines to gantt, rankings, radial bars, network graphs, trees and KPI matrices; zoom, range selection,
 click events that filter other elements, linked charts, trends with forecast, CSV/Excel/PNG export,
 full screen, light and dark theme, corporate themes.
