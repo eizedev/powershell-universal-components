@@ -15,7 +15,8 @@ import { timeAxisLabel } from "./timeaxis.js";
  * Auto takes Lanes while each lane gets LANE_PX of the chart's height. The height is known only when
  * the chart is drawn: events() builds the Grid option and keeps what Lanes needs in `eventLanes`;
  * eventsForChart() picks the style for the drawn height (EChart.jsx, on every resize).
- * -Options for grid, xAxis and yAxis apply to Grid only: Lanes has none of them.
+ * -Options for grid, xAxis and yAxis apply to Grid only: Lanes has none of them. -ColorMap and the
+ * -Options of a series reach every lane of its group.
  */
 export const LANE_PX = 50;
 // circle diameter in px: without -Size, and the range of -Size
@@ -162,8 +163,9 @@ export function eventsForHeight(option, height) {
         // the lanes' series carry what was set on the Grid series of their group after they were built
         // (-ColorMap, -Options): same name, same style
         series: l.series.map((s) => ({
-            ...((grid.series || []).find((g) => g.name === s.name) || s),
-            // the lane's own place and points, not the Grid's
+            ...(grid.series || []).find((g) => g.name === s.name),
+            // the lane's own place and points, not the Grid's; an id would repeat on every lane
+            id: undefined,
             xAxisIndex: undefined,
             yAxisIndex: undefined,
             coordinateSystem: "singleAxis",
