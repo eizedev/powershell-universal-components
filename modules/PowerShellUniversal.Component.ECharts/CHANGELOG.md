@@ -5,6 +5,35 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-NarrowWidth` and `-TinyWidth`: the chart widths (default 520 and 360 px) at which a chart adapts
+  to a phone and drops value labels and the toolbox; `0` turns a rule off ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- `-TotalColor` for the total bars of a waterfall; default: the first palette colour ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Theme tokens `--psu-chart-fill-text-dark` and `--psu-chart-fill-text-light` (text on fills),
+  `--psu-chart-rise` and `--psu-chart-fall` (waterfall steps), `--psu-chart-shade` and
+  `--psu-chart-shade-border` (`-Band`, `-MarkArea`, axis breaks), `--psu-chart-fullscreen-background`
+  and `--psu-chart-error` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+
+### Changed
+
+- Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour
+  (`--psu-chart-1`) instead of a fixed blue. The "no data" text takes `--psu-chart-muted`, the lines to
+  funnel labels outside their stages `--psu-chart-muted` instead of half-transparent page text, and the
+  fill of axis breaks the shade of `-Band` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Text in gantt bars contrasts with the bar's fill (dark on pale bars) and follows the series'
+  `label.fontSize` and `--psu-chart-font-size`; `-EdgeLabel` text sits on the series' `edgeLabel`,
+  where `-Options` and `--psu-chart-font-size` reach it ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+
+### Fixed
+
+- `-Options` wins at every width: below 520 px the narrow rules replaced a legend, title, grid,
+  labels or radius set there. A narrow pie keeps `-Legend` instead of a legend at the bottom
+  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- A `label.color` set in `-Options` for a pie, funnel, treemap or sunburst series is kept, and a
+  funnel keeps the `left` and `width` set in `-Options` when its labels move outside
+  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

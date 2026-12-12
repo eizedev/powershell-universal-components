@@ -1,4 +1,6 @@
-import { textOn, lighten } from "./contrast.js";
+import { textOn as contrastingText, lighten } from "./contrast.js";
+import { BASE_FONT } from "./fonts.js";
+import { chartColors } from "./themes.js";
 import { mergeOptions } from "./optionParts.js";
 
 /*
@@ -227,11 +229,12 @@ function labelText(s, d, sum) {
  * chart with many of them) go to the right of the funnel on one line, with a label line; the funnel
  * gets narrower to make room. When even that leaves no room, they are hidden (the tooltip and the
  * legend still name the stage). A label that sticks out of its stage would otherwise be dark text on
- * the page background in dark mode, or cover the neighbouring labels.
+ * the page background in dark mode, or cover the neighbouring labels. A `left` or `width` the app set
+ * in -Options (`mine`, the series' part of it) stays: the labels then go out beside the app's box.
  */
-export function fitFunnelLabels(s, width, height) {
+export function fitFunnelLabels(s, width, height, mine = {}) {
     if (s.orient === "horizontal" || !isInside(s.label) || !Array.isArray(s.data)) return s;
-    const font = s.label.fontSize || 12;
+    const font = s.label.fontSize || BASE_FONT;
     const data = s.data.map((d) => (d && typeof d === "object" ? d : { value: d }));
     const sum = data.reduce((a, d) => a + (typeof d.value === "number" ? d.value : 0), 0);
     const texts = data.map((d) => labelText(s, d, sum));
@@ -250,9 +253,9 @@ export function fitFunnelLabels(s, width, height) {
     const left = Math.max(8, Math.round(width * 0.04));
     const boxW = width - left - room - GAP;
     const out = { ...s };
-    if (boxW >= width * 0.45) {
-        out.left = left;
-        out.width = Math.round(boxW);
+    const kept = setsAny(mine, ["left", "width"]);
+    if (kept || boxW >= width * 0.45) {
+        if (!kept) Object.assign(out, { left, width: Math.round(boxW) });
         // narrower: a stage that fitted may not fit any more
         misfits = funnelStages(out, width, height).filter((st) => !fits(st)).map((st) => st.index);
         const base = s.label.formatter;
@@ -366,7 +369,7 @@ export function fitPlot(option, size, user) {
             const reach = bands.toolbox ? Math.max(bands.top, bands.toolbox.y + bands.toolbox.h) : bands.top;
             if (!setsAny(mine, ["top"])) s.top = Math.max(pct(s.top, height) || 0, reach + GAP);
             if (!setsAny(mine, ["bottom"])) s.bottom = Math.max(pct(s.bottom, height) || 0, bands.bottom + GAP);
-            if (s.type === "funnel") Object.assign(s, fitFunnelLabels(s, width, height));
+            if (s.type === "funnel") Object.assign(s, fitFunnelLabels(s, width, height, mine));
         } else if (isPlacedGraph(s)) {
             fitGraph(s, bands, width, height, mine);
         } else if (PIE_BOX.has(s.type)) {
@@ -438,19 +441,23 @@ function itemLabel(series, item) {
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them).
  */
-export function insideLabelColors(option, palette, text) {
+export function insideLabelColors(option, palette, text, theme = chartColors("light", undefined, {})) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
+    // the darker or the lighter text token, whichever contrasts more with the fill
+    const textOn = (fill) => contrastingText(fill, theme.fillTextDark, theme.fillTextLight);
     let changed = false;
     // ECharts gives a series the palette colour of its name, in the order the names first appear, so
     // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
     const seriesColor = paletteByName(colors);
     const series = list(option.series).map((s, index) => {
         const paletteFill = seriesColor(s.name !== undefined && s.name !== null ? String(s.name) : `\u0000${index}`);
+        // a label colour the app set for the whole series (-Options) stays
+        if (s.label && s.label.color) return s;
         // labels inside the bars of a stack, on the fill of their series; with -NegativeColor each bar
         // has the fill of its sign, so each label gets its own colour
         const negative = s.itemStyle && typeof s.itemStyle.color === "function" && s.itemStyle.color.negative;
-        if (s.type === "bar" && isInside(s.label) && !s.label.color && negative && Array.isArray(s.data)) {
+        if (s.type === "bar" && isInside(s.label) && negative && Array.isArray(s.data)) {
             changed = true;
             return {
                 ...s,
@@ -460,7 +467,7 @@ export function insideLabelColors(option, palette, text) {
                 })
             };
         }
-        if (s.type === "bar" && isInside(s.label) && !s.label.color && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
+        if (s.type === "bar" && isInside(s.label) && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
             const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || paletteFill;
             const color = textOn(fill);
             if (!color) return s;
@@ -475,10 +482,12 @@ export function insideLabelColors(option, palette, text) {
                 ...s,
                 data: s.data.map((d) => {
                     const fill = itemColor(d) || pick(String(d && typeof d === "object" ? d.name : d));
-                    // a label moved out of its stage (fitFunnelLabels) sits on the page: page text colour
+                    // a label moved out of its stage (fitFunnelLabels) sits on the page: page text colour,
+                    // its line in the muted colour unless the series or the item sets a line style
                     if (isInside(itemLabel(s, d))) return withLabelColor(d, textOn(fill));
                     const item = withLabelColor(d, text);
-                    return text && item.labelLine && item.labelLine.show ? { ...item, labelLine: { ...item.labelLine, lineStyle: { color: text, opacity: 0.5, ...((item.labelLine && item.labelLine.lineStyle) || {}) } } } : item;
+                    const lineStyle = { color: theme.muted, ...((s.labelLine && s.labelLine.lineStyle) || {}), ...(item.labelLine && item.labelLine.lineStyle) };
+                    return item.labelLine && item.labelLine.show ? { ...item, labelLine: { ...item.labelLine, lineStyle } } : item;
                 })
             };
         }

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
+import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, widthBand } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize } from "./themes";
+import { ensureTheme, themeObject, pageFontSize, chartColors } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
@@ -87,6 +87,14 @@ function useUnmounting() {
     return ref;
 }
 
+// the chart's outer element: -Style, -Width; on the whole screen the page's background behind the chart,
+// which is transparent otherwise (--psu-chart-fullscreen-background, else PSU's page background)
+function outerStyle(props, full, colors) {
+    return full
+        ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: colors.fullscreenBackground }
+        : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" };
+}
+
 /*
  * Values from ECharts events turned into something PowerShell can use: time axis values (epoch ms)
  * become ISO strings, category indices become the category names.
@@ -146,6 +154,8 @@ export default function EChart(props) {
         tipState.current = tooltipState();
     }
 
+    // the colours an ECharts theme cannot carry, from the page's tokens (themes.js chartColors)
+    const colors = useMemo(() => chartColors(mode, psuTheme), [mode, psuTheme]);
     const option = useMemo(() => {
         try {
             const exportIcons = {
@@ -157,12 +167,12 @@ export default function EChart(props) {
             // the option only keeps these: the buttons read the props and the element when clicked, the
             // tooltip formatter reads its state on hover, never during render
             // eslint-disable-next-line react-hooks/refs
-            const base = buildOption(props, { locale, exportIcons, mode, tooltipState: tipState.current });
+            const base = buildOption(props, { locale, exportIcons, mode, colors, tooltipState: tipState.current });
             return { value: base, rules: responsive(base, props, { locale }) };
         } catch (e) {
             return { error: e.message };
         }
-    }, [props, locale, mode, latest]);
+    }, [props, locale, mode, colors, latest]);
 
     // layout key of the container: the option is applied again only when the width crosses a rule's
     // limit, or - for charts without a grid, whose plot is placed by size (fitPlot) - when the size or
@@ -170,7 +180,8 @@ export default function EChart(props) {
     const [layoutKey, setLayoutKey] = useState("wide");
     const latestOption = useLatest(option.value);
     const keyOf = (w, h) => {
-        const base = w <= TINY ? "tiny" : w <= NARROW ? "narrow" : "wide";
+        // the breakpoints of the latest props: this runs in the size observer made once
+        const base = widthBand(w, latest.current);
         const o = latestOption.current;
         return o && (needsFit(o) || o.eventLanes) ? `${base}|${Math.round(w / 32)}|${Math.round(h / 16)}|${legendRows(o, w)}` : base;
     };
@@ -240,12 +251,12 @@ export default function EChart(props) {
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color, colors), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, colors, props.options]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {
@@ -405,16 +416,13 @@ export default function EChart(props) {
 
     return (
         // -ClassName and -Style as on PSU's own components; -Width wins over a width in -Style
-        // full screen: the page's background behind the chart, which is transparent otherwise
         <div
             id={props.id}
             ref={outer}
             className={props.className}
-            style={full
-                ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: psuTheme.background || (mode === "dark" ? "#121212" : "#fff") }
-                : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" }}
+            style={outerStyle(props, full, colors)}
         >
-            {option.error && <div role="alert" style={{ color: "#d32f2f", padding: 8 }}>EChart: {option.error}</div>}
+            {option.error && <div role="alert" style={{ color: colors.error, padding: 8 }}>EChart: {option.error}</div>}
             <div ref={container} style={{ width: "100%", height: full ? "100%" : props.height || "400px" }} />
         </div>
     );

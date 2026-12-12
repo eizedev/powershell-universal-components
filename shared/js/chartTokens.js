@@ -10,7 +10,20 @@ export const CHART_TOKENS = Object.freeze({
     split: "--psu-chart-grid",
     tooltip: "--psu-chart-tooltip",
     tooltipBorder: "--psu-chart-tooltip-border",
-    accent: "--psu-chart-accent"
+    accent: "--psu-chart-accent",
+    // text on a coloured fill (pie slices, funnel stages, treemap tiles, stacked bars, gantt bars):
+    // the one of the two with the higher contrast to the fill
+    fillTextDark: "--psu-chart-fill-text-dark",
+    fillTextLight: "--psu-chart-fill-text-light",
+    // waterfall steps up and down
+    rise: "--psu-chart-rise",
+    fall: "--psu-chart-fall",
+    // behind -Band, -MarkArea and axis breaks, and the edge of an axis break
+    shade: "--psu-chart-shade",
+    shadeBorder: "--psu-chart-shade-border",
+    // the page behind a chart on the whole screen, and the text of an error in place of a chart
+    fullscreenBackground: "--psu-chart-fullscreen-background",
+    error: "--psu-chart-error"
 });
 
 // the base text size of every chart (ECharts fonts.js)

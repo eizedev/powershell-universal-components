@@ -17,6 +17,9 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- The shared light and dark detection also notices the new `--psu-chart-*` tokens of the ECharts
+  module (`shared/js/chartTokens.js`); the viewer does not read them, so it looks the same
+  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - All viewers on a page share one light and dark detection instead of one each. The viewer
   looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).

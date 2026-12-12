@@ -259,9 +259,11 @@ function New-UDEChart {
     .PARAMETER TrendName
         Legend name of the trend line. Default: '<series> (trend)'.
     .PARAMETER NegativeColor
-        Colour for negative bars (bar, waterfall).
+        Colour for negative bars (bar, waterfall). Default for waterfall: --psu-chart-fall.
     .PARAMETER PositiveColor
-        Colour for rising waterfall steps.
+        Colour for rising waterfall steps. Default: --psu-chart-rise.
+    .PARAMETER TotalColor
+        Colour for the total bars of a waterfall (-Totals). Default: the first palette colour.
     .PARAMETER Breaks
         Gaps cut out of a time or value x axis: @{ start = ...; end = ...; gap = '1%' }, start and end
         as dates (time axis) or numbers. New-UDEChartTimeBreak builds them for nights and weekends.
@@ -309,7 +311,14 @@ function New-UDEChart {
     .PARAMETER Renderer
         Canvas (default, fast) or Svg (sharp when printed or scaled).
     .PARAMETER Options
-        Any Apache ECharts option, merged over the generated one.
+        Any Apache ECharts option, merged over the generated one. What it sets wins at every width,
+        also over the rules of -NarrowWidth and -TinyWidth.
+    .PARAMETER NarrowWidth
+        Chart width in px at or below which the chart adapts to a phone: smaller text and margins,
+        fewer toolbox buttons, percentages inside pie slices. Default: 520. 0 turns it off.
+    .PARAMETER TinyWidth
+        Chart width in px at or below which value labels and the toolbox go too. Default: 360. 0 turns
+        it off.
     .PARAMETER OnClick
         Runs when a bar, point or slice is clicked. $EventData: seriesName, seriesIndex, dataIndex,
         name, value, row (the clicked data row, when the chart has fewer than 20000 points).
@@ -441,6 +450,7 @@ function New-UDEChart {
         [object[]]$MarkLine,
         [string]$NegativeColor,
         [string]$PositiveColor,
+        [string]$TotalColor,
         [object[]]$Breaks,
         [object[]]$YBreaks,
         [string]$Facet,
@@ -459,6 +469,8 @@ function New-UDEChart {
         [switch]$Decal,
         [ValidateSet('Canvas', 'Svg')][string]$Renderer = 'Canvas',
         [hashtable]$Options,
+        [ValidateRange(0, 10000)][int]$NarrowWidth,
+        [ValidateRange(0, 10000)][int]$TinyWidth,
         [Endpoint]$OnClick,
         [Endpoint]$OnSelect,
         [Endpoint]$OnZoom,

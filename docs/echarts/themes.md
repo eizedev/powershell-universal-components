@@ -46,6 +46,19 @@ is not set leaves the module's own default.
 | `--psu-chart-tooltip-border` | tooltip border | - |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
+| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - |
+| `--psu-chart-fill-text-light` | text on dark fills | - |
+| `--psu-chart-rise` | rising waterfall steps (`-PositiveColor` wins) | - |
+| `--psu-chart-fall` | falling waterfall steps (`-NegativeColor` wins) | - |
+| `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - |
+| `--psu-chart-shade-border` | edge of axis breaks | - |
+| `--psu-chart-fullscreen-background` | behind a chart on the whole screen (default: the page's background) | - |
+| `--psu-chart-error` | the text of an error shown in place of a chart | - |
+
+Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
+`label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
+funnel labels outside their stages take `--psu-chart-muted`; waterfall totals and a gauge's arc
+without `-Thresholds` take the first palette colour.
 
 Set them per mode:
 

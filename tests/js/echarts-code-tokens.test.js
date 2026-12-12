@@ -1,0 +1,106 @@
+// Visual values in the ECharts module's code come from the --psu-chart-* tokens (docs/echarts/themes.md)
+// or a parameter; literals live only in the tokens' defaults in Components/themes.js (AGENTS.md, as
+// pivotkit's tests/code-tokens.test.js checks its packages). The literals still in the code are listed
+// below with their item of #380; the list may only shrink.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+
+const DIR = new URL("../../modules/PowerShellUniversal.Component.ECharts/Components/", import.meta.url);
+
+// the token defaults: the one place for literals
+const KEPT = new Set(["themes.js"]);
+
+/*
+ * The visual literals of a line: a colour, a font size or weight, a corner radius other than a shape,
+ * or an opacity between 0 and 1 (0 and 1 are on and off, not a look). Each as the text that matched.
+ * Spacing, line widths and symbol sizes are not checked yet (see #380).
+ */
+const PATTERNS = [
+    /["'`][^"'`]*?(#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\))/g,
+    /fontSize\s*[:=]\s*["'`]?\d+(\.\d+)?|fontSize\s*(?:[:=][^,;]*)?(?:\?\?|\|\|)\s*\d+/g,
+    /fontWeight\s*[:=]\s*["'`]?(\d+|bold|bolder|lighter)/g,
+    /(borderRadius|\br)\s*:\s*\[?\s*(?!0\b|50%)\d+/g,
+    /opacity\s*:\s*0?\.\d+/g
+];
+
+function visualLiterals(line) {
+    const found = [];
+    for (const re of PATTERNS) {
+        for (const m of line.matchAll(re)) {
+            // the colour itself, not the quote before it
+            found.push((m[1] && m[1].startsWith("#")) || (m[1] && /^(rgb|hsl)/.test(m[1])) ? m[1] : m[0].replace(/\s+/g, " "));
+        }
+    }
+    return found;
+}
+
+// file: { literal: [count, item] } - what is left today; lower a count or remove an entry when its code
+// takes a token. Items: those of #380 (B1 narrow text sizes, B4 facet titles, B5 secondary text sizes,
+// A16 gantt bars); "fine": an opacity set once in a builder, which #380 rates as reachable through
+// -Options; "new": a literal #380 does not list (white ticks of the grade gauge, text on -MarkPoint pins)
+const ALLOWED = {
+    "buildOption.js": { "fontSize: 14": [1, "B5"] },
+    "cartesian.js": {
+        "fontSize: 11": [1, "B5"], "fontWeight: \"bold": [1, "B5"], "fontSize: 10": [2, "B5"],
+        "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"]
+    },
+    "events.js": { "opacity: 0.8": [2, "fine"] },
+    "layout.js": { "fontSize: 12": [1, "B4"] },
+    "network.js": {
+        "fontSize: 10": [1, "B5"], "fontSize: 11": [9, "B5"], "r: 3": [1, "A16"],
+        "opacity: 0.4": [1, "fine"], "opacity: 0.6": [1, "fine"], "opacity: 0.2": [1, "fine"], "opacity: 0.3": [2, "fine"], "opacity: 0.7": [1, "fine"]
+    },
+    "optionParts.js": { "#fff": [1, "new"], "fontSize: 11": [1, "B5"] },
+    "polar.js": {
+        "#fff": [2, "new"], "fontSize: 22": [2, "B5"], "fontSize: 11": [3, "B5"], "fontSize: 24": [1, "B5"],
+        "opacity: 0.15": [2, "fine"]
+    },
+    "responsive.js": {
+        "fontSize: 11": [3, "B1"], "fontSize: 14": [1, "B1"], "fontSize: 10": [6, "B1"], "fontSize: 9": [12, "B1"],
+        "fontSize: 8": [1, "B1"], "fontSize: 18": [1, "B1"]
+    }
+};
+
+function literalsOf(name) {
+    // without comments: they name issues (#380) and colours in words
+    const code = readFileSync(new URL(name, DIR), "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+    const counts = {};
+    code.split("\n").forEach((line) => visualLiterals(line).forEach((l) => { counts[l] = (counts[l] || 0) + 1; }));
+    return counts;
+}
+
+test("the code check finds colours, font sizes and weights, radii and opacities written as literals", () => {
+    const bad = [
+        'fill: "#fff"', 'color: "#5470c6"', 'areaStyle: { color: "rgba(128,128,128,0.14)" }', 'background: "hsl(0, 0%, 7%)"',
+        "textStyle: { fontSize: 16 }", 'textStyle: { fontSize: "16px" }', "const font = s.label.fontSize || 12;", "fontWeight: \"bold\"", "fontWeight: 600",
+        "itemStyle: { borderRadius: 4 }", "shape: { x, y, width, height, r: 3 }", "lineStyle: { opacity: 0.5 }", "areaStyle: { opacity: .2 }"
+    ];
+    const good = [
+        "fill: colors.muted", "color: ctx.colors.rise", "areaStyle: { color: ctx.colors.shade }", "fontSize: style.fontSize", "const font = s.label.fontSize || BASE_FONT;",
+        "itemStyle: { borderRadius: 0 }", "lineStyle: { opacity: 0 }", "blur: { itemStyle: { opacity: 1 } }", "const m = /^#([0-9a-f]{3})$/.exec(s);",
+        "fontWeight: theme.weight", "value: rows.length * 0.5"
+    ];
+    assert.deepEqual(bad.filter((l) => visualLiterals(l).length === 0), []);
+    assert.deepEqual(good.filter((l) => visualLiterals(l).length > 0), []);
+    assert.deepEqual(visualLiterals('style: { fill: "#fff", fontSize: 11 }'), ["#fff", "fontSize: 11"]);
+});
+
+test("visual values in the ECharts module's code come from tokens; the literals left from #380 may only shrink", () => {
+    const names = readdirSync(DIR).filter((n) => /\.jsx?$/.test(n) && !KEPT.has(n));
+    const problems = [];
+    for (const name of names) {
+        const found = literalsOf(name);
+        const allowed = ALLOWED[name] || {};
+        for (const [literal, count] of Object.entries(found)) {
+            const [max = 0] = allowed[literal] || [];
+            if (count > max) problems.push(`${name}: ${count - max} more "${literal}": use a --psu-chart-* token (themes.js) or a parameter`);
+        }
+        for (const [literal, [max]] of Object.entries(allowed)) {
+            const count = found[literal] || 0;
+            if (count < max) problems.push(`${name}: "${literal}" ${count} instead of ${max}: lower its count in ALLOWED`);
+        }
+    }
+    for (const name of Object.keys(ALLOWED)) if (!names.includes(name)) problems.push(`${name}: listed, but not in Components/`);
+    assert.deepEqual(problems, []);
+});

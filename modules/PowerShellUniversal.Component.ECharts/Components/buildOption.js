@@ -9,6 +9,7 @@ import { LARGE, CARTESIAN, list, mergeOptions, normalize } from "./optionParts.j
 import { candlestick, gauge, radar, polarChart, bump } from "./polar.js";
 import { compileTemplate, columnsTemplate } from "./template.js";
 import { textsFor } from "./texts.js";
+import { chartColors } from "./themes.js";
 import { resolveTooltipMode } from "./tooltipMode.js";
 
 /*
@@ -23,7 +24,7 @@ import { resolveTooltipMode } from "./tooltipMode.js";
 
 export { LARGE, quantile, boxStats, displayName, mergeOptions, axisBreaks, linearFit, toolboxOf, aggregate } from "./optionParts.js";
 export { tooltipTracksHover } from "./cartesian.js";
-export { NARROW, TINY, responsive, optionForWidth } from "./responsive.js";
+export { NARROW, TINY, breakpoints, widthBand, withoutUserKeys, responsive, optionForWidth } from "./responsive.js";
 export { uprightRingLabels } from "./polar.js";
 
 /*
@@ -141,8 +142,9 @@ const BUILDERS = {
 export const CHART_TYPES = [...CARTESIAN, ...Object.keys(BUILDERS)];
 
 /*
- * ctx: { locale, exportIcons, mode } - exportIcons { csv, xlsx (SVG paths), onCsv, onXlsx (handlers) }
- * turn on the CSV/Excel toolbox buttons; mode ("light" or "dark") picks the -ColorMap colours.
+ * ctx: { locale, exportIcons, mode, colors } - exportIcons { csv, xlsx (SVG paths), onCsv, onXlsx (handlers) }
+ * turn on the CSV/Excel toolbox buttons; mode ("light" or "dark") picks the -ColorMap colours; colors
+ * are themes.js chartColors() of the page (default: those of the mode without tokens).
  */
 // the rows a chart draws: objects only; a row's rowIndex (the click and selection events) counts these
 export function dataRows(data) {
@@ -163,7 +165,9 @@ export function buildOption(props, ctx = {}) {
     const type = String(props.chartType || "line").toLowerCase();
     // tooltipState: the hover state EChart.jsx keeps for -TooltipMode Auto (tooltipMode.js)
     const tooltipMode = resolveTooltipMode(props.tooltipMode, type);
-    const context = { locale: ctx.locale || "en-US", texts: textsFor(ctx.locale || "en-US"), exportIcons: ctx.exportIcons, tooltipMode, tooltipState: ctx.tooltipState };
+    // colours: the page's tokens over the defaults (EChart.jsx); without them (tests, the docs site) the defaults
+    const colors = ctx.colors || chartColors(ctx.mode, undefined, {});
+    const context = { locale: ctx.locale || "en-US", texts: textsFor(ctx.locale || "en-US"), exportIcons: ctx.exportIcons, tooltipMode, tooltipState: ctx.tooltipState, colors };
     let option;
     if (CARTESIAN.has(type) && props.sparkline) {
         option = sparkline({ ...props, chartType: type }, rows, keys, context);
@@ -190,7 +194,7 @@ export function buildOption(props, ctx = {}) {
     }
     if (rows.length === 0 && !option.graphic) {
         // an empty chart says so instead of showing bare axes
-        option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: 14, fill: "#8a8f98" } };
+        option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: 14, fill: colors.muted } };
     }
     return mergeOptions(normalize(option), props.options);
 }

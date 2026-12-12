@@ -1,4 +1,4 @@
-import { CARTESIAN, mergeOptions, normalize } from "./optionParts.js";
+import { CARTESIAN, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
 const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip"]);
@@ -9,13 +9,72 @@ const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", 
 
 /*
  * Rules for the chart's own width, applied again on every resize (window size, browser zoom, a card
- * that gets narrower; see optionForWidth). Below NARROW the chart keeps what it needs to be read and
- * drops what it cannot fit: outside labels of pie/donut become percentages inside the slices (names
- * stay in the legend and tooltip), bar labels go, toolbox and margins shrink.
+ * that gets narrower; see optionForWidth). At or below the narrow width the chart keeps what it needs
+ * to be read and drops what it cannot fit: outside labels of pie/donut become percentages inside the
+ * slices (names stay in the legend and tooltip), bar labels go, toolbox and margins shrink. At or below
+ * the tiny width value labels and the toolbox go too. What the app set in -Options wins over both.
+ *
+ * NARROW and TINY are the defaults of -NarrowWidth and -TinyWidth (px); 0 turns a rule off.
  */
 export const NARROW = 520;
 
 export const TINY = 360;
+
+// the chart's breakpoints in px: -NarrowWidth and -TinyWidth, or the defaults; 0 = rule off
+export function breakpoints(props = {}) {
+    const width = (value, fallback) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Math.max(0, Number(value)) : fallback);
+    return { narrow: width(props.narrowWidth, NARROW), tiny: width(props.tinyWidth, TINY) };
+}
+
+// the band a width falls into, for the layout key of EChart.jsx: the option changes only between bands
+export function widthBand(width, props) {
+    const { narrow, tiny } = breakpoints(props);
+    return width > 0 && width <= tiny ? "tiny" : width > 0 && width <= narrow ? "narrow" : "wide";
+}
+
+/*
+ * A rule without what the app set in -Options (`user`), so the author's keys win at every width: the
+ * option the rules apply to has -Options merged in already (buildOption). Shaped like mergeOptions: an
+ * object given for a list of objects (series) applies to every element, lists go element by element;
+ * anything else the app set (a value, a list of values such as a radius) replaces the rule's whole key.
+ */
+const nested = (v) => isPlainObject(v) || (Array.isArray(v) && v.some(isPlainObject));
+
+export function withoutUserKeys(rule, user) {
+    if (user === undefined || user === null) return rule;
+    if (Array.isArray(rule)) {
+        return rule.map((r, i) => (Array.isArray(user) ? (i < user.length ? withoutUserKeys(r, user[i]) : r) : withoutUserKeys(r, user)));
+    }
+    if (Array.isArray(user)) return user.reduce((r, u) => withoutUserKeys(r, u), rule);
+    if (!isPlainObject(rule) || !isPlainObject(user)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(rule)) {
+        if (!Object.prototype.hasOwnProperty.call(user, k)) out[k] = v;
+        else if (nested(v) && nested(user[k])) out[k] = withoutUserKeys(v, user[k]);
+    }
+    return out;
+}
+
+// the narrow rule of pie and donut: percentages inside the slices from 6 %, a legend at the bottom
+// unless the app chose one with -Legend
+function narrowPie(type, props, pct, legend) {
+    return {
+        series: [{
+            radius: type === "donut" ? ["38%", "78%"] : [0, "78%"],
+            label: { show: true, position: "inside", formatter: (p) => (p.percent >= 6 ? pct.format(p.percent / 100) : ""), fontSize: 11 },
+            labelLine: { show: false }
+        }],
+        legend: props.legend ? legend : { ...(legend || {}), show: true, type: "scroll", bottom: 0 }
+    };
+}
+
+// the rules for the chart's breakpoints, without the keys the app set in -Options
+function rulesFor(props, narrow, tiny) {
+    const at = breakpoints(props);
+    return [{ maxWidth: at.narrow, option: narrow }, { maxWidth: at.tiny, option: tiny }]
+        .filter((r) => r.maxWidth > 0)
+        .map((r) => ({ ...r, option: normalize(withoutUserKeys(r.option, props.options)) }));
+}
 
 export function responsive(option, props, ctx = {}) {
     const type = String(props.chartType || "line").toLowerCase();
@@ -27,12 +86,7 @@ export function responsive(option, props, ctx = {}) {
         title: option.title ? { textStyle: { fontSize: 14 }, subtextStyle: { fontSize: 11 } } : undefined
     };
     if (type === "pie" || type === "donut") {
-        narrow.series = [{
-            radius: type === "donut" ? ["38%", "78%"] : [0, "78%"],
-            label: { show: true, position: "inside", formatter: (p) => (p.percent >= 6 ? pct.format(p.percent / 100) : ""), fontSize: 11 },
-            labelLine: { show: false }
-        }];
-        narrow.legend = { ...(narrow.legend || {}), show: true, type: "scroll", bottom: 0 };
+        Object.assign(narrow, narrowPie(type, props, pct, narrow.legend));
     } else if (GRID_CHARTS.has(type)) {
         narrow.grid = { left: 4, right: 8 };
         narrow.xAxis = { axisLabel: { fontSize: 10 } };
@@ -71,10 +125,7 @@ export function responsive(option, props, ctx = {}) {
         toolbox: option.toolbox ? { show: false } : undefined,
         series: props.dataLabels && (CARTESIAN.has(type) || type === "histogram") ? series.map(() => ({ label: { show: false } })) : undefined
     };
-    return [
-        { maxWidth: NARROW, option: normalize(narrow) },
-        { maxWidth: TINY, option: normalize(tiny) }
-    ];
+    return rulesFor(props, narrow, tiny);
 }
 
 /*

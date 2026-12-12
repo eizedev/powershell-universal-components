@@ -11,10 +11,14 @@ import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } from "../../../shared/js
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
+// the same in both modes: text on fills (the darker and the lighter choice, contrast.js), waterfall
+// steps, the shade behind bands, mark areas and axis breaks, and the error text
+export const FILL_TEXT = Object.freeze({ dark: "#1f2430", light: "#ffffff" });
+const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, rise: "#3ba272", fall: "#ee6666", shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)", error: "#d32f2f" };
 // light: ECharts' own default palette (a theme without "color" would leave series without colour)
-const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
+const LIGHT = { ...BOTH, fullscreenBackground: "#fff", text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
-const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+const DARK = { ...BOTH, fullscreenBackground: "#121212", text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
 
 // CSS custom properties read from <html> (shared/js/chartTokens.js)
 export function readCssTokens(read) {
@@ -117,17 +121,26 @@ function themeFor(c, psu) {
 }
 
 /*
+ * The colours of a mode: the defaults above with the page's tokens over them. The chart builders and
+ * the layout read the ones an ECharts theme cannot carry (text on fills, waterfall steps, shades) from
+ * here; the full-screen background follows the page's own background unless a token sets it.
+ */
+export function chartColors(mode, psuTheme, tokens = tokensOfPage()) {
+    const base = mode === "dark" ? DARK : LIGHT;
+    const palette = tokens.palette
+        ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
+        : base.palette;
+    const fullscreenBackground = tokens.fullscreenBackground || (psuTheme && psuTheme.background) || base.fullscreenBackground;
+    return { ...base, ...tokens, palette, textToken: tokens.text, fullscreenBackground };
+}
+
+/*
  * Registers the theme for a mode and returns its name: psu-light / psu-dark, or a name per
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
  * `tokens` defaults to the page's CSS custom properties; tests pass their own.
  */
 export function themeObject(mode, psuTheme, custom, tokens = tokensOfPage()) {
-    const base = mode === "dark" ? DARK : LIGHT;
-    const palette = tokens.palette
-        ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
-        : base.palette;
-    const c = { ...base, ...tokens, palette, textToken: tokens.text };
-    const theme = themeFor(c, psuTheme);
+    const theme = themeFor(chartColors(mode, psuTheme, tokens), psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }
 

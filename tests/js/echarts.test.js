@@ -855,11 +855,11 @@ test("fitPlot: funnel labels too large for their stage go right of a narrower fu
     const tall = fitPlot(o, { width: 403, height: 600 }, undefined).series[0];
     assert.equal(tall.data[0].label, undefined);
     assert.equal(tall.data[6].label.position, "right");
-    // outside labels sit on the page: its text colour, also for the label line
-    const coloured = insideLabelColors({ ...o, series: [tall] }, ["#003452"], "#e5e7eb").series[0];
+    // outside labels sit on the page: its text colour; the label line in the muted colour (#381)
+    const coloured = insideLabelColors({ ...o, series: [tall] }, ["#003452"], "#e5e7eb", { muted: "#a3a8b3" }).series[0];
     assert.equal(coloured.data[0].label.color, "#ffffff");
     assert.equal(coloured.data[6].label.color, "#e5e7eb");
-    assert.equal(coloured.data[6].labelLine.lineStyle.color, "#e5e7eb");
+    assert.equal(coloured.data[6].labelLine.lineStyle.color, "#a3a8b3");
     // wide and tall enough: nothing changes
     const few = buildOption({ chartType: "funnel", data: many.slice(0, 3), x: "Stage", y: ["Count"] }, { locale: "en-US" });
     assert.deepEqual(fitPlot(few, { width: 1300, height: 600 }, undefined).series[0].data, few.series[0].data);
