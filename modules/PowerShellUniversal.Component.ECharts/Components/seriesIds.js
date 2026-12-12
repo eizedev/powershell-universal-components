@@ -14,10 +14,13 @@
  * - the keys it is built with: a kept series is merged, not replaced, so a key the new option lacks
  *   (a stack, an area, a label a width rule set) would stay from the last draw. A series whose keys
  *   changed gets a new id and is built anew.
- * A series with an id of its own (the trend, pareto and mark area helpers, an id from -Options) keeps
- * it as the start of its id: a kept id that does not name its place would keep the series at its old
- * index and leave a hole. So helper ids are found by their start (optionParts.js isHelperSeries).
+ * The module's helper series (trend, pareto, mark area) keep their id as its start: a fixed id that does
+ * not name its place would keep the series at its old index and leave a hole, so helpers are found by
+ * the start of their id (optionParts.js isHelperSeries). An id an app sets with -Options stays as it is,
+ * for its own handlers: -Options sets series by their place, so that id keeps its place too.
  */
+import { isHelperSeries } from "./optionParts.js";
+
 
 // the keys of an option part, nested objects included; arrays and values are leaves, as ECharts
 // replaces them on a merge
@@ -51,7 +54,8 @@ export function withSeriesIds(option) {
         }
         // the toolbox's stack switch sets a stack on the kept series: an update brings the built one back
         const own = s.type === "line" || s.type === "bar" ? { stack: s.stack ?? "" } : {};
-        return { ...s, ...own, id: `${s.id ?? `series-${s.type}-${s.name ?? ""}`}-${i}-${hashOf(shapeOf(s))}` };
+        const appId = s.id !== undefined && s.id !== null && !isHelperSeries(s);
+        return { ...s, ...own, id: appId ? s.id : `${s.id ?? `series-${s.type}-${s.name ?? ""}`}-${i}-${hashOf(shapeOf(s))}` };
     });
     return { ...option, series };
 }
