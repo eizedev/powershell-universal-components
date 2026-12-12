@@ -58,7 +58,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 - A chart updated by `Set-UDEChartData` moves its drawn series to the new data instead of drawing them
   in again, so a line updated every second is always drawn completely; `-Options @{ animation = $false }`
-  is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart
+  is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart.
+  A series id set with `-Options` stays the start of the id the chart uses, followed by the series' place
   ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
 - A chart that started with `-Data @()` no longer fails with "Cannot read properties of null (reading
   'start')" when the app switches between light and dark

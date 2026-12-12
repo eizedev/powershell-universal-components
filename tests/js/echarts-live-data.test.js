@@ -157,12 +157,11 @@ test("series ids: the same for the same series on new rows, new when its place, 
     assert.equal(new Set(all).size, 3);
     assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "QA"]) }, {})).map((id) => all.includes(id)), [true, false]);
     assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "OPS"]) }, {})), all.slice(0, 2));
-    // the trend helper's id starts the id, with its place after it
+    // ids of their own start the id, with the place after them: the trend helper's, one from -Options
     const trend = withSeriesIds(buildOption({ ...line, data: minute(6), trend: "linear" }, {})).series;
     assert.ok(trend[1].id.startsWith("__trend") && trend[1].id.includes("-1-"));
-    // an app's own id from -Options stays as it is, for its handlers (seriesId)
     const own = withSeriesIds(buildOption({ ...line, data: minute(6), options: { series: [{ id: "mine" }] } }, {})).series;
-    assert.equal(own[0].id, "mine");
+    assert.ok(own[0].id.startsWith("mine-0-"));
 });
 
 // against the real ECharts of the module (server-side rendering, no DOM), set as EChart.jsx sets an update
