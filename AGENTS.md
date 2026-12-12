@@ -129,6 +129,9 @@ pivot module before pivotkit merges it:
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
+- Every visible value a component draws (sizes, gaps, font sizes, colours, opacity, line styles,
+  thresholds) is adjustable by the app author: through a parameter or a theme token (below). A fixed
+  value is the exception and names its reason in a comment.
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
