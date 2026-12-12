@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
+import { ensureTheme, pageBackground, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
-import { styleTrends } from "./trend";
+import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
@@ -108,21 +108,16 @@ function axisValue(chart, axisIndex, value) {
 }
 
 /*
- * The last steps before an option is drawn, in the page's style: the -Trend lines (trend.js styleTrends),
+ * The last steps before an option is drawn, in the page's style: the -Trend lines (trendStyle.js),
  * the parts of -Type pareto with the chart's -ParetoStyle (pareto.js stylePareto), and labels on fills in
  * the text colour with the most contrast (layout.js insideLabelColors), on the page's background where a
- * fill is translucent. page: { theme, tokens, rootPx } of themes.js pageTheme, and the background;
- * options: -Options; paretoOwn: -ParetoStyle.
+ * fill is translucent. page: themes.js pageTheme;
+ * own: the chart's -Options and its own style parameters.
  */
-function pageStyled(option, { theme, tokens, rootPx, background }, options, paretoOwn) {
-    const trends = styleTrends(option, theme.color, trendStyle(tokens), options);
-    const drawn = stylePareto(trends, theme, paretoStyle(tokens), options, styleValues("pareto", paretoOwn, rootPx));
+function pageStyled(option, { theme, tokens, rootPx, background }, own) {
+    const trends = styleTrends(option, theme.color, trendStyle(tokens), own);
+    const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
     return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background);
-}
-
-// the page behind the transparent chart: full screen paints it, labels on translucent fills are read on it
-function pageBackground(psuTheme, mode) {
-    return psuTheme.background || (mode === "dark" ? "#121212" : "#fff");
 }
 
 export default function EChart(props) {
@@ -254,19 +249,20 @@ export default function EChart(props) {
         }
         const width = chart.getWidth();
         // the theme of the mode and the page's --psu-chart-* values, read once for every step below
-        const { theme, tokens, rootPx } = pageTheme(mode, psuTheme, customTheme);
+        const page = pageTheme(mode, psuTheme, customTheme);
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
-        const sized = scaleFonts(optionForWidth(styled, option.rules, width), tokens.fontSize);
+        const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(pageStyled(placed, { theme, tokens, rootPx, background: pageBackground(psuTheme, mode) }, props.options, props.paretoStyle), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        // own: -Options and the chart's own style parameters (-TrendColor, -TrendWidth, -TrendDash, -ParetoStyle)
+        chart.setOption(pageStyled(placed, page, { options: props.options, trendColor: props.trendColor, trendWidth: props.trendWidth, trendDash: props.trendDash, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.paretoStyle]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendColor, props.trendWidth, props.trendDash, props.paretoStyle]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {

@@ -47,16 +47,27 @@ datastore is full or a licence count is used up.
 `-Trend MovingAverage` draws each point as the mean of the last `-TrendWindow` points with a value
 (2 to 10000, default 5), from the n-th point on: it evens out a weekly rhythm or noisy samples. A
 series with fewer points than the window gets no line. It runs in the order of x on a time or value
-axis, and in category order on a category axis, with a gap where a category has no value. It averages
+axis, and in category order on a category axis, with a gap where a category has no value (an
+average that stands alone between two gaps shows as a dot). It averages
 each series' own values: with `-Stacked` it is not stacked onto the series below. It has the colour
 of its series and shows in the tooltip; the legend calls it "Logins (7-point average)" in the chart's
 language. `-Forecast` and `-TrendTarget` apply to Linear only, `-TrendWindow` to MovingAverage only:
 the other gives a warning.
 
-Colour, width and dash of all trend lines come from the app's stylesheet
-([`--psu-chart-trend-*`](themes.md#css-custom-properties)); there are no parameters for them. One
-chart sets its own with `-Options`, which wins over the stylesheet. The toolbox's line, bar and stack
-switches leave trend lines as they are.
+`-TrendColor`, `-TrendWidth` (more than 0, up to 20 px) and `-TrendDash` (`solid`, `dashed`,
+`dotted`, or dash and gap lengths such as `'6 3'`) style every trend line of the chart, in every
+`-Facet` cell. Without them, `-Options` styles single trend lines, and the app's stylesheet styles all
+of them ([`--psu-chart-trend-*`](themes.md#css-custom-properties)); the order is in
+[Themes](themes.md#order). In `-Options`, the trend lines come after the data series, in each cell:
+with two `-Y` columns, the third and fourth series.
+
+```powershell
+New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -Options @{
+    series = @(@{}, @{}, @{ lineStyle = @{ width = 3 } }, @{ lineStyle = @{ type = 'dotted' } })
+}
+```
+
+The toolbox's line, bar and stack switches leave trend lines as they are.
 
 ## Trend to a limit: when is the datastore full?
 

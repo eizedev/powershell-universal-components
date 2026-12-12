@@ -58,8 +58,8 @@ is not set leaves the module's own default.
 | `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - |
 | `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - |
 
-Widths and sizes take `px`, a bare number, or `rem` and `em`, which count against the page's root font
-size (`html`), as `--psu-chart-font-size` does.
+The `--psu-chart-pareto-*` widths and sizes take `px`, a bare number, or `rem` and `em`, which count
+against the page's root font size (`html`), as `--psu-chart-font-size` does.
 
 Set them per mode:
 
@@ -121,7 +121,9 @@ Without a map, palette colours follow the order of the series or items:
 ## Order
 
 The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, then `-Palette`,
-`-ColorMap` and `-Options` of the single chart. The chart's background always stays transparent (it sits on the card),
+`-ColorMap` and `-Options` of the single chart. For `-Trend` lines: `-TrendColor`, `-TrendWidth` and
+`-TrendDash` first, then `-Options`, then the `--psu-chart-trend-*` properties, then the module's
+default (dashed, 1.5 px, a moving average in its series' colour). The chart's background always stays transparent (it sits on the card),
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
 pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
 when a stylesheet changes (see above).

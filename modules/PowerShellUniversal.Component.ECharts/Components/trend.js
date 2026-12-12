@@ -1,6 +1,6 @@
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { num, toTime, isHelperSeries, isPlainObject, mergeOptions, TREND_ID } from "./optionParts.js";
+import { num, toTime, isHelperSeries, TREND_ID } from "./optionParts.js";
 import { TREND_STYLE } from "./themes.js";
 
 // -Trend on line, area, bar, scatter and step charts (cartesian.js): a helper line per data series,
@@ -34,6 +34,9 @@ export function addTrendLines(series, props, axis, ctx, fmt) {
     });
 }
 
+// a number a line can be drawn at: Infinity and NaN would turn a whole fit or average into nonsense
+const finite = (v) => Number.isFinite(num(v));
+
 // [x, y, x as given] of each point with a value, in data order: on a category axis x is the
 // category's index, on a time axis the timestamp
 function trendPoints(data, { categories, xType }) {
@@ -43,17 +46,17 @@ function trendPoints(data, { categories, xType }) {
     data.forEach((d, i) => {
         const v = valueOf(d);
         if (categories) {
-            if (num(v) !== null) pts.push([i, num(v)]);
+            if (finite(v)) pts.push([i, num(v)]);
         } else if (Array.isArray(v)) {
             const x = xType === "time" ? toTime(v[0]) : num(v[0]);
-            if (x !== null && num(v[1]) !== null) pts.push([x, num(v[1]), v[0]]);
+            if (finite(x) && finite(v[1])) pts.push([x, num(v[1]), v[0]]);
         }
     });
     return pts;
 }
 
-// the helper series every trend line is built from: dashed (TREND_STYLE; the page's tokens apply in
-// styleTrends), no symbols, no tooltip, behind its series
+// the helper series every trend line is built from: dashed (TREND_STYLE; parameters, -Options and the
+// page's tokens apply in trendStyle.js), no symbols, no tooltip, behind its series
 function trendSeries(s, id, name, data) {
     return {
         type: "line",
@@ -119,7 +122,7 @@ function markTarget(t, s, hit, props, xFormat, fmt) {
 }
 
 // -Trend MovingAverage: each point the mean of the last -TrendWindow points with a value, from the
-// n-th on; in the colour of its series (styleTrends) and in the axis tooltip. On a time or value axis
+// n-th on; in the colour of its series (trendStyle.js) and in the axis tooltip. On a time or value axis
 // in the order of x; on a category axis in category order, with a gap where a category has no value.
 function movingAverage(s, pts, props, { categories }, { texts, id }) {
     // New-UDEChart validates -TrendWindow (2 to 10000); the fallback only guards a direct caller of
@@ -134,6 +137,7 @@ function movingAverage(s, pts, props, { categories }, { texts, id }) {
     if (categories) {
         line = categories.map(() => null);
         ordered.forEach((p, i) => { line[p[0]] = means[i]; });
+        line = line.map((m, i) => (m !== null && line[i - 1] == null && line[i + 1] == null ? isolated(m) : m));
     } else {
         // x as the series has it: ECharts reads a date-only string as local time, Date.parse as UTC
         line = ordered.map((p, i) => (means[i] === null ? null : [p[2], means[i]])).filter(Boolean);
@@ -147,9 +151,14 @@ function movingAverage(s, pts, props, { categories }, { texts, id }) {
     return t;
 }
 
+// an average between two gaps draws no line: a symbol of ECharts' default size makes it visible
+function isolated(value) {
+    return { value, symbol: "circle" };
+}
+
 // the mean of each value and the n - 1 before it; null for the first n - 1. A running sum keeps large
-// data linear; adding and subtracting lets rounding errors accumulate, far below what a chart shows
-// (relative 1e-12 after a million points of similar size)
+// data linear; for values of similar size the rounding errors it accumulates stay far below what a
+// chart shows
 function trailingMeans(values, n) {
     let sum = 0;
     return values.map((v, i) => {
@@ -162,60 +171,6 @@ function trailingMeans(values, n) {
 // a text of texts.js with its {placeholders} filled in
 function fill(text, values) {
     return text.replace(/\{(\w+)\}/g, (all, key) => (values[key] === undefined ? all : String(values[key])));
-}
-
-/*
- * The -Trend lines as the page styles them, called with the theme's palette before the option is
- * drawn: --psu-chart-trend-width and -dash for every trend line, --psu-chart-trend-color for every
- * trend line, else a moving average in the colour of its series. A value the page does not set leaves
- * the line as built (TREND_STYLE); what -Options of the chart sets for a series wins over the page.
- *   option   the option buildOption made (option.color is -Palette, over the theme's palette)
- *   palette  the theme's colours; style trendStyle() of themes.js; options the chart's -Options
- */
-export function styleTrends(option, palette, style, options) {
-    const series = Array.isArray(option && option.series) ? option.series : [];
-    const isTrend = (s) => String((s && s.id) || "").startsWith(TREND_ID);
-    if (!series.some(isTrend)) {
-        return option;
-    }
-    const own = (s) => Boolean(s.lineStyle && s.lineStyle.color);
-    const colored = (s) => isTrend(s) && Boolean(style.color || (s.trendOf !== undefined && !own(s)));
-    const colorOf = seriesColors(series.filter((s) => !colored(s)), Array.isArray(option.color) && option.color.length ? option.color : palette);
-    const set = { ...(style.dash !== undefined ? { type: style.dash } : {}), ...(style.width !== undefined ? { width: style.width } : {}) };
-    // -Options' series: one per position, or one object for every series (mergeOptions)
-    const users = options && options.series;
-    const userOf = (i) => (Array.isArray(users) ? users[i] : isPlainObject(users) ? users : undefined);
-    return {
-        ...option,
-        series: series.map((s, i) => {
-            if (!isTrend(s)) return s;
-            const color = colored(s) ? style.color || colorOf(s.trendOf) : undefined;
-            const lineStyle = { ...(s.lineStyle || {}), ...set };
-            const styled = color ? { ...s, lineStyle: { ...lineStyle, color }, itemStyle: { ...(s.itemStyle || {}), color } } : { ...s, lineStyle };
-            // merged once more: buildOption merged it already, so only what the page overrode changes back
-            return isPlainObject(userOf(i)) ? mergeOptions(styled, userOf(i)) : styled;
-        })
-    };
-}
-
-/*
- * The colour ECharts draws a series of the given name in: its own colour, or the palette colour of its
- * name, counted over the series without a colour of their own in order of first appearance (ECharts'
- * visual/style.js: a series with its own colour takes no place in the palette).
- */
-function seriesColors(series, palette) {
-    const own = (s) => (typeof s.color === "string" ? s.color : s.itemStyle && typeof s.itemStyle.color === "string" ? s.itemStyle.color : undefined);
-    const byName = new Map();
-    const fromPalette = new Map();
-    for (const s of series) {
-        const name = String(s.name ?? "");
-        if (own(s)) {
-            if (!byName.has(name)) byName.set(name, own(s));
-        } else if (!fromPalette.has(name) && Array.isArray(palette) && palette.length) {
-            fromPalette.set(name, palette[fromPalette.size % palette.length]);
-        }
-    }
-    return (name) => byName.get(String(name ?? "")) ?? fromPalette.get(String(name ?? ""));
 }
 
 // least squares y = slope * x + intercept; undefined with fewer than two distinct x

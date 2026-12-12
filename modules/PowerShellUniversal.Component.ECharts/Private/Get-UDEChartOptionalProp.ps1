@@ -32,7 +32,8 @@ function Get-UDEChartOptionalProp {
         'ExportFileName', 'Group', 'Options', 'Breaks', 'YBreaks', 'Facet', 'FacetColumns', 'Start', 'End',
         'Size', 'Band', 'BandName', 'MarkArea', 'Thresholds', 'TargetGroup', 'Orient', 'Depth', 'RootName',
         'EdgeLabel', 'MarkPoint', 'LabelColumn', 'LabelTemplate', 'TooltipColumns', 'TooltipTemplate',
-        'Forecast', 'TrendTarget', 'TrendWindow', 'TrendName', 'ParetoThreshold'
+        'Forecast', 'TrendTarget', 'TrendWindow', 'TrendName', 'TrendColor', 'TrendWidth', 'TrendDash',
+        'ParetoThreshold'
     )
     foreach ($name in $asGiven) {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = $Bound[$name] }

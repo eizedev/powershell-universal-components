@@ -11,8 +11,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   mean of the last n points with a value. It has the colour of its series, shows in the axis tooltip
   and is named `<series> (<n>-point average)` in the legend; `-TrendName` overrides it. `-Forecast`
   and `-TrendTarget` with it, or `-TrendWindow` without it, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style the lines of
-  `-Trend` ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-TrendColor`, `-TrendWidth` and `-TrendDash` style the lines of `-Trend` in one chart; the
+  properties `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style
+  them in every chart of an app ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `-Type pareto`: the categories of `-X` as bars, largest first, and the cumulative share of the total
   as a line on a right axis from 0 to 100 %, with a reference line at `-ParetoThreshold` (default 80).
   The bars after the category that reaches it are dimmed; their value labels keep full contrast.
@@ -34,8 +35,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - `-Trend Linear` draws its line on a time or value axis also above 20,000 rows ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
   line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value
-  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value,
+  and a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- A trend leaves out values that are not finite numbers (Infinity) instead of fitting or averaging them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 
 ## [0.4.0] - 2026-12-11
 
