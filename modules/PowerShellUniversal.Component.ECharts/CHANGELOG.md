@@ -19,10 +19,8 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
   at or below `-NarrowWidth` (default 520 px). For the narrow layout, leave that key out of `-Options`.
 - A series `id` set with `-Options` is now the start of the series' id. Page script that addresses a
   series by that id (`dispatchAction` with `seriesId`) reads the full id from `getOption()` first.
-- The legend name of a `-Trend Linear` line follows the chart's language (`-Locale`, else the
-  browser's): "Sales (Trend)" in German, "Sales (tendance)" in French; English stays "Sales (trend)".
-  A `-ColorMap` entry or an `-OnLegendChange` handler that names the English text needs the new name.
-  `-Locale en-US` gives the English name; `-TrendName` sets one name for all trend lines of a chart.
+- The legend name of a `-Trend Linear` line follows the chart's language: see the break under
+  Changed.
 - `-XTitle` at the end of the x axis of an upright chart takes at most 30 % of the chart's width; a
   longer name ends in an ellipsis. `--psu-chart-axis-name-max` raises the share up to half the
   width; `grid.right` and `xAxis.nameTruncate` in `-Options` replace the cap.
@@ -70,8 +68,16 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
 - A series id set with `-Options` becomes the start of the series' id, followed by its place and a
   hash of its settings, so an update keeps the series
   ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
-- The legend name of a `-Trend Linear` line is in the chart's language ("(Trend)" with `-Locale de-DE`)
+- **Breaking:** the legend name of a `-Trend Linear` line is in the chart's language, from `-Locale`
+  or the browser's language without it: "Sales (tendance)" in French, "Sales (Trend)" in German.
+  Before, it was "Sales (trend)" in every language
   ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+  - Who is affected: an app with a `-ColorMap` entry or an `-OnLegendChange` handler that names a
+    trend line, in a language whose text is not "trend", such as French, Spanish, Italian,
+    Portuguese, Finnish, Russian, Ukrainian, Japanese, Chinese or Korean. `-ColorMap` matches names
+    without regard to case, so "(Trend)" in German still matches.
+  - What to do: name the trend line in the chart's language, set one name with `-TrendName`, or set
+    `-Locale en-US` to keep the English name.
 - Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour
   (`--psu-chart-1`) instead of a fixed blue. The "no data" text takes `--psu-chart-muted`, the lines to
   funnel labels outside their stages `--psu-chart-muted` instead of half-transparent page text, and the
