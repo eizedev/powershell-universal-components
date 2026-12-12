@@ -6,6 +6,7 @@
  * view before and set it again afterwards, with silent actions, so no -OnZoom, -OnSelect or
  * -OnLegendChange fires. A toolbox switch to line, bar or stack is not kept: the option is set anew.
  */
+import { createHandOver } from "./handOver.js";
 
 // the view of a living chart, or null when there is nothing to keep (also before its first option,
 // when ECharts has no model yet)
@@ -45,29 +46,14 @@ export function setThemeKeepingView(chart, theme) {
     applyView(chart, view);
 }
 
-/*
- * PSU's remount: the unmounted chart hands its view over, and the one mounted with the same id in the
- * same task takes it. PSU mounts it before it sets the new data-theme, so both charts start in the old
- * mode; the theme follows through setThemeKeepingView. An id nobody takes is forgotten.
- */
-const handedOver = new Map();
+// PSU's remount (handOver.js): PSU mounts the new chart before it sets the new data-theme, so both
+// charts start in the old mode; the theme follows through setThemeKeepingView
+const views = createHandOver();
 
 export function handOverView(id, chart) {
-    const view = readView(chart);
-    if (id === undefined || id === null || !view) {
-        return;
-    }
-    const entry = { view };
-    handedOver.set(id, entry);
-    setTimeout(() => {
-        if (handedOver.get(id) === entry) {
-            handedOver.delete(id);
-        }
-    }, 0);
+    views.give(id, readView(chart));
 }
 
 export function takeHandedOverView(id) {
-    const entry = handedOver.get(id);
-    handedOver.delete(id);
-    return entry ? entry.view : null;
+    return views.take(id);
 }

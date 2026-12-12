@@ -88,7 +88,7 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-weight-bold` | - | grand totals, step numbers | `700` | `700` |
 
 The report's chart has eight series colours. `--psu-chart-9` ... `--psu-chart-12`, `--psu-chart-tooltip`,
-`--psu-chart-tooltip-border` and `--psu-chart-font-size` are ECharts only; the report's tooltips use
-`--psu-pivot-surface-raised`.
+`--psu-chart-tooltip-border`, `--psu-chart-font-size` and `--psu-chart-facet-title-gap` are ECharts
+only; the report's tooltips use `--psu-pivot-surface-raised`.
 
 Next: [Themes and corporate design](themes.md), [Commands and parameters](reference.md).

@@ -57,6 +57,7 @@ More: `-Facet <column>` draws one small chart per value with a shared scale (sma
 `-Sparkline` a tiny trend without axes for tiles (line, area, bar), `-Breaks`/`-YBreaks` cut ranges out
 of an axis, `-Rose` turns a pie into a Nightingale chart, `-Band Low, High` shades a range, `-MarkArea`
 marks a time window. Everything else in Apache ECharts is one [`-Options`](options.md) hashtable away;
-[the gallery page](gallery.md) maps the Apache ECharts gallery to parameters.
+[the gallery page](gallery.md) maps the Apache ECharts gallery to parameters. `-Facet` works with
+`-Horizontal` and `-SecondaryY` (each cell gets the second axis); `-Thresholds` is not drawn in its cells.
 
 All parameters: [Reference](reference.md).
