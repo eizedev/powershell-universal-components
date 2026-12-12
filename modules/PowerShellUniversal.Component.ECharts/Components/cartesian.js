@@ -1,8 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
-import { html } from "./html.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
@@ -238,16 +237,7 @@ export function cartesian(props_, rows, keys, ctx) {
         const pct100 = formatter("percent100:0", ctx.locale);
         yAxes[0] = { ...yAxes[0], max: (extent) => Math.max(100, extent.max), axisLabel: { formatter: (v) => pct100(v) } };
     }
-    // -Thresholds on lines and areas: each stretch of the line in the colour of its band (red above
-    // the SLA). Upper bounds ascending, as for the gauge; above the last bound the last colour stays.
-    const stops = list(props.thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null && t.color).sort((a, b) => a.value - b.value);
-    let visualMap;
-    if (stops.length && seriesType === "line" && !horizontal) {
-        const lines = series.map((s, i) => (s.type === "line" && !isHelperSeries(s) ? i : -1)).filter((i) => i >= 0);
-        const pieces = stops.map((t, i) => ({ gt: i === 0 ? undefined : stops[i - 1].value, lte: t.value, color: t.color }));
-        pieces.push({ gt: stops[stops.length - 1].value, color: stops[stops.length - 1].color });
-        visualMap = { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
-    }
+    const visualMap = seriesType === "line" && !horizontal ? thresholdMap(props.thresholds, series) : undefined;
     // -TooltipMode (tooltipMode.js); scatter has no axis position to show, so it is always item
     const tipMode = cartesianTooltipMode(props, ctx.tooltipMode);
     const cartesianTooltip = () => {
@@ -316,74 +306,6 @@ export function cartesian(props_, rows, keys, ctx) {
         toolbox: withoutMarkAreaSeries(toolboxOf(props, true, ctx), series),
         series
     };
-}
-
-// -Trend Linear: a least-squares line per series; on a time or value axis it runs on for -Forecast
-// steps, or until it reaches -TrendTarget (a full datastore, a licence limit), marked with the date
-// (upright charts only: the value axis is a y axis); the x axis as cartesian() built it
-function addLinearTrend(series, props, { categories, xType, fmt, locale }) {
-    const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
-    series.slice().forEach((s) => {
-        if (isHelperSeries(s)) {
-            return;
-        }
-        const pts = [];
-        s.data.forEach((d, i) => {
-            const v = valueOf(d);
-            if (categories) {
-                if (num(v) !== null) pts.push([i, num(v)]);
-            } else if (Array.isArray(v)) {
-                const x = xType === "time" ? toTime(v[0]) : num(v[0]);
-                if (x !== null && num(v[1]) !== null) pts.push([x, num(v[1])]);
-            }
-        });
-        const fit = linearFit(pts);
-        if (!fit) {
-            return;
-        }
-        const xs = pts.map((p) => p[0]).sort((a, b) => a - b);
-        const first = xs[0];
-        let last = xs[xs.length - 1];
-        let hit;
-        if (!categories) {
-            const step = medianStep(xs);
-            if (props.forecast > 0 && step > 0) {
-                last += step * props.forecast;
-            }
-            const target = num(props.trendTarget);
-            if (target !== null && fit.slope !== 0) {
-                const at = (target - fit.intercept) / fit.slope;
-                // only ahead of the data and within five times its span
-                if (at > xs[xs.length - 1] && at - first <= 5 * Math.max(1, xs[xs.length - 1] - first)) {
-                    hit = at;
-                    last = Math.max(last, at);
-                }
-            }
-        }
-        const line = categories
-            ? categories.map((_, i) => fit.slope * i + fit.intercept)
-            : [[first, fit.slope * first + fit.intercept], [last, fit.slope * last + fit.intercept]];
-        const t = {
-            type: "line",
-            id: `__trend${series.length}`,
-            name: props.trendName || `${s.name} (trend)`,
-            data: line,
-            yAxisIndex: s.yAxisIndex,
-            symbol: "none",
-            smooth: false,
-            lineStyle: { type: "dashed", width: 1.5 },
-            emphasis: { disabled: true },
-            tooltip: { show: false },
-            z: 1
-        };
-        if (hit !== undefined) {
-            const when = formatter(xType === "time" ? "date" : "number", locale)(hit);
-            // the date as a label below the target, the line down to the axis without text of its own
-            t.markPoint = { symbol: "circle", symbolSize: 8, data: [{ coord: [hit, num(props.trendTarget)], value: when }], label: { show: true, position: "left", distance: 6, formatter: () => when, fontSize: 11, fontWeight: "bold", textBorderWidth: 0, color: "inherit" }, tooltip: { show: true, formatter: () => html`${s.name}: ${fmt ? fmt(num(props.trendTarget)) : props.trendTarget} ≈ ${when}` } };
-            t.markLine = { symbol: "none", silent: true, label: { show: false }, data: [{ xAxis: hit }], lineStyle: { type: "dotted" } };
-        }
-        series.push(t);
-    });
 }
 
 /*
@@ -471,6 +393,20 @@ function withoutMarkAreaSeries(toolbox, series) {
 }
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
+
+/*
+ * -Thresholds on lines and areas: each stretch of the line in the colour of its band (red above the
+ * SLA). Upper bounds ascending, as for the gauge; above the last bound the last colour stays. The
+ * visualMap for the line series, or undefined without thresholds.
+ */
+function thresholdMap(thresholds, series) {
+    const stops = list(thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null && t.color).sort((a, b) => a.value - b.value);
+    if (!stops.length) return undefined;
+    const lines = series.map((s, i) => (s.type === "line" && !isHelperSeries(s) ? i : -1)).filter((i) => i >= 0);
+    const pieces = stops.map((t, i) => ({ gt: i === 0 ? undefined : stops[i - 1].value, lte: t.value, color: t.color }));
+    pieces.push({ gt: stops[stops.length - 1].value, color: stops[stops.length - 1].color });
+    return { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
+}
 
 // where the value axes are: horizontal bars have them as x axes, the secondary one along the top
 function valueAxisPlace(horizontal, secondary) {
