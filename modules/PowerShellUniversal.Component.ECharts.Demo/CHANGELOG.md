@@ -9,24 +9,17 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ### Added
 
-- The Bars page shows a Pareto chart: the few causes behind most tickets, stacked per team.
+- A Pareto chart on the Bars page ([#412](https://github.com/eizedev/powershell-universal-components/pull/412)).
 
 ### Changed
 
-- Requires PowerShellUniversal.Component.ECharts 0.5.0. It has `-Type pareto` and
-  `Set-UDEChartData -Append -MaxRows`.
-- The Live page sends only the new rows (`Set-UDEChartData -Append -MaxRows`). One scheduled endpoint
-  samples for every open page into `$Cache:EChartsLive`; each page starts from those rows, appends the
-  rows it has not got yet and gets all rows once a minute, so rows lost on the way come back.
-  The sampler runs from the start of the app, also while no Live page is open.
+- Requires PowerShellUniversal.Component.ECharts 0.5.0.
+- The Live page appends new rows from one shared sampler ([#412](https://github.com/eizedev/powershell-universal-components/pull/412)).
 
 ### Fixed
 
-- The small multiples on the Intraday page are at least 360 px high, also on a phone in landscape
-  ([#365](https://github.com/eizedev/powershell-universal-components/issues/365)).
-- The two events cards on the Operations page show the seven days up to now. Before, they ended at
-  midnight and left out today
-  ([#366](https://github.com/eizedev/powershell-universal-components/issues/366)).
+- Small multiples on the Intraday page are high enough on a phone ([#365](https://github.com/eizedev/powershell-universal-components/issues/365)).
+- The events cards on the Operations page include today ([#366](https://github.com/eizedev/powershell-universal-components/issues/366)).
 
 ## [0.4.0] - 2026-12-11
 
