@@ -22,7 +22,7 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [620],
+            "docs/site/examples.ps1": [648],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1361],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [521],
