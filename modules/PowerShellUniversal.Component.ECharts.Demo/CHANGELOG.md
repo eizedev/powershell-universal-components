@@ -11,6 +11,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ### Changed
 
+- Requires PowerShellUniversal.Component.ECharts 0.5.0. It has `-Type pareto` and
+  `Set-UDEChartData -Append -MaxRows`.
 - The Live page sends only the new rows (`Set-UDEChartData -Append -MaxRows`). One scheduled endpoint
   samples for every open page into `$Cache:EChartsLive`; each page starts from those rows, appends the
   rows it has not got yet and gets all rows once a minute, so rows lost on the way come back.
