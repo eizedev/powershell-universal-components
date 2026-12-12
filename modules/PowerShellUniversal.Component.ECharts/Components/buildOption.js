@@ -21,7 +21,8 @@ import { resolveTooltipMode } from "./tooltipMode.js";
  * PowerShell; above LARGE points they are plain arrays for speed and events carry values only.
  */
 
-export { LARGE, quantile, boxStats, displayName, mergeOptions, axisBreaks, linearFit, toolboxOf, aggregate } from "./optionParts.js";
+export { LARGE, quantile, boxStats, displayName, mergeOptions, axisBreaks, toolboxOf, aggregate } from "./optionParts.js";
+export { linearFit } from "./trend.js";
 export { tooltipTracksHover } from "./cartesian.js";
 export { NARROW, TINY, responsive, optionForWidth } from "./responsive.js";
 export { uprightRingLabels } from "./polar.js";
