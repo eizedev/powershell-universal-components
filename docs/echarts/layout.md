@@ -23,7 +23,11 @@ In a narrow container the charts use smaller text and hide what does not fit. At
 toolbox buttons that need room go and pie slices show percentages inside; at or below `-TinyWidth`
 (default 360 px) value labels and the toolbox go too. `0` turns a rule off. What `-Options` sets wins
 at every width, so a legend, title, grid, label or radius set there stays on a phone; `-Legend` keeps
-its place on a narrow pie. With `--psu-chart-font-size` ([Themes](themes.md)) these
+its place on a narrow pie.
+
+--8<-- "examples/phone-layout-from-a-wider-width.md"
+
+With `--psu-chart-font-size` ([Themes](themes.md)) these
 sizes follow the app's base size by the same factor, and title, legend and labels keep their room when
 the text grows. The first and last label of a time axis are aligned inwards, so a tick at the edge of a
 narrow chart is not cut.

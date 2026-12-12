@@ -5,7 +5,7 @@ description: "Operations charts with New-UDEChart: gantt bars for backup windows
 # Operations
 
 `-Type gantt` draws lanes (`-X`) with bars from `-Start` to `-End`, coloured by `-GroupBy`, labelled
-with `-Value`: backup windows, maintenance, on-call. `-Type events` takes the same rows without
+with `-Value` in the text colour that contrasts with the bar: backup windows, maintenance, on-call. `-Type events` takes the same rows without
 `-End`: one circle per row at its `-Start` time, sized by `-Size`. `-Type gauge` shows the first row's `-Y`:
 `-GaugeStyle Progress` (default) as a progress arc, `Ring` as one ring per row, `Grade` as an arc
 coloured by `-Thresholds` (upper bounds, ascending) with a needle.

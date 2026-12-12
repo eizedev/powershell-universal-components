@@ -26,10 +26,12 @@ export function breakpoints(props = {}) {
     return { narrow: width(props.narrowWidth, NARROW), tiny: width(props.tinyWidth, TINY) };
 }
 
-// the band a width falls into, for the layout key of EChart.jsx: the option changes only between bands
+// the rules a width falls under, for the layout key of EChart.jsx: the option is applied again only
+// when that changes. Each rule on its own: -TinyWidth may be larger than -NarrowWidth
 export function widthBand(width, props) {
     const { narrow, tiny } = breakpoints(props);
-    return width > 0 && width <= tiny ? "tiny" : width > 0 && width <= narrow ? "narrow" : "wide";
+    const under = (limit) => width > 0 && width <= limit;
+    return [under(narrow) && "narrow", under(tiny) && "tiny"].filter(Boolean).join("+") || "wide";
 }
 
 /*

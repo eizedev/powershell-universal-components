@@ -85,9 +85,12 @@ test("-NarrowWidth and -TinyWidth: where the rules start, 0 turns one off", () =
     assert.notEqual(off.series[0].label.show, false);
     // the band decides when EChart.jsx applies the option again
     assert.equal(widthBand(500, {}), "narrow");
+    assert.equal(widthBand(300, {}), "narrow+tiny");
     assert.equal(widthBand(500, { narrowWidth: 400 }), "wide");
     assert.equal(widthBand(300, { tinyWidth: 0 }), "narrow");
     assert.equal(widthBand(0, {}), "wide", "a hidden container has no band");
+    // -TinyWidth above -NarrowWidth: crossing either limit changes the band
+    assert.notEqual(widthBand(350, { narrowWidth: 300 }), widthBand(290, { narrowWidth: 300 }));
 });
 
 test("a narrow pie keeps -Legend; without it the legend goes to the bottom", () => {
@@ -118,6 +121,8 @@ test("chartColors: each new token has a default in light and dark, and the page'
         for (const key of Object.keys(TOKENS).filter((k) => k !== "muted")) assert.equal(themed[key], TOKENS[key], `${mode}: ${key}`);
     }
     assert.notEqual(chartColors("light", undefined, {}).fullscreenBackground, chartColors("dark", undefined, {}).fullscreenBackground);
+    // the palette of -LightTheme/-DarkTheme wins over the tokens' (waterfall totals, gauge arc)
+    assert.equal(chartColors("light", undefined, tokens, { color: ["#abcdef"] }).palette[0], "#abcdef");
     // the full-screen background follows PSU's page unless the token sets it
     assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, {}).fullscreenBackground, "rgb(1, 2, 3)");
     assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, tokens).fullscreenBackground, "#222222");

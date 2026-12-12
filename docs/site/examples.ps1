@@ -121,6 +121,15 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $channels -Type donut -X Channel -Y Tickets -Height 320px
         }
     }
+    @{ Section = 'Layout'; Title = 'Phone layout from a wider width'; Text = '-NarrowWidth 900: the narrow rules apply on this page too; the legend set in -Options stays where it is.'; Code = {
+            $channels = @(
+                [pscustomobject]@{ Channel = 'Mail'; Tickets = 812 }
+                [pscustomobject]@{ Channel = 'Phone'; Tickets = 455 }
+                [pscustomobject]@{ Channel = 'Portal'; Tickets = 390 }
+            )
+            New-UDEChart -Data $channels -Type pie -X Channel -Y Tickets -NarrowWidth 900 -Height 300px -Options @{ legend = @{ top = 10; left = 0; orient = 'vertical' } }
+        }
+    }
     @{ Section = 'Shares'; Title = 'Funnel'; Code = {
             $stages = @(
                 [pscustomobject]@{ Stage = 'Created'; Tickets = 2000 }
@@ -170,7 +179,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
                 [pscustomobject]@{ Step = 'Other'; EUR = -60000 }
                 [pscustomobject]@{ Step = 'Result'; EUR = 0 }
             )
-            New-UDEChart -Data $bridge -Type waterfall -X Step -Y EUR -Totals Result -Format 'compactcurrency:EUR' -Height 340px
+            New-UDEChart -Data $bridge -Type waterfall -X Step -Y EUR -Totals Result -TotalColor '#607d8b' -Format 'compactcurrency:EUR' -Height 340px
         }
     }
     @{ Section = 'Finance'; Title = 'Candlestick with volume'; Code = {

@@ -123,15 +123,17 @@ function themeFor(c, psu) {
 /*
  * The colours of a mode: the defaults above with the page's tokens over them. The chart builders and
  * the layout read the ones an ECharts theme cannot carry (text on fills, waterfall steps, shades) from
- * here; the full-screen background follows the page's own background unless a token sets it.
+ * here; the full-screen background follows the page's own background unless a token sets it, and
+ * the palette of -LightTheme/-DarkTheme (`custom`) wins over the tokens', as in the theme.
  */
-export function chartColors(mode, psuTheme, tokens = tokensOfPage()) {
+export function chartColors(mode, psuTheme, tokens = tokensOfPage(), custom = undefined) {
     const base = mode === "dark" ? DARK : LIGHT;
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
         : base.palette;
     const fullscreenBackground = tokens.fullscreenBackground || (psuTheme && psuTheme.background) || base.fullscreenBackground;
-    return { ...base, ...tokens, palette, textToken: tokens.text, fullscreenBackground };
+    const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
+    return { ...base, ...tokens, palette: own, textToken: tokens.text, fullscreenBackground };
 }
 
 /*

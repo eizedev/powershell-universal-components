@@ -155,7 +155,7 @@ export default function EChart(props) {
     }
 
     // the colours an ECharts theme cannot carry, from the page's tokens (themes.js chartColors)
-    const colors = useMemo(() => chartColors(mode, psuTheme), [mode, psuTheme]);
+    const colors = useMemo(() => chartColors(mode, psuTheme, undefined, customTheme), [mode, psuTheme, customTheme]);
     const option = useMemo(() => {
         try {
             const exportIcons = {
