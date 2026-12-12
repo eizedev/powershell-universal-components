@@ -18,11 +18,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Changed
 
-- **Breaking:** the legend name of a `-Trend Linear` line follows `-Locale`; see
+- **Breaking:** the legend name of a `-Trend Linear` line follows `-Locale` or the browser's language; see
   [Upgrading](https://powershell-universal-components.eize.dev/upgrading/#echarts) ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `-Options` wins over the narrow layout at every width ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - A series id set with `-Options` becomes the start of the series' id ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
-- Waterfall totals, gauge arcs, "no data" text, funnel label lines, axis breaks and gantt bar text take
+- Waterfall totals, gauge arcs without `-Thresholds`, "no data" text, funnel label lines, axis breaks and gantt bar text take
   theme colours instead of fixed ones ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - `-XTitle` at the end of an upright x axis takes at most 30 % of the chart's width ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
 - With `-Title` and `-SecondaryY` the plot starts one row lower ([#388](https://github.com/eizedev/powershell-universal-components/issues/388)).
@@ -31,17 +31,18 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 ### Fixed
 
 - Live updates no longer redraw the whole line ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
-- A chart that started with `-Data @()` breaks on a theme switch ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)) and keeps "No data" ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
-- Toolbox and sizes do not come back when a chart grows wider again ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
-- The zoom slider covers the axis labels after a redraw ([#399](https://github.com/eizedev/powershell-universal-components/issues/399)).
-- Data from `Set-UDEChartData` is lost on a light/dark switch ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
-- Trend lines change with the toolbox's switches and in sparklines ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- `-Trend Linear` is missing above 20000 points.
-- `-Facet`: titles overlap the axis ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)), `-Stacked` stacks across cells, and `-OnClick` sends the
-  wrong row ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
-- `-Horizontal` with `-Facet` or `-SecondaryY` shows an error ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
-- `-SecondaryY` with `-Facet` draws on the wrong axis ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
-- The examples of `Set-UDEChartData` need Windows ([#425](https://github.com/eizedev/powershell-universal-components/pull/425)).
+- A chart that started with `-Data @()` no longer breaks on a theme switch ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)) or keeps "No data" ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
+- Toolbox and sizes come back when a chart grows wider again ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
+- The zoom slider no longer covers the axis labels after a redraw ([#399](https://github.com/eizedev/powershell-universal-components/issues/399)).
+- Data from `Set-UDEChartData` stays on a light/dark switch ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
+- Trend lines keep their look with the toolbox's switches and in sparklines ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-Trend Linear` draws its line above 20000 points.
+- `-Facet` titles no longer overlap the axis ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+- `-Facet` with `-Stacked` stacks each cell on its own.
+- `-Facet` with `-OnClick` sends the clicked row ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
+- `-Horizontal` works with `-Facet` and `-SecondaryY` ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-SecondaryY` with `-Facet` draws on its own axis ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
+- The examples of `Set-UDEChartData` no longer use a Windows-only cmdlet ([#425](https://github.com/eizedev/powershell-universal-components/pull/425)).
 
 ## [0.4.0] - 2026-12-11
 

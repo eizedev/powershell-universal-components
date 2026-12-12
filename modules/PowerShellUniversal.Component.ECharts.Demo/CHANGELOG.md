@@ -18,8 +18,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ### Fixed
 
-- Small multiples on the Intraday page are too low on a phone ([#365](https://github.com/eizedev/powershell-universal-components/issues/365)).
-- The events cards on the Operations page leave out today ([#366](https://github.com/eizedev/powershell-universal-components/issues/366)).
+- Small multiples on the Intraday page are high enough on a phone ([#365](https://github.com/eizedev/powershell-universal-components/issues/365)).
+- The events cards on the Operations page include today ([#366](https://github.com/eizedev/powershell-universal-components/issues/366)).
 
 ## [0.4.0] - 2026-12-11
 
