@@ -36,4 +36,49 @@ Describe '-Type pareto' {
         $null = New-UDEChart -Data $causes -Type pareto -X Cause -GroupBy Cause -Horizontal -SecondaryTitle Share -ParetoThreshold 70 -WarningVariable w -WarningAction SilentlyContinue
         $w | Should -BeNullOrEmpty
     }
+    It 'lists in the help exactly the parameters it warns about' {
+        $help = Get-Content -Raw -LiteralPath (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts' 'Public' 'New-UDEChart.ps1')
+        $text = [regex]::Match($help, '(?s)- pareto:.*?counted on the chart\.(.*?)do not apply').Groups[1].Value
+        # "a second -Y column" has a warning of its own (the first -Y column only)
+        $listed = @([regex]::Matches($text, '-(\w+)') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne 'Y' }) | Sort-Object
+        $listed.Count | Should -BeGreaterThan 10
+        # every parameter of New-UDEChart at once: the warnings name the ones pareto does not apply
+        $bound = @{}
+        (Get-Command New-UDEChart).Parameters.Keys | ForEach-Object { $bound[$_] = $true }
+        $warned = InModuleScope PowerShellUniversal.Component.ECharts -Parameters @{ Bound = $bound } {
+            Write-UDEChartTypeWarning -Bound $Bound -Type pareto -WarningVariable w -WarningAction SilentlyContinue
+            $w
+        }
+        $ignored = @($warned | ForEach-Object { if ("$_" -match 'ignores -(\w+)\.$') { $Matches[1] } }) | Sort-Object
+        $ignored | Should -Be $listed
+    }
+}
+
+Describe '-ParetoStyle' {
+    It 'sends the valid values under the keys the browser reads, in any case' {
+        $props = New-UDEChart -Data $causes -Type pareto -X Cause -Y Tickets -ParetoStyle @{ linecolor = '#2e7d32'; LineDash = 6, 3; DimOpacity = 0.3 }
+        $props.paretoStyle.lineColor | Should -Be '#2e7d32'
+        $props.paretoStyle.lineDash | Should -Be '6 3'
+        $props.paretoStyle.dimOpacity | Should -Be 0.3
+    }
+    It 'warns about an unknown key and an invalid value and leaves them out' {
+        $props = New-UDEChart -Data $causes -Type pareto -X Cause -ParetoStyle @{ Colour = 'red'; LineWidth = '30px' } -WarningVariable w -WarningAction SilentlyContinue
+        $w.Count | Should -Be 2
+        "$w" | Should -BeLike '*no key Colour; the keys are LineColor*'
+        "$w" | Should -BeLike "*LineWidth = '30px' is not valid*"
+        $props.paretoStyle.Count | Should -Be 0
+    }
+    It 'reads every value as the browser does (tests/fixtures/style-values.json)' {
+        $cases = Get-Content -Raw -LiteralPath (Join-Path $script:repo 'tests' 'fixtures' 'style-values.json') | ConvertFrom-Json
+        foreach ($case in $cases) {
+            $out = InModuleScope PowerShellUniversal.Component.ECharts -Parameters @{ Case = $case } {
+                ConvertTo-UDEChartParetoStyle -Style @{ $Case.key = $Case.value } -WarningAction SilentlyContinue
+            }
+            $out.Count | Should -Be ([int]$case.valid) -Because "$($case.key) = $($case.value)"
+        }
+    }
+    It 'warns on other chart types' {
+        $null = New-UDEChart -Data $causes -Type bar -X Cause -ParetoStyle @{ LineColor = 'red' } -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -BeLike '*-ParetoStyle is used by -Type pareto only*'
+    }
 }

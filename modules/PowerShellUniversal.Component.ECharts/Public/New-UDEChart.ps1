@@ -54,7 +54,8 @@ function New-UDEChart {
           with a reference line at -ParetoThreshold; the bars after it are dimmed. Categories with a
           negative value are left out and counted on the chart. -SecondaryY, -Stacked, -Normalize,
           -Facet, -Sparkline, -Trend, -Band, -MarkArea, -MarkPoint, -LogScale, -NegativeColor,
-          -Brush, -OnSelect, -Smooth, -Thresholds and a second -Y column do not apply (a warning says so)
+          -Brush, -OnSelect, -Smooth, -Thresholds, -YBreaks, -Breaks, -XFormat and a second -Y column
+          do not apply (a warning says so)
 
     .PARAMETER Id
         Component id for Get-UDElement, Set-UDElement, Sync-UDElement and Set-UDEChartData.
@@ -226,8 +227,13 @@ function New-UDEChart {
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
     .PARAMETER ParetoThreshold
         For pareto: the cumulative share in whole percent (1 to 99) where the reference line is
-        drawn; the bars after the category that reaches it are dimmed. Default: 80. Colours, widths,
-        dashes and the dimming are --psu-chart-pareto-* properties of the app's stylesheet.
+        drawn; the bars after the category that reaches it are dimmed. Default: 80.
+    .PARAMETER ParetoStyle
+        For pareto: the look of this chart's line, reference line and dimming, over -Options and the
+        app's --psu-chart-pareto-* properties. Keys: LineColor, LineWidth (px, up to 20), LineDash
+        (solid, dashed, dotted or lengths such as '6 3'), SymbolSize (px, up to 40), ThresholdColor,
+        ThresholdWidth, ThresholdDash, DimOpacity (0 to 1). An unknown key or an invalid value gives a
+        warning and is left out.
     .PARAMETER Smooth
         Smooth lines.
     .PARAMETER LogScale
@@ -469,6 +475,7 @@ function New-UDEChart {
         [switch]$Horizontal,
         [switch]$Normalize,
         [ValidateRange(1, 99)][int]$ParetoThreshold,
+        [hashtable]$ParetoStyle,
         [switch]$Smooth,
         [switch]$LogScale,
         [switch]$DataLabels,

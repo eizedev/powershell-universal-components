@@ -48,9 +48,31 @@ cumulative share reaches the threshold are dimmed. The legend names the bars and
 - A click on a bar sends the category's first row as `$EventData.row` (with `-GroupBy`: of the
   category and group). `$EventData.dataIndex` is the rank, 0 for the largest bar.
 - CSV and Excel export the rows of `-Data` as given, not the ranked categories.
+- `-XTitle` sits centred below the category labels.
+- With `-GroupBy -DataLabels` the labels sit inside the stacked bars; the share line can run over
+  some of them. On dimmed bars a label takes the text colour that reads best on the dimmed fill.
 - `-SecondaryY`, `-Stacked`, `-Normalize`, `-Facet`, `-Sparkline`, `-Trend`, `-Band`, `-MarkArea`,
-  `-MarkPoint`, `-LogScale`, `-NegativeColor`, `-Brush` with `-OnSelect`, `-Smooth`, `-Thresholds` and
-  a second `-Y` column do not apply; `New-UDEChart` warns when one is given.
-- The line and the reference line take the text and muted colours of the theme, never a series
-  colour. They, the points and the dimming follow the `--psu-chart-pareto-*` properties of the app's
-  stylesheet, per light and dark mode: [Themes](themes.md#css-custom-properties).
+  `-MarkPoint`, `-LogScale`, `-NegativeColor`, `-Brush` with `-OnSelect`, `-Smooth`, `-Thresholds`,
+  `-YBreaks`, `-Breaks`, `-XFormat` and a second `-Y` column do not apply; `New-UDEChart` warns when
+  one is given.
+
+The line and the reference line take the text and muted colours of the theme, never a series colour.
+For every Pareto chart of an app, the `--psu-chart-pareto-*` properties of its stylesheet set them,
+the points and the dimming, per light and dark mode ([Themes](themes.md#css-custom-properties)). For
+one chart, `-ParetoStyle` takes the same values; its keys are the property names without the prefix,
+and it wins over `-Options` and the properties. An unknown key or an invalid value gives a warning:
+
+```powershell
+New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -ParetoStyle @{
+    LineColor = '#2e7d32'; ThresholdColor = '#c62828'; ThresholdDash = 'dotted'; DimOpacity = 0.3
+}
+```
+
+What neither offers goes through `-Options`. The line is the series after the bars, the second one
+without `-GroupBy`:
+
+```powershell
+New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -Options @{
+    series = @(@{}, @{ symbol = 'diamond'; lineStyle = @{ shadowBlur = 4 } })
+}
+```

@@ -19,7 +19,7 @@ function Write-UDEChartTypeWarning {
         Source = 'sankey', 'graph', 'chord'; Target = 'sankey', 'graph', 'chord'; TargetGroup = 'graph'; Layout = 'graph'; EdgeLabel = 'graph'; Undirected = 'graph'
         Path = 'treemap', 'sunburst', 'tree'; Orient = 'tree'; Depth = 'tree'; RootName = 'tree'
         Open = 'candlestick'; Close = 'candlestick'; Low = 'candlestick'; High = 'candlestick'; Volume = 'candlestick'
-        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'
+        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'; ParetoStyle = 'pareto'
     }
     foreach ($name in $onlyFor.Keys) {
         if ($Bound.ContainsKey($name) -and $Type -notin $onlyFor[$name]) {
@@ -29,7 +29,7 @@ function Write-UDEChartTypeWarning {
     # parameters of the bar family that a type of it does not apply
     $notFor = @{
         pareto = 'SecondaryY', 'Stacked', 'Normalize', 'Facet', 'Sparkline', 'Trend', 'Band', 'MarkArea', 'MarkPoint', 'LogScale',
-        'NegativeColor', 'Brush', 'OnSelect', 'Smooth', 'Thresholds'
+        'NegativeColor', 'Brush', 'OnSelect', 'Smooth', 'Thresholds', 'YBreaks', 'Breaks', 'XFormat'
     }
     foreach ($name in @($notFor[$Type])) {
         if ($name -and $Bound.ContainsKey($name)) {

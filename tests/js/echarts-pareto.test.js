@@ -4,8 +4,13 @@ import assert from "node:assert/strict";
 import { buildOption, rowOf, dataRows, responsive } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { paretoOrder, cumulativeShares, thresholdIndex, stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
 import { isHelperSeries, NAME_ROW } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
-import { themeObject, readCssTokens, paretoStyle, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { themeObject, readCssTokens, paretoStyle, styleValues, STYLE_PARSERS, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
+import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
+import { blend, textOn } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
+import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
+import { STYLE_TOKENS } from "../../shared/js/chartTokens.js";
+import { readFileSync } from "node:fs";
 
 // the tickets of the agreed mockup, in an unsorted order
 const causes = [["Printer", 22], ["Network", 48], ["VPN", 6], ["Password", 35], ["Disk", 9], ["Licence", 12], ["Other", 4]].map(([Cause, Tickets]) => ({ Cause, Tickets }));
@@ -90,9 +95,10 @@ test("stylePareto: the --psu-chart-pareto-* tokens; values that cannot be read k
     assert.equal(line(o).symbolSize, 10);
     assert.deepEqual(line(o).markLine.lineStyle, { width: PARETO_STYLE.thresholdWidth, type: [6, 3], color: "#c62828" });
     assert.deepEqual(opacities(o)[6], PARETO_STYLE.dimOpacity);
-    // a colour -Options gave the line stays without a token
-    const own = pareto({ data: causes, options: { series: [{}, { lineStyle: { color: "#00aa00" } }] } });
-    assert.equal(line(stylePareto(own, light, {})).lineStyle.color, "#00aa00");
+    // a colour -Options gave the line wins over the token; its points follow it
+    const options = { series: [{}, { lineStyle: { color: "#00aa00" } }] };
+    const own = line(stylePareto(pareto({ data: causes, options }), light, style, options));
+    assert.deepEqual([own.lineStyle.color, own.itemStyle.color, own.lineStyle.width], ["#00aa00", "#00aa00", 3]);
     // other charts pass unchanged
     const bar = buildOption({ chartType: "bar", data: causes, x: "Cause", y: ["Tickets"] }, {});
     assert.equal(stylePareto(bar, light, style), bar);
@@ -102,6 +108,61 @@ test("one token reader reads the trend and pareto groups; the theme stays as wit
     const tokens = readCssTokens((n) => ({ "--psu-chart-pareto-line-color": "#123456", "--psu-chart-trend-color": "#654321" })[n] || "");
     assert.deepEqual([tokens.pareto, tokens.trend], [{ lineColor: "#123456" }, { color: "#654321" }]);
     assert.deepEqual(themeObject("light", undefined, undefined, tokens), light);
+});
+
+test("-ParetoStyle wins over -Options, the token and the default; every key is read as its token", () => {
+    const options = { series: [{}, { lineStyle: { color: "#00aa00", width: 5 } }] };
+    const page = tokens({ "--psu-chart-pareto-line-color": "#123456", "--psu-chart-pareto-dim-opacity": "0.3", "--psu-chart-pareto-threshold-width": "2" });
+    const chart = styleValues("pareto", { lineColor: "#c62828", dimOpacity: 0.2, symbolSize: "nonsense", unknown: 1 });
+    assert.deepEqual(chart, { lineColor: "#c62828", dimOpacity: 0.2 });
+    const o = stylePareto(pareto({ data: causes, options }), light, page, options, chart);
+    // the chart's colour over -Options' colour; -Options' width over the default; the token's threshold width
+    assert.deepEqual([line(o).lineStyle.color, line(o).lineStyle.width, line(o).markLine.lineStyle.width], ["#c62828", 5, 2]);
+    assert.equal(opacities(o)[6], 0.2);
+    // rem and em against the page's root font size
+    assert.deepEqual(styleValues("pareto", { lineWidth: "0.25rem" }, 20), { lineWidth: 5 });
+});
+
+test("every style token has its parser, and -ParetoStyle values follow the same rules as in PowerShell", () => {
+    for (const [group, names] of Object.entries(STYLE_TOKENS)) {
+        assert.deepEqual(Object.keys(STYLE_PARSERS[group]).sort(), Object.keys(names).sort(), group);
+    }
+    const cases = JSON.parse(readFileSync(new URL("../fixtures/style-values.json", import.meta.url), "utf8"));
+    for (const { key, value, valid } of cases) {
+        const name = key[0].toLowerCase() + key.slice(1);
+        assert.equal(styleValues("pareto", { [name]: value })[name] !== undefined, valid, `${key} = ${value}`);
+    }
+});
+
+test("pareto -GroupBy -DataLabels: labels on dimmed bars are read on the fill as drawn over the page", () => {
+    const rows = causes.flatMap((c) => ["A", "B"].map((Site) => ({ ...c, Site, Tickets: c.Tickets / 2 })));
+    const palette = ["#ffd10a", "#5070dd"];
+    const o = insideLabelColors(stylePareto(pareto({ data: rows, groupBy: "Site", dataLabels: true }), light, {}), palette, "#303133", "#000000");
+    const first = bars(o)[0];
+    // undimmed: dark text on the yellow; dimmed at 0.5 over black: the darker blend wants white text
+    assert.equal(first.label.color, textOn("#ffd10a"));
+    assert.equal(textOn(blend("#ffd10a", "#000000", 0.5)), "#ffffff");
+    assert.equal(first.data[6].label.color, "#ffffff");
+    assert.equal(first.data[6].label.opacity, 1);
+    assert.equal(first.data[0].label, undefined);
+});
+
+test("pareto -XTitle: centred below the category labels, clear of the share axis' 0 %", () => {
+    const plain = pareto({ data: causes });
+    const o = pareto({ data: causes, xTitle: "Cause" });
+    assert.deepEqual([o.xAxis.name, o.xAxis.nameLocation], ["Cause", "middle"]);
+    assert.ok(o.xAxis.nameGap > 0);
+    assert.equal(o.grid.bottom, plain.grid.bottom + NAME_ROW);
+    assert.equal(o.grid.right, plain.grid.right, "no room right of the axis end");
+});
+
+test("pareto: the left-out note and its room grow with --psu-chart-font-size", () => {
+    const rows = [...causes, { Cause: "Refund", Tickets: -3 }];
+    const o = pareto({ data: rows });
+    const drawn = stylePareto(scaleFonts(o, 18), light, {});
+    assert.equal(drawn.graphic.style.fontSize, 18);
+    assert.equal(drawn.grid.bottom, o.grid.bottom + 12);
+    assert.equal(stylePareto(o, light, {}).grid.bottom, o.grid.bottom);
 });
 
 test("pareto: bars keep the first row of their category for click events; dataIndex is the rank", () => {

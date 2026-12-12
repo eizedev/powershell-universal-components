@@ -20,8 +20,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   largest category on top. Without a value column the rows are counted. Categories with a negative
   value are left out, and the chart says how many. The tooltip shows value, share and cumulative
   share, also with `-TooltipTemplate`. The line and the reference line take the theme's text and
-  muted colours; the new `--psu-chart-pareto-*` properties style them and the dimming. Parameters
-  the type does not apply give a warning
+  muted colours; the new `--psu-chart-pareto-*` properties style them and the dimming for an app,
+  `-ParetoStyle` for one chart. Parameters the type does not apply give a warning
   ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
 
 ### Changed

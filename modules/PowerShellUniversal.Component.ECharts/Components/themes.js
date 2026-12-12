@@ -33,32 +33,46 @@ function parseDash(value) {
     return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
 }
 
-// a length (fonts.js parseLength) above 0 and up to max px
+// a length (fonts.js parseLength, rem and em against the root font size) above 0 and up to max px
 function lengthUpTo(max) {
-    return (value) => {
-        const n = parseLength(value);
+    return (value, rootPx) => {
+        const n = parseLength(value, rootPx);
         return n > 0 && n <= max ? n : undefined;
     };
 }
 
-// how a style token's value is read, by the end of its key (shared/js/chartTokens.js STYLE_TOKENS)
-const STYLE_PARSERS = [
-    [/color$/i, (v) => (isColor(String(v || "").trim()) ? String(v).trim() : undefined)],
-    [/width$/i, lengthUpTo(20)],
-    [/size$/i, lengthUpTo(40)],
-    [/dash$/i, parseDash],
-    [/opacity$/i, (v) => (String(v || "").trim() !== "" && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : undefined)]
-];
+const color = (v) => (isColor(String(v ?? "").trim()) ? String(v).trim() : undefined);
+const opacity = (v) => (String(v ?? "").trim() !== "" && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : undefined);
 
-// the valid values of one group of style tokens, each only when set; undefined when none is
-function readStyleTokens(read, names) {
+// how each style token's value is read, per group and key of shared/js/chartTokens.js STYLE_TOKENS (a
+// test checks that every key has one); -ParetoStyle's values are read the same way
+export const STYLE_PARSERS = Object.freeze({
+    trend: { color, width: lengthUpTo(20), dash: parseDash },
+    pareto: {
+        lineColor: color,
+        lineWidth: lengthUpTo(20),
+        lineDash: parseDash,
+        symbolSize: lengthUpTo(40),
+        thresholdColor: color,
+        thresholdWidth: lengthUpTo(20),
+        thresholdDash: parseDash,
+        dimOpacity: opacity
+    }
+});
+
+/*
+ * The valid values of one style group, each only when given: `values` maps the group's keys (camelCase,
+ * as STYLE_TOKENS names them) to raw values, from the page's tokens or a chart's own parameter; rootPx
+ * is the page's root font size for rem and em. Keys the group does not have are ignored.
+ */
+export function styleValues(group, values, rootPx = 16) {
     const set = {};
-    for (const [key, name] of Object.entries(names)) {
-        const parse = STYLE_PARSERS.find(([end]) => end.test(key))[1];
-        const value = parse(read(name));
+    if (!values || typeof values !== "object") return set;
+    for (const [key, parse] of Object.entries(STYLE_PARSERS[group])) {
+        const value = values[key] === undefined || values[key] === null ? undefined : parse(values[key], rootPx);
         if (value !== undefined) set[key] = value;
     }
-    return Object.keys(set).length ? set : undefined;
+    return set;
 }
 
 // the valid --psu-chart-trend-* values of the page ({ color, width, dash }, each only when set): the
@@ -88,12 +102,13 @@ export function readCssTokens(read) {
     });
     if (palette.length) out.palette = palette;
     // --psu-chart-font-size: the base text size of every chart (see fonts.js)
-    const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), parseFloat(read("font-size")) || 16);
+    const rootPx = parseFloat(read("font-size")) || 16;
+    const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), rootPx);
     if (fontSize) out.fontSize = fontSize;
     // the style tokens of single chart elements (-Trend lines, -Type pareto)
     for (const [group, names] of Object.entries(STYLE_TOKENS)) {
-        const set = readStyleTokens(read, names);
-        if (set) out[group] = set;
+        const set = styleValues(group, Object.fromEntries(Object.entries(names).map(([key, name]) => [key, read(name)])), rootPx);
+        if (Object.keys(set).length) out[group] = set;
     }
     return out;
 }
@@ -103,6 +118,17 @@ export function pageTokens() {
     if (typeof document === "undefined") return {};
     const style = getComputedStyle(document.documentElement);
     return readCssTokens((name) => style.getPropertyValue(name).trim());
+}
+
+// the page's root font size in px, for rem and em in a chart's own style values (-ParetoStyle)
+export function rootFontSize() {
+    if (typeof document === "undefined") return 16;
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
+// the tokens the theme itself is made from: colours and font size; the style groups style series
+function themeTokens(tokens) {
+    return Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
 }
 
 // objects merge key by key, everything else (arrays such as a palette) replaces
@@ -184,9 +210,8 @@ export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
         : base.palette;
-    // the colours and the font size; the style tokens (STYLE_TOKENS: trend, pareto) style series, not
-    // the theme (trendStyle, paretoStyle)
-    const colors = Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
+    // the colours and the font size (trendStyle and paretoStyle take the style groups)
+    const colors = themeTokens(tokens);
     const c = { ...base, ...colors, palette, textToken: tokens.text };
     const theme = themeFor(c, psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
@@ -195,11 +220,13 @@ export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
 // the theme object of a mode with the page's tokens it was made from, read once (EChart.jsx)
 export function pageTheme(mode, psuTheme, custom) {
     const tokens = pageTokens();
-    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens };
+    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, rootPx: rootFontSize() };
 }
 
 export function ensureTheme(echarts, mode, psuTheme, custom, tokens = pageTokens()) {
-    const variant = (custom && typeof custom === "object") || Object.keys(tokens).length ? `-${hash(JSON.stringify([tokens, custom || null]))}` : "";
+    // the name changes with what the theme is made from, not with a style token
+    const used = themeTokens(tokens);
+    const variant = (custom && typeof custom === "object") || Object.keys(used).length ? `-${hash(JSON.stringify([used, custom || null]))}` : "";
     const name = `psu-${mode === "dark" ? "dark" : "light"}${variant}`;
     echarts.registerTheme(name, themeObject(mode, psuTheme, custom, tokens));
     return name;

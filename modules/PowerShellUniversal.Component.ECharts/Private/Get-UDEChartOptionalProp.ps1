@@ -47,6 +47,7 @@ function Get-UDEChartOptionalProp {
     }
     if ($Bound.ContainsKey('TooltipMode')) { $props['tooltipMode'] = ConvertTo-UDEChartTooltipMode -TooltipMode $Bound['TooltipMode'] }
     if ($Bound.ContainsKey('EmptyText')) { $props['emptyText'] = $Bound['EmptyText'] }
+    if ($Bound.ContainsKey('ParetoStyle')) { $props['paretoStyle'] = ConvertTo-UDEChartParetoStyle -Style $Bound['ParetoStyle'] }
     if ($Bound.ContainsKey('ColorMap')) {
         $columns = @{ X = $Bound['X']; GroupBy = $Bound['GroupBy']; Path = $Bound['Path']; Source = $Bound['Source']; Target = $Bound['Target']; TargetGroup = $Bound['TargetGroup'] }
         $props['colorMap'] = ConvertTo-UDEChartColorMap -ColorMap $Bound['ColorMap'] -Data $Data -Column $columns -SeriesName $Bound['Y']

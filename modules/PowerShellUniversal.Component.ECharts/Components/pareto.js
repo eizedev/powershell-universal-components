@@ -2,7 +2,7 @@ import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { BASE_FONT } from "./fonts.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, PARETO_ID, NAME_ROW } from "./optionParts.js";
+import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, isPlainObject, mergeOptions, PARETO_ID, NAME_ROW } from "./optionParts.js";
 import { PARETO_STYLE } from "./themes.js";
 
 /*
@@ -19,6 +19,9 @@ export { PARETO_ID };
 
 // the id of the note that counts the categories left out for negative values
 const NOTE_ID = "__paretoNote";
+
+// from the category axis to its name below the labels (a label row and its margin)
+const NAME_GAP = BASE_FONT * 2.5;
 
 export const DEFAULT_THRESHOLD = 80;
 
@@ -121,7 +124,9 @@ function shareLine(props, shares, threshold, ctx) {
 function axes(props, model, withLine, ctx) {
     const pointerFmt = valueFormatter(props, ctx.locale) || formatter("number", ctx.locale);
     const pct = formatter("percent100:0", ctx.locale);
-    const category = { type: "category", name: props.xTitle, data: model.categories.map((c) => c.name), axisLabel: { hideOverlap: true } };
+    // upright: -XTitle centred below the labels, clear of the share axis' 0 % at the right end
+    const below = !props.horizontal && props.xTitle ? { nameLocation: "middle", nameGap: NAME_GAP } : {};
+    const category = { type: "category", name: props.xTitle, ...below, data: model.categories.map((c) => c.name), axisLabel: { hideOverlap: true } };
     const value = { type: "value", name: props.yTitle, min: props.yMin, max: props.yMax, axisLabel: { formatter: (v) => pointerFmt(v) } };
     // the cumulative share: right of the bars, above them when they lie (as -Normalize writes its axis);
     // -SecondaryTitle names it
@@ -190,11 +195,14 @@ export function pareto(props_, rows, keys, ctx) {
     addStatisticLines(series, props, Boolean(props.horizontal), valueFormatter(props, ctx.locale));
     // the legend names the bars and the line, also for a single bar series
     const legend = legendOf(props, true);
-    const grid = gridOf(props, legend);
+    // -XTitle sits below the labels (axes), not right of the axis end where gridOf makes room for it
+    const grid = gridOf(props.horizontal ? props : { ...props, xTitle: undefined }, legend);
+    if (!props.horizontal && props.xTitle) grid.bottom += NAME_ROW;
     const graphic = leftOutNote(model, grid, ctx);
     const toolbox = toolboxOf({ ...props, brush: false }, true, ctx);
     // below a title the toolbox ends at the plot's top edge, where the line always ends (100 %) on the
-    // share axis: one row more keeps the axis end and its name clear of it
+    // share axis: one row more keeps the axis end and its name clear of it. Remove this line when gridOf
+    // makes room for the toolbox below a title itself (#388).
     if (toolbox && shares && props.title) grid.top += NAME_ROW;
     // the line/bar/stack switches would turn the ranking into something else
     if (toolbox) delete toolbox.feature.magicType;
@@ -212,23 +220,59 @@ export function pareto(props_, rows, keys, ctx) {
 }
 
 /*
- * The pareto parts in the page's style, when the option is drawn (EChart.jsx): the line and its points
- * in --psu-chart-pareto-line-color, else a colour -Options gave it, else the theme's text colour; the
- * reference line in --psu-chart-pareto-threshold-color, else its own, else the muted colour (neither
- * ever a series colour); the token widths, dashes, symbol size and dim opacity over the defaults; the
- * note in the muted colour. theme: themes.js themeObject; style: themes.js paretoStyle.
+ * The pareto parts as the page and the chart style them, when the option is drawn (EChart.jsx). For
+ * each value the first that is set wins: the chart's -ParetoStyle (chart), then what -Options gave the
+ * line, then the page's --psu-chart-pareto-* token (style), then the default: the line and its points in
+ * the theme's text colour, the reference line in its muted colour (neither ever a series colour), the
+ * widths, dashes, symbol size and dim opacity of PARETO_STYLE. The note takes the muted colour and the
+ * room its drawn text size needs.
+ *   theme    themes.js themeObject; style and chart: themes.js styleValues("pareto", ...)
+ *   options  the chart's -Options
  */
-export function stylePareto(option, theme, style) {
+export function stylePareto(option, theme, style, options, chart = {}) {
     const series = Array.isArray(option && option.series) ? option.series : [];
-    const line = series.find((s) => s && s.id === PARETO_ID);
+    const index = series.findIndex((s) => s && s.id === PARETO_ID);
     const dimmed = series.some((s) => s && s.type === "bar" && Array.isArray(s.data) && s.data.some((d) => d && d.dimmed));
-    if (!line && !dimmed && !hasNote(option)) return option;
+    if (index < 0 && !dimmed && !hasNote(option)) return option;
     const text = theme && theme.textStyle && theme.textStyle.color;
     const muted = (theme && theme.categoryAxis && theme.categoryAxis.axisLabel && theme.categoryAxis.axisLabel.color) || text;
+    const dim = chart.dimOpacity ?? style.dimOpacity;
     return {
         ...option,
-        graphic: noteStyled(option.graphic, muted),
-        series: series.map((s) => (s === line ? styledLine(s, text, muted, style) : dimmed && s.type === "bar" ? styledBars(s, style) : s))
+        ...noteStyled(option, muted),
+        series: series.map((s, i) => {
+            if (i === index) return lineStyled(s, own(options, i), [{ lineColor: text, thresholdColor: muted, ...style }, chart]);
+            return dim !== undefined && s.type === "bar" ? barsDimmed(s, dim) : s;
+        })
+    };
+}
+
+// -Options' entry for the series at position i: one per position, or one object for every series
+function own(options, i) {
+    const users = options && options.series;
+    const user = Array.isArray(users) ? users[i] : users;
+    return isPlainObject(user) ? user : undefined;
+}
+
+// the page's values, then -Options merged once more (buildOption merged it already), then the chart's
+function lineStyled(s, user, [page, chart]) {
+    const merged = user ? mergeOptions(withStyle(s, page), user) : withStyle(s, page);
+    // points that -Options left alone follow a line colour it gave
+    const ownLine = user && user.lineStyle && user.lineStyle.color;
+    const points = ownLine && !(user.itemStyle && user.itemStyle.color) ? { ...merged, itemStyle: { ...merged.itemStyle, color: ownLine } } : merged;
+    return withStyle(points, chart);
+}
+
+// the line with the values that are set; the others stay
+function withStyle(s, v) {
+    const set = (part, pairs) => ({ ...part, ...Object.fromEntries(pairs.filter(([, value]) => value !== undefined)) });
+    const ml = s.markLine || {};
+    return {
+        ...s,
+        lineStyle: set(s.lineStyle, [["color", v.lineColor], ["width", v.lineWidth], ["type", v.lineDash]]),
+        itemStyle: set(s.itemStyle, [["color", v.lineColor]]),
+        symbolSize: v.symbolSize ?? s.symbolSize,
+        markLine: { ...ml, lineStyle: set(ml.lineStyle, [["color", v.thresholdColor], ["width", v.thresholdWidth], ["type", v.thresholdDash]]) }
     };
 }
 
@@ -236,28 +280,19 @@ function hasNote(option) {
     return [].concat(option.graphic || []).some((g) => g && g.id === NOTE_ID);
 }
 
-function noteStyled(graphic, muted) {
-    const one = (g) => (g && g.id === NOTE_ID ? { ...g, style: { ...g.style, fill: muted } } : g);
-    return Array.isArray(graphic) ? graphic.map(one) : one(graphic);
+// the note in the muted colour; the plot gives it two lines of its drawn size (--psu-chart-font-size
+// scales it), the builder reserved two of BASE_FONT
+function noteStyled(option, muted) {
+    if (!hasNote(option)) return {};
+    const notes = [].concat(option.graphic);
+    const note = notes.find((g) => g && g.id === NOTE_ID);
+    const size = (note.style && note.style.fontSize) || BASE_FONT;
+    const graphic = notes.map((g) => (g === note ? { ...g, style: { ...g.style, fill: muted } } : g));
+    const grid = isPlainObject(option.grid) && typeof option.grid.bottom === "number" ? { grid: { ...option.grid, bottom: option.grid.bottom + 2 * (size - BASE_FONT) } } : {};
+    return { graphic: Array.isArray(option.graphic) ? graphic : graphic[0], ...grid };
 }
 
-function styledLine(s, text, muted, style) {
-    const own = (part) => s[part] && s[part].color;
-    const color = style.lineColor || own("lineStyle") || text;
-    const lineStyle = { ...s.lineStyle, color, ...(style.lineWidth !== undefined ? { width: style.lineWidth } : {}), ...(style.lineDash !== undefined ? { type: style.lineDash } : {}) };
-    const ml = s.markLine || {};
-    const thresholdColor = style.thresholdColor || (ml.lineStyle && ml.lineStyle.color) || muted;
-    const thresholdStyle = { ...ml.lineStyle, color: thresholdColor, ...(style.thresholdWidth !== undefined ? { width: style.thresholdWidth } : {}), ...(style.thresholdDash !== undefined ? { type: style.thresholdDash } : {}) };
-    return {
-        ...s,
-        lineStyle,
-        itemStyle: { ...s.itemStyle, color: style.lineColor || own("itemStyle") || color },
-        symbolSize: style.symbolSize ?? s.symbolSize,
-        markLine: { ...ml, lineStyle: thresholdStyle }
-    };
-}
-
-function styledBars(s, style) {
-    if (style.dimOpacity === undefined) return s;
-    return { ...s, data: s.data.map((d) => (d && d.dimmed ? { ...d, itemStyle: { ...d.itemStyle, opacity: style.dimOpacity } } : d)) };
+function barsDimmed(s, opacity) {
+    if (!Array.isArray(s.data)) return s;
+    return { ...s, data: s.data.map((d) => (d && d.dimmed ? { ...d, itemStyle: { ...d.itemStyle, opacity } } : d)) };
 }

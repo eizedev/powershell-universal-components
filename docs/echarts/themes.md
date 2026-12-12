@@ -58,6 +58,9 @@ is not set leaves the module's own default.
 | `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - |
 | `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - |
 
+Widths and sizes take `px`, a bare number, or `rem` and `em`, which count against the page's root font
+size (`html`), as `--psu-chart-font-size` does.
+
 Set them per mode:
 
 ```css
@@ -122,3 +125,7 @@ The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, th
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
 pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
 when a stylesheet changes (see above).
+
+For the line and the reference line of a Pareto chart a chart's own `-ParetoStyle` wins, then
+`-Options`, then the `--psu-chart-pareto-*` properties, then the defaults
+([Bars](bars.md#pareto-the-few-causes-behind-most-of-the-total)).
