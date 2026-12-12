@@ -46,6 +46,9 @@ is not set leaves the module's own default.
 | `--psu-chart-tooltip-border` | tooltip border | - |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
+| `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
+| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - |
+| `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
 | `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - |
 
 Set them per mode:
@@ -116,3 +119,10 @@ The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, th
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
 pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
 when a stylesheet changes (see above).
+
+The lines of `-Trend` take colour, width and dash from the first that sets them:
+
+1. `-TrendStyle` of the chart (`Color`, `Width`, `Dash`)
+2. `-Options` of the chart
+3. `--psu-chart-trend-color`, `--psu-chart-trend-width`, `--psu-chart-trend-dash`
+4. the module's default: dashed, 1.5 px, a moving average in its series' colour

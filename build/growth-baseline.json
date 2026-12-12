@@ -3,7 +3,7 @@
         "pages": {
             "README.md": [110]
         },
-        "totalLines": 5705
+        "totalLines": 5866
     },
     "javascript": {
         "complexity": {
@@ -22,7 +22,7 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [564],
+            "docs/site/examples.ps1": [569],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1361],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [521],
@@ -30,7 +30,7 @@
             "tests/powershell/PivotTemplates.Tests.ps1": [692]
         },
         "functions": {
-            "New-UDEChart": [122]
+            "New-UDEChart": [125]
         }
     }
 }

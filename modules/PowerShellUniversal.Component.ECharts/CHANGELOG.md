@@ -7,6 +7,14 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Added
 
+- `-Trend MovingAverage` with `-TrendWindow` (default 5): a dashed line per series, each point the
+  mean of the last n points with a value. It has the colour of its series, shows in the axis tooltip
+  and is named `<series> (<n>-point average)` in the legend; `-TrendName` overrides it. `-Forecast`
+  and `-TrendTarget` with it, or `-TrendWindow` without it, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-TrendStyle @{ Color; Width; Dash }` styles the lines of `-Trend` in one chart; the properties
+  `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style them in every
+  chart of an app. Widths take `px`, a bare number, `rem` or `em`. An unknown key or invalid value, and
+  `-TrendStyle` without `-Trend` or on a chart type without trend lines, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `Set-UDEChartData -Append` sends only the new rows; the chart adds them after the rows it shows,
   in the order they arrive. `-MaxRows` keeps the newest rows. `-GroupBy`, `-Facet`, `-Trend`, the
   export and the row of a click see all rows. The live updates page shows how an app keeps the rows
@@ -16,8 +24,18 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   label of its value axis (default `6px`)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 
+### Changed
+
+- The legend name of a `-Trend Linear` line is in the chart's language ("(Trend)" with `-Locale de-DE`)
+  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+
 ### Fixed
 
+- The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
+  line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value,
+  and a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- A trend leaves out values that are not finite numbers (Infinity) instead of fitting or averaging them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - Data sent with `Set-UDEChartData` stays when PSU mounts the chart again on a light/dark switch.
   Before, the chart showed its `New-UDEChart -Data` again until the next update
   ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).

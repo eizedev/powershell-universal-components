@@ -1,4 +1,5 @@
 import { html, joinHtml, trusted } from "./html.js";
+import { isHelperSeries } from "./optionParts.js";
 
 /*
  * -TooltipMode: which items the tooltip of a cartesian chart (line, area, step, bar) covers.
@@ -58,7 +59,8 @@ export function tooltipState() {
 /*
  * The tooltip formatter of a cartesian chart.
  *   mode        resolved mode (auto, item or axis)
- *   series      the option's series (helper series - trend, band - have tooltip.show false)
+ *   series      the option's series (helper series - a linear trend, band - have tooltip.show false;
+ *               a moving average shows, but counts in no total)
  *   valueOf     item -> the number behind it (a 100 % stack: the original value)
  *   rowText     item -> the formatted value text (normalize: share and raw value)
  *   header      items -> the header text (category or x value)
@@ -69,8 +71,10 @@ export function tooltipState() {
  *   state       tooltipState() of the chart, or undefined (no hover tracking: as axis)
  */
 export function cartesianTooltipFormatter({ mode, series, valueOf, rowText, header, pointAt, totalLabel, fmt, state }) {
-    // helper series (optionParts.js isHelperSeries: trend, band, mark area) all hide their tooltip
+    // helper series (optionParts.js isHelperSeries: trend, band, mark area) hide their tooltip, except
+    // a moving average; none of them counts in a total
     const helper = new Set(series.map((s, i) => (s && s.tooltip && s.tooltip.show === false ? i : -1)).filter((i) => i >= 0));
+    const derived = new Set(series.map((s, i) => (s && isHelperSeries(s) ? i : -1)).filter((i) => i >= 0));
     // type and stack as drawn now: the toolbox may have switched them since the option was built
     const live = (i) => (state && state.live ? state.live[i] : undefined);
     const typeOf = (i) => (live(i) ? live(i).type : series[i] && series[i].type);
@@ -83,7 +87,7 @@ export function cartesianTooltipFormatter({ mode, series, valueOf, rowText, head
         let sum = 0;
         let any = false;
         series.forEach((_, i) => {
-            if (helper.has(i) || stackOf(i) !== stack) return;
+            if (helper.has(i) || derived.has(i) || stackOf(i) !== stack) return;
             const point = pointAt(i, item);
             const v = point ? valueOf(point) : undefined;
             if (typeof v === "number" && Number.isFinite(v)) {
@@ -119,7 +123,8 @@ export function cartesianTooltipFormatter({ mode, series, valueOf, rowText, head
                 return [hit];
             }
         }
-        if (mode === "auto" && all.length > 1 && all.every((p) => typeOf(p.seriesIndex) === "bar" && stackOf(p.seriesIndex))) {
+        const data = all.filter((p) => !derived.has(p.seriesIndex));
+        if (mode === "auto" && data.length > 1 && data.every((p) => typeOf(p.seriesIndex) === "bar" && stackOf(p.seriesIndex))) {
             return [];
         }
         return all;

@@ -1,5 +1,5 @@
 ---
-description: "Lines and time with New-UDEChart: time axis with zoom, second axis, log scale, bands, marked windows, reference lines, pins, trends and forecasts, axis breaks and business hours."
+description: "Lines and time with New-UDEChart: time axis with zoom, second axis, log scale, bands, marked windows, reference lines, pins, trends, moving averages and forecasts, axis breaks and business hours."
 ---
 
 # Lines and time
@@ -37,13 +37,51 @@ of `-MarkArea`.
 
 ## Trends and forecasts
 
-`-Trend Linear` adds a dashed least-squares line per series. On a time or value axis, `-Forecast 6`
-continues it six steps of the data, and `-TrendTarget 100` continues it until it reaches 100 and marks
-the date - when a datastore is full or a licence count is used up.
+`-Trend` adds a dashed line per series (not to horizontal bars or `-Normalize`); `-TrendName` names
+it in the legend.
+
+`-Trend Linear` draws the least-squares line. On a time or value axis, `-Forecast 6` continues it six
+steps of the data, and `-TrendTarget 100` continues it until it reaches 100 and marks the date - when a
+datastore is full or a licence count is used up.
+
+`-Trend MovingAverage` draws each point as the mean of the last `-TrendWindow` points with a value
+(2 to 10000, default 5), from the n-th point on: it evens out a weekly rhythm or noisy samples. A
+series with fewer points than the window gets no line. It has the colour of its series and shows in
+the tooltip; the legend calls it "Logins (7-point average)" in the chart's language.
+
+The average runs in the order of x on a time or value axis, and in category order on a category
+axis, with a gap where a category has no value; an average that stands alone between two gaps shows
+as a dot. It averages each series' own values: with `-Stacked` it is not stacked onto the series
+below.
+
+`-Forecast` and `-TrendTarget` apply to Linear only, `-TrendWindow` to MovingAverage only: the other
+gives a warning, as `-TrendStyle` below does without `-Trend`.
+
+`-TrendStyle` styles every trend line of the chart, in every `-Facet` cell, with the keys `Color`,
+`Width` (more than 0, up to 20 px) and `Dash` (`solid`, `dashed`, `dotted`, or dash and gap lengths
+such as `'6 3'`), in any case. `Color` takes `#e53935`, `rgb(...)` or a colour name; names are not
+checked. A `rem`/`em` width is checked in the browser after conversion with the page's root font
+size; above 20 px it is left out there. An unknown key or an invalid value gives a warning and is left out. Without it, `-Options` styles single trend lines, and the app's
+stylesheet styles all of them ([`--psu-chart-trend-*`](themes.md#css-custom-properties)); the order is
+in [Themes](themes.md#order). In `-Options`, the trend lines come after the data series, in each cell:
+with two `-Y` columns, the third and fourth series. That position counts every series the chart has,
+also those of `-Band` and each `-GroupBy` value, so it moves with the data; `-TrendStyle` is the stable way.
+
+```powershell
+New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -TrendStyle @{
+    Width = '0.2rem'; Dash = 'dotted'
+}
+```
+
+The toolbox's line, bar and stack switches leave trend lines as they are.
 
 ## Trend to a limit: when is the datastore full?
 
 --8<-- "examples/trend-to-a-limit-when-is-the-datastore-full.md"
+
+## Weekly rhythm smoothed: a 7-point average
+
+--8<-- "examples/weekly-rhythm-smoothed-a-7-point-average.md"
 
 ## Axis breaks
 
