@@ -122,14 +122,14 @@ function shareLine(props, shares, threshold, ctx) {
 }
 
 /*
- * The grid with a row for each axis name where axes() puts it, instead of where gridOf makes room for
- * names (right of the x axis end, above a value axis): upright, -XTitle below the labels; lying, -YTitle
+ * The grid with a row for each axis name where axes() puts it, instead of where gridOf and withEndName
+ * make room for names (above a value axis, right of the x axis end): upright, -XTitle below the labels; lying, -YTitle
  * below and -XTitle and -SecondaryTitle above, each on a row of its own (long names would overlap on one
  * row of a narrow chart). The narrow width rules (responsive.js) keep these rows.
  */
 function titleRows(props, legend) {
     if (!props.horizontal) {
-        const grid = gridOf({ ...props, xTitle: undefined }, legend);
+        const grid = gridOf(props, legend);
         if (props.xTitle) grid.bottom += NAME_ROW;
         return grid;
     }

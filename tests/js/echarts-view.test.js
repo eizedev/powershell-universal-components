@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readView, applyView, setThemeKeepingView, handOverView, takeHandedOverView } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
+import { readView, applyView, setThemeKeepingView, handOverView, takeHandedOverView, setOptionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
+import { buildOption, responsive, optionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 
 // a chart that answers getOption and the brush model and records the actions it is sent
 function fakeChart(option, brushAreas) {
@@ -111,4 +112,54 @@ test("ECharts: zoom, legend selection and brush survive setTheme and a new insta
     applyView(again, takeHandedOverView("t"));
     assert.deepEqual(state(again), expected);
     again.dispose();
+});
+
+test("ECharts: what the width rules hid or shrank comes back when the chart widens; zoom, legend and -Options stay (#395)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = Array.from({ length: 20 }, (_, i) => ({ Day: String(i + 1), Opened: 10 + (i % 7), Closed: 8 + (i % 5) }));
+    const props = { chartType: "bar", data: rows, x: "Day", y: ["Opened", "Closed"], title: "Tickets", subtitle: "Last 20 days", brush: true, options: { legend: { itemGap: 20 } } };
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+    // as EChart.jsx draws on every resize and on a change of -NarrowWidth or -TinyWidth
+    const draw = (p, width) => {
+        const base = buildOption(p, { locale: "en-US" });
+        chart.resize({ width, height: 400 });
+        const rules = responsive(base, p, { locale: "en-US" });
+        setOptionForWidth(chart, { ...optionForWidth(base, rules, width), animation: false }, { width, rules });
+    };
+    // what the rules change outside the replaced parts: toolbox buttons and size, legend and title sizes
+    const looks = () => {
+        const { toolbox: [t], legend: [l], title: [h] } = chart.getOption();
+        const shown = Object.fromEntries(Object.entries(t.feature).map(([name, f]) => [name, f.show !== false]));
+        return { toolbox: [t.show, t.itemSize, t.itemGap, shown], legend: [l.itemGap, l.itemWidth, l.itemHeight, l.textStyle.fontSize], title: [h.textStyle.fontSize, h.subtextStyle.fontSize] };
+    };
+    try {
+        draw(props, 800);
+        const wide = looks();
+        assert.equal(wide.toolbox[3].dataZoom && wide.toolbox[3].brush && wide.toolbox[3].magicType, true);
+        chart.dispatchAction({ type: "dataZoom", start: 20, end: 80 });
+        chart.dispatchAction({ type: "legendUnSelect", name: "Closed" });
+        chart.dispatchAction({ type: "brush", areas: [{ brushType: "lineX", xAxisIndex: 0, coordRange: [5, 8] }] });
+        // wide, narrow, tiny, narrow, wide: back at 800 px the chart looks as it did at the start
+        for (const width of [400, 300, 400, 800]) {
+            draw(props, width);
+            const o = chart.getOption();
+            assert.deepEqual([o.dataZoom[0].start, o.dataZoom[0].end], [20, 80], `${width}: zoom`);
+            assert.equal(o.legend[0].selected.Closed, false, `${width}: legend selection`);
+            assert.equal(o.legend[0].itemGap, 20, `${width}: -Options`);
+            assert.deepEqual(chart.getModel().getComponent("brush").areas.map((a) => a.coordRange), [[5, 8]], `${width}: brush`);
+        }
+        assert.deepEqual(looks(), wide);
+        // the same width, -NarrowWidth raised over it and back (the app sends new props)
+        draw({ ...props, narrowWidth: 900 }, 800);
+        assert.equal(looks().toolbox[3].dataZoom, false);
+        draw(props, 800);
+        assert.deepEqual(looks(), wide);
+        // both rules turned off while the chart stays tiny: it looks wide at 300 px
+        draw(props, 300);
+        draw({ ...props, narrowWidth: 0, tinyWidth: 0 }, 300);
+        assert.deepEqual(looks(), wide);
+    } finally {
+        // a failed assertion must not leave the chart running: node would not exit
+        chart.dispose();
+    }
 });

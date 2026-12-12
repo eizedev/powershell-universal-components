@@ -1,4 +1,4 @@
-import { CARTESIAN, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
+import { CARTESIAN, endNameOf, endNameRoom, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
 import { legendRows, needsFit } from "./layout.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
@@ -43,10 +43,16 @@ export function widthBand(width, props) {
  * The layout key of a chart of this size (EChart.jsx): the option is drawn again only when it changes.
  * The width band of the current props; for charts without a grid, whose plot is placed by size
  * (fitPlot), also the size and the number of legend lines, rounded so small changes do not count.
+ * An upright chart with an -XTitle at the end of its x axis also keys on the width, so the name's
+ * room follows a resize (capEndName). That costs one redraw per 32 px step for these charts, also
+ * when the cap does not bind: the share comes from a CSS token this function cannot read.
  */
-export function layoutKeyOf(width, height, option, props) {
+export function layoutKeyOf(width, height, option, props = {}) {
     const band = widthBand(width, props);
-    return option && (needsFit(option) || option.eventLanes) ? `${band}|${Math.round(width / 32)}|${Math.round(height / 16)}|${legendRows(option, width)}` : band;
+    const step = Math.round(width / 32);
+    if (option && (needsFit(option) || option.eventLanes)) return `${band}|${step}|${Math.round(height / 16)}|${legendRows(option, width)}`;
+    // an upright x axis with a name at its end: its room is a share of the width (layout.js capEndName)
+    return !props.horizontal && endNameOf(option) ? `${band}|${step}` : band;
 }
 
 /*
@@ -93,6 +99,12 @@ function narrowPie(type, props, pct, legend) {
     };
 }
 
+// the narrow rule of grid charts: smaller margins, but an upright x axis keeps the room for its name
+// at its end (-XTitle, withEndName), so the name is not cut off (#397)
+function narrowGrid(option, props) {
+    return { left: 4, right: Math.max(8, endNameRoom(!props.horizontal && endNameOf(option))) };
+}
+
 // the rules for the chart's breakpoints, without the keys the app set in -Options
 function rulesFor(props, narrow, tiny, option) {
     const at = breakpoints(props);
@@ -113,7 +125,7 @@ export function responsive(option, props, ctx = {}) {
     if (type === "pie" || type === "donut") {
         Object.assign(narrow, narrowPie(type, props, pct, narrow.legend));
     } else if (GRID_CHARTS.has(type)) {
-        narrow.grid = { left: 4, right: 8 };
+        narrow.grid = narrowGrid(option, props);
         narrow.xAxis = { axisLabel: { fontSize: 10 } };
         narrow.yAxis = { axisLabel: { fontSize: 10 }, nameTextStyle: { fontSize: 10 } };
         // value labels go only when the chart is tiny (see below); the tooltip still shows them
@@ -159,5 +171,10 @@ export function responsive(option, props, ctx = {}) {
  * which live updates need, so the component applies the rules itself on resize.)
  */
 export function optionForWidth(option, rules, width) {
-    return rules.filter((r) => width > 0 && width <= r.maxWidth).reduce((o, r) => mergeOptions(o, r.option), option);
+    return rulesAt(rules, width).reduce((o, r) => mergeOptions(o, r.option), option);
+}
+
+// the rules whose maxWidth the width is below
+export function rulesAt(rules, width) {
+    return rules.filter((r) => width > 0 && width <= r.maxWidth);
 }
