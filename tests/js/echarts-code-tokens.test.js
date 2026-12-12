@@ -13,22 +13,31 @@ const DIR = new URL("../../modules/PowerShellUniversal.Component.ECharts/Compone
 const KEPT = new Set(["themes.js", "fillText.js"]);
 
 /*
- * The visual literals of a line: a colour, a font size or weight, a corner radius other than a shape,
- * or an opacity between 0 and 1 (0 and 1 are on and off, not a look), also as the outcome of a
- * condition, and a table of text sizes (`FACET_TEXT = Object.freeze({ title: 12 })`). Each as the
- * text that matched.
- * Spacing, line widths and symbol sizes are not checked yet (see #380).
+ * The visual literals of a line, each as the text that matched:
+ * - a colour: hex, rgb(a), hsl(a), or a CSS colour name (also `transparent`) after a colour key;
+ * - a font size (also behind `??`, `||`, a condition or Math.max/min) or a font weight;
+ * - a corner radius other than a shape;
+ * - an opacity between 0 and 1 (0 and 1 are on and off, not a look), also behind a condition;
+ * - a frozen table of numbers (`FACET_TEXT = Object.freeze({ title: 12 })`), as one literal.
+ * Keys count with or without quotes. Not checked: spacing (padding, margins, gaps, grid offsets),
+ * line widths and symbol sizes (#380).
  */
+const K = (name) => `["']?(?:${name})["']?`;
+const COLOR_NAMES = "aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen|transparent";
+const COLOR_KEYS = "color|fill|stroke|background|backgroundColor|borderColor|textBorderColor|shadowColor|textShadowColor";
 const PATTERNS = [
     /["'`][^"'`]*?(#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\))/g,
-    /fontSize\s*[:=]\s*["'`]?\d+(\.\d+)?|fontSize\)*\s*(?:[:=][^,;]*)?(?:\?\?|\|\|)\s*\d+/g,
-    /fontWeight\s*[:=]\s*["'`]?(\d+|bold|bolder|lighter)/g,
-    /(borderRadius|\br)\s*:\s*\[?\s*(?!0\b|50%)\d+/g,
-    /opacity\s*:\s*0?\.\d+/g,
+    new RegExp(`(?<![\\w$])${K(COLOR_KEYS)}\\s*:\\s*["'\`](?:${COLOR_NAMES})["'\`]`, "gi"),
+    new RegExp(`${K("fontSize")}\\s*[:=]\\s*["'\`]?\\d+(\\.\\d+)?|fontSize\\)*\\s*(?:[:=][^,;]*)?(?:\\?\\?|\\|\\|)\\s*\\d+`, "g"),
+    // a font size behind a condition or a bound: `wide ? 12 : 10`, `Math.max(10, size)`
+    new RegExp(`${K("fontSize")}\\s*:[^,;{}]*\\?\\s*\\d+(\\.\\d+)?\\s*:\\s*\\d+|${K("fontSize")}\\s*:\\s*Math\\.(?:max|min)\\([^)]*\\d`, "g"),
+    new RegExp(`${K("fontWeight")}\\s*[:=]\\s*["'\`]?(\\d+|bold|bolder|lighter)`, "g"),
+    new RegExp(`(${K("borderRadius")}|\\br)\\s*:\\s*\\[?\\s*(?!0\\b|50%)\\d+`, "g"),
+    new RegExp(`${K("opacity")}\\s*:\\s*0?\\.\\d+`, "g"),
     // the same two behind a condition: `type === "donut" ? 4 : 0`
-    /(?:borderRadius|opacity)\s*:[^,;{}]*\?\s*(?:0?\.\d+|[1-9]\d*)\s*:\s*[\d.]+/g,
-    // text sizes kept in a frozen table: the whole table is one literal
-    /\b[A-Z][A-Z_]*_TEXT\s*=\s*Object\.freeze\(\{[^}]*\d[^}]*\}\)/g
+    new RegExp(`${K("borderRadius|opacity")}\\s*:[^,;{}]*\\?\\s*(?:0?\\.\\d+|[1-9]\\d*)\\s*:\\s*[\\d.]+`, "g"),
+    // numbers kept in a frozen table under any name: the whole table is one literal
+    /\b[A-Za-z_$][\w$]*\s*=\s*Object\.freeze\(\{[^}]*\d[^}]*\}\)/g
 ];
 
 function visualLiterals(line) {
@@ -46,11 +55,15 @@ function visualLiterals(line) {
 // takes a token. Items: those of #380 (B1 narrow text sizes, B4 facet titles, B5 secondary text sizes,
 // A16 gantt bars); "fine": an opacity set once in a builder, which #380 rates as reachable through
 // -Options; "new": a literal #380 does not list (white ticks of the grade gauge, text on -MarkPoint pins,
-// the donut's corner radius)
+// the donut's corner radius); "hidden": a helper series drawn invisible on purpose (the waterfall's base
+// bars, the series that carries -MarkArea), not a look
 const ALLOWED = {
     "buildOption.js": { "fontSize: 14": [1, "B5"] },
-    "cartesian.js": { "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"] },
-    "distribution.js": { "borderRadius: type === \"donut\" ? 4 : 0": [1, "new"], "opacity: random ? 0.6 : 0.75": [1, "fine"] },
+    "cartesian.js": { "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"], "color: \"transparent\"": [1, "hidden"] },
+    "distribution.js": {
+        "borderRadius: type === \"donut\" ? 4 : 0": [1, "new"], "opacity: random ? 0.6 : 0.75": [1, "fine"],
+        "color: \"transparent\"": [1, "hidden"], "borderColor: \"transparent\"": [1, "hidden"]
+    },
     "events.js": { "opacity: 0.8": [2, "fine"] },
     "layout.js": { "FACET_TEXT = Object.freeze({ title: 12, label: 10 })": [1, "B4"] },
     "network.js": {
@@ -84,13 +97,16 @@ test("the code check finds colours, font sizes and weights, radii and opacities 
         "textStyle: { fontSize: 16 }", 'textStyle: { fontSize: "16px" }', "const font = s.label.fontSize || 12;", "const font = (legend.textStyle && legend.textStyle.fontSize) || 12;", "fontWeight: \"bold\"", "fontWeight: 600",
         "itemStyle: { borderRadius: 4 }", "shape: { x, y, width, height, r: 3 }", "lineStyle: { opacity: 0.5 }", "areaStyle: { opacity: .2 }",
         'itemStyle: { borderRadius: type === "donut" ? 4 : 0 }', "lineStyle: { opacity: rows.length > 200 ? 0.25 : 0.55 }",
-        "export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });"
+        "export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });", "export const SIZES = Object.freeze({ facetTitleGap: 6 });",
+        'itemStyle: { color: "white" }', "lineStyle: { borderColor: 'Transparent' }", '"color": "#333"', '{ "fontSize": 12 }', "fontSize: wide ? 12 : 10",
+        "label: { fontSize: Math.max(10, size) }", "'opacity': 0.4"
     ];
     const good = [
         "fill: colors.muted", "color: ctx.colors.rise", "areaStyle: { color: ctx.colors.shade }", "fontSize: style.fontSize", "const font = s.label.fontSize || BASE_FONT;",
         "itemStyle: { borderRadius: 0 }", "lineStyle: { opacity: 0 }", "blur: { itemStyle: { opacity: 1 } }", "const m = /^#([0-9a-f]{3})$/.exec(s);",
         "fontWeight: theme.weight", "value: rows.length * 0.5", "itemStyle: { opacity: s.hidden ? 0 : 1 }",
-        "export const SIZES = Object.freeze({ facetTitleGap: 6 });"
+        "export const MODES = Object.freeze({ light: \"psu-light\" });", 'lineStyle: { color: "source" }', 'pointer: { itemStyle: { color: "auto" } }',
+        'detail: { color: "inherit" }', "const tan = Math.tan(a);", "fontSize: size ?? BASE_FONT"
     ];
     assert.deepEqual(bad.filter((l) => visualLiterals(l).length === 0), []);
     assert.deepEqual(good.filter((l) => visualLiterals(l).length > 0), []);
