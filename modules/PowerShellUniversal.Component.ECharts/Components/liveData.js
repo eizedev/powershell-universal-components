@@ -1,8 +1,9 @@
 /*
  * The rows a chart shows when Set-UDEChartData appends (-Append, -MaxRows). PSU merges each
- * Set-UDElement into the props, so `append` stays there after it was applied, next to a `data` sent
- * later. Each batch carries an id: a render applies a batch only once, and a new `data` replaces all
- * rows without bringing the last batch back. Rows stay in the order they arrived. withLiveData.jsx
+ * Set-UDElement into the props, so `append` stays there after it was applied. Each batch carries an
+ * id: a render applies a batch only once. A replace sends `append: null` with its `data`, so a batch
+ * sent before it is gone even when both reach the chart in one render; the id kept over a replace
+ * covers a replace sent by an older Set-UDEChartData without that null. Rows stay in the order they arrived. withLiveData.jsx
  * passes the merged rows to the chart as its data, so everything that reads the rows (the option,
  * export, the row of a click, -OnSelect) works as after a replace.
  */
@@ -34,11 +35,14 @@ export function nextLiveData(state, data, append) {
 const rows = createHandOver();
 
 export function handOverLiveData(id, mountData, state) {
-    rows.give(id, { mountData, state });
+    // without data (New-UDEChart -Data $null) a remount and a rebuild look the same: start fresh
+    if (mountData !== undefined && mountData !== null) {
+        rows.give(id, { mountData, state });
+    }
 }
 
 // the state the new chart continues with, or null to start from its own props
 export function takeLiveData(id, mountData) {
     const handed = rows.take(id);
-    return handed && handed.mountData === mountData ? { ...handed.state, data: mountData } : null;
+    return handed && mountData !== undefined && mountData !== null && handed.mountData === mountData ? { ...handed.state, data: mountData } : null;
 }

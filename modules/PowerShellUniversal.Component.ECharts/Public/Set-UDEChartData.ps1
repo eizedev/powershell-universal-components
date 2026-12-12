@@ -46,7 +46,9 @@ function Set-UDEChartData {
         @{ append = $batch }
     }
     else {
-        @{ data = $rows }
+        # append = $null clears a batch PSU still holds in the props: it came before this replace and
+        # its rows are in the new data, also when both reach the chart in one render
+        @{ data = $rows; append = $null }
     }
     if ($PSCmdlet.ShouldProcess($Id, 'Set chart data')) {
         Set-UDElement -Id $Id -Properties $properties

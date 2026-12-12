@@ -121,7 +121,9 @@ Describe 'Set-UDEChartData' {
         $sent = & $script:module { $script:lastSet }
         $sent.Id | Should -Be 'live'
         $sent.Properties.data[0].T | Should -BeLike '2026-01-01T00:00:00*'
-        $sent.Properties.ContainsKey('append') | Should -BeFalse
+        # a batch PSU still holds in the props came before this replace: clear it
+        $sent.Properties.ContainsKey('append') | Should -BeTrue
+        $sent.Properties.append | Should -BeNullOrEmpty
     }
     It 'sends only the new rows with -Append, as a batch with its own id, and no data' {
         Set-UDEChartData -Id 'live' -Data ([pscustomobject]@{ T = [datetime]'2026-01-01'; V = 1 }) -Append -MaxRows 3600

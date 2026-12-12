@@ -58,6 +58,18 @@ test("a replace resets the rows; the last batch, still in the props next to it, 
     assert.deepEqual(later.rows, [row(5, "OPS", 50), row(6, "OPS", 60)]);
 });
 
+test("an append and the replace after it in one render: the replace's append: null drops the older batch", () => {
+    const replaced = [row(5, "OPS", 50)];
+    // the batch was not drawn yet when the replace (Set-UDEChartData without -Append) arrived
+    const appendThenReplace = { ...{ append: { id: "a", rows: [row(4, "OPS", 40)] } }, ...{ data: replaced, append: null } };
+    const state = afterProps({ data: initial }, appendThenReplace);
+    assert.deepEqual(state.rows, replaced);
+    // a replace and an append after it in one render: the newer batch took the place of the null
+    // and goes after the rows
+    const later = afterProps({ data: initial }, { data: replaced, append: { id: "b", rows: [row(6, "OPS", 60)] } });
+    assert.deepEqual(later.rows, [row(5, "OPS", 50), row(6, "OPS", 60)]);
+});
+
 test("a chart that is never appended to gets its data as it is", () => {
     const state = afterProps({ data: initial });
     assert.equal(state.rows, initial);
@@ -108,4 +120,20 @@ test("hand-over: the view and the rows of the same chart do not overwrite each o
     handOverLiveData("both", initial, afterProps({ data: initial }));
     assert.deepEqual(takeLiveData("both", initial).rows, initial);
     assert.deepEqual(takeHandedOverView("both").zoom, [{ dataZoomIndex: 0, start: 40, end: 60 }]);
+});
+
+test("hand-over with props as PSU sends them: a rebuild brings a fresh object, a remount the same one", () => {
+    const state = afterProps({ data: initial }, { append: { id: "a", rows: [row(1, "OPS", 11)] } });
+    // New-UDDynamic ran New-UDEChart -Data @() again: an equal but fresh array
+    const empty = [];
+    handOverLiveData("cpu", empty, afterProps({ data: empty }, { append: { id: "a", rows: [row(1, "OPS", 11)] } }));
+    assert.equal(takeLiveData("cpu", []), null);
+    // PSU's remount passes the props object it mounted with, so the same array
+    handOverLiveData("cpu", initial, state);
+    assert.equal(takeLiveData("cpu", initial).rows.length, 3);
+    // without data a remount and a rebuild cannot be told apart: nothing is handed over
+    for (const none of [null, undefined]) {
+        handOverLiveData("cpu", none, afterProps({ data: none }, { append: { id: "a", rows: [row(1, "OPS", 11)] } }));
+        assert.equal(takeLiveData("cpu", none), null);
+    }
 });
