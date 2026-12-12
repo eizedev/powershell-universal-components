@@ -49,6 +49,7 @@ New-UDApp -Title 'CPU' -Content {
 Each update moves the drawn lines to their new points, so a chart updated every second is always
 drawn completely. A series that is new or changes its place is drawn in, such as a `-GroupBy` group
 that appears and the groups after it.
+A series `id` set with `-Options` becomes the start of the id the chart gives that series.
 
 Everything that reads the rows sees all of them, as after a replace: `-GroupBy`, `-Facet`, `-Trend`,
 `-Aggregate`, `-Sparkline`, the CSV and Excel export, and the row of a click.

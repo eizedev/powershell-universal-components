@@ -1,9 +1,9 @@
 /*
- * Ids that let an update keep its series. EChart.jsx sets every option with `replaceMerge` on
- * `series`, and ECharts matches series there only by id (util/model.js mappingToExists): a series
- * without one is created anew and plays its draw-in animation again, so a chart updated every second
- * was never drawn completely (#385). With these ids the series of the last draw is updated in place
- * and moves to its new data with ECharts' update animation.
+ * Ids that let an update keep its series. viewState.js setOptionForWidth sets every option with
+ * `replaceMerge` on `series`, and ECharts matches series there only by id (util/model.js
+ * mappingToExists): a series without one is created anew and plays its draw-in animation again, so
+ * a chart updated every second was never drawn completely (#385). With these ids the series of the
+ * last draw is updated in place and moves to its new data with ECharts' update animation.
  *
  * An id is only kept where the series stays the same:
  * - its place in the series array: a series ECharts keeps stays at its old index, and the new ones
@@ -45,13 +45,14 @@ export function withSeriesIds(option) {
     if (!option || !Array.isArray(option.series)) {
         return option;
     }
-    const series = option.series.map((s, i) => {
-        if (!s || typeof s !== "object") {
-            return s;
-        }
+    // an -Options entry past the built series has no type: a fresh chart draws nothing for it, and with
+    // an id it would take the place of a series that went
+    const series = option.series.filter((s) => s && typeof s === "object" && s.type !== undefined).map((s, i) => {
         // the toolbox's stack switch sets a stack on the kept series: an update brings the built one back
         const own = s.type === "line" || s.type === "bar" ? { stack: s.stack ?? "" } : {};
-        return { ...s, ...own, id: `${s.id ?? `series-${s.type}-${s.name ?? ""}`}-${i}-${hashOf(shapeOf(s))}` };
+        // label.show too: ECharts derives the hover label from it only when it builds a series
+        const shape = `${shapeOf(s)}|${s.label ? s.label.show : ""}`;
+        return { ...s, ...own, id: `${s.id ?? `series-${s.type}-${s.name ?? ""}`}-${i}-${hashOf(shape)}` };
     });
     return { ...option, series };
 }

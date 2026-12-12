@@ -4,8 +4,10 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { NO_LIVE_DATA, nextLiveData, handOverLiveData, takeLiveData } from "../../modules/PowerShellUniversal.Component.ECharts/Components/liveData.js";
 import { handOverView, takeHandedOverView, setOptionForWidth, readView } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
-import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { buildOption, responsive, optionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { withSeriesIds } from "../../modules/PowerShellUniversal.Component.ECharts/Components/seriesIds.js";
+import { stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
+import { themeObject } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { existsSync } from "node:fs";
 
 const row = (minute, team, load) => ({ time: `2026-12-01T10:${String(minute).padStart(2, "0")}:00`, team, load });
@@ -206,6 +208,10 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         // the helper that carries -MarkArea has an id of its own: it must not keep its old place either
         ["-MarkArea with -GroupBy, a group goes", [marked, ["OPS", "DEV", "QA"]], [marked, ["OPS", "QA"]]],
         ["-MarkArea with -GroupBy, a group comes", [marked, ["OPS", "QA"]], [marked, ["OPS", "DEV", "QA"]]],
+        // series ids from -Options become the start of the id, so they keep their place too
+        ["-Options series ids, groups go", [{ ...grouped, options: { series: [{ id: "first" }, { id: "second" }] } }, ["OPS", "DEV", "QA"]], [{ ...grouped, options: { series: [{ id: "first" }, { id: "second" }] } }, ["OPS"]]],
+        ["-Options entries past the built series, groups go", [{ ...grouped, options: { series: [{}, { id: "second" }] } }, ["OPS", "DEV"]], [{ ...grouped, options: { series: [{}, { id: "second" }] } }, ["OPS"]]],
+        ["an -Options id, value labels then none", [{ ...line, dataLabels: true, options: { series: [{ id: "mine" }] } }], [{ ...line, options: { series: [{ id: "mine" }] } }]],
         ["pareto with -GroupBy, groups come", [{ chartType: "pareto", x: "week", y: ["load"], groupBy: "team" }, ["OPS", "QA"]], [{ chartType: "pareto", x: "week", y: ["load"], groupBy: "team" }, ["OPS", "DEV", "QA"]]]
     ];
     // the series as ECharts holds them, without the empty label and emphasis ECharts fills in itself on
@@ -226,9 +232,10 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         assert.equal(held(updated), held(fresh), name);
         // no holes, and ECharts' series in the built order (toolbox, visualMap and tooltip use the index)
         assert.ok(updated.getOption().series.every(Boolean), `${name}: a hole in the series`);
-        // (a series without a name gets one from ECharts)
-        const nameOf = (i, own) => (next.series[i] && next.series[i].name !== undefined ? own : "");
-        assert.deepEqual(updated.getModel().getSeries().map((s) => `${s.componentIndex} ${s.subType} ${nameOf(s.componentIndex, s.name)}`), next.series.map((s, i) => `${i} ${s.type} ${nameOf(i, s.name)}`), name);
+        // (a series without a name gets one from ECharts; an -Options entry without a type is drawn by none)
+        const built = withSeriesIds(next).series;
+        const nameOf = (i, own) => (built[i] && built[i].name !== undefined ? own : "");
+        assert.deepEqual(updated.getModel().getSeries().map((s) => `${s.componentIndex} ${s.subType} ${nameOf(s.componentIndex, s.name)}`), built.map((s, i) => `${i} ${s.type} ${nameOf(i, s.name)}`), name);
     }
 });
 
@@ -287,4 +294,37 @@ test("ECharts: the pareto note and a graphic from -Options stay over updates", n
     draw(chart, buildOption({ ...pareto, data: negative(1) }, {}));
     const notes = (chart.getOption().graphic || []).flatMap((g) => (g ? g.elements : [])).map((e) => e.id);
     assert.ok(notes.includes("__paretoNote"), JSON.stringify(notes));
+});
+
+test("the pareto line is found by the start of its id, which seriesIds.js extends", () => {
+    const props = { chartType: "pareto", x: "team", y: ["load"], groupBy: "week", data: minute(12) };
+    const built = buildOption(props, { locale: "en-US" });
+    const drawn = withSeriesIds(built);
+    const id = drawn.series.find((s) => String(s.id).startsWith(PARETO_ID)).id;
+    assert.notEqual(id, PARETO_ID);
+    // the tooltip leaves the line out of the bars, by the id the chart reports (seriesId)
+    const items = (lineId) => [{ dataIndex: 0, seriesId: drawn.series[0].id, seriesName: drawn.series[0].name, value: 4, marker: "" }, { dataIndex: 0, seriesId: lineId, seriesName: "Cumulative share", value: 40, marker: "" }];
+    assert.equal(built.tooltip.formatter(items(id)), built.tooltip.formatter(items(PARETO_ID)));
+    // stylePareto finds the line by the same id and gives it the theme's text colour
+    const light = themeObject("light", undefined, undefined, {});
+    const styled = stylePareto(drawn, light, {}).series.find((s) => s.id === id);
+    assert.equal(styled.lineStyle.color, light.textStyle.color);
+});
+
+test("ECharts: value labels the tiny width hides stay hidden on hover after an update", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team", dataLabels: true, narrowWidth: 600, tinyWidth: 300 };
+    const drawAt = (chart, width, off) => {
+        const base = buildOption({ ...props, data: minute(12, off) }, {});
+        const rules = responsive(base, props, {});
+        chart.resize({ width });
+        setOptionForWidth(chart, optionForWidth(base, rules, width), { width, rules });
+    };
+    const updated = chartOf(echarts);
+    drawAt(updated, 500, 0);
+    drawAt(updated, 200, 1);
+    const fresh = chartOf(echarts);
+    drawAt(fresh, 200, 1);
+    const hover = (chart) => chart.getOption().series.map((s) => s.emphasis && s.emphasis.label && s.emphasis.label.show);
+    assert.deepEqual(hover(updated), hover(fresh));
 });
