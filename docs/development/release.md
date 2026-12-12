@@ -21,7 +21,7 @@ followed by a pivot module release that pins the new pivotkit versions.
   manifest or the CHANGELOG section disagree.
 - The gallery shows the CHANGELOG section as the release notes and accepts at most 10,600 characters.
   A longer section is cut before the last entry that fits and ends with the link in the manifest's
-  `PSData.ReleaseNotes`; the GitHub release keeps the whole section.
+  `PSData.ReleaseNotes`, which must then be an `https` link; the GitHub release keeps the whole section.
 - For a showcase app that uses something new of its component module, raise the minimum version in
   its `RequiredModules`, and release the component module first.
 - Check that every dependency is still maintained, as

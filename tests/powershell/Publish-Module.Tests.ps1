@@ -89,6 +89,19 @@ Describe 'Publish-Module.ps1 release notes' {
         }
         finally { Remove-Item -LiteralPath $root -Recurse -Force }
     }
+    It 'refuses notes over the gallery limit that have no place to cut, or no CHANGELOG link' {
+        foreach ($case in @(
+                @{ Changelog = "## [1.2.3]`n`n- " + ('x' * 11000) + "`n"; Link = 'https://example.com/changelog'; Error = '*no entry, heading or blank line*' }
+                @{ Changelog = "## [1.2.3]`n`n" + ((1..300 | ForEach-Object { '- Entry {0:000}: {1}' -f $_, ('x' * 40) }) -join "`n"); Link = 'see the CHANGELOG'; Error = '*needs PSData.ReleaseNotes as a link*' })) {
+            $root = Initialize-ReleaseFixture $case.Changelog
+            try {
+                $manifest = Join-Path $root 'output' 'Demo.Module' '1.2.3' 'Demo.Module.psd1'
+                (Get-Content $manifest -Raw) -replace 'https://example.com/changelog', $case.Link | Set-Content (Join-Path $root 'modules' 'Demo.Module' 'Demo.Module.psd1')
+                { & (Join-Path $root 'build' 'Publish-Module.ps1') -Module Demo.Module -Version 1.2.3 6>$null } | Should -Throw $case.Error
+            }
+            finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+    }
     It 'keeps typographic single quotes, which PowerShell also reads as quotes' {
         $q = [char]0x2019
         $root = Initialize-ReleaseFixture "## [1.2.3]`n`n- A folder of ``O${q}Neil`` and ${q}quoted${q}.`n"

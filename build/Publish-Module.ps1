@@ -89,6 +89,7 @@ if ($galleryNotes.Length -gt $galleryNotesLimit) {
     $tail = "`n`n... The full notes for {0}: {1}" -f $Version, $link
     $budget = $galleryNotesLimit - $tail.Length
     $cut = ([regex]::Matches($galleryNotes, '\n(?=- |#|\r?\n)') | Where-Object Index -LE $budget | Select-Object -Last 1).Index
+    if ($null -eq $cut) { throw ('CHANGELOG.md [{0}] has no entry, heading or blank line within the first {1} characters to cut at.' -f $Version, $budget) }
     $galleryNotes = $galleryNotes.Substring(0, $cut).TrimEnd() + $tail
 }
 # Update-ModuleManifest writes them safely (quotes, several lines) and can run again. It doubles ' in
