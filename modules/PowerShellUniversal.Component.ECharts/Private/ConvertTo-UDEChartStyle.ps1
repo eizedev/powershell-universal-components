@@ -38,7 +38,7 @@ function ConvertTo-UDEChartStyle {
     # "$v" formats a number in the invariant culture (2.5, not 2,5)
     $length = {
         param($v, [double]$Max)
-        if ("$v" -notmatch '^\s*(\d+(?:\.\d+)?)\s*(px|rem|em)?\s*$') { return $false }
+        if ("$v" -notmatch '^\s*([0-9]+(?:\.[0-9]+)?)\s*(px|rem|em)?\s*$') { return $false }
         $n = [double]$Matches[1]
         $n -gt 0 -and ($Matches[2] -in 'rem', 'em' -or $n -le $Max)
     }
@@ -48,11 +48,11 @@ function ConvertTo-UDEChartStyle {
         if ($text -in 'solid', 'dashed', 'dotted') { return $true }
         # each length a plain number, at least one of them more than 0; an empty part ('6,,') is none
         $parts = @(if ($text) { $text -split '[\s,]+' })
-        $numbers = @($parts | Where-Object { $_ -match '^\d+(\.\d+)?$' } | ForEach-Object { [double]$_ })
+        $numbers = @($parts | Where-Object { $_ -match '^[0-9]+(\.[0-9]+)?$' } | ForEach-Object { [double]$_ })
         $parts.Count -gt 0 -and $numbers.Count -eq $parts.Count -and @($numbers | Where-Object { $_ -gt 0 }).Count -gt 0
     }
     # a plain decimal from 0 to 1 ('0.3', '.5', '1'); no sign, exponent or hex (themes.js the same)
-    $opacity = { param($v) "$v".Trim() -match '^(\d+\.?\d*|\.\d+)$' -and [double]"$v".Trim() -le 1 }
+    $opacity = { param($v) "$v".Trim() -match '^([0-9]+\.?[0-9]*|\.[0-9]+)$' -and [double]"$v".Trim() -le 1 }
     # per key: its test and the rule the warning names
     $colorRule = @{ Test = $color; Rule = "a CSS colour such as '#e53935', 'rgb(229, 57, 53)' or a name" }
     $widthRule = @{ Test = { & $length $args[0] 20 }; Rule = 'more than 0 and up to 20 px, or rem/em' }

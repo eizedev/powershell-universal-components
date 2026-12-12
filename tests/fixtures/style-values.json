@@ -67,5 +67,8 @@
     {"group": "pareto", "key": "DimOpacity", "value": "1e-1", "valid": false},
     {"group": "pareto", "key": "DimOpacity", "value": "0x1", "valid": false},
     {"group": "pareto", "key": "DimOpacity", "value": "-0", "valid": false},
-    {"group": "pareto", "key": "DimOpacity", "value": true, "valid": false}
+    {"group": "pareto", "key": "DimOpacity", "value": true, "valid": false},
+    {"group": "trend", "key": "Width", "value": "\u0663", "valid": false},
+    {"group": "trend", "key": "Dash", "value": "\u0664 2", "valid": false},
+    {"group": "pareto", "key": "DimOpacity", "value": "\u0660.5", "valid": false}
 ]
