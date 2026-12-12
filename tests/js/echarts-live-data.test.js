@@ -233,7 +233,7 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         // no holes, and ECharts' series in the built order (toolbox, visualMap and tooltip use the index)
         assert.ok(updated.getOption().series.every(Boolean), `${name}: a hole in the series`);
         // (a series without a name gets one from ECharts; an -Options entry without a type is drawn by none)
-        const built = withSeriesIds(next).series;
+        const built = next.series.filter((s) => s.type !== undefined);
         const nameOf = (i, own) => (built[i] && built[i].name !== undefined ? own : "");
         assert.deepEqual(updated.getModel().getSeries().map((s) => `${s.componentIndex} ${s.subType} ${nameOf(s.componentIndex, s.name)}`), built.map((s, i) => `${i} ${s.type} ${nameOf(i, s.name)}`), name);
     }
