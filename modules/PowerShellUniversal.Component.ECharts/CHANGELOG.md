@@ -7,12 +7,20 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Added
 
+- `Set-UDEChartData -Append` sends only the new rows; the chart adds them after the rows it shows,
+  in the order they arrive. `-MaxRows` keeps the newest rows. `-GroupBy`, `-Facet`, `-Trend`, the
+  export and the row of a click see all rows. The live updates page shows how an app keeps the rows
+  in `$Cache`, so a reload starts from them
+  ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
 - Theme property `--psu-chart-facet-title-gap`: the room between a `-Facet` cell's title and the top
   label of its value axis (default `6px`)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 
 ### Fixed
 
+- Data sent with `Set-UDEChartData` stays when PSU mounts the chart again on a light/dark switch.
+  Before, the chart showed its `New-UDEChart -Data` again until the next update
+  ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
 - `-Facet`: a cell's title no longer overlaps the top label of its value axis. The band above each
   cell grows with the cell title's text and the axis labels as they are drawn, also for
   `--psu-chart-font-size`, the smaller text of narrow charts and `-Options`. With the default text
