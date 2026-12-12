@@ -165,6 +165,25 @@ Describe 'Parameters for other chart types' {
     }
 }
 
+Describe '-Trend' {
+    It 'sends -Trend MovingAverage with -TrendWindow, and no window when none is given' {
+        $c = New-UDEChart -Data @() -Type line -Trend MovingAverage -TrendWindow 7 -WarningVariable w -WarningAction SilentlyContinue
+        $c.trend | Should -Be 'movingaverage'
+        $c.trendWindow | Should -Be 7
+        $w | Should -BeNullOrEmpty
+        (New-UDEChart -Data @() -Trend MovingAverage).ContainsKey('trendWindow') | Should -BeFalse
+    }
+    It 'warns, never fails, for a trend parameter the chosen -Trend ignores' {
+        $null = New-UDEChart -Data @() -Trend MovingAverage -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Match '-Forecast is used by -Trend Linear only'
+        "$w" | Should -Match '-TrendTarget is used by -Trend Linear only'
+        $null = New-UDEChart -Data @() -Trend Linear -TrendWindow 3 -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Match '-TrendWindow is used by -Trend MovingAverage only'
+        $null = New-UDEChart -Data @() -Trend Linear -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
+        $w | Should -BeNullOrEmpty
+    }
+}
+
 Describe '-ColorMap' {
     BeforeAll {
         $script:runs = @(

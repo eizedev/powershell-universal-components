@@ -5,6 +5,24 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-Trend MovingAverage` with `-TrendWindow` (default 5): a dashed line per series, each point the
+  mean of the last n points with a value. It has the colour of its series, shows in the axis tooltip
+  and is named `<series> (<n>-point average)` in the legend; `-TrendName` overrides it. `-Forecast`
+  and `-TrendTarget` with it, or `-TrendWindow` without it, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style the lines of
+  `-Trend` ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+
+### Changed
+
+- The legend name of a `-Trend Linear` line is in the chart's language ("(Trend)" with `-Locale de-DE`)
+  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+
+### Fixed
+
+- `-Trend Linear` draws its line on a time or value axis also above 20,000 rows ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

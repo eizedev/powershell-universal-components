@@ -16,10 +16,17 @@ export const CHART_TOKENS = Object.freeze({
 // the base text size of every chart (ECharts fonts.js)
 export const FONT_SIZE_TOKEN = "--psu-chart-font-size";
 
+// the lines -Trend adds (ECharts trend.js): colour, width and dash
+export const TREND_TOKENS = Object.freeze({
+    color: "--psu-chart-trend-color",
+    width: "--psu-chart-trend-width",
+    dash: "--psu-chart-trend-dash"
+});
+
 // --psu-chart-1 ... --psu-chart-12: the series colours
 export const SERIES_TOKENS = Object.freeze(Array.from({ length: 12 }, (_, i) => `--psu-chart-${i + 1}`));
 
 // every token's value on the page, as one string: changes when a stylesheet changes any of them
 export function chartTokenValues(read) {
-    return [...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...SERIES_TOKENS].map((name) => read(name)).join("|");
+    return [...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...Object.values(TREND_TOKENS), ...SERIES_TOKENS].map((name) => read(name)).join("|");
 }

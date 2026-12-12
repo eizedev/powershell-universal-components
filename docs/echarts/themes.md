@@ -46,6 +46,9 @@ is not set leaves the module's own default.
 | `--psu-chart-tooltip-border` | tooltip border | - |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
+| `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
+| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, up to 20 (default 1.5) | - |
+| `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
 
 Set them per mode:
 

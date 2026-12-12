@@ -1,5 +1,5 @@
 ---
-description: "Lines and time with New-UDEChart: time axis with zoom, second axis, log scale, bands, marked windows, reference lines, pins, trends and forecasts, axis breaks and business hours."
+description: "Lines and time with New-UDEChart: time axis with zoom, second axis, log scale, bands, marked windows, reference lines, pins, trends, moving averages and forecasts, axis breaks and business hours."
 ---
 
 # Lines and time
@@ -37,13 +37,30 @@ of `-MarkArea`.
 
 ## Trends and forecasts
 
-`-Trend Linear` adds a dashed least-squares line per series. On a time or value axis, `-Forecast 6`
-continues it six steps of the data, and `-TrendTarget 100` continues it until it reaches 100 and marks
-the date - when a datastore is full or a licence count is used up.
+`-Trend` adds a dashed line per series (not to horizontal bars or `-Normalize`); `-TrendName` names
+it in the legend.
+
+`-Trend Linear` draws the least-squares line. On a time or value axis, `-Forecast 6` continues it six
+steps of the data, and `-TrendTarget 100` continues it until it reaches 100 and marks the date - when a
+datastore is full or a licence count is used up.
+
+`-Trend MovingAverage` draws each point as the mean of the last `-TrendWindow` points with a value
+(default 5), from the n-th point on: it evens out a weekly rhythm or noisy samples. It runs in the
+order of x on a time or value axis, and in category order on a category axis, with a gap where a
+category has no value. It has the colour of its series and shows in the tooltip; the legend calls it
+"Logins (7-point average)" in the chart's language. `-Forecast` and `-TrendTarget` apply to Linear
+only, `-TrendWindow` to MovingAverage only: the other gives a warning.
+
+Colour, width and dash of all trend lines come from the app's stylesheet
+([`--psu-chart-trend-*`](themes.md#css-custom-properties)).
 
 ## Trend to a limit: when is the datastore full?
 
 --8<-- "examples/trend-to-a-limit-when-is-the-datastore-full.md"
+
+## Weekly rhythm smoothed: a 7-point average
+
+--8<-- "examples/weekly-rhythm-smoothed-a-7-point-average.md"
 
 ## Axis breaks
 

@@ -17,6 +17,8 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- The viewers also follow a stylesheet that changes one of the new `--psu-chart-trend-*` properties
+  of the charts: the list of theme properties is shared code. The viewers do not use them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - All viewers on a page share one light and dark detection instead of one each. The viewer
   looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).

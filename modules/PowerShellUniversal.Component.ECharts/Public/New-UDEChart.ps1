@@ -250,14 +250,23 @@ function New-UDEChart {
         $PSDefaultParameterValues['New-UDEChart:TooltipMode'] = @{ line = 'Axis'; '*' = 'Auto' }
         An unknown mode, or a hashtable key that is not a chart type, is an error.
     .PARAMETER Trend
-        Linear: a dashed least-squares trend line per series (line, area, bar, scatter).
+        A dashed line per series (line, area, bar, scatter; not horizontal bars or -Normalize).
+        Linear: the least-squares line. MovingAverage: each point the mean of the last -TrendWindow
+        points with a value, from the n-th point on, in the colour of its series and in the axis
+        tooltip; on a time or value axis in the order of x, on a category axis in category order
+        with a gap where a category has no value. Colour, width and dash: the --psu-chart-trend-*
+        properties (docs: Themes).
     .PARAMETER Forecast
-        With -Trend on a time or value axis: continue the trend for this many steps of the data.
+        With -Trend Linear on a time or value axis: continue the trend for this many steps of the data.
     .PARAMETER TrendTarget
-        With -Trend: continue the trend until it reaches this value and mark the date (a datastore at
-        100 %, a licence limit). Only when that lies ahead and within five times the data's span.
+        With -Trend Linear: continue the trend until it reaches this value and mark the date (a
+        datastore at 100 %, a licence limit). Only when that lies ahead and within five times the
+        data's span.
+    .PARAMETER TrendWindow
+        With -Trend MovingAverage: the points each average takes (2 to 10000). Default: 5.
     .PARAMETER TrendName
-        Legend name of the trend line. Default: '<series> (trend)'.
+        Legend name of the trend line. Default: '<series> (trend)', with MovingAverage
+        '<series> (<n>-point average)', in the language of -Locale.
     .PARAMETER NegativeColor
         Colour for negative bars (bar, waterfall).
     .PARAMETER PositiveColor
@@ -399,9 +408,10 @@ function New-UDEChart {
         # tab completion for the mode names; the third argument is the word typed so far
         [ArgumentCompleter({ $word = $args[2]; 'Auto', 'Item', 'Axis', 'None' | Where-Object { $_ -like "$word*" } })]
         [ValidateScript({ Test-UDEChartTooltipMode -TooltipMode $_ })][object]$TooltipMode,
-        [ValidateSet('Linear')][string]$Trend,
+        [ValidateSet('Linear', 'MovingAverage')][string]$Trend,
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
+        [ValidateRange(2, 10000)][int]$TrendWindow,
         [string]$TrendName,
         [string]$Title,
         [string]$Subtitle,
@@ -469,12 +479,13 @@ function New-UDEChart {
         throw 'PowerShellUniversal.Component.ECharts: the JavaScript bundle (index.<hash>.bundle.js) was not found next to the module, or the module was imported outside PowerShell Universal.'
     }
     # The steps: register the event handlers; the props every chart has, then those of the parameters
-    # given; a warning for each parameter the chart type ignores; the handlers' props last.
+    # given; a warning for each parameter the chart type or -Trend ignores; the handlers' props last.
     $events = Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
     # the parameters with a default go on their own: $PSBoundParameters holds only those the caller gave
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
     $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
+    Write-UDEChartTrendWarning -Bound $PSBoundParameters
     $props += $events
     $props
 }

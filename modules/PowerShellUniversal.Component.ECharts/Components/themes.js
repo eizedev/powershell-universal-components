@@ -1,5 +1,6 @@
 import { parseFontSize } from "./fonts.js";
-import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } from "../../../shared/js/chartTokens.js";
+import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS, TREND_TOKENS } from "../../../shared/js/chartTokens.js";
+import { isColor } from "./colormap.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of
@@ -15,6 +16,38 @@ import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS } from "../../../shared/js
 const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
 const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+
+// the lines -Trend adds (trend.js) without --psu-chart-trend-*: dashed, 1.5 px, no colour of their own
+// (a moving average takes its series' colour, a linear trend a palette colour)
+export const TREND_STYLE = Object.freeze({ width: 1.5, dash: "dashed", color: undefined });
+
+// --psu-chart-trend-dash: a line type of ECharts, or dash and gap lengths in px ("6 3")
+function parseDash(value) {
+    const v = String(value || "").trim().toLowerCase();
+    if (v === "solid" || v === "dashed" || v === "dotted") return v;
+    const lengths = v.split(/[\s,]+/).map((x) => parseFloat(x));
+    return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
+}
+
+// --psu-chart-trend-width: px, a bare number, up to 20
+function parseWidth(value) {
+    const m = /^\s*(\d+(\.\d+)?)\s*(px)?\s*$/.exec(String(value || ""));
+    const w = m ? parseFloat(m[1]) : NaN;
+    return w > 0 && w <= 20 ? w : undefined;
+}
+
+// the --psu-chart-trend-* values that are valid; the others keep TREND_STYLE
+function readTrendTokens(read) {
+    const color = String(read(TREND_TOKENS.color) || "").trim();
+    const parsed = { color: isColor(color) ? color : undefined, width: parseWidth(read(TREND_TOKENS.width)), dash: parseDash(read(TREND_TOKENS.dash)) };
+    const set = Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined));
+    return Object.keys(set).length ? set : undefined;
+}
+
+// the style of the -Trend lines: the page's --psu-chart-trend-* over TREND_STYLE
+export function trendStyle(tokens = tokensOfPage()) {
+    return { ...TREND_STYLE, ...(tokens.trend || {}) };
+}
 
 // CSS custom properties read from <html> (shared/js/chartTokens.js)
 export function readCssTokens(read) {
@@ -33,6 +66,8 @@ export function readCssTokens(read) {
     // --psu-chart-font-size: the base text size of every chart (see fonts.js)
     const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), parseFloat(read("font-size")) || 16);
     if (fontSize) out.fontSize = fontSize;
+    const trend = readTrendTokens(read);
+    if (trend) out.trend = trend;
     return out;
 }
 

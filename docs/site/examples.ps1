@@ -76,6 +76,11 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $fill -Type line -X Day -Y Used -Format 'percent100:0' -Trend Linear -TrendTarget 100 -YMax 105 -Height 320px
         }
     }
+    @{ Section = 'Lines and time'; Title = 'Weekly rhythm smoothed: a 7-point average'; Text = '-Trend MovingAverage -TrendWindow 7 averages each day with the six before it, so the weekend dips even out.'; Code = {
+            $logins = 0..83 | ForEach-Object { $date = ([datetime]'2026-08-03').AddDays($_); [pscustomobject]@{ Day = $date; Logins = [math]::Round(400 + 2.5 * $_ - 180 * [int]($date.DayOfWeek -in 'Saturday', 'Sunday') + 40 * [math]::Sin($_ * 1.7)) } }
+            New-UDEChart -Data $logins -Type line -X Day -Y Logins -Trend MovingAverage -TrendWindow 7 -Format 'number:0' -Height 320px
+        }
+    }
     @{ Section = 'Lines and time'; Title = 'Business hours only'; Text = 'New-UDEChartTimeBreak cuts nights and weekends out of the time axis.'; Code = {
             $from = [datetime]'2026-11-02'; $to = $from.AddDays(5)
             $samples = for ($t = $from; $t -lt $to; $t = $t.AddMinutes(30)) { if ($t.Hour -ge 7 -and $t.Hour -lt 19) { [pscustomobject]@{ Time = $t; Calls = 20 + 15 * [math]::Sin(($t.Hour - 7) / 2) } } }

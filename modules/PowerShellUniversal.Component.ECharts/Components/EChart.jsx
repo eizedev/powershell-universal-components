@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize } from "./themes";
+import { ensureTheme, themeObject, pageFontSize, trendStyle } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
+import { styleTrends } from "./trend";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
@@ -226,7 +227,8 @@ export default function EChart(props) {
 
     // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
     // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title, toolbox and
-    // legend, and labels on fills coloured for contrast with the palette of the current theme.
+    // legend, labels on fills coloured for contrast with the palette of the current theme, and the
+    // -Trend lines in the page's trend style and their series' colours (trend.js styleTrends).
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart || !option.value) {
@@ -240,7 +242,7 @@ export default function EChart(props) {
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        chart.setOption(insideLabelColors(styleTrends(placed, theme.color, trendStyle()), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)

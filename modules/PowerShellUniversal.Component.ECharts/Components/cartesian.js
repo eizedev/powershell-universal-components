@@ -207,7 +207,7 @@ export function cartesian(props_, rows, keys, ctx) {
         });
     }
 
-    addTrendLines(series, props, { categories, xType, horizontal }, ctx.locale, fmt);
+    addTrendLines(series, props, { categories, xType, horizontal }, ctx, fmt);
     addStatisticLines(series, props, horizontal, fmt);
 
     const valueAxis = (index) => ({
