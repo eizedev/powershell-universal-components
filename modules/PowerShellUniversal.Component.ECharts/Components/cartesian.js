@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
-import { LARGE, CARTESIAN, breakAreaOf, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
+import { LARGE, CARTESIAN, breakAreaOf, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, withEndName, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
@@ -298,7 +298,7 @@ export function cartesian(props_, rows, keys, ctx) {
         title: titleOf(props),
         legend,
         visualMap,
-        grid: gridOf(props, legend, secondaryOnTop(horizontal, secondary)),
+        grid: withEndName(gridOf(props, legend, secondaryOnTop(horizontal, secondary)), props.xTitle, horizontal),
         tooltip: cartesianTooltip(),
         // auto: the axis position does not highlight every bar, only the one under the pointer lights up
         axisPointer: tipMode === "auto" && seriesType === "bar" ? { triggerEmphasis: false } : undefined,
