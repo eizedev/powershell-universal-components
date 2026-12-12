@@ -3,7 +3,7 @@
         "pages": {
             "README.md": [110]
         },
-        "totalLines": 5710
+        "totalLines": 5705
     },
     "javascript": {
         "complexity": {
@@ -16,7 +16,7 @@
         "lines": {
             "Function 'EChart'": [252],
             "Function 'Perspective'": [135],
-            "Function 'cartesian'": [260],
+            "Function 'cartesian'": [259],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
         }
     },

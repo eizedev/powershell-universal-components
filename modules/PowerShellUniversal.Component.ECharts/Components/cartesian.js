@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, valueAxisKey, categoryAxisKey, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
@@ -17,7 +17,6 @@ export function cartesian(props_, rows, keys, ctx) {
     const yKeys = resolveColumns(props.y, keys);
     const groupKey = resolveColumn(props.groupBy, keys);
     const secondary = new Set(resolveColumns(props.secondaryY, keys));
-    const valueAxes = valueAxisPlace(horizontal, secondary);
     const sizeKey = resolveColumn(props.size, keys);
     if (yKeys.length === 0) {
         // all numeric columns except x and the group
@@ -101,7 +100,7 @@ export function cartesian(props_, rows, keys, ctx) {
             data,
             // a bar lights up alone, as the tooltip names it alone; a line lights up as a whole
             emphasis: { focus: seriesType === "bar" ? "self" : "series" },
-            [valueAxes.key]: secondary.has(def.y) ? 1 : 0
+            [valueAxisKey(horizontal)]: secondary.has(def.y) ? 1 : 0
         };
         if (seriesType === "line") {
             s.smooth = Boolean(props.smooth);
@@ -295,7 +294,7 @@ export function cartesian(props_, rows, keys, ctx) {
         title: titleOf(props),
         legend,
         visualMap,
-        grid: gridOf(props, legend, valueAxes.top),
+        grid: gridOf(props, legend, secondaryOnTop(horizontal, secondary)),
         tooltip: cartesianTooltip(),
         // auto: the axis position does not highlight every bar, only the one under the pointer lights up
         axisPointer: tipMode === "auto" && seriesType === "bar" ? { triggerEmphasis: false } : undefined,
@@ -408,28 +407,54 @@ function thresholdMap(thresholds, series) {
     return { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
 }
 
-// where the value axes are: horizontal bars have them as x axes, the secondary one along the top
-function valueAxisPlace(horizontal, secondary) {
-    return { key: horizontal ? "xAxisIndex" : "yAxisIndex", top: horizontal && secondary.size > 0 };
+// the secondary value axis of horizontal bars runs along the top: its labels need a row there
+function secondaryOnTop(horizontal, secondary) {
+    return horizontal && secondary.size > 0;
 }
 
 // the value of a data item as drawn: horizontal bars hold [value, category]
-function valuesOf(series, horizontal) {
-    return series.data.map((d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d)).map((v) => (Array.isArray(v) ? v[horizontal ? 0 : 1] : v)).filter((v) => typeof v === "number");
+function drawnValue(d, horizontal) {
+    const v = d && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+    return Array.isArray(v) ? v[horizontal ? 0 : 1] : v;
+}
+
+/*
+ * The values a value axis must show for these series: each value of an unstacked series, and per
+ * stack (-Stacked: total, secondary) and position its sum, positive and negative values apart as
+ * ECharts stacks them.
+ */
+function axisValues(series, horizontal) {
+    const plain = [];
+    const sums = new Map();
+    series.forEach((s) => s.data.forEach((d, i) => {
+        const value = drawnValue(d, horizontal);
+        if (typeof value !== "number") return;
+        if (!s.stack) {
+            plain.push(value);
+            return;
+        }
+        const v = d && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+        // a category item's position is its index, a point on a time or value axis its x
+        const key = `${s.stack}\u0000${Array.isArray(v) ? v[horizontal ? 1 : 0] : i}\u0000${value < 0}`;
+        sums.set(key, (sums.get(key) ?? 0) + value);
+    }));
+    return [...plain, ...sums.values()];
 }
 
 /*
  * One scale per value axis for all cells, comparable at a glance: [min, max] of every series on the
- * primary axis, and of every series on the secondary one (-SecondaryY). -YMin and -YMax set the
- * primary one.
+ * primary axis, and of every series on the secondary one (-SecondaryY), stacks by their sums.
+ * -YMin and -YMax set the primary one; with -Normalize it keeps its own maximum of 100 %.
  */
 function sharedScales(parts, props, horizontal) {
-    const key = horizontal ? "xAxisIndex" : "yAxisIndex";
+    const key = valueAxisKey(horizontal);
     return [0, 1].map((axis) => {
-        const all = parts.flatMap((p) => p.series.filter((s) => (s[key] ?? 0) === axis).flatMap((s) => valuesOf(s, horizontal)));
+        // each cell stacks on its own
+        const all = parts.flatMap((p) => axisValues(p.series.filter((s) => (s[key] ?? 0) === axis), horizontal));
         const max = all.length ? maxOf(all) : undefined;
         const min = all.length && minOf(all) < 0 ? minOf(all) : 0;
-        return axis === 0 ? { min: props.yMin ?? min, max: props.yMax ?? max } : { min, max };
+        if (axis > 0) return { min, max };
+        return props.normalize ? { min: props.yMin ?? min } : { min: props.yMin ?? min, max: props.yMax ?? max };
     });
 }
 
@@ -440,22 +465,24 @@ function inAllRows(data, indices) {
 }
 
 /*
- * The axes and series of one -Facet cell `i`. The category axis keeps its labels in every cell; a value
- * axis shows its labels only beside the outer cells of a row (the first for the primary axis, the
- * last for the secondary one), as all cells share its scale. Horizontal bars have their value axes
- * as x axes along the bottom, each cell with its labels.
+ * The axes and series of one -Facet cell `i`. The category axis keeps its labels in every cell. On
+ * upright charts a value axis shows its labels only beside the outer cells of a row (the first for
+ * the primary axis, the last for the secondary one), as all cells share its scale. Horizontal bars
+ * have their value axes as x axes, the primary along the bottom and the secondary along the top,
+ * each cell with its labels. shared: { horizontal, columns, rowsOf, last, scales, axesPerCell }.
  */
-function facetCell(p, i, ctx) {
-    const { horizontal, columns, last, scales, axesPerCell } = ctx;
+function facetCell(p, i, shared) {
+    const { horizontal, columns, last, scales, axesPerCell } = shared;
     const col = i % columns;
     const category = horizontal ? p.yAxis : p.xAxis;
     const values = list(horizontal ? p.xAxis : p.yAxis);
     const shown = (k) => horizontal || (k === 0 ? col === 0 : col === columns - 1 || i === last);
+    // the value labels of horizontal cells run along a narrow cell's width: drop those that overlap
     const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: { ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: horizontal || undefined }, name: undefined, splitNumber: 3 }));
     const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
-    const valueKey = horizontal ? "xAxisIndex" : "yAxisIndex";
+    const valueKey = valueAxisKey(horizontal);
     // ids are unique across the chart: each cell has its own helper series
-    const series = p.series.map((s) => ({ ...s, data: inAllRows(s.data, ctx.rowsOf[i]), id: s.id === undefined ? undefined : `${s.id}-${i}`, [horizontal ? "yAxisIndex" : "xAxisIndex"]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
+    const series = p.series.map((s) => ({ ...s, data: inAllRows(s.data, shared.rowsOf[i]), id: s.id === undefined ? undefined : `${s.id}-${i}`, [categoryAxisKey(horizontal)]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
     return { categoryAxis, valueAxes, series };
 }
 
@@ -463,17 +490,17 @@ export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
     const values = unique(rows.map((r) => r[facetKey])).map(String);
     const columns = Math.max(1, Math.min(props.facetColumns || Math.min(4, values.length), values.length));
-    // linked panels compare one position across all of them: always the values at the position
     // per cell the positions of its rows in all rows
     const rowsOf = values.map((v) => rows.flatMap((r, index) => (String(r[facetKey] ?? "") === v ? [index] : [])));
+    // linked panels compare one position across all of them: always the values at the position
     const parts = rowsOf.map((indices) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, indices.map((index) => rows[index]), keys, { ...ctx, tooltipMode: "axis" }));
     const horizontal = parts.length > 0 && Array.isArray(parts[0].xAxis);
-    const cell = { horizontal, columns, rowsOf, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
+    const shared = { horizontal, columns, rowsOf, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
     const categoryAxes = [];
     const valueAxes = [];
     const series = [];
     parts.forEach((p, i) => {
-        const drawn = facetCell(p, i, cell);
+        const drawn = facetCell(p, i, shared);
         categoryAxes.push(drawn.categoryAxis);
         valueAxes.push(...drawn.valueAxes);
         series.push(...drawn.series);
@@ -489,7 +516,7 @@ export function facets(props, rows, keys, ctx) {
         facetLayout,
         legend: names.length > 1 ? { show: true, type: "scroll", bottom: 0, data: names } : { show: false },
         tooltip: { trigger: "axis", confine: true, valueFormatter: parts[0] ? parts[0].tooltip.valueFormatter : undefined },
-        axisPointer: { link: [{ [horizontal ? "yAxisIndex" : "xAxisIndex"]: "all" }] },
+        axisPointer: { link: [{ [categoryAxisKey(horizontal)]: "all" }] },
         grid: first.grid,
         xAxis: horizontal ? valueAxes : categoryAxes,
         yAxis: horizontal ? categoryAxes : valueAxes,

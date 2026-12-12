@@ -28,9 +28,15 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   and its labels beside the last cell of each row. Before, the secondary columns were drawn on the
   scale of the first axis
   ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
-- `-Facet` with `-OnClick` (and the other events that send rows): a click in any cell sends the row
-  of that cell. Before, every cell after the first sent the row at the same position of the first
-  cell ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
+- `-Facet` with `-OnClick` (and the other events that send rows): a click sends the row behind the
+  clicked item. Before, it took the item's position inside its cell as a position in all rows of the
+  chart: wrong in every cell after the first, and in the first too when the rows were not sorted by
+  the `-Facet` column. `-LabelColumn` and `-LabelTemplate` in `-Facet` cells now show
+  their own row the same way
+  ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
+- `-Facet` with `-Stacked`: the value scale all cells share reaches the largest stack, not only the
+  largest single value, so stacks are no longer cut off at the top; positive and negative values
+  stack apart, as the bars do. This also holds for `-Horizontal` and the `-SecondaryY` axis.
 
 ## [0.4.0] - 2026-12-11
 

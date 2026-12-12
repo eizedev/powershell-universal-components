@@ -215,15 +215,25 @@ export function zoomMode(props) {
  * Y the value axis (to look into small bars next to large ones), Both both. On the value axis the
  * mouse wheel needs Shift, so it does not fight the category zoom.
  */
+// the key a series names its value axis by: horizontal bars have their value axes as x axes
+export function valueAxisKey(horizontal) {
+    return horizontal ? "xAxisIndex" : "yAxisIndex";
+}
+
+// the key a series names its category (or time) axis by
+export function categoryAxisKey(horizontal) {
+    return valueAxisKey(!horizontal);
+}
+
 export function dataZoomOf(props, horizontal, legendBottom = false) {
     const mode = zoomMode(props);
     const which = String(props.zoomAxis || "x").toLowerCase();
     const axes = [];
     if (which === "x" || which === "both") {
-        axes.push({ axis: horizontal ? { yAxisIndex: 0 } : { xAxisIndex: [0] }, vertical: horizontal, value: false });
+        axes.push({ axis: { [categoryAxisKey(horizontal)]: horizontal ? 0 : [0] }, vertical: horizontal, value: false });
     }
     if (which === "y" || which === "both") {
-        axes.push({ axis: horizontal ? { xAxisIndex: [0] } : { yAxisIndex: [0] }, vertical: !horizontal, value: true });
+        axes.push({ axis: { [valueAxisKey(horizontal)]: [0] }, vertical: !horizontal, value: true });
     }
     const zooms = [];
     for (const { axis, vertical, value } of axes) {
@@ -418,7 +428,7 @@ export function placeStatisticLabels(series, horizontal) {
         const values = drawn[i].filter((v) => v !== null);
         for (const item of (s.markLine && s.markLine.data) || []) {
             if (STATISTICS[item.type] && values.length) {
-                const key = `${item.type}|${(horizontal ? s.xAxisIndex : s.yAxisIndex) ?? 0}`;
+                const key = `${item.type}|${s[valueAxisKey(horizontal)] ?? 0}`;
                 groups.set(key, [...(groups.get(key) ?? []), { item, value: STATISTICS[item.type](values) }]);
             }
         }

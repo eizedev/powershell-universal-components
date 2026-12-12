@@ -271,7 +271,8 @@ function New-UDEChart {
         Gaps cut out of the value axis, e.g. @{ start = 200; end = 5000 } when one bar dwarfs the rest.
     .PARAMETER Facet
         Small multiples: one small chart per value of this column (e.g. one per weekday), all with the
-        same value scale (line, area, step, bar, scatter).
+        same value scale (line, area, step, bar, scatter). Works with -Horizontal and -SecondaryY
+        (each cell with the second axis, one scale for all cells); -Thresholds is not drawn in the cells.
     .PARAMETER FacetColumns
         Small multiples per row. Default: up to 4.
     .PARAMETER Sparkline

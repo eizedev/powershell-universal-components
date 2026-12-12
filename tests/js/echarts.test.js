@@ -1426,6 +1426,22 @@ test("-Horizontal and -SecondaryY: the second column on a value axis of its own,
     }
 });
 
+test("-Facet -Stacked: one scale for all cells up to the largest stack, also horizontal and on the secondary axis", () => {
+    // cell A stacks 5 + 5 = 10, its largest single value is 5; c and d stack on the secondary axis
+    const rows = [{ team: "A", x: "p", a: 5, b: 5, c: 0.2, d: 0.3 }, { team: "A", x: "q", a: 1, b: 2, c: 0.1, d: 0.1 }, { team: "B", x: "p", a: 1, b: 1, c: 0.4, d: 0.4 }, { team: "B", x: "q", a: -2, b: -3, c: 0.1, d: 0.1 }];
+    const scale = (axes) => axes.map((a) => [a.min, a.max]);
+    for (const horizontal of [false, true]) {
+        const o = buildOption({ chartType: "bar", data: rows, x: "x", y: ["a", "b"], stacked: true, facet: "team", horizontal }, {});
+        // negative values stack apart, as ECharts stacks them: -2 + -3
+        assert.deepEqual(scale(horizontal ? o.xAxis : o.yAxis), [[-5, 10], [-5, 10]], `horizontal ${horizontal}`);
+    }
+    const secondary = buildOption({ chartType: "bar", data: rows, x: "x", y: ["a", "b", "c", "d"], secondaryY: ["c", "d"], stacked: true, facet: "team" }, {});
+    assert.deepEqual(scale(secondary.yAxis), [[-5, 10], [0, 0.8], [-5, 10], [0, 0.8]]);
+    // -Normalize: every cell up to 100 % (its own axis maximum), not the largest share
+    const shares = buildOption({ chartType: "bar", data: rows.filter((r) => r.a > 0), x: "x", y: ["a", "b"], normalize: true, facet: "team" }, {});
+    assert.ok(shares.yAxis.every((a) => typeof a.max === "function" && a.max({ max: 100.00000001 }) >= 100 && a.min === 0), JSON.stringify(scale(shares.yAxis)));
+});
+
 test("-Facet: a click names the row of its own cell, not the first cell's (#383)", () => {
     // rows in mixed order, as a query returns them
     const rows = [...causes].reverse();
