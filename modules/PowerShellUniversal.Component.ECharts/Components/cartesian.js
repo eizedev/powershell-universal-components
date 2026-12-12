@@ -4,6 +4,7 @@ import { html } from "./html.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
 import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
+import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
 
 // line, area, bar, scatter and step charts (buildOption.js), as one chart, a sparkline or small multiples
@@ -208,10 +209,7 @@ export function cartesian(props_, rows, keys, ctx) {
         });
     }
 
-    if (String(props.trend || "").toLowerCase() === "linear" && !horizontal && !props.normalize) {
-        addLinearTrend(series, props, { categories, xType, fmt, locale: ctx.locale });
-    }
-
+    addTrendLines(series, props, { categories, xType, horizontal }, ctx.locale, fmt);
     addStatisticLines(series, props, horizontal, fmt);
 
     const valueAxis = (index) => ({

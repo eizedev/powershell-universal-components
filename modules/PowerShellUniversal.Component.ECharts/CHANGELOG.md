@@ -5,13 +5,18 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- Theme property `--psu-chart-facet-title-gap`: the room between a `-Facet` cell's title and the top
+  label of its value axis (default `6px`)
+  ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+
 ### Fixed
 
 - `-Facet`: a cell's title no longer overlaps the top label of its value axis. The band above each
   cell grows with the cell title's text and the axis labels as they are drawn, also for
   `--psu-chart-font-size`, the smaller text of narrow charts and `-Options`. With the default text
-  sizes every cell's plot moves down by 10 px (12 px in charts up to 520 px wide). The new theme
-  property `--psu-chart-facet-title-gap` sets the room between title and label (default `6px`)
+  sizes every cell's plot moves down by 10 px (12 px in charts up to 520 px wide)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 - `-Horizontal` with `-Facet` draws one horizontal bar chart per cell, with one value scale for all
   cells. Before, the chart showed an error

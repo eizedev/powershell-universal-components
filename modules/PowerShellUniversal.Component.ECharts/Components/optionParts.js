@@ -344,8 +344,11 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
 // series that carries -MarkArea ranges on a category axis
 export function isHelperSeries(s) {
-    return String(s.id || "").startsWith("__trend") || isMarkAreaSeries(s) || s.stack === "__band";
+    return String(s.id || "").startsWith(TREND_ID) || isMarkAreaSeries(s) || s.stack === "__band";
 }
+
+// the id prefix of a -Trend line (trend.js); faceted charts add the cell's index
+export const TREND_ID = "__trend";
 
 // the empty bar series that carries -MarkArea ranges on a category axis (cartesian.js addMarkArea);
 // faceted charts add the cell's index to its id, as ids must be unique
@@ -535,30 +538,6 @@ export function toTime(v) {
     if (typeof v === "number") return v;
     const t = Date.parse(v);
     return Number.isNaN(t) ? null : t;
-}
-
-// least squares y = slope * x + intercept; undefined with fewer than two distinct x
-export function linearFit(points) {
-    const n = points.length;
-    if (n < 2) return undefined;
-    // centred on the means: timestamps squared would lose all precision
-    const mx = points.reduce((a, p) => a + p[0], 0) / n;
-    const my = points.reduce((a, p) => a + p[1], 0) / n;
-    let sxx = 0, sxy = 0;
-    for (const [x, y] of points) {
-        sxx += (x - mx) * (x - mx);
-        sxy += (x - mx) * (y - my);
-    }
-    if (sxx === 0) return undefined;
-    const slope = sxy / sxx;
-    return { slope, intercept: my - slope * mx };
-}
-
-export function medianStep(sortedXs) {
-    const steps = [];
-    for (let i = 1; i < sortedXs.length; i++) steps.push(sortedXs[i] - sortedXs[i - 1]);
-    steps.sort((a, b) => a - b);
-    return steps.length ? steps[Math.floor(steps.length / 2)] : 0;
 }
 
 export function visualMapOf(values, props, ctx, extra) {
