@@ -1,11 +1,10 @@
 /*
  * The rows a chart shows when Set-UDEChartData appends (-Append, -MaxRows). PSU merges each
  * Set-UDElement into the props, so `append` stays there after it was applied. Each batch carries an
- * id: a render applies a batch only once. A replace sends `append: null` with its `data`, so a batch
- * sent before it is gone even when both reach the chart in one render; the id kept over a replace
- * covers a replace sent by an older Set-UDEChartData without that null. Rows stay in the order they arrived. withLiveData.jsx
- * passes the merged rows to the chart as its data, so everything that reads the rows (the option,
- * export, the row of a click, -OnSelect) works as after a replace.
+ * id, so a render applies a batch only once. A replace sends `append: null` with its `data`: a batch
+ * sent before the replace is gone, even when both reach the chart in one render. Rows stay in the
+ * order they arrived. withLiveData.jsx passes the merged rows to the chart as its data, so everything
+ * that reads the rows (the option, export, the row of a click, -OnSelect) works as after a replace.
  */
 import { createHandOver } from "./handOver.js";
 
@@ -27,10 +26,10 @@ export function nextLiveData(state, data, append) {
 }
 
 /*
- * PSU's remount (handOver.js) starts the chart again from the props of New-UDEChart. The chart that
- * goes hands its rows over with the `data` it was mounted with. The new chart takes them only when it
- * is mounted with that same `data` (PSU passes the same object again); a chart New-UDDynamic built
- * anew brings new data and starts from it.
+ * PSU's remount (handOver.js) starts the chart again from the props of New-UDEChart. The old chart
+ * leaves its rows together with the `data` it was mounted with. The new chart takes them only when it
+ * is mounted with that same `data` object, which PSU passes again on a remount. A chart that
+ * New-UDDynamic builds anew brings new data and starts from it.
  */
 const rows = createHandOver();
 

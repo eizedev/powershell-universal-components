@@ -14,9 +14,11 @@ Without `-Append`, the rows you send replace all rows of the chart.
 ```powershell
 New-UDEChart -Id 'cpu' -Data @() -Type line -X Time -Y Load
 New-UDElement -Tag div -AutoRefresh -RefreshInterval 5 -Endpoint {
-    Set-UDEChartData -Id 'cpu' -Data (Get-MyCounters)
+    Set-UDEChartData -Id 'cpu' -Data (Get-MyCounter)
 }
 ```
+
+`Get-MyCounter` stands for your own source of rows; a stub for it is shown below.
 
 The same works for a drill-down: `-OnClick` plus `Set-UDEChartData` with the level below.
 
@@ -28,7 +30,8 @@ With `-Append`, only the new rows travel to the browser. The chart adds them aft
 3600 rows are 1800 points per line.
 
 The examples on this page take their samples from `Get-MyCounter`. Replace it with your own source;
-each row needs a time column that sorts, such as a `[datetime]`.
+each row needs a time column that sorts, such as a `[datetime]`. Define the function in the app
+script, before `New-UDApp`, as below: the endpoints of the app then find it.
 
 ```powershell
 function Get-MyCounter {
@@ -58,14 +61,14 @@ a time axis from row to row, so an older row sent late draws the line back.
 - On a category axis, a row whose category is already there replaces that category's value.
 - With `-Aggregate`, the chart adds that row to the category's value instead.
 
-A zoomed window keeps its place as a share of the whole time span, not its times. While rows come
-in, a window in the middle moves along with the data, and a window at the right end follows the
-newest rows.
+A zoomed window keeps its percent positions, so the times it shows shift as rows come in. A window
+at the right end follows the newest rows.
 
 ### After a reload, and lost rows
 
 The browser keeps the appended rows only while the page is open. After a reload the chart starts again
-from its `New-UDEChart -Data`. The page also misses rows sent while the connection is down: when
+from its `New-UDEChart -Data`, and so it does when a `New-UDDynamic` around it runs again
+(`Sync-UDElement` on the dynamic). `Sync-UDElement` on the chart itself keeps its rows. The page also misses rows sent while the connection is down: when
 PSU reconnects, the updates sent in between do not arrive. Two batches that reach the page before it
 draws again keep only the second one. That is rare, as the page draws each update as it comes, and
 the full replace below brings those rows back too.
@@ -79,7 +82,8 @@ function Get-MyCounter {
 }
 
 New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every 1 -Second -Consecutive) -Endpoint {
-    $Cache:Cpu = @($Cache:Cpu) + (Get-MyCounter) | Select-Object -Last 3600
+    # before the first run $Cache:Cpu is unset: .Where drops that empty row
+    $Cache:Cpu = @(@($Cache:Cpu).Where({ $_ }) + (Get-MyCounter)) | Select-Object -Last 3600
 } | Out-Null
 
 New-UDApp -Title 'CPU' -Content {

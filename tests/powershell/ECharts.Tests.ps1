@@ -151,6 +151,7 @@ Describe 'Set-UDEChartData' {
             $ps.Dispose()
         }
         { Set-UDEChartData -Id 'live' -Data @() -Append -MaxRows 0 } | Should -Throw -ExceptionType ([System.Management.Automation.ParameterBindingException])
+        { Set-UDEChartData -Id 'live' -Data @() -Append:$false -MaxRows 5 } | Should -Throw -ExceptionType ([System.ArgumentException])
     }
     AfterAll { & $script:module { Remove-Item -Path function:Set-UDElement, variable:lastSet -ErrorAction Ignore } }
 }

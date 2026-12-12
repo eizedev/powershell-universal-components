@@ -17,7 +17,7 @@ function Set-UDEChartData {
     .PARAMETER Append
         Adds the rows to the rows on the page instead of replacing them. Send them in time order.
     .PARAMETER MaxRows
-        With -Append: keeps only the newest n rows on the page.
+        Keeps only the newest n rows on the page. Requires -Append.
     .EXAMPLE
         $sample = Get-Counter '\Processor(_Total)\% Processor Time' -MaxSamples 1
         $Cache:Cpu = @($Cache:Cpu) + [pscustomobject]@{ Time = $sample.Timestamp; Load = [math]::Round($sample.CounterSamples[0].CookedValue, 1) } | Select-Object -Last 120
@@ -38,6 +38,10 @@ function Set-UDEChartData {
         [Parameter(Mandatory, ParameterSetName = 'Append')][switch]$Append,
         [Parameter(ParameterSetName = 'Append')][ValidateRange(1, [int]::MaxValue)][int]$MaxRows
     )
+    if (-not $Append -and $PSBoundParameters.ContainsKey('MaxRows')) {
+        # -Append:$false selects the -Append set without appending
+        throw [System.ArgumentException]::new('-MaxRows requires -Append.', 'MaxRows')
+    }
     $rows = ConvertTo-PSUComponentData -InputObject $Data
     # each batch gets its own id, so the chart applies it once however often it renders
     $properties = if ($Append) {

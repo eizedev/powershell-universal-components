@@ -1,9 +1,9 @@
 /*
- * PSU's remount: on the first light/dark switch after a page loads, PSU mounts every chart again with
- * the props of New-UDEChart. The chart that goes hands what it must keep over (its view, its rows), and
- * the one mounted with the same id in the same task takes it. An id nobody takes is forgotten, so a
- * chart mounted later (the page was left and opened again) starts fresh. One hand-over per kind of
- * value, so a chart's view and its rows never overwrite each other.
+ * PSU's remount: on a light/dark switch PSU can mount every chart again with the props of
+ * New-UDEChart. The old chart leaves what the new one must keep (its view, its rows) under its id,
+ * and the chart mounted with the same id in the same task takes it. An id nobody takes is forgotten,
+ * so a chart mounted later (the page was left and opened again) starts fresh. Each kind of value has
+ * its own hand-over, so a chart's view and its rows never overwrite each other.
  */
 export function createHandOver() {
     const handedOver = new Map();
