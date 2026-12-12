@@ -18,7 +18,8 @@ const TINY_UNLABELLED = new Set([...CARTESIAN, "histogram", "pareto"]);
  * slices (names stay in the legend and tooltip), text, toolbox and margins shrink. At or below
  * the tiny width value labels and the toolbox go too. What the app set in -Options wins over both.
  *
- * NARROW and TINY are the defaults of -NarrowWidth and -TinyWidth (px); 0 turns a rule off.
+ * NARROW and TINY are the defaults of -NarrowWidth and -TinyWidth (px); 0 turns a rule off, but a
+ * tiny chart keeps the narrow rules (breakpoints).
  */
 export const NARROW = 520;
 

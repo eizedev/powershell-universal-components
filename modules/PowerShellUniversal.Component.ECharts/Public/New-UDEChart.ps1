@@ -359,10 +359,11 @@ function New-UDEChart {
         also over the rules of -NarrowWidth and -TinyWidth.
     .PARAMETER NarrowWidth
         Chart width in px at or below which the chart adapts to a phone: smaller text and margins,
-        fewer toolbox buttons, percentages inside pie slices. Default: 520. 0 turns it off.
+        fewer toolbox buttons, percentages inside pie slices. Default: 520. 0 turns these rules off
+        above -TinyWidth; a tiny chart still gets them. For no rules at all, add -TinyWidth 0.
     .PARAMETER TinyWidth
-        Chart width in px at or below which value labels and the toolbox go too. Default: 360. 0 turns
-        it off.
+        Chart width in px at or below which value labels and the toolbox go too, with the narrow
+        rules. Default: 360. 0 turns it off.
     .PARAMETER OnClick
         Runs when a bar, point or slice is clicked. $EventData: seriesName, seriesIndex, dataIndex,
         name, value, row (the clicked data row, when the chart has fewer than 20000 points). For pareto

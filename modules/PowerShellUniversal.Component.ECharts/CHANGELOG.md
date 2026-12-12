@@ -34,7 +34,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   `-ParetoStyle` for one chart. Parameters the type does not apply give a warning
   ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
 - `-NarrowWidth` and `-TinyWidth`: the chart widths (default 520 and 360 px) at which a chart adapts
-  to a phone and drops value labels and the toolbox; `0` turns a rule off ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+  to a phone and drops value labels and the toolbox; `0` turns a rule off, but a tiny chart keeps the
+  narrow rules, so `-TinyWidth 0` is needed as well to turn off every rule ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - `-TotalColor` for the total bars of a waterfall; default: the first palette colour ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - Theme tokens `--psu-chart-fill-text-dark` and `--psu-chart-fill-text-light` (text on fills),
   `--psu-chart-rise` and `--psu-chart-fall` (waterfall steps), `--psu-chart-shade` and
