@@ -341,7 +341,7 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 }
 
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
-// series that carries -MarkArea ranges on a category axis
+// series that carries -MarkArea ranges on a category axis, the cumulative share of -Type pareto
 export function isHelperSeries(s) {
     return String(s.id || "").startsWith(TREND_ID) || isMarkAreaSeries(s) || s.stack === "__band";
 }

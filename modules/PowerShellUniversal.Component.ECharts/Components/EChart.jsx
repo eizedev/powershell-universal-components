@@ -158,12 +158,15 @@ export default function EChart(props) {
             // the option only keeps these: the buttons read the props and the element when clicked, the
             // tooltip formatter reads its state on hover, never during render
             // eslint-disable-next-line react-hooks/refs
-            const base = buildOption(props, { locale, exportIcons, mode, tooltipState: tipState.current });
+            const base = buildOption(props, { locale, exportIcons, mode, style: chartStyle(mode), tooltipState: tipState.current });
             return { value: base, rules: responsive(base, props, { locale }) };
         } catch (e) {
             return { error: e.message };
         }
-    }, [props, locale, mode, latest]);
+        // style: what the builders draw with beside the theme (-Type pareto), from the page's tokens;
+        // psuTheme.chartTokens holds their values, so a stylesheet that changes one builds the option anew
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [props, locale, mode, psuTheme.chartTokens, latest]);
 
     // layout key of the container: the option is applied again only when the width crosses a rule's
     // limit, or - for charts without a grid, whose plot is placed by size (fitPlot) - when the size or

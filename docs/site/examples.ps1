@@ -50,6 +50,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $result -Type bar -X Month -Y Result -NegativeColor '#e53935' -Format 'currency:EUR' -Height 300px
         }
     }
+    @{ Section = 'Bars'; Title = 'The few causes behind most tickets'; Text = '-Type pareto counts the rows per cause with -Aggregate Count, sorts the bars and draws the cumulative share; the causes after 80 % are dimmed.'; Code = {
+            $counts = @{ Network = 48; Password = 35; Printer = 22; Licence = 12; Disk = 9; VPN = 6; Other = 4 }
+            $tickets = foreach ($cause in $counts.Keys) { 1..$counts[$cause] | ForEach-Object { [pscustomobject]@{ Ticket = '{0}-{1}' -f $cause, $_; Cause = $cause } } }
+            New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -ParetoThreshold 80 -Height 340px
+        }
+    }
     #endregion
 
     #region Lines and time

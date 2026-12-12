@@ -12,10 +12,13 @@ import { isColor } from "./colormap.js";
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
+// -Type pareto (pareto.js): the cumulative share line (ECharts' fourth palette colour), the reference
+// line at the threshold (the line's colour unless set), and the opacity of the bars after it
+const PARETO = { line: "#ff994d", lineWidth: 2, lineDash: "solid", symbolSize: 6, threshold: undefined, thresholdWidth: 1, thresholdDash: "dashed", dim: 0.35 };
 // light: ECharts' own default palette (a theme without "color" would leave series without colour)
-const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
+const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"], pareto: PARETO };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
-const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"], pareto: PARETO };
 
 // the lines -Trend adds (trend.js) without --psu-chart-trend-*: dashed, 1.5 px, no colour of their own
 // (a moving average takes its series' colour, a linear trend a palette colour)
@@ -70,6 +73,46 @@ export function readCssTokens(read) {
     const trend = readTrendTokens(read);
     if (trend) out.trend = trend;
     return out;
+}
+
+// token values that are not colours: px sizes up to a limit, a line type, an opacity from 0 to 1
+const LINE_TYPES = ["solid", "dashed", "dotted"];
+function pxToken(value, max) {
+    const m = /^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$/i.exec(String(value ?? ""));
+    const n = m ? Number(m[1]) : NaN;
+    return n >= 0 && n <= max ? n : undefined;
+}
+function lineType(value) {
+    const t = String(value ?? "").trim().toLowerCase();
+    return LINE_TYPES.includes(t) ? t : undefined;
+}
+function opacityToken(value) {
+    const text = String(value ?? "").trim();
+    const n = Number(text);
+    return text !== "" && n >= 0 && n <= 1 ? n : undefined;
+}
+
+/*
+ * The styles a chart builder draws with beside the ECharts theme (series of -Type pareto): the mode's
+ * defaults, overridden by the page's tokens; a token value that cannot be read keeps the default.
+ */
+export function chartStyle(mode, tokens = tokensOfPage()) {
+    const base = mode === "dark" ? DARK : LIGHT;
+    const d = base.pareto;
+    const line = tokens.paretoLine || d.line;
+    return {
+        muted: tokens.muted || base.muted,
+        pareto: {
+            line,
+            lineWidth: pxToken(tokens.paretoLineWidth, 20) ?? d.lineWidth,
+            lineDash: lineType(tokens.paretoLineDash) ?? d.lineDash,
+            symbolSize: pxToken(tokens.paretoSymbolSize, 40) ?? d.symbolSize,
+            threshold: tokens.paretoThreshold || d.threshold || line,
+            thresholdWidth: pxToken(tokens.paretoThresholdWidth, 20) ?? d.thresholdWidth,
+            thresholdDash: lineType(tokens.paretoThresholdDash) ?? d.thresholdDash,
+            dim: opacityToken(tokens.paretoDim) ?? d.dim
+        }
+    };
 }
 
 // the base text size the page's stylesheet asks for, or undefined (ECharts' 12 px)

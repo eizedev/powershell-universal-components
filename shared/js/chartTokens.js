@@ -10,7 +10,16 @@ export const CHART_TOKENS = Object.freeze({
     split: "--psu-chart-grid",
     tooltip: "--psu-chart-tooltip",
     tooltipBorder: "--psu-chart-tooltip-border",
-    accent: "--psu-chart-accent"
+    accent: "--psu-chart-accent",
+    // -Type pareto: the cumulative share line, the reference line at the threshold, the bars after it
+    paretoLine: "--psu-chart-pareto-line",
+    paretoLineWidth: "--psu-chart-pareto-line-width",
+    paretoLineDash: "--psu-chart-pareto-line-dash",
+    paretoSymbolSize: "--psu-chart-pareto-symbol-size",
+    paretoThreshold: "--psu-chart-pareto-threshold",
+    paretoThresholdWidth: "--psu-chart-pareto-threshold-width",
+    paretoThresholdDash: "--psu-chart-pareto-threshold-dash",
+    paretoDim: "--psu-chart-pareto-dim"
 });
 
 // the base text size of every chart (ECharts fonts.js)

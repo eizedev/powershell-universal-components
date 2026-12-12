@@ -49,6 +49,14 @@ is not set leaves the module's own default.
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, up to 20 (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
+| `--psu-chart-pareto-line` | `-Type pareto`: colour of the cumulative share line (default `#ff994d`) | - |
+| `--psu-chart-pareto-line-width` | its width in px, 0 to 20 (default 2) | - |
+| `--psu-chart-pareto-line-dash` | its line type: `solid` (default), `dashed` or `dotted` | - |
+| `--psu-chart-pareto-symbol-size` | the size of its points in px, 0 to 40 (default 6) | - |
+| `--psu-chart-pareto-threshold` | colour of the reference line at `-ParetoThreshold` (default: the line's colour) | - |
+| `--psu-chart-pareto-threshold-width` | its width in px, 0 to 20 (default 1) | - |
+| `--psu-chart-pareto-threshold-dash` | its line type: `solid`, `dashed` (default) or `dotted` | - |
+| `--psu-chart-pareto-dim` | opacity of the bars after the threshold, 0 to 1 (default 0.35) | - |
 
 Set them per mode:
 
@@ -102,8 +110,8 @@ Without a map, palette colours follow the order of the series or items:
 
 | Types | Order |
 | --- | --- |
-| line, area, step, bar, scatter, boxplot, gantt, parallel, themeriver, polar, radialbar with `-GroupBy` | `-GroupBy` values in natural order (P1, P2 ... P10), independent of the row order |
-| the same types without `-GroupBy` | the `-Y` columns as given |
+| line, area, step, bar, scatter, boxplot, gantt, parallel, themeriver, polar, radialbar, pareto with `-GroupBy` | `-GroupBy` values in natural order (P1, P2 ... P10), independent of the row order |
+| the same types without `-GroupBy` | the `-Y` columns as given (pareto: its one series) |
 | pie, donut, funnel, treemap, sunburst, radar, bump, sankey, graph; radialbar with one `-Y` | first appearance in the rows |
 | matrix | the `-GroupBy` columns in first appearance |
 

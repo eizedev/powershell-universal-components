@@ -1,7 +1,8 @@
 function Write-UDEChartTypeWarning {
     <#
     .SYNOPSIS
-        Warns about each parameter of New-UDEChart that only another family of chart types reads.
+        Warns about each parameter of New-UDEChart that only another family of chart types reads, or
+        that the chart type does not apply.
     .DESCRIPTION
         Says so instead of ignoring the parameter silently. The warning goes to the caller's warning
         stream, so -WarningAction and -WarningVariable of New-UDEChart apply.
@@ -18,11 +19,18 @@ function Write-UDEChartTypeWarning {
         Source = 'sankey', 'graph', 'chord'; Target = 'sankey', 'graph', 'chord'; TargetGroup = 'graph'; Layout = 'graph'; EdgeLabel = 'graph'; Undirected = 'graph'
         Path = 'treemap', 'sunburst', 'tree'; Orient = 'tree'; Depth = 'tree'; RootName = 'tree'
         Open = 'candlestick'; Close = 'candlestick'; Low = 'candlestick'; High = 'candlestick'; Volume = 'candlestick'
-        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'
+        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'
     }
     foreach ($name in $onlyFor.Keys) {
         if ($Bound.ContainsKey($name) -and $Type -notin $onlyFor[$name]) {
             Write-Warning ('New-UDEChart: -{0} is used by -Type {1} only; -Type {2} ignores it.' -f $name, ($onlyFor[$name] -join ', '), $Type)
+        }
+    }
+    # parameters of the bar family that a type of it does not apply
+    $notFor = @{ pareto = 'SecondaryY', 'Stacked', 'Normalize', 'Facet', 'Sparkline', 'Trend', 'Band' }
+    foreach ($name in @($notFor[$Type])) {
+        if ($name -and $Bound.ContainsKey($name)) {
+            Write-Warning ('New-UDEChart: -Type {0} ignores -{1}.' -f $Type, $name)
         }
     }
 }

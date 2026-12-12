@@ -1,7 +1,7 @@
 import { CARTESIAN, mergeOptions, normalize } from "./optionParts.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
-const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip"]);
+const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip", "pareto"]);
 
 // the rules that adapt a chart to its own width, applied on every resize (EChart.jsx)
 
