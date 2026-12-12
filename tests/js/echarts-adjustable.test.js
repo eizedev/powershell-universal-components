@@ -69,7 +69,20 @@ test("withoutUserKeys: drops what -Options set, by the shapes of mergeOptions", 
     assert.deepEqual(withoutUserKeys(rule, { legend: false }), { series: rule.series });
     // a list for one part (two y axes): the rule per element, the second axis keeps the narrow size
     assert.deepEqual(withoutUserKeys({ yAxis: { axisLabel: { fontSize: 10 } } }, { yAxis: [{ axisLabel: { fontSize: 14 } }, {}] }), { yAxis: [{ axisLabel: {} }, { axisLabel: { fontSize: 10 } }] });
+    // a shorter list than the option's: the axes beyond it keep the whole rule
+    const two = { yAxis: [{ name: "a" }, { name: "b" }] };
+    assert.deepEqual(withoutUserKeys({ yAxis: { axisLabel: { fontSize: 10 } } }, { yAxis: [{ axisLabel: { fontSize: 18 } }] }, two), { yAxis: [{ axisLabel: {} }, { axisLabel: { fontSize: 10 } }] });
     assert.equal(withoutUserKeys(rule, undefined), rule);
+});
+
+test("-Options for the first of two y axes: the second keeps the narrow text size", () => {
+    const data = [{ M: "Jan", V: 1, W: 100 }, { M: "Feb", V: 2, W: 300 }];
+    const props = { chartType: "line", data, x: "M", y: ["V", "W"], secondaryY: ["W"], options: { yAxis: [{ axisLabel: { fontSize: 18 } }] } };
+    const o = drawn(props, 300);
+    assert.equal(o.yAxis.length, 2);
+    assert.equal(o.yAxis[0].axisLabel.fontSize, 18, "the app's size on the first axis");
+    assert.equal(o.yAxis[1].axisLabel.fontSize, 10, "the narrow rule on the second axis");
+    assert.equal(drawn(props, 800).yAxis[1].axisLabel.fontSize, undefined, "wide: no rule");
 });
 
 // ---- breakpoints (A1) and the narrow pie's legend (D6) -----------------------------------------

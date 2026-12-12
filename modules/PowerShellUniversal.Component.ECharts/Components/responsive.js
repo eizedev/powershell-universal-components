@@ -15,7 +15,7 @@ const TINY_UNLABELLED = new Set([...CARTESIAN, "histogram", "pareto"]);
  * Rules for the chart's own width, applied again on every resize (window size, browser zoom, a card
  * that gets narrower; see optionForWidth). At or below the narrow width the chart keeps what it needs
  * to be read and drops what it cannot fit: outside labels of pie/donut become percentages inside the
- * slices (names stay in the legend and tooltip), bar labels go, toolbox and margins shrink. At or below
+ * slices (names stay in the legend and tooltip), text, toolbox and margins shrink. At or below
  * the tiny width value labels and the toolbox go too. What the app set in -Options wins over both.
  *
  * NARROW and TINY are the defaults of -NarrowWidth and -TinyWidth (px); 0 turns a rule off.
@@ -52,22 +52,29 @@ export function layoutKeyOf(width, height, option, props) {
  * A rule without what the app set in -Options (`user`), so the author's keys win at every width: the
  * option the rules apply to has -Options merged in already (buildOption). Shaped like mergeOptions: an
  * object given for a list of objects (series) applies to every element, lists go element by element
- * (a list the app gave for one part, such as two y axes, takes the rule per element); anything else
- * the app set (a value, a list of values such as a radius) replaces the rule's whole key.
+ * (a list the app gave for one part, such as two y axes, takes the rule per element, and elements of
+ * the option beyond that list the whole rule; `base` is the option the rule applies to); anything
+ * else the app set (a value, a list of values such as a radius) replaces the rule's whole key.
  */
 const nested = (v) => isPlainObject(v) || (Array.isArray(v) && v.some(isPlainObject));
 
-export function withoutUserKeys(rule, user) {
+export function withoutUserKeys(rule, user, base) {
     if (user === undefined || user === null) return rule;
+    const at = (i) => (Array.isArray(base) ? base[i] : undefined);
     if (Array.isArray(rule)) {
-        return rule.map((r, i) => (Array.isArray(user) ? (i < user.length ? withoutUserKeys(r, user[i]) : r) : withoutUserKeys(r, user)));
+        return rule.map((r, i) => (Array.isArray(user) ? (i < user.length ? withoutUserKeys(r, user[i], at(i)) : r) : withoutUserKeys(r, user, at(i))));
     }
-    if (Array.isArray(user)) return user.map((u) => withoutUserKeys(rule, u));
+    // an object rule for a list the app gave in part: per element of the app's list, and whole for
+    // the elements of the option beyond it (base: the option the rule applies to)
+    if (Array.isArray(user)) {
+        const length = Array.isArray(base) ? Math.max(base.length, user.length) : user.length;
+        return Array.from({ length }, (_, i) => (i < user.length ? withoutUserKeys(rule, user[i], at(i)) : rule));
+    }
     if (!isPlainObject(rule) || !isPlainObject(user)) return {};
     const out = {};
     for (const [k, v] of Object.entries(rule)) {
         if (!Object.prototype.hasOwnProperty.call(user, k)) out[k] = v;
-        else if (nested(v) && nested(user[k])) out[k] = withoutUserKeys(v, user[k]);
+        else if (nested(v) && nested(user[k])) out[k] = withoutUserKeys(v, user[k], isPlainObject(base) ? base[k] : undefined);
     }
     return out;
 }
@@ -86,11 +93,11 @@ function narrowPie(type, props, pct, legend) {
 }
 
 // the rules for the chart's breakpoints, without the keys the app set in -Options
-function rulesFor(props, narrow, tiny) {
+function rulesFor(props, narrow, tiny, option) {
     const at = breakpoints(props);
     return [{ maxWidth: at.narrow, option: narrow }, { maxWidth: at.tiny, option: tiny }]
         .filter((r) => r.maxWidth > 0)
-        .map((r) => ({ ...r, option: normalize(withoutUserKeys(r.option, props.options)) }));
+        .map((r) => ({ ...r, option: normalize(withoutUserKeys(r.option, props.options, option)) }));
 }
 
 export function responsive(option, props, ctx = {}) {
@@ -142,7 +149,7 @@ export function responsive(option, props, ctx = {}) {
         toolbox: option.toolbox ? { show: false } : undefined,
         series: props.dataLabels && TINY_UNLABELLED.has(type) ? series.map(() => ({ label: { show: false } })) : undefined
     };
-    return rulesFor(props, narrow, tiny);
+    return rulesFor(props, narrow, tiny, option);
 }
 
 /*
