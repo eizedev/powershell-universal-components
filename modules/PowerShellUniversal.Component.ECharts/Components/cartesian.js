@@ -499,6 +499,12 @@ function sharedScales(parts, props, horizontal) {
     });
 }
 
+// a cell's data items with their rowIndex in all rows of the chart (events read the row there);
+// indices: the position in all rows of each row of the cell
+function inAllRows(data, indices) {
+    return data.map((d) => (d && typeof d === "object" && d.rowIndex !== undefined ? { ...d, rowIndex: indices[d.rowIndex] } : d));
+}
+
 /*
  * The axes and series of one -Facet cell `i`. The category axis keeps its labels in every cell; a value
  * axis shows its labels only beside the outer cells of a row (the first for the primary axis, the
@@ -515,7 +521,7 @@ function facetCell(p, i, ctx) {
     const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
     const valueKey = horizontal ? "xAxisIndex" : "yAxisIndex";
     // ids are unique across the chart: each cell has its own helper series
-    const series = p.series.map((s) => ({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, [horizontal ? "yAxisIndex" : "xAxisIndex"]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
+    const series = p.series.map((s) => ({ ...s, data: inAllRows(s.data, ctx.rowsOf[i]), id: s.id === undefined ? undefined : `${s.id}-${i}`, [horizontal ? "yAxisIndex" : "xAxisIndex"]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
     return { categoryAxis, valueAxes, series };
 }
 
@@ -524,9 +530,11 @@ export function facets(props, rows, keys, ctx) {
     const values = unique(rows.map((r) => r[facetKey])).map(String);
     const columns = Math.max(1, Math.min(props.facetColumns || Math.min(4, values.length), values.length));
     // linked panels compare one position across all of them: always the values at the position
-    const parts = values.map((v) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, rows.filter((r) => String(r[facetKey] ?? "") === v), keys, { ...ctx, tooltipMode: "axis" }));
+    // per cell the positions of its rows in all rows
+    const rowsOf = values.map((v) => rows.flatMap((r, index) => (String(r[facetKey] ?? "") === v ? [index] : [])));
+    const parts = rowsOf.map((indices) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, indices.map((index) => rows[index]), keys, { ...ctx, tooltipMode: "axis" }));
     const horizontal = parts.length > 0 && Array.isArray(parts[0].xAxis);
-    const cell = { horizontal, columns, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
+    const cell = { horizontal, columns, rowsOf, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
     const categoryAxes = [];
     const valueAxes = [];
     const series = [];

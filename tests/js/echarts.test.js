@@ -1425,6 +1425,25 @@ test("-Horizontal and -SecondaryY: the second column on a value axis of its own,
     }
 });
 
+test("-Facet: a click names the row of its own cell, not the first cell's (#383)", () => {
+    // rows in mixed order, as a query returns them
+    const rows = [...causes].reverse();
+    for (const extra of [{}, { horizontal: true }, { y: ["count", "pct"], secondaryY: ["pct"] }]) {
+        const o = buildOption({ chartType: "bar", data: rows, x: "cause", y: ["count"], facet: "team", ...extra }, {});
+        assert.ok(o.series.length >= 2);
+        for (const s of o.series) {
+            // the cell's category axis names its facet value through its title, in cell order
+            const cell = extra.horizontal ? s.yAxisIndex : s.xAxisIndex;
+            const team = o.title[cell].text;
+            for (const d of s.data) {
+                const row = rowOf(rows, { data: d });
+                assert.equal(row.team, team, `${JSON.stringify(extra)}: ${s.name} in cell ${team} names ${JSON.stringify(row)}`);
+                assert.equal(row[s.name], Array.isArray(d.value) ? d.value[extra.horizontal ? 0 : 1] : d.value, JSON.stringify(row));
+            }
+        }
+    }
+});
+
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {
     const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const data = [["IaaS", 99.97], ["SQL", 99.91], ["K8s", 99.85], ["Backup", 99.99]].map(([s, v]) => ({ s, v }));
