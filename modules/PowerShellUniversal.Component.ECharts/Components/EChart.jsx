@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize, trendStyle } from "./themes";
+import { ensureTheme, pageTheme, paretoStyle, trendStyle } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
 import { styleTrends } from "./trend";
+import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
@@ -158,15 +159,12 @@ export default function EChart(props) {
             // the option only keeps these: the buttons read the props and the element when clicked, the
             // tooltip formatter reads its state on hover, never during render
             // eslint-disable-next-line react-hooks/refs
-            const base = buildOption(props, { locale, exportIcons, mode, style: chartStyle(mode), tooltipState: tipState.current });
+            const base = buildOption(props, { locale, exportIcons, mode, tooltipState: tipState.current });
             return { value: base, rules: responsive(base, props, { locale }) };
         } catch (e) {
             return { error: e.message };
         }
-        // style: what the builders draw with beside the theme (-Type pareto), from the page's tokens;
-        // psuTheme.chartTokens holds their values, so a stylesheet that changes one builds the option anew
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [props, locale, mode, psuTheme.chartTokens, latest]);
+    }, [props, locale, mode, latest]);
 
     // layout key of the container: the option is applied again only when the width crosses a rule's
     // limit, or - for charts without a grid, whose plot is placed by size (fitPlot) - when the size or
@@ -231,21 +229,23 @@ export default function EChart(props) {
     // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
     // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title, toolbox and
     // legend, labels on fills coloured for contrast with the palette of the current theme, and the
-    // -Trend lines in the page's trend style and their series' colours (trend.js styleTrends).
+    // -Trend lines in the page's trend style and their series' colours (trend.js styleTrends), and the
+    // lines of -Type pareto in the page's pareto style (pareto.js stylePareto). The tokens are read once.
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart || !option.value) {
             return;
         }
         const width = chart.getWidth();
+        // the theme of the mode and the page's --psu-chart-* values, read once for every step below
+        const { theme, tokens } = pageTheme(mode, psuTheme, customTheme);
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
-        const sized = scaleFonts(optionForWidth(styled, option.rules, width), pageFontSize());
+        const sized = scaleFonts(optionForWidth(styled, option.rules, width), tokens.fontSize);
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
-        const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(styleTrends(placed, theme.color, trendStyle(), props.options), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        chart.setOption(insideLabelColors(stylePareto(styleTrends(placed, theme.color, trendStyle(tokens), props.options), theme, paretoStyle(tokens)), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)

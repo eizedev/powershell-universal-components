@@ -1,17 +1,20 @@
 // Tests for -Type pareto (Components/pareto.js). Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildOption, rowOf, dataRows } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { paretoOrder, cumulativeShares, thresholdIndex, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
+import { buildOption, rowOf, dataRows, responsive } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { paretoOrder, cumulativeShares, thresholdIndex, stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
 import { isHelperSeries } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
-import { chartStyle } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
-import { textsFor } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
+import { themeObject, readCssTokens, paretoStyle, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
 
 // the tickets of the agreed mockup, in an unsorted order
 const causes = [["Printer", 22], ["Network", 48], ["VPN", 6], ["Password", 35], ["Disk", 9], ["Licence", 12], ["Other", 4]].map(([Cause, Tickets]) => ({ Cause, Tickets }));
 const pareto = (props, ctx = {}) => buildOption({ chartType: "pareto", x: "Cause", y: ["Tickets"], ...props }, ctx);
 const line = (o) => o.series.find((s) => s.id === PARETO_ID);
 const bars = (o) => o.series.filter((s) => s.id !== PARETO_ID);
+const opacities = (o) => bars(o)[0].data.map((d) => (d.itemStyle ? d.itemStyle.opacity : 1));
+const light = themeObject("light", undefined, undefined, {});
+const tokens = (css) => paretoStyle(readCssTokens((n) => css[n] || ""));
 
 test("pareto: bars largest first, equal values in the order of their first row", () => {
     assert.deepEqual(paretoOrder([3, 5, 3, 5, 1]), [1, 3, 0, 2, 4]);
@@ -32,33 +35,67 @@ test("pareto: the cumulative share ends at 100 and the threshold index is the fi
     assert.equal(cumulativeShares([0, 0]), null);
 });
 
-test("pareto: the bars after the threshold keep their colour at the dim opacity of the theme", () => {
-    const o = pareto({ data: causes });
-    const opacity = bars(o)[0].data.map((d) => (d.itemStyle ? d.itemStyle.opacity : 1));
-    assert.deepEqual(opacity, [1, 1, 1, 1, 0.35, 0.35, 0.35]);
-    assert.ok(bars(o)[0].data.every((d) => !d.itemStyle || d.itemStyle.color === undefined));
-    // -ParetoThreshold moves the cut; a token sets the opacity
-    const style = chartStyle("light", { paretoDim: "0.5" });
-    const o50 = pareto({ data: causes, paretoThreshold: 50 }, { style });
-    assert.deepEqual(bars(o50)[0].data.map((d) => (d.itemStyle ? d.itemStyle.opacity : 1)), [1, 1, 0.5, 0.5, 0.5, 0.5, 0.5]);
+test("pareto: the bars after the threshold keep their colour; only the fill is dimmed, labels keep full contrast", () => {
+    const o = pareto({ data: causes, dataLabels: true });
+    assert.deepEqual(opacities(o), [1, 1, 1, 1, PARETO_STYLE.dimOpacity, PARETO_STYLE.dimOpacity, PARETO_STYLE.dimOpacity]);
+    assert.equal(PARETO_STYLE.dimOpacity, 0.5);
+    const dimmed = bars(o)[0].data[4];
+    assert.equal(dimmed.itemStyle.color, undefined);
+    assert.equal(dimmed.label.opacity, 1);
+    // -ParetoThreshold moves the cut, the token sets the opacity
+    const o50 = pareto({ data: causes, paretoThreshold: 50 });
     assert.deepEqual(line(o50).markLine.data, [{ yAxis: 50 }]);
+    const styled = stylePareto(o50, light, tokens({ "--psu-chart-pareto-dim-opacity": "0.3" }));
+    assert.deepEqual(opacities(styled), [1, 1, 0.3, 0.3, 0.3, 0.3, 0.3]);
 });
 
-test("pareto: the share line sits on a right axis from 0 to 100 % with the reference line in the token styles", () => {
-    const o = pareto({ data: causes }, { locale: "en-US" });
+test("pareto: the share line sits on a right axis from 0 to 100 %, named by -SecondaryTitle", () => {
+    const o = pareto({ data: causes, secondaryTitle: "Share" }, { locale: "en-US" });
     assert.equal(line(o).yAxisIndex, 1);
-    assert.equal(o.yAxis.length, 2);
-    assert.deepEqual([o.yAxis[1].min, o.yAxis[1].max, o.yAxis[1].position], [0, 100, "right"]);
+    assert.deepEqual([o.yAxis[1].min, o.yAxis[1].max, o.yAxis[1].position, o.yAxis[1].name], [0, 100, "right", "Share"]);
     assert.equal(o.yAxis[1].axisLabel.formatter(80), "80%");
     assert.deepEqual(line(o).markLine.data, [{ yAxis: 80 }]);
     assert.equal(line(o).markLine.label.formatter(), "80%");
-    const style = chartStyle("dark", { paretoLine: "#123456", paretoThresholdDash: "dotted", paretoThresholdWidth: "2px", paretoLineWidth: "nonsense" });
-    const themed = line(pareto({ data: causes }, { style }));
-    assert.equal(themed.lineStyle.color, "#123456");
-    assert.equal(themed.lineStyle.width, 2, "an unreadable token keeps the default");
-    assert.deepEqual(themed.markLine.lineStyle, { color: "#123456", width: 2, type: "dotted" });
     // the line's data carry no rows: no click row, no label template
     assert.ok(line(o).data.every((v) => typeof v === "number"));
+});
+
+test("stylePareto: line and reference line in the theme's text and muted colours, never a series colour", () => {
+    const o = stylePareto(pareto({ data: causes }), light, {});
+    const text = light.textStyle.color;
+    const muted = light.categoryAxis.axisLabel.color;
+    assert.equal(line(o).lineStyle.color, text);
+    assert.equal(line(o).itemStyle.color, text);
+    assert.equal(line(o).markLine.lineStyle.color, muted);
+    assert.ok(!light.color.includes(text) && !light.color.includes(muted));
+    assert.deepEqual([line(o).lineStyle.width, line(o).lineStyle.type, line(o).symbolSize], [PARETO_STYLE.lineWidth, PARETO_STYLE.lineDash, PARETO_STYLE.symbolSize]);
+    // dark mode follows the dark theme
+    const dark = themeObject("dark", undefined, undefined, {});
+    assert.equal(line(stylePareto(pareto({ data: causes }), dark, {})).lineStyle.color, dark.textStyle.color);
+});
+
+test("stylePareto: the --psu-chart-pareto-* tokens; values that cannot be read keep the defaults", () => {
+    const style = tokens({
+        "--psu-chart-pareto-line-color": "#123456",
+        "--psu-chart-pareto-line-width": "3px",
+        "--psu-chart-pareto-symbol-size": "10",
+        "--psu-chart-pareto-threshold-color": "#c62828",
+        "--psu-chart-pareto-threshold-dash": "6 3",
+        "--psu-chart-pareto-threshold-width": "nonsense",
+        "--psu-chart-pareto-dim-opacity": "2"
+    });
+    assert.deepEqual(style, { lineColor: "#123456", lineWidth: 3, symbolSize: 10, thresholdColor: "#c62828", thresholdDash: [6, 3] });
+    const o = stylePareto(pareto({ data: causes }), light, style);
+    assert.deepEqual(line(o).lineStyle, { width: 3, type: "solid", color: "#123456" });
+    assert.equal(line(o).symbolSize, 10);
+    assert.deepEqual(line(o).markLine.lineStyle, { width: PARETO_STYLE.thresholdWidth, type: [6, 3], color: "#c62828" });
+    assert.deepEqual(opacities(o)[6], PARETO_STYLE.dimOpacity);
+    // a colour -Options gave the line stays without a token
+    const own = pareto({ data: causes, options: { series: [{}, { lineStyle: { color: "#00aa00" } }] } });
+    assert.equal(line(stylePareto(own, light, {})).lineStyle.color, "#00aa00");
+    // other charts pass unchanged
+    const bar = buildOption({ chartType: "bar", data: causes, x: "Cause", y: ["Tickets"] }, {});
+    assert.equal(stylePareto(bar, light, style), bar);
 });
 
 test("pareto: bars keep the first row of their category for click events; dataIndex is the rank", () => {
@@ -67,16 +104,21 @@ test("pareto: bars keep the first row of their category for click events; dataIn
     assert.deepEqual(o.xAxis.data, ["B", "A"]);
     assert.deepEqual(bars(o)[0].data.map((d) => [d.value, d.rowIndex]), [[3, 1], [2, 0]]);
     assert.equal(rowOf(dataRows(rows), { data: bars(o)[0].data[0] }), rows[1]);
-    // without a value column the bars are named for what they show
-    const counted = buildOption({ chartType: "pareto", data: [{ Cause: "A" }, { Cause: "B" }, { Cause: "A" }], x: "Cause", aggregate: "count" }, { locale: "de-DE" });
-    assert.equal(bars(counted)[0].name, textsFor("de-DE").count);
-    assert.deepEqual(bars(counted)[0].data.map((d) => d.value), [2, 1]);
 });
 
-test("pareto: the share line is a helper series: no legend and no -MarkLine statistics of its own", () => {
+test("pareto without a value column counts the rows, also without -Aggregate", () => {
+    const rows = [{ Cause: "A" }, { Cause: "B" }, { Cause: "A" }];
+    for (const aggregate of ["count", undefined]) {
+        const o = buildOption({ chartType: "pareto", data: rows, x: "Cause", aggregate }, { locale: "de-DE" });
+        assert.equal(bars(o)[0].name, textsFor("de-DE").count);
+        assert.deepEqual(bars(o)[0].data.map((d) => d.value), [2, 1], String(aggregate));
+    }
+});
+
+test("pareto: the legend names the bars and the line; the line is a helper series for -MarkLine statistics", () => {
     const o = pareto({ data: causes, markLine: ["average"] });
     assert.ok(isHelperSeries(line(o)));
-    assert.equal(o.legend.show, false, "one bar series has no legend");
+    assert.equal(o.legend.show, true, "also for a single bar series");
     assert.deepEqual(bars(o)[0].markLine.data.map((d) => d.type), ["average"]);
     assert.deepEqual(line(o).markLine.data, [{ yAxis: 80 }]);
 });
@@ -98,7 +140,6 @@ test("pareto with -GroupBy: stacked bars ranked by the category total, the line 
     assert.deepEqual(bars(o).map((s) => [s.name, s.stack]), [["A", "pareto"], ["B", "pareto"]]);
     assert.deepEqual(bars(o)[1].data.map((d) => d.value), [3, 5, null]);
     assert.deepEqual(line(o).data.map((v) => Math.round(v)), [47, 87, 100]);
-    assert.equal(o.legend.show, true);
     const tip = o.tooltip.formatter([
         { dataIndex: 0, seriesId: "a", seriesName: "A", value: 4, marker: "" },
         { dataIndex: 0, seriesId: "b", seriesName: "B", value: 3, marker: "" },
@@ -107,7 +148,15 @@ test("pareto with -GroupBy: stacked bars ranked by the category total, the line 
     assert.equal(tip, "<b>Net</b><br/>A: 4<br/>B: 3<br/>Total: 7<br/>Share: 46.7%<br/>Cumulative share: 46.7%");
 });
 
-test("pareto -Horizontal: categories top-down, the share on an axis above the bars", () => {
+test("pareto with -TooltipTemplate: the bars' rows, then share and cumulative share; the line adds no row", () => {
+    const rows = [{ C: "a", V: 5 }, { C: "b", V: 3 }];
+    const o = buildOption({ chartType: "pareto", data: rows, x: "C", y: ["V"], tooltipTemplate: "{C}: {V}" }, { locale: "en-US" });
+    const bar = { dataIndex: 0, seriesIndex: 0, seriesId: "v", seriesName: "V", name: "a", value: 5, marker: "", data: bars(o)[0].data[0] };
+    const share = { dataIndex: 0, seriesIndex: 1, seriesId: PARETO_ID, seriesName: "Cumulative share", name: "a", value: 62.5, marker: "", data: 62.5 };
+    assert.equal(String(o.tooltip.formatter([bar, share])), "<b>a</b><br/>a: 5<br/>Share: 62.5%<br/>Cumulative share: 62.5%");
+});
+
+test("pareto -Horizontal: categories top-down, the share on an axis above, the threshold label written level", () => {
     const o = pareto({ data: causes, horizontal: true });
     assert.equal(o.yAxis.type, "category");
     assert.equal(o.yAxis.inverse, true);
@@ -115,14 +164,16 @@ test("pareto -Horizontal: categories top-down, the share on an axis above the ba
     assert.deepEqual([o.xAxis[1].min, o.xAxis[1].max, o.xAxis[1].position], [0, 100, "top"]);
     assert.equal(line(o).xAxisIndex, 1);
     assert.deepEqual(line(o).markLine.data, [{ xAxis: 80 }]);
+    assert.deepEqual([line(o).markLine.label.position, line(o).markLine.label.rotate], ["insideEndTop", 0]);
+    assert.equal(pareto({ data: causes }).series.find((s) => s.id === PARETO_ID).markLine.label.rotate, undefined);
 });
 
-test("pareto: negative categories are left out and counted, in the language of -Locale", () => {
+test("pareto: negative categories are left out and counted in the language of -Locale, in the muted colour", () => {
     const rows = [...causes, { Cause: "Refund", Tickets: -3 }, { Cause: "Credit", Tickets: -1 }];
     const o = pareto({ data: rows, locale: "de-DE" }, { locale: "de-DE" });
     assert.ok(!o.xAxis.data.includes("Refund"));
     assert.equal(o.graphic.style.text, textsFor("de-DE").negativeLeftOut.replace("{n}", "2"));
-    assert.equal(o.graphic.style.fill, chartStyle("light", {}).muted);
+    assert.equal(stylePareto(o, light, {}).graphic.style.fill, light.categoryAxis.axisLabel.color);
     assert.equal(pareto({ data: causes }).graphic, undefined);
 });
 
@@ -135,8 +186,13 @@ test("pareto: a total of 0 draws the bars without line and dimming; no rows say 
     assert.equal(empty.graphic.style.text, "No data");
 });
 
-test("pareto: every language has the texts of the type", async () => {
-    const { TEXT_LANGUAGES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js");
+test("pareto: value labels go on a tiny chart, as for bars", () => {
+    const props = { chartType: "pareto", data: causes, x: "Cause", y: ["Tickets"], dataLabels: true };
+    const tiny = responsive(buildOption(props, {}), props).find((r) => r.maxWidth < 400);
+    assert.ok(tiny.option.series.every((s) => s.label && s.label.show === false));
+});
+
+test("pareto: every language has the texts of the type", () => {
     for (const lang of TEXT_LANGUAGES) {
         const t = textsFor(lang === "EN" ? "en" : lang);
         assert.ok(t.share && t.cumulativeShare && t.negativeLeftOut.includes("{n}"), lang);

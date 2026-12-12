@@ -19,13 +19,18 @@ const AXES = ["xAxis", "yAxis", "radiusAxis", "angleAxis", "singleAxis", "parall
 const SERIES_LABELS = ["label", "endLabel", "edgeLabel", "upperLabel"];
 
 /*
- * The size an app stylesheet asks for: px or a bare number, rem/em against the root's font size.
- * Anything else, or a size outside 8 ... 32 px, is ignored.
+ * A length from an app stylesheet in px: px or a bare number, rem/em against the root's font size.
+ * Anything else is undefined. The tokens of themes.js read their widths and sizes with it too.
  */
-export function parseFontSize(value, rootPx = 16) {
+export function parseLength(value, rootPx = 16) {
     const m = /^\s*(\d+(?:\.\d+)?)\s*(px|rem|em)?\s*$/i.exec(String(value ?? ""));
     if (!m) return undefined;
-    const n = Number(m[1]) * (m[2] && m[2].toLowerCase() !== "px" ? rootPx : 1);
+    return Number(m[1]) * (m[2] && m[2].toLowerCase() !== "px" ? rootPx : 1);
+}
+
+// the size an app stylesheet asks for (parseLength); a size outside 8 ... 32 px is ignored
+export function parseFontSize(value, rootPx = 16) {
+    const n = parseLength(value, rootPx);
     return n >= MIN_FONT && n <= MAX_FONT ? n : undefined;
 }
 

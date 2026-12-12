@@ -15,11 +15,13 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   `-Trend` ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `-Type pareto`: the categories of `-X` as bars, largest first, and the cumulative share of the total
   as a line on a right axis from 0 to 100 %, with a reference line at `-ParetoThreshold` (default 80).
-  The bars after the category that reaches it are dimmed. `-GroupBy` stacks the bars per group,
-  ranked by the category's total; `-Horizontal` puts the largest category on top. Categories with a
-  negative value are left out, and the chart says how many. The tooltip shows value, share and
-  cumulative share. The line, the reference line and the dimming follow the new
-  `--psu-chart-pareto-*` properties of the app's stylesheet
+  The bars after the category that reaches it are dimmed; their value labels keep full contrast.
+  `-GroupBy` stacks the bars per group, ranked by the category's total; `-Horizontal` puts the
+  largest category on top. Without a value column the rows are counted. Categories with a negative
+  value are left out, and the chart says how many. The tooltip shows value, share and cumulative
+  share, also with `-TooltipTemplate`. The line and the reference line take the theme's text and
+  muted colours; the new `--psu-chart-pareto-*` properties style them and the dimming. Parameters
+  the type does not apply give a warning
   ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
 
 ### Changed

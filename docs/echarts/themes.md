@@ -49,14 +49,14 @@ is not set leaves the module's own default.
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, up to 20 (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
-| `--psu-chart-pareto-line` | `-Type pareto`: colour of the cumulative share line (default `#ff994d`) | - |
-| `--psu-chart-pareto-line-width` | its width in px, 0 to 20 (default 2) | - |
-| `--psu-chart-pareto-line-dash` | its line type: `solid` (default), `dashed` or `dotted` | - |
-| `--psu-chart-pareto-symbol-size` | the size of its points in px, 0 to 40 (default 6) | - |
-| `--psu-chart-pareto-threshold` | colour of the reference line at `-ParetoThreshold` (default: the line's colour) | - |
-| `--psu-chart-pareto-threshold-width` | its width in px, 0 to 20 (default 1) | - |
-| `--psu-chart-pareto-threshold-dash` | its line type: `solid`, `dashed` (default) or `dotted` | - |
-| `--psu-chart-pareto-dim` | opacity of the bars after the threshold, 0 to 1 (default 0.35) | - |
+| `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - |
+| `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - |
+| `--psu-chart-pareto-line-dash` | its line type, as `--psu-chart-trend-dash` (default `solid`) | - |
+| `--psu-chart-pareto-symbol-size` | the size of its points in `px`, up to 40 (default 6) | - |
+| `--psu-chart-pareto-threshold-color` | colour of the reference line at `-ParetoThreshold` (default: the muted colour) | - |
+| `--psu-chart-pareto-threshold-width` | its width in `px`, up to 20 (default 1) | - |
+| `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - |
+| `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - |
 
 Set them per mode:
 

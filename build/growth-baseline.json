@@ -10,7 +10,7 @@
             "Function 'cartesian'": [41],
             "Function 'formatter'": [26],
             "Function 'histogram'": [27],
-            "Function 'responsive'": [35],
+            "Function 'responsive'": [34],
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },
         "lines": {
@@ -30,7 +30,7 @@
             "tests/powershell/PivotTemplates.Tests.ps1": [692]
         },
         "functions": {
-            "New-UDEChart": [124]
+            "New-UDEChart": [125]
         }
     }
 }

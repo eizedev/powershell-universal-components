@@ -10,7 +10,6 @@ import { pareto } from "./pareto.js";
 import { candlestick, gauge, radar, polarChart, bump } from "./polar.js";
 import { compileTemplate, columnsTemplate } from "./template.js";
 import { textsFor } from "./texts.js";
-import { chartStyle } from "./themes.js";
 import { resolveTooltipMode } from "./tooltipMode.js";
 
 /*
@@ -66,6 +65,8 @@ function applyTemplates(option, props, rows, keys, ctx) {
         // -TooltipMode Auto: the template covers the same items as the chart's own text (the hovered
         // one); none left (the gap of a stacked bar chart) means the chart's own text, the total
         const reduce = previous && typeof previous.reduce === "function" ? previous.reduce : (items) => items;
+        // lines the chart's own text adds below the items' rows (-Type pareto: share and cumulative share)
+        const footer = previous && typeof previous.footer === "function" ? previous.footer : () => [];
         const one = (p) => {
             const r = rowOf(rows, p);
             if (!r) return undefined;
@@ -79,7 +80,7 @@ function applyTemplates(option, props, rows, keys, ctx) {
                 if (items.length === 0 && typeof previous === "function") return previous(p);
                 const parts = items.map(one);
                 if (parts.some((x) => x !== undefined)) {
-                    return joinHtml(parts.map((x, i) => x ?? html`${trusted(items[i].marker)}${items[i].seriesName}`), "<br/>");
+                    return joinHtml([...parts.map((x, i) => x ?? html`${trusted(items[i].marker)}${items[i].seriesName}`), ...footer(p)], "<br/>");
                 }
                 if (typeof previous === "function") return previous(p);
                 // ECharts' default text for the points without a row
@@ -145,9 +146,8 @@ const BUILDERS = {
 export const CHART_TYPES = [...CARTESIAN, ...Object.keys(BUILDERS)];
 
 /*
- * ctx: { locale, exportIcons, mode, style } - exportIcons { csv, xlsx (SVG paths), onCsv, onXlsx (handlers) }
- * turn on the CSV/Excel toolbox buttons; mode ("light" or "dark") picks the -ColorMap colours; style is
- * themes.js chartStyle() for the page's tokens (without it: the mode's defaults).
+ * ctx: { locale, exportIcons, mode } - exportIcons { csv, xlsx (SVG paths), onCsv, onXlsx (handlers) }
+ * turn on the CSV/Excel toolbox buttons; mode ("light" or "dark") picks the -ColorMap colours.
  */
 // the rows a chart draws: objects only; a row's rowIndex (the click and selection events) counts these
 export function dataRows(data) {
@@ -168,7 +168,7 @@ export function buildOption(props, ctx = {}) {
     const type = String(props.chartType || "line").toLowerCase();
     // tooltipState: the hover state EChart.jsx keeps for -TooltipMode Auto (tooltipMode.js)
     const tooltipMode = resolveTooltipMode(props.tooltipMode, type);
-    const context = { locale: ctx.locale || "en-US", texts: textsFor(ctx.locale || "en-US"), exportIcons: ctx.exportIcons, tooltipMode, tooltipState: ctx.tooltipState, style: ctx.style ?? chartStyle(ctx.mode, {}) };
+    const context = { locale: ctx.locale || "en-US", texts: textsFor(ctx.locale || "en-US"), exportIcons: ctx.exportIcons, tooltipMode, tooltipState: ctx.tooltipState };
     let option;
     if (CARTESIAN.has(type) && props.sparkline) {
         option = sparkline({ ...props, chartType: type }, rows, keys, context);

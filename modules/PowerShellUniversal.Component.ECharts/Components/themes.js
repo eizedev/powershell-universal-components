@@ -1,5 +1,5 @@
-import { parseFontSize } from "./fonts.js";
-import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS, TREND_TOKENS } from "../../../shared/js/chartTokens.js";
+import { parseFontSize, parseLength } from "./fonts.js";
+import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS, STYLE_TOKENS } from "../../../shared/js/chartTokens.js";
 import { isColor } from "./colormap.js";
 
 /*
@@ -12,19 +12,20 @@ import { isColor } from "./colormap.js";
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
-// -Type pareto (pareto.js): the cumulative share line (ECharts' fourth palette colour), the reference
-// line at the threshold (the line's colour unless set), and the opacity of the bars after it
-const PARETO = { line: "#ff994d", lineWidth: 2, lineDash: "solid", symbolSize: 6, threshold: undefined, thresholdWidth: 1, thresholdDash: "dashed", dim: 0.35 };
 // light: ECharts' own default palette (a theme without "color" would leave series without colour)
-const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"], pareto: PARETO };
+const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
-const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"], pareto: PARETO };
+const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
 
 // the lines -Trend adds (trend.js) without --psu-chart-trend-*: dashed, 1.5 px, no colour of their own
 // (a moving average takes its series' colour, a linear trend a palette colour)
 export const TREND_STYLE = Object.freeze({ width: 1.5, dash: "dashed", color: undefined });
 
-// --psu-chart-trend-dash: a line type of ECharts, or dash and gap lengths in px ("6 3")
+// -Type pareto (pareto.js) without --psu-chart-pareto-*: the cumulative share line in the text colour,
+// its reference line dashed in the muted colour (never a series colour), the bars after it at half opacity
+export const PARETO_STYLE = Object.freeze({ lineWidth: 2, lineDash: "solid", symbolSize: 6, thresholdWidth: 1, thresholdDash: "dashed", dimOpacity: 0.5 });
+
+// a line type of ECharts, or dash and gap lengths in px ("6 3")
 function parseDash(value) {
     const v = String(value || "").trim().toLowerCase();
     if (v === "solid" || v === "dashed" || v === "dotted") return v;
@@ -32,25 +33,44 @@ function parseDash(value) {
     return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
 }
 
-// --psu-chart-trend-width: px, a bare number, up to 20
-function parseWidth(value) {
-    const m = /^\s*(\d+(\.\d+)?)\s*(px)?\s*$/.exec(String(value || ""));
-    const w = m ? parseFloat(m[1]) : NaN;
-    return w > 0 && w <= 20 ? w : undefined;
+// a length (fonts.js parseLength) above 0 and up to max px
+function lengthUpTo(max) {
+    return (value) => {
+        const n = parseLength(value);
+        return n > 0 && n <= max ? n : undefined;
+    };
 }
 
-// the --psu-chart-trend-* values that are valid; the others keep TREND_STYLE
-function readTrendTokens(read) {
-    const color = String(read(TREND_TOKENS.color) || "").trim();
-    const parsed = { color: isColor(color) ? color : undefined, width: parseWidth(read(TREND_TOKENS.width)), dash: parseDash(read(TREND_TOKENS.dash)) };
-    const set = Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined));
+// how a style token's value is read, by the end of its key (shared/js/chartTokens.js STYLE_TOKENS)
+const STYLE_PARSERS = [
+    [/color$/i, (v) => (isColor(String(v || "").trim()) ? String(v).trim() : undefined)],
+    [/width$/i, lengthUpTo(20)],
+    [/size$/i, lengthUpTo(40)],
+    [/dash$/i, parseDash],
+    [/opacity$/i, (v) => (String(v || "").trim() !== "" && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : undefined)]
+];
+
+// the valid values of one group of style tokens, each only when set; undefined when none is
+function readStyleTokens(read, names) {
+    const set = {};
+    for (const [key, name] of Object.entries(names)) {
+        const parse = STYLE_PARSERS.find(([end]) => end.test(key))[1];
+        const value = parse(read(name));
+        if (value !== undefined) set[key] = value;
+    }
     return Object.keys(set).length ? set : undefined;
 }
 
 // the valid --psu-chart-trend-* values of the page ({ color, width, dash }, each only when set): the
 // trend lines keep TREND_STYLE, and what -Options gave them, for the others (trend.js styleTrends)
-export function trendStyle(tokens = tokensOfPage()) {
+export function trendStyle(tokens = pageTokens()) {
     return { ...(tokens.trend || {}) };
+}
+
+// the valid --psu-chart-pareto-* values of the page, each only when set; the others keep PARETO_STYLE
+// and the theme's text and muted colours (pareto.js stylePareto)
+export function paretoStyle(tokens = pageTokens()) {
+    return { ...(tokens.pareto || {}) };
 }
 
 // CSS custom properties read from <html> (shared/js/chartTokens.js)
@@ -70,57 +90,16 @@ export function readCssTokens(read) {
     // --psu-chart-font-size: the base text size of every chart (see fonts.js)
     const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), parseFloat(read("font-size")) || 16);
     if (fontSize) out.fontSize = fontSize;
-    const trend = readTrendTokens(read);
-    if (trend) out.trend = trend;
+    // the style tokens of single chart elements (-Trend lines, -Type pareto)
+    for (const [group, names] of Object.entries(STYLE_TOKENS)) {
+        const set = readStyleTokens(read, names);
+        if (set) out[group] = set;
+    }
     return out;
 }
 
-// token values that are not colours: px sizes up to a limit, a line type, an opacity from 0 to 1
-const LINE_TYPES = ["solid", "dashed", "dotted"];
-function pxToken(value, max) {
-    const m = /^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$/i.exec(String(value ?? ""));
-    const n = m ? Number(m[1]) : NaN;
-    return n >= 0 && n <= max ? n : undefined;
-}
-function lineType(value) {
-    const t = String(value ?? "").trim().toLowerCase();
-    return LINE_TYPES.includes(t) ? t : undefined;
-}
-function opacityToken(value) {
-    const text = String(value ?? "").trim();
-    const n = Number(text);
-    return text !== "" && n >= 0 && n <= 1 ? n : undefined;
-}
-
-/*
- * The styles a chart builder draws with beside the ECharts theme (series of -Type pareto): the mode's
- * defaults, overridden by the page's tokens; a token value that cannot be read keeps the default.
- */
-export function chartStyle(mode, tokens = tokensOfPage()) {
-    const base = mode === "dark" ? DARK : LIGHT;
-    const d = base.pareto;
-    const line = tokens.paretoLine || d.line;
-    return {
-        muted: tokens.muted || base.muted,
-        pareto: {
-            line,
-            lineWidth: pxToken(tokens.paretoLineWidth, 20) ?? d.lineWidth,
-            lineDash: lineType(tokens.paretoLineDash) ?? d.lineDash,
-            symbolSize: pxToken(tokens.paretoSymbolSize, 40) ?? d.symbolSize,
-            threshold: tokens.paretoThreshold || d.threshold || line,
-            thresholdWidth: pxToken(tokens.paretoThresholdWidth, 20) ?? d.thresholdWidth,
-            thresholdDash: lineType(tokens.paretoThresholdDash) ?? d.thresholdDash,
-            dim: opacityToken(tokens.paretoDim) ?? d.dim
-        }
-    };
-}
-
-// the base text size the page's stylesheet asks for, or undefined (ECharts' 12 px)
-export function pageFontSize(tokens = tokensOfPage()) {
-    return tokens.fontSize;
-}
-
-function tokensOfPage() {
+// the --psu-chart-* values of the page, read once per draw (EChart.jsx) and handed to the readers here
+export function pageTokens() {
     if (typeof document === "undefined") return {};
     const style = getComputedStyle(document.documentElement);
     return readCssTokens((name) => style.getPropertyValue(name).trim());
@@ -200,19 +179,26 @@ function themeFor(c, psu) {
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
  * `tokens` defaults to the page's CSS custom properties; tests pass their own.
  */
-export function themeObject(mode, psuTheme, custom, tokens = tokensOfPage()) {
+export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
     const base = mode === "dark" ? DARK : LIGHT;
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
         : base.palette;
-    // the colours and the font size; the trend tokens style series, not the theme (trendStyle)
-    const colors = Object.fromEntries(Object.entries(tokens).filter(([key]) => key !== "trend"));
+    // the colours and the font size; the style tokens (STYLE_TOKENS: trend, pareto) style series, not
+    // the theme (trendStyle, paretoStyle)
+    const colors = Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
     const c = { ...base, ...colors, palette, textToken: tokens.text };
     const theme = themeFor(c, psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }
 
-export function ensureTheme(echarts, mode, psuTheme, custom, tokens = tokensOfPage()) {
+// the theme object of a mode with the page's tokens it was made from, read once (EChart.jsx)
+export function pageTheme(mode, psuTheme, custom) {
+    const tokens = pageTokens();
+    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens };
+}
+
+export function ensureTheme(echarts, mode, psuTheme, custom, tokens = pageTokens()) {
     const variant = (custom && typeof custom === "object") || Object.keys(tokens).length ? `-${hash(JSON.stringify([tokens, custom || null]))}` : "";
     const name = `psu-${mode === "dark" ? "dark" : "light"}${variant}`;
     echarts.registerTheme(name, themeObject(mode, psuTheme, custom, tokens));

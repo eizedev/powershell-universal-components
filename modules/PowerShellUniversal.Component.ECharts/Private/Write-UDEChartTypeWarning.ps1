@@ -27,10 +27,17 @@ function Write-UDEChartTypeWarning {
         }
     }
     # parameters of the bar family that a type of it does not apply
-    $notFor = @{ pareto = 'SecondaryY', 'Stacked', 'Normalize', 'Facet', 'Sparkline', 'Trend', 'Band' }
+    $notFor = @{
+        pareto = 'SecondaryY', 'Stacked', 'Normalize', 'Facet', 'Sparkline', 'Trend', 'Band', 'MarkArea', 'MarkPoint', 'LogScale',
+        'NegativeColor', 'Brush', 'OnSelect', 'Smooth', 'Thresholds'
+    }
     foreach ($name in @($notFor[$Type])) {
         if ($name -and $Bound.ContainsKey($name)) {
             Write-Warning ('New-UDEChart: -Type {0} ignores -{1}.' -f $Type, $name)
         }
+    }
+    # pareto ranks one value per category: a second -Y column has no place in it
+    if ($Type -eq 'pareto' -and @($Bound['Y']).Count -gt 1) {
+        Write-Warning ('New-UDEChart: -Type pareto uses the first -Y column ({0}) only.' -f @($Bound['Y'])[0])
     }
 }

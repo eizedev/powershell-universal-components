@@ -7,11 +7,6 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Added
 
-- The viewers watch the new `--psu-chart-pareto-*` properties of the shared theme contract with the
-  others, so a stylesheet that changes only them redraws the charts of the ECharts module beside them;
-  the viewers themselves do not use them
-  ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
-
 - `Private/SHARED.txt` in the built module: the content hashes of the repository's `shared/` code it was
   built from, to compare two builds or releases.
 - A toolbar above every viewer: **Edit view** opens and closes the editor, **Table** and **Chart** switch
@@ -24,6 +19,8 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 - The viewers also follow a stylesheet that changes one of the new `--psu-chart-trend-*` properties
   of the charts: the list of theme properties is shared code. The viewers do not use them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- The same for the new `--psu-chart-pareto-*` properties
+  ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
 - All viewers on a page share one light and dark detection instead of one each. The viewer
   looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).

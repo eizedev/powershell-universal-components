@@ -49,10 +49,12 @@ function New-UDEChart {
         - radialbar: -X (one ring per category), -Y, -Max (the longest ring, three quarters of the circle)
         - bump: -X (period, in the order of the data), -GroupBy (item), -Y (value) - the rank of each
           item per period; equal values rank in the order the items first appear
-        - pareto: -X (category, e.g. cause), -Y (value; -Aggregate Count counts rows), -GroupBy (stacked
-          bars) - bars largest first and the cumulative share on a right axis from 0 to 100 %, with a
-          reference line at -ParetoThreshold; the bars after it are dimmed. Categories with a negative
-          value are left out and counted on the chart
+        - pareto: -X (category, e.g. cause), -Y (value; with no value column the rows are counted),
+          -GroupBy (stacked bars) - bars largest first and the cumulative share on a right axis from 0 to 100 %,
+          with a reference line at -ParetoThreshold; the bars after it are dimmed. Categories with a
+          negative value are left out and counted on the chart. -SecondaryY, -Stacked, -Normalize,
+          -Facet, -Sparkline, -Trend, -Band, -MarkArea, -MarkPoint, -LogScale, -NegativeColor,
+          -Brush, -OnSelect, -Smooth, -Thresholds and a second -Y column do not apply (a warning says so)
 
     .PARAMETER Id
         Component id for Get-UDElement, Set-UDElement, Sync-UDElement and Set-UDEChartData.
@@ -65,6 +67,7 @@ function New-UDEChart {
         Column for the x axis, the names (pie, funnel, radar) or the dates (calendar, candlestick).
     .PARAMETER Y
         Value column(s). Without -Y, line/bar/area use every numeric column except -X and -GroupBy.
+        Pareto uses one column; without -Y and without a numeric column it counts the rows.
     .PARAMETER GroupBy
         Column whose values become separate series (long data, e.g. one row per day and team). For
         pareto: stacked bars per group, ranked by the category's total; the line runs on the totals.
@@ -98,7 +101,7 @@ function New-UDEChart {
         Bubble size column for scatter and events (area grows with the value).
     .PARAMETER Band
         Two columns, lower and upper bound, drawn as a shaded range behind the series (forecast,
-        confidence or normal operating range). Not for pareto.
+        confidence or normal operating range).
     .PARAMETER BandName
         Name of the band in the legend. Default: "<lower> - <upper>".
     .PARAMETER MarkArea
@@ -190,10 +193,9 @@ function New-UDEChart {
     .PARAMETER YTitle
         Name of the value axis.
     .PARAMETER SecondaryY
-        Columns drawn against a second value axis on the right. Not for pareto, whose right axis is the
-        cumulative share.
+        Columns drawn against a second value axis on the right.
     .PARAMETER SecondaryTitle
-        Name of the second value axis.
+        Name of the second value axis; for pareto the name of the cumulative share axis.
     .PARAMETER XAxisType
         Auto (dates become a time axis), Category, Time or Value.
     .PARAMETER Min
@@ -216,17 +218,16 @@ function New-UDEChart {
     .PARAMETER EmptyText
         Text shown when -Data has no rows. Default: "No data" in the language of -Locale.
     .PARAMETER Stacked
-        Stack the series (line, area, bar). Not for pareto, which stacks its -GroupBy series anyway.
+        Stack the series (line, area, bar). Pareto stacks its -GroupBy series anyway.
     .PARAMETER Horizontal
         Horizontal bars (bar, boxplot, strip, pareto). Pareto: the largest category on top, the
         cumulative share on an axis above the bars.
     .PARAMETER Normalize
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
-        Not for pareto.
     .PARAMETER ParetoThreshold
-        For pareto: the cumulative share in whole percent (1 to 99) where the reference line is drawn; the bars
-        after the category that reaches it are dimmed. Default: 80. Colours, widths, dashes and the
-        dimming are --psu-chart-pareto-* properties of the app's stylesheet.
+        For pareto: the cumulative share in whole percent (1 to 99) where the reference line is
+        drawn; the bars after the category that reaches it are dimmed. Default: 80. Colours, widths,
+        dashes and the dimming are --psu-chart-pareto-* properties of the app's stylesheet.
     .PARAMETER Smooth
         Smooth lines.
     .PARAMETER LogScale
@@ -293,11 +294,11 @@ function New-UDEChart {
         Gaps cut out of the value axis, e.g. @{ start = 200; end = 5000 } when one bar dwarfs the rest.
     .PARAMETER Facet
         Small multiples: one small chart per value of this column (e.g. one per weekday), all with the
-        same value scale (line, area, step, bar, scatter; not pareto).
+        same value scale (line, area, step, bar, scatter).
     .PARAMETER FacetColumns
         Small multiples per row. Default: up to 4.
     .PARAMETER Sparkline
-        A tiny trend without axes, legend and toolbox, for tiles and tables (line, area, bar; not pareto).
+        A tiny trend without axes, legend and toolbox, for tiles and tables (line, area, bar).
         Use with -Height, e.g. 60px.
     .PARAMETER Zoom
         Auto (default: mouse wheel and drag; plus a slider with a preview of the data on time axes and
@@ -372,6 +373,12 @@ function New-UDEChart {
         }
 
         Simple parameters plus any ECharts option.
+
+    .EXAMPLE
+        $tickets = Invoke-RestMethod 'https://helpdesk.example.com/api/tickets?closed=30d'
+        New-UDEChart -Data $tickets -Type pareto -X Cause -GroupBy Team -ParetoThreshold 80
+
+        The few causes behind most closed tickets: one row per ticket, counted per cause, stacked per team.
 
     .OUTPUTS
         System.Collections.Hashtable
