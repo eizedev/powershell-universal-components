@@ -110,12 +110,12 @@ function axisValue(chart, axisIndex, value) {
 /*
  * The last steps before an option is drawn, in the page's style: the -Trend lines (trendStyle.js),
  * the parts of -Type pareto with the chart's -ParetoStyle (pareto.js stylePareto), and labels on fills in
- * the text colour with the most contrast (layout.js insideLabelColors), on the page's background where a
- * fill is translucent. page: themes.js pageTheme;
+ * the text colour with the most contrast (layout.js insideLabelColors), read on the card (the page in
+ * full screen) where a fill is translucent. page: themes.js pageTheme;
  * own: the chart's -Options and its own style parameters.
  */
 function pageStyled(option, { theme, tokens, rootPx, background }, own) {
-    const trends = styleTrends(option, theme.color, trendStyle(tokens), own);
+    const trends = styleTrends(option, theme.color, trendStyle(tokens), own, rootPx);
     const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
     return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background);
 }
@@ -249,7 +249,7 @@ export default function EChart(props) {
         }
         const width = chart.getWidth();
         // the theme of the mode and the page's --psu-chart-* values, read once for every step below
-        const page = pageTheme(mode, psuTheme, customTheme);
+        const page = pageTheme(mode, psuTheme, customTheme, full);
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
@@ -262,7 +262,7 @@ export default function EChart(props) {
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle, props.paretoStyle]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle, props.paretoStyle, full]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {

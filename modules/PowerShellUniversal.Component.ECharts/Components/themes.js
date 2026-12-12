@@ -48,7 +48,11 @@ function parseSize(value, rootPx = 16) {
 }
 
 const color = (v) => (typeof v === "string" && isColor(v.trim()) ? v.trim() : undefined);
-const opacity = (v) => (String(v ?? "").trim() !== "" && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : undefined);
+// a plain decimal from 0 to 1 ("0.3", ".5", "1"); no sign, exponent or hex (ConvertTo-UDEChartStyle.ps1 the same)
+const opacity = (v) => {
+    const text = String(v ?? "").trim();
+    return /^(\d+\.?\d*|\.\d+)$/.test(text) && Number(text) <= 1 ? Number(text) : undefined;
+};
 
 // how each style token's value is read, per group and key of shared/js/chartTokens.js STYLE_TOKENS;
 // a chart's own style parameter (-TrendStyle, -ParetoStyle) is read the same way; a test checks
@@ -222,16 +226,21 @@ function themeTokens(tokens) {
     return Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
 }
 
-// the page behind the transparent chart: full screen paints it, labels on translucent fills are read on it
+// the page behind the transparent chart, which full screen paints
 export function pageBackground(psuTheme, mode) {
     return (psuTheme && psuTheme.background) || (mode === "dark" ? "#121212" : "#fff");
 }
 
-// what a chart is drawn with, read once per draw (EChart.jsx): the theme object of the mode, the page's
-// tokens it was made from, the root font size (rem and em) and the background
-export function pageTheme(mode, psuTheme, custom) {
+/*
+ * What a chart is drawn with, read once per draw (EChart.jsx): the theme object of the mode, the page's
+ * tokens it was made from, the root font size (rem and em), and the background labels on translucent
+ * fills are read on: the card the chart sits on, the page in full screen.
+ */
+export function pageTheme(mode, psuTheme, custom, full = false) {
     const tokens = pageTokens();
-    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, rootPx: rootFontSize(), background: pageBackground(psuTheme, mode) };
+    const page = pageBackground(psuTheme, mode);
+    const background = full ? page : (psuTheme && psuTheme.surface) || page;
+    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, rootPx: rootFontSize(), background };
 }
 
 export function ensureTheme(echarts, mode, psuTheme, custom, tokens = pageTokens()) {

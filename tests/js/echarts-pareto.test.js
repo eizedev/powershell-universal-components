@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildOption, rowOf, dataRows, responsive } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { paretoOrder, cumulativeShares, thresholdIndex, stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
 import { isHelperSeries, NAME_ROW } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
-import { themeObject, readCssTokens, paretoStyle, styleValues, STYLE_PARSERS, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { themeObject, readCssTokens, paretoStyle, styleValues, pageTheme, STYLE_PARSERS, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { blend, textOn } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
@@ -140,6 +140,34 @@ test("pareto -GroupBy -DataLabels: labels on dimmed bars are read on the fill as
     assert.equal(first.data[6].label.color, "#ffffff");
     assert.equal(first.data[6].label.opacity, 1);
     assert.equal(first.data[0].label, undefined);
+});
+
+test("pareto -Horizontal with all three titles: each name beyond its axis' labels, a row of room for it", () => {
+    const titles = { xTitle: "Cause", yTitle: "Tickets", secondaryTitle: "Share" };
+    const plain = pareto({ data: causes, horizontal: true });
+    const o = pareto({ data: causes, horizontal: true, ...titles });
+    // value axis below, share axis above: centred, past their labels
+    assert.deepEqual([o.xAxis[0].name, o.xAxis[0].nameLocation, o.xAxis[0].nameGap], ["Tickets", "middle", o.xAxis[1].nameGap]);
+    assert.deepEqual([o.xAxis[1].name, o.xAxis[1].nameLocation], ["Share", "middle"]);
+    assert.equal(o.xAxis[1].axisLabel.alignMaxLabel, "right", "100 % inside the narrow right margin");
+    // the category axis: at its top (inverse: start), beginning at the axis, on the row of the share axis' name
+    assert.deepEqual([o.yAxis.name, o.yAxis.nameLocation, o.yAxis.nameTextStyle.align, o.yAxis.nameGap], ["Cause", "start", "left", o.xAxis[1].nameGap]);
+    assert.equal(o.grid.bottom, plain.grid.bottom + NAME_ROW);
+    assert.equal(o.grid.top, plain.grid.top + NAME_ROW);
+    assert.equal(o.grid.right, plain.grid.right, "no room right of an axis end");
+    // one title alone takes only its own row
+    assert.equal(pareto({ data: causes, horizontal: true, yTitle: "Tickets" }).grid.top, plain.grid.top);
+    // the narrow width rules keep the rows (they set left and right only)
+    const narrow = responsive(o, { chartType: "pareto", horizontal: true, ...titles }).find((r) => r.maxWidth < 600);
+    assert.equal(narrow.option.grid.top, undefined);
+    assert.equal(narrow.option.grid.bottom, undefined);
+});
+
+test("labels on translucent fills are read on the card, on the page in full screen", () => {
+    const psu = { background: "#000000", surface: "#1e1e1e" };
+    assert.equal(pageTheme("dark", psu, undefined).background, "#1e1e1e");
+    assert.equal(pageTheme("dark", psu, undefined, true).background, "#000000");
+    assert.equal(pageTheme("light", {}, undefined).background, "#fff");
 });
 
 test("pareto -XTitle: centred below the category labels, clear of the share axis' 0 %", () => {
