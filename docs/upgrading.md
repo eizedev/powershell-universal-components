@@ -53,25 +53,15 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
-### In the next release { #next }
+### ECharts 0.5 { #echarts }
 
-- **The legend name of a `-Trend Linear` line follows `-Locale`** (ECharts), or the browser's
-  language without it: "Sales (tendance)" in French instead of "Sales (trend)".
+- **The legend name of a `-Trend Linear` line follows `-Locale`**, or the browser's language without
+  it: "Sales (tendance)" in French instead of "Sales (trend)".
     - Who is affected: an app with a `-ColorMap` entry or an `-OnLegendChange` handler that names a
       trend line, in a language whose text is not "trend" (French, Spanish, Italian, Portuguese,
       Finnish, Russian, Ukrainian, Japanese, Chinese, Korean).
     - What to do: name the trend line in that language, set `-TrendName`, or set `-Locale en-US` to
       keep the English name.
-
-### ECharts 0.4 { #echarts }
-
-- **The chart's own texts follow `-Locale`**, or the browser's language without it: the toolbox, "Total"
-  in a stack's tooltip, the box plot's statistics and its "Outliers" series, the histogram's "Count"
-  axis, the candlestick's "Price" and "Volume" series, and "No data".
-    - Who is affected: an app with a `-ColorMap` entry or a click handler that names "Outliers",
-      "Volume" or "Price".
-    - What to do: set `-Locale` on that chart and name the series in that language, or set
-      `-Locale en-US` to keep the English names.
 
 ### Older releases { #older }
 
