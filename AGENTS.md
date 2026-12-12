@@ -157,10 +157,12 @@ pivot module before pivotkit merges it:
     module's `Components/themes.js`, the `--psu-default-*` blocks of the pivot module's `psu.css`
     (its AGENTS.md). Shapes such as `50%` circles and `0`, and layout steps computed from the data,
     are not theme values.
-  - A value an app sets per chart (a threshold, a height) is also a parameter. The parameter wins; the
-    token is the app-wide default (the order on `docs/echarts/themes.md`).
-  - A new visual value gets a token; an existing literal becomes one when its code is touched. This
-    follows pivotkit's rule ([Theme tokens](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/AGENTS.md#theme-tokens)),
+  - A value an app sets per chart (a threshold, a height) also gets a parameter of its own; `-Options`
+    is the escape hatch, not that parameter. The parameter wins, the token is the app-wide default
+    (the order on `docs/echarts/themes.md`).
+  - A new visual value gets a `--psu-chart-*` token, added as this contract says; an existing literal
+    becomes one when its code is touched (the ECharts module's open ones: #380). This follows pivotkit's
+    rule ([Theme tokens](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/AGENTS.md#theme-tokens)),
     which [eizedev/pivotkit#1375](https://github.com/eizedev/pivotkit/issues/1375) extends to sizes and gaps.
 - CI runs the browser tests in Playwright's container image: a new `@playwright/test` version (also a
   Dependabot pull request) raises the image tag and its digest in `ci.yml` with it; `tests/js/ci.test.js` fails
