@@ -210,11 +210,6 @@ export function zoomMode(props) {
     return { inside: mode === "inside" || mode === "both", slider: mode === "slider" || mode === "both" };
 }
 
-/*
- * -ZoomAxis: X zooms the axis the data runs along (default; for horizontal bars the vertical one),
- * Y the value axis (to look into small bars next to large ones), Both both. On the value axis the
- * mouse wheel needs Shift, so it does not fight the category zoom.
- */
 // the key a series names its value axis by: horizontal bars have their value axes as x axes
 export function valueAxisKey(horizontal) {
     return horizontal ? "xAxisIndex" : "yAxisIndex";
@@ -225,6 +220,24 @@ export function categoryAxisKey(horizontal) {
     return valueAxisKey(!horizontal);
 }
 
+/*
+ * The axes of a cartesian chart by its orientation: the keys its series name them by, and where a
+ * point [x, y] holds its value and its category (horizontal bars hold [value, category]).
+ */
+export function axisKeys(horizontal) {
+    return { value: valueAxisKey(horizontal), category: categoryAxisKey(horizontal), valuePos: horizontal ? 0 : 1, categoryPos: horizontal ? 1 : 0 };
+}
+
+// the value of a data item: an item object holds it in `value`, a plain number or point is it
+export function itemValue(d) {
+    return d && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+}
+
+/*
+ * -ZoomAxis: X zooms the axis the data runs along (default; for horizontal bars the vertical one),
+ * Y the value axis (to look into small bars next to large ones), Both both. On the value axis the
+ * mouse wheel needs Shift, so it does not fight the category zoom.
+ */
 export function dataZoomOf(props, horizontal, legendBottom = false) {
     const mode = zoomMode(props);
     const which = String(props.zoomAxis || "x").toLowerCase();

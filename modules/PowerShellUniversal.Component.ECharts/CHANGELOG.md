@@ -22,7 +22,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   cells. Before, the chart showed an error
   ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
 - `-Horizontal` with `-SecondaryY` draws the secondary columns against a second value axis along the
-  top, with room above the plot for its labels. Before, the chart showed an error
+  top, with room above the plot for its labels. Before, the chart showed an error. Horizontal bar
+  series now name their value axis with `xAxisIndex` (this matters only for series overrides in
+  `-Options`)
   ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
 - `-SecondaryY` with `-Facet` gives each cell the second value axis, with one scale for all cells
   and its labels beside the last cell of each row. Before, the secondary columns were drawn on the
@@ -38,7 +40,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   top of the stacks of the cells before it, so they floated or left the plot. The value scale all
   cells share now reaches the largest stack, not only the largest single value; positive and
   negative values stack apart, as the bars do. This also holds for `-Horizontal` and the
-  `-SecondaryY` axis.
+  `-SecondaryY` axis, and `-Band` no longer bleeds from one cell into the next.
+- `-Trend Linear` on a time or value axis with more than 20000 points draws its trend line. Before,
+  it was left out without a word.
 
 ## [0.4.0] - 2026-12-11
 

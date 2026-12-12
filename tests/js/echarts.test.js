@@ -516,6 +516,15 @@ test("linearFit: exact line, stable with timestamps", () => {
     assert.equal(linearFit([[1, 1]]), undefined);
 });
 
+test("trend: a time series above LARGE, whose points are plain [x, y], gets its trend line too", () => {
+    const rows = Array.from({ length: LARGE + 1 }, (_, i) => ({ t: new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString(), v: (i % 50) + i / 1000 }));
+    const o = buildOption({ chartType: "line", data: rows, x: "t", y: ["v"], trend: "linear" }, {});
+    assert.ok(Array.isArray(o.series[0].data[0]), "large data holds plain points");
+    const trend = o.series.find((s) => String(s.id).startsWith("__trend"));
+    assert.ok(trend, "trend line drawn");
+    assert.ok(trend.data[1][1] > trend.data[0][1], "rising like the data");
+});
+
 test("trend: forecast to a target marks the date", () => {
     const rows = [0, 1, 2, 3].map((i) => ({ day: `2026-01-0${i + 1}T00:00:00Z`, used: 70 + 5 * i }));
     const o = buildOption({ chartType: "line", data: rows, x: "day", y: ["used"], trend: "linear", trendTarget: 100 }, {});
