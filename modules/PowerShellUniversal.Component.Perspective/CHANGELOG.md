@@ -17,9 +17,16 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
-- The shared light and dark detection also notices the new `--psu-chart-*` tokens of the ECharts
-  module (`shared/js/chartTokens.js`); the viewer does not read them, so it looks the same
-  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- The light and dark detection the modules share also watches `--psu-chart-facet-title-gap`, a theme
+  property of the ECharts module. The viewer looks and behaves the same
+  ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+- The viewers also follow a stylesheet that changes one of the new `--psu-chart-trend-*` and
+  `--psu-chart-pareto-*` properties of the charts: the list of theme properties is shared code. The
+  viewers do not use them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367),
+  [#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
+- The shared detection also watches the new colour properties of the charts for text on fills,
+  waterfall steps, shades, full screen and errors (`--psu-chart-fill-text-dark` and others). The
+  viewers do not use them ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - All viewers on a page share one light and dark detection instead of one each. The viewer
   looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).

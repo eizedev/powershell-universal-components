@@ -54,3 +54,13 @@ export function lighten(color, amount) {
     const hex = rgb.map((c) => Math.floor(c + (255 - c) * amount).toString(16).padStart(2, "0")).join("");
     return `#${hex}`;
 }
+
+// `color` drawn at `opacity` (0..1) over `background`, as the eye sees it; the colour as it is when
+// either cannot be read
+export function blend(color, background, opacity) {
+    const fg = parseColor(color);
+    const bg = parseColor(background);
+    if (!fg || !bg) return color;
+    const hex = fg.map((c, i) => Math.round(c * opacity + bg[i] * (1 - opacity)).toString(16).padStart(2, "0")).join("");
+    return `#${hex}`;
+}

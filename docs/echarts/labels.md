@@ -44,7 +44,7 @@ Switching bars to a stack in the toolbox does the same. A line shows its points 
 ignore them: one element where an element is what is pointed at (pie, donut, funnel, scatter, heatmap,
 calendar, gauge, treemap, sunburst, sankey, graph, chord, tree, parallel, boxplot, radar, polar,
 radialbar, bump, gantt), the values at the position where a position is (candlestick with its
-volume, histogram, waterfall, themeriver, matrix, sparklines, `-Facet` panels). `None` works for every
+volume, histogram, waterfall, pareto, themeriver, matrix, sparklines, `-Facet` panels). `None` works for every
 type.
 
 A hashtable sets the mode per chart type, `'*'` for the others; with `$PSDefaultParameterValues` it

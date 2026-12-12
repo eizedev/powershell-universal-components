@@ -16,6 +16,9 @@ Each module wraps a library and offers what that library offers.
   ([Themes](https://powershell-universal-components.eize.dev/echarts/themes/)).
   Labels inside filled shapes take dark or white text, whichever contrasts more
   ([Labels on filled shapes](https://powershell-universal-components.eize.dev/echarts/labels/#labels-on-filled-shapes)).
+  A Pareto chart dims the bars after its threshold to half opacity by default; their value labels
+  keep full contrast, and `--psu-chart-pareto-dim-opacity` sets the dimming
+  ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).
 

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
-import { chartColors, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { chartColors, pageTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { fitPlot, insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 
 const shares = [{ Team: "Ops", Tickets: 40 }, { Team: "Dev", Tickets: 25 }, { Team: "Sec", Tickets: 10 }];
@@ -156,6 +156,18 @@ test("chartColors: each new token has a default in light and dark, and the page'
     // the full-screen background follows PSU's page unless the token sets it
     assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, undefined, {}).fullscreenBackground, "rgb(1, 2, 3)");
     assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, undefined, tokens).fullscreenBackground, "#222222");
+    // the style groups of -Trend and -Type pareto stay out of the colours
+    const styled = readCssTokens((name) => ({ ...page, "--psu-chart-trend-width": "3" })[name] || "");
+    assert.equal(chartColors("light", undefined, undefined, styled).trend, undefined);
+});
+
+test("pageTheme: the colours of one draw, from the same page tokens, -DarkTheme's palette winning", () => {
+    const psu = { background: "#000000", surface: "#1e1e1e" };
+    const page = pageTheme("dark", psu, { color: ["#abcdef"] }, true);
+    assert.equal(page.colors.palette[0], "#abcdef");
+    assert.equal(page.colors.shade, chartColors("dark", psu, undefined, {}).shade);
+    // in full screen, translucent fills are read on the full-screen background
+    assert.equal(page.background, page.colors.fullscreenBackground);
 });
 
 for (const mode of ["light", "dark"]) {
@@ -184,19 +196,19 @@ for (const mode of ["light", "dark"]) {
 
     test(`tokens (${mode}): text on fills, a series label colour kept, the funnel's label lines muted`, () => {
         const funnel = buildOption({ chartType: "funnel", data: shares, x: "Team", y: ["Tickets"], palette: ["#ffd10a", "#003452"] }, { mode, colors });
-        const labelled = insideLabelColors(funnel, colors.palette, "#000000", colors);
+        const labelled = insideLabelColors(funnel, colors.palette, "#000000", undefined, colors);
         assert.deepEqual(labelled.series[0].data.map((d) => d.label.color), ["#101010", "#fafafa", "#101010"]);
         // a label colour for the whole series (-Options) wins over the contrast
         const own = buildOption({ chartType: "funnel", data: shares, x: "Team", y: ["Tickets"], options: { series: { label: { color: "#ff8800" } } } }, { mode, colors });
-        assert.equal(insideLabelColors(own, colors.palette, "#000000", colors), own);
+        assert.equal(insideLabelColors(own, colors.palette, "#000000", undefined, colors), own);
         // labels moved out of their stage: lines muted, unless the series sets a line style
         const many = Array.from({ length: 7 }, (_, i) => ({ Team: `Stage ${i}`, Tickets: Math.round(1000 * 0.6 ** i) }));
         const low = buildOption({ chartType: "funnel", data: many, x: "Team", y: ["Tickets"] }, { mode, colors });
-        const out = insideLabelColors(fitPlot(low, { width: 400, height: 260 }), colors.palette, "#000000", colors).series[0].data;
+        const out = insideLabelColors(fitPlot(low, { width: 400, height: 260 }), colors.palette, "#000000", undefined, colors).series[0].data;
         assert.equal(out[6].labelLine.lineStyle.color, TOKENS.muted);
         const lines = { series: { labelLine: { lineStyle: { color: "#00ff00" } } } };
         const styled = buildOption({ chartType: "funnel", data: many, x: "Team", y: ["Tickets"], options: lines }, { mode, colors });
-        const kept = insideLabelColors(fitPlot(styled, { width: 400, height: 260 }, lines), colors.palette, "#000000", colors).series[0].data;
+        const kept = insideLabelColors(fitPlot(styled, { width: 400, height: 260 }, lines), colors.palette, "#000000", undefined, colors).series[0].data;
         assert.equal(kept[6].labelLine.lineStyle.color, "#00ff00");
     });
 

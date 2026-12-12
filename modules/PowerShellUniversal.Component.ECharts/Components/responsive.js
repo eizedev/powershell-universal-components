@@ -2,7 +2,10 @@ import { CARTESIAN, isPlainObject, mergeOptions, normalize } from "./optionParts
 import { legendRows, needsFit } from "./layout.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
-const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip"]);
+const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip", "pareto"]);
+
+// the types whose value labels go on a tiny chart: one per bar or point, too many for that width
+const TINY_UNLABELLED = new Set([...CARTESIAN, "histogram", "pareto"]);
 
 // the rules that adapt a chart to its own width, applied on every resize (EChart.jsx)
 
@@ -137,7 +140,7 @@ export function responsive(option, props, ctx = {}) {
     const tiny = {
         legend: option.legend && option.legend.show ? { textStyle: { fontSize: 10 }, itemWidth: 10, itemHeight: 8 } : undefined,
         toolbox: option.toolbox ? { show: false } : undefined,
-        series: props.dataLabels && (CARTESIAN.has(type) || type === "histogram") ? series.map(() => ({ label: { show: false } })) : undefined
+        series: props.dataLabels && TINY_UNLABELLED.has(type) ? series.map(() => ({ label: { show: false } })) : undefined
     };
     return rulesFor(props, narrow, tiny);
 }

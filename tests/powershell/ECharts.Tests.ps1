@@ -30,7 +30,7 @@ Describe 'New-UDEChart' {
     It 'sends each parameter given under its camelCase name: a choice in lower case, anything else as it is' {
         # every parameter, read from the command: a value it accepts (a ValidateSet's first choice, a
         # number in a ValidateRange, a format name), and the prop it must arrive as
-        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange'
+        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange', 'TrendStyle', 'ParetoStyle'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters
         foreach ($p in (Get-Command New-UDEChart).Parameters.Values | Where-Object { $_.Name -notin $converted -and $_.Name -notin $common }) {
             $set = $p.Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
@@ -121,6 +121,37 @@ Describe 'Set-UDEChartData' {
         $sent = & $script:module { $script:lastSet }
         $sent.Id | Should -Be 'live'
         $sent.Properties.data[0].T | Should -BeLike '2026-01-01T00:00:00*'
+        # a batch PSU still holds in the props came before this replace: clear it
+        $sent.Properties.ContainsKey('append') | Should -BeTrue
+        $sent.Properties.append | Should -BeNullOrEmpty
+    }
+    It 'sends only the new rows with -Append, as a batch with its own id, and no data' {
+        Set-UDEChartData -Id 'live' -Data ([pscustomobject]@{ T = [datetime]'2026-01-01'; V = 1 }) -Append -MaxRows 3600
+        $first = & $script:module { $script:lastSet }
+        $first.Properties.ContainsKey('data') | Should -BeFalse
+        $first.Properties.append.rows.Count | Should -Be 1
+        $first.Properties.append.rows[0].T | Should -BeLike '2026-01-01T00:00:00*'
+        $first.Properties.append.maxRows | Should -Be 3600
+        Set-UDEChartData -Id 'live' -Data @([pscustomobject]@{ V = 2 }) -Append
+        $second = & $script:module { $script:lastSet }
+        $second.Properties.append.id | Should -Not -Be $first.Properties.append.id
+        $second.Properties.append.ContainsKey('maxRows') | Should -BeFalse
+    }
+    It 'takes -MaxRows only with -Append, and only from 1' {
+        # a runspace without a host: a missing mandatory parameter is an error instead of a prompt
+        $ps = [powershell]::Create()
+        try {
+            $null = $ps.AddCommand('Import-Module').AddParameter('Name', $script:module.Path).AddStatement()
+            $null = $ps.AddCommand('Set-UDEChartData').AddParameter('Id', 'live').AddParameter('Data', @()).AddParameter('MaxRows', 10)
+            $null = $ps.Invoke()
+            # -MaxRows selects the -Append set, which then misses -Append
+            @($ps.Streams.Error.FullyQualifiedErrorId) | Should -Be @('MissingMandatoryParameter,Set-UDEChartData')
+        }
+        finally {
+            $ps.Dispose()
+        }
+        { Set-UDEChartData -Id 'live' -Data @() -Append -MaxRows 0 } | Should -Throw -ExceptionType ([System.Management.Automation.ParameterBindingException])
+        { Set-UDEChartData -Id 'live' -Data @() -Append:$false -MaxRows 5 } | Should -Throw -ExceptionType ([System.ArgumentException])
     }
     AfterAll { & $script:module { Remove-Item -Path function:Set-UDElement, variable:lastSet -ErrorAction Ignore } }
 }
@@ -162,29 +193,6 @@ Describe 'Parameters for other chart types' {
     It 'stays quiet for the right chart type' {
         $null = New-UDEChart -Data @([pscustomobject]@{ A = 1; B = 2 }) -Type sankey -Source A -Target B -WarningVariable w -WarningAction SilentlyContinue
         $w.Count | Should -Be 0
-    }
-    It 'sends -TotalColor for waterfall and warns about it elsewhere (#381)' {
-        $rows = @([pscustomobject]@{ Step = 'Revenue'; Amount = 100 })
-        $c = New-UDEChart -Data $rows -Type waterfall -X Step -Y Amount -TotalColor '#607d8b' -WarningVariable w -WarningAction SilentlyContinue
-        $c.totalColor | Should -Be '#607d8b'
-        $w | Should -BeNullOrEmpty
-        $null = New-UDEChart -Data $rows -Type bar -X Step -Y Amount -TotalColor '#607d8b' -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match 'TotalColor is used by -Type waterfall only'
-    }
-}
-
-Describe '-NarrowWidth and -TinyWidth' {
-    It 'sends the breakpoints given, 0 included, and nothing otherwise (#381)' {
-        $c = New-UDEChart -Data @() -NarrowWidth 700 -TinyWidth 0
-        $c.narrowWidth | Should -Be 700
-        $c.tinyWidth | Should -Be 0
-        $plain = New-UDEChart -Data @()
-        $plain.ContainsKey('narrowWidth') | Should -BeFalse
-        $plain.ContainsKey('tinyWidth') | Should -BeFalse
-    }
-    It 'refuses a negative width or one above 10000 px' {
-        { New-UDEChart -Data @() -NarrowWidth -1 } | Should -Throw
-        { New-UDEChart -Data @() -TinyWidth 10001 } | Should -Throw
     }
 }
 

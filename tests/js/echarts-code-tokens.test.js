@@ -15,7 +15,8 @@ const KEPT = new Set(["themes.js", "fillText.js"]);
 /*
  * The visual literals of a line: a colour, a font size or weight, a corner radius other than a shape,
  * or an opacity between 0 and 1 (0 and 1 are on and off, not a look), also as the outcome of a
- * condition. Each as the text that matched.
+ * condition, and a table of text sizes (`FACET_TEXT = Object.freeze({ title: 12 })`). Each as the
+ * text that matched.
  * Spacing, line widths and symbol sizes are not checked yet (see #380).
  */
 const PATTERNS = [
@@ -25,7 +26,9 @@ const PATTERNS = [
     /(borderRadius|\br)\s*:\s*\[?\s*(?!0\b|50%)\d+/g,
     /opacity\s*:\s*0?\.\d+/g,
     // the same two behind a condition: `type === "donut" ? 4 : 0`
-    /(?:borderRadius|opacity)\s*:[^,;{}]*\?\s*(?:0?\.\d+|[1-9]\d*)\s*:\s*[\d.]+/g
+    /(?:borderRadius|opacity)\s*:[^,;{}]*\?\s*(?:0?\.\d+|[1-9]\d*)\s*:\s*[\d.]+/g,
+    // text sizes kept in a frozen table: the whole table is one literal
+    /\b[A-Z][A-Z_]*_TEXT\s*=\s*Object\.freeze\(\{[^}]*\d[^}]*\}\)/g
 ];
 
 function visualLiterals(line) {
@@ -46,13 +49,10 @@ function visualLiterals(line) {
 // the donut's corner radius)
 const ALLOWED = {
     "buildOption.js": { "fontSize: 14": [1, "B5"] },
-    "cartesian.js": {
-        "fontSize: 11": [1, "B5"], "fontWeight: \"bold": [1, "B5"], "fontSize: 10": [2, "B5"],
-        "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"]
-    },
+    "cartesian.js": { "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"] },
     "distribution.js": { "borderRadius: type === \"donut\" ? 4 : 0": [1, "new"], "opacity: random ? 0.6 : 0.75": [1, "fine"] },
     "events.js": { "opacity: 0.8": [2, "fine"] },
-    "layout.js": { "fontSize: 12": [1, "B4"] },
+    "layout.js": { "FACET_TEXT = Object.freeze({ title: 12, label: 10 })": [1, "B4"] },
     "network.js": {
         "fontSize: 10": [1, "B5"], "fontSize: 11": [9, "B5"], "r: 3": [1, "A16"],
         "opacity: 0.4": [1, "fine"], "opacity: 0.6": [1, "fine"], "opacity: 0.2": [1, "fine"], "opacity: 0.3": [2, "fine"], "opacity: 0.7": [1, "fine"],
@@ -63,6 +63,7 @@ const ALLOWED = {
         "#fff": [2, "new"], "fontSize: 22": [2, "B5"], "fontSize: 11": [3, "B5"], "fontSize: 24": [1, "B5"],
         "opacity: 0.15": [2, "fine"]
     },
+    "trend.js": { "fontSize: 11": [1, "B5"], "fontWeight: \"bold": [1, "B5"] },
     "responsive.js": {
         "fontSize: 11": [3, "B1"], "fontSize: 14": [1, "B1"], "fontSize: 10": [6, "B1"], "fontSize: 9": [12, "B1"],
         "fontSize: 8": [1, "B1"], "fontSize: 18": [1, "B1"]
@@ -82,12 +83,14 @@ test("the code check finds colours, font sizes and weights, radii and opacities 
         'fill: "#fff"', 'color: "#5470c6"', 'areaStyle: { color: "rgba(128,128,128,0.14)" }', 'background: "hsl(0, 0%, 7%)"',
         "textStyle: { fontSize: 16 }", 'textStyle: { fontSize: "16px" }', "const font = s.label.fontSize || 12;", "const font = (legend.textStyle && legend.textStyle.fontSize) || 12;", "fontWeight: \"bold\"", "fontWeight: 600",
         "itemStyle: { borderRadius: 4 }", "shape: { x, y, width, height, r: 3 }", "lineStyle: { opacity: 0.5 }", "areaStyle: { opacity: .2 }",
-        'itemStyle: { borderRadius: type === "donut" ? 4 : 0 }', "lineStyle: { opacity: rows.length > 200 ? 0.25 : 0.55 }"
+        'itemStyle: { borderRadius: type === "donut" ? 4 : 0 }', "lineStyle: { opacity: rows.length > 200 ? 0.25 : 0.55 }",
+        "export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });"
     ];
     const good = [
         "fill: colors.muted", "color: ctx.colors.rise", "areaStyle: { color: ctx.colors.shade }", "fontSize: style.fontSize", "const font = s.label.fontSize || BASE_FONT;",
         "itemStyle: { borderRadius: 0 }", "lineStyle: { opacity: 0 }", "blur: { itemStyle: { opacity: 1 } }", "const m = /^#([0-9a-f]{3})$/.exec(s);",
-        "fontWeight: theme.weight", "value: rows.length * 0.5", "itemStyle: { opacity: s.hidden ? 0 : 1 }"
+        "fontWeight: theme.weight", "value: rows.length * 0.5", "itemStyle: { opacity: s.hidden ? 0 : 1 }",
+        "export const SIZES = Object.freeze({ facetTitleGap: 6 });"
     ];
     assert.deepEqual(bad.filter((l) => visualLiterals(l).length === 0), []);
     assert.deepEqual(good.filter((l) => visualLiterals(l).length > 0), []);

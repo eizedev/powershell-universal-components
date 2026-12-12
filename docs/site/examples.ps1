@@ -50,6 +50,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $result -Type bar -X Month -Y Result -NegativeColor '#e53935' -Format 'currency:EUR' -Height 300px
         }
     }
+    @{ Section = 'Bars'; Title = 'The few causes behind most tickets'; Text = '-Type pareto counts the rows per cause with -Aggregate Count, sorts the bars and draws the cumulative share; the causes after the one that reaches 80 % are dimmed.'; Code = {
+            $counts = @{ Network = 48; Password = 35; Printer = 22; Licence = 12; Disk = 9; VPN = 6; Other = 4 }
+            $tickets = foreach ($cause in $counts.Keys) { 1..$counts[$cause] | ForEach-Object { [pscustomobject]@{ Ticket = '{0}-{1}' -f $cause, $_; Cause = $cause } } }
+            New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -ParetoThreshold 80 -Height 340px
+        }
+    }
     #endregion
 
     #region Lines and time
@@ -74,6 +80,11 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Lines and time'; Title = 'Trend to a limit: when is the datastore full?'; Text = '-Trend Linear with -TrendTarget continues the least-squares line and marks the date.'; Code = {
             $fill = 0..59 | ForEach-Object { [pscustomobject]@{ Day = ([datetime]'2026-09-01').AddDays($_); Used = [math]::Round(60 + 0.42 * $_ + [math]::Sin($_) * 1.5, 1) } }
             New-UDEChart -Data $fill -Type line -X Day -Y Used -Format 'percent100:0' -Trend Linear -TrendTarget 100 -YMax 105 -Height 320px
+        }
+    }
+    @{ Section = 'Lines and time'; Title = 'Weekly rhythm smoothed: a 7-point average'; Text = '-Trend MovingAverage -TrendWindow 7 averages each day with the six before it, so the weekend dips even out.'; Code = {
+            $logins = 0..83 | ForEach-Object { $date = ([datetime]'2026-08-03').AddDays($_); [pscustomobject]@{ Day = $date; Logins = [math]::Round(400 + 2.5 * $_ - 180 * [int]($date.DayOfWeek -in 'Saturday', 'Sunday') + 40 * [math]::Sin($_ * 1.7)) } }
+            New-UDEChart -Data $logins -Type line -X Day -Y Logins -Trend MovingAverage -TrendWindow 7 -Format 'number:0' -Height 320px
         }
     }
     @{ Section = 'Lines and time'; Title = 'Business hours only'; Text = 'New-UDEChartTimeBreak cuts nights and weekends out of the time axis.'; Code = {

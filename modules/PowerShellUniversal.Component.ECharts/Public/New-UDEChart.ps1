@@ -49,6 +49,13 @@ function New-UDEChart {
         - radialbar: -X (one ring per category), -Y, -Max (the longest ring, three quarters of the circle)
         - bump: -X (period, in the order of the data), -GroupBy (item), -Y (value) - the rank of each
           item per period; equal values rank in the order the items first appear
+        - pareto: -X (category, e.g. cause), -Y (value; with no value column the rows are counted),
+          -GroupBy (stacked bars) - bars largest first and the cumulative share on a right axis from 0 to 100 %,
+          with a reference line at -ParetoThreshold; the bars after it are dimmed. Categories with a
+          negative value are left out and counted on the chart. -SecondaryY, -Stacked, -Normalize,
+          -Facet, -Sparkline, -Trend, -Band, -MarkArea, -MarkPoint, -LogScale, -NegativeColor,
+          -Brush, -OnSelect, -Smooth, -Thresholds, -YBreaks, -Breaks, -XFormat and a second -Y column
+          do not apply (a warning says so)
 
     .PARAMETER Id
         Component id for Get-UDElement, Set-UDElement, Sync-UDElement and Set-UDEChartData.
@@ -61,8 +68,10 @@ function New-UDEChart {
         Column for the x axis, the names (pie, funnel, radar) or the dates (calendar, candlestick).
     .PARAMETER Y
         Value column(s). Without -Y, line/bar/area use every numeric column except -X and -GroupBy.
+        Pareto uses one column; without -Y and without a numeric column it counts the rows.
     .PARAMETER GroupBy
-        Column whose values become separate series (long data, e.g. one row per day and team).
+        Column whose values become separate series (long data, e.g. one row per day and team). For
+        pareto: stacked bars per group, ranked by the category's total; the line runs on the totals.
     .PARAMETER Value
         Value column for heatmap, calendar, matrix, sankey, chord and graph (the weight of an edge).
         For pie, donut, funnel, gauge, box plot, histogram, waterfall, treemap, sunburst and tree it is
@@ -185,9 +194,10 @@ function New-UDEChart {
     .PARAMETER YTitle
         Name of the value axis.
     .PARAMETER SecondaryY
-        Columns drawn against a second value axis on the right.
+        Columns drawn against a second value axis on the right (along the top with -Horizontal). With
+        -Facet each cell has it, with one scale for all cells.
     .PARAMETER SecondaryTitle
-        Name of the second value axis.
+        Name of the second value axis; for pareto the name of the cumulative share axis.
     .PARAMETER XAxisType
         Auto (dates become a time axis), Category, Time or Value.
     .PARAMETER Min
@@ -202,18 +212,30 @@ function New-UDEChart {
         Number of histogram bins. Default: from the number of values (Sturges).
     .PARAMETER Aggregate
         Combine rows with the same x (and group): Sum, Avg, Count, Min or Max (line, area, bar, step,
-        scatter, pie, donut, funnel, polar, radialbar; bump ranks by Sum by default). Without it the last
-        row wins. Count counts rows; the others ignore empty values and leave a gap when there is none.
+        scatter, pie, donut, funnel, polar, radialbar, pareto; bump ranks by Sum by default). Without it
+        the last row wins. Count counts rows; the others ignore empty values and leave a gap when there
+        is none.
         On a time axis only rows with exactly the same timestamp combine: round dates first (to the day,
         the hour) to count events per day.
     .PARAMETER EmptyText
         Text shown when -Data has no rows. Default: "No data" in the language of -Locale.
     .PARAMETER Stacked
-        Stack the series (line, area, bar).
+        Stack the series (line, area, bar). Pareto stacks its -GroupBy series anyway.
     .PARAMETER Horizontal
-        Horizontal bars (bar, boxplot, strip).
+        Horizontal bars (bar, boxplot, strip, pareto). Pareto: the largest category on top, the
+        cumulative share on an axis above the bars.
     .PARAMETER Normalize
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
+    .PARAMETER ParetoThreshold
+        For pareto: the cumulative share in whole percent (1 to 99) where the reference line is
+        drawn; the bars after the category that reaches it are dimmed. Default: 80.
+    .PARAMETER ParetoStyle
+        For pareto: the look of this chart's line, reference line and dimming, over -Options and the
+        app's --psu-chart-pareto-* properties. Keys: LineColor, LineWidth (px, up to 20), LineDash
+        (solid, dashed, dotted or lengths such as '6 3'), SymbolSize (px, up to 40), ThresholdColor,
+        ThresholdWidth, ThresholdDash, DimOpacity (0 to 1). Widths and SymbolSize also take rem and em,
+        which the browser checks after conversion with the page's root font size. An unknown key or an
+        invalid value gives a warning and is left out; -ParetoStyle $null counts as not given.
     .PARAMETER Smooth
         Smooth lines.
     .PARAMETER LogScale
@@ -250,14 +272,35 @@ function New-UDEChart {
         $PSDefaultParameterValues['New-UDEChart:TooltipMode'] = @{ line = 'Axis'; '*' = 'Auto' }
         An unknown mode, or a hashtable key that is not a chart type, is an error.
     .PARAMETER Trend
-        Linear: a dashed least-squares trend line per series (line, area, bar, scatter).
+        A dashed line per series (line, area, bar, scatter; not horizontal bars or -Normalize).
+        Linear: the least-squares line. MovingAverage: each point the mean of the last -TrendWindow
+        points with a value, from the n-th point on (fewer points than the window: no line), in the
+        colour of its series and in the axis tooltip; on a time or value axis in the order of x, on
+        a category axis in category order with a gap where a category has no value. It averages each
+        series' own values and is not stacked with -Stacked. Colour, width and dash: -TrendStyle,
+        else -Options, else the --psu-chart-trend-* properties of the app's stylesheet (docs: Themes).
     .PARAMETER Forecast
-        With -Trend on a time or value axis: continue the trend for this many steps of the data.
+        With -Trend Linear on a time or value axis: continue the trend for this many steps of the data.
     .PARAMETER TrendTarget
-        With -Trend: continue the trend until it reaches this value and mark the date (a datastore at
-        100 %, a licence limit). Only when that lies ahead and within five times the data's span.
+        With -Trend Linear: continue the trend until it reaches this value and mark the date (a
+        datastore at 100 %, a licence limit). Only when that lies ahead and within five times the
+        data's span.
+    .PARAMETER TrendWindow
+        With -Trend MovingAverage: the points each average takes (2 to 10000). Default: 5.
+    .PARAMETER TrendStyle
+        The look of every trend line of this chart, over -Options and the app's --psu-chart-trend-*
+        properties. Keys, in any case:
+        - Color: a CSS colour ('#e53935', 'rgb(0,0,0)', 'gray'). A colour name is not checked: an
+          unknown one draws in the browser's default colour. Default: a moving average in the colour
+          of its series, a linear trend in a palette colour.
+        - Width: px or a bare number, more than 0 and up to 20. rem and em are checked in the browser
+          after conversion with the page's root font size; a width above 20 px is left out there.
+          Default: 1.5.
+        - Dash: solid, dashed, dotted, or dash and gap lengths in px ('6 3'), not all 0. Default: dashed.
+        An unknown key or an invalid value gives a warning and is left out.
     .PARAMETER TrendName
-        Legend name of the trend line. Default: '<series> (trend)'.
+        Legend name of the trend line. Default: '<series> (trend)', with MovingAverage
+        '<series> (<n>-point average)', in the language of -Locale.
     .PARAMETER NegativeColor
         Colour for negative bars (bar, waterfall). Default for waterfall: --psu-chart-fall.
     .PARAMETER PositiveColor
@@ -272,7 +315,8 @@ function New-UDEChart {
         Gaps cut out of the value axis, e.g. @{ start = 200; end = 5000 } when one bar dwarfs the rest.
     .PARAMETER Facet
         Small multiples: one small chart per value of this column (e.g. one per weekday), all with the
-        same value scale (line, area, step, bar, scatter).
+        same value scale (line, area, step, bar, scatter). Works with -Horizontal and -SecondaryY
+        (each cell with the second axis, one scale for all cells); -Thresholds is not drawn in the cells.
     .PARAMETER FacetColumns
         Small multiples per row. Default: up to 4.
     .PARAMETER Sparkline
@@ -321,7 +365,9 @@ function New-UDEChart {
         it off.
     .PARAMETER OnClick
         Runs when a bar, point or slice is clicked. $EventData: seriesName, seriesIndex, dataIndex,
-        name, value, row (the clicked data row, when the chart has fewer than 20000 points).
+        name, value, row (the clicked data row, when the chart has fewer than 20000 points). For pareto
+        dataIndex is the rank (0 for the largest bar) and row the category's first row (with -GroupBy:
+        of the category and group); the cumulative share line sends no row.
     .PARAMETER OnSelect
         Runs when a range is selected with -Brush. $EventData: from, to (ISO dates on a time axis,
         category names on a category axis, numbers otherwise). For parallel, after dragging along an
@@ -357,6 +403,12 @@ function New-UDEChart {
 
         Simple parameters plus any ECharts option.
 
+    .EXAMPLE
+        $tickets = Invoke-RestMethod 'https://helpdesk.example.com/api/tickets?closed=30d'
+        New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80
+
+        The few causes behind most closed tickets: one row per ticket, counted per cause, stacked per team.
+
     .OUTPUTS
         System.Collections.Hashtable
     #>
@@ -367,7 +419,7 @@ function New-UDEChart {
     param(
         [string]$Id = [guid]::NewGuid().ToString(),
         [Parameter(Mandatory)][AllowNull()][object]$Data,
-        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'events', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
+        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'events', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump', 'pareto')]
         [string]$Type = 'line',
         [string]$X,
         [string[]]$Y,
@@ -408,9 +460,11 @@ function New-UDEChart {
         # tab completion for the mode names; the third argument is the word typed so far
         [ArgumentCompleter({ $word = $args[2]; 'Auto', 'Item', 'Axis', 'None' | Where-Object { $_ -like "$word*" } })]
         [ValidateScript({ Test-UDEChartTooltipMode -TooltipMode $_ })][object]$TooltipMode,
-        [ValidateSet('Linear')][string]$Trend,
+        [ValidateSet('Linear', 'MovingAverage')][string]$Trend,
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
+        [ValidateRange(2, 10000)][int]$TrendWindow,
+        [hashtable]$TrendStyle,
         [string]$TrendName,
         [string]$Title,
         [string]$Subtitle,
@@ -444,6 +498,8 @@ function New-UDEChart {
         [switch]$Stacked,
         [switch]$Horizontal,
         [switch]$Normalize,
+        [ValidateRange(1, 99)][int]$ParetoThreshold,
+        [hashtable]$ParetoStyle,
         [switch]$Smooth,
         [switch]$LogScale,
         [switch]$DataLabels,
@@ -481,12 +537,13 @@ function New-UDEChart {
         throw 'PowerShellUniversal.Component.ECharts: the JavaScript bundle (index.<hash>.bundle.js) was not found next to the module, or the module was imported outside PowerShell Universal.'
     }
     # The steps: register the event handlers; the props every chart has, then those of the parameters
-    # given; a warning for each parameter the chart type ignores; the handlers' props last.
+    # given; a warning for each parameter the chart type or -Trend ignores; the handlers' props last.
     $events = Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
     # the parameters with a default go on their own: $PSBoundParameters holds only those the caller gave
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
     $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
+    Write-UDEChartTrendWarning -Bound $PSBoundParameters -Type $Type
     $props += $events
     $props
 }

@@ -52,11 +52,13 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `polar` | `-X` (around the circle), `-Y` or `-GroupBy` | hours of the day, weekdays; `-Stacked` | [Comparisons](comparisons.md) |
 | `radialbar` | `-X` (one ring each), `-Y`, `-Max` | progress per customer or service; the longest ring is three quarters of the circle | [Comparisons](comparisons.md) |
 | `bump` | `-X` (period), `-GroupBy` (item), `-Y` (value) | the rank of each item per period, highest value first | [Comparisons](comparisons.md) |
+| `pareto` | `-X` (category), `-Y` or `-Aggregate Count`, `-GroupBy` | bars largest first, cumulative share on a right axis, `-ParetoThreshold` | [Bars](bars.md) |
 
 More: `-Facet <column>` draws one small chart per value with a shared scale (small multiples),
 `-Sparkline` a tiny trend without axes for tiles (line, area, bar), `-Breaks`/`-YBreaks` cut ranges out
 of an axis, `-Rose` turns a pie into a Nightingale chart, `-Band Low, High` shades a range, `-MarkArea`
 marks a time window. Everything else in Apache ECharts is one [`-Options`](options.md) hashtable away;
-[the gallery page](gallery.md) maps the Apache ECharts gallery to parameters.
+[the gallery page](gallery.md) maps the Apache ECharts gallery to parameters. `-Facet` works with
+`-Horizontal` and `-SecondaryY` (each cell gets the second axis); `-Thresholds` is not drawn in its cells.
 
 All parameters: [Reference](reference.md).

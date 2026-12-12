@@ -1,7 +1,7 @@
-import { textOn as contrastingText, lighten } from "./contrast.js";
+import { blend, textOn as contrastingText, lighten } from "./contrast.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
-import { chartColors } from "./themes.js";
 import { mergeOptions } from "./optionParts.js";
+import { SIZES, chartColors } from "./themes.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -340,20 +340,22 @@ export function needsFit(option) {
 
 /*
  * The option with the plot of a non-grid chart moved out of the bands of title, toolbox and legend.
- * size: { width, height } of the chart in px; user: the -Options of the chart.
+ * size: { width, height } of the chart in px; user: the -Options of the chart; sizes: the lengths
+ * of the page's --psu-chart-* size tokens (themes.js pageSizes).
  */
-export function fitPlot(option, size, user) {
+export function fitPlot(option, size, user, sizes = SIZES) {
     const width = size && size.width;
     const height = size && size.height;
     if (option && option.facetLayout) {
         // small multiples: their cells for the measured height; the layout key is not for ECharts
         const { facetLayout, ...rest } = option;
         if (!(height > 0)) return rest;
-        const cells = layoutFacets(facetLayout, height);
         // the chart's own title comes first, then one per cell. A cell title as drawn before keeps all
-        // but its place: -Options and the font scale (scaleFonts ran before) are in it already
+        // but its place: -Options, the width rules and the font scale (scaleFonts ran before) are in it
+        // already, and its band above the cell is measured from it
         const own = facetLayout.title ? 1 : 0;
         const title = list(rest.title).slice();
+        const cells = layoutFacets(facetLayout, height, { ...drawnFacetText(title.slice(own), list(rest.yAxis)), gap: sizes.facetTitleGap });
         cells.title.forEach((t, i) => {
             const drawn = title[own + i];
             title[own + i] = drawn ? { ...drawn, left: t.left, top: t.top } : t;
@@ -433,6 +435,13 @@ function isInside(label) {
     return Boolean(label && label.show !== false && (String(label.position).startsWith("inside") || label.position === "center"));
 }
 
+// bars with an opacity of their own: the label colour for their fill as drawn over the page
+function translucentLabels(data, fill, background, textOn) {
+    if (!Array.isArray(data) || !background) return data;
+    const opacityOf = (d) => (d && typeof d === "object" && d.itemStyle && typeof d.itemStyle.opacity === "number" ? d.itemStyle.opacity : 1);
+    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(blend(fill, background, opacityOf(d)))) : d)) : data;
+}
+
 // the label of one data item: its own position wins over the series'
 function itemLabel(series, item) {
     const own = item && typeof item === "object" && item.label;
@@ -443,9 +452,12 @@ function itemLabel(series, item) {
  * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
  * sunburst rings) get the text colour with the higher contrast to that fill. The fills are the
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
- * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them).
+ * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
+ * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
+ * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
+ * lines to funnel labels outside their stages.
  */
-export function insideLabelColors(option, palette, text, theme = chartColors("light", undefined, undefined, {})) {
+export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {})) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     // the darker or the lighter text token, whichever contrasts more with the fill
@@ -476,7 +488,7 @@ export function insideLabelColors(option, palette, text, theme = chartColors("li
             const color = textOn(fill);
             if (!color) return s;
             changed = true;
-            return { ...s, label: { ...s.label, color } };
+            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background, textOn) };
         }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;
@@ -517,17 +529,40 @@ export function insideLabelColors(option, palette, text, theme = chartColors("li
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
 }
 
+// the text sizes of a -Facet cell: its small title, and the labels of its axes (cartesian.js facets)
+export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });
+// ECharts' padding around a title (ECharts 6.1), where the cell title sets none; the -Facet render test
+// in tests/js/echarts.test.js fails if an ECharts update changes it
+const TITLE_PADDING = 5;
+
+const lineOf = (style, size) => (style && (style.lineHeight ?? style.fontSize)) || size;
+
+// the text of the -Facet cells as it will be drawn: the cell titles' padding above the text and
+// line height, and the line height of the value axes' labels, the largest of each
+function drawnFacetText(titles, yAxes) {
+    const padding = (t) => (Array.isArray(t.padding) ? t.padding[0] : t.padding) ?? TITLE_PADDING;
+    const shown = yAxes.filter((a) => !(a.axisLabel && a.axisLabel.show === false));
+    return {
+        padding: Math.max(0, ...titles.map(padding)),
+        title: Math.max(0, ...titles.map((t) => lineOf(t.textStyle, FACET_TEXT.title))),
+        label: Math.max(0, ...shown.map((a) => lineOf(a.axisLabel, FACET_TEXT.label)))
+    };
+}
+
 /*
  * The grids and cell titles of small multiples for a chart `height` px high, in percent of it
- * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are fixed
- * in px, the cells share the rest.
+ * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are in px,
+ * the cells share the rest. A cell's title band holds the title's padding and line, the gap, and
+ * the half of the top value label that ECharts draws above the plot, centred on its top line.
+ * text: { padding, title, label, gap } in px as drawn; without it the defaults.
  */
-export function layoutFacets(layout, height) {
+export function layoutFacets(layout, height, text = {}) {
     const pct = (px) => (px / height) * 100;
     const rows = Math.ceil(layout.names.length / layout.columns);
     const headPct = pct((layout.title ? 50 : 8) + (layout.toolbox ? 28 : 0));
     const legendPct = layout.legend ? pct(30) : pct(6);
-    const labelPct = pct(18); // the small title above each cell
+    const { padding = TITLE_PADDING, title: titleLine = FACET_TEXT.title, label = FACET_TEXT.label, gap = SIZES.facetTitleGap } = text;
+    const labelPct = pct(padding + titleLine + gap + label / 2); // the small title above each cell
     const cellH = (100 - headPct - legendPct) / rows;
     const cellW = 100 / layout.columns;
     const grid = [];
@@ -536,7 +571,7 @@ export function layoutFacets(layout, height) {
         const col = i % layout.columns;
         const cellTop = headPct + Math.floor(i / layout.columns) * cellH;
         grid.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
-        title.push({ text: name, textStyle: { fontSize: 12, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
+        title.push({ text: name, textStyle: { fontSize: FACET_TEXT.title, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
     });
     return { grid, title };
 }
