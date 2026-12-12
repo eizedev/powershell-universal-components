@@ -27,7 +27,7 @@ shows the `$EventData` it would send instead.
 
 | Event | `$EventData` |
 | --- | --- |
-| `-OnClick` | `seriesName`, `seriesIndex`, `dataIndex`, `name`, `value`, `row` (the clicked data row) |
+| `-OnClick` | `seriesName`, `seriesIndex`, `dataIndex`, `name`, `value`, `row` (the clicked data row). `name` is the category; on a time or value axis it is empty and `value` is the point, x first (`[x, y]`), so take the x from `row` |
 | `-OnSelect` | `from`, `to` (ISO dates on a time axis, category names on a category axis); rows of a parallel selection |
 | `-OnZoom` | `from`, `to`, `start`, `end` |
 | `-OnLegendChange` | `name`, `selected` |
