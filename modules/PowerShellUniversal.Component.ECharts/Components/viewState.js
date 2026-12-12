@@ -85,15 +85,6 @@ export function setOptionForWidth(chart, option, { width, rules = [], restyled =
     applyView(chart, view);
 }
 
-/*
- * The last click, range and zoom that answer Get-UDElement, as the component keeps them in its PSU
- * state. withComponentFeatures passes that state back as props, so they go under a key of their own:
- * under `zoom` the reader's zoom replaced -Zoom, and the next option had no slider and no room for it (#399).
- */
-export function eventState(events) {
-    return { lastEvents: events };
-}
-
 // PSU's remount (handOver.js): PSU mounts the new chart before it sets the new data-theme, so both
 // charts start in the old mode; the theme follows through setThemeKeepingView
 const views = createHandOver();
