@@ -33,7 +33,7 @@ Describe '-Trend' {
         $c.trendStyle.Count | Should -Be 0
         $w.Count | Should -Be 4
         "$w" | Should -Match "-TrendStyle has no key Opacity; the keys are Color, Width, Dash"
-        "$w" | Should -Match "-TrendStyle Width = '21' is not valid"
+        "$w" | Should -Match "-TrendStyle Width = '21' is not valid: more than 0 and up to 20 px, or rem/em"
         "$w" | Should -Match "-TrendStyle Color = 'url\(x\)' is not valid"
     }
     It 'accepts the style values the browser accepts, and only those' {
@@ -42,6 +42,15 @@ Describe '-Trend' {
             $name = $case.key.Substring(0, 1).ToLowerInvariant() + $case.key.Substring(1)
             $out.ContainsKey($name) | Should -Be $case.valid -Because "$($case.group) $($case.key) '$($case.value)'"
         }
+    }
+    It 'leaves rem and em above 20 px to the browser, which knows the root font size' {
+        # not in tests/fixtures/style-values.json: PowerShell accepts '2rem', the browser drops it at a 16 px root
+        (& $script:module { ConvertTo-UDEChartStyle -Group trend -Style @{ Width = '2rem' } -WarningVariable w -WarningAction SilentlyContinue; $w | Should -BeNullOrEmpty }).width | Should -Be '2rem'
+    }
+    It 'treats -TrendStyle $null as not given' {
+        $c = New-UDEChart -Data @() -Type pie -TrendStyle $null -WarningVariable w -WarningAction SilentlyContinue
+        $c.ContainsKey('trendStyle') | Should -BeFalse
+        $w | Should -BeNullOrEmpty
     }
     It 'reads a width the same in a culture with a decimal comma' {
         $culture = [cultureinfo]::CurrentCulture

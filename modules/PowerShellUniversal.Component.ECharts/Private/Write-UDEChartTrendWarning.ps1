@@ -29,7 +29,7 @@ function Write-UDEChartTrendWarning {
     }
     # the chart types that draw trend lines (Components/optionParts.js CARTESIAN)
     $withTrends = 'line', 'area', 'bar', 'scatter', 'step'
-    if ($Bound.ContainsKey('TrendStyle') -and (-not $trend -or $Type -notin $withTrends)) {
+    if ($null -ne $Bound['TrendStyle'] -and (-not $trend -or $Type -notin $withTrends)) {
         Write-Warning ('New-UDEChart: -TrendStyle styles the lines of -Trend on -Type {0}; it is ignored here.' -f ($withTrends -join ', '))
     }
 }
