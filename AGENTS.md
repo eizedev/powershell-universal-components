@@ -129,9 +129,13 @@ pivot module before pivotkit merges it:
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
-- Every visible value a component draws (sizes, gaps, font sizes, colours, opacity, line styles,
-  thresholds) is adjustable by the app author: through a parameter or a theme token (below). A fixed
-  value is the exception and names its reason in a comment.
+- Visual values follow pivotkit's rule (its `packages/pivotkit-react/AGENTS.md`, "Theme tokens"):
+  colours, font sizes and weights, font families and radii come from tokens, and literals live only
+  in the tokens' defaults (the ECharts module's `Components/themes.js`, the pivot module's `psu.css`).
+  ECharts draws on a canvas that a stylesheet cannot reach, so the ECharts module also takes sizes,
+  gaps, opacity and line styles from tokens. A value an app sets per chart (a threshold, a height) is
+  also a parameter. A new visual value gets a token; a literal becomes one when its code is touched.
+  Shapes such as `50%` circles and `0` are not theme values.
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
