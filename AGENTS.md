@@ -129,13 +129,6 @@ pivot module before pivotkit merges it:
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
-- Visual values follow pivotkit's rule (its `packages/pivotkit-react/AGENTS.md`, "Theme tokens"):
-  colours, font sizes and weights, font families and radii come from tokens, and literals live only
-  in the tokens' defaults (the ECharts module's `Components/themes.js`, the pivot module's `psu.css`).
-  ECharts draws on a canvas that a stylesheet cannot reach, so the ECharts module also takes sizes,
-  gaps, opacity and line styles from tokens. A value an app sets per chart (a threshold, a height) is
-  also a parameter. A new visual value gets a token; a literal becomes one when its code is touched.
-  Shapes such as `50%` circles and `0` are not theme values.
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
@@ -158,6 +151,17 @@ pivot module before pivotkit merges it:
   module's `psu.css`, and documented on `docs/echarts/themes.md`) are the contract between the modules
   and an app's stylesheet: a token is added to the page and the reader together, and renaming or
   removing one is a breaking change in every module.
+  - Every visual value a reader sees and an app's design may change comes from a token, also when it
+    is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
+    line styles. Literals live only in the tokens' defaults: the `LIGHT`/`DARK` values in the ECharts
+    module's `Components/themes.js`, the `--psu-default-*` blocks of the pivot module's `psu.css`
+    (its AGENTS.md). Shapes such as `50%` circles and `0`, and layout steps computed from the data,
+    are not theme values.
+  - A value an app sets per chart (a threshold, a height) is also a parameter. The parameter wins; the
+    token is the app-wide default (the order on `docs/echarts/themes.md`).
+  - A new visual value gets a token; an existing literal becomes one when its code is touched. This
+    follows pivotkit's rule ([Theme tokens](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/AGENTS.md#theme-tokens)),
+    which [eizedev/pivotkit#1375](https://github.com/eizedev/pivotkit/issues/1375) extends to sizes and gaps.
 - CI runs the browser tests in Playwright's container image: a new `@playwright/test` version (also a
   Dependabot pull request) raises the image tag and its digest in `ci.yml` with it; `tests/js/ci.test.js` fails
   until the tag matches the locked version and a digest is pinned.
