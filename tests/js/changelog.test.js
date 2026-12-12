@@ -17,12 +17,13 @@ const MAX_ENTRY = 160;
 function unreleasedEntries(text) {
     const section = /^## \[Unreleased\][^\n]*\n([\s\S]*?)(?=^## \[|$(?![\s\S]))/m.exec(text)?.[1] ?? "";
     return section.split(/^(?=- )/m).filter((part) => part.startsWith("- ")).map((entry) =>
-        // an entry ends at a blank line or the next heading
-        entry.split(/\n(?:\s*\n|#)/)[0].replace(/\]\([^)]*\)/g, "]").replace(/\s+/g, " ").trim());
+        // an entry ends at a blank line, the next heading or its first sub-item (a break's "Who is
+        // affected" and "What to do", AGENTS.md)
+        entry.split(/\n(?:\s*\n|#|\s+- )/)[0].replace(/\]\([^)]*\)/g, "]").replace(/\s+/g, " ").trim());
 }
 
 test("unreleasedEntries joins wrapped lines and drops link URLs", () => {
-    const log = "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A fix\n  wrapped ([#1](https://example.com/1)).\n### Added\n\n## [1.0.0]\n\n- Old\n";
+    const log = "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A fix\n  wrapped ([#1](https://example.com/1)).\n  - Who is affected: everyone.\n### Added\n\n## [1.0.0]\n\n- Old\n";
     assert.deepEqual(unreleasedEntries(log), ["- A fix wrapped ([#1])."]);
 });
 
@@ -35,5 +36,5 @@ test(`every [Unreleased] CHANGELOG entry has at most ${MAX_ENTRY} characters wit
             if (entry.length > MAX_ENTRY) long.push(`${folder} (${entry.length}): ${entry}`);
         }
     }
-    assert.deepEqual(long, [], "one sentence and the issue link; the details go into the issue");
+    assert.deepEqual(long, [], `at most ${MAX_ENTRY} characters without link URLs: one sentence and the issue link; the details go into the issue`);
 });

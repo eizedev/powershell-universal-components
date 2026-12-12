@@ -20,8 +20,8 @@ Thanks for helping.
 2. For a fix, write the test first (see [Tests](#tests)).
 3. Run the checks below.
 4. Update the pages in `docs/` and add an entry under `[Unreleased]` in the `CHANGELOG.md` of each
-   module you changed: one sentence of at most 160 characters, the details go into the issue
-   (`tests/js/changelog.test.js` checks it). Once the pull request is open, end the entry with it
+   module you changed: one sentence of at most 160 characters, link URLs not counted; the details go into
+   the issue (`tests/js/changelog.test.js` checks it, without a break's sub-items). Once the pull request is open, end the entry with it
    and your name, after any issue link: `([#123](https://github.com/eizedev/powershell-universal-components/pull/123), thanks @you)`.
    If you leave it out, the maintainer adds it. Each release also thanks its contributors by name.
 5. Open a pull request. Use Conventional Commits with the module as scope: `fix(pivot): ...`.
