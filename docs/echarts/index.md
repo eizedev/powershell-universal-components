@@ -52,6 +52,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `polar` | `-X` (around the circle), `-Y` or `-GroupBy` | hours of the day, weekdays; `-Stacked` | [Comparisons](comparisons.md) |
 | `radialbar` | `-X` (one ring each), `-Y`, `-Max` | progress per customer or service; the longest ring is three quarters of the circle | [Comparisons](comparisons.md) |
 | `bump` | `-X` (period), `-GroupBy` (item), `-Y` (value) | the rank of each item per period, highest value first | [Comparisons](comparisons.md) |
+| `pareto` | `-X` (category), `-Y` or `-Aggregate Count`, `-GroupBy` | bars largest first, cumulative share on a right axis, `-ParetoThreshold` | [Bars](bars.md) |
 
 More: `-Facet <column>` draws one small chart per value with a shared scale (small multiples),
 `-Sparkline` a tiny trend without axes for tiles (line, area, bar), `-Breaks`/`-YBreaks` cut ranges out

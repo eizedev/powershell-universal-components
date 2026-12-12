@@ -6,6 +6,7 @@ import { nameValue, heatmap, calendar, boxplot, strip, histogram, waterfall } fr
 import { html, joinHtml, trusted } from "./html.js";
 import { sankey, graph, matrixChart, treeChart, gantt, treeDiagram, chord, parallel, themeRiver } from "./network.js";
 import { LARGE, CARTESIAN, list, mergeOptions, normalize } from "./optionParts.js";
+import { pareto } from "./pareto.js";
 import { candlestick, gauge, radar, polarChart, bump } from "./polar.js";
 import { compileTemplate, columnsTemplate } from "./template.js";
 import { textsFor } from "./texts.js";
@@ -64,6 +65,8 @@ function applyTemplates(option, props, rows, keys, ctx) {
         // -TooltipMode Auto: the template covers the same items as the chart's own text (the hovered
         // one); none left (the gap of a stacked bar chart) means the chart's own text, the total
         const reduce = previous && typeof previous.reduce === "function" ? previous.reduce : (items) => items;
+        // lines the chart's own text adds below the items' rows (-Type pareto: share and cumulative share)
+        const footer = previous && typeof previous.footer === "function" ? previous.footer : () => [];
         const one = (p) => {
             const r = rowOf(rows, p);
             if (!r) return undefined;
@@ -77,7 +80,7 @@ function applyTemplates(option, props, rows, keys, ctx) {
                 if (items.length === 0 && typeof previous === "function") return previous(p);
                 const parts = items.map(one);
                 if (parts.some((x) => x !== undefined)) {
-                    return joinHtml(parts.map((x, i) => x ?? html`${trusted(items[i].marker)}${items[i].seriesName}`), "<br/>");
+                    return joinHtml([...parts.map((x, i) => x ?? html`${trusted(items[i].marker)}${items[i].seriesName}`), ...footer(p)], "<br/>");
                 }
                 if (typeof previous === "function") return previous(p);
                 // ECharts' default text for the points without a row
@@ -136,7 +139,8 @@ const BUILDERS = {
     matrix: matrixChart,
     polar: polarChart,
     radialbar: polarChart,
-    bump
+    bump,
+    pareto
 };
 
 export const CHART_TYPES = [...CARTESIAN, ...Object.keys(BUILDERS)];

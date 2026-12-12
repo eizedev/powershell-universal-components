@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize, pageSizes, trendStyle } from "./themes";
+import { ensureTheme, pageBackground, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
 import { styleTrends } from "./trendStyle";
+import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
@@ -104,6 +105,19 @@ function axisValue(chart, axisIndex, value) {
         return item && typeof item === "object" ? item.value : item;
     }
     return value;
+}
+
+/*
+ * The last steps before an option is drawn, in the page's style: the -Trend lines (trendStyle.js),
+ * the parts of -Type pareto with the chart's -ParetoStyle (pareto.js stylePareto), and labels on fills in
+ * the text colour with the most contrast (layout.js insideLabelColors), read on the card (the page in
+ * full screen) where a fill is translucent. page: themes.js pageTheme;
+ * own: the chart's -Options and its own style parameters.
+ */
+function pageStyled(option, { theme, tokens, rootPx, background }, own) {
+    const trends = styleTrends(option, theme.color, trendStyle(tokens), own, rootPx);
+    const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
+    return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background);
 }
 
 export default function EChart(props) {
@@ -226,28 +240,29 @@ export default function EChart(props) {
     }, [mode, psuTheme, customTheme]);
 
     // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
-    // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title, toolbox and
-    // legend, labels on fills coloured for contrast with the palette of the current theme, and the
-    // -Trend lines in their style and their series' colours (trendStyle.js).
+    // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title,
+    // toolbox and legend, then the page's style (pageStyled). The tokens are read once.
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart || !option.value) {
             return;
         }
         const width = chart.getWidth();
+        // the theme of the mode and the page's --psu-chart-* values, read once for every step below
+        const page = pageTheme(mode, psuTheme, customTheme, full);
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
-        const sized = scaleFonts(optionForWidth(styled, option.rules, width), pageFontSize());
-        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes());
-        const theme = themeObject(mode, psuTheme, customTheme);
+        const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
+        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes(page.tokens));
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(styleTrends(placed, theme.color, trendStyle(), { options: props.options, trendStyle: props.trendStyle }), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle)
+        chart.setOption(pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle, props.paretoStyle, full]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {
@@ -413,7 +428,7 @@ export default function EChart(props) {
             ref={outer}
             className={props.className}
             style={full
-                ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: psuTheme.background || (mode === "dark" ? "#121212" : "#fff") }
+                ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: pageBackground(psuTheme, mode) }
                 : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" }}
         >
             {option.error && <div role="alert" style={{ color: "#d32f2f", padding: 8 }}>EChart: {option.error}</div>}
