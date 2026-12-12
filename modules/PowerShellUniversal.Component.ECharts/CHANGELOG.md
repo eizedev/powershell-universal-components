@@ -26,6 +26,31 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   `--psu-chart-font-size`, the smaller text of narrow charts and `-Options`. With the default text
   sizes every cell's plot moves down by 10 px (12 px in charts up to 520 px wide)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+- `-Horizontal` with `-Facet` draws one horizontal bar chart per cell, with one value scale for all
+  cells. Before, the chart showed an error
+  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-Horizontal` with `-SecondaryY` draws the secondary columns against a second value axis along the
+  top, with room above the plot for its labels. Before, the chart showed an error. Horizontal bar
+  series now name their value axis with `xAxisIndex` (this matters only for series overrides in
+  `-Options`)
+  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-SecondaryY` with `-Facet` gives each cell the second value axis, with one scale for all cells
+  and its labels beside the last cell of each row. Before, the secondary columns were drawn on the
+  scale of the first axis
+  ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
+- `-Facet` with `-OnClick` (and the other events that send rows): a click sends the row behind the
+  clicked item. Before, it took the item's position inside its cell as a position in all rows of the
+  chart: wrong in every cell after the first, and in the first too when the rows were not sorted by
+  the `-Facet` column. `-LabelColumn` and `-LabelTemplate` in `-Facet` cells now show
+  their own row the same way
+  ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
+- `-Facet` with `-Stacked`: each cell stacks its own values. Before, the bars of a cell started on
+  top of the stacks of the cells before it, so they floated or left the plot. The value scale all
+  cells share now reaches the largest stack, not only the largest single value; positive and
+  negative values stack apart, as the bars do. This also holds for `-Horizontal` and the
+  `-SecondaryY` axis, and `-Band` no longer bleeds from one cell into the next.
+- `-Trend Linear` on a time or value axis with more than 20000 points draws its trend line. Before,
+  it was left out without a word.
 
 ## [0.4.0] - 2026-12-11
 

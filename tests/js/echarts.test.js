@@ -95,6 +95,9 @@ test("markLine: lines are compared on their own value axis, stacked series by th
     const apart = buildOption({ chartType: "line", data: rows, x: "d", y: ["b", "a"], secondaryY: ["b"], markLine: ["average"] }, {});
     assert.deepEqual(statLabels(apart), [["insideEndTop"], ["insideEndTop"]]);
     assert.deepEqual(apart.series.map((s) => s.markLine.data[0].label), [undefined, undefined]);
+    // also on horizontal bars, whose value axes are x axes (#374)
+    const across = buildOption({ chartType: "bar", horizontal: true, data: rows, x: "d", y: ["b", "a"], secondaryY: ["b"], markLine: ["average"] }, {});
+    assert.deepEqual(across.series.map((s) => s.markLine.data[0].label), [undefined, undefined]);
     // stacked: ECharts draws b's line at a + b, above a, although b alone is smaller here
     const stacked = [{ d: "1", a: 10, b: 1 }, { d: "2", a: 12, b: 1 }];
     assert.deepEqual(statLabels(buildOption({ chartType: "area", data: stacked, x: "d", y: ["a", "b"], stacked: true, markLine: ["average"] }, {})), [["insideEndBottom"], ["insideEndTop"]]);
@@ -511,6 +514,15 @@ test("linearFit: exact line, stable with timestamps", () => {
     const g = linearFit([0, 1, 2, 3].map((i) => [t0 + i * day, 50 + i]));
     assert.ok(Math.abs(g.slope * day - 1) < 1e-9, "one per day");
     assert.equal(linearFit([[1, 1]]), undefined);
+});
+
+test("trend: a time series above LARGE, whose points are plain [x, y], gets its trend line too", () => {
+    const rows = Array.from({ length: LARGE + 1 }, (_, i) => ({ t: new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString(), v: (i % 50) + i / 1000 }));
+    const o = buildOption({ chartType: "line", data: rows, x: "t", y: ["v"], trend: "linear" }, {});
+    assert.ok(Array.isArray(o.series[0].data[0]), "large data holds plain points");
+    const trend = o.series.find((s) => String(s.id).startsWith("__trend"));
+    assert.ok(trend, "trend line drawn");
+    assert.ok(trend.data[1][1] > trend.data[0][1], "rising like the data");
 });
 
 test("trend: forecast to a target marks the date", () => {
@@ -1371,6 +1383,101 @@ test("-Facet: ECharts draws each cell title clear of the top value label, narrow
                     assert.ok(title.y + title.height + 2 <= topLabel.y, `${where}: title ${name} ends at ${title.y + title.height}, its top label starts at ${topLabel.y}`);
                 }
                 chart.dispose();
+            }
+        }
+    }
+});
+
+// two teams, three causes: a count (up to 12) and a share (0 to 1) per cause
+const causes = ["A", "B"].flatMap((team, t) => ["disk", "net", "cpu"].map((cause, c) => ({ team, cause, count: 3 + t * 6 + c, pct: (1 + t + c) / 10 })));
+
+// what ECharts draws for an option: per series its value axis' extent; throws where ECharts fails
+async function drawnValueAxes(props) {
+    const echarts = await import(echartsUrl);
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 500 });
+    try {
+        chart.setOption({ ...(await drawnFacets(props, 800, 12)), animation: false });
+        return chart.getModel().getSeries().map((s) => {
+            const axis = s.coordinateSystem.getAxes().find((a) => a.scale.type !== "ordinal");
+            return { name: s.name, dim: axis.dim, grid: s.coordinateSystem.model.componentIndex, extent: axis.scale.getExtent() };
+        });
+    } finally {
+        chart.dispose();
+    }
+}
+
+test("-Horizontal and -SecondaryY: the second column on a value axis of its own, also with -Facet (#374, #375)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const base = { chartType: "bar", data: causes, x: "cause", y: ["count"] };
+    // -Horizontal -Facet: per cell a value x axis, one scale for every cell
+    const facet = await drawnValueAxes({ ...base, horizontal: true, facet: "team" });
+    assert.deepEqual(facet.map((a) => [a.dim, a.grid]), [["x", 0], ["x", 1]]);
+    assert.deepEqual(facet[0].extent, facet[1].extent);
+    assert.ok(facet[0].extent[1] >= 11, `the scale reaches the largest count: ${facet[0].extent}`);
+    // -Horizontal -SecondaryY: the share on the second x axis, not on the count's
+    const both = { ...base, y: ["count", "pct"], secondaryY: ["pct"] };
+    const horizontal = await drawnValueAxes({ ...both, horizontal: true });
+    assert.deepEqual(horizontal.map((a) => a.dim), ["x", "x"]);
+    assert.ok(horizontal[1].extent[1] <= 1 && horizontal[0].extent[1] >= 11, JSON.stringify(horizontal));
+    // its labels run along the top: a row more above the plot, clear of the toolbox
+    assert.equal(buildOption({ ...both, horizontal: true }, {}).grid.top, buildOption({ ...base, horizontal: true }, {}).grid.top + 24);
+    // the cells of horizontal bars link their category axes, the y axes
+    assert.deepEqual(buildOption({ ...base, horizontal: true, facet: "team" }, {}).axisPointer.link, [{ yAxisIndex: "all" }]);
+    // -Facet -SecondaryY, upright and -Horizontal: per cell the share on its own axis, shared by the cells
+    for (const extra of [{}, { horizontal: true }]) {
+        const cells = await drawnValueAxes({ ...both, ...extra, facet: "team" });
+        const where = extra.horizontal ? "horizontal" : "upright";
+        const count = cells.filter((a) => a.name === "count");
+        const pct = cells.filter((a) => a.name === "pct");
+        assert.deepEqual(cells.map((a) => a.grid), [0, 0, 1, 1], where);
+        assert.ok(pct.every((a) => a.extent[1] <= 1 && a.extent[1] >= 0.4), `${where}: ${JSON.stringify(pct)}`);
+        assert.ok(count.every((a) => a.extent[1] >= 11), `${where}: ${JSON.stringify(count)}`);
+        assert.deepEqual(pct[0].extent, pct[1].extent, where);
+    }
+});
+
+test("-Facet -Stacked: one scale for all cells up to the largest stack, also horizontal and on the secondary axis", () => {
+    // cell A stacks 5 + 5 = 10, its largest single value is 5; c and d stack on the secondary axis
+    const rows = [{ team: "A", x: "p", a: 5, b: 5, c: 0.2, d: 0.3 }, { team: "A", x: "q", a: 1, b: 2, c: 0.1, d: 0.1 }, { team: "B", x: "p", a: 1, b: 1, c: 0.4, d: 0.4 }, { team: "B", x: "q", a: -2, b: -3, c: 0.1, d: 0.1 }];
+    const scale = (axes) => axes.map((a) => [a.min, a.max]);
+    for (const horizontal of [false, true]) {
+        const o = buildOption({ chartType: "bar", data: rows, x: "x", y: ["a", "b"], stacked: true, facet: "team", horizontal }, {});
+        // negative values stack apart, as ECharts stacks them: -2 + -3
+        assert.deepEqual(scale(horizontal ? o.xAxis : o.yAxis), [[-5, 10], [-5, 10]], `horizontal ${horizontal}`);
+    }
+    const secondary = buildOption({ chartType: "bar", data: rows, x: "x", y: ["a", "b", "c", "d"], secondaryY: ["c", "d"], stacked: true, facet: "team" }, {});
+    assert.deepEqual(scale(secondary.yAxis), [[-5, 10], [0, 0.8], [-5, 10], [0, 0.8]]);
+    // -Normalize: every cell up to 100 % (its own axis maximum), not the largest share
+    const shares = buildOption({ chartType: "bar", data: rows.filter((r) => r.a > 0), x: "x", y: ["a", "b"], normalize: true, facet: "team" }, {});
+    assert.ok(shares.yAxis.every((a) => typeof a.max === "function" && a.max({ max: 100.00000001 }) >= 100 && a.min === 0), JSON.stringify(scale(shares.yAxis)));
+});
+
+test("-Facet -Stacked: ECharts stacks each cell on its own, not on the cell before", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = [{ team: "A", x: "p", a: 5, b: 5 }, { team: "A", x: "q", a: 1, b: 2 }, { team: "B", x: "p", a: 1, b: 1 }, { team: "B", x: "q", a: 2, b: 3 }];
+    for (const horizontal of [false, true]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+        chart.setOption({ ...(await drawnFacets({ chartType: "bar", data: rows, x: "x", y: ["a", "b"], stacked: true, facet: "team", horizontal }, 800, 12)), animation: false });
+        // the top of each bar as ECharts stacked it
+        const tops = chart.getModel().getSeries().map((s) => { const d = s.getData(); return d.mapArray(d.getCalculationInfo("stackResultDimension"), (v) => v); });
+        chart.dispose();
+        assert.deepEqual(tops, [[5, 1], [10, 3], [1, 2], [2, 5]], `horizontal ${horizontal}`);
+    }
+});
+
+test("-Facet: a click names the row of its own cell, not the first cell's (#383)", () => {
+    // rows in mixed order, as a query returns them
+    const rows = [...causes].reverse();
+    for (const extra of [{}, { horizontal: true }, { y: ["count", "pct"], secondaryY: ["pct"] }]) {
+        const o = buildOption({ chartType: "bar", data: rows, x: "cause", y: ["count"], facet: "team", ...extra }, {});
+        assert.ok(o.series.length >= 2);
+        for (const s of o.series) {
+            // the cell's category axis names its facet value through its title, in cell order
+            const cell = extra.horizontal ? s.yAxisIndex : s.xAxisIndex;
+            const team = o.title[cell].text;
+            for (const d of s.data) {
+                const row = rowOf(rows, { data: d });
+                assert.equal(row.team, team, `${JSON.stringify(extra)}: ${s.name} in cell ${team} names ${JSON.stringify(row)}`);
+                assert.equal(row[s.name], Array.isArray(d.value) ? d.value[extra.horizontal ? 0 : 1] : d.value, JSON.stringify(row));
             }
         }
     }

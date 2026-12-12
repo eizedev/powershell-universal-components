@@ -1,6 +1,6 @@
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { num, toTime, isHelperSeries, TREND_ID } from "./optionParts.js";
+import { num, toTime, isHelperSeries, itemValue, TREND_ID } from "./optionParts.js";
 
 // -Trend on line, area, bar, scatter and step charts (cartesian.js): a helper line per data series,
 // drawn beside it. Horizontal bars and -Normalize have no trend.
@@ -31,10 +31,9 @@ export function addTrendLines(series, props, axis, locale, fmt) {
 // [x, y] of each point with a value, in data order: on a category axis x is the category's index,
 // on a time axis the timestamp
 function trendPoints(data, { categories, xType }) {
-    const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
     const pts = [];
     data.forEach((d, i) => {
-        const v = valueOf(d);
+        const v = itemValue(d);
         if (categories) {
             if (num(v) !== null) pts.push([i, num(v)]);
         } else if (Array.isArray(v)) {

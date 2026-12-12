@@ -1,18 +1,24 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
+import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
 
 // line, area, bar, scatter and step charts (buildOption.js), as one chart, a sparkline or small multiples
 
+// whether a chart draws horizontal bars: -Horizontal on a bar chart; one rule for cartesian and facets
+export function horizontalBars(props, type) {
+    return Boolean(props.horizontal) && type === "bar";
+}
+
 export function cartesian(props_, rows, keys, ctx) {
     // -Normalize is a stack that sums to 100 %: everything that applies to stacks applies
     let props = props_.normalize ? { ...props_, stacked: true } : props_;
     const type = String(props.chartType).toLowerCase();
-    const horizontal = Boolean(props.horizontal) && type === "bar";
+    const horizontal = horizontalBars(props, type);
+    const axes = axisKeys(horizontal);
     const xKey = resolveColumn(props.x, keys) ?? keys[0];
     const yKeys = resolveColumns(props.y, keys);
     const groupKey = resolveColumn(props.groupBy, keys);
@@ -100,7 +106,7 @@ export function cartesian(props_, rows, keys, ctx) {
             data,
             // a bar lights up alone, as the tooltip names it alone; a line lights up as a whole
             emphasis: { focus: seriesType === "bar" ? "self" : "series" },
-            yAxisIndex: secondary.has(def.y) ? 1 : 0
+            [axes.value]: secondary.has(def.y) ? 1 : 0
         };
         if (seriesType === "line") {
             s.smooth = Boolean(props.smooth);
@@ -139,7 +145,7 @@ export function cartesian(props_, rows, keys, ctx) {
                 show: true,
                 position: seriesType === "bar" ? (props.stacked ? "inside" : horizontal ? "right" : "top") : "top",
                 formatter: (p) => {
-                    const v = Array.isArray(p.value) ? p.value[horizontal ? 0 : 1] : p.value;
+                    const v = Array.isArray(p.value) ? p.value[axes.valuePos] : p.value;
                     // in a 100 % stack, a label in a sliver below 4 % only collides with its neighbours
                     if (props.normalize && typeof v === "number" && v < 4) {
                         return "";
@@ -150,7 +156,7 @@ export function cartesian(props_, rows, keys, ctx) {
             s.labelLayout = { hideOverlap: true };
         }
         if (props.negativeColor && seriesType === "bar") {
-            const valueOf = (value) => (Array.isArray(value) ? value[horizontal ? 0 : 1] : value);
+            const valueOf = (value) => (Array.isArray(value) ? value[axes.valuePos] : value);
             const color = (p) => (valueOf(p.value) < 0 ? props.negativeColor : p.color);
             // for the labels inside the bars (layout.js insideLabelColors): which fill a value gets
             color.negative = { color: props.negativeColor, valueOf };
@@ -194,12 +200,11 @@ export function cartesian(props_, rows, keys, ctx) {
 
     // -Normalize: every category sums to 100 %; the original value stays on the item for the tooltip
     if (props.normalize && categories) {
-        const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
-        const totals = categories.map((_, i) => series.reduce((sum, s) => sum + Math.abs(valueOf(s.data[i]) || 0), 0));
+        const totals = categories.map((_, i) => series.reduce((sum, s) => sum + Math.abs(itemValue(s.data[i]) || 0), 0));
         series.forEach((s) => {
             s.stack = "total";
             s.data = s.data.map((d, i) => {
-                const raw = valueOf(d);
+                const raw = itemValue(d);
                 // unrounded: rounded shares can sum to 100.01, and ECharts clips a bar beyond the axis max
                 const share = raw === null || raw === undefined || totals[i] === 0 ? null : (raw / totals[i]) * 100;
                 return { ...(d && typeof d === "object" ? d : {}), value: share, raw };
@@ -236,34 +241,24 @@ export function cartesian(props_, rows, keys, ctx) {
         const pct100 = formatter("percent100:0", ctx.locale);
         yAxes[0] = { ...yAxes[0], max: (extent) => Math.max(100, extent.max), axisLabel: { formatter: (v) => pct100(v) } };
     }
-    // -Thresholds on lines and areas: each stretch of the line in the colour of its band (red above
-    // the SLA). Upper bounds ascending, as for the gauge; above the last bound the last colour stays.
-    const stops = list(props.thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null && t.color).sort((a, b) => a.value - b.value);
-    let visualMap;
-    if (stops.length && seriesType === "line" && !horizontal) {
-        const lines = series.map((s, i) => (s.type === "line" && !isHelperSeries(s) ? i : -1)).filter((i) => i >= 0);
-        const pieces = stops.map((t, i) => ({ gt: i === 0 ? undefined : stops[i - 1].value, lte: t.value, color: t.color }));
-        pieces.push({ gt: stops[stops.length - 1].value, color: stops[stops.length - 1].color });
-        visualMap = { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
-    }
+    const visualMap = seriesType === "line" && !horizontal ? thresholdMap(props.thresholds, series) : undefined;
     // -TooltipMode (tooltipMode.js); scatter has no axis position to show, so it is always item
     const tipMode = cartesianTooltipMode(props, ctx.tooltipMode);
     const cartesianTooltip = () => {
         const pctF = formatter("percent100:1", ctx.locale);
-        const pick = (v) => (Array.isArray(v) ? v[horizontal ? 0 : 1] : v);
+        const pick = (v) => (Array.isArray(v) ? v[axes.valuePos] : v);
         // a 100 % stack keeps the original value on the item (only on a category axis, see -Normalize above)
         const rawOf = (p) => (props.normalize && p.data && typeof p.data === "object" && p.data.raw !== undefined ? p.data.raw : undefined);
         // the number behind an item: the original value in a 100 % stack, else the value on the value axis
         const valueOf = (p) => rawOf(p) ?? pick(p.value);
         // x of an item on a time or value axis, where every series holds only its own rows
-        const xOf = (v) => (Array.isArray(v) ? v[horizontal ? 1 : 0] : undefined);
+        const xOf = (v) => (Array.isArray(v) ? v[axes.categoryPos] : undefined);
         // an unreadable date matches nothing (two of them would both read as null)
         const sameX = (a, b) => (xType === "time" ? toTime(a) !== null && toTime(a) === toTime(b) : String(a) === String(b));
         const pointAt = (i, ref) => {
             const data = Array.isArray(series[i].data) ? series[i].data : [];
-            const valueOfData = (d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d);
-            const d = categories ? data[ref.dataIndex] : data.find((e) => sameX(xOf(valueOfData(e)), xOf(ref.value)));
-            return d === undefined ? undefined : { data: d, value: valueOfData(d) };
+            const d = categories ? data[ref.dataIndex] : data.find((e) => sameX(xOf(itemValue(e)), xOf(ref.value)));
+            return d === undefined ? undefined : { data: d, value: itemValue(d) };
         };
         const tip = {
             trigger: tipMode === "item" ? "item" : "axis",
@@ -289,7 +284,7 @@ export function cartesian(props_, rows, keys, ctx) {
                 const p = items[0];
                 if (p.axisValueLabel !== undefined) return p.axisValueLabel;
                 if (categories) return p.name;
-                const x = Array.isArray(p.value) ? p.value[horizontal ? 1 : 0] : undefined;
+                const x = Array.isArray(p.value) ? p.value[axes.categoryPos] : undefined;
                 return x === undefined ? p.name : xFmt ? xFmt(x) : String(x);
             },
             fmt: pointerFmt,
@@ -303,7 +298,7 @@ export function cartesian(props_, rows, keys, ctx) {
         title: titleOf(props),
         legend,
         visualMap,
-        grid: gridOf(props, legend),
+        grid: gridOf(props, legend, secondaryOnTop(horizontal, secondary)),
         tooltip: cartesianTooltip(),
         // auto: the axis position does not highlight every bar, only the one under the pointer lights up
         axisPointer: tipMode === "auto" && seriesType === "bar" ? { triggerEmphasis: false } : undefined,
@@ -342,7 +337,7 @@ export function sparkline(props, rows, keys, ctx) {
     const base = cartesian({ ...props, legend: "none", toolbox: false, zoom: "none", dataLabels: false, markLine: undefined }, rows, keys, { ...ctx, tooltipMode: "axis" });
     const last = (data) => {
         for (let i = data.length - 1; i >= 0; i--) {
-            const v = data[i] && typeof data[i] === "object" && !Array.isArray(data[i]) ? data[i].value : data[i];
+            const v = itemValue(data[i]);
             if (v !== null && v !== undefined) {
                 return i;
             }
@@ -402,25 +397,122 @@ function withoutMarkAreaSeries(toolbox, series) {
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
 
+/*
+ * -Thresholds on lines and areas: each stretch of the line in the colour of its band (red above the
+ * SLA). Upper bounds ascending, as for the gauge; above the last bound the last colour stays. The
+ * visualMap for the line series, or undefined without thresholds.
+ */
+function thresholdMap(thresholds, series) {
+    const stops = list(thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null && t.color).sort((a, b) => a.value - b.value);
+    if (!stops.length) return undefined;
+    const lines = series.map((s, i) => (s.type === "line" && !isHelperSeries(s) ? i : -1)).filter((i) => i >= 0);
+    const pieces = stops.map((t, i) => ({ gt: i === 0 ? undefined : stops[i - 1].value, lte: t.value, color: t.color }));
+    pieces.push({ gt: stops[stops.length - 1].value, color: stops[stops.length - 1].color });
+    return { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
+}
+
+// the secondary value axis of horizontal bars runs along the top: its labels need a row there
+function secondaryOnTop(horizontal, secondary) {
+    return horizontal && secondary.size > 0;
+}
+
+// the value of a data item as drawn: horizontal bars hold [value, category]
+function drawnValue(d, horizontal) {
+    const v = itemValue(d);
+    return Array.isArray(v) ? v[axisKeys(horizontal).valuePos] : v;
+}
+
+/*
+ * The values a value axis must show for these series: each value of an unstacked series, and per
+ * stack (-Stacked: total, secondary) and position its sum, positive and negative values apart as
+ * ECharts stacks them.
+ */
+function axisValues(series, horizontal) {
+    const plain = [];
+    const sums = new Map();
+    series.forEach((s) => s.data.forEach((d, i) => {
+        const value = drawnValue(d, horizontal);
+        if (typeof value !== "number") return;
+        if (!s.stack) {
+            plain.push(value);
+            return;
+        }
+        const v = itemValue(d);
+        // a category item's position is its index, a point on a time or value axis its x
+        const key = `${s.stack}\u0000${Array.isArray(v) ? v[axisKeys(horizontal).categoryPos] : i}\u0000${value < 0}`;
+        sums.set(key, (sums.get(key) ?? 0) + value);
+    }));
+    return [...plain, ...sums.values()];
+}
+
+/*
+ * One scale per value axis for all cells, comparable at a glance: [min, max] of every series on the
+ * primary axis, and of every series on the secondary one (-SecondaryY), stacks by their sums.
+ * -YMin and -YMax set the primary one; with -Normalize it keeps its own maximum of 100 %.
+ */
+function sharedScales(parts, props, horizontal) {
+    const key = axisKeys(horizontal).value;
+    return [0, 1].map((axis) => {
+        // each cell stacks on its own
+        const all = parts.flatMap((p) => axisValues(p.series.filter((s) => (s[key] ?? 0) === axis), horizontal));
+        const max = all.length ? maxOf(all) : undefined;
+        const min = all.length && minOf(all) < 0 ? minOf(all) : 0;
+        if (axis > 0) return { min, max };
+        return props.normalize ? { min: props.yMin ?? min } : { min: props.yMin ?? min, max: props.yMax ?? max };
+    });
+}
+
+// a cell's data items with their rowIndex in all rows of the chart (events read the row there);
+// indices: the position in all rows of each row of the cell
+function inAllRows(data, indices) {
+    return data.map((d) => (d && typeof d === "object" && d.rowIndex !== undefined ? { ...d, rowIndex: indices[d.rowIndex] } : d));
+}
+
+/*
+ * The axes and series of one -Facet cell `i`. The category axis keeps its labels in every cell. On
+ * upright charts a value axis shows its labels only beside the outer cells of a row (the first for
+ * the primary axis, the last for the secondary one), as all cells share its scale. Horizontal bars
+ * have their value axes as x axes, the primary along the bottom and the secondary along the top,
+ * each cell with its labels. shared: { horizontal, columns, rowsOf, last, scales, axesPerCell }.
+ */
+function facetCell(p, i, shared) {
+    const { horizontal, columns, rowsOf, last, scales, axesPerCell } = shared;
+    const axes = axisKeys(horizontal);
+    const col = i % columns;
+    const category = horizontal ? p.yAxis : p.xAxis;
+    const values = list(horizontal ? p.xAxis : p.yAxis);
+    const shown = (k) => horizontal || (k === 0 ? col === 0 : col === columns - 1 || i === last);
+    // the value labels of horizontal cells run along a narrow cell's width: drop those that overlap
+    const valueLabel = (a, k) => ({ ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: horizontal || undefined });
+    // the shared scale; with -Normalize it has no max and the cell axis keeps its own (100 %)
+    const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: valueLabel(a, k), name: undefined, splitNumber: 3 }));
+    const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
+    // ids are unique across the chart: each cell has its own helper series. So are stack names:
+    // ECharts stacks series of one name across all grids, so a cell would start on the one before
+    const ownNames = (s) => ({ id: s.id === undefined ? undefined : `${s.id}-${i}`, ...(s.stack ? { stack: `${s.stack}-${i}` } : {}) });
+    const ownAxes = (s) => ({ [axes.category]: i, [axes.value]: i * axesPerCell + (s[axes.value] ?? 0) });
+    const series = p.series.map((s) => ({ ...s, ...ownNames(s), ...ownAxes(s), data: inAllRows(s.data, rowsOf[i]) }));
+    return { categoryAxis, valueAxes, series };
+}
+
 export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
     const values = unique(rows.map((r) => r[facetKey])).map(String);
     const columns = Math.max(1, Math.min(props.facetColumns || Math.min(4, values.length), values.length));
+    // per cell the positions of its rows in all rows
+    const rowsOf = values.map((v) => rows.flatMap((r, index) => (String(r[facetKey] ?? "") === v ? [index] : [])));
     // linked panels compare one position across all of them: always the values at the position
-    const parts = values.map((v) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, rows.filter((r) => String(r[facetKey] ?? "") === v), keys, { ...ctx, tooltipMode: "axis" }));
-    // one value scale for all: comparable at a glance
-    const allValues = parts.flatMap((p) => p.series.flatMap((s) => s.data.map((d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d)).map((v) => (Array.isArray(v) ? v[1] : v)))).filter((v) => typeof v === "number");
-    const max = props.yMax ?? (allValues.length ? maxOf(allValues) : undefined);
-    const min = props.yMin ?? (allValues.length && minOf(allValues) < 0 ? minOf(allValues) : 0);
-    const xAxis = [];
-    const yAxis = [];
+    const parts = rowsOf.map((indices) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, indices.map((index) => rows[index]), keys, { ...ctx, tooltipMode: "axis" }));
+    const horizontal = horizontalBars(props, String(props.chartType).toLowerCase());
+    const shared = { horizontal, columns, rowsOf, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
+    const categoryAxes = [];
+    const valueAxes = [];
     const series = [];
     parts.forEach((p, i) => {
-        const col = i % columns;
-        xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } });
-        yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: FACET_TEXT.label, show: col === 0 }, name: undefined, splitNumber: 3 });
-        // ids are unique across the chart: each cell has its own helper series
-        p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
+        const drawn = facetCell(p, i, shared);
+        categoryAxes.push(drawn.categoryAxis);
+        valueAxes.push(...drawn.valueAxes);
+        series.push(...drawn.series);
     });
     // the series that carries -MarkArea ranges is no series for the reader: no legend entry
     const names = unique(series.filter((s) => !isMarkAreaSeries(s)).map((s) => s.name));
@@ -433,10 +525,10 @@ export function facets(props, rows, keys, ctx) {
         facetLayout,
         legend: names.length > 1 ? { show: true, type: "scroll", bottom: 0, data: names } : { show: false },
         tooltip: { trigger: "axis", confine: true, valueFormatter: parts[0] ? parts[0].tooltip.valueFormatter : undefined },
-        axisPointer: { link: [{ xAxisIndex: "all" }] },
+        axisPointer: { link: [{ [axisKeys(horizontal).category]: "all" }] },
         grid: first.grid,
-        xAxis,
-        yAxis,
+        xAxis: horizontal ? valueAxes : categoryAxes,
+        yAxis: horizontal ? categoryAxes : valueAxes,
         toolbox: toolboxOf({ ...props, brush: false }, false, ctx),
         series
     };
