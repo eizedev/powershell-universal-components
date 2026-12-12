@@ -5,8 +5,12 @@
  * hand-over below covers every remount of a chart with the same id in the same task). Both read the
  * view before and set it again afterwards, with silent actions, so no -OnZoom, -OnSelect or
  * -OnLegendChange fires. A toolbox switch to line, bar or stack is not kept: the option is set anew.
+ * The option itself is set here too (setOptionForWidth): which parts are replaced and which merged,
+ * and when the view is set again because other width rules apply.
  */
 import { createHandOver } from "./handOver.js";
+import { rulesAt } from "./responsive.js";
+import { withSeriesIds } from "./seriesIds.js";
 
 // the view of a living chart, or null when there is nothing to keep (also before its first option,
 // when ECharts has no model yet)
@@ -16,7 +20,9 @@ export function readView(chart) {
         return null;
     }
     const option = chart.getOption() || {};
-    const zoom = (option.dataZoom || []).map((z, dataZoomIndex) => ({ dataZoomIndex, start: z.start, end: z.end }));
+    // getOption leaves the toolbox's own dataZoom out as null, at its index: after an option without
+    // a slider (-Data @()) the slider comes after it (#404). The index stays the one ECharts counts
+    const zoom = (option.dataZoom || []).flatMap((z, dataZoomIndex) => (z ? [{ dataZoomIndex, start: z.start, end: z.end }] : []));
     const legend = Object.assign({}, ...(option.legend || []).map((l) => l.selected || {}));
     const brushModel = model.getComponent("brush");
     // the range in data values and the grid it is drawn in; ECharts computes the pixels again
@@ -43,6 +49,39 @@ export function applyView(chart, view) {
 export function setThemeKeepingView(chart, theme) {
     const view = readView(chart);
     chart.setTheme(theme);
+    applyView(chart, view);
+}
+
+// components replaced (not merged) on every update, so a live update that changes the shape of the
+// chart leaves no stale axes, coordinate systems or graphics ("No data", #405) behind; zoom and legend
+// state are kept. A series that stays the same keeps its id (seriesIds.js) and is updated in place,
+// without its draw-in animation (#385)
+export const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea", "graphic"];
+
+// the width rules (responsive.js) each chart was last drawn with: their maxWidths and the parts they change
+const drawnRules = new WeakMap();
+
+// the top-level keys the rules set
+const partsOf = (rules) => rules.flatMap((r) => Object.keys(r.option));
+
+/*
+ * Sets the option drawn for the chart's width, with the width rules `rules` (responsive.js) applied
+ * already. While the same rules apply, the parts in REPLACED are replaced and the rest is merged. When
+ * other rules apply (another width band, or new -NarrowWidth or -TinyWidth), the parts the rules change
+ * are replaced too, those of the rules drawn before included (both rules turned off at the same width),
+ * and the legend selection and brush are set again: the rules set keys in merged parts (toolbox buttons,
+ * legend and title sizes) that the option without them leaves out, and merged they would stay (#395).
+ * dataZoom stays merged, so zoom and slider are kept.
+ * `restyled` (another style of -Type events) draws anew: the other style's axes and zoom go entirely.
+ */
+export function setOptionForWidth(chart, option, { width, rules = [], restyled = false }) {
+    const applied = rulesAt(rules, width).map((r) => r.maxWidth).join();
+    const before = drawnRules.get(chart);
+    const anew = before !== undefined && before.applied !== applied;
+    drawnRules.set(chart, { applied, parts: partsOf(rules) });
+    const view = anew && !restyled ? readView(chart) : null;
+    const replaced = anew ? [...new Set([...REPLACED, ...before.parts, ...partsOf(rules)])] : REPLACED;
+    chart.setOption(withSeriesIds(option), restyled ? { notMerge: true } : { replaceMerge: replaced });
     applyView(chart, view);
 }
 

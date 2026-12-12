@@ -2,7 +2,7 @@ import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { BASE_FONT } from "./fonts.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, isPlainObject, mergeOptions, PARETO_ID, NAME_ROW } from "./optionParts.js";
+import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, isPlainObject, mergeOptions, PARETO_ID, isParetoId, NAME_ROW } from "./optionParts.js";
 import { PARETO_STYLE } from "./themes.js";
 
 /*
@@ -122,14 +122,14 @@ function shareLine(props, shares, threshold, ctx) {
 }
 
 /*
- * The grid with a row for each axis name where axes() puts it, instead of where gridOf makes room for
- * names (right of the x axis end, above a value axis): upright, -XTitle below the labels; lying, -YTitle
+ * The grid with a row for each axis name where axes() puts it, instead of where gridOf and withEndName
+ * make room for names (above a value axis, right of the x axis end): upright, -XTitle below the labels; lying, -YTitle
  * below and -XTitle and -SecondaryTitle above, each on a row of its own (long names would overlap on one
  * row of a narrow chart). The narrow width rules (responsive.js) keep these rows.
  */
 function titleRows(props, legend) {
     if (!props.horizontal) {
-        const grid = gridOf({ ...props, xTitle: undefined }, legend);
+        const grid = gridOf(props, legend);
         if (props.xTitle) grid.bottom += NAME_ROW;
         return grid;
     }
@@ -170,7 +170,7 @@ function tooltip(props, model, shares, ctx) {
     const sum = model.categories.reduce((a, c) => a + c.total, 0);
     const t = ctx.texts;
     const listOf = (items) => (Array.isArray(items) ? items : [items]);
-    const bars = (items) => listOf(items).filter((p) => p.seriesId !== PARETO_ID);
+    const bars = (items) => listOf(items).filter((p) => !isParetoId(p.seriesId));
     const footer = (items) => {
         const first = listOf(items)[0];
         const i = first ? first.dataIndex : -1;
@@ -252,7 +252,7 @@ export function pareto(props_, rows, keys, ctx) {
  */
 export function stylePareto(option, theme, style, options, chart = {}) {
     const series = Array.isArray(option && option.series) ? option.series : [];
-    const index = series.findIndex((s) => s && s.id === PARETO_ID);
+    const index = series.findIndex((s) => s && isParetoId(s.id));
     const dimmed = series.some((s) => s && s.type === "bar" && Array.isArray(s.data) && s.data.some((d) => d && d.dimmed));
     if (index < 0 && !dimmed && !hasNote(option)) return option;
     const text = theme && theme.textStyle && theme.textStyle.color;

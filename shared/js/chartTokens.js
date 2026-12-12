@@ -54,7 +54,8 @@ export const STYLE_TOKENS = Object.freeze({ trend: TREND_TOKENS, pareto: PARETO_
 
 // lengths in px (ECharts themes.js holds their defaults)
 export const SIZE_TOKENS = Object.freeze({
-    facetTitleGap: "--psu-chart-facet-title-gap"
+    facetTitleGap: "--psu-chart-facet-title-gap",
+    endNameShare: "--psu-chart-axis-name-max"
 });
 
 // --psu-chart-1 ... --psu-chart-12: the series colours

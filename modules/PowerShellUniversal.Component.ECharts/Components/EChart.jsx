@@ -4,7 +4,7 @@ import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracks
 import { tooltipState } from "./tooltipMode";
 import { ensureTheme, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
 import { scaleFonts } from "./fonts";
-import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
+import { applyView, handOverView, setOptionForWidth, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
@@ -16,10 +16,6 @@ import { toCsv, toXlsxBytes, download, safeFileName } from "./exporter.js";
 import { pickColumns } from "../../../shared/js/columns";
 import { answerStateRequests } from "../../../shared/js/elementState";
 import { useLatest } from "../../../shared/js/useLatest";
-
-// components replaced (not merged) on every update, so a live update that changes the shape of the
-// chart leaves no stale axes or coordinate systems behind; zoom and legend state are kept
-const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea"];
 
 // Toolbox icons (SVG paths, 0..24 box): a sheet with "CSV" lines and a grid for Excel
 const EXPORT_ICONS = {
@@ -261,9 +257,9 @@ export default function EChart(props) {
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
         const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes(page.tokens));
-        // a new style of -Type events: the other style's axes and zoom go entirely
-        // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle)
-        chart.setOption(pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle); other width rules
+        // replace the parts they change, a new style of -Type events draws anew (setOptionForWidth)
+        setOptionForWidth(chart, pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), { width, rules: option.rules, restyled });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)

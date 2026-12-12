@@ -183,12 +183,33 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
+// the room right of the plot for an axis name at the end of the x axis: the gap before the name and
+// about 7 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
+// layout.js capEndName); 0 without a name
+export const END_NAME_GAP = 16;
+
+export function endNameRoom(name) {
+    return name ? END_NAME_GAP + 7 * String(name).length : 0;
+}
+
+// the name at the end of the option's first x axis, if it has one there (ECharts' default place)
+export function endNameOf(option) {
+    const x = list(option && option.xAxis)[0];
+    return x && x.name && (x.nameLocation ?? "end") === "end" ? x.name : undefined;
+}
+
+// the grid with room right of the plot for a name at the end of an upright x axis: only for the charts
+// that draw -XTitle there (cartesian.js); lying bars name their category axis elsewhere
+export function withEndName(grid, name, lying = false) {
+    const room = lying ? 0 : endNameRoom(name);
+    return room > grid.right ? { ...grid, right: room } : grid;
+}
+
 // topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
 export function gridOf(props, legend, topAxis = false) {
     return {
         left: 12,
-        // an x axis name sits right of the axis end: room for it (about 7 px per character)
-        right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, props.xTitle && !props.horizontal ? 16 + 7 * String(props.xTitle).length : 0),
+        right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
         top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
@@ -367,7 +388,7 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
 // series that carries -MarkArea ranges on a category axis, the cumulative share of -Type pareto
 export function isHelperSeries(s) {
-    return isTrendSeries(s) || s.id === PARETO_ID || isMarkAreaSeries(s) || s.stack === "__band";
+    return isTrendSeries(s) || isParetoId(s.id) || isMarkAreaSeries(s) || s.stack === "__band";
 }
 
 // the id prefix of a -Trend line (trend.js); faceted charts add the cell's index
@@ -376,8 +397,11 @@ export function isTrendSeries(s) {
     return String((s && s.id) || "").startsWith(TREND_ID);
 }
 
-// the id of the cumulative share line of -Type pareto (pareto.js)
+// the id prefix of the cumulative share line of -Type pareto (pareto.js); seriesIds.js adds its place
 export const PARETO_ID = "__pareto";
+export function isParetoId(id) {
+    return String(id ?? "").startsWith(PARETO_ID);
+}
 
 // the empty bar series that carries -MarkArea ranges on a category axis (cartesian.js addMarkArea);
 // faceted charts add the cell's index to its id, as ids must be unique
