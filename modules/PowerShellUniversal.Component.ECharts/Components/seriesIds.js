@@ -45,9 +45,10 @@ export function withSeriesIds(option) {
     if (!option || !Array.isArray(option.series)) {
         return option;
     }
-    // an -Options entry past the built series has no type: a fresh chart draws nothing for it, and with
-    // an id it would take the place of a series that went
-    const series = option.series.filter((s) => s && typeof s === "object" && s.type !== undefined).map((s, i) => {
+    const series = option.series.map((s, i) => {
+        if (!s || typeof s !== "object") {
+            return s;
+        }
         // the toolbox's stack switch sets a stack on the kept series: an update brings the built one back
         const own = s.type === "line" || s.type === "bar" ? { stack: s.stack ?? "" } : {};
         // label.show too: ECharts derives the hover label from it only when it builds a series
