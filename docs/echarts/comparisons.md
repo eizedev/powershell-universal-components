@@ -1,16 +1,21 @@
 ---
-description: "Comparisons with New-UDEChart: a KPI matrix of sparklines, parallel axes, radar, small multiples with -Facet, rankings over time, polar charts and progress rings."
+description: "Comparisons with New-UDEChart: a KPI matrix of sparklines, scatter and bubbles, parallel axes, radar, small multiples with -Facet, rankings over time, polar charts and progress rings."
 ---
 
 # Comparisons
 
-Many items across many measures: `matrix` (a table of sparklines, one scale per column), `parallel`
-(drag along an axis to filter), `radar`, small multiples with `-Facet`, rankings over time with `bump`,
-categories around a circle with `polar` and progress rings with `radialbar`.
+Many items across many measures: `matrix` (a table of sparklines, one scale per column), `scatter`
+(two measures per item, `-Size` for a third), `parallel` (drag along an axis to filter), `radar`,
+small multiples with `-Facet`, rankings over time with `bump`, categories around a circle with `polar`
+and progress rings with `radialbar`.
 
 ## KPI matrix with sparklines
 
 --8<-- "examples/kpi-matrix-with-sparklines.md"
+
+## Two measures per item (scatter)
+
+--8<-- "examples/two-measures-per-item-scatter.md"
 
 ## Many measures (parallel)
 

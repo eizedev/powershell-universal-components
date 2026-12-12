@@ -488,7 +488,7 @@ test("pages opened without a reload get their charts", async ({ page }) => {
     });
     await page.locator("nav a[href$='shares/']").first().click();
     await expect(page).toHaveURL(/\/echarts\/shares\/$/);
-    await expect.poll(async () => (await examplesState(page)).filter((e) => !e.pending).length, { timeout: 15000 }).toBe(3);
+    await expect.poll(async () => (await examplesState(page)).filter((e) => !e.pending).length, { timeout: 15000 }).toBe(5);
     // Zensical's instant navigation: the document stayed, only the content changed
     expect(await page.evaluate(() => window.__samePage)).toBe(true);
 });
