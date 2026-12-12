@@ -307,11 +307,11 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $kpis -Type matrix -Y Customer -GroupBy Kpi -X Week -Value Value -CellType Area -Height 300px
         }
     }
-    @{ Section = 'Comparisons'; Title = 'Two measures per item (scatter)'; Text = 'One point per datastore: latency against IOPS, -Size scales the point by the capacity, -GroupBy colours the tiers. Point at one to see its row.'; Code = {
+    @{ Section = 'Comparisons'; Title = 'Two measures per item (scatter)'; Text = 'One point per datastore: latency against IOPS, -Size scales the point by the capacity, -GroupBy colours the tiers.'; Code = {
             $rng = [System.Random]::new(3)
             $tiers = 'Flash', 'Hybrid', 'Disk'
             $datastores = foreach ($t in 0..2) {
-                1..12 | ForEach-Object { $load = $rng.NextDouble(); [pscustomobject]@{ Datastore = '{0}-{1:00}' -f $tiers[$t], $_; Tier = $tiers[$t]; IOPS = [math]::Round(40000 / (1 + 3 * $t) * (0.2 + $load)); Latency = [math]::Round((0.5 + 2.5 * $t) * (0.6 + $load), 1); TB = $rng.Next(4, 64) } }
+                1..12 | ForEach-Object { $load = $rng.NextDouble(); [pscustomobject]@{ Datastore = '{0}-{1:00}' -f $tiers[$t], $_; Tier = $tiers[$t]; IOPS = [math]::Round(40000 / (1 + 3 * $t) * (0.2 + $load)); Latency = [math]::Round((0.5 + 2.5 * $t) * (0.5 + 0.6 * $load + 0.5 * $rng.NextDouble()), 1); TB = $rng.Next(4, 64) } }
             }
             New-UDEChart -Data $datastores -Type scatter -X IOPS -Y Latency -Size TB -GroupBy Tier -XAxisType Value -XFormat compact -YTitle 'ms' -MarkLine @{ value = 5; name = 'SLA' } -Height 340px
         }
