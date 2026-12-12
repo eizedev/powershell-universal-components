@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
+import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, layoutKeyOf } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, pageBackground, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
+import { ensureTheme, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
-import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
+import { fitPlot, insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
@@ -89,6 +89,14 @@ function useUnmounting() {
     return ref;
 }
 
+// the chart's outer element: -Style, -Width; on the whole screen the page's background behind the chart,
+// which is transparent otherwise (--psu-chart-fullscreen-background, else PSU's page background)
+function outerStyle(props, full, colors) {
+    return full
+        ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: colors.fullscreenBackground }
+        : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" };
+}
+
 /*
  * Values from ECharts events turned into something PowerShell can use: time axis values (epoch ms)
  * become ISO strings, category indices become the category names.
@@ -114,10 +122,10 @@ function axisValue(chart, axisIndex, value) {
  * full screen) where a fill is translucent. page: themes.js pageTheme;
  * own: the chart's -Options and its own style parameters.
  */
-function pageStyled(option, { theme, tokens, rootPx, background }, own) {
+function pageStyled(option, { theme, tokens, rootPx, background, colors }, own) {
     const trends = styleTrends(option, theme.color, trendStyle(tokens), own, rootPx);
     const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
-    return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background);
+    return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background, colors);
 }
 
 export default function EChart(props) {
@@ -161,6 +169,8 @@ export default function EChart(props) {
         tipState.current = tooltipState();
     }
 
+    // the colours an ECharts theme cannot carry, from the page's tokens (themes.js chartColors)
+    const colors = useMemo(() => chartColors(mode, psuTheme, customTheme), [mode, psuTheme, customTheme]);
     const option = useMemo(() => {
         try {
             const exportIcons = {
@@ -172,23 +182,17 @@ export default function EChart(props) {
             // the option only keeps these: the buttons read the props and the element when clicked, the
             // tooltip formatter reads its state on hover, never during render
             // eslint-disable-next-line react-hooks/refs
-            const base = buildOption(props, { locale, exportIcons, mode, tooltipState: tipState.current });
+            const base = buildOption(props, { locale, exportIcons, mode, colors, tooltipState: tipState.current });
             return { value: base, rules: responsive(base, props, { locale }) };
         } catch (e) {
             return { error: e.message };
         }
-    }, [props, locale, mode, latest]);
+    }, [props, locale, mode, colors, latest]);
 
-    // layout key of the container: the option is applied again only when the width crosses a rule's
-    // limit, or - for charts without a grid, whose plot is placed by size (fitPlot) - when the size or
-    // the number of legend lines changes noticeably
-    const [layoutKey, setLayoutKey] = useState("wide");
-    const latestOption = useLatest(option.value);
-    const keyOf = (w, h) => {
-        const base = w <= TINY ? "tiny" : w <= NARROW ? "narrow" : "wide";
-        const o = latestOption.current;
-        return o && (needsFit(o) || o.eventLanes) ? `${base}|${Math.round(w / 32)}|${Math.round(h / 16)}|${legendRows(o, w)}` : base;
-    };
+    // the container's size, and from it with the current props the layout key (responsive.js): the
+    // option is applied again only when that changes, also after -NarrowWidth or -TinyWidth changed
+    const [size, setSize] = useState({ width: 0, height: 0 });
+    const layoutKey = layoutKeyOf(size.width, size.height, option.value, props);
 
     // the component goes (not only the chart, made again for another renderer or locale): its chart
     // hands its view over. Called before the chart's effect, so React runs this cleanup first
@@ -211,7 +215,7 @@ export default function EChart(props) {
             frame = requestAnimationFrame(() => {
                 if (!chart.isDisposed()) {
                     chart.resize();
-                    setLayoutKey(keyOf(width, height));
+                    setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
                 }
             });
         });
@@ -241,7 +245,9 @@ export default function EChart(props) {
 
     // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
     // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title,
-    // toolbox and legend, then the page's style (pageStyled). The tokens are read once.
+    // toolbox and legend, then the page's style (pageStyled). The tokens are read once per draw; the
+    // colours the builders need (the `colors` memo above) once more when the mode, PSU's theme or
+    // -LightTheme/-DarkTheme change.
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart || !option.value) {
@@ -422,16 +428,13 @@ export default function EChart(props) {
 
     return (
         // -ClassName and -Style as on PSU's own components; -Width wins over a width in -Style
-        // full screen: the page's background behind the chart, which is transparent otherwise
         <div
             id={props.id}
             ref={outer}
             className={props.className}
-            style={full
-                ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: pageBackground(psuTheme, mode) }
-                : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" }}
+            style={outerStyle(props, full, colors)}
         >
-            {option.error && <div role="alert" style={{ color: "#d32f2f", padding: 8 }}>EChart: {option.error}</div>}
+            {option.error && <div role="alert" style={{ color: colors.error, padding: 8 }}>EChart: {option.error}</div>}
             <div ref={container} style={{ width: "100%", height: full ? "100%" : props.height || "400px" }} />
         </div>
     );

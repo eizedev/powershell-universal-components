@@ -19,7 +19,7 @@ function Write-UDEChartTypeWarning {
         Source = 'sankey', 'graph', 'chord'; Target = 'sankey', 'graph', 'chord'; TargetGroup = 'graph'; Layout = 'graph'; EdgeLabel = 'graph'; Undirected = 'graph'
         Path = 'treemap', 'sunburst', 'tree'; Orient = 'tree'; Depth = 'tree'; RootName = 'tree'
         Open = 'candlestick'; Close = 'candlestick'; Low = 'candlestick'; High = 'candlestick'; Volume = 'candlestick'
-        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'; ParetoStyle = 'pareto'
+        Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; TotalColor = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'; ParetoStyle = 'pareto'
     }
     # a bound $null (a [string] parameter makes it '') and an explicit -Switch:$false count as not given
     $given = {

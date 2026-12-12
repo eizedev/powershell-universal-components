@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, trusted } from "./html.js";
-import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder } from "./optionParts.js";
+import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder, firstColor } from "./optionParts.js";
 
 // pie, donut and funnel, heatmaps and calendars, boxplot, strip, histogram and waterfall (buildOption.js)
 
@@ -263,9 +263,10 @@ export function waterfall(props, rows, keys, ctx) {
     const totals = new Set(list(props.totals).map(String));
     const fmt = valueFormatter(props, ctx.locale);
     const lfmt = labelFormatter(props, ctx.locale);
-    const up = props.positiveColor || "#3ba272";
-    const down = props.negativeColor || "#ee6666";
-    const totalColor = props.totalColor || "#5470c6";
+    // -PositiveColor, -NegativeColor and -TotalColor, else the tokens and the first palette colour
+    const up = props.positiveColor || ctx.colors.rise;
+    const down = props.negativeColor || ctx.colors.fall;
+    const totalColor = props.totalColor || firstColor(props, ctx);
     let running = 0;
     const base = [];
     const bars = [];

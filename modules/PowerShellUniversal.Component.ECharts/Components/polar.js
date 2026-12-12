@@ -1,7 +1,7 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder } from "./optionParts.js";
+import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 
 // candlestick, gauge, radar, polar and radial bars, and bump charts (buildOption.js)
 
@@ -92,9 +92,11 @@ export function gauge(props, rows, keys, ctx) {
     const data = rows.slice(0, 1).map((r) => ({ value: num(r[vKey]), name: nameKey ? String(r[nameKey]) : props.title || "" }));
     if (style === "grade") {
         const stops = list(props.thresholds).filter(isPlainObject).map((t) => ({ value: num(t.value), color: t.color })).filter((t) => t.value !== null).sort((a, b) => a.value - b.value);
+        // a threshold without a colour, and the arc without -Thresholds: the first palette colour
+        const first = firstColor(props, ctx);
         const colors = stops.length
-            ? stops.map((t) => [Math.min(1, Math.max(0, (t.value - min) / (max - min || 1))), t.color || "#5470c6"]).concat(stops[stops.length - 1].value < max ? [[1, stops[stops.length - 1].color || "#5470c6"]] : [])
-            : [[1, "#5470c6"]];
+            ? stops.map((t) => [Math.min(1, Math.max(0, (t.value - min) / (max - min || 1))), t.color || first]).concat(stops[stops.length - 1].value < max ? [[1, stops[stops.length - 1].color || first]] : [])
+            : [[1, first]];
         return {
             title: titleOf(props),
             tooltip: { formatter: (p) => html`${p.name}: ${f(p.value)}` },

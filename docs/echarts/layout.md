@@ -18,8 +18,18 @@ plain legend wraps in a narrow container; a position or size set in `-Options` (
 `left`, `right`, `center`, `radius`) wins. A layered graph keeps room for its largest node and the
 labels under the nodes, and its nodes stay round in a narrow or a wide chart; radial bar names keep
 clear of the rings' round ends.
-In a narrow container the charts use smaller text and hide what does not fit (value labels on tiny
-charts, toolbox buttons that need room). With `--psu-chart-font-size` ([Themes](themes.md)) these
+In a narrow container the charts use smaller text and hide what does not fit. At or below
+`-NarrowWidth` (default 520 px of the chart's own width) text, margins and the legend get smaller,
+toolbox buttons that need room go and pie slices show percentages inside; at or below `-TinyWidth`
+(default 360 px) value labels and the toolbox go too. A tiny chart always gets the narrow rules too,
+also with a `-TinyWidth` above `-NarrowWidth`. So `-NarrowWidth 0` turns the narrow rules off only
+above `-TinyWidth`; to turn every rule off, add `-TinyWidth 0`. What `-Options` sets wins
+at every width, so a legend, title, grid, label or radius set there stays on a phone; `-Legend` keeps
+its place on a narrow pie.
+
+--8<-- "examples/phone-layout-from-a-wider-width.md"
+
+With `--psu-chart-font-size` ([Themes](themes.md)) these
 sizes follow the app's base size by the same factor, and title, legend and labels keep their room when
 the text grows. The first and last label of a time axis are aligned inwards, so a tick at the edge of a
 narrow chart is not cut.

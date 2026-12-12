@@ -160,6 +160,15 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $channels -Type donut -X Channel -Y Tickets -Height 320px
         }
     }
+    @{ Section = 'Layout'; Title = 'Phone layout from a wider width'; Text = '-NarrowWidth 900: the narrow rules apply on this page too; the legend set in -Options stays where it is.'; Code = {
+            $channels = @(
+                [pscustomobject]@{ Channel = 'Mail'; Tickets = 812 }
+                [pscustomobject]@{ Channel = 'Phone'; Tickets = 455 }
+                [pscustomobject]@{ Channel = 'Portal'; Tickets = 390 }
+            )
+            New-UDEChart -Data $channels -Type pie -X Channel -Y Tickets -NarrowWidth 900 -Height 300px -Options @{ legend = @{ top = 10; left = 0; orient = 'vertical' } }
+        }
+    }
     @{ Section = 'Shares'; Title = 'Pie as a rose'; Text = '-Rose turns a pie into a Nightingale chart: the radius shows the value.'; Code = {
             $categories = 'Password reset', 'Hardware', 'Network', 'Access request', 'Software', 'E-mail', 'VPN', 'Printer'
             $tickets = $categories | ForEach-Object -Begin { $i = 0 } -Process {
@@ -231,7 +240,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
                 [pscustomobject]@{ Step = 'Other'; EUR = -60000 }
                 [pscustomobject]@{ Step = 'Result'; EUR = 0 }
             )
-            New-UDEChart -Data $bridge -Type waterfall -X Step -Y EUR -Totals Result -Format 'compactcurrency:EUR' -Height 340px
+            New-UDEChart -Data $bridge -Type waterfall -X Step -Y EUR -Totals Result -TotalColor '#607d8b' -Format 'compactcurrency:EUR' -Height 340px
         }
     }
     @{ Section = 'Finance'; Title = 'Candlestick with volume'; Code = {

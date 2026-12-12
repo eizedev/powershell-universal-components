@@ -1,4 +1,5 @@
 import { parseFontSize, parseLength } from "./fonts.js";
+import { FILL_TEXT } from "./fillText.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS } from "../../../shared/js/chartTokens.js";
 import { isColor } from "./colormap.js";
 
@@ -12,10 +13,13 @@ import { isColor } from "./colormap.js";
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
+// the same in both modes: text on fills (the darker and the lighter choice, contrast.js), waterfall
+// steps, the shade behind bands, mark areas and axis breaks, and the error text
+const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, rise: "#3ba272", fall: "#ee6666", shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)", error: "#d32f2f" };
 // light: ECharts' own default palette (a theme without "color" would leave series without colour)
-const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
+const LIGHT = { ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
-const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+const DARK = { ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
 
 // lengths in px where the page sets no --psu-chart-* size token (shared/js/chartTokens.js):
 // facetTitleGap is the room between a -Facet cell's title and the top label of its value axis
@@ -221,17 +225,32 @@ function themeFor(c, psu) {
 }
 
 /*
+ * The colours of a mode: the defaults above with the page's tokens over them. The chart builders and
+ * the layout read the ones an ECharts theme cannot carry (text on fills, waterfall steps, shades) from
+ * here, and EChart.jsx the palette and text colour of the labels on fills. The full-screen background
+ * follows the page's own background unless a token sets it; the text a token, else PSU's page text.
+ * Of -LightTheme/-DarkTheme (`custom`), the palette and the text colour win over the tokens', as in
+ * the theme.
+ */
+export function chartColors(mode, psuTheme, custom, tokens = pageTokens()) {
+    const base = mode === "dark" ? DARK : LIGHT;
+    const palette = tokens.palette
+        ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
+        : base.palette;
+    const fullscreenBackground = tokens.fullscreenBackground || pageBackground(psuTheme, mode);
+    const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
+    const customText = custom && custom.textStyle && custom.textStyle.color;
+    const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
+    return { ...base, ...themeTokens(tokens), palette: own, text, textToken: tokens.text, fullscreenBackground };
+}
+
+/*
  * Registers the theme for a mode and returns its name: psu-light / psu-dark, or a name per
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
  * `tokens` defaults to the page's CSS custom properties; tests pass their own.
  */
 export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
-    const base = mode === "dark" ? DARK : LIGHT;
-    const palette = tokens.palette
-        ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
-        : base.palette;
-    const c = { ...base, ...themeTokens(tokens), palette, textToken: tokens.text };
-    const theme = themeFor(c, psuTheme);
+    const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }
 
@@ -240,21 +259,22 @@ function themeTokens(tokens) {
     return Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
 }
 
-// the page behind the transparent chart, which full screen paints
+// the page behind the transparent chart, which full screen paints unless --psu-chart-fullscreen-background is set
 export function pageBackground(psuTheme, mode) {
     return (psuTheme && psuTheme.background) || (mode === "dark" ? "#121212" : "#fff");
 }
 
 /*
  * What a chart is drawn with, read once per draw (EChart.jsx): the theme object of the mode, the page's
- * tokens it was made from, the root font size (rem and em), and the background labels on translucent
- * fills are read on: the card the chart sits on, the page in full screen.
+ * tokens it was made from, the colours of the mode (chartColors), the root font size (rem and em), and
+ * the background labels on translucent fills are read on: the card the chart sits on, the full-screen
+ * background in full screen.
  */
 export function pageTheme(mode, psuTheme, custom, full = false) {
     const tokens = pageTokens();
-    const page = pageBackground(psuTheme, mode);
-    const background = full ? page : (psuTheme && psuTheme.surface) || page;
-    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, rootPx: rootFontSize(), background };
+    const colors = chartColors(mode, psuTheme, custom, tokens);
+    const background = full ? colors.fullscreenBackground : (psuTheme && psuTheme.surface) || pageBackground(psuTheme, mode);
+    return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, colors, rootPx: rootFontSize(), background };
 }
 
 export function ensureTheme(echarts, mode, psuTheme, custom, tokens = pageTokens()) {

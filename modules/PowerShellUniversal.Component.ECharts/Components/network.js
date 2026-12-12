@@ -3,6 +3,7 @@ import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
 import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
+import { textOn } from "./contrast.js";
 
 // sankey, graph, matrix, treemap and sunburst, tree, chord, parallel, themeriver and gantt (buildOption.js)
 
@@ -109,8 +110,10 @@ export function graph(props, rows, keys, ctx) {
                 value: vKey ? num(r[vKey]) : undefined,
                 rowIndex,
                 // -EdgeLabel: e.g. the ports of a connection, written on the line
-                label: edgeLabelKey && r[edgeLabelKey] !== null && r[edgeLabelKey] !== undefined && r[edgeLabelKey] !== "" ? { show: true, formatter: String(r[edgeLabelKey]), fontSize: 10, position: "middle" } : undefined
+                label: edgeLabelKey && r[edgeLabelKey] !== null && r[edgeLabelKey] !== undefined && r[edgeLabelKey] !== "" ? { show: true, formatter: String(r[edgeLabelKey]) } : undefined
             })),
+            // -EdgeLabel's look on the series, where -Options and --psu-chart-font-size reach it
+            edgeLabel: { fontSize: 10, position: "middle" },
             label: { show: names.length <= 60, position: layered ? "bottom" : "right", fontSize: 11 },
             labelLayout: { hideOverlap: true },
             edgeSymbol: ["none", props.directed === false ? "none" : "arrow"],
@@ -232,17 +235,23 @@ export function gantt(props, rows, keys, ctx) {
     const lanes = unique(rows.map((r) => r[rowKey])).map(String);
     const groups = groupKey ? unique(rows.map((r) => r[groupKey])).map(String).sort(naturalOrder) : [displayName(rowKey, props.x)];
     const dt = formatter("datetime", ctx.locale);
-    // each bar: [lane index, start ms, end ms, label]
+    // each bar: [lane index, start ms, end ms, label]. The text in a bar contrasts with its fill (the
+    // --psu-chart-fill-text-* tokens); its size is the series' label.fontSize, which api.style() reads
+    // from the series as drawn (after -Options and --psu-chart-font-size). ECharts marks api.style() as
+    // deprecated (a warning in its development build only) but keeps it in 6.1, and nothing else gives
+    // renderItem the series' label options; checked on PSU with a 16 px base: 11 drawn at 14.7 px, 20 from -Options at 26.7 px
+    const { fillTextDark, fillTextLight } = ctx.colors;
     const renderItem = (params, api) => {
         const lane = api.value(0);
         const from = api.coord([api.value(1), lane]);
         const to = api.coord([api.value(2), lane]);
         const height = api.size([0, 1])[1] * 0.62;
+        const style = api.style();
         return {
             type: "rect",
             shape: { x: from[0], y: from[1] - height / 2, width: Math.max(2, to[0] - from[0]), height, r: 3 },
-            style: api.style(),
-            textContent: { style: { text: api.value(3) || "", fill: "#fff", fontSize: 11, overflow: "truncate", width: Math.max(0, to[0] - from[0] - 6) } },
+            style,
+            textContent: { style: { text: api.value(3) || "", fill: textOn(style.fill, fillTextDark, fillTextLight) || fillTextLight, fontSize: style.fontSize, overflow: "truncate", width: Math.max(0, to[0] - from[0] - 6) } },
             textConfig: { position: "insideLeft" }
         };
     };
@@ -250,8 +259,10 @@ export function gantt(props, rows, keys, ctx) {
     const series = groups.map((g, i) => ({
         type: "custom",
         name: g,
-        markArea: i === 0 ? markAreaOf(props, "time", false) : undefined,
+        markArea: i === 0 ? markAreaOf(props, "time", false, ctx.colors.shade) : undefined,
         renderItem,
+        // read by renderItem through api.style(); not shown by ECharts itself (no label.show)
+        label: { fontSize: 11 },
         clip: true,
         encode: { x: [1, 2], y: 0 },
         emphasis: { focus: "series" },

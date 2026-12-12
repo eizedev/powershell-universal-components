@@ -5,8 +5,10 @@ description: "Finance charts with New-UDEChart: a waterfall from revenue to resu
 # Finance
 
 `-Type waterfall` shows how steps (`-X`) change a total; steps named in `-Totals` show the running
-total. `-Type candlestick` takes `-Open`, `-Close`, `-Low`, `-High` per date and `-Volume` in its own
-panel.
+total. Rising steps take `-PositiveColor`, falling ones `-NegativeColor` and totals `-TotalColor`
+(defaults: `--psu-chart-rise`, `--psu-chart-fall` and the first palette colour,
+[Themes](themes.md)). `-Type candlestick` takes `-Open`, `-Close`, `-Low`, `-High` per date and
+`-Volume` in its own panel.
 
 ## Waterfall: from revenue to result
 

@@ -10,9 +10,6 @@ export const LARGE = 20000;
 
 export const CARTESIAN = new Set(["line", "area", "bar", "scatter", "step"]);
 
-// translucent fills for areas and bands that sit behind the data
-export const SHADE = "rgba(128,128,128,0.14)";
-
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
 // ---- helpers ----------------------------------------------------------------------------------
@@ -296,7 +293,7 @@ export function toolboxOf(props, cartesian, ctx = {}) {
  * @{ from = '2026-11-03T02:00'; to = '2026-11-03T04:00'; name = 'Maintenance'; color = '...' }
  * axis = 'y' shades a value range (e.g. the SLA corridor) instead.
  */
-export function markAreaOf(props, xType, horizontal) {
+export function markAreaOf(props, xType, horizontal, shade) {
     const items = list(props.markArea).filter(isPlainObject);
     if (items.length === 0) {
         return undefined;
@@ -312,7 +309,7 @@ export function markAreaOf(props, xType, horizontal) {
         data: items.map((m) => {
             const axis = (m.axis || "x").toLowerCase();
             const key = (axis === "x") !== horizontal ? "xAxis" : "yAxis";
-            const start = { name: m.name || "", [key]: value(m.from, axis), itemStyle: { color: m.color || SHADE } };
+            const start = { name: m.name || "", [key]: value(m.from, axis), itemStyle: { color: m.color || shade } };
             return [isPlainObject(m.label) ? { ...start, label: m.label } : start, { [key]: value(m.to, axis) }];
         })
     };
@@ -497,6 +494,16 @@ export function markPointOf(props, seriesName, isFirst, fmt) {
         label: { color: "#fff", fontSize: 11, formatter: (p) => (typeof p.value === "number" ? (fmt ? fmt(p.value) : String(Math.round(p.value * 100) / 100)) : String(p.value ?? "")) },
         data
     };
+}
+
+// the first series colour: of -Palette, else of the page's palette (--psu-chart-1)
+export function firstColor(props, ctx) {
+    return (Array.isArray(props.palette) && props.palette[0]) || ctx.colors.palette[0];
+}
+
+// the look of the gaps -Breaks and -YBreaks cut: the shade behind bands, with a border (themes.js)
+export function breakAreaOf(colors) {
+    return { itemStyle: { color: colors.shade, borderColor: colors.shadeBorder, borderWidth: 1 }, zigzagAmplitude: 2 };
 }
 
 export function axisBreaks(list_, axisType) {

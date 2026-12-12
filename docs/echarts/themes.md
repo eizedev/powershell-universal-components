@@ -46,6 +46,14 @@ is not set leaves the module's own default.
 | `--psu-chart-tooltip-border` | tooltip border | - |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
+| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - |
+| `--psu-chart-fill-text-light` | text on dark fills | - |
+| `--psu-chart-rise` | rising waterfall steps (`-PositiveColor` wins) | - |
+| `--psu-chart-fall` | falling waterfall steps (`-NegativeColor` wins) | - |
+| `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - |
+| `--psu-chart-shade-border` | edge of axis breaks | - |
+| `--psu-chart-fullscreen-background` | behind a chart on the whole screen (default: the page's background) | - |
+| `--psu-chart-error` | the text of an error shown in place of a chart | - |
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
@@ -58,6 +66,15 @@ is not set leaves the module's own default.
 | `--psu-chart-pareto-threshold-width` | its width in `px`, up to 20 (default 1) | - |
 | `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - |
 | `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - |
+
+Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
+`label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
+funnel labels outside their stages take `--psu-chart-muted`; waterfall totals and a gauge's arc
+without `-Thresholds` take the first palette colour. The two text colours on fills take `#rgb`,
+`#rrggbb`, `rgb()` or `rgba()`, which the contrast check reads; anything else keeps their default.
+The rise, fall, shade, full-screen and error tokens take any CSS colour ECharts draws (also names
+and `hsl()`). Of `-LightTheme` and `-DarkTheme`, only the palette and the text colour reach these
+colours, not their other keys.
 
 The `--psu-chart-pareto-*` widths and sizes take `px`, a bare number, or `rem` and `em`, which count
 against the page's root font size (`html`), as `--psu-chart-font-size` does.

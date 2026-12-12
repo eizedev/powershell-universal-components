@@ -1,6 +1,7 @@
-import { blend, textOn, lighten } from "./contrast.js";
+import { blend, textOn as contrastingText, lighten } from "./contrast.js";
+import { BASE_FONT, TITLE } from "./fonts.js";
 import { mergeOptions } from "./optionParts.js";
-import { SIZES } from "./themes.js";
+import { SIZES, chartColors } from "./themes.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -63,7 +64,7 @@ export function legendRows(option, width) {
     const legend = list(option.legend)[0];
     if (!legend || legend.show === false || legend.orient === "vertical") return 0;
     if (legend.type !== "plain") return 1;
-    const font = (legend.textStyle && legend.textStyle.fontSize) || 12;
+    const font = (legend.textStyle && legend.textStyle.fontSize) || BASE_FONT;
     const icon = legend.itemWidth ?? 25;
     const gap = legend.itemGap ?? 10;
     const room = Math.max(1, width - 20);
@@ -81,7 +82,7 @@ export function legendRows(option, width) {
 }
 
 function legendHeight(rows, legend) {
-    const item = Math.max(legend.itemHeight ?? 14, ((legend.textStyle && legend.textStyle.fontSize) || 12) + 2);
+    const item = Math.max(legend.itemHeight ?? 14, ((legend.textStyle && legend.textStyle.fontSize) || BASE_FONT) + 2);
     return 10 + rows * item + (rows - 1) * (legend.itemGap ?? 10);
 }
 
@@ -98,8 +99,8 @@ export function plotBands(option, width) {
     if (title && title.show !== false && (title.text || title.subtext)) {
         // padding 5, a main line of about 30 px (18 px bold), a sub line of 18 px (12 px), both growing
         // with the text size (--psu-chart-font-size, fonts.js)
-        const main = (title.textStyle && title.textStyle.fontSize) || 18;
-        const sub = (title.subtextStyle && title.subtextStyle.fontSize) || 12;
+        const main = (title.textStyle && title.textStyle.fontSize) || TITLE;
+        const sub = (title.subtextStyle && title.subtextStyle.fontSize) || BASE_FONT;
         top = Math.max(top, 5 + (title.text ? Math.round(main * 5 / 3) : 0) + (title.subtext ? Math.round(sub * 1.5) : 0));
     }
     const legend = list(option.legend)[0];
@@ -228,11 +229,13 @@ function labelText(s, d, sum) {
  * chart with many of them) go to the right of the funnel on one line, with a label line; the funnel
  * gets narrower to make room. When even that leaves no room, they are hidden (the tooltip and the
  * legend still name the stage). A label that sticks out of its stage would otherwise be dark text on
- * the page background in dark mode, or cover the neighbouring labels.
+ * the page background in dark mode, or cover the neighbouring labels. A `left` or `width` the app set
+ * in -Options (`mine`, the series' part of it) stays: the labels then go out beside the app's box, or
+ * are hidden when it leaves no room for them.
  */
-export function fitFunnelLabels(s, width, height) {
+export function fitFunnelLabels(s, width, height, mine = {}) {
     if (s.orient === "horizontal" || !isInside(s.label) || !Array.isArray(s.data)) return s;
-    const font = s.label.fontSize || 12;
+    const font = s.label.fontSize || BASE_FONT;
     const data = s.data.map((d) => (d && typeof d === "object" ? d : { value: d }));
     const sum = data.reduce((a, d) => a + (typeof d.value === "number" ? d.value : 0), 0);
     const texts = data.map((d) => labelText(s, d, sum));
@@ -251,9 +254,12 @@ export function fitFunnelLabels(s, width, height) {
     const left = Math.max(8, Math.round(width * 0.04));
     const boxW = width - left - room - GAP;
     const out = { ...s };
-    if (boxW >= width * 0.45) {
-        out.left = left;
-        out.width = Math.round(boxW);
+    // the app's box: the labels need the room right of it; the module's: the funnel keeps 45 % of the width
+    const kept = setsAny(mine, ["left", "width"]);
+    const appLeft = pct(s.left, width) ?? 0;
+    const appRight = appLeft + (pct(s.width, width) ?? width - appLeft - (pct(s.right, width) ?? 0));
+    if (kept ? width - appRight >= room : boxW >= width * 0.45) {
+        if (!kept) Object.assign(out, { left, width: Math.round(boxW) });
         // narrower: a stage that fitted may not fit any more
         misfits = funnelStages(out, width, height).filter((st) => !fits(st)).map((st) => st.index);
         const base = s.label.formatter;
@@ -280,7 +286,7 @@ function isPlacedGraph(s) {
 function fitGraph(s, bands, width, height, mine) {
     const data = list(s.data);
     const symbol = Math.max(10, ...data.map((d) => (typeof d.symbolSize === "number" ? d.symbolSize : 10)));
-    const font = (s.label && s.label.fontSize) || 12;
+    const font = (s.label && s.label.fontSize) || BASE_FONT;
     const labelled = s.label && s.label.show !== false;
     const longest = labelled ? Math.max(0, ...data.map((d) => textSize(d.name, font).w)) : 0;
     const reach = bands.toolbox ? Math.max(bands.top, bands.toolbox.y + bands.toolbox.h) : bands.top;
@@ -369,7 +375,7 @@ export function fitPlot(option, size, user, sizes = SIZES) {
             const reach = bands.toolbox ? Math.max(bands.top, bands.toolbox.y + bands.toolbox.h) : bands.top;
             if (!setsAny(mine, ["top"])) s.top = Math.max(pct(s.top, height) || 0, reach + GAP);
             if (!setsAny(mine, ["bottom"])) s.bottom = Math.max(pct(s.bottom, height) || 0, bands.bottom + GAP);
-            if (s.type === "funnel") Object.assign(s, fitFunnelLabels(s, width, height));
+            if (s.type === "funnel") Object.assign(s, fitFunnelLabels(s, width, height, mine));
         } else if (isPlacedGraph(s)) {
             fitGraph(s, bands, width, height, mine);
         } else if (PIE_BOX.has(s.type)) {
@@ -430,7 +436,7 @@ function isInside(label) {
 }
 
 // bars with an opacity of their own: the label colour for their fill as drawn over the page
-function translucentLabels(data, fill, background) {
+function translucentLabels(data, fill, background, textOn) {
     if (!Array.isArray(data) || !background) return data;
     const opacityOf = (d) => (d && typeof d === "object" && d.itemStyle && typeof d.itemStyle.opacity === "number" ? d.itemStyle.opacity : 1);
     return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(blend(fill, background, opacityOf(d)))) : d)) : data;
@@ -448,20 +454,26 @@ function itemLabel(series, item) {
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
+ * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
+ * lines to funnel labels outside their stages.
  */
-export function insideLabelColors(option, palette, text, background) {
+export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {})) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
+    // the darker or the lighter text token, whichever contrasts more with the fill
+    const textOn = (fill) => contrastingText(fill, theme.fillTextDark, theme.fillTextLight);
     let changed = false;
     // ECharts gives a series the palette colour of its name, in the order the names first appear, so
     // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
     const seriesColor = paletteByName(colors);
     const series = list(option.series).map((s, index) => {
         const paletteFill = seriesColor(s.name !== undefined && s.name !== null ? String(s.name) : `\u0000${index}`);
+        // a label colour the app set for the whole series (-Options) stays
+        if (s.label && s.label.color) return s;
         // labels inside the bars of a stack, on the fill of their series; with -NegativeColor each bar
         // has the fill of its sign, so each label gets its own colour
         const negative = s.itemStyle && typeof s.itemStyle.color === "function" && s.itemStyle.color.negative;
-        if (s.type === "bar" && isInside(s.label) && !s.label.color && negative && Array.isArray(s.data)) {
+        if (s.type === "bar" && isInside(s.label) && negative && Array.isArray(s.data)) {
             changed = true;
             return {
                 ...s,
@@ -471,12 +483,12 @@ export function insideLabelColors(option, palette, text, background) {
                 })
             };
         }
-        if (s.type === "bar" && isInside(s.label) && !s.label.color && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
+        if (s.type === "bar" && isInside(s.label) && !(s.itemStyle && typeof s.itemStyle.color === "function")) {
             const fill = (s.itemStyle && typeof s.itemStyle.color === "string" && s.itemStyle.color) || paletteFill;
             const color = textOn(fill);
             if (!color) return s;
             changed = true;
-            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background) };
+            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background, textOn) };
         }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;
@@ -486,10 +498,12 @@ export function insideLabelColors(option, palette, text, background) {
                 ...s,
                 data: s.data.map((d) => {
                     const fill = itemColor(d) || pick(String(d && typeof d === "object" ? d.name : d));
-                    // a label moved out of its stage (fitFunnelLabels) sits on the page: page text colour
+                    // a label moved out of its stage (fitFunnelLabels) sits on the page: page text colour,
+                    // its line in the muted colour unless the series or the item sets a line style
                     if (isInside(itemLabel(s, d))) return withLabelColor(d, textOn(fill));
                     const item = withLabelColor(d, text);
-                    return text && item.labelLine && item.labelLine.show ? { ...item, labelLine: { ...item.labelLine, lineStyle: { color: text, opacity: 0.5, ...((item.labelLine && item.labelLine.lineStyle) || {}) } } } : item;
+                    const lineStyle = { color: theme.muted, ...((s.labelLine && s.labelLine.lineStyle) || {}), ...(item.labelLine && item.labelLine.lineStyle) };
+                    return item.labelLine && item.labelLine.show ? { ...item, labelLine: { ...item.labelLine, lineStyle } } : item;
                 })
             };
         }

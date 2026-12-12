@@ -4,8 +4,11 @@
  * a label stays readable on every palette colour. Pure functions, no DOM.
  */
 
-export const DARK_TEXT = "#1f2430";
-export const LIGHT_TEXT = "#ffffff";
+import { FILL_TEXT } from "./fillText.js";
+
+// the defaults; --psu-chart-fill-text-dark and --psu-chart-fill-text-light replace them (themes.js)
+export const DARK_TEXT = FILL_TEXT.dark;
+export const LIGHT_TEXT = FILL_TEXT.light;
 
 // [r, g, b] 0..255 from #rgb, #rrggbb (#rrggbbaa: alpha ignored) or rgb()/rgba(); undefined otherwise
 export function parseColor(value) {
@@ -34,11 +37,13 @@ export function contrastRatio(a, b) {
 }
 
 // the text colour for a label on `fill`; undefined when the fill is not a colour this can read
-// (a gradient object, a CSS name), so the caller leaves the label as it is
+// (a gradient object, a CSS name), so the caller leaves the label as it is. A text colour this cannot
+// read (a token set to a CSS name) falls back to its default
 export function textOn(fill, dark = DARK_TEXT, light = LIGHT_TEXT) {
     const rgb = parseColor(fill);
     if (!rgb) return undefined;
-    return contrastRatio(rgb, parseColor(dark)) >= contrastRatio(rgb, parseColor(light)) ? dark : light;
+    const [d, l] = [parseColor(dark) ? dark : DARK_TEXT, parseColor(light) ? light : LIGHT_TEXT];
+    return contrastRatio(rgb, parseColor(d)) >= contrastRatio(rgb, parseColor(l)) ? d : l;
 }
 
 // `amount` (0..1) of the way to white, as ECharts lightens the deeper rings of a sunburst (zrender's

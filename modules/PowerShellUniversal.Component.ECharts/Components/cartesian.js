@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
-import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
+import { LARGE, CARTESIAN, breakAreaOf, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
@@ -174,7 +174,7 @@ export function cartesian(props_, rows, keys, ctx) {
         }
         return s;
     });
-    addMarkArea(series, markAreaOf(props, xType, horizontal), Boolean(categories), seriesType);
+    addMarkArea(series, markAreaOf(props, xType, horizontal, ctx.colors.shade), Boolean(categories), seriesType);
     // -Band Lower, Upper: a shaded range (forecast, confidence, normal operating range) behind the
     // series, drawn as an invisible base plus the stacked difference
     const band = resolveColumns(props.band, keys);
@@ -190,7 +190,7 @@ export function cartesian(props_, rows, keys, ctx) {
             : rows.map((r) => point(r, num(r[highKey]) !== null && num(r[lowKey]) !== null ? num(r[highKey]) - num(r[lowKey]) : null));
         const bandName = props.bandName || `${displayName(lowKey, props.band)} - ${displayName(highKey, props.band)}`;
         series.unshift(
-            { type: "line", name: bandName, data: width, stack: "__band", lineStyle: { opacity: 0 }, symbol: "none", areaStyle: { color: SHADE }, tooltip: { show: false }, emphasis: { disabled: true }, silent: true },
+            { type: "line", name: bandName, data: width, stack: "__band", lineStyle: { opacity: 0 }, symbol: "none", areaStyle: { color: ctx.colors.shade }, tooltip: { show: false }, emphasis: { disabled: true }, silent: true },
             { type: "line", name: bandName, data: low, stack: "__band", lineStyle: { opacity: 0 }, symbol: "none", tooltip: { show: false }, emphasis: { disabled: true }, silent: true }
         );
         // the base must come first in the stack: ECharts stacks in series order
@@ -218,7 +218,7 @@ export function cartesian(props_, rows, keys, ctx) {
     const valueAxis = (index) => ({
         type: props.logScale ? "log" : "value",
         breaks: index === 0 ? axisBreaks(props.yBreaks, "value") : undefined,
-        breakArea: index === 0 && props.yBreaks ? { itemStyle: { color: "rgba(128,128,128,0.12)", borderColor: "rgba(128,128,128,0.35)", borderWidth: 1 }, zigzagAmplitude: 2 } : undefined,
+        breakArea: index === 0 && props.yBreaks ? breakAreaOf(ctx.colors) : undefined,
         min: index === 0 ? props.yMin : undefined,
         max: index === 0 ? props.yMax : undefined,
         name: index === 0 ? props.yTitle : props.secondaryTitle,
@@ -229,7 +229,7 @@ export function cartesian(props_, rows, keys, ctx) {
     const categoryAxis = {
         type: xType,
         breaks: axisBreaks(props.breaks, xType),
-        breakArea: props.breaks ? { itemStyle: { color: "rgba(128,128,128,0.12)", borderColor: "rgba(128,128,128,0.35)", borderWidth: 1 }, zigzagAmplitude: 2 } : undefined,
+        breakArea: props.breaks ? breakAreaOf(ctx.colors) : undefined,
         name: props.xTitle,
         data: categories,
         boundaryGap: seriesType === "bar" || xType === "category" ? undefined : false,
