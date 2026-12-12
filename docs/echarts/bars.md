@@ -41,20 +41,22 @@ cumulative share reaches the threshold are dimmed. The legend names the bars and
 - A category with a negative value is left out, and a note below the plot says how many. When all
   values are 0, the bars stand without line and dimming.
 - The tooltip shows the category, its value (each group's with `-GroupBy`, and the total), its share
-  and its cumulative share. With `-TooltipTemplate` or `-TooltipColumns` the bars' rows take the place
+  and its cumulative share. It always covers the whole category: `-TooltipMode Item` and `Axis` do not
+  change it, `None` hides it. With `-TooltipTemplate` or `-TooltipColumns` the bars' rows take the place
   of the values; total and shares stay below them.
 - `-MarkLine` statistics belong to the bars, not to the line. The toolbox has no line, bar or stack
   switch for this type.
 - A click on a bar sends the category's first row as `$EventData.row` (with `-GroupBy`: of the
   category and group). `$EventData.dataIndex` is the rank, 0 for the largest bar.
 - CSV and Excel export the rows of `-Data` as given, not the ranked categories.
-- `-XTitle` sits centred below the category labels.
+- Axis names stay clear of the tick labels: `-XTitle` sits centred below the category labels; with
+  `-Horizontal`, `-YTitle` sits centred below the value axis, `-SecondaryTitle` centred above the share
+  axis, and `-XTitle` above the top of the category axis.
 - With `-GroupBy -DataLabels` the labels sit inside the stacked bars; the share line can run over
   some of them. On dimmed bars a label takes the text colour that reads best on the dimmed fill.
-- `-SecondaryY`, `-Stacked`, `-Normalize`, `-Facet`, `-Sparkline`, `-Trend`, `-Band`, `-MarkArea`,
-  `-MarkPoint`, `-LogScale`, `-NegativeColor`, `-Brush` with `-OnSelect`, `-Smooth`, `-Thresholds`,
-  `-YBreaks`, `-Breaks`, `-XFormat` and a second `-Y` column do not apply; `New-UDEChart` warns when
-  one is given.
+- Some parameters of the bar charts do not apply, such as `-Stacked`, `-Trend` or a second `-Y`
+  column; `New-UDEChart` warns when one is given. The help of `-Type` lists them all
+  ([Reference](reference.md#new-udechart)).
 
 The line and the reference line take the text and muted colours of the theme, never a series colour.
 For every Pareto chart of an app, the `--psu-chart-pareto-*` properties of its stylesheet set them,

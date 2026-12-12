@@ -121,16 +121,38 @@ function shareLine(props, shares, threshold, ctx) {
     };
 }
 
+/*
+ * The grid with a row for each axis name where axes() puts it, instead of where gridOf makes room for
+ * names (right of the x axis end, above a value axis): upright, -XTitle below the labels; lying, -YTitle
+ * below and -XTitle and -SecondaryTitle above. The narrow width rules (responsive.js) keep these rows.
+ */
+function titleRows(props, legend) {
+    if (!props.horizontal) {
+        const grid = gridOf({ ...props, xTitle: undefined }, legend);
+        if (props.xTitle) grid.bottom += NAME_ROW;
+        return grid;
+    }
+    const grid = gridOf({ ...props, yTitle: undefined, secondaryTitle: undefined }, legend);
+    if (props.yTitle) grid.bottom += NAME_ROW;
+    if (props.xTitle || props.secondaryTitle) grid.top += NAME_ROW;
+    return grid;
+}
+
 function axes(props, model, withLine, ctx) {
     const pointerFmt = valueFormatter(props, ctx.locale) || formatter("number", ctx.locale);
     const pct = formatter("percent100:0", ctx.locale);
-    // upright: -XTitle centred below the labels, clear of the share axis' 0 % at the right end
-    const below = !props.horizontal && props.xTitle ? { nameLocation: "middle", nameGap: NAME_GAP } : {};
-    const category = { type: "category", name: props.xTitle, ...below, data: model.categories.map((c) => c.name), axisLabel: { hideOverlap: true } };
-    const value = { type: "value", name: props.yTitle, min: props.yMin, max: props.yMax, axisLabel: { formatter: (v) => pointerFmt(v) } };
+    // the axis names where they meet no tick label and no plot edge (titleRows makes room for them):
+    // upright, -XTitle centred below the labels, clear of the share axis' 0 % at the right end; lying,
+    // the value axes' names centred beyond their labels and -XTitle above the top of the category axis,
+    // beginning at it
+    const middle = { nameLocation: "middle", nameGap: NAME_GAP };
+    const lying = Boolean(props.horizontal);
+    const categoryName = lying ? { nameLocation: "start", nameGap: NAME_GAP, nameTextStyle: { align: "left" } } : middle;
+    const category = { type: "category", name: props.xTitle, ...(props.xTitle ? categoryName : {}), data: model.categories.map((c) => c.name), axisLabel: { hideOverlap: true } };
+    const value = { type: "value", name: props.yTitle, ...(lying && props.yTitle ? middle : {}), min: props.yMin, max: props.yMax, axisLabel: { formatter: (v) => pointerFmt(v) } };
     // the cumulative share: right of the bars, above them when they lie (as -Normalize writes its axis);
-    // -SecondaryTitle names it
-    const share = { type: "value", name: props.secondaryTitle, min: 0, max: 100, position: props.horizontal ? "top" : "right", splitLine: { show: false }, axisLabel: { formatter: (v) => pct(v) } };
+    // -SecondaryTitle names it; lying, its 100 % ends at the plot edge instead of past the narrow margin
+    const share = { type: "value", name: props.secondaryTitle, ...(lying && props.secondaryTitle ? middle : {}), min: 0, max: 100, position: lying ? "top" : "right", splitLine: { show: false }, axisLabel: { formatter: (v) => pct(v), ...(lying ? { alignMaxLabel: "right" } : {}) } };
     const values = withLine ? [value, share] : [value];
     // horizontal: the largest category on top
     return props.horizontal ? { xAxis: values, yAxis: { ...category, inverse: true } } : { xAxis: category, yAxis: values };
@@ -195,9 +217,7 @@ export function pareto(props_, rows, keys, ctx) {
     addStatisticLines(series, props, Boolean(props.horizontal), valueFormatter(props, ctx.locale));
     // the legend names the bars and the line, also for a single bar series
     const legend = legendOf(props, true);
-    // -XTitle sits below the labels (axes), not right of the axis end where gridOf makes room for it
-    const grid = gridOf(props.horizontal ? props : { ...props, xTitle: undefined }, legend);
-    if (!props.horizontal && props.xTitle) grid.bottom += NAME_ROW;
+    const grid = titleRows(props, legend);
     const graphic = leftOutNote(model, grid, ctx);
     const toolbox = toolboxOf({ ...props, brush: false }, true, ctx);
     // below a title the toolbox ends at the plot's top edge, where the line always ends (100 %) on the
