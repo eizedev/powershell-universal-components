@@ -23,7 +23,8 @@ candlestick), managed services (KPI matrix, VMware, storage, backup, customer ra
 many source systems (coverage, gaps, network path, asset 360), calendars, intraday charts with axis
 breaks, public data, layouts, technical examples, live data and a benchmark. All data is generated
 with a fixed seed, with dates counted from today; "Public data" calls public web APIs from the PSU
-server.
+server. The Live page's sampler, a scheduled endpoint, adds a row every 2 s while the app runs, also
+while no Live page is open.
 
 The app has no sign-in, and the Technical page shows the PSU server's processes. Read
 [Before you share the app](https://powershell-universal-components.eize.dev/demo/#before-you-share-the-app)
