@@ -98,6 +98,12 @@ test("stylePareto: the --psu-chart-pareto-* tokens; values that cannot be read k
     assert.equal(stylePareto(bar, light, style), bar);
 });
 
+test("one token reader reads the trend and pareto groups; the theme stays as without them", () => {
+    const tokens = readCssTokens((n) => ({ "--psu-chart-pareto-line-color": "#123456", "--psu-chart-trend-color": "#654321" })[n] || "");
+    assert.deepEqual([tokens.pareto, tokens.trend], [{ lineColor: "#123456" }, { color: "#654321" }]);
+    assert.deepEqual(themeObject("light", undefined, undefined, tokens), light);
+});
+
 test("pareto: bars keep the first row of their category for click events; dataIndex is the rank", () => {
     const rows = [{ Cause: "A", Tickets: 1 }, { Cause: "B", Tickets: 1 }, { Cause: "B", Tickets: 1 }, { Cause: "A", Tickets: 1 }, { Cause: "B", Tickets: 1 }];
     const o = pareto({ data: rows, y: undefined, aggregate: "count" });
