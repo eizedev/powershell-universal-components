@@ -162,7 +162,9 @@ export function themeObject(mode, psuTheme, custom, tokens = tokensOfPage()) {
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
         : base.palette;
-    const c = { ...base, ...tokens, palette, textToken: tokens.text };
+    // the colours and the font size; the trend tokens style series, not the theme (trendStyle)
+    const colors = Object.fromEntries(Object.entries(tokens).filter(([key]) => key !== "trend"));
+    const c = { ...base, ...colors, palette, textToken: tokens.text };
     const theme = themeFor(c, psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }

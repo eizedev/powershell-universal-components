@@ -1368,9 +1368,9 @@ test("-MarkArea: readable label, no part in a series' hover, one category has it
     assert.equal(carrier.markArea.data[0][0].label.position, "insideBottom");
     assert.equal(carrier.markArea.label.fontSize, undefined);
     assert.equal(themeObject("dark", undefined, undefined, {}).markArea.label.color, themeObject("dark", undefined, undefined, {}).markLine.label.color);
-    // the toolbox's line/bar switch leaves the carrier alone
+    // the toolbox's line, bar and stack switches leave the carrier alone
     const data = o.series.map((s, i) => (s.id === "__markArea" ? -1 : i)).filter((i) => i >= 0);
-    assert.deepEqual(o.toolbox.feature.magicType.seriesIndex, { line: data, bar: data });
+    assert.deepEqual(o.toolbox.feature.magicType.seriesIndex, { line: data, bar: data, stack: data });
     // one series and a range: still no legend
     const single = buildOption({ chartType: "line", data: rows.filter((r) => r.Series === "Alpha"), x: "Week", y: ["Value"], markArea: ranges }, { locale: "en-US" });
     assert.equal(single.legend.show, false);

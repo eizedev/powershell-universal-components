@@ -126,3 +126,40 @@ test("moving average with -TooltipColumns: the data rows show their columns, the
     assert.match(text, /h3/);
     assert.match(text, /v \(2-point average\)/);
 });
+
+test("toolbox switches: line, bar and stack change the data series only, never a trend line", () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({ d: day(i), a: i, b: 2 * i }));
+    for (const trend of ["movingaverage", "linear"]) {
+        const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a", "b"], trend, trendWindow: 2 }, {});
+        const data = o.series.map((s, i) => (String(s.id || "").startsWith("__trend") ? -1 : i)).filter((i) => i >= 0);
+        assert.deepEqual(data, [0, 1]);
+        assert.deepEqual(o.toolbox.feature.magicType.seriesIndex, { line: data, bar: data, stack: data }, trend);
+    }
+});
+
+test("styleTrends: the chart's -Options for a trend line win over the page's tokens", () => {
+    const rows = Array.from({ length: 4 }, (_, i) => ({ d: day(i), a: i }));
+    // the trend is the second series: -Options series by position, as mergeOptions merges them
+    const options = { series: [{}, { lineStyle: { color: "#00aa00", width: 5 } }] };
+    const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a"], trend: "movingaverage", trendWindow: 2, options }, {});
+    const style = { color: "#ff00ff", width: 3, dash: "dotted" };
+    const t = average(styleTrends(o, ["#111111"], style, options));
+    // colour and width from -Options, the dash -Options leaves open from the page
+    assert.deepEqual(t.lineStyle, { type: "dotted", width: 5, color: "#00aa00" });
+    // without -Options the page's tokens apply
+    assert.deepEqual(average(styleTrends(o, ["#111111"], style, undefined)).lineStyle.width, 3);
+});
+
+test("sparkline: a trend line keeps its dash and gets no area, marker or smoothing", () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({ d: day(i), a: i % 3 }));
+    for (const trend of ["movingaverage", "linear"]) {
+        const o = buildOption({ chartType: "area", sparkline: true, data: rows, x: "d", y: ["a"], trend, trendWindow: 2 }, {});
+        const t = average(o);
+        assert.equal(t.lineStyle.type, "dashed", trend);
+        assert.equal(t.areaStyle, undefined);
+        assert.equal(t.markPoint, undefined);
+        assert.equal(t.smooth, false);
+        // the data series still gets the sparkline's look
+        assert.ok(o.series[0].areaStyle && o.series[0].markPoint);
+    }
+});

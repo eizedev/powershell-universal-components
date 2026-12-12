@@ -311,7 +311,7 @@ export function cartesian(props_, rows, keys, ctx) {
         yAxis: horizontal ? { ...categoryAxis, inverse: true } : yAxes,
         dataZoom: dataZoomOf(props, horizontal, legend.show && legend.bottom !== undefined),
         brush: props.brush ? { xAxisIndex: "all", brushLink: "all", brushType: "lineX", outOfBrush: { colorAlpha: 0.2 } } : undefined,
-        toolbox: withoutMarkAreaSeries(toolboxOf(props, true, ctx), series),
+        toolbox: withoutHelperSeries(toolboxOf(props, true, ctx), series),
         series
     };
 }
@@ -349,7 +349,9 @@ export function sparkline(props, rows, keys, ctx) {
         }
         return -1;
     };
-    base.series.forEach((s) => {
+    // the data series only: a trend line keeps its dash and gets no area, marker or smoothing, a
+    // band's series keep their shading
+    base.series.filter((s) => !isHelperSeries(s)).forEach((s) => {
         s.smooth = props.smooth !== false;
         s.showSymbol = false;
         s.symbolSize = 6;
@@ -391,13 +393,14 @@ function addMarkArea(series, markArea, categoryAxis, seriesType) {
     }
 }
 
-// the toolbox's line/bar switch leaves the -MarkArea series a bar: as a line it would lose the
-// category bands its ranges fill
-function withoutMarkAreaSeries(toolbox, series) {
+// the toolbox's line, bar and stack switches change the data series only: the -MarkArea series stays
+// a bar (as a line it would lose the category bands its ranges fill), a -Trend line stays a dashed
+// line beside its series, never stacked onto them, and the two series of a -Band stay as they are
+function withoutHelperSeries(toolbox, series) {
     const magic = toolbox && toolbox.feature && toolbox.feature.magicType;
-    if (!magic || !series.some(isMarkAreaSeries)) return toolbox;
-    const data = series.map((s, i) => (isMarkAreaSeries(s) ? -1 : i)).filter((i) => i >= 0);
-    return { ...toolbox, feature: { ...toolbox.feature, magicType: { ...magic, seriesIndex: { line: data, bar: data } } } };
+    if (!magic || !series.some(isHelperSeries)) return toolbox;
+    const data = series.map((s, i) => (isHelperSeries(s) ? -1 : i)).filter((i) => i >= 0);
+    return { ...toolbox, feature: { ...toolbox.feature, magicType: { ...magic, seriesIndex: { line: data, bar: data, stack: data } } } };
 }
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------

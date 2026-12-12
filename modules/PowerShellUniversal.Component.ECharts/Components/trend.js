@@ -1,6 +1,6 @@
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { num, toTime, isHelperSeries, TREND_ID } from "./optionParts.js";
+import { num, toTime, isHelperSeries, isPlainObject, mergeOptions, TREND_ID } from "./optionParts.js";
 import { TREND_STYLE } from "./themes.js";
 
 // -Trend on line, area, bar, scatter and step charts (cartesian.js): a helper line per data series,
@@ -122,6 +122,8 @@ function markTarget(t, s, hit, props, xFormat, fmt) {
 // n-th on; in the colour of its series (styleTrends) and in the axis tooltip. On a time or value axis
 // in the order of x; on a category axis in category order, with a gap where a category has no value.
 function movingAverage(s, pts, props, { categories }, { texts, id }) {
+    // New-UDEChart validates -TrendWindow (2 to 10000); the fallback only guards a direct caller of
+    // buildOption with no or an invalid window
     const n = Number.isInteger(props.trendWindow) && props.trendWindow >= 2 ? props.trendWindow : DEFAULT_WINDOW;
     const ordered = categories ? pts : pts.slice().sort((a, b) => a[0] - b[0]);
     const means = trailingMeans(ordered.map((p) => p[1]), n);
@@ -145,7 +147,9 @@ function movingAverage(s, pts, props, { categories }, { texts, id }) {
     return t;
 }
 
-// the mean of each value and the n - 1 before it; null for the first n - 1 (a running sum: large data)
+// the mean of each value and the n - 1 before it; null for the first n - 1. A running sum keeps large
+// data linear; adding and subtracting lets rounding errors accumulate, far below what a chart shows
+// (relative 1e-12 after a million points of similar size)
 function trailingMeans(values, n) {
     let sum = 0;
     return values.map((v, i) => {
@@ -164,11 +168,11 @@ function fill(text, values) {
  * The -Trend lines as the page styles them, called with the theme's palette before the option is
  * drawn: --psu-chart-trend-width and -dash for every trend line, --psu-chart-trend-color for every
  * trend line, else a moving average in the colour of its series. A value the page does not set leaves
- * the line as built (TREND_STYLE, or what -Options gave it).
+ * the line as built (TREND_STYLE); what -Options of the chart sets for a series wins over the page.
  *   option   the option buildOption made (option.color is -Palette, over the theme's palette)
- *   palette  the theme's colours; style trendStyle() of themes.js
+ *   palette  the theme's colours; style trendStyle() of themes.js; options the chart's -Options
  */
-export function styleTrends(option, palette, style) {
+export function styleTrends(option, palette, style, options) {
     const series = Array.isArray(option && option.series) ? option.series : [];
     const isTrend = (s) => String((s && s.id) || "").startsWith(TREND_ID);
     if (!series.some(isTrend)) {
@@ -178,13 +182,18 @@ export function styleTrends(option, palette, style) {
     const colored = (s) => isTrend(s) && Boolean(style.color || (s.trendOf !== undefined && !own(s)));
     const colorOf = seriesColors(series.filter((s) => !colored(s)), Array.isArray(option.color) && option.color.length ? option.color : palette);
     const set = { ...(style.dash !== undefined ? { type: style.dash } : {}), ...(style.width !== undefined ? { width: style.width } : {}) };
+    // -Options' series: one per position, or one object for every series (mergeOptions)
+    const users = options && options.series;
+    const userOf = (i) => (Array.isArray(users) ? users[i] : isPlainObject(users) ? users : undefined);
     return {
         ...option,
-        series: series.map((s) => {
+        series: series.map((s, i) => {
             if (!isTrend(s)) return s;
             const color = colored(s) ? style.color || colorOf(s.trendOf) : undefined;
             const lineStyle = { ...(s.lineStyle || {}), ...set };
-            return color ? { ...s, lineStyle: { ...lineStyle, color }, itemStyle: { ...(s.itemStyle || {}), color } } : { ...s, lineStyle };
+            const styled = color ? { ...s, lineStyle: { ...lineStyle, color }, itemStyle: { ...(s.itemStyle || {}), color } } : { ...s, lineStyle };
+            // merged once more: buildOption merged it already, so only what the page overrode changes back
+            return isPlainObject(userOf(i)) ? mergeOptions(styled, userOf(i)) : styled;
         })
     };
 }

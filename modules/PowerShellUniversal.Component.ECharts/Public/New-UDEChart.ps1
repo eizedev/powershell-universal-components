@@ -252,10 +252,11 @@ function New-UDEChart {
     .PARAMETER Trend
         A dashed line per series (line, area, bar, scatter; not horizontal bars or -Normalize).
         Linear: the least-squares line. MovingAverage: each point the mean of the last -TrendWindow
-        points with a value, from the n-th point on, in the colour of its series and in the axis
-        tooltip; on a time or value axis in the order of x, on a category axis in category order
-        with a gap where a category has no value. Colour, width and dash: the --psu-chart-trend-*
-        properties (docs: Themes).
+        points with a value, from the n-th point on (fewer points than the window: no line), in the
+        colour of its series and in the axis tooltip; on a time or value axis in the order of x, on
+        a category axis in category order with a gap where a category has no value. It averages each
+        series' own values and is not stacked with -Stacked. Colour, width and dash: the
+        --psu-chart-trend-* properties (docs: Themes), or -Options for one chart.
     .PARAMETER Forecast
         With -Trend Linear on a time or value axis: continue the trend for this many steps of the data.
     .PARAMETER TrendTarget

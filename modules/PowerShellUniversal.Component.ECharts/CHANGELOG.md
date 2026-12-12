@@ -22,6 +22,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 ### Fixed
 
 - `-Trend Linear` draws its line on a time or value axis also above 20,000 rows ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
+  line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value
+  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 
 ## [0.4.0] - 2026-12-11
 
