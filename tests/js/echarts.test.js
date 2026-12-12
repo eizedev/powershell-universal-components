@@ -1014,6 +1014,11 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
     assert.equal(parseFontSize("40px"), undefined);
     assert.equal(readCssTokens((n) => ({ "--psu-chart-font-size": "1rem", "font-size": "15px" })[n] || "").fontSize, 15);
     assert.equal(readCssTokens(() => "").fontSize, undefined);
+    // the size tokens: px, rem/em against the root's font size, 0 included; their default without one
+    const { pageSizes, SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    assert.equal(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0.5rem", "font-size": "16px" })[n] || "").facetTitleGap, 8);
+    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
+    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };
     const o = buildOption(props, {});
@@ -1325,7 +1330,49 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
     const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
     const scaled = fitPlot(scaleFonts(o, 16), { width: 800, height: 600 }, undefined);
     assert.ok(scaled.title.every((t) => t.textStyle.fontSize === 16), JSON.stringify(scaled.title.map((t) => t.textStyle.fontSize)));
-    assert.deepEqual(scaled.grid.map((g) => g.top), drawn.grid.map((g) => g.top));
+    // each cell's plot moves down by what its title and its top value label grew (#362): the title's
+    // line 4 px, half the label 1.65 px (10 px becomes 13.3, scaleFonts rounds to a tenth)
+    const px = (g) => (parseFloat(g.top) / 100) * 600;
+    scaled.grid.forEach((g, i) => assert.ok(Math.abs(px(g) - px(drawn.grid[i]) - (4 + (13.3 - 10) / 2)) < 0.01, `cell ${i}: ${g.top} against ${drawn.grid[i].top}`));
+    // the room between title and plot is the page's --psu-chart-facet-title-gap
+    const wider = fitPlot(o, { width: 800, height: 600 }, undefined, { facetTitleGap: 16 });
+    wider.grid.forEach((g, i) => assert.ok(Math.abs(px(g) - px(drawn.grid[i]) - 10) < 0.01, `cell ${i}: ${g.top} against ${drawn.grid[i].top}`));
+});
+
+// as EChart.jsx draws it: width rules, text sizes, then the layout for the measured size
+async function drawnFacets(props, width, fontSize) {
+    const { responsive, optionForWidth } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js");
+    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const o = buildOption(props, { locale: "en-US" });
+    return fitPlot(scaleFonts(optionForWidth(o, responsive(o, props, { locale: "en-US" }), width), fontSize), { width, height: 500 }, props.options);
+}
+
+test("-Facet: ECharts draws each cell title clear of the top value label, narrow and wide, at any font size (#362)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = ["Mon", "Tue", "Wed", "Thu"].flatMap((day) => [0, 6, 12, 18].map((hour) => ({ day, hour, load: hour * 7 + 10 })));
+    const box = (el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return r; };
+    for (const extra of [{}, { title: "Load" }]) {
+        for (const width of [360, 800]) {
+            for (const fontSize of [12, 16]) {
+                const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 500 });
+                chart.setOption({ ...(await drawnFacets({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", facetColumns: 2, ...extra }, width, fontSize)), animation: false });
+                const texts = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && el.style.text !== undefined);
+                const where = `${width} px, ${fontSize} px${extra.title ? ", with a title" : ""}`;
+                // the first cell of each row shows the value labels
+                for (const [cell, name] of [[0, "Mon"], [2, "Wed"]]) {
+                    const plot = chart.getModel().getComponent("grid", cell).coordinateSystem.getRect();
+                    const title = box(texts.find((el) => el.style.text === name));
+                    const labels = texts.filter((el) => /^\d+$/.test(el.style.text)).map(box).filter((r) => r.x + r.width <= plot.x && r.y < plot.y + plot.height && r.y + r.height > plot.y - 20);
+                    const topLabel = labels.sort((a, b) => a.y - b.y)[0];
+                    assert.ok(topLabel, `${where}: ${name} has value labels`);
+                    // 2 px for the text measurement of server-side rendering
+                    assert.ok(title.y + title.height + 2 <= topLabel.y, `${where}: title ${name} ends at ${title.y + title.height}, its top label starts at ${topLabel.y}`);
+                }
+                chart.dispose();
+            }
+        }
+    }
 });
 
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {

@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { layoutFacets } from "./layout.js";
+import { layoutFacets, FACET_TEXT } from "./layout.js";
 import { LARGE, CARTESIAN, SHADE, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, axisBreaks, maxOf, minOf, aggregate, groupRows, toTime, linearFit, medianStep, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { cartesianTooltipFormatter, resolveTooltipMode } from "./tooltipMode.js";
@@ -483,8 +483,8 @@ export function facets(props, rows, keys, ctx) {
     const series = [];
     parts.forEach((p, i) => {
         const col = i % columns;
-        xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: 10, hideOverlap: true } });
-        yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: 10, show: col === 0 }, name: undefined, splitNumber: 3 });
+        xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } });
+        yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: FACET_TEXT.label, show: col === 0 }, name: undefined, splitNumber: 3 });
         // ids are unique across the chart: each cell has its own helper series
         p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
     });

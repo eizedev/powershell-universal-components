@@ -1,5 +1,6 @@
 import { textOn, lighten } from "./contrast.js";
 import { mergeOptions } from "./optionParts.js";
+import { SIZES } from "./themes.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -333,20 +334,22 @@ export function needsFit(option) {
 
 /*
  * The option with the plot of a non-grid chart moved out of the bands of title, toolbox and legend.
- * size: { width, height } of the chart in px; user: the -Options of the chart.
+ * size: { width, height } of the chart in px; user: the -Options of the chart; sizes: the lengths
+ * of the page's --psu-chart-* size tokens (themes.js pageSizes).
  */
-export function fitPlot(option, size, user) {
+export function fitPlot(option, size, user, sizes = SIZES) {
     const width = size && size.width;
     const height = size && size.height;
     if (option && option.facetLayout) {
         // small multiples: their cells for the measured height; the layout key is not for ECharts
         const { facetLayout, ...rest } = option;
         if (!(height > 0)) return rest;
-        const cells = layoutFacets(facetLayout, height);
         // the chart's own title comes first, then one per cell. A cell title as drawn before keeps all
-        // but its place: -Options and the font scale (scaleFonts ran before) are in it already
+        // but its place: -Options, the width rules and the font scale (scaleFonts ran before) are in it
+        // already, and its band above the cell is measured from it
         const own = facetLayout.title ? 1 : 0;
         const title = list(rest.title).slice();
+        const cells = layoutFacets(facetLayout, height, { ...drawnFacetText(title.slice(own), list(rest.yAxis)), gap: sizes.facetTitleGap });
         cells.title.forEach((t, i) => {
             const drawn = title[own + i];
             title[own + i] = drawn ? { ...drawn, left: t.left, top: t.top } : t;
@@ -504,17 +507,39 @@ export function insideLabelColors(option, palette, text) {
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
 }
 
+// the text sizes of a -Facet cell: its small title, and the labels of its axes (cartesian.js facets)
+export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });
+// ECharts' padding around a title (ECharts 6.1), where the cell title sets none
+const TITLE_PADDING = 5;
+
+const lineOf = (style, size) => (style && (style.lineHeight ?? style.fontSize)) || size;
+
+// the text of the -Facet cells as it will be drawn: the cell titles' padding above the text and
+// line height, and the line height of the value axes' labels, the largest of each
+function drawnFacetText(titles, yAxes) {
+    const padding = (t) => (Array.isArray(t.padding) ? t.padding[0] : t.padding) ?? TITLE_PADDING;
+    const shown = yAxes.filter((a) => !(a.axisLabel && a.axisLabel.show === false));
+    return {
+        padding: Math.max(0, ...titles.map(padding)),
+        title: Math.max(0, ...titles.map((t) => lineOf(t.textStyle, FACET_TEXT.title))),
+        label: Math.max(0, ...shown.map((a) => lineOf(a.axisLabel, FACET_TEXT.label)))
+    };
+}
+
 /*
  * The grids and cell titles of small multiples for a chart `height` px high, in percent of it
- * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are fixed
- * in px, the cells share the rest.
+ * (ECharts has no calc()): the bands of title, toolbox and legend and each cell's title are in px,
+ * the cells share the rest. A cell's title band holds the title's padding and line, the gap, and
+ * the half of the top value label that ECharts draws above the plot, centred on its top line.
+ * text: { padding, title, label, gap } in px as drawn; without it the defaults.
  */
-export function layoutFacets(layout, height) {
+export function layoutFacets(layout, height, text = {}) {
     const pct = (px) => (px / height) * 100;
     const rows = Math.ceil(layout.names.length / layout.columns);
     const headPct = pct((layout.title ? 50 : 8) + (layout.toolbox ? 28 : 0));
     const legendPct = layout.legend ? pct(30) : pct(6);
-    const labelPct = pct(18); // the small title above each cell
+    const { padding = TITLE_PADDING, title: titleLine = FACET_TEXT.title, label = FACET_TEXT.label, gap = SIZES.facetTitleGap } = text;
+    const labelPct = pct(padding + titleLine + gap + label / 2); // the small title above each cell
     const cellH = (100 - headPct - legendPct) / rows;
     const cellW = 100 / layout.columns;
     const grid = [];
@@ -523,7 +548,7 @@ export function layoutFacets(layout, height) {
         const col = i % layout.columns;
         const cellTop = headPct + Math.floor(i / layout.columns) * cellH;
         grid.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
-        title.push({ text: name, textStyle: { fontSize: 12, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
+        title.push({ text: name, textStyle: { fontSize: FACET_TEXT.title, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
     });
     return { grid, title };
 }

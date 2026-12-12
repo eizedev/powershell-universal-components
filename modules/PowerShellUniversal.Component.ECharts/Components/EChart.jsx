@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize } from "./themes";
+import { ensureTheme, themeObject, pageFontSize, pageSizes } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
@@ -237,7 +237,7 @@ export default function EChart(props) {
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
         const sized = scaleFonts(optionForWidth(styled, option.rules, width), pageFontSize());
-        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
+        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes());
         const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
         chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
