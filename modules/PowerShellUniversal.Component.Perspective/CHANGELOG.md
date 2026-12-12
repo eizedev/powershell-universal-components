@@ -17,6 +17,9 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- The light and dark detection the modules share also watches `--psu-chart-facet-title-gap`, a theme
+  property of the ECharts module. The viewer looks and behaves the same
+  ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 - All viewers on a page share one light and dark detection instead of one each. The viewer
   looks the same
   ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
