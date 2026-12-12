@@ -163,7 +163,8 @@ function fill(text, values) {
 /*
  * The -Trend lines as the page styles them, called with the theme's palette before the option is
  * drawn: --psu-chart-trend-width and -dash for every trend line, --psu-chart-trend-color for every
- * trend line, else a moving average in the colour of its series.
+ * trend line, else a moving average in the colour of its series. A value the page does not set leaves
+ * the line as built (TREND_STYLE, or what -Options gave it).
  *   option   the option buildOption made (option.color is -Palette, over the theme's palette)
  *   palette  the theme's colours; style trendStyle() of themes.js
  */
@@ -173,14 +174,16 @@ export function styleTrends(option, palette, style) {
     if (!series.some(isTrend)) {
         return option;
     }
-    const colored = (s) => isTrend(s) && Boolean(style.color || s.trendOf !== undefined);
+    const own = (s) => Boolean(s.lineStyle && s.lineStyle.color);
+    const colored = (s) => isTrend(s) && Boolean(style.color || (s.trendOf !== undefined && !own(s)));
     const colorOf = seriesColors(series.filter((s) => !colored(s)), Array.isArray(option.color) && option.color.length ? option.color : palette);
+    const set = { ...(style.dash !== undefined ? { type: style.dash } : {}), ...(style.width !== undefined ? { width: style.width } : {}) };
     return {
         ...option,
         series: series.map((s) => {
             if (!isTrend(s)) return s;
             const color = colored(s) ? style.color || colorOf(s.trendOf) : undefined;
-            const lineStyle = { ...(s.lineStyle || {}), type: style.dash, width: style.width };
+            const lineStyle = { ...(s.lineStyle || {}), ...set };
             return color ? { ...s, lineStyle: { ...lineStyle, color }, itemStyle: { ...(s.itemStyle || {}), color } } : { ...s, lineStyle };
         })
     };

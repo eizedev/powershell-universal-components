@@ -44,9 +44,10 @@ function readTrendTokens(read) {
     return Object.keys(set).length ? set : undefined;
 }
 
-// the style of the -Trend lines: the page's --psu-chart-trend-* over TREND_STYLE
+// the valid --psu-chart-trend-* values of the page ({ color, width, dash }, each only when set): the
+// trend lines keep TREND_STYLE, and what -Options gave them, for the others (trend.js styleTrends)
 export function trendStyle(tokens = tokensOfPage()) {
-    return { ...TREND_STYLE, ...(tokens.trend || {}) };
+    return { ...(tokens.trend || {}) };
 }
 
 // CSS custom properties read from <html> (shared/js/chartTokens.js)

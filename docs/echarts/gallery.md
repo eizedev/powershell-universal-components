@@ -23,7 +23,7 @@ series type and option is available through `-Options`; the parameters cover wha
 | marker lines, average/min/max (line-marker, line-markline) | Parameter: `-MarkLine`, `-MarkPoint` |
 | sections and pieces coloured by value (line-sections, area-pieces) | Parameter: `-Thresholds` |
 | confidence band | Parameter: `-Band Low, High` |
-| moving average, linear trend | Parameter: `-Trend MovingAverage` with `-TrendWindow`, `-Trend Linear` |
+| moving average | Parameter: `-Trend MovingAverage`, `-TrendWindow` |
 | intraday with breaks | Parameter: `-Breaks`, `New-UDEChartTimeBreak` |
 | several y axes (multiple-y-axis) | Parameter: `-SecondaryY` (two axes) |
 | sparklines in a table (matrix-sparkline) | Parameter: `-Type matrix` |

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, LARGE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { styleTrends } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trend.js";
-import { readCssTokens, trendStyle, TREND_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { readCssTokens, trendStyle } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { applyColorMap } from "../../modules/PowerShellUniversal.Component.ECharts/Components/colormap.js";
 
 const day = (i) => `2026-03-${String(i + 1).padStart(2, "0")}`;
@@ -80,26 +80,49 @@ test("styleTrends: a moving average in its series' colour, counted as ECharts co
     const built = buildOption({ chartType: "line", data: rows, x: "d", y: ["a", "b"], trend: "movingaverage", trendWindow: 2 }, {});
     const palette = ["#111111", "#222222", "#333333"];
     const colorOf = (o, name) => o.series.find((s) => s.trendOf === name).lineStyle.color;
-    const plain = styleTrends(built, palette, TREND_STYLE);
+    const plain = styleTrends(built, palette, {});
     assert.equal(colorOf(plain, "a"), "#111111");
     assert.equal(colorOf(plain, "b"), "#222222");
     // -ColorMap colours a: it takes no palette place, so b draws in the first colour
-    const mapped = styleTrends(applyColorMap(built, [{ name: "a", light: "#e53935" }], "light"), palette, TREND_STYLE);
+    const mapped = styleTrends(applyColorMap(built, [{ name: "a", light: "#e53935" }], "light"), palette, {});
     assert.equal(colorOf(mapped, "a"), "#e53935");
     assert.equal(colorOf(mapped, "b"), "#111111");
     // -Palette (option.color) wins over the theme's
-    assert.equal(colorOf(styleTrends({ ...built, color: ["#abcdef"] }, palette, TREND_STYLE), "a"), "#abcdef");
+    assert.equal(colorOf(styleTrends({ ...built, color: ["#abcdef"] }, palette, {}), "a"), "#abcdef");
 });
 
 test("styleTrends: the page's --psu-chart-trend-* style every trend line; a linear trend keeps its palette colour", () => {
     const rows = Array.from({ length: 4 }, (_, i) => ({ d: day(i), a: i }));
     const linear = buildOption({ chartType: "line", data: rows, x: "d", y: ["a"], trend: "linear" }, {});
-    const unstyled = styleTrends(linear, ["#111111"], TREND_STYLE);
-    assert.deepEqual(average(unstyled).lineStyle, { type: "dashed", width: 1.5 });
+    // without the tokens a trend line stays as built, also as -Options restyled it
+    assert.deepEqual(average(styleTrends(linear, ["#111111"], trendStyle({}))).lineStyle, { type: "dashed", width: 1.5 });
+    const restyled = { ...linear, series: linear.series.map((s) => (s.id ? { ...s, lineStyle: { type: "dotted", width: 4 } } : s)) };
+    assert.deepEqual(average(styleTrends(restyled, ["#111111"], {})).lineStyle, { type: "dotted", width: 4 });
     const css = { "--psu-chart-trend-color": "#ff00ff", "--psu-chart-trend-width": "3px", "--psu-chart-trend-dash": "6 3" };
     const style = trendStyle(readCssTokens((n) => css[n] || ""));
     assert.deepEqual(average(styleTrends(linear, ["#111111"], style)).lineStyle, { type: [6, 3], width: 3, color: "#ff00ff" });
     // values that are no colour, width or dash keep the defaults
     const bad = { "--psu-chart-trend-color": "url(x)", "--psu-chart-trend-width": "wide", "--psu-chart-trend-dash": "zigzag" };
-    assert.deepEqual(trendStyle(readCssTokens((n) => bad[n] || "")), TREND_STYLE);
+    assert.deepEqual(trendStyle(readCssTokens((n) => bad[n] || "")), {});
+});
+
+test("moving average with -TooltipMode Auto on stacked bars: at an axis position the stack's total only", () => {
+    const rows = ["Mon", "Tue", "Wed"].map((d, i) => ({ d, a: i + 1, b: 10 }));
+    const o = buildOption({ chartType: "bar", stacked: true, data: rows, x: "d", y: ["a", "b"], trend: "movingaverage", trendWindow: 2 }, { locale: "en-US" });
+    const items = o.series.map((s, i) => ({ seriesIndex: i, seriesName: s.name, dataIndex: 2, value: typeof s.data[2] === "object" && s.data[2] ? s.data[2].value : s.data[2], marker: "", axisValueLabel: "Wed" }));
+    // as for stacked bars without a trend: the gap between bars shows the total, not every row
+    assert.equal(o.tooltip.formatter(items), "Wed<br/>Total: <b>13</b>");
+});
+
+test("moving average with -TooltipColumns: the data rows show their columns, the average (no row behind it) its name", () => {
+    const rows = Array.from({ length: 4 }, (_, i) => ({ d: day(i), v: i, host: `h${i}` }));
+    const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["v"], trend: "movingaverage", trendWindow: 2, tooltipColumns: ["host"], tooltipMode: "axis" }, { locale: "en-US" });
+    const t = average(o);
+    const items = [
+        { seriesIndex: 0, seriesName: "v", dataIndex: 3, data: o.series[0].data[3], value: o.series[0].data[3].value, marker: "", axisValueLabel: day(3) },
+        { seriesIndex: o.series.indexOf(t), seriesName: t.name, dataIndex: 2, data: t.data[2], value: t.data[2], marker: "", axisValueLabel: day(3) }
+    ];
+    const text = o.tooltip.formatter(items);
+    assert.match(text, /h3/);
+    assert.match(text, /v \(2-point average\)/);
 });
