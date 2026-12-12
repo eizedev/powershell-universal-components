@@ -22,7 +22,10 @@ Describe '-Trend' {
     It 'sends -TrendStyle with its keys in camelCase, in any case of the key' {
         $c = New-UDEChart -Data @() -Trend Linear -TrendStyle @{ COLOR = '#E53935'; width = 2.5; Dash = '6 3' } -WarningVariable w -WarningAction SilentlyContinue
         $w | Should -BeNullOrEmpty
-        ($c.trendStyle | ConvertTo-Json -Compress) | Should -Be (@{ color = '#E53935'; width = 2.5; dash = '6 3' } | ConvertTo-Json -Compress)
+        ($c.trendStyle.Keys | Sort-Object) -join ',' | Should -BeExactly 'color,dash,width'
+        $c.trendStyle.color | Should -BeExactly '#E53935'
+        $c.trendStyle.width | Should -Be 2.5
+        $c.trendStyle.dash | Should -Be '6 3'
         (New-UDEChart -Data @() -Trend Linear -TrendStyle @{ Width = '0.2rem'; Dash = @(6, 3) }).trendStyle.dash | Should -Be '6 3'
     }
     It 'leaves out an unknown key or an invalid value with a warning, and never fails' {
