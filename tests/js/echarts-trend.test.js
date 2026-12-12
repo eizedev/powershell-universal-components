@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, LARGE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { styleTrends } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trend.js";
+import { styleTrends } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trendStyle.js";
 import { readCssTokens, trendStyle } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { applyColorMap } from "../../modules/PowerShellUniversal.Component.ECharts/Components/colormap.js";
 
@@ -31,8 +31,9 @@ test("moving average: five points without -TrendWindow; fewer points give no lin
 test("moving average on a category axis: category order, a gap where a category has no value", () => {
     const rows = ["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => ({ d, v: i === 2 ? null : (i + 1) * 2 }));
     const t = average(buildOption({ chartType: "bar", data: rows, x: "d", y: ["v"], trend: "movingaverage", trendWindow: 2 }, {}));
-    // values 2, 4, -, 8, 10: Wed has none, Thu averages the last two with a value (4 and 8)
-    assert.deepEqual(t.data, [null, 3, null, 6, 9]);
+    // values 2, 4, -, 8, 10: Wed has none, Thu averages the last two with a value (4 and 8); Tue
+    // stands alone between two gaps, so it gets a symbol to be seen at all
+    assert.deepEqual(t.data, [null, { value: 3, symbol: "circle" }, null, 6, 9]);
 });
 
 test("moving average: one per series with -GroupBy and -SecondaryY, cells of -Facet, none for horizontal bars or -Normalize", () => {
@@ -143,11 +144,11 @@ test("styleTrends: the chart's -Options for a trend line win over the page's tok
     const options = { series: [{}, { lineStyle: { color: "#00aa00", width: 5 } }] };
     const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a"], trend: "movingaverage", trendWindow: 2, options }, {});
     const style = { color: "#ff00ff", width: 3, dash: "dotted" };
-    const t = average(styleTrends(o, ["#111111"], style, options));
+    const t = average(styleTrends(o, ["#111111"], style, { options }));
     // colour and width from -Options, the dash -Options leaves open from the page
     assert.deepEqual(t.lineStyle, { type: "dotted", width: 5, color: "#00aa00" });
     // without -Options the page's tokens apply
-    assert.deepEqual(average(styleTrends(o, ["#111111"], style, undefined)).lineStyle.width, 3);
+    assert.deepEqual(average(styleTrends(o, ["#111111"], style, {})).lineStyle.width, 3);
 });
 
 test("sparkline: a trend line keeps its dash and gets no area, marker or smoothing", () => {
@@ -162,4 +163,67 @@ test("sparkline: a trend line keeps its dash and gets no area, marker or smoothi
         // the data series still gets the sparkline's look
         assert.ok(o.series[0].areaStyle && o.series[0].markPoint);
     }
+});
+
+test("trend points: Infinity and NaN are no points", () => {
+    const rows = [1, 2, 3, Infinity, 5, 6].map((v, i) => ({ d: day(i), v }));
+    const t = average(buildOption({ chartType: "line", data: rows, x: "d", y: ["v"], trend: "movingaverage", trendWindow: 2 }, {}));
+    // the averages of 1, 2, 3, 5, 6 in pairs; the day of Infinity has no point
+    assert.deepEqual(t.data, [[day(1), 1.5], [day(2), 2.5], [day(4), 4], [day(5), 5.5]]);
+    const nan = [1, 2, NaN, 4].map((v, i) => ({ d: day(i), v }));
+    assert.ok(average(buildOption({ chartType: "line", data: nan, x: "d", y: ["v"], trend: "linear" }, {})).data.every((p) => Number.isFinite(p[1])));
+});
+
+test("-TrendColor, -TrendWidth and -TrendDash win over -Options and the page's tokens, in every facet cell", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => ({ d: day(i), a: i, f: i < 4 ? "F1" : "F2" }));
+    // a trend line comes after the data series, in each cell: series 1 and 3 here
+    const options = { series: [{}, { lineStyle: { color: "#00aa00", width: 5, type: "solid" } }, {}, { lineStyle: { color: "#00aa00", width: 5, type: "solid" } }] };
+    const tokens = { color: "#ff00ff", width: 3, dash: "dotted" };
+    for (const params of [{ trendColor: "#123456" }, { trendWidth: 7 }, { trendDash: "6 3" }]) {
+        const props = { chartType: "line", data: rows, x: "d", y: ["a"], facet: "f", trend: "movingaverage", trendWindow: 2, options, ...params };
+        const styled = styleTrends(buildOption(props, {}), ["#111111"], tokens, { options, ...params });
+        const trends = styled.series.filter((s) => String(s.id).startsWith("__trend"));
+        assert.equal(trends.length, 2);
+        for (const t of trends) {
+            // the parameter's value; the others from -Options, which win over the tokens
+            assert.deepEqual(t.lineStyle, { type: params.trendDash ? [6, 3] : "solid", width: params.trendWidth ?? 5, color: params.trendColor ?? "#00aa00" });
+        }
+    }
+    // a value the chart cannot draw is left out
+    const props = { chartType: "line", data: rows, x: "d", y: ["a"], trend: "linear", trendColor: "url(x)", trendWidth: 0, trendDash: "zigzag" };
+    assert.deepEqual(average(styleTrends(buildOption(props, {}), ["#111111"], {}, props)).lineStyle, { type: "dashed", width: 1.5 });
+});
+
+test("styleTrends: a colour -Options gives a trend line as color or itemStyle.color counts as its own", () => {
+    const rows = Array.from({ length: 4 }, (_, i) => ({ d: day(i), a: i }));
+    for (const own of [{ color: "#00aa00" }, { itemStyle: { color: "#00aa00" } }]) {
+        const options = { series: [{}, own] };
+        const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a"], trend: "movingaverage", trendWindow: 2, options }, {});
+        // not the series' palette colour, and over the page's token
+        assert.equal(average(styleTrends(o, ["#111111"], {}, { options })).lineStyle.color, "#00aa00", JSON.stringify(own));
+        assert.equal(average(styleTrends(o, ["#111111"], { color: "#ff00ff" }, { options })).lineStyle.color, "#00aa00");
+    }
+});
+
+test("styleTrends: a data series coloured through lineStyle.color keeps its palette place, its average follows the line", () => {
+    const rows = Array.from({ length: 4 }, (_, i) => ({ d: day(i), a: i, b: 2 * i }));
+    const options = { series: [{ lineStyle: { color: "#00aa00" } }] };
+    const o = buildOption({ chartType: "line", data: rows, x: "d", y: ["a", "b"], trend: "movingaverage", trendWindow: 2, options }, {});
+    const styled = styleTrends(o, ["#111111", "#222222"], {}, { options });
+    const colorOf = (name) => styled.series.find((s) => s.trendOf === name).lineStyle.color;
+    assert.equal(colorOf("a"), "#00aa00");
+    // a lineStyle colour does not free a's palette place (ECharts' visual/style.js): b keeps the second
+    assert.equal(colorOf("b"), "#222222");
+});
+
+test("sparkline: a band keeps its shading and invisible edges", () => {
+    const rows = Array.from({ length: 6 }, (_, i) => ({ d: day(i), a: i, lo: i - 1, hi: i + 1 }));
+    const o = buildOption({ chartType: "line", sparkline: true, data: rows, x: "d", y: ["a"], band: ["lo", "hi"] }, {});
+    const band = o.series.filter((s) => s.stack === "__band");
+    assert.equal(band.length, 2);
+    for (const s of band) {
+        assert.equal(s.lineStyle.opacity, 0);
+        assert.equal(s.markPoint, undefined);
+    }
+    assert.ok(band.some((s) => s.areaStyle && s.areaStyle.color));
 });

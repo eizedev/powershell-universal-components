@@ -343,11 +343,14 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
 // series that carries -MarkArea ranges on a category axis
 export function isHelperSeries(s) {
-    return String(s.id || "").startsWith(TREND_ID) || isMarkAreaSeries(s) || s.stack === "__band";
+    return isTrendSeries(s) || isMarkAreaSeries(s) || s.stack === "__band";
 }
 
 // the id prefix of a -Trend line (trend.js); faceted charts add the cell's index
 export const TREND_ID = "__trend";
+export function isTrendSeries(s) {
+    return String((s && s.id) || "").startsWith(TREND_ID);
+}
 
 // the empty bar series that carries -MarkArea ranges on a category axis (cartesian.js addMarkArea);
 // faceted charts add the cell's index to its id, as ids must be unique

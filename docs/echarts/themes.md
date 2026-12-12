@@ -110,7 +110,9 @@ Without a map, palette colours follow the order of the series or items:
 ## Order
 
 The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, then `-Palette`,
-`-ColorMap` and `-Options` of the single chart. The chart's background always stays transparent (it sits on the card),
+`-ColorMap` and `-Options` of the single chart. For `-Trend` lines: `-TrendColor`, `-TrendWidth` and
+`-TrendDash` first, then `-Options`, then the `--psu-chart-trend-*` properties, then the module's
+default (dashed, 1.5 px, a moving average in its series' colour). The chart's background always stays transparent (it sits on the card),
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
 pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
 when a stylesheet changes (see above).

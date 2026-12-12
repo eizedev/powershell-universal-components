@@ -21,16 +21,16 @@ const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d
 // (a moving average takes its series' colour, a linear trend a palette colour)
 export const TREND_STYLE = Object.freeze({ width: 1.5, dash: "dashed", color: undefined });
 
-// --psu-chart-trend-dash: a line type of ECharts, or dash and gap lengths in px ("6 3")
-function parseDash(value) {
+// --psu-chart-trend-dash and -TrendDash: a line type of ECharts, or dash and gap lengths in px ("6 3")
+export function parseDash(value) {
     const v = String(value || "").trim().toLowerCase();
     if (v === "solid" || v === "dashed" || v === "dotted") return v;
     const lengths = v.split(/[\s,]+/).map((x) => parseFloat(x));
     return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
 }
 
-// --psu-chart-trend-width: px, a bare number, up to 20
-function parseWidth(value) {
+// --psu-chart-trend-width and -TrendWidth: px, a bare number, more than 0 and up to 20
+export function parseWidth(value) {
     const m = /^\s*(\d+(\.\d+)?)\s*(px)?\s*$/.exec(String(value || ""));
     const w = m ? parseFloat(m[1]) : NaN;
     return w > 0 && w <= 20 ? w : undefined;
@@ -45,7 +45,7 @@ function readTrendTokens(read) {
 }
 
 // the valid --psu-chart-trend-* values of the page ({ color, width, dash }, each only when set): the
-// trend lines keep TREND_STYLE, and what -Options gave them, for the others (trend.js styleTrends)
+// trend lines keep TREND_STYLE, and what -Options gave them, for the others (trendStyle.js)
 export function trendStyle(tokens = tokensOfPage()) {
     return { ...(tokens.trend || {}) };
 }
@@ -162,15 +162,19 @@ export function themeObject(mode, psuTheme, custom, tokens = tokensOfPage()) {
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
         : base.palette;
-    // the colours and the font size; the trend tokens style series, not the theme (trendStyle)
-    const colors = Object.fromEntries(Object.entries(tokens).filter(([key]) => key !== "trend"));
-    const c = { ...base, ...colors, palette, textToken: tokens.text };
+    const c = { ...base, ...themeTokens(tokens), palette, textToken: tokens.text };
     const theme = themeFor(c, psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }
 
+// the tokens the theme is made of: colours and font size; the trend tokens style series (trendStyle.js)
+function themeTokens(tokens) {
+    return Object.fromEntries(Object.entries(tokens).filter(([key]) => key !== "trend"));
+}
+
 export function ensureTheme(echarts, mode, psuTheme, custom, tokens = tokensOfPage()) {
-    const variant = (custom && typeof custom === "object") || Object.keys(tokens).length ? `-${hash(JSON.stringify([tokens, custom || null]))}` : "";
+    const own = themeTokens(tokens);
+    const variant = (custom && typeof custom === "object") || Object.keys(own).length ? `-${hash(JSON.stringify([own, custom || null]))}` : "";
     const name = `psu-${mode === "dark" ? "dark" : "light"}${variant}`;
     echarts.registerTheme(name, themeObject(mode, psuTheme, custom, tokens));
     return name;
