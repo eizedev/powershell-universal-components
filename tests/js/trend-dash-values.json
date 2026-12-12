@@ -1,0 +1,5 @@
+{
+    "about": "Values for -TrendDash and --psu-chart-trend-dash, run through both sides: tests/js/echarts-trend.test.js (themes.js parseDash) and tests/powershell/EChartsTrend.Tests.ps1 (Test-UDEChartTrendStyle).",
+    "valid": ["solid", "Dashed", "dotted", "6 3", "6,3", "6, 3", "0 3", "1.5", "4 2 1 2"],
+    "invalid": ["0", "0 0", "0,0", "zigzag", "6px 3px", "-1 2", "6,,", ".5", "6 -3", "none"]
+}

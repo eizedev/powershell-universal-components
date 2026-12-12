@@ -166,36 +166,6 @@ Describe 'Parameters for other chart types' {
     }
 }
 
-Describe '-Trend' {
-    It 'sends -Trend MovingAverage with -TrendWindow, and no window when none is given' {
-        $c = New-UDEChart -Data @() -Type line -Trend MovingAverage -TrendWindow 7 -WarningVariable w -WarningAction SilentlyContinue
-        $c.trend | Should -Be 'movingaverage'
-        $c.trendWindow | Should -Be 7
-        $w | Should -BeNullOrEmpty
-        (New-UDEChart -Data @() -Trend MovingAverage).ContainsKey('trendWindow') | Should -BeFalse
-    }
-    It 'sends -TrendColor, -TrendWidth and -TrendDash, and refuses values the chart cannot draw' {
-        $c = New-UDEChart -Data @() -Trend Linear -TrendColor '#E53935' -TrendWidth 2.5 -TrendDash '6 3'
-        $c.trendColor | Should -Be '#E53935'
-        $c.trendWidth | Should -Be 2.5
-        $c.trendDash | Should -Be '6 3'
-        (New-UDEChart -Data @() -TrendDash dotted -TrendColor 'rgb(0, 128, 0)').trendDash | Should -Be 'dotted'
-        { New-UDEChart -Data @() -TrendWidth 0 } | Should -Throw
-        { New-UDEChart -Data @() -TrendWidth 21 } | Should -Throw
-        { New-UDEChart -Data @() -TrendDash zigzag } | Should -Throw
-        { New-UDEChart -Data @() -TrendColor 'url(x)' } | Should -Throw
-    }
-    It 'warns, never fails, for a trend parameter the chosen -Trend ignores' {
-        $null = New-UDEChart -Data @() -Trend MovingAverage -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match '-Forecast is used by -Trend Linear only'
-        "$w" | Should -Match '-TrendTarget is used by -Trend Linear only'
-        $null = New-UDEChart -Data @() -Trend Linear -TrendWindow 3 -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match '-TrendWindow is used by -Trend MovingAverage only'
-        $null = New-UDEChart -Data @() -Trend Linear -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
-        $w | Should -BeNullOrEmpty
-    }
-}
-
 Describe '-ColorMap' {
     BeforeAll {
         $script:runs = @(

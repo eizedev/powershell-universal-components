@@ -25,8 +25,9 @@ export const TREND_STYLE = Object.freeze({ width: 1.5, dash: "dashed", color: un
 export function parseDash(value) {
     const v = String(value || "").trim().toLowerCase();
     if (v === "solid" || v === "dashed" || v === "dotted") return v;
-    const lengths = v.split(/[\s,]+/).map((x) => parseFloat(x));
-    return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
+    // each length a plain number, at least one of them more than 0 (Test-UDEChartTrendStyle.ps1 the same)
+    const parts = v.split(/[\s,]+/);
+    return v && parts.every((x) => /^\d+(\.\d+)?$/.test(x)) && parts.some((x) => parseFloat(x) > 0) ? parts.map(parseFloat) : undefined;
 }
 
 // --psu-chart-trend-width and -TrendWidth: px, a bare number, more than 0 and up to 20

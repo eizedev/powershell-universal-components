@@ -267,14 +267,16 @@ function New-UDEChart {
     .PARAMETER TrendWindow
         With -Trend MovingAverage: the points each average takes (2 to 10000). Default: 5.
     .PARAMETER TrendColor
-        Colour of every trend line of the chart (a CSS colour: '#e53935', 'rgb(0,0,0)', 'gray'). Wins
-        over -Options and --psu-chart-trend-color. Default: a moving average in the colour of its
-        series, a linear trend in a palette colour.
+        Colour of every trend line of the chart (a CSS colour: '#e53935', 'rgb(0,0,0)', 'gray'). A
+        colour name is not checked: an unknown one draws in the browser's default colour. Wins over
+        -Options and --psu-chart-trend-color. Default: a moving average in the colour of its series,
+        a linear trend in a palette colour.
     .PARAMETER TrendWidth
         Line width of every trend line in px, more than 0 and up to 20. Wins over -Options and
         --psu-chart-trend-width. Default: 1.5.
     .PARAMETER TrendDash
-        Line type of every trend line: solid, dashed, dotted, or dash and gap lengths in px ('6 3').
+        Line type of every trend line: solid, dashed, dotted, or dash and gap lengths in px ('6 3'),
+        not all 0.
         Wins over -Options and --psu-chart-trend-dash. Default: dashed.
     .PARAMETER TrendName
         Legend name of the trend line. Default: '<series> (trend)', with MovingAverage
@@ -424,9 +426,9 @@ function New-UDEChart {
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
         [ValidateRange(2, 10000)][int]$TrendWindow,
-        [ValidatePattern('^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|[a-z]+)$')][string]$TrendColor,
-        [ValidateScript({ $_ -gt 0 -and $_ -le 20 })][Nullable[double]]$TrendWidth,
-        [ValidatePattern('^(solid|dashed|dotted|\d+(\.\d+)?([\s,]+\d+(\.\d+)?)*)$')][string]$TrendDash,
+        [ValidateScript({ Test-UDEChartTrendStyle -Name TrendColor -Value $_ })][string]$TrendColor,
+        [ValidateScript({ Test-UDEChartTrendStyle -Name TrendWidth -Value $_ })][Nullable[double]]$TrendWidth,
+        [ValidateScript({ Test-UDEChartTrendStyle -Name TrendDash -Value $_ })][string]$TrendDash,
         [string]$TrendName,
         [string]$Title,
         [string]$Subtitle,
@@ -500,7 +502,7 @@ function New-UDEChart {
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
     $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
-    Write-UDEChartTrendWarning -Bound $PSBoundParameters
+    Write-UDEChartTrendWarning -Bound $PSBoundParameters -Type $Type
     $props += $events
     $props
 }

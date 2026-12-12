@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, LARGE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { styleTrends } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trendStyle.js";
-import { readCssTokens, trendStyle } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { readCssTokens, trendStyle, parseDash } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { readFileSync } from "node:fs";
 import { applyColorMap } from "../../modules/PowerShellUniversal.Component.ECharts/Components/colormap.js";
 
 const day = (i) => `2026-03-${String(i + 1).padStart(2, "0")}`;
@@ -226,4 +227,11 @@ test("sparkline: a band keeps its shading and invisible edges", () => {
         assert.equal(s.markPoint, undefined);
     }
     assert.ok(band.some((s) => s.areaStyle && s.areaStyle.color));
+});
+
+test("-TrendDash and --psu-chart-trend-dash: the browser accepts exactly the values PowerShell accepts", () => {
+    // the same file EChartsTrend.Tests.ps1 runs through Test-UDEChartTrendStyle
+    const values = JSON.parse(readFileSync(new URL("trend-dash-values.json", import.meta.url), "utf8"));
+    for (const v of values.valid) assert.notEqual(parseDash(v), undefined, v);
+    for (const v of values.invalid) assert.equal(parseDash(v), undefined, v);
 });

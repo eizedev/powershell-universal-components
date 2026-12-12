@@ -13,7 +13,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   and `-TrendTarget` with it, or `-TrendWindow` without it, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `-TrendColor`, `-TrendWidth` and `-TrendDash` style the lines of `-Trend` in one chart; the
   properties `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style
-  them in every chart of an app ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+  them in every chart of an app. Without `-Trend`, or on a chart type without trend lines, the
+  parameters give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 
 ### Changed
 

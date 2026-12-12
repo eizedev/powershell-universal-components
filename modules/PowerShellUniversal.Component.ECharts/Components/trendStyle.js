@@ -45,10 +45,9 @@ export function styleTrends(option, palette, tokens, props = {}) {
     const userOf = (i) => (Array.isArray(users) ? users[i] : isPlainObject(users) ? users : undefined);
     // a moving average without a colour of its own takes its series' colour
     const follows = (s) => isTrendSeries(s) && s.trendOf !== undefined && !ownColor(s).color && !tokens.color && !params.color;
+    // a trend line that will have a colour takes no place in the palette (see seriesColors)
+    const willBeColored = (s) => Boolean(params.color || tokens.color || ownColor(s).color || s.trendOf !== undefined);
     const colorOf = seriesColors(series.filter((s) => !isTrendSeries(s) || !willBeColored(s)), Array.isArray(option.color) && option.color.length ? option.color : palette);
-    function willBeColored(s) {
-        return Boolean(params.color || tokens.color || ownColor(s).color || s.trendOf !== undefined);
-    }
     return {
         ...option,
         series: series.map((s, i) => {
@@ -69,7 +68,8 @@ export function styleTrends(option, palette, tokens, props = {}) {
  * The colour ECharts draws a series of the given name in: its own colour (lineStyle, itemStyle or
  * color), or the palette colour of its name, counted over the series that take a place in the palette
  * in order of first appearance (ECharts' visual/style.js: a series with its own itemStyle colour takes
- * none; a lineStyle colour alone still takes one).
+ * none; a lineStyle colour alone still takes one). Checked against ECharts 6.1.0 in a render: recheck
+ * after an ECharts update.
  */
 function seriesColors(series, palette) {
     const byName = new Map();
