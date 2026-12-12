@@ -1,10 +1,12 @@
 // Tests for the rows of Set-UDEChartData -Append and -MaxRows and their hand-over over PSU's remount
 // (modules/PowerShellUniversal.Component.ECharts/Components/liveData.js). Run: node --test tests/js/
-import { test } from "node:test";
+import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { NO_LIVE_DATA, nextLiveData, handOverLiveData, takeLiveData } from "../../modules/PowerShellUniversal.Component.ECharts/Components/liveData.js";
 import { handOverView, takeHandedOverView } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { withSeriesIds } from "../../modules/PowerShellUniversal.Component.ECharts/Components/seriesIds.js";
+import { existsSync } from "node:fs";
 
 const row = (minute, team, load) => ({ time: `2026-12-01T10:${String(minute).padStart(2, "0")}:00`, team, load });
 const initial = [row(0, "OPS", 10), row(0, "DEV", 20)];
@@ -136,4 +138,92 @@ test("hand-over with props as PSU sends them: a rebuild brings a fresh object, a
         handOverLiveData("cpu", none, afterProps({ data: none }, { append: { id: "a", rows: [row(1, "OPS", 11)] } }));
         assert.equal(takeLiveData("cpu", none), null);
     }
+});
+
+// #385: an update keeps the series it can, so a live line is not drawn in again with every update
+const ids = (o) => withSeriesIds(o).series.map((s) => s.id);
+const minute = (n, off = 0, teams = ["OPS", "DEV", "QA"]) => Array.from({ length: n }, (_, i) => row(i + off, teams[i % teams.length], ((i + off) * 37) % 90 + 5));
+
+test("series ids: the same for the same series on new rows, new when its place, name or keys change", () => {
+    const line = { chartType: "line", x: "time", y: ["load"] };
+    const first = ids(buildOption({ ...line, data: minute(6) }, {}));
+    assert.deepEqual(ids(buildOption({ ...line, data: minute(6, 1) }, {})), first);
+    // a key the series loses (the area) would stay on a kept series: it is built anew
+    assert.notDeepEqual(ids(buildOption({ ...line, chartType: "area", data: minute(6) }, {})), first);
+    // -GroupBy (groups DEV, OPS, QA in that order): a group that goes draws the later ones anew, those
+    // before it keep theirs
+    const grouped = { ...line, groupBy: "team" };
+    const all = ids(buildOption({ ...grouped, data: minute(9) }, {}));
+    assert.equal(new Set(all).size, 3);
+    assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "QA"]) }, {})).map((id) => all.includes(id)), [true, false]);
+    assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "OPS"]) }, {})), all.slice(0, 2));
+    // ids of their own stay: the trend helper's, and one set with -Options
+    const trend = withSeriesIds(buildOption({ ...line, data: minute(6), trend: "linear" }, {})).series;
+    assert.ok(trend.some((s) => s.id.startsWith("__trend")));
+    const own = withSeriesIds(buildOption({ ...line, data: minute(6), options: { series: [{ id: "mine" }] } }, {})).series;
+    assert.equal(own[0].id, "mine");
+});
+
+// against the real ECharts of the module (server-side rendering, no DOM), set as EChart.jsx sets an update
+const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
+const needsEcharts = { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" };
+const UPDATE = { replaceMerge: ["series", "xAxis", "yAxis", "grid", "markArea"] };
+// every chart goes after its test, also after a failed assertion (its animation would keep node running)
+const charts = [];
+const chartOf = (echarts) => charts[charts.push(echarts.init(null, null, { renderer: "svg", ssr: true, width: 600, height: 400 })) - 1];
+afterEach(() => charts.splice(0).forEach((c) => c.dispose()));
+
+test("ECharts: a live line keeps its series and its view over updates, so it is not drawn in again", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = chartOf(echarts);
+    const props = { chartType: "line", x: "time", y: ["load"] };
+    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(20) }, {})));
+    const model = chart.getModel().getSeriesByIndex(0);
+    const view = chart.getViewOfSeriesModel(model);
+    for (let i = 1; i <= 3; i++) {
+        chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(20, i) }, {})), UPDATE);
+        // assert.ok: a failed assert.equal would print the whole ECharts model
+        assert.ok(chart.getModel().getSeriesByIndex(0) === model, `update ${i}: the series was created anew`);
+        assert.ok(chart.getViewOfSeriesModel(model) === view, `update ${i}: the series was drawn anew`);
+    }
+});
+
+test("ECharts: an updated chart is the chart built fresh from the new rows, series indices included", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const line = { chartType: "line", x: "time", y: ["load"] };
+    const grouped = { ...line, groupBy: "team" };
+    const cases = [
+        ["-GroupBy, a group goes", [grouped, ["OPS", "DEV", "QA"]], [grouped, ["OPS", "QA"]]],
+        ["-GroupBy, groups come", [grouped, ["OPS", "QA"]], [grouped, ["OPS", "DEV", "QA", "SEC"]]],
+        ["-Facet", [{ ...line, facet: "team" }], [{ ...line, facet: "team" }]],
+        ["the trend line", [{ ...line, trend: "linear" }], [{ ...line, trend: "linear" }]],
+        ["the trend line removed", [{ ...line, trend: "linear" }], [line]],
+        ["a stacked area with a mark line, then a plain line", [{ chartType: "area", x: "time", y: ["load"], groupBy: "team", stacked: true, markLine: ["average"] }], [{ ...line, groupBy: "team" }]],
+        ["pareto", [{ chartType: "pareto", x: "team", y: ["load"] }], [{ chartType: "pareto", x: "team", y: ["load"] }]]
+    ];
+    // the series as ECharts holds them, without the keys ECharts fills in itself on a mark's items
+    const held = (chart) => JSON.stringify(chart.getOption().series, (k, v) => (k === "label" || k === "emphasis" ? undefined : v));
+    for (const [name, [a, teamsA], [b, teamsB]] of cases) {
+        const next = withSeriesIds(buildOption({ ...b, data: minute(12, 3, teamsB) }, {}));
+        const updated = chartOf(echarts);
+        updated.setOption(withSeriesIds(buildOption({ ...a, data: minute(12, 0, teamsA) }, {})));
+        updated.setOption(next, UPDATE);
+        const fresh = chartOf(echarts);
+        fresh.setOption(next);
+        assert.equal(held(updated), held(fresh), name);
+        // no holes: ECharts' series index is the index in the built array (toolbox, visualMap, tooltip)
+        assert.deepEqual(updated.getModel().getSeries().map((s) => s.componentIndex), next.series.map((_, i) => i), name);
+    }
+});
+
+test("ECharts: the toolbox's stack switch is undone by the next update, as the tooltip expects", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = chartOf(echarts);
+    const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
+    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9) }, {})));
+    // what the switch sets (ECharts' toolbox/feature/MagicType.js): a stack on each series, by its id
+    chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, stack: "__ec_magicType_stack__" })) });
+    assert.ok(chart.getOption().series.every((s) => s.stack));
+    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9, 1) }, {})), UPDATE);
+    assert.ok(chart.getOption().series.every((s) => !s.stack));
 });

@@ -56,6 +56,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
+- A chart updated by `Set-UDEChartData` moves its drawn series to the new data instead of drawing them
+  in again, so a line updated every second is always drawn completely; `-Options @{ animation = $false }`
+  is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart
+  ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
 - The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
   line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value,

@@ -39,16 +39,16 @@ function Get-MyCounter {
 }
 
 New-UDApp -Title 'CPU' -Content {
-    New-UDEChart -Id 'cpu' -Data @() -Type line -X Time -Y Load -Options @{ animation = $false }
+    New-UDEChart -Id 'cpu' -Data @() -Type line -X Time -Y Load
     New-UDElement -Tag div -AutoRefresh -RefreshInterval 1 -Endpoint {
         Set-UDEChartData -Id 'cpu' -Data (Get-MyCounter) -Append -MaxRows 3600
     }
 }
 ```
 
-`-Options @{ animation = $false }`: each update draws the lines in again, which takes ECharts about
-a second. With an update every second or faster, the lines would never be drawn completely
-([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
+Each update moves the drawn lines to their new points, so a chart updated every second is always
+drawn completely. A series that is new or changes its place is drawn in, such as a `-GroupBy` group
+that appears and the groups after it.
 
 Everything that reads the rows sees all of them, as after a replace: `-GroupBy`, `-Facet`, `-Trend`,
 `-Aggregate`, `-Sparkline`, the CSV and Excel export, and the row of a click.
@@ -89,7 +89,7 @@ New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every 1 -Second -Consecutive) 
 New-UDApp -Title 'CPU' -Content {
     $rows = @($Cache:Cpu)
     $Page:CpuSent = if ($rows) { $rows[-1].Time }
-    New-UDEChart -Id 'cpu' -Data $rows -Type line -X Time -Y Load -Options @{ animation = $false }
+    New-UDEChart -Id 'cpu' -Data $rows -Type line -X Time -Y Load
     New-UDElement -Tag div -AutoRefresh -RefreshInterval 1 -Endpoint {
         $all = @($Cache:Cpu)
         $Page:Ticks = [int]$Page:Ticks + 1
