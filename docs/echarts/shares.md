@@ -1,5 +1,5 @@
 ---
-description: "Shares with New-UDEChart: donut, funnel, and a treemap or sunburst from paths that zooms in on a click, with labels that contrast with their fill."
+description: "Shares with New-UDEChart: donut, pie as a rose, funnel, and a treemap or sunburst from paths that zooms in on a click, with labels that contrast with their fill."
 ---
 
 # Shares
@@ -13,6 +13,10 @@ dark or white, whichever contrasts more with the fill.
 
 --8<-- "examples/donut.md"
 
+## Pie as a rose
+
+--8<-- "examples/pie-as-a-rose.md"
+
 ## Funnel
 
 --8<-- "examples/funnel.md"
@@ -20,4 +24,8 @@ dark or white, whichever contrasts more with the fill.
 ## Treemap from paths
 
 --8<-- "examples/treemap-from-paths.md"
+
+## Sunburst from one path column
+
+--8<-- "examples/sunburst-from-one-path-column.md"
 

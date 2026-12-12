@@ -98,6 +98,34 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $weeks -Type line -X Week -Y Windows, Linux -MarkPoint max, min -Format 'number:0' -Height 320px
         }
     }
+    @{ Section = 'Lines and time'; Title = 'Values that change in steps'; Text = '-Type step holds each value until the next one: licences bought in blocks against the licences in use.'; Code = {
+            $licences = 0..11 | ForEach-Object {
+                $purchased = 200 + 50 * [int]($_ -ge 3) + 100 * [int]($_ -ge 8)
+                [pscustomobject]@{ Month = ([datetime]'2026-01-01').AddMonths($_); Purchased = $purchased; 'In use' = [math]::Min($purchased, 170 + 14 * $_) }
+            }
+            New-UDEChart -Data $licences -Type step -X Month -Y Purchased, 'In use' -YMin 0 -Height 320px
+        }
+    }
+    @{ Section = 'Lines and time'; Title = 'A changing mix over time (theme river)'; Text = '-Type themeriver stacks one band per -GroupBy value around a centre line: open findings per week by type.'; Code = {
+            $rng = [System.Random]::new(6)
+            $types = [ordered]@{
+                'Patch > 30 days' = @{ Base = 80; Trend = 1.5 }
+                'Not in CMDB'     = @{ Base = 60; Trend = -2.5 }
+                'No EDR'          = @{ Base = 45; Trend = -2 }
+                'No backup'       = @{ Base = 30; Trend = -1 }
+            }
+            $findings = foreach ($w in 0..15) {
+                foreach ($type in $types.Keys) {
+                    [pscustomobject]@{
+                        Week     = ([datetime]'2026-08-03').AddDays(7 * $w)
+                        Type     = $type
+                        Findings = [math]::Max(2, [math]::Round($types[$type].Base + $types[$type].Trend * $w + $rng.Next(-6, 7)))
+                    }
+                }
+            }
+            New-UDEChart -Data $findings -Type themeriver -X Week -GroupBy Type -Y Findings -Height 360px
+        }
+    }
     #endregion
 
     #region Distributions
@@ -132,6 +160,15 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $channels -Type donut -X Channel -Y Tickets -Height 320px
         }
     }
+    @{ Section = 'Shares'; Title = 'Pie as a rose'; Text = '-Rose turns a pie into a Nightingale chart: the radius shows the value.'; Code = {
+            $categories = 'Password reset', 'Hardware', 'Network', 'Access request', 'Software', 'E-mail', 'VPN', 'Printer'
+            $tickets = $categories | ForEach-Object -Begin { $i = 0 } -Process {
+                $i++
+                [pscustomobject]@{ Category = $_; Tickets = 300 - 28 * $i + 5 * $_.Length }
+            }
+            New-UDEChart -Data ($tickets | Sort-Object Tickets -Descending) -Type pie -Rose -X Category -Y Tickets -Height 340px
+        }
+    }
     @{ Section = 'Shares'; Title = 'Funnel'; Code = {
             $stages = @(
                 [pscustomobject]@{ Stage = 'Created'; Tickets = 2000 }
@@ -152,6 +189,19 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
                 [pscustomobject]@{ Area = 'Staff'; Item = 'Operations'; EUR = 54000 }
             )
             New-UDEChart -Data $costs -Type treemap -Path Area, Item -Y EUR -Format 'compactcurrency:EUR' -Height 340px
+        }
+    }
+    @{ Section = 'Shares'; Title = 'Sunburst from one path column'; Text = 'One "a/b/c" column is the whole hierarchy; the rings go outwards from the root, a click zooms into a folder.'; Code = {
+            $folders = @(
+                [pscustomobject]@{ Folder = 'Shares/Finance/Reports'; Size = 320GB }
+                [pscustomobject]@{ Folder = 'Shares/Finance/Archive'; Size = 910GB }
+                [pscustomobject]@{ Folder = 'Shares/HR'; Size = 140GB }
+                [pscustomobject]@{ Folder = 'Profiles/Roaming'; Size = 610GB }
+                [pscustomobject]@{ Folder = 'Profiles/Redirected'; Size = 450GB }
+                [pscustomobject]@{ Folder = 'Software/Installers'; Size = 260GB }
+                [pscustomobject]@{ Folder = 'Software/Images'; Size = 380GB }
+            )
+            New-UDEChart -Data $folders -Type sunburst -Path Folder -Y Size -Format bytes -Height 360px
         }
     }
     #endregion
@@ -275,6 +325,29 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
                 }
             }
             New-UDEChart -Data $kpis -Type matrix -Y Customer -GroupBy Kpi -X Week -Value Value -CellType Area -Height 300px
+        }
+    }
+    @{ Section = 'Comparisons'; Title = 'Two measures per item (scatter)'; Text = 'One point per datastore: latency against IOPS, -Size scales the point by the capacity, -GroupBy colours the tiers.'; Code = {
+            $rng = [System.Random]::new(3)
+            $tiers = [ordered]@{
+                Flash  = @{ IOPS = 40000; Ms = 0.5 }
+                Hybrid = @{ IOPS = 10000; Ms = 3 }
+                Disk   = @{ IOPS = 6000; Ms = 5.5 }
+            }
+            $datastores = foreach ($tier in $tiers.Keys) {
+                foreach ($n in 1..12) {
+                    $load = $rng.NextDouble()
+                    [pscustomobject]@{
+                        Datastore = '{0}-{1:00}' -f $tier, $n
+                        Tier      = $tier
+                        IOPS      = [math]::Round($tiers[$tier].IOPS * (0.2 + $load))
+                        Latency   = [math]::Round($tiers[$tier].Ms * (0.5 + 0.6 * $load + 0.5 * $rng.NextDouble()), 1)
+                        TB        = $rng.Next(4, 64)
+                    }
+                }
+            }
+            New-UDEChart -Data $datastores -Type scatter -X IOPS -Y Latency -Size TB -GroupBy Tier -XAxisType Value -XFormat compact `
+                -XTitle IOPS -YTitle 'ms' -MarkLine @{ value = 5; name = 'SLA' } -Height 340px
         }
     }
     @{ Section = 'Comparisons'; Title = 'Many measures (parallel)'; Text = 'Drag along an axis to keep only the lines in that range; -OnSelect gets their rows.'; Code = {
