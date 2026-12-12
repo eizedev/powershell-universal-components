@@ -421,7 +421,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             # -EventColumns: only these columns of the row travel back to the server
             New-UDEChart -Data $daily -Type bar -X Day -Y Opened -Brush -EventColumns Day, Opened -OnClick {
                 # on a time axis $EventData.name is empty: the day comes from the row
-                Show-UDToast -Message ('{0:yyyy-MM-dd}: {1} tickets' -f [datetime]$EventData.row.Day, $EventData.row.Opened)
+                Show-UDToast -Message ('{0}: {1} tickets' -f ([string]$EventData.row.Day).Substring(0, 10), $EventData.row.Opened)
             } -OnSelect {
                 $Session:Range = $EventData; Sync-UDElement -Id 'ticket-table'
             } -Height 320px
