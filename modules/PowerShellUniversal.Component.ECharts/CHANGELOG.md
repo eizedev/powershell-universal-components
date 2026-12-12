@@ -34,9 +34,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   the `-Facet` column. `-LabelColumn` and `-LabelTemplate` in `-Facet` cells now show
   their own row the same way
   ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
-- `-Facet` with `-Stacked`: the value scale all cells share reaches the largest stack, not only the
-  largest single value, so stacks are no longer cut off at the top; positive and negative values
-  stack apart, as the bars do. This also holds for `-Horizontal` and the `-SecondaryY` axis.
+- `-Facet` with `-Stacked`: each cell stacks its own values. Before, the bars of a cell started on
+  top of the stacks of the cells before it, so they floated or left the plot. The value scale all
+  cells share now reaches the largest stack, not only the largest single value; positive and
+  negative values stack apart, as the bars do. This also holds for `-Horizontal` and the
+  `-SecondaryY` axis.
 
 ## [0.4.0] - 2026-12-11
 

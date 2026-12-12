@@ -481,8 +481,9 @@ function facetCell(p, i, shared) {
     const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: { ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: horizontal || undefined }, name: undefined, splitNumber: 3 }));
     const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
     const valueKey = valueAxisKey(horizontal);
-    // ids are unique across the chart: each cell has its own helper series
-    const series = p.series.map((s) => ({ ...s, data: inAllRows(s.data, shared.rowsOf[i]), id: s.id === undefined ? undefined : `${s.id}-${i}`, [categoryAxisKey(horizontal)]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
+    // ids are unique across the chart: each cell has its own helper series. So are stack names:
+    // ECharts stacks series of one name across all grids, so a cell would start on the one before
+    const series = p.series.map((s) => ({ ...s, ...(s.stack ? { stack: `${s.stack}-${i}` } : {}), data: inAllRows(s.data, shared.rowsOf[i]), id: s.id === undefined ? undefined : `${s.id}-${i}`, [categoryAxisKey(horizontal)]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
     return { categoryAxis, valueAxes, series };
 }
 

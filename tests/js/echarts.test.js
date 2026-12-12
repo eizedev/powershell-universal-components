@@ -1442,6 +1442,19 @@ test("-Facet -Stacked: one scale for all cells up to the largest stack, also hor
     assert.ok(shares.yAxis.every((a) => typeof a.max === "function" && a.max({ max: 100.00000001 }) >= 100 && a.min === 0), JSON.stringify(scale(shares.yAxis)));
 });
 
+test("-Facet -Stacked: ECharts stacks each cell on its own, not on the cell before", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = [{ team: "A", x: "p", a: 5, b: 5 }, { team: "A", x: "q", a: 1, b: 2 }, { team: "B", x: "p", a: 1, b: 1 }, { team: "B", x: "q", a: 2, b: 3 }];
+    for (const horizontal of [false, true]) {
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+        chart.setOption({ ...(await drawnFacets({ chartType: "bar", data: rows, x: "x", y: ["a", "b"], stacked: true, facet: "team", horizontal }, 800, 12)), animation: false });
+        // the top of each bar as ECharts stacked it
+        const tops = chart.getModel().getSeries().map((s) => { const d = s.getData(); return d.mapArray(d.getCalculationInfo("stackResultDimension"), (v) => v); });
+        chart.dispose();
+        assert.deepEqual(tops, [[5, 1], [10, 3], [1, 2], [2, 5]], `horizontal ${horizontal}`);
+    }
+});
+
 test("-Facet: a click names the row of its own cell, not the first cell's (#383)", () => {
     // rows in mixed order, as a query returns them
     const rows = [...causes].reverse();
