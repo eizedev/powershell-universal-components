@@ -80,8 +80,9 @@ function propsOf(example, el) {
     return props;
 }
 
-// as PSU's withComponentFeatures (universal-dashboard 1.1.2): setState merges into the component's
-// state, which comes back as its props, so a page shows what a key the component sets does to it.
+// as PSU's withComponentFeatures (read in universal-dashboard 1.1.2, index.js and dist/index.js):
+// setState merges into the component's state, which comes back as its props, so a page shows what a
+// key the component sets does to it.
 // PSU merges into a copy of the state from its render; a functional update here, same result per call
 function WithState({ Component, props }) {
     const [state, setStateOf] = useState(props);

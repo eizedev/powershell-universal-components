@@ -164,13 +164,12 @@ test("ECharts: what the width rules hid or shrank comes back when the chart wide
     }
 });
 
-test("ECharts: -Zoom Slider keeps the slider, its room below the axis and the reader's window when the chart draws again with new rows (#399)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+test("ECharts: the reader's window and the slider's room below the axis survive a redraw with new rows (-Zoom Slider)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
     const echarts = await import(echartsUrl);
     const rowsOf = (n) => Array.from({ length: n }, (_, i) => ({ Time: new Date(Date.UTC(2026, 10, 3, i)).toISOString(), Ms: 90 + (i % 9) }));
     const props = { chartType: "line", data: rowsOf(48), x: "Time", y: "Ms", zoom: "Slider" };
     const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
-    // as EChart.jsx draws an update; the props stay those of New-UDEChart and Set-UDEChartData, since the
-    // chart keeps the reader's zoom for Get-UDElement outside its props
+    // as EChart.jsx draws an update
     const draw = (p) => setOptionForWidth(chart, { ...buildOption(p, { locale: "en-US" }), animation: false }, { width: 800 });
     const drawn = () => {
         const o = chart.getOption();
