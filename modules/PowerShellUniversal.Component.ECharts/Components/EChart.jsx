@@ -256,13 +256,13 @@ export default function EChart(props) {
         const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        // own: -Options and the chart's own style parameters (-TrendColor, -TrendWidth, -TrendDash, -ParetoStyle)
-        chart.setOption(pageStyled(placed, page, { options: props.options, trendColor: props.trendColor, trendWidth: props.trendWidth, trendDash: props.trendDash, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle)
+        chart.setOption(pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendColor, props.trendWidth, props.trendDash, props.paretoStyle]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle, props.paretoStyle]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {

@@ -47,7 +47,7 @@ is not set leaves the module's own default.
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
-| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, up to 20 (default 1.5) | - |
+| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
 | `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - |
 | `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - |
@@ -121,12 +121,17 @@ Without a map, palette colours follow the order of the series or items:
 ## Order
 
 The module's theme, then the CSS properties, then `-LightTheme`/`-DarkTheme`, then `-Palette`,
-`-ColorMap` and `-Options` of the single chart. For `-Trend` lines: `-TrendColor`, `-TrendWidth` and
-`-TrendDash` first, then `-Options`, then the `--psu-chart-trend-*` properties, then the module's
-default (dashed, 1.5 px, a moving average in its series' colour). The chart's background always stays transparent (it sits on the card),
+`-ColorMap` and `-Options` of the single chart. The chart's background always stays transparent (it sits on the card),
 so a theme's `backgroundColor` has no effect. CSS properties follow the page's mode, also for a chart
 pinned with `-Theme Light` or `Dark`, and are read when the chart is created, when the mode changes and
 when a stylesheet changes (see above).
+
+The lines of `-Trend` take colour, width and dash from the first that sets them:
+
+1. `-TrendStyle` of the chart (`Color`, `Width`, `Dash`)
+2. `-Options` of the chart
+3. `--psu-chart-trend-color`, `--psu-chart-trend-width`, `--psu-chart-trend-dash`
+4. the module's default: dashed, 1.5 px, a moving average in its series' colour
 
 For the line and the reference line of a Pareto chart a chart's own `-ParetoStyle` wins, then
 `-Options`, then the `--psu-chart-pareto-*` properties, then the defaults

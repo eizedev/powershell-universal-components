@@ -30,7 +30,7 @@
             "tests/powershell/PivotTemplates.Tests.ps1": [692]
         },
         "functions": {
-            "New-UDEChart": [129]
+            "New-UDEChart": [127]
         }
     }
 }

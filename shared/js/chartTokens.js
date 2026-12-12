@@ -36,8 +36,7 @@ export const PARETO_TOKENS = Object.freeze({
     dimOpacity: "--psu-chart-pareto-dim-opacity"
 });
 
-// the style tokens of single chart elements, by group; the end of a key says how its value is read
-// (ECharts themes.js readCssTokens: ...Color, ...Width, ...Size, ...Dash, ...Opacity)
+// the style tokens of single chart elements, by group (ECharts themes.js STYLE_PARSERS reads each key)
 export const STYLE_TOKENS = Object.freeze({ trend: TREND_TOKENS, pareto: PARETO_TOKENS });
 
 // --psu-chart-1 ... --psu-chart-12: the series colours

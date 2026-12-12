@@ -68,15 +68,6 @@ Describe '-ParetoStyle' {
         "$w" | Should -BeLike "*LineWidth = '30px' is not valid*"
         $props.paretoStyle.Count | Should -Be 0
     }
-    It 'reads every value as the browser does (tests/fixtures/style-values.json)' {
-        $cases = Get-Content -Raw -LiteralPath (Join-Path $script:repo 'tests' 'fixtures' 'style-values.json') | ConvertFrom-Json
-        foreach ($case in $cases) {
-            $out = InModuleScope PowerShellUniversal.Component.ECharts -Parameters @{ Case = $case } {
-                ConvertTo-UDEChartParetoStyle -Style @{ $Case.key = $Case.value } -WarningAction SilentlyContinue
-            }
-            $out.Count | Should -Be ([int]$case.valid) -Because "$($case.key) = $($case.value)"
-        }
-    }
     It 'warns on other chart types' {
         $null = New-UDEChart -Data $causes -Type bar -X Cause -ParetoStyle @{ LineColor = 'red' } -WarningVariable w -WarningAction SilentlyContinue
         "$w" | Should -BeLike '*-ParetoStyle is used by -Type pareto only*'

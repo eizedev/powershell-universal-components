@@ -25,53 +25,52 @@ export const TREND_STYLE = Object.freeze({ width: 1.5, dash: "dashed", color: un
 // its reference line dashed in the muted colour (never a series colour), the bars after it at half opacity
 export const PARETO_STYLE = Object.freeze({ lineWidth: 2, lineDash: "solid", symbolSize: 6, thresholdWidth: 1, thresholdDash: "dashed", dimOpacity: 0.5 });
 
-// the dash tokens and parameters: a line type of ECharts, or dash and gap lengths in px ("6 3")
+// the dash tokens, -TrendStyle Dash and -ParetoStyle LineDash/ThresholdDash: a line type of ECharts, or dash and gap lengths in px ("6 3")
 export function parseDash(value) {
     const v = String(value || "").trim().toLowerCase();
     if (v === "solid" || v === "dashed" || v === "dotted") return v;
-    const lengths = v.split(/[\s,]+/).map((x) => parseFloat(x));
-    return v && lengths.every((x) => Number.isFinite(x) && x >= 0) && lengths.some((x) => x > 0) ? lengths : undefined;
+    // each length a plain number, at least one of them more than 0 (ConvertTo-UDEChartStyle.ps1 the same)
+    const parts = v.split(/[\s,]+/);
+    return v && parts.every((x) => /^\d+(\.\d+)?$/.test(x)) && parts.some((x) => parseFloat(x) > 0) ? parts.map(parseFloat) : undefined;
 }
 
-// --psu-chart-trend-width and -TrendWidth: px, a bare number, more than 0 and up to 20
-export function parseWidth(value) {
-    const m = /^\s*(\d+(\.\d+)?)\s*(px)?\s*$/.exec(String(value || ""));
-    const w = m ? parseFloat(m[1]) : NaN;
+// the width tokens and the Width keys of -TrendStyle and -ParetoStyle: a length (fonts.js parseLength,
+// rem and em against the root font size), more than 0 and up to 20 px
+export function parseWidth(value, rootPx = 16) {
+    const w = parseLength(value, rootPx);
     return w > 0 && w <= 20 ? w : undefined;
 }
 
-// the --psu-chart-pareto-* widths and sizes and -ParetoStyle's: a length (fonts.js parseLength, rem
-// and em against the root font size) above 0 and up to max px
-function lengthUpTo(max) {
-    return (value, rootPx) => {
-        const n = parseLength(value, rootPx);
-        return n > 0 && n <= max ? n : undefined;
-    };
+// --psu-chart-pareto-symbol-size and -ParetoStyle SymbolSize: as a width, up to 40 px
+function parseSize(value, rootPx = 16) {
+    const n = parseLength(value, rootPx);
+    return n > 0 && n <= 40 ? n : undefined;
 }
 
-const color = (v) => (isColor(String(v ?? "").trim()) ? String(v).trim() : undefined);
+const color = (v) => (typeof v === "string" && isColor(v.trim()) ? v.trim() : undefined);
 const opacity = (v) => (String(v ?? "").trim() !== "" && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : undefined);
 
-// how each style token's value is read, per group and key of shared/js/chartTokens.js STYLE_TOKENS (a
-// test checks that every key has one); -ParetoStyle's values are read the same way
+// how each style token's value is read, per group and key of shared/js/chartTokens.js STYLE_TOKENS;
+// a chart's own style parameter (-TrendStyle, -ParetoStyle) is read the same way; a test checks
+// that every key has its parser
 export const STYLE_PARSERS = Object.freeze({
     trend: { color, width: parseWidth, dash: parseDash },
     pareto: {
         lineColor: color,
-        lineWidth: lengthUpTo(20),
+        lineWidth: parseWidth,
         lineDash: parseDash,
-        symbolSize: lengthUpTo(40),
+        symbolSize: parseSize,
         thresholdColor: color,
-        thresholdWidth: lengthUpTo(20),
+        thresholdWidth: parseWidth,
         thresholdDash: parseDash,
         dimOpacity: opacity
     }
 });
 
 /*
- * The valid values of one style group, each only when given: `values` maps the group's keys (camelCase,
- * as STYLE_TOKENS names them) to raw values, from the page's tokens or a chart's own parameter; rootPx
- * is the page's root font size for rem and em. Keys the group does not have are ignored.
+ * The valid values of one style group, each only when given: `values` maps the group's keys (as
+ * STYLE_TOKENS names them) to raw values, from the page's tokens or a chart's own parameter; rootPx is
+ * the page's root font size for rem and em. Keys the group does not have are ignored.
  */
 export function styleValues(group, values, rootPx = 16) {
     const set = {};
@@ -128,15 +127,10 @@ export function pageTokens() {
     return readCssTokens((name) => style.getPropertyValue(name).trim());
 }
 
-// the page's root font size in px, for rem and em in a chart's own style values (-ParetoStyle)
+// the page's root font size in px, for rem and em in a chart's own style values (-TrendStyle, -ParetoStyle)
 export function rootFontSize() {
     if (typeof document === "undefined") return 16;
     return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-}
-
-// the tokens the theme itself is made from: colours and font size; the style groups style series
-function themeTokens(tokens) {
-    return Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
 }
 
 // objects merge key by key, everything else (arrays such as a palette) replaces
@@ -221,6 +215,11 @@ export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
     const c = { ...base, ...themeTokens(tokens), palette, textToken: tokens.text };
     const theme = themeFor(c, psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
+}
+
+// the tokens the theme is made of: colours and font size; the style groups (STYLE_TOKENS) style series
+function themeTokens(tokens) {
+    return Object.fromEntries(Object.entries(tokens).filter(([key]) => !(key in STYLE_TOKENS)));
 }
 
 // the page behind the transparent chart: full screen paints it, labels on translucent fills are read on it

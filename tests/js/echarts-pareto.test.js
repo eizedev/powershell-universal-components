@@ -10,7 +10,6 @@ import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.E
 import { blend, textOn } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
 import { STYLE_TOKENS } from "../../shared/js/chartTokens.js";
-import { readFileSync } from "node:fs";
 
 // the tickets of the agreed mockup, in an unsorted order
 const causes = [["Printer", 22], ["Network", 48], ["VPN", 6], ["Password", 35], ["Disk", 9], ["Licence", 12], ["Other", 4]].map(([Cause, Tickets]) => ({ Cause, Tickets }));
@@ -123,14 +122,10 @@ test("-ParetoStyle wins over -Options, the token and the default; every key is r
     assert.deepEqual(styleValues("pareto", { lineWidth: "0.25rem" }, 20), { lineWidth: 5 });
 });
 
-test("every style token has its parser, and -ParetoStyle values follow the same rules as in PowerShell", () => {
+// the cases of tests/fixtures/style-values.json (pareto among them) run in echarts-trend.test.js
+test("every style token has its parser", () => {
     for (const [group, names] of Object.entries(STYLE_TOKENS)) {
         assert.deepEqual(Object.keys(STYLE_PARSERS[group]).sort(), Object.keys(names).sort(), group);
-    }
-    const cases = JSON.parse(readFileSync(new URL("../fixtures/style-values.json", import.meta.url), "utf8"));
-    for (const { key, value, valid } of cases) {
-        const name = key[0].toLowerCase() + key.slice(1);
-        assert.equal(styleValues("pareto", { [name]: value })[name] !== undefined, valid, `${key} = ${value}`);
     }
 });
 

@@ -275,9 +275,8 @@ function New-UDEChart {
         points with a value, from the n-th point on (fewer points than the window: no line), in the
         colour of its series and in the axis tooltip; on a time or value axis in the order of x, on
         a category axis in category order with a gap where a category has no value. It averages each
-        series' own values and is not stacked with -Stacked. Colour, width and dash: -TrendColor,
-        -TrendWidth and -TrendDash, else -Options, else the --psu-chart-trend-* properties of the
-        app's stylesheet (docs: Themes).
+        series' own values and is not stacked with -Stacked. Colour, width and dash: -TrendStyle,
+        else -Options, else the --psu-chart-trend-* properties of the app's stylesheet (docs: Themes).
     .PARAMETER Forecast
         With -Trend Linear on a time or value axis: continue the trend for this many steps of the data.
     .PARAMETER TrendTarget
@@ -286,16 +285,16 @@ function New-UDEChart {
         data's span.
     .PARAMETER TrendWindow
         With -Trend MovingAverage: the points each average takes (2 to 10000). Default: 5.
-    .PARAMETER TrendColor
-        Colour of every trend line of the chart (a CSS colour: '#e53935', 'rgb(0,0,0)', 'gray'). Wins
-        over -Options and --psu-chart-trend-color. Default: a moving average in the colour of its
-        series, a linear trend in a palette colour.
-    .PARAMETER TrendWidth
-        Line width of every trend line in px, more than 0 and up to 20. Wins over -Options and
-        --psu-chart-trend-width. Default: 1.5.
-    .PARAMETER TrendDash
-        Line type of every trend line: solid, dashed, dotted, or dash and gap lengths in px ('6 3').
-        Wins over -Options and --psu-chart-trend-dash. Default: dashed.
+    .PARAMETER TrendStyle
+        The look of every trend line of this chart, over -Options and the app's --psu-chart-trend-*
+        properties. Keys, in any case:
+        - Color: a CSS colour ('#e53935', 'rgb(0,0,0)', 'gray'). A colour name is not checked: an
+          unknown one draws in the browser's default colour. Default: a moving average in the colour
+          of its series, a linear trend in a palette colour.
+        - Width: px or a bare number, more than 0 and up to 20; rem and em count against the page's
+          root font size. Default: 1.5.
+        - Dash: solid, dashed, dotted, or dash and gap lengths in px ('6 3'), not all 0. Default: dashed.
+        An unknown key or an invalid value gives a warning and is left out.
     .PARAMETER TrendName
         Legend name of the trend line. Default: '<series> (trend)', with MovingAverage
         '<series> (<n>-point average)', in the language of -Locale.
@@ -452,9 +451,7 @@ function New-UDEChart {
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
         [ValidateRange(2, 10000)][int]$TrendWindow,
-        [ValidatePattern('^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|[a-z]+)$')][string]$TrendColor,
-        [ValidateScript({ $_ -gt 0 -and $_ -le 20 })][Nullable[double]]$TrendWidth,
-        [ValidatePattern('^(solid|dashed|dotted|\d+(\.\d+)?([\s,]+\d+(\.\d+)?)*)$')][string]$TrendDash,
+        [hashtable]$TrendStyle,
         [string]$TrendName,
         [string]$Title,
         [string]$Subtitle,
@@ -530,7 +527,7 @@ function New-UDEChart {
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
     $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
-    Write-UDEChartTrendWarning -Bound $PSBoundParameters
+    Write-UDEChartTrendWarning -Bound $PSBoundParameters -Type $Type
     $props += $events
     $props
 }

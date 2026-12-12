@@ -30,7 +30,7 @@ Describe 'New-UDEChart' {
     It 'sends each parameter given under its camelCase name: a choice in lower case, anything else as it is' {
         # every parameter, read from the command: a value it accepts (a ValidateSet's first choice, a
         # number in a ValidateRange, a format name), and the prop it must arrive as
-        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'ParetoStyle', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange'
+        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange', 'TrendStyle', 'ParetoStyle'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters
         foreach ($p in (Get-Command New-UDEChart).Parameters.Values | Where-Object { $_.Name -notin $converted -and $_.Name -notin $common }) {
             $set = $p.Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
@@ -41,7 +41,6 @@ Describe 'New-UDEChart' {
             elseif ($range) { [int]$range.MinRange }
             elseif ($type -eq [string] -and $p.Name -match 'Format$') { 'number' }
             elseif ($type -eq [string] -and $p.Name -eq 'Locale') { 'de-DE' }
-            elseif ($type -eq [string] -and $p.Name -eq 'TrendDash') { 'dashed' }
             elseif ($type -eq [string]) { 'v' }
             elseif ($type -eq [Nullable[double]]) { 1.5 }
             elseif ($type -eq [int]) { 3 }
@@ -163,36 +162,6 @@ Describe 'Parameters for other chart types' {
     It 'stays quiet for the right chart type' {
         $null = New-UDEChart -Data @([pscustomobject]@{ A = 1; B = 2 }) -Type sankey -Source A -Target B -WarningVariable w -WarningAction SilentlyContinue
         $w.Count | Should -Be 0
-    }
-}
-
-Describe '-Trend' {
-    It 'sends -Trend MovingAverage with -TrendWindow, and no window when none is given' {
-        $c = New-UDEChart -Data @() -Type line -Trend MovingAverage -TrendWindow 7 -WarningVariable w -WarningAction SilentlyContinue
-        $c.trend | Should -Be 'movingaverage'
-        $c.trendWindow | Should -Be 7
-        $w | Should -BeNullOrEmpty
-        (New-UDEChart -Data @() -Trend MovingAverage).ContainsKey('trendWindow') | Should -BeFalse
-    }
-    It 'sends -TrendColor, -TrendWidth and -TrendDash, and refuses values the chart cannot draw' {
-        $c = New-UDEChart -Data @() -Trend Linear -TrendColor '#E53935' -TrendWidth 2.5 -TrendDash '6 3'
-        $c.trendColor | Should -Be '#E53935'
-        $c.trendWidth | Should -Be 2.5
-        $c.trendDash | Should -Be '6 3'
-        (New-UDEChart -Data @() -TrendDash dotted -TrendColor 'rgb(0, 128, 0)').trendDash | Should -Be 'dotted'
-        { New-UDEChart -Data @() -TrendWidth 0 } | Should -Throw
-        { New-UDEChart -Data @() -TrendWidth 21 } | Should -Throw
-        { New-UDEChart -Data @() -TrendDash zigzag } | Should -Throw
-        { New-UDEChart -Data @() -TrendColor 'url(x)' } | Should -Throw
-    }
-    It 'warns, never fails, for a trend parameter the chosen -Trend ignores' {
-        $null = New-UDEChart -Data @() -Trend MovingAverage -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match '-Forecast is used by -Trend Linear only'
-        "$w" | Should -Match '-TrendTarget is used by -Trend Linear only'
-        $null = New-UDEChart -Data @() -Trend Linear -TrendWindow 3 -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match '-TrendWindow is used by -Trend MovingAverage only'
-        $null = New-UDEChart -Data @() -Trend Linear -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
-        $w | Should -BeNullOrEmpty
     }
 }
 

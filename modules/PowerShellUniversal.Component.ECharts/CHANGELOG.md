@@ -11,9 +11,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   mean of the last n points with a value. It has the colour of its series, shows in the axis tooltip
   and is named `<series> (<n>-point average)` in the legend; `-TrendName` overrides it. `-Forecast`
   and `-TrendTarget` with it, or `-TrendWindow` without it, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- `-TrendColor`, `-TrendWidth` and `-TrendDash` style the lines of `-Trend` in one chart; the
-  properties `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style
-  them in every chart of an app ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-TrendStyle @{ Color; Width; Dash }` styles the lines of `-Trend` in one chart; the properties
+  `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style them in every
+  chart of an app. Widths take `px`, a bare number, `rem` or `em`. An unknown key or invalid value, and
+  `-TrendStyle` without `-Trend` or on a chart type without trend lines, give a warning ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - `-Type pareto`: the categories of `-X` as bars, largest first, and the cumulative share of the total
   as a line on a right axis from 0 to 100 %, with a reference line at `-ParetoThreshold` (default 80).
   The bars after the category that reaches it are dimmed; their value labels keep full contrast.
