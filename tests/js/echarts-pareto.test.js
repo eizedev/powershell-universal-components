@@ -67,6 +67,10 @@ test("pareto: bars keep the first row of their category for click events; dataIn
     assert.deepEqual(o.xAxis.data, ["B", "A"]);
     assert.deepEqual(bars(o)[0].data.map((d) => [d.value, d.rowIndex]), [[3, 1], [2, 0]]);
     assert.equal(rowOf(dataRows(rows), { data: bars(o)[0].data[0] }), rows[1]);
+    // without a value column the bars are named for what they show
+    const counted = buildOption({ chartType: "pareto", data: [{ Cause: "A" }, { Cause: "B" }, { Cause: "A" }], x: "Cause", aggregate: "count" }, { locale: "de-DE" });
+    assert.equal(bars(counted)[0].name, textsFor("de-DE").count);
+    assert.deepEqual(bars(counted)[0].data.map((d) => d.value), [2, 1]);
 });
 
 test("pareto: the share line is a helper series: no legend and no -MarkLine statistics of its own", () => {

@@ -73,7 +73,8 @@ function barSeries(props, model, dimmed, ctx) {
     const lfmt = labelFormatter(props, ctx.locale);
     return groups.map((g, gi) => ({
         type: "bar",
-        name: g ?? displayName(model.yKey, props.y),
+        // without a value column (-Aggregate Count alone) the bars are the count of rows
+        name: g ?? (model.yKey === undefined ? ctx.texts.count : displayName(model.yKey, props.y)),
         stack: groups.length > 1 ? "pareto" : undefined,
         emphasis: { focus: "self" },
         // the rank is the data index; rowIndex is the category's (cell's) first row for click events
@@ -105,7 +106,8 @@ function shareLine(props, shares, threshold, ctx) {
         markLine: {
             silent: true,
             symbol: ["none", "none"],
-            label: { formatter: () => pct(threshold), position: "insideEndTop" },
+            // horizontal: at the end next to the share axis above the bars (the category axis runs top-down)
+            label: { formatter: () => pct(threshold), position: props.horizontal ? "insideStartTop" : "insideEndTop" },
             lineStyle: { color: s.threshold, width: s.thresholdWidth, type: s.thresholdDash },
             data: [{ [axis]: threshold }]
         }
