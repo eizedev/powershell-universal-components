@@ -48,6 +48,9 @@ The app has no sign-in, and two pages read the PSU server:
 - **Public data** calls five public web services from the server. The app keeps each answer for an hour. It
   tries a failed call again on the next view, and each try can take up to 45 seconds.
 
+The Live page's sampler, a scheduled endpoint, adds a row every 2 s from the start of the app, also
+while no Live page is open.
+
 Protect the app before people outside your network can reach it, for example with a role in PSU.
 
 The source of the app is

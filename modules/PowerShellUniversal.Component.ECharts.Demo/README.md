@@ -25,7 +25,8 @@ breaks, public data, layouts, technical examples, live data and a benchmark. All
 with a fixed seed, with dates counted from today; "Public data" calls public web APIs from the PSU
 server.
 
-The app has no sign-in, and the Technical page shows the PSU server's processes. Read
+The app has no sign-in, the Technical page shows the PSU server's processes, and the Live page's
+sampler runs every 2 s while the app runs. Read
 [Before you share the app](https://powershell-universal-components.eize.dev/demo/#before-you-share-the-app)
 first.
 

@@ -56,6 +56,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -ParetoThreshold 80 -Height 340px
         }
     }
+    @{ Section = 'Bars'; Title = 'A Pareto chart in a style of its own'; Text = '-ParetoStyle draws the share line of this chart in orange, the reference line red and dotted, and dims the bars after it further.'; Code = {
+            $minutes = [ordered]@{ Storage = 340; Network = 210; Power = 95; Patching = 80; DNS = 45; Certificates = 30; Other = 20 }
+            $downtime = foreach ($cause in $minutes.Keys) { [pscustomobject]@{ Cause = $cause; Minutes = $minutes[$cause] } }
+            New-UDEChart -Data $downtime -Type pareto -X Cause -Y Minutes -ParetoStyle @{ LineColor = '#fb8c00'; ThresholdColor = '#e53935'; ThresholdDash = 'dotted'; DimOpacity = 0.3 } -Height 340px
+        }
+    }
     #endregion
 
     #region Lines and time
@@ -85,6 +91,14 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Lines and time'; Title = 'Weekly rhythm smoothed: a 7-point average'; Text = '-Trend MovingAverage -TrendWindow 7 averages each day with the six before it, so the weekend dips even out.'; Code = {
             $logins = 0..83 | ForEach-Object { $date = ([datetime]'2026-08-03').AddDays($_); [pscustomobject]@{ Day = $date; Logins = [math]::Round(400 + 2.5 * $_ - 180 * [int]($date.DayOfWeek -in 'Saturday', 'Sunday') + 40 * [math]::Sin($_ * 1.7)) } }
             New-UDEChart -Data $logins -Type line -X Day -Y Logins -Trend MovingAverage -TrendWindow 7 -Format 'number:0' -Height 320px
+        }
+    }
+    @{ Section = 'Lines and time'; Title = 'Moving averages in a style of their own'; Text = '-TrendStyle draws every trend line of this chart dotted and 3 px wide; each average keeps the colour of its series.'; Code = {
+            $logins = 0..55 | ForEach-Object {
+                $date = ([datetime]'2026-08-03').AddDays($_); $weekend = [int]($date.DayOfWeek -in 'Saturday', 'Sunday')
+                [pscustomobject]@{ Day = $date; Windows = [math]::Round(420 + 2 * $_ - 200 * $weekend + 30 * [math]::Sin($_ * 1.3)); Linux = [math]::Round(180 + $_ - 60 * $weekend + 20 * [math]::Cos($_ * 0.9)) }
+            }
+            New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -TrendWindow 7 -TrendStyle @{ Width = 3; Dash = 'dotted' } -Height 320px
         }
     }
     @{ Section = 'Lines and time'; Title = 'Business hours only'; Text = 'New-UDEChartTimeBreak cuts nights and weekends out of the time axis.'; Code = {

@@ -1,26 +1,16 @@
 ---
-description: "Live updates of New-UDEChart: Set-UDEChartData replaces a chart's data on the page or appends new rows with -Append and -MaxRows, and keeps zoom and hidden series."
+description: "Live updates of New-UDEChart: Set-UDEChartData appends new rows with -Append and -MaxRows or replaces a chart's data on the page, keeps zoom and hidden series, and how to keep the rows in $Cache when reloads or reconnects matter."
 ---
 
 # Live updates
 
 `Set-UDEChartData` changes the data of a chart on the page without drawing the page again. Zoom and
-hidden series stay.
+hidden series stay. Each update moves the drawn lines to their new points, so a chart updated every
+second is always drawn completely. A series that is new or changes its place is drawn in, such as a
+`-GroupBy` group that appears and the groups after it.
 
-## Replace all rows
-
-Without `-Append`, the rows you send replace all rows of the chart.
-
-```powershell
-New-UDEChart -Id 'cpu' -Data @() -Type line -X Time -Y Load
-New-UDElement -Tag div -AutoRefresh -RefreshInterval 5 -Endpoint {
-    Set-UDEChartData -Id 'cpu' -Data (Get-MyCounter)
-}
-```
-
-`Get-MyCounter` stands for your own source of rows; a stub for it is shown below.
-
-The same works for a drill-down: `-OnClick` plus `Set-UDEChartData` with the level below.
+A series `id` set with `-Options` becomes the start of the series' id, followed by its place and a
+hash of its settings.
 
 ## Append new rows
 
@@ -46,11 +36,6 @@ New-UDApp -Title 'CPU' -Content {
 }
 ```
 
-Each update moves the drawn lines to their new points, so a chart updated every second is always
-drawn completely. A series that is new or changes its place is drawn in, such as a `-GroupBy` group
-that appears and the groups after it.
-A series `id` set with `-Options` becomes the start of the series' id, followed by its place and a hash of its settings.
-
 Everything that reads the rows sees all of them, as after a replace: `-GroupBy`, `-Facet`, `-Trend`,
 `-Aggregate`, `-Sparkline`, the CSV and Excel export, and the row of a click.
 
@@ -65,14 +50,31 @@ a time axis from row to row, so an older row sent late draws the line back.
 A zoomed window keeps its percent positions, so the times it shows shift as rows come in. A window
 at the right end follows the newest rows.
 
-### After a reload, and lost rows
+## Replace all rows
+
+Without `-Append`, the rows you send replace all rows of the chart.
+
+```powershell
+New-UDEChart -Id 'cpu' -Data @() -Type line -X Time -Y Load
+New-UDElement -Tag div -AutoRefresh -RefreshInterval 5 -Endpoint {
+    Set-UDEChartData -Id 'cpu' -Data (Get-MyCounter)
+}
+```
+
+The same works for a drill-down: `-OnClick` plus `Set-UDEChartData` with the level below.
+
+## When reloads or reconnects matter
+
+The `-Append` example above is enough while a lost row does no harm. When a reload or a reconnect
+must not lose rows, use the recipe in this section.
 
 The browser keeps the appended rows only while the page is open. After a reload the chart starts again
 from its `New-UDEChart -Data`, and so it does when a `New-UDDynamic` around it runs again
-(`Sync-UDElement` on the dynamic). `Sync-UDElement` on the chart itself keeps its rows. The page also misses rows sent while the connection is down: when
-PSU reconnects, the updates sent in between do not arrive. Two batches that reach the page before it
-draws again keep only the second one. That is rare, as the page draws each update as it comes, and
-the full replace below brings those rows back too.
+(`Sync-UDElement` on the dynamic). `Sync-UDElement` on the chart itself keeps its rows. The page also
+misses rows sent while the connection is down: when PSU reconnects, the updates sent in between do
+not arrive. Two batches that reach the page before it draws again keep only the second one. That is
+rare, as the page draws each update as it comes, and the full replace below brings those rows back
+too.
 
 So keep the rows on the server as well: one scheduled endpoint samples for everyone, the chart starts
 from those rows, and each page appends only the rows it has not got yet.
