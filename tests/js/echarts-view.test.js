@@ -138,6 +138,7 @@ test("ECharts: what the width rules hid or shrank comes back when the chart wide
         assert.equal(wide.toolbox[3].dataZoom && wide.toolbox[3].brush && wide.toolbox[3].magicType, true);
         chart.dispatchAction({ type: "dataZoom", start: 20, end: 80 });
         chart.dispatchAction({ type: "legendUnSelect", name: "Closed" });
+        chart.dispatchAction({ type: "brush", areas: [{ brushType: "lineX", xAxisIndex: 0, coordRange: [5, 8] }] });
         // wide, narrow, tiny, narrow, wide: back at 800 px the chart looks as it did at the start
         for (const width of [400, 300, 400, 800]) {
             draw(props, width);
@@ -145,12 +146,17 @@ test("ECharts: what the width rules hid or shrank comes back when the chart wide
             assert.deepEqual([o.dataZoom[0].start, o.dataZoom[0].end], [20, 80], `${width}: zoom`);
             assert.equal(o.legend[0].selected.Closed, false, `${width}: legend selection`);
             assert.equal(o.legend[0].itemGap, 20, `${width}: -Options`);
+            assert.deepEqual(chart.getModel().getComponent("brush").areas.map((a) => a.coordRange), [[5, 8]], `${width}: brush`);
         }
         assert.deepEqual(looks(), wide);
         // the same width, -NarrowWidth raised over it and back (the app sends new props)
         draw({ ...props, narrowWidth: 900 }, 800);
         assert.equal(looks().toolbox[3].dataZoom, false);
         draw(props, 800);
+        assert.deepEqual(looks(), wide);
+        // both rules turned off while the chart stays tiny: it looks wide at 300 px
+        draw(props, 300);
+        draw({ ...props, narrowWidth: 0, tinyWidth: 0 }, 300);
         assert.deepEqual(looks(), wide);
     } finally {
         // a failed assertion must not leave the chart running: node would not exit
