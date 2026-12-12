@@ -4,7 +4,7 @@
  * a label stays readable on every palette colour. Pure functions, no DOM.
  */
 
-import { FILL_TEXT } from "./themes.js";
+import { FILL_TEXT } from "./fillText.js";
 
 // the defaults; --psu-chart-fill-text-dark and --psu-chart-fill-text-light replace them (themes.js)
 export const DARK_TEXT = FILL_TEXT.dark;

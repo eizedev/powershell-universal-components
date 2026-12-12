@@ -21,7 +21,8 @@ clear of the rings' round ends.
 In a narrow container the charts use smaller text and hide what does not fit. At or below
 `-NarrowWidth` (default 520 px of the chart's own width) text, margins and the legend get smaller,
 toolbox buttons that need room go and pie slices show percentages inside; at or below `-TinyWidth`
-(default 360 px) value labels and the toolbox go too. `0` turns a rule off. What `-Options` sets wins
+(default 360 px) value labels and the toolbox go too. `0` turns a rule off; a tiny chart always gets
+the narrow rules too, also with a `-TinyWidth` above `-NarrowWidth`. What `-Options` sets wins
 at every width, so a legend, title, grid, label or radius set there stays on a phone; `-Legend` keeps
 its place on a narrow pie.
 

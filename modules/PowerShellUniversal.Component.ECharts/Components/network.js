@@ -237,7 +237,9 @@ export function gantt(props, rows, keys, ctx) {
     const dt = formatter("datetime", ctx.locale);
     // each bar: [lane index, start ms, end ms, label]. The text in a bar contrasts with its fill (the
     // --psu-chart-fill-text-* tokens); its size is the series' label.fontSize, which api.style() reads
-    // from the series as drawn (after -Options and --psu-chart-font-size)
+    // from the series as drawn (after -Options and --psu-chart-font-size). ECharts marks api.style() as
+    // deprecated (a warning in its development build only) but keeps it in 6.1, and nothing else gives
+    // renderItem the series' label options; checked on PSU with a 16 px base: 11 drawn at 14.7 px, 20 from -Options at 26.7 px
     const { fillTextDark, fillTextLight } = ctx.colors;
     const renderItem = (params, api) => {
         const lane = api.value(0);

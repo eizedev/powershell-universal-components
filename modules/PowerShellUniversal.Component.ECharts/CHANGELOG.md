@@ -20,7 +20,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour
   (`--psu-chart-1`) instead of a fixed blue. The "no data" text takes `--psu-chart-muted`, the lines to
   funnel labels outside their stages `--psu-chart-muted` instead of half-transparent page text, and the
-  fill of axis breaks the shade of `-Band` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+  fill of axis breaks the shade of `-Band` (alpha 0.12 to 0.14) ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - Text in gantt bars contrasts with the bar's fill (dark on pale bars) and follows the series'
   `label.fontSize` and `--psu-chart-font-size`; `-EdgeLabel` text sits on the series' `edgeLabel`,
   where `-Options` and `--psu-chart-font-size` reach it ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).

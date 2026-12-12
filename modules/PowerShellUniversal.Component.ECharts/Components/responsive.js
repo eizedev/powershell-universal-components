@@ -1,4 +1,5 @@
 import { CARTESIAN, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
+import { legendRows, needsFit } from "./layout.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
 const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip"]);
@@ -20,25 +21,36 @@ export const NARROW = 520;
 
 export const TINY = 360;
 
-// the chart's breakpoints in px: -NarrowWidth and -TinyWidth, or the defaults; 0 = rule off
+// the chart's breakpoints in px: -NarrowWidth and -TinyWidth, or the defaults; 0 = rule off. A tiny
+// chart is always narrow too: the narrow rules reach at least as far as the tiny ones
 export function breakpoints(props = {}) {
     const width = (value, fallback) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Math.max(0, Number(value)) : fallback);
-    return { narrow: width(props.narrowWidth, NARROW), tiny: width(props.tinyWidth, TINY) };
+    const tiny = width(props.tinyWidth, TINY);
+    return { narrow: Math.max(width(props.narrowWidth, NARROW), tiny), tiny };
 }
 
-// the rules a width falls under, for the layout key of EChart.jsx: the option is applied again only
-// when that changes. Each rule on its own: -TinyWidth may be larger than -NarrowWidth
+// the rules a width falls under: "tiny" (with the narrow rules), "narrow" or "wide"
 export function widthBand(width, props) {
     const { narrow, tiny } = breakpoints(props);
-    const under = (limit) => width > 0 && width <= limit;
-    return [under(narrow) && "narrow", under(tiny) && "tiny"].filter(Boolean).join("+") || "wide";
+    return width > 0 && width <= tiny ? "tiny" : width > 0 && width <= narrow ? "narrow" : "wide";
+}
+
+/*
+ * The layout key of a chart of this size (EChart.jsx): the option is drawn again only when it changes.
+ * The width band of the current props; for charts without a grid, whose plot is placed by size
+ * (fitPlot), also the size and the number of legend lines, rounded so small changes do not count.
+ */
+export function layoutKeyOf(width, height, option, props) {
+    const band = widthBand(width, props);
+    return option && (needsFit(option) || option.eventLanes) ? `${band}|${Math.round(width / 32)}|${Math.round(height / 16)}|${legendRows(option, width)}` : band;
 }
 
 /*
  * A rule without what the app set in -Options (`user`), so the author's keys win at every width: the
  * option the rules apply to has -Options merged in already (buildOption). Shaped like mergeOptions: an
- * object given for a list of objects (series) applies to every element, lists go element by element;
- * anything else the app set (a value, a list of values such as a radius) replaces the rule's whole key.
+ * object given for a list of objects (series) applies to every element, lists go element by element
+ * (a list the app gave for one part, such as two y axes, takes the rule per element); anything else
+ * the app set (a value, a list of values such as a radius) replaces the rule's whole key.
  */
 const nested = (v) => isPlainObject(v) || (Array.isArray(v) && v.some(isPlainObject));
 
@@ -47,7 +59,7 @@ export function withoutUserKeys(rule, user) {
     if (Array.isArray(rule)) {
         return rule.map((r, i) => (Array.isArray(user) ? (i < user.length ? withoutUserKeys(r, user[i]) : r) : withoutUserKeys(r, user)));
     }
-    if (Array.isArray(user)) return user.reduce((r, u) => withoutUserKeys(r, u), rule);
+    if (Array.isArray(user)) return user.map((u) => withoutUserKeys(rule, u));
     if (!isPlainObject(rule) || !isPlainObject(user)) return {};
     const out = {};
     for (const [k, v] of Object.entries(rule)) {

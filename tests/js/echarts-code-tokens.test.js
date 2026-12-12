@@ -8,8 +8,9 @@ import { readdirSync, readFileSync } from "node:fs";
 
 const DIR = new URL("../../modules/PowerShellUniversal.Component.ECharts/Components/", import.meta.url);
 
-// the token defaults: the one place for literals
-const KEPT = new Set(["themes.js"]);
+// the token defaults: the one place for literals (fillText.js holds the two text colours on fills
+// that contrast.js shares with themes.js)
+const KEPT = new Set(["themes.js", "fillText.js"]);
 
 /*
  * The visual literals of a line: a colour, a font size or weight, a corner radius other than a shape,
@@ -19,7 +20,7 @@ const KEPT = new Set(["themes.js"]);
  */
 const PATTERNS = [
     /["'`][^"'`]*?(#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\))/g,
-    /fontSize\s*[:=]\s*["'`]?\d+(\.\d+)?|fontSize\s*(?:[:=][^,;]*)?(?:\?\?|\|\|)\s*\d+/g,
+    /fontSize\s*[:=]\s*["'`]?\d+(\.\d+)?|fontSize\)*\s*(?:[:=][^,;]*)?(?:\?\?|\|\|)\s*\d+/g,
     /fontWeight\s*[:=]\s*["'`]?(\d+|bold|bolder|lighter)/g,
     /(borderRadius|\br)\s*:\s*\[?\s*(?!0\b|50%)\d+/g,
     /opacity\s*:\s*0?\.\d+/g,
@@ -79,7 +80,7 @@ function literalsOf(name) {
 test("the code check finds colours, font sizes and weights, radii and opacities written as literals", () => {
     const bad = [
         'fill: "#fff"', 'color: "#5470c6"', 'areaStyle: { color: "rgba(128,128,128,0.14)" }', 'background: "hsl(0, 0%, 7%)"',
-        "textStyle: { fontSize: 16 }", 'textStyle: { fontSize: "16px" }', "const font = s.label.fontSize || 12;", "fontWeight: \"bold\"", "fontWeight: 600",
+        "textStyle: { fontSize: 16 }", 'textStyle: { fontSize: "16px" }', "const font = s.label.fontSize || 12;", "const font = (legend.textStyle && legend.textStyle.fontSize) || 12;", "fontWeight: \"bold\"", "fontWeight: 600",
         "itemStyle: { borderRadius: 4 }", "shape: { x, y, width, height, r: 3 }", "lineStyle: { opacity: 0.5 }", "areaStyle: { opacity: .2 }",
         'itemStyle: { borderRadius: type === "donut" ? 4 : 0 }', "lineStyle: { opacity: rows.length > 200 ? 0.25 : 0.55 }"
     ];

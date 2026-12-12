@@ -1,5 +1,5 @@
 import { textOn as contrastingText, lighten } from "./contrast.js";
-import { BASE_FONT } from "./fonts.js";
+import { BASE_FONT, TITLE } from "./fonts.js";
 import { chartColors } from "./themes.js";
 import { mergeOptions } from "./optionParts.js";
 
@@ -64,7 +64,7 @@ export function legendRows(option, width) {
     const legend = list(option.legend)[0];
     if (!legend || legend.show === false || legend.orient === "vertical") return 0;
     if (legend.type !== "plain") return 1;
-    const font = (legend.textStyle && legend.textStyle.fontSize) || 12;
+    const font = (legend.textStyle && legend.textStyle.fontSize) || BASE_FONT;
     const icon = legend.itemWidth ?? 25;
     const gap = legend.itemGap ?? 10;
     const room = Math.max(1, width - 20);
@@ -82,7 +82,7 @@ export function legendRows(option, width) {
 }
 
 function legendHeight(rows, legend) {
-    const item = Math.max(legend.itemHeight ?? 14, ((legend.textStyle && legend.textStyle.fontSize) || 12) + 2);
+    const item = Math.max(legend.itemHeight ?? 14, ((legend.textStyle && legend.textStyle.fontSize) || BASE_FONT) + 2);
     return 10 + rows * item + (rows - 1) * (legend.itemGap ?? 10);
 }
 
@@ -99,8 +99,8 @@ export function plotBands(option, width) {
     if (title && title.show !== false && (title.text || title.subtext)) {
         // padding 5, a main line of about 30 px (18 px bold), a sub line of 18 px (12 px), both growing
         // with the text size (--psu-chart-font-size, fonts.js)
-        const main = (title.textStyle && title.textStyle.fontSize) || 18;
-        const sub = (title.subtextStyle && title.subtextStyle.fontSize) || 12;
+        const main = (title.textStyle && title.textStyle.fontSize) || TITLE;
+        const sub = (title.subtextStyle && title.subtextStyle.fontSize) || BASE_FONT;
         top = Math.max(top, 5 + (title.text ? Math.round(main * 5 / 3) : 0) + (title.subtext ? Math.round(sub * 1.5) : 0));
     }
     const legend = list(option.legend)[0];
@@ -230,7 +230,8 @@ function labelText(s, d, sum) {
  * gets narrower to make room. When even that leaves no room, they are hidden (the tooltip and the
  * legend still name the stage). A label that sticks out of its stage would otherwise be dark text on
  * the page background in dark mode, or cover the neighbouring labels. A `left` or `width` the app set
- * in -Options (`mine`, the series' part of it) stays: the labels then go out beside the app's box.
+ * in -Options (`mine`, the series' part of it) stays: the labels then go out beside the app's box, or
+ * are hidden when it leaves no room for them.
  */
 export function fitFunnelLabels(s, width, height, mine = {}) {
     if (s.orient === "horizontal" || !isInside(s.label) || !Array.isArray(s.data)) return s;
@@ -253,8 +254,11 @@ export function fitFunnelLabels(s, width, height, mine = {}) {
     const left = Math.max(8, Math.round(width * 0.04));
     const boxW = width - left - room - GAP;
     const out = { ...s };
+    // the app's box: the labels need the room right of it; the module's: the funnel keeps 45 % of the width
     const kept = setsAny(mine, ["left", "width"]);
-    if (kept || boxW >= width * 0.45) {
+    const appLeft = pct(s.left, width) ?? 0;
+    const appRight = appLeft + (pct(s.width, width) ?? width - appLeft - (pct(s.right, width) ?? 0));
+    if (kept ? width - appRight >= room : boxW >= width * 0.45) {
         if (!kept) Object.assign(out, { left, width: Math.round(boxW) });
         // narrower: a stage that fitted may not fit any more
         misfits = funnelStages(out, width, height).filter((st) => !fits(st)).map((st) => st.index);
@@ -282,7 +286,7 @@ function isPlacedGraph(s) {
 function fitGraph(s, bands, width, height, mine) {
     const data = list(s.data);
     const symbol = Math.max(10, ...data.map((d) => (typeof d.symbolSize === "number" ? d.symbolSize : 10)));
-    const font = (s.label && s.label.fontSize) || 12;
+    const font = (s.label && s.label.fontSize) || BASE_FONT;
     const labelled = s.label && s.label.show !== false;
     const longest = labelled ? Math.max(0, ...data.map((d) => textSize(d.name, font).w)) : 0;
     const reach = bands.toolbox ? Math.max(bands.top, bands.toolbox.y + bands.toolbox.h) : bands.top;
@@ -441,7 +445,7 @@ function itemLabel(series, item) {
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them).
  */
-export function insideLabelColors(option, palette, text, theme = chartColors("light", undefined, {})) {
+export function insideLabelColors(option, palette, text, theme = chartColors("light", undefined, undefined, {})) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     // the darker or the lighter text token, whichever contrasts more with the fill

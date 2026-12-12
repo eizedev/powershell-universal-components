@@ -2,7 +2,7 @@
 // breakpoints, and the colours from the --psu-chart-* tokens. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildOption, responsive, optionForWidth, breakpoints, widthBand, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
 import { chartColors, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { fitPlot, insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
@@ -67,6 +67,8 @@ test("withoutUserKeys: drops what -Options set, by the shapes of mergeOptions", 
     assert.deepEqual(withoutUserKeys(rule, { series: [{ label: { show: false } }] }).series, [{ radius: ["38%", "78%"], label: { fontSize: 11 } }, { label: { show: false } }]);
     // a value for a whole part replaces it
     assert.deepEqual(withoutUserKeys(rule, { legend: false }), { series: rule.series });
+    // a list for one part (two y axes): the rule per element, the second axis keeps the narrow size
+    assert.deepEqual(withoutUserKeys({ yAxis: { axisLabel: { fontSize: 10 } } }, { yAxis: [{ axisLabel: { fontSize: 14 } }, {}] }), { yAxis: [{ axisLabel: {} }, { axisLabel: { fontSize: 10 } }] });
     assert.equal(withoutUserKeys(rule, undefined), rule);
 });
 
@@ -85,12 +87,40 @@ test("-NarrowWidth and -TinyWidth: where the rules start, 0 turns one off", () =
     assert.notEqual(off.series[0].label.show, false);
     // the band decides when EChart.jsx applies the option again
     assert.equal(widthBand(500, {}), "narrow");
-    assert.equal(widthBand(300, {}), "narrow+tiny");
+    assert.equal(widthBand(300, {}), "tiny");
     assert.equal(widthBand(500, { narrowWidth: 400 }), "wide");
     assert.equal(widthBand(300, { tinyWidth: 0 }), "narrow");
     assert.equal(widthBand(0, {}), "wide", "a hidden container has no band");
-    // -TinyWidth above -NarrowWidth: crossing either limit changes the band
-    assert.notEqual(widthBand(350, { narrowWidth: 300 }), widthBand(290, { narrowWidth: 300 }));
+});
+
+test("-TinyWidth above -NarrowWidth: a tiny chart always gets the narrow rules too", () => {
+    assert.deepEqual(breakpoints({ narrowWidth: 300, tinyWidth: 400 }), { narrow: 400, tiny: 400 });
+    assert.deepEqual(breakpoints({ narrowWidth: 0 }), { narrow: TINY, tiny: TINY });
+    const props = { chartType: "bar", data: months, x: "Month", y: ["Opened"], dataLabels: true, narrowWidth: 300, tinyWidth: 400 };
+    const o = drawn(props, 350);
+    assert.equal(o.toolbox.show, false, "tiny rule");
+    assert.equal(o.xAxis.axisLabel.fontSize, 10, "narrow rule");
+    assert.equal(drawn(props, 450).toolbox.itemSize, undefined, "wide above both");
+});
+
+test("layoutKeyOf: a live change of -NarrowWidth draws again, and so does the next resize", () => {
+    const props = { chartType: "bar", data: months, x: "Month", y: ["Opened"], dataLabels: true, narrowWidth: 520, tinyWidth: 200 };
+    const option = buildOption(props, {});
+    const before = layoutKeyOf(400, 300, option, props);
+    assert.equal(before, "narrow");
+    // the app sends -NarrowWidth 300: the key at the stored width 400 changes, so the chart is drawn again, wide
+    const changed = { ...props, narrowWidth: 300 };
+    const now = layoutKeyOf(400, 300, buildOption(changed, {}), changed);
+    assert.equal(now, "wide");
+    assert.notEqual(now, before);
+    // then the container shrinks to 280 px: narrow again, with the narrow rules
+    const after = layoutKeyOf(280, 300, buildOption(changed, {}), changed);
+    assert.equal(after, "narrow");
+    assert.notEqual(after, now);
+    assert.equal(drawn(changed, 280).toolbox.itemSize, 13);
+    // charts placed by size also key on the size
+    const pie = { chartType: "pie", data: shares, x: "Team", y: ["Tickets"] };
+    assert.notEqual(layoutKeyOf(800, 300, buildOption(pie, {}), pie), layoutKeyOf(800, 400, buildOption(pie, {}), pie));
 });
 
 test("a narrow pie keeps -Legend; without it the legend goes to the bottom", () => {
@@ -115,21 +145,21 @@ test("chartColors: each new token has a default in light and dark, and the page'
     const page = { "--psu-chart-fill-text-dark": "#101010", "--psu-chart-fill-text-light": "#fafafa", "--psu-chart-rise": "#00aa00", "--psu-chart-fall": "#aa0000", "--psu-chart-shade": "rgba(0,0,255,0.1)", "--psu-chart-shade-border": "rgba(0,0,255,0.4)", "--psu-chart-fullscreen-background": "#222222", "--psu-chart-error": "#ff00ff" };
     const tokens = readCssTokens((name) => page[name] || "");
     for (const mode of ["light", "dark"]) {
-        const plain = chartColors(mode, undefined, {});
+        const plain = chartColors(mode, undefined, undefined, {});
         for (const key of Object.keys(TOKENS)) assert.ok(plain[key], `${mode}: default for ${key}`);
-        const themed = chartColors(mode, undefined, tokens);
+        const themed = chartColors(mode, undefined, undefined, tokens);
         for (const key of Object.keys(TOKENS).filter((k) => k !== "muted")) assert.equal(themed[key], TOKENS[key], `${mode}: ${key}`);
     }
-    assert.notEqual(chartColors("light", undefined, {}).fullscreenBackground, chartColors("dark", undefined, {}).fullscreenBackground);
+    assert.notEqual(chartColors("light", undefined, undefined, {}).fullscreenBackground, chartColors("dark", undefined, undefined, {}).fullscreenBackground);
     // the palette of -LightTheme/-DarkTheme wins over the tokens' (waterfall totals, gauge arc)
-    assert.equal(chartColors("light", undefined, tokens, { color: ["#abcdef"] }).palette[0], "#abcdef");
+    assert.equal(chartColors("light", undefined, { color: ["#abcdef"] }, tokens).palette[0], "#abcdef");
     // the full-screen background follows PSU's page unless the token sets it
-    assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, {}).fullscreenBackground, "rgb(1, 2, 3)");
-    assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, tokens).fullscreenBackground, "#222222");
+    assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, undefined, {}).fullscreenBackground, "rgb(1, 2, 3)");
+    assert.equal(chartColors("dark", { background: "rgb(1, 2, 3)" }, undefined, tokens).fullscreenBackground, "#222222");
 });
 
 for (const mode of ["light", "dark"]) {
-    const colors = { ...chartColors(mode, undefined, {}), ...TOKENS };
+    const colors = { ...chartColors(mode, undefined, undefined, {}), ...TOKENS };
 
     test(`tokens (${mode}): waterfall steps, totals from the palette, -TotalColor`, () => {
         const steps = [{ Step: "Revenue", Amount: 100 }, { Step: "Costs", Amount: -40 }, { Step: "Result", Amount: 0 }];
@@ -149,7 +179,7 @@ for (const mode of ["light", "dark"]) {
         assert.deepEqual(gauge.series[0].axisLine.lineStyle.color, [[1, colors.palette[0]]]);
         assert.equal(buildOption({ chartType: "bar", data: [], x: "a", y: ["b"] }, { mode, colors }).graphic.style.fill, TOKENS.muted);
         // without colours (tests, the docs site): the defaults of the mode
-        assert.equal(buildOption({ chartType: "bar", data: [], x: "a", y: ["b"] }, { mode }).graphic.style.fill, chartColors(mode, undefined, {}).muted);
+        assert.equal(buildOption({ chartType: "bar", data: [], x: "a", y: ["b"] }, { mode }).graphic.style.fill, chartColors(mode, undefined, undefined, {}).muted);
     });
 
     test(`tokens (${mode}): text on fills, a series label colour kept, the funnel's label lines muted`, () => {
@@ -195,12 +225,18 @@ test("-EdgeLabel: size and place on the series' edgeLabel, the text per link", (
 
 test("funnel: left and width from -Options stay when labels move out of their stages", () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ Stage: `Stage ${i}`, Count: Math.round(1000 * 0.6 ** i) }));
-    const options = { series: { left: 20, width: "50%" } };
+    const options = { series: { left: 20, width: "40%" } };
     const o = buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"], options }, {});
     const fitted = fitPlot(o, { width: 400, height: 260 }, options).series[0];
     assert.equal(fitted.left, 20);
-    assert.equal(fitted.width, "50%");
+    assert.equal(fitted.width, "40%");
     assert.ok(fitted.data.some((d) => d.label && d.label.position === "right"), "labels still move out");
+    // a box that leaves no room right of it: the labels that do not fit are hidden, the box stays
+    const full = { series: { left: 0, width: "100%" } };
+    const hidden = fitPlot(buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"], options: full }, {}), { width: 400, height: 260 }, full).series[0];
+    assert.equal(hidden.width, "100%");
+    assert.ok(hidden.data.some((d) => d.label && d.label.show === false), "hidden");
+    assert.ok(!hidden.data.some((d) => d.label && d.label.position === "right"), "none outside");
     // without them the funnel makes room itself
     assert.equal(typeof fitPlot(buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"] }, {}), { width: 400, height: 260 }).series[0].width, "number");
 });

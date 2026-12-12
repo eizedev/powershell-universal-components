@@ -58,7 +58,11 @@ is not set leaves the module's own default.
 Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
 `label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
 funnel labels outside their stages take `--psu-chart-muted`; waterfall totals and a gauge's arc
-without `-Thresholds` take the first palette colour.
+without `-Thresholds` take the first palette colour. The two text colours on fills take `#rgb`,
+`#rrggbb`, `rgb()` or `rgba()`, which the contrast check reads; anything else keeps their default.
+The other colour tokens take any CSS colour ECharts draws (also names and `hsl()`). Of
+`-LightTheme` and `-DarkTheme`, only the palette and the text colour reach these colours, not their
+other keys.
 
 Set them per mode:
 

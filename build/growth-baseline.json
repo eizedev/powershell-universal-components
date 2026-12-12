@@ -14,7 +14,7 @@
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },
         "lines": {
-            "Function 'EChart'": [251],
+            "Function 'EChart'": [245],
             "Function 'Perspective'": [135],
             "Function 'cartesian'": [327],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, widthBand } from "./buildOption";
+import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, layoutKeyOf } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, themeObject, pageFontSize, chartColors } from "./themes";
+import { ensureTheme, pageFontSize, chartColors } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
-import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
+import { fitPlot, insideLabelColors } from "./layout";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
@@ -155,7 +155,7 @@ export default function EChart(props) {
     }
 
     // the colours an ECharts theme cannot carry, from the page's tokens (themes.js chartColors)
-    const colors = useMemo(() => chartColors(mode, psuTheme, undefined, customTheme), [mode, psuTheme, customTheme]);
+    const colors = useMemo(() => chartColors(mode, psuTheme, customTheme), [mode, psuTheme, customTheme]);
     const option = useMemo(() => {
         try {
             const exportIcons = {
@@ -174,17 +174,10 @@ export default function EChart(props) {
         }
     }, [props, locale, mode, colors, latest]);
 
-    // layout key of the container: the option is applied again only when the width crosses a rule's
-    // limit, or - for charts without a grid, whose plot is placed by size (fitPlot) - when the size or
-    // the number of legend lines changes noticeably
-    const [layoutKey, setLayoutKey] = useState("wide");
-    const latestOption = useLatest(option.value);
-    const keyOf = (w, h) => {
-        // the breakpoints of the latest props: this runs in the size observer made once
-        const base = widthBand(w, latest.current);
-        const o = latestOption.current;
-        return o && (needsFit(o) || o.eventLanes) ? `${base}|${Math.round(w / 32)}|${Math.round(h / 16)}|${legendRows(o, w)}` : base;
-    };
+    // the container's size, and from it with the current props the layout key (responsive.js): the
+    // option is applied again only when that changes, also after -NarrowWidth or -TinyWidth changed
+    const [size, setSize] = useState({ width: 0, height: 0 });
+    const layoutKey = layoutKeyOf(size.width, size.height, option.value, props);
 
     // the component goes (not only the chart, made again for another renderer or locale): its chart
     // hands its view over. Called before the chart's effect, so React runs this cleanup first
@@ -207,7 +200,7 @@ export default function EChart(props) {
             frame = requestAnimationFrame(() => {
                 if (!chart.isDisposed()) {
                     chart.resize();
-                    setLayoutKey(keyOf(width, height));
+                    setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
                 }
             });
         });
@@ -249,14 +242,13 @@ export default function EChart(props) {
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
         const sized = scaleFonts(optionForWidth(styled, option.rules, width), pageFontSize());
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
-        const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(placed, theme.color, theme.textStyle && theme.textStyle.color, colors), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        chart.setOption(insideLabelColors(placed, colors.palette, colors.text, colors), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, colors, props.options]);
+    }, [option, layoutKey, colors, props.options]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {

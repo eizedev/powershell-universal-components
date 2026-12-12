@@ -24,7 +24,7 @@ import { resolveTooltipMode } from "./tooltipMode.js";
 
 export { LARGE, quantile, boxStats, displayName, mergeOptions, axisBreaks, linearFit, toolboxOf, aggregate } from "./optionParts.js";
 export { tooltipTracksHover } from "./cartesian.js";
-export { NARROW, TINY, breakpoints, widthBand, withoutUserKeys, responsive, optionForWidth } from "./responsive.js";
+export { NARROW, TINY, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, responsive, optionForWidth } from "./responsive.js";
 export { uprightRingLabels } from "./polar.js";
 
 /*
@@ -166,7 +166,7 @@ export function buildOption(props, ctx = {}) {
     // tooltipState: the hover state EChart.jsx keeps for -TooltipMode Auto (tooltipMode.js)
     const tooltipMode = resolveTooltipMode(props.tooltipMode, type);
     // colours: the page's tokens over the defaults (EChart.jsx); without them (tests, the docs site) the defaults
-    const colors = ctx.colors || chartColors(ctx.mode, undefined, {});
+    const colors = ctx.colors || chartColors(ctx.mode, undefined, undefined, {});
     const context = { locale: ctx.locale || "en-US", texts: textsFor(ctx.locale || "en-US"), exportIcons: ctx.exportIcons, tooltipMode, tooltipState: ctx.tooltipState, colors };
     let option;
     if (CARTESIAN.has(type) && props.sparkline) {

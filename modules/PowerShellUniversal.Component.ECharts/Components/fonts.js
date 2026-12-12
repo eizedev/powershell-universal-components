@@ -13,7 +13,7 @@ const MAX_FONT = 32;
 
 // ECharts' own sizes where an option leaves them out (ECharts 6.1): these are filled in before
 // scaling, so the factor reaches them and the layout code (layout.js) reads the size that is drawn
-const TITLE = 18;
+export const TITLE = 18;
 const TOOLTIP = 14;
 const AXES = ["xAxis", "yAxis", "radiusAxis", "angleAxis", "singleAxis", "parallelAxis"];
 const SERIES_LABELS = ["label", "endLabel", "edgeLabel", "upperLabel"];

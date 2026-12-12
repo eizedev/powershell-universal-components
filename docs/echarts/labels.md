@@ -71,6 +71,7 @@ whichever contrasts more with the fill (with `-NegativeColor`, the fill of each 
 in `-Options` for the series or an item wins. The two colours are tokens ([Themes](themes.md)).
 
 A funnel stage too small for its label (the last stages, or every stage of a low chart with many of
-them) gets the label on one line right of the funnel, in the page's text colour, with a line to the stage
-in the muted colour; the funnel gets narrower for it, unless `-Options` sets its `left` or `width`. Where even that leaves too little room, the label is hidden;
-the tooltip and the legend name the stage.
+them) gets the label on one line right of the funnel, in the page's text colour, with a line to the
+stage in the muted colour; the funnel gets narrower for it, unless `-Options` sets its `left` or
+`width`. Where even that leaves too little room, the label is hidden; the tooltip and the legend name
+the stage.
