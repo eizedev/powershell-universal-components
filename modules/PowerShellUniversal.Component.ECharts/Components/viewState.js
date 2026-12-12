@@ -20,7 +20,9 @@ export function readView(chart) {
         return null;
     }
     const option = chart.getOption() || {};
-    const zoom = (option.dataZoom || []).map((z, dataZoomIndex) => ({ dataZoomIndex, start: z.start, end: z.end }));
+    // getOption leaves the toolbox's own dataZoom out as null, at its index: after an option without
+    // a slider (-Data @()) the slider comes after it (#404). The index stays the one ECharts counts
+    const zoom = (option.dataZoom || []).flatMap((z, dataZoomIndex) => (z ? [{ dataZoomIndex, start: z.start, end: z.end }] : []));
     const legend = Object.assign({}, ...(option.legend || []).map((l) => l.selected || {}));
     const brushModel = model.getComponent("brush");
     // the range in data values and the grid it is drawn in; ECharts computes the pixels again

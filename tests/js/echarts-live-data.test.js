@@ -3,7 +3,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { NO_LIVE_DATA, nextLiveData, handOverLiveData, takeLiveData } from "../../modules/PowerShellUniversal.Component.ECharts/Components/liveData.js";
-import { handOverView, takeHandedOverView } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
+import { handOverView, takeHandedOverView, setOptionForWidth, readView } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { withSeriesIds } from "../../modules/PowerShellUniversal.Component.ECharts/Components/seriesIds.js";
 import { existsSync } from "node:fs";
@@ -167,7 +167,8 @@ test("series ids: the same for the same series on new rows, new when its place, 
 // against the real ECharts of the module (server-side rendering, no DOM), set as EChart.jsx sets an update
 const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
 const needsEcharts = { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" };
-const UPDATE = { replaceMerge: ["series", "xAxis", "yAxis", "grid", "markArea"] };
+// an option as EChart.jsx sets it (viewState.js setOptionForWidth), without width rules
+const draw = (chart, option) => setOptionForWidth(chart, option, { width: 600 });
 // every chart goes after its test, also after a failed assertion (its animation would keep node running)
 const charts = [];
 const chartOf = (echarts) => charts[charts.push(echarts.init(null, null, { renderer: "svg", ssr: true, width: 600, height: 400 })) - 1];
@@ -177,11 +178,11 @@ test("ECharts: a live line keeps its series and its view over updates, so it is 
     const echarts = await import(echartsUrl);
     const chart = chartOf(echarts);
     const props = { chartType: "line", x: "time", y: ["load"] };
-    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(20) }, {})));
+    draw(chart, buildOption({ ...props, data: minute(20) }, {}));
     const model = chart.getModel().getSeriesByIndex(0);
     const view = chart.getViewOfSeriesModel(model);
     for (let i = 1; i <= 3; i++) {
-        chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(20, i) }, {})), UPDATE);
+        draw(chart, buildOption({ ...props, data: minute(20, i) }, {}));
         // assert.ok: a failed assert.equal would print the whole ECharts model
         assert.ok(chart.getModel().getSeriesByIndex(0) === model, `update ${i}: the series was created anew`);
         assert.ok(chart.getViewOfSeriesModel(model) === view, `update ${i}: the series was drawn anew`);
@@ -216,14 +217,13 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         return { ...s, ...marks };
     }));
     for (const [name, [a, teamsA], [b, teamsB]] of cases) {
-        const next = withSeriesIds(buildOption({ ...b, data: minute(12, 3, teamsB) }, {}));
+        const next = buildOption({ ...b, data: minute(12, 3, teamsB) }, {});
         const updated = chartOf(echarts);
-        updated.setOption(withSeriesIds(buildOption({ ...a, data: minute(12, 0, teamsA) }, {})));
-        updated.setOption(next, UPDATE);
+        draw(updated, buildOption({ ...a, data: minute(12, 0, teamsA) }, {}));
+        draw(updated, next);
         const fresh = chartOf(echarts);
-        fresh.setOption(next);
+        draw(fresh, next);
         assert.equal(held(updated), held(fresh), name);
-        // no holes: ECharts' series index is the index in the built array (toolbox, visualMap, tooltip)
         // no holes, and ECharts' series in the built order (toolbox, visualMap and tooltip use the index)
         assert.ok(updated.getOption().series.every(Boolean), `${name}: a hole in the series`);
         // (a series without a name gets one from ECharts)
@@ -236,11 +236,11 @@ test("ECharts: the toolbox's line and bar switch is undone by the next update", 
     const echarts = await import(echartsUrl);
     const chart = chartOf(echarts);
     const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
-    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9) }, {})));
+    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
     // what the switch sets (ECharts' toolbox/feature/MagicType.js): another type on each series, by its id
     chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, type: "bar" })) });
     assert.ok(chart.getOption().series.every((s) => s.type === "bar"));
-    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9, 1) }, {})), UPDATE);
+    draw(chart, buildOption({ ...props, data: minute(9, 1) }, {}));
     assert.ok(chart.getOption().series.every((s) => s.type === "line"));
 });
 
@@ -248,10 +248,24 @@ test("ECharts: the toolbox's stack switch is undone by the next update, as the t
     const echarts = await import(echartsUrl);
     const chart = chartOf(echarts);
     const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
-    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9) }, {})));
+    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
     // what the switch sets (ECharts' toolbox/feature/MagicType.js): a stack on each series, by its id
     chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, stack: "__ec_magicType_stack__" })) });
     assert.ok(chart.getOption().series.every((s) => s.stack));
-    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9, 1) }, {})), UPDATE);
+    draw(chart, buildOption({ ...props, data: minute(9, 1) }, {}));
     assert.ok(chart.getOption().series.every((s) => !s.stack));
 });
+
+// #404: a chart that starts with -Data @() and then gets rows
+test("ECharts: a chart started without rows keeps a view the theme switch can read", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = chartOf(echarts);
+    const props = { chartType: "line", x: "time", y: ["load"] };
+    draw(chart, buildOption({ ...props, data: [] }, {}));
+    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
+    // the toolbox's own dataZoom came before the slider: getOption shows it as null (#404)
+    assert.ok(chart.getOption().dataZoom.includes(null));
+    const view = readView(chart);
+    assert.deepEqual(view.zoom.map((z) => z.dataZoomIndex), [0, 2]);
+});
+
