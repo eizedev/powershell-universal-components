@@ -128,27 +128,44 @@ test("markLine: ECharts draws the labels of close averages apart, also on horizo
 
 // -XTitle at the end of an upright x axis, drawn by the module's ECharts (server-side rendering): the
 // narrow rule's smaller margins keep its room (#397); lying, it names the category axis above the plot
-test("-XTitle is drawn whole at 375 px, upright and horizontal (#397)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+test("-XTitle is drawn whole at 375 px, upright and horizontal; a long one takes at most 30 % (#397)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
     const echarts = await import(echartsUrl);
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const { SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     const rows = [{ Host: "db01", Iops: 1200 }, { Host: "db02", Iops: 900 }, { Host: "web01", Iops: 400 }];
-    for (const extra of [{ chartType: "bar" }, { chartType: "line", xTitle: "Requests per second" }, { chartType: "bar", horizontal: true }]) {
+    const long = "Input/output operations per second, measured on the storage tier";
+    assert.equal(long.length, 64);
+    const cases = [{ chartType: "bar" }, { chartType: "line", xTitle: "Requests per second" }, { chartType: "bar", horizontal: true }, { chartType: "bar", xTitle: long }, { chartType: "line", xTitle: long }];
+    for (const extra of cases) {
         const props = { data: rows, x: "Host", y: ["Iops"], xTitle: "IOPS", ...extra };
+        const label = `${extra.chartType}${extra.horizontal ? " horizontal" : ""} "${props.xTitle}"`;
         const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 375, height: 300 });
         try {
+            // as EChart.jsx draws: the width rules, then the plot placed for the chart's size
             const base = buildOption(props, { locale: "en-US" });
-            chart.setOption({ ...optionForWidth(base, responsive(base, props, { locale: "en-US" }), 375), animation: false });
-            const names = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && el.style.text === props.xTitle).map((el) => {
+            chart.setOption({ ...fitPlot(optionForWidth(base, responsive(base, props, { locale: "en-US" }), 375), { width: 375, height: 300 }, undefined, SIZES), animation: false });
+            // the name as drawn: whole, or its start with ECharts' ellipsis
+            const names = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && typeof el.style.text === "string" && el.style.text.length > 1 && (el.style.text === props.xTitle || (el.style.text.endsWith("...") && props.xTitle.startsWith(el.style.text.slice(0, -3).trim())))).map((el) => {
                 const r = el.getBoundingRect().clone();
                 r.applyTransform(el.getComputedTransform());
                 return r;
             });
-            const label = `${extra.chartType}${extra.horizontal ? " horizontal" : ""}`;
             assert.equal(names.length, 1, `${label}: -XTitle drawn`);
-            assert.ok(names[0].x >= 0 && names[0].x + names[0].width <= 375, `${label}: -XTitle inside the chart (${names[0].x}..${names[0].x + names[0].width})`);
+            assert.ok(names[0].x >= 0 && names[0].x + names[0].width <= 375, `${label}: inside the chart (${names[0].x}..${names[0].x + names[0].width})`);
+            // the plot reaches at least to the edge of the name's room: 70 % of the width
+            const plot = chart.getModel().getComponent("grid").coordinateSystem.getRect();
+            assert.ok(plot.x + plot.width >= 375 * (1 - SIZES.endNameShare) - 1, `${label}: plot ends at ${plot.x + plot.width}`);
         } finally {
             chart.dispose();
         }
     }
+    // -Options wins: its grid right and its nameTruncate stay
+    const props = { chartType: "bar", data: rows, x: "Host", y: ["Iops"], xTitle: long, options: { grid: { right: 200 }, xAxis: { nameTruncate: { maxWidth: 150 } } } };
+    const own = fitPlot(buildOption(props, { locale: "en-US" }), { width: 375, height: 300 }, props.options, SIZES);
+    assert.equal(own.grid.right, 200);
+    assert.deepEqual(own.xAxis.nameTruncate, { maxWidth: 150 });
+    // a wider share from the page: the cap follows it
+    assert.equal(fitPlot(buildOption({ ...props, options: undefined }, { locale: "en-US" }), { width: 800, height: 300 }, undefined, { ...SIZES, endNameShare: 0.5 }).grid.right, 400);
 });
 
 test("strip: one point per value in its category, the row in the tooltip, random spread above the limit (#353)", async () => {
@@ -1056,6 +1073,9 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
     assert.equal(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0.5rem", "font-size": "16px" })[n] || "").facetTitleGap, 8);
     assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
     assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
+    // the x axis name's share: a percentage of the chart's width, 0 to 100 %
+    assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": "45%" })[n] || "").endNameShare, 0.45);
+    for (const bad of ["120%", "40px", "0.4"]) assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };
     const o = buildOption(props, {});

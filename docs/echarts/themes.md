@@ -58,6 +58,7 @@ is not set leaves the module's own default.
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
 | `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - |
+| `--psu-chart-axis-name-max` | the most of the chart's width `-XTitle` at the end of the x axis takes, as a percentage from `0%` to `100%` (default `30%`); a longer name ends in an ellipsis | - |
 | `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - |
 | `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - |
 | `--psu-chart-pareto-line-dash` | its line type, as `--psu-chart-trend-dash` (default `solid`) | - |

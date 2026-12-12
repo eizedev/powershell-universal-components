@@ -183,10 +183,13 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
-// the room right of the plot for an axis name at the end of the x axis (about 7 px per character),
-// at every width (gridOf, and the narrow rule in responsive.js); 0 without a name
+// the room right of the plot for an axis name at the end of the x axis: the gap before the name and
+// about 7 px per character, at every width (gridOf, the narrow rule in responsive.js; capped by
+// layout.js capEndName); 0 without a name
+export const END_NAME_GAP = 16;
+
 export function endNameRoom(name) {
-    return name ? 16 + 7 * String(name).length : 0;
+    return name ? END_NAME_GAP + 7 * String(name).length : 0;
 }
 
 // topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row

@@ -20,7 +20,7 @@ labels under the nodes, and its nodes stay round in a narrow or a wide chart; ra
 clear of the rings' round ends.
 In a narrow container the charts use smaller text and hide what does not fit. At or below
 `-NarrowWidth` (default 520 px of the chart's own width) text, margins and the legend get smaller
-(the room for `-XTitle` at the end of the x axis stays), toolbox buttons that need room go and pie
+(the room for `-XTitle` at the end of the x axis stays; at every width it takes at most 30 % of the chart, `--psu-chart-axis-name-max` on [Themes](themes.md), and a longer name ends in an ellipsis), toolbox buttons that need room go and pie
 slices show percentages inside; at or below `-TinyWidth` (default 360 px) value labels and the toolbox
 go too. A chart that grows wider again gets all of it back. A tiny chart always gets the narrow rules too,
 also with a `-TinyWidth` above `-NarrowWidth`. So `-NarrowWidth 0` turns the narrow rules off only

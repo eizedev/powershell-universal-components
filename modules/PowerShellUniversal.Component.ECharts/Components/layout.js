@@ -1,6 +1,6 @@
 import { blend, textOn as contrastingText, lighten } from "./contrast.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
-import { mergeOptions } from "./optionParts.js";
+import { END_NAME_GAP, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
 
 /*
@@ -333,6 +333,28 @@ function fitRingNames(option, width, height, user) {
 }
 
 // charts whose plot fitPlot() places: their layout depends on the chart's size, so the component
+/*
+ * The room for -XTitle at the end of an upright x axis (gridOf, endNameRoom) is at most `share` of the
+ * chart's width (--psu-chart-axis-name-max, default 30 %), so the plot keeps the rest at every width; a
+ * longer name is cut with an ellipsis by ECharts' nameTruncate (#397). A grid right of -Options or an
+ * axis nameTruncate of -Options wins. Lying charts put another name there and reserve no room for it.
+ */
+export function capEndName(option, width, share, user) {
+    const axes = list(option.xAxis);
+    const x = axes[0];
+    if (!isPlainObject(option.grid) || !x || !x.name || (x.nameLocation ?? "end") !== "end") return option;
+    const room = endNameRoom(x.name);
+    const cap = Math.round(width * share);
+    if (room <= cap || !(option.grid.right >= room)) return option;
+    const out = { ...option };
+    if (!setsAny(userPart(user, "grid", 0), ["right"])) out.grid = { ...option.grid, right: cap };
+    if (!setsAny(userPart(user, "xAxis", 0), ["nameTruncate"])) {
+        const capped = { ...x, nameTruncate: { maxWidth: Math.max(0, cap - END_NAME_GAP) } };
+        out.xAxis = Array.isArray(option.xAxis) ? [capped, ...axes.slice(1)] : capped;
+    }
+    return out;
+}
+
 // applies the option again when the size changes noticeably
 export function needsFit(option) {
     return Boolean(option && (option.facetLayout || option.polar || option.radar || list(option.series).some((s) => RECT_BOX.has(s.type) || PIE_BOX.has(s.type) || CENTERED.has(s.type) || isPlacedGraph(s))));
@@ -363,7 +385,7 @@ export function fitPlot(option, size, user, sizes = SIZES) {
         return { ...rest, grid: cells.grid.map((g, i) => mergeOptions(g, userPart(user, "grid", i))), title };
     }
     if (!(width > 0 && height > 0) || !option) return option;
-    if (!needsFit(option)) return option;
+    if (!needsFit(option)) return capEndName(option, width, sizes.endNameShare ?? SIZES.endNameShare, user);
     const series = list(option.series);
     const bands = plotBands(option, width);
     const out = { ...option, series: series.map((s) => ({ ...s })) };

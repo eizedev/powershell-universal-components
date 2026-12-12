@@ -21,10 +21,19 @@ const LIGHT = { ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", spl
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
 const DARK = { ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
 
-// lengths in px where the page sets no --psu-chart-* size token (shared/js/chartTokens.js):
-// facetTitleGap is the room between a -Facet cell's title and the top label of its value axis
-export const SIZES = Object.freeze({ facetTitleGap: 6 });
+// sizes where the page sets no --psu-chart-* size token (shared/js/chartTokens.js): facetTitleGap is
+// the room in px between a -Facet cell's title and the top label of its value axis; endNameShare the
+// most of the chart's width an x axis name at the end of the axis takes, as a share (layout.js capEndName)
+export const SIZES = Object.freeze({ facetTitleGap: 6, endNameShare: 0.3 });
 const MAX_LENGTH = 64;
+// the sizes given as a percentage of the chart's width; the others are lengths
+const SHARES = new Set(["endNameShare"]);
+
+// a percentage from 0 to 100 (30%) as a share (0.3); anything else is ignored
+function parseShare(value) {
+    const m = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(String(value ?? ""));
+    return m && Number(m[1]) <= 100 ? Number(m[1]) / 100 : undefined;
+}
 
 // the lines -Trend adds (trend.js) without --psu-chart-trend-*: dashed, 1.5 px, no colour of their own
 // (a moving average takes its series' colour, a linear trend a palette colour)
@@ -126,7 +135,7 @@ export function readCssTokens(read) {
     const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), rootPx);
     if (fontSize) out.fontSize = fontSize;
     for (const [key, name] of Object.entries(SIZE_TOKENS)) {
-        const v = parseLength(read(name), rootPx, 0, MAX_LENGTH);
+        const v = SHARES.has(key) ? parseShare(read(name)) : parseLength(read(name), rootPx, 0, MAX_LENGTH);
         if (v !== undefined) out[key] = v;
     }
     // the style tokens of single chart elements (-Trend lines, -Type pareto)
