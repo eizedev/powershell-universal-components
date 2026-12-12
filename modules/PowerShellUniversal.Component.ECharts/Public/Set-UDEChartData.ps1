@@ -19,17 +19,17 @@ function Set-UDEChartData {
     .PARAMETER MaxRows
         Keeps only the newest n rows on the page. Requires -Append.
     .EXAMPLE
-        $sample = Get-Counter '\Processor(_Total)\% Processor Time' -MaxSamples 1
-        $Cache:Cpu = @($Cache:Cpu) + [pscustomobject]@{ Time = $sample.Timestamp; Load = [math]::Round($sample.CounterSamples[0].CookedValue, 1) } | Select-Object -Last 120
+        $sample = [pscustomobject]@{ Time = Get-Date; Load = Get-Random -Maximum 100 }
+        # before the first run $Cache:Cpu is unset: .Where drops that empty row
+        $Cache:Cpu = @(@($Cache:Cpu).Where({ $_ }) + $sample) | Select-Object -Last 120
         Set-UDEChartData -Id 'cpu' -Data $Cache:Cpu
 
-        Replaces all rows with the newest 120 samples.
+        Replaces all rows with the newest 120 samples. Get-Random stands in for your own source.
     .EXAMPLE
-        $sample = Get-Counter '\Processor(_Total)\% Processor Time' -MaxSamples 1
-        $row = [pscustomobject]@{ Time = $sample.Timestamp; Load = [math]::Round($sample.CounterSamples[0].CookedValue, 1) }
-        Set-UDEChartData -Id 'cpu' -Data $row -Append -MaxRows 3600
+        $sample = [pscustomobject]@{ Time = Get-Date; Load = Get-Random -Maximum 100 }
+        Set-UDEChartData -Id 'cpu' -Data $sample -Append -MaxRows 3600
 
-        Sends only the new sample; the chart keeps the newest 3600.
+        Sends only the new sample; the chart keeps the newest 3600. Get-Random stands in for your own source.
     #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Replace')]
     param(

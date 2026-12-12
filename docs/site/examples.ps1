@@ -40,7 +40,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     }
     @{ Section = 'Bars'; Title = 'Shares of 100 % per category'; Text = '-Normalize stacks to 100 %; the tooltip shows share and original value.'; Code = {
             $mix = foreach ($q in 'Q1', 'Q2', 'Q3', 'Q4') {
-                [pscustomobject]@{ Quarter = $q; Mail = 120 - 10 * $q[1]; Phone = 80; Portal = 60 + 25 * [int]"$($q[1])" }
+                $n = [int]$q.Substring(1); [pscustomobject]@{ Quarter = $q; Mail = 120 - 10 * $n; Phone = 80; Portal = 60 + 25 * $n }
             }
             New-UDEChart -Data $mix -Type bar -X Quarter -Y Mail, Phone, Portal -Normalize -DataLabels -Height 320px
         }
@@ -261,7 +261,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $rng = [System.Random]::new(11); $price = 100
             $days = 0..59 | ForEach-Object {
                 $open = $price; $price = [math]::Round($price + $rng.NextDouble() * 6 - 3, 2)
-                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
+                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_).ToString('yyyy-MM-dd'); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
             }
             New-UDEChart -Data $days -Type candlestick -X Date -Open Open -Close Close -Low Low -High High -Volume Volume -Height 380px
         }
@@ -393,8 +393,9 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
         }
     }
     @{ Section = 'Comparisons'; Title = 'Rank over time (bump)'; Text = 'The rank of each item per period by its value; lines cross when one overtakes another.'; Code = {
-            $months = 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'
-            $ranking = foreach ($i in 0..5) { foreach ($c in 'Customer A', 'Customer B', 'Customer C', 'Customer D') { [pscustomobject]@{ Month = $months[$i]; Customer = $c; Tickets = 50 + (($i + 1) * $c.Length * 7) % 90 } } }
+            # per month the tickets of Customer A, B, C and D
+            $tickets = [ordered]@{ Jun = 92, 60, 75, 40; Jul = 85, 72, 68, 55; Aug = 70, 88, 62, 66; Sep = 64, 90, 80, 58; Oct = 58, 75, 94, 70; Nov = 51, 66, 99, 83 }
+            $ranking = foreach ($m in $tickets.Keys) { $i = 0; foreach ($c in 'Customer A', 'Customer B', 'Customer C', 'Customer D') { [pscustomobject]@{ Month = $m; Customer = $c; Tickets = $tickets[$m][$i++] } } }
             New-UDEChart -Data $ranking -Type bump -X Month -GroupBy Customer -Y Tickets -Height 320px
         }
     }
@@ -419,7 +420,8 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $daily = 0..29 | ForEach-Object { [pscustomobject]@{ Day = ([datetime]'2026-10-01').AddDays($_); Opened = 30 + ($_ % 7) * 4 } }
             # -EventColumns: only these columns of the row travel back to the server
             New-UDEChart -Data $daily -Type bar -X Day -Y Opened -Brush -EventColumns Day, Opened -OnClick {
-                Show-UDToast -Message "$($EventData.name): $($EventData.row.Opened) tickets"
+                # on a time axis $EventData.name is empty: the day comes from the row
+                Show-UDToast -Message ('{0}: {1} tickets' -f ([string]$EventData.row.Day).Substring(0, 10), $EventData.row.Opened)
             } -OnSelect {
                 $Session:Range = $EventData; Sync-UDElement -Id 'ticket-table'
             } -Height 320px
