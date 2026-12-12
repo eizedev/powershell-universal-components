@@ -7,9 +7,7 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
 
 ### Changed
 
-- The PowerShell Gallery links the docs: the project link (`ProjectUri`) is the module's page on
-  the docs site, no longer the repository, and the description names it in its first sentence
-  ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
+- The PowerShell Gallery links the module's docs page ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
 
 ## [0.8.0] - 2026-12-02
 
