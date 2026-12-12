@@ -8,7 +8,9 @@ import { num, toTime, isHelperSeries, TREND_ID } from "./optionParts.js";
 /*
  * Adds a trend line after the series for each data series.
  *   series  the chart's series; trend lines are pushed onto it
+ *   props   the chart's props (trend, forecast, trendTarget, trendName, normalize)
  *   axis    { categories, xType, horizontal } of the chart
+ *   locale  the chart's locale, for the target date and value
  *   fmt     the value formatter of the chart, or undefined
  */
 export function addTrendLines(series, props, axis, locale, fmt) {
@@ -28,7 +30,7 @@ export function addTrendLines(series, props, axis, locale, fmt) {
 
 // [x, y] of each point with a value, in data order: on a category axis x is the category's index,
 // on a time axis the timestamp
-export function trendPoints(data, { categories, xType }) {
+function trendPoints(data, { categories, xType }) {
     const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
     const pts = [];
     data.forEach((d, i) => {
