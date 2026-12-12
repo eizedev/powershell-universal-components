@@ -17,6 +17,7 @@ export function cartesian(props_, rows, keys, ctx) {
     const yKeys = resolveColumns(props.y, keys);
     const groupKey = resolveColumn(props.groupBy, keys);
     const secondary = new Set(resolveColumns(props.secondaryY, keys));
+    const valueAxes = valueAxisPlace(horizontal, secondary);
     const sizeKey = resolveColumn(props.size, keys);
     if (yKeys.length === 0) {
         // all numeric columns except x and the group
@@ -100,7 +101,7 @@ export function cartesian(props_, rows, keys, ctx) {
             data,
             // a bar lights up alone, as the tooltip names it alone; a line lights up as a whole
             emphasis: { focus: seriesType === "bar" ? "self" : "series" },
-            yAxisIndex: secondary.has(def.y) ? 1 : 0
+            [valueAxes.key]: secondary.has(def.y) ? 1 : 0
         };
         if (seriesType === "line") {
             s.smooth = Boolean(props.smooth);
@@ -207,71 +208,8 @@ export function cartesian(props_, rows, keys, ctx) {
         });
     }
 
-    // -Trend Linear: a least-squares line per series; on a time or value axis it runs on for -Forecast
-    // steps, or until it reaches -TrendTarget (a full datastore, a licence limit), marked with the date
     if (String(props.trend || "").toLowerCase() === "linear" && !horizontal && !props.normalize) {
-        const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
-        series.slice().forEach((s) => {
-            if (isHelperSeries(s)) {
-                return;
-            }
-            const pts = [];
-            s.data.forEach((d, i) => {
-                const v = valueOf(d);
-                if (categories) {
-                    if (num(v) !== null) pts.push([i, num(v)]);
-                } else if (Array.isArray(v)) {
-                    const x = xType === "time" ? toTime(v[0]) : num(v[0]);
-                    if (x !== null && num(v[1]) !== null) pts.push([x, num(v[1])]);
-                }
-            });
-            const fit = linearFit(pts);
-            if (!fit) {
-                return;
-            }
-            const xs = pts.map((p) => p[0]).sort((a, b) => a - b);
-            const first = xs[0];
-            let last = xs[xs.length - 1];
-            let hit;
-            if (!categories) {
-                const step = medianStep(xs);
-                if (props.forecast > 0 && step > 0) {
-                    last += step * props.forecast;
-                }
-                const target = num(props.trendTarget);
-                if (target !== null && fit.slope !== 0) {
-                    const at = (target - fit.intercept) / fit.slope;
-                    // only ahead of the data and within five times its span
-                    if (at > xs[xs.length - 1] && at - first <= 5 * Math.max(1, xs[xs.length - 1] - first)) {
-                        hit = at;
-                        last = Math.max(last, at);
-                    }
-                }
-            }
-            const line = categories
-                ? categories.map((_, i) => fit.slope * i + fit.intercept)
-                : [[first, fit.slope * first + fit.intercept], [last, fit.slope * last + fit.intercept]];
-            const t = {
-                type: "line",
-                id: `__trend${series.length}`,
-                name: props.trendName || `${s.name} (trend)`,
-                data: line,
-                yAxisIndex: s.yAxisIndex,
-                symbol: "none",
-                smooth: false,
-                lineStyle: { type: "dashed", width: 1.5 },
-                emphasis: { disabled: true },
-                tooltip: { show: false },
-                z: 1
-            };
-            if (hit !== undefined) {
-                const when = formatter(xType === "time" ? "date" : "number", ctx.locale)(hit);
-                // the date as a label below the target, the line down to the axis without text of its own
-                t.markPoint = { symbol: "circle", symbolSize: 8, data: [{ coord: [hit, num(props.trendTarget)], value: when }], label: { show: true, position: "left", distance: 6, formatter: () => when, fontSize: 11, fontWeight: "bold", textBorderWidth: 0, color: "inherit" }, tooltip: { show: true, formatter: () => html`${s.name}: ${fmt ? fmt(num(props.trendTarget)) : props.trendTarget} ≈ ${when}` } };
-                t.markLine = { symbol: "none", silent: true, label: { show: false }, data: [{ xAxis: hit }], lineStyle: { type: "dotted" } };
-            }
-            series.push(t);
-        });
+        addLinearTrend(series, props, { categories, xType, fmt, locale: ctx.locale });
     }
 
     addStatisticLines(series, props, horizontal, fmt);
@@ -369,7 +307,7 @@ export function cartesian(props_, rows, keys, ctx) {
         title: titleOf(props),
         legend,
         visualMap,
-        grid: gridOf(props, legend),
+        grid: gridOf(props, legend, valueAxes.top),
         tooltip: cartesianTooltip(),
         // auto: the axis position does not highlight every bar, only the one under the pointer lights up
         axisPointer: tipMode === "auto" && seriesType === "bar" ? { triggerEmphasis: false } : undefined,
@@ -380,6 +318,74 @@ export function cartesian(props_, rows, keys, ctx) {
         toolbox: withoutMarkAreaSeries(toolboxOf(props, true, ctx), series),
         series
     };
+}
+
+// -Trend Linear: a least-squares line per series; on a time or value axis it runs on for -Forecast
+// steps, or until it reaches -TrendTarget (a full datastore, a licence limit), marked with the date
+// (upright charts only: the value axis is a y axis); the x axis as cartesian() built it
+function addLinearTrend(series, props, { categories, xType, fmt, locale }) {
+    const valueOf = (d) => (d && typeof d === "object" ? d.value : d);
+    series.slice().forEach((s) => {
+        if (isHelperSeries(s)) {
+            return;
+        }
+        const pts = [];
+        s.data.forEach((d, i) => {
+            const v = valueOf(d);
+            if (categories) {
+                if (num(v) !== null) pts.push([i, num(v)]);
+            } else if (Array.isArray(v)) {
+                const x = xType === "time" ? toTime(v[0]) : num(v[0]);
+                if (x !== null && num(v[1]) !== null) pts.push([x, num(v[1])]);
+            }
+        });
+        const fit = linearFit(pts);
+        if (!fit) {
+            return;
+        }
+        const xs = pts.map((p) => p[0]).sort((a, b) => a - b);
+        const first = xs[0];
+        let last = xs[xs.length - 1];
+        let hit;
+        if (!categories) {
+            const step = medianStep(xs);
+            if (props.forecast > 0 && step > 0) {
+                last += step * props.forecast;
+            }
+            const target = num(props.trendTarget);
+            if (target !== null && fit.slope !== 0) {
+                const at = (target - fit.intercept) / fit.slope;
+                // only ahead of the data and within five times its span
+                if (at > xs[xs.length - 1] && at - first <= 5 * Math.max(1, xs[xs.length - 1] - first)) {
+                    hit = at;
+                    last = Math.max(last, at);
+                }
+            }
+        }
+        const line = categories
+            ? categories.map((_, i) => fit.slope * i + fit.intercept)
+            : [[first, fit.slope * first + fit.intercept], [last, fit.slope * last + fit.intercept]];
+        const t = {
+            type: "line",
+            id: `__trend${series.length}`,
+            name: props.trendName || `${s.name} (trend)`,
+            data: line,
+            yAxisIndex: s.yAxisIndex,
+            symbol: "none",
+            smooth: false,
+            lineStyle: { type: "dashed", width: 1.5 },
+            emphasis: { disabled: true },
+            tooltip: { show: false },
+            z: 1
+        };
+        if (hit !== undefined) {
+            const when = formatter(xType === "time" ? "date" : "number", locale)(hit);
+            // the date as a label below the target, the line down to the axis without text of its own
+            t.markPoint = { symbol: "circle", symbolSize: 8, data: [{ coord: [hit, num(props.trendTarget)], value: when }], label: { show: true, position: "left", distance: 6, formatter: () => when, fontSize: 11, fontWeight: "bold", textBorderWidth: 0, color: "inherit" }, tooltip: { show: true, formatter: () => html`${s.name}: ${fmt ? fmt(num(props.trendTarget)) : props.trendTarget} ≈ ${when}` } };
+            t.markLine = { symbol: "none", silent: true, label: { show: false }, data: [{ xAxis: hit }], lineStyle: { type: "dotted" } };
+        }
+        series.push(t);
+    });
 }
 
 /*
@@ -468,25 +474,67 @@ function withoutMarkAreaSeries(toolbox, series) {
 
 // ---- small multiples: one small chart per value of -Facet, shared scale ------------------------
 
+// where the value axes are: horizontal bars have them as x axes, the secondary one along the top
+function valueAxisPlace(horizontal, secondary) {
+    return { key: horizontal ? "xAxisIndex" : "yAxisIndex", top: horizontal && secondary.size > 0 };
+}
+
+// the value of a data item as drawn: horizontal bars hold [value, category]
+function valuesOf(series, horizontal) {
+    return series.data.map((d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d)).map((v) => (Array.isArray(v) ? v[horizontal ? 0 : 1] : v)).filter((v) => typeof v === "number");
+}
+
+/*
+ * One scale per value axis for all cells, comparable at a glance: [min, max] of every series on the
+ * primary axis, and of every series on the secondary one (-SecondaryY). -YMin and -YMax set the
+ * primary one.
+ */
+function sharedScales(parts, props, horizontal) {
+    const key = horizontal ? "xAxisIndex" : "yAxisIndex";
+    return [0, 1].map((axis) => {
+        const all = parts.flatMap((p) => p.series.filter((s) => (s[key] ?? 0) === axis).flatMap((s) => valuesOf(s, horizontal)));
+        const max = all.length ? maxOf(all) : undefined;
+        const min = all.length && minOf(all) < 0 ? minOf(all) : 0;
+        return axis === 0 ? { min: props.yMin ?? min, max: props.yMax ?? max } : { min, max };
+    });
+}
+
+/*
+ * The axes and series of one -Facet cell `i`. The category axis keeps its labels in every cell; a value
+ * axis shows its labels only beside the outer cells of a row (the first for the primary axis, the
+ * last for the secondary one), as all cells share its scale. Horizontal bars have their value axes
+ * as x axes along the bottom, each cell with its labels.
+ */
+function facetCell(p, i, ctx) {
+    const { horizontal, columns, last, scales, axesPerCell } = ctx;
+    const col = i % columns;
+    const category = horizontal ? p.yAxis : p.xAxis;
+    const values = list(horizontal ? p.xAxis : p.yAxis);
+    const shown = (k) => horizontal || (k === 0 ? col === 0 : col === columns - 1 || i === last);
+    const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: { ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: true }, name: undefined, splitNumber: 3 }));
+    const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
+    const valueKey = horizontal ? "xAxisIndex" : "yAxisIndex";
+    // ids are unique across the chart: each cell has its own helper series
+    const series = p.series.map((s) => ({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, [horizontal ? "yAxisIndex" : "xAxisIndex"]: i, [valueKey]: i * axesPerCell + (s[valueKey] ?? 0) }));
+    return { categoryAxis, valueAxes, series };
+}
+
 export function facets(props, rows, keys, ctx) {
     const facetKey = resolveColumn(props.facet, keys);
     const values = unique(rows.map((r) => r[facetKey])).map(String);
     const columns = Math.max(1, Math.min(props.facetColumns || Math.min(4, values.length), values.length));
     // linked panels compare one position across all of them: always the values at the position
     const parts = values.map((v) => cartesian({ ...props, facet: undefined, title: undefined, toolbox: false, legend: "none", zoom: "none", brush: false }, rows.filter((r) => String(r[facetKey] ?? "") === v), keys, { ...ctx, tooltipMode: "axis" }));
-    // one value scale for all: comparable at a glance
-    const allValues = parts.flatMap((p) => p.series.flatMap((s) => s.data.map((d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d)).map((v) => (Array.isArray(v) ? v[1] : v)))).filter((v) => typeof v === "number");
-    const max = props.yMax ?? (allValues.length ? maxOf(allValues) : undefined);
-    const min = props.yMin ?? (allValues.length && minOf(allValues) < 0 ? minOf(allValues) : 0);
-    const xAxis = [];
-    const yAxis = [];
+    const horizontal = parts.length > 0 && Array.isArray(parts[0].xAxis);
+    const cell = { horizontal, columns, last: parts.length - 1, scales: sharedScales(parts, props, horizontal), axesPerCell: parts.length ? list(horizontal ? parts[0].xAxis : parts[0].yAxis).length : 1 };
+    const categoryAxes = [];
+    const valueAxes = [];
     const series = [];
     parts.forEach((p, i) => {
-        const col = i % columns;
-        xAxis.push({ ...p.xAxis, gridIndex: i, axisLabel: { ...(p.xAxis.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } });
-        yAxis.push({ ...p.yAxis[0], gridIndex: i, min, max, axisLabel: { ...(p.yAxis[0].axisLabel || {}), fontSize: FACET_TEXT.label, show: col === 0 }, name: undefined, splitNumber: 3 });
-        // ids are unique across the chart: each cell has its own helper series
-        p.series.forEach((s) => series.push({ ...s, id: s.id === undefined ? undefined : `${s.id}-${i}`, xAxisIndex: i, yAxisIndex: i }));
+        const drawn = facetCell(p, i, cell);
+        categoryAxes.push(drawn.categoryAxis);
+        valueAxes.push(...drawn.valueAxes);
+        series.push(...drawn.series);
     });
     // the series that carries -MarkArea ranges is no series for the reader: no legend entry
     const names = unique(series.filter((s) => !isMarkAreaSeries(s)).map((s) => s.name));
@@ -499,10 +547,10 @@ export function facets(props, rows, keys, ctx) {
         facetLayout,
         legend: names.length > 1 ? { show: true, type: "scroll", bottom: 0, data: names } : { show: false },
         tooltip: { trigger: "axis", confine: true, valueFormatter: parts[0] ? parts[0].tooltip.valueFormatter : undefined },
-        axisPointer: { link: [{ xAxisIndex: "all" }] },
+        axisPointer: { link: [{ [horizontal ? "yAxisIndex" : "xAxisIndex"]: "all" }] },
         grid: first.grid,
-        xAxis,
-        yAxis,
+        xAxis: horizontal ? valueAxes : categoryAxes,
+        yAxis: horizontal ? categoryAxes : valueAxes,
         toolbox: toolboxOf({ ...props, brush: false }, false, ctx),
         series
     };

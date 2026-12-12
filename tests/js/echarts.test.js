@@ -1375,6 +1375,53 @@ test("-Facet: ECharts draws each cell title clear of the top value label, narrow
     }
 });
 
+// two teams, three causes: a count (up to 12) and a share (0 to 1) per cause
+const causes = ["A", "B"].flatMap((team, t) => ["disk", "net", "cpu"].map((cause, c) => ({ team, cause, count: 3 + t * 6 + c, pct: (1 + t + c) / 10 })));
+
+// what ECharts draws for an option: per series its value axis' extent; throws where ECharts fails
+async function drawnValueAxes(props) {
+    const echarts = await import(echartsUrl);
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 500 });
+    try {
+        chart.setOption({ ...(await drawnFacets(props, 800, 12)), animation: false });
+        return chart.getModel().getSeries().map((s) => {
+            const axis = s.coordinateSystem.getAxes().find((a) => a.scale.type !== "ordinal");
+            return { name: s.name, dim: axis.dim, grid: s.coordinateSystem.model.componentIndex, extent: axis.scale.getExtent() };
+        });
+    } finally {
+        chart.dispose();
+    }
+}
+
+test("-Horizontal and -SecondaryY: the second column on a value axis of its own, also with -Facet (#374, #375)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const base = { chartType: "bar", data: causes, x: "cause", y: ["count"] };
+    // -Horizontal -Facet: per cell a value x axis, one scale for every cell
+    const facet = await drawnValueAxes({ ...base, horizontal: true, facet: "team" });
+    assert.deepEqual(facet.map((a) => [a.dim, a.grid]), [["x", 0], ["x", 1]]);
+    assert.deepEqual(facet[0].extent, facet[1].extent);
+    assert.ok(facet[0].extent[1] >= 11, `the scale reaches the largest count: ${facet[0].extent}`);
+    // -Horizontal -SecondaryY: the share on the second x axis, not on the count's
+    const both = { ...base, y: ["count", "pct"], secondaryY: ["pct"] };
+    const horizontal = await drawnValueAxes({ ...both, horizontal: true });
+    assert.deepEqual(horizontal.map((a) => a.dim), ["x", "x"]);
+    assert.ok(horizontal[1].extent[1] <= 1 && horizontal[0].extent[1] >= 11, JSON.stringify(horizontal));
+    // its labels run along the top: a row more above the plot, clear of the toolbox
+    assert.equal(buildOption({ ...both, horizontal: true }, {}).grid.top, buildOption({ ...base, horizontal: true }, {}).grid.top + 24);
+    // the cells of horizontal bars link their category axes, the y axes
+    assert.deepEqual(buildOption({ ...base, horizontal: true, facet: "team" }, {}).axisPointer.link, [{ yAxisIndex: "all" }]);
+    // -Facet -SecondaryY, upright and -Horizontal: per cell the share on its own axis, shared by the cells
+    for (const extra of [{}, { horizontal: true }]) {
+        const cells = await drawnValueAxes({ ...both, ...extra, facet: "team" });
+        const where = extra.horizontal ? "horizontal" : "upright";
+        const count = cells.filter((a) => a.name === "count");
+        const pct = cells.filter((a) => a.name === "pct");
+        assert.deepEqual(cells.map((a) => a.grid), [0, 0, 1, 1], where);
+        assert.ok(pct.every((a) => a.extent[1] <= 1 && a.extent[1] >= 0.4), `${where}: ${JSON.stringify(pct)}`);
+        assert.ok(count.every((a) => a.extent[1] >= 11), `${where}: ${JSON.stringify(count)}`);
+        assert.deepEqual(pct[0].extent, pct[1].extent, where);
+    }
+});
+
 test("fitPlot keeps a gauge's radius one number, so -GaugeStyle Ring draws its rings in a wide chart (#58)", async () => {
     const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const data = [["IaaS", 99.97], ["SQL", 99.91], ["K8s", 99.85], ["Backup", 99.99]].map(([s, v]) => ({ s, v }));

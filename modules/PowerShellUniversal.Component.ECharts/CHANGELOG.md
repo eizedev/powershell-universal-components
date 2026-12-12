@@ -13,6 +13,16 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   sizes every cell's plot moves down by 10 px (12 px in charts up to 520 px wide). The new theme
   property `--psu-chart-facet-title-gap` sets the room between title and label (default `6px`)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+- `-Horizontal` with `-Facet` draws one horizontal bar chart per cell, with one value scale for all
+  cells. Before, the chart showed an error
+  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-Horizontal` with `-SecondaryY` draws the secondary columns against a second value axis along the
+  top, with room above the plot for its labels. Before, the chart showed an error
+  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-SecondaryY` with `-Facet` gives each cell the second value axis, with one scale for all cells
+  and its labels beside the last cell of each row. Before, the secondary columns were drawn on the
+  scale of the first axis
+  ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
 
 ## [0.4.0] - 2026-12-11
 

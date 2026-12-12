@@ -185,7 +185,8 @@ function New-UDEChart {
     .PARAMETER YTitle
         Name of the value axis.
     .PARAMETER SecondaryY
-        Columns drawn against a second value axis on the right.
+        Columns drawn against a second value axis on the right (along the top with -Horizontal). With
+        -Facet each cell has it, with one scale for all cells.
     .PARAMETER SecondaryTitle
         Name of the second value axis.
     .PARAMETER XAxisType

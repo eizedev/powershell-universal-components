@@ -183,14 +183,15 @@ export function legendOf(props, hasSeriesNames) {
     return legend;
 }
 
-export function gridOf(props, legend) {
+// topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
+export function gridOf(props, legend, topAxis = false) {
     return {
         left: 12,
         // an x axis name sits right of the axis end: room for it (about 7 px per character)
         right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, props.xTitle && !props.horizontal ? 16 + 7 * String(props.xTitle).length : 0),
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? 24 : 0) + (props.markPoint ? 30 : 0),
+        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? 24 : 0) + (topAxis ? 24 : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
@@ -414,7 +415,7 @@ export function placeStatisticLabels(series, horizontal) {
         const values = drawn[i].filter((v) => v !== null);
         for (const item of (s.markLine && s.markLine.data) || []) {
             if (STATISTICS[item.type] && values.length) {
-                const key = `${item.type}|${s.yAxisIndex ?? 0}`;
+                const key = `${item.type}|${(horizontal ? s.xAxisIndex : s.yAxisIndex) ?? 0}`;
                 groups.set(key, [...(groups.get(key) ?? []), { item, value: STATISTICS[item.type](values) }]);
             }
         }
