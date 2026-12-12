@@ -1,12 +1,13 @@
 ---
-description: "Lines and time with New-UDEChart: time axis with zoom, second axis, log scale, bands, marked windows, reference lines, pins, trends, moving averages and forecasts, axis breaks and business hours."
+description: "Lines and time with New-UDEChart: time axis with zoom, steps, theme river, second axis, log scale, bands, marked windows, reference lines, pins, trends, moving averages and forecasts, axis breaks and business hours."
 ---
 
 # Lines and time
 
-`-Type line`, `area` or `step`. A date column on `-X` gives a time axis with zoom; `-Smooth` smooths the
-lines, `-SecondaryY` puts named series on a second axis, `-LogScale` makes the value axis logarithmic,
-`-Band Low, High` shades a range around a line, `-MarkArea` marks a time window.
+`-Type line`, `area` or `step`; `themeriver` shows how a mix of `-GroupBy` values changes over time.
+A date column on `-X` gives a time axis with zoom; `-Smooth` smooths the lines, `-SecondaryY` puts
+named series on a second axis, `-LogScale` makes the value axis logarithmic, `-Band Low, High` shades
+a range around a line, `-MarkArea` marks a time window.
 
 ## Time axis with zoom and a reference line
 
@@ -15,6 +16,14 @@ lines, `-SecondaryY` puts named series on a second axis, `-LogScale` makes the v
 ## Temperature of six cities
 
 --8<-- "examples/temperature-of-six-cities.md"
+
+## Values that change in steps
+
+--8<-- "examples/values-that-change-in-steps.md"
+
+## A changing mix over time (theme river)
+
+--8<-- "examples/a-changing-mix-over-time-theme-river.md"
 
 ## Reference lines and pins
 

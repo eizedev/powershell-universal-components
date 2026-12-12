@@ -28,7 +28,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 
 | `-Type` | Columns | Notes | Examples |
 | --- | --- | --- | --- |
-| `line`, `area`, `step`, `bar`, `scatter` | `-X`, `-Y` (one or more), `-GroupBy` | `-Stacked`, `-Normalize` (100 %), `-Horizontal`, `-Smooth`, `-SecondaryY`, `-LogScale` | [Bars](bars.md), [Lines and time](lines-and-time.md) |
+| `line`, `area`, `step`, `bar`, `scatter` | `-X`, `-Y` (one or more), `-GroupBy` | `-Stacked`, `-Normalize` (100 %), `-Horizontal`, `-Smooth`, `-SecondaryY`, `-LogScale`; `-Size` for bubbles | [Bars](bars.md), [Lines and time](lines-and-time.md), [Comparisons](comparisons.md) |
 | `pie`, `donut`, `funnel` | `-X` (name), `-Y` (value) | labels with value and share | [Shares](shares.md) |
 | `heatmap` | `-X`, `-Y` (categories), `-Value` | colour scale with `-Min`, `-Max` | [Heatmaps and calendars](heatmaps.md) |
 | `calendar` | `-X` (date), `-Y` | one calendar per year, limited to the days with data | [Heatmaps and calendars](heatmaps.md) |
@@ -47,7 +47,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 | `tree` | `-Path` (levels, or one column "a/b/c") | folders, vCenter > cluster > host > VM; `-Orient LR \| TB \| Radial`, `-Depth`, `-RootName` | [Relations](relations.md) |
 | `chord` | `-Source`, `-Target`, `-Value` | overlaps or hand-overs between the same set of things | [Relations](relations.md) |
 | `parallel` | `-Y` (axes), `-X` (name), `-GroupBy` | many items across many measures; drag along an axis to filter | [Comparisons](comparisons.md) |
-| `themeriver` | `-X` (date), `-GroupBy`, `-Y` | how a mix of categories changes over time | |
+| `themeriver` | `-X` (date), `-GroupBy`, `-Y` | how a mix of categories changes over time | [Lines and time](lines-and-time.md) |
 | `matrix` | `-Y` (rows), `-GroupBy` (columns), `-X` (inside a cell), `-Value`, `-CellType` | a table of sparklines, for example KPIs per customer; one scale per column | [Comparisons](comparisons.md) |
 | `polar` | `-X` (around the circle), `-Y` or `-GroupBy` | hours of the day, weekdays; `-Stacked` | [Comparisons](comparisons.md) |
 | `radialbar` | `-X` (one ring each), `-Y`, `-Max` | progress per customer or service; the longest ring is three quarters of the circle | [Comparisons](comparisons.md) |
