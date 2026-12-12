@@ -256,16 +256,35 @@ test("ECharts: the toolbox's stack switch is undone by the next update, as the t
     assert.ok(chart.getOption().series.every((s) => !s.stack));
 });
 
-// #404: a chart that starts with -Data @() and then gets rows
-test("ECharts: a chart started without rows keeps a view the theme switch can read", needsEcharts, async () => {
+// #404 and #405: a chart that starts with -Data @() and then gets rows
+test("ECharts: a chart started without rows keeps no \"No data\" text and a view the theme switch can read", needsEcharts, async () => {
     const echarts = await import(echartsUrl);
     const chart = chartOf(echarts);
     const props = { chartType: "line", x: "time", y: ["load"] };
     draw(chart, buildOption({ ...props, data: [] }, {}));
+    assert.equal(chart.getOption().graphic[0].elements.length, 1);
     draw(chart, buildOption({ ...props, data: minute(9) }, {}));
+    // the empty option's "No data" goes with the first rows (#405)
+    assert.ok(!(chart.getOption().graphic || []).some((g) => g && (g.elements || []).length), "the No data text stays");
     // the toolbox's own dataZoom came before the slider: getOption shows it as null (#404)
     assert.ok(chart.getOption().dataZoom.includes(null));
     const view = readView(chart);
     assert.deepEqual(view.zoom.map((z) => z.dataZoomIndex), [0, 2]);
 });
 
+test("ECharts: the pareto note and a graphic from -Options stay over updates", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = chartOf(echarts);
+    const own = { graphic: { type: "text", id: "mine", left: 0, top: 0, style: { text: "app" } } };
+    const props = { chartType: "line", x: "time", y: ["load"], options: own };
+    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
+    draw(chart, buildOption({ ...props, data: minute(9, 1) }, {}));
+    const texts = (chart.getOption().graphic || []).flatMap((g) => (g ? g.elements : [])).map((e) => e.style && e.style.text);
+    assert.deepEqual(texts, ["app"]);
+    const pareto = { chartType: "pareto", x: "team", y: ["load"] };
+    const negative = (off) => [...minute(6, off), { ...row(9, "NEG", -5) }];
+    draw(chart, buildOption({ ...pareto, data: negative(0) }, {}));
+    draw(chart, buildOption({ ...pareto, data: negative(1) }, {}));
+    const notes = (chart.getOption().graphic || []).flatMap((g) => (g ? g.elements : [])).map((e) => e.id);
+    assert.ok(notes.includes("__paretoNote"), JSON.stringify(notes));
+});

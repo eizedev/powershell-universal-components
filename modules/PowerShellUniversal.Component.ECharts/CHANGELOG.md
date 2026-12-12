@@ -64,6 +64,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - A chart that started with `-Data @()` no longer fails with "Cannot read properties of null (reading
   'start')" when the app switches between light and dark
   ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)).
+- The "No data" text goes when rows arrive in a chart that started with `-Data @()`
+  ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
 - A chart that grows wider than `-NarrowWidth` or `-TinyWidth` again, or whose breakpoints change at
   the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
   smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).

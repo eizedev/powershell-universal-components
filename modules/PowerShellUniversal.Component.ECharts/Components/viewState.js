@@ -53,9 +53,10 @@ export function setThemeKeepingView(chart, theme) {
 }
 
 // components replaced (not merged) on every update, so a live update that changes the shape of the
-// chart leaves no stale axes or coordinate systems behind; zoom and legend state are kept. A series
-// that stays the same keeps its id (seriesIds.js) and is updated in place, without its draw-in animation
-export const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea"];
+// chart leaves no stale axes, coordinate systems or graphics ("No data", #405) behind; zoom and legend
+// state are kept. A series that stays the same keeps its id (seriesIds.js) and is updated in place,
+// without its draw-in animation (#385)
+export const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea", "graphic"];
 
 // the width rules (responsive.js) each chart was last drawn with: their maxWidths and the parts they change
 const drawnRules = new WeakMap();
