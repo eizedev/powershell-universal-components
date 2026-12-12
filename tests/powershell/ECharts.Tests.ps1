@@ -121,6 +121,34 @@ Describe 'Set-UDEChartData' {
         $sent = & $script:module { $script:lastSet }
         $sent.Id | Should -Be 'live'
         $sent.Properties.data[0].T | Should -BeLike '2026-01-01T00:00:00*'
+        $sent.Properties.ContainsKey('append') | Should -BeFalse
+    }
+    It 'sends only the new rows with -Append, as a batch with its own id, and no data' {
+        Set-UDEChartData -Id 'live' -Data ([pscustomobject]@{ T = [datetime]'2026-01-01'; V = 1 }) -Append -MaxRows 3600
+        $first = & $script:module { $script:lastSet }
+        $first.Properties.ContainsKey('data') | Should -BeFalse
+        $first.Properties.append.rows.Count | Should -Be 1
+        $first.Properties.append.rows[0].T | Should -BeLike '2026-01-01T00:00:00*'
+        $first.Properties.append.maxRows | Should -Be 3600
+        Set-UDEChartData -Id 'live' -Data @([pscustomobject]@{ V = 2 }) -Append
+        $second = & $script:module { $script:lastSet }
+        $second.Properties.append.id | Should -Not -Be $first.Properties.append.id
+        $second.Properties.append.ContainsKey('maxRows') | Should -BeFalse
+    }
+    It 'takes -MaxRows only with -Append, and only from 1' {
+        # a runspace without a host: a missing mandatory parameter is an error instead of a prompt
+        $ps = [powershell]::Create()
+        try {
+            $null = $ps.AddCommand('Import-Module').AddParameter('Name', $script:module.Path).AddStatement()
+            $null = $ps.AddCommand('Set-UDEChartData').AddParameter('Id', 'live').AddParameter('Data', @()).AddParameter('MaxRows', 10)
+            $null = $ps.Invoke()
+            # -MaxRows selects the -Append set, which then misses -Append
+            @($ps.Streams.Error.FullyQualifiedErrorId) | Should -Be @('MissingMandatoryParameter,Set-UDEChartData')
+        }
+        finally {
+            $ps.Dispose()
+        }
+        { Set-UDEChartData -Id 'live' -Data @() -Append -MaxRows 0 } | Should -Throw -ExceptionType ([System.Management.Automation.ParameterBindingException])
     }
     AfterAll { & $script:module { Remove-Item -Path function:Set-UDElement, variable:lastSet -ErrorAction Ignore } }
 }
