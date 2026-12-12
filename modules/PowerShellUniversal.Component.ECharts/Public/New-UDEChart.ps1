@@ -376,7 +376,7 @@ function New-UDEChart {
 
     .EXAMPLE
         $tickets = Invoke-RestMethod 'https://helpdesk.example.com/api/tickets?closed=30d'
-        New-UDEChart -Data $tickets -Type pareto -X Cause -GroupBy Team -ParetoThreshold 80
+        New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80
 
         The few causes behind most closed tickets: one row per ticket, counted per cause, stacked per team.
 
