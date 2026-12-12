@@ -51,7 +51,8 @@ function ConvertTo-UDEChartStyle {
         $numbers = @($parts | Where-Object { $_ -match '^\d+(\.\d+)?$' } | ForEach-Object { [double]$_ })
         $parts.Count -gt 0 -and $numbers.Count -eq $parts.Count -and @($numbers | Where-Object { $_ -gt 0 }).Count -gt 0
     }
-    $opacity = { param($v) "$v".Trim() -match '^\d+(\.\d+)?$' -and [double]"$v" -le 1 }
+    # a plain decimal from 0 to 1 ('0.3', '.5', '1'); no sign, exponent or hex (themes.js the same)
+    $opacity = { param($v) "$v".Trim() -match '^(\d+\.?\d*|\.\d+)$' -and [double]"$v".Trim() -le 1 }
     # per key: its test and the rule the warning names
     $colorRule = @{ Test = $color; Rule = "a CSS colour such as '#e53935', 'rgb(229, 57, 53)' or a name" }
     $widthRule = @{ Test = { & $length $args[0] 20 }; Rule = 'more than 0 and up to 20 px, or rem/em' }

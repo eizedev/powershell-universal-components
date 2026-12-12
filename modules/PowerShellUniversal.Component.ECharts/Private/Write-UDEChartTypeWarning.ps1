@@ -21,9 +21,14 @@ function Write-UDEChartTypeWarning {
         Open = 'candlestick'; Close = 'candlestick'; Low = 'candlestick'; High = 'candlestick'; Volume = 'candlestick'
         Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'; ParetoStyle = 'pareto'
     }
+    # a bound $null (a [string] parameter makes it '') and an explicit -Switch:$false count as not given
+    $given = {
+        param([string]$Name)
+        $value = $Bound[$Name]
+        $null -ne $value -and -not ($value -is [string] -and $value -eq '') -and -not ($value -is [switch] -and -not $value)
+    }
     foreach ($name in $onlyFor.Keys) {
-        # a bound $null counts as not given
-        if ($null -ne $Bound[$name] -and $Type -notin $onlyFor[$name]) {
+        if ((& $given $name) -and $Type -notin $onlyFor[$name]) {
             Write-Warning ('New-UDEChart: -{0} is used by -Type {1} only; -Type {2} ignores it.' -f $name, ($onlyFor[$name] -join ', '), $Type)
         }
     }
@@ -33,7 +38,7 @@ function Write-UDEChartTypeWarning {
         'NegativeColor', 'Brush', 'OnSelect', 'Smooth', 'Thresholds', 'YBreaks', 'Breaks', 'XFormat'
     }
     foreach ($name in @($notFor[$Type])) {
-        if ($name -and $Bound.ContainsKey($name)) {
+        if ($name -and (& $given $name)) {
             Write-Warning ('New-UDEChart: -Type {0} ignores -{1}.' -f $Type, $name)
         }
     }

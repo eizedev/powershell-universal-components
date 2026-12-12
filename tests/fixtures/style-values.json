@@ -62,5 +62,10 @@
     {"group": "pareto", "key": "DimOpacity", "value": 0.3, "valid": true},
     {"group": "pareto", "key": "DimOpacity", "value": "1", "valid": true},
     {"group": "pareto", "key": "DimOpacity", "value": "1.5", "valid": false},
-    {"group": "pareto", "key": "DimOpacity", "value": "half", "valid": false}
+    {"group": "pareto", "key": "DimOpacity", "value": "half", "valid": false},
+    {"group": "pareto", "key": "DimOpacity", "value": ".5", "valid": true},
+    {"group": "pareto", "key": "DimOpacity", "value": "1e-1", "valid": false},
+    {"group": "pareto", "key": "DimOpacity", "value": "0x1", "valid": false},
+    {"group": "pareto", "key": "DimOpacity", "value": "-0", "valid": false},
+    {"group": "pareto", "key": "DimOpacity", "value": true, "valid": false}
 ]

@@ -36,6 +36,14 @@ Describe '-Type pareto' {
         $null = New-UDEChart -Data $causes -Type pareto -X Cause -GroupBy Cause -Horizontal -SecondaryTitle Share -ParetoThreshold 70 -WarningVariable w -WarningAction SilentlyContinue
         $w | Should -BeNullOrEmpty
     }
+    It 'takes a bound $null and an explicit -Switch:$false as not given' {
+        $null = New-UDEChart -Data $causes -Type pareto -X Cause -Y Tickets -Stacked:$false -Smooth:$false -MarkPoint $null -Thresholds $null -WarningVariable w -WarningAction SilentlyContinue
+        $w | Should -BeNullOrEmpty
+        $null = New-UDEChart -Data $causes -Type bar -X Cause -Rose:$false -Source $null -WarningVariable w -WarningAction SilentlyContinue
+        $w | Should -BeNullOrEmpty
+        $null = New-UDEChart -Data $causes -Type pareto -X Cause -Y Tickets -Stacked -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -BeLike '*-Type pareto ignores -Stacked.*'
+    }
     It 'lists in the help exactly the parameters it warns about' {
         $help = Get-Content -Raw -LiteralPath (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts' 'Public' 'New-UDEChart.ps1')
         $text = [regex]::Match($help, '(?s)- pareto:.*?counted on the chart\.(.*?)do not apply').Groups[1].Value

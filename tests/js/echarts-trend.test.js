@@ -239,7 +239,7 @@ test("sparkline: a band keeps its shading and invisible edges", () => {
     assert.ok(band.some((s) => s.areaStyle && s.areaStyle.color));
 });
 
-test("style tokens and -TrendStyle: the browser accepts exactly the values PowerShell accepts", () => {
+test("style tokens, -TrendStyle and -ParetoStyle: the browser accepts exactly the values PowerShell accepts", () => {
     // the same file EChartsTrend.Tests.ps1 runs through ConvertTo-UDEChartStyle; rem and em at 16 px
     const cases = JSON.parse(readFileSync(new URL("../fixtures/style-values.json", import.meta.url), "utf8"));
     for (const { group, key, value, valid } of cases) {
