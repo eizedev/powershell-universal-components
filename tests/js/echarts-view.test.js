@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readView, applyView, setThemeKeepingView, handOverView, takeHandedOverView, setOptionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
+import { readView, applyView, setThemeKeepingView, handOverView, takeHandedOverView, setOptionForWidth, eventState } from "../../modules/PowerShellUniversal.Component.ECharts/Components/viewState.js";
 import { buildOption, responsive, optionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 
 // a chart that answers getOption and the brush model and records the actions it is sent
@@ -160,6 +160,34 @@ test("ECharts: what the width rules hid or shrank comes back when the chart wide
         assert.deepEqual(looks(), wide);
     } finally {
         // a failed assertion must not leave the chart running: node would not exit
+        chart.dispose();
+    }
+});
+
+test("ECharts: the last events the chart keeps in its PSU state leave -Zoom as set; slider and its room stay after a reader's zoom (#399)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = Array.from({ length: 48 }, (_, i) => ({ Time: new Date(Date.UTC(2026, 10, 3, i)).toISOString(), Ms: 90 + (i % 9) }));
+    const props = { chartType: "line", data: rows, x: "Time", y: "Ms", zoom: "Slider" };
+    // what EChart.jsx keeps after a click, a brushed range and a zoom; withComponentFeatures merges it
+    // into its state and passes that back as the props of the next render
+    const events = { selected: { name: "x", dataIndex: 3 }, range: { from: rows[2].Time, to: rows[9].Time }, zoom: { from: rows[10].Time, to: rows[30].Time, start: 20, end: 60 } };
+    const after = { ...props, ...eventState(events) };
+    const parts = (p) => {
+        const o = buildOption(p, { locale: "en-US" });
+        return { zoom: (o.dataZoom || []).map((z) => z.type), bottom: [].concat(o.grid)[0].bottom };
+    };
+    assert.deepEqual(parts(props), { zoom: ["slider"], bottom: 42 });
+    assert.deepEqual(parts(after), parts(props));
+    // drawn as EChart.jsx draws an update: the reader's window stays, the slider stays drawn
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+    try {
+        setOptionForWidth(chart, { ...buildOption(props, { locale: "en-US" }), animation: false }, { width: 800 });
+        chart.dispatchAction({ type: "dataZoom", start: 20, end: 60 });
+        setOptionForWidth(chart, { ...buildOption(after, { locale: "en-US" }), animation: false }, { width: 800 });
+        const o = chart.getOption();
+        assert.deepEqual(o.dataZoom.map((z) => [z.type, z.start, z.end]), [["slider", 20, 60]]);
+        assert.equal(o.grid[0].bottom, 42);
+    } finally {
         chart.dispose();
     }
 });

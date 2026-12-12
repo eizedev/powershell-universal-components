@@ -4,7 +4,7 @@ import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracks
 import { tooltipState } from "./tooltipMode";
 import { ensureTheme, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
 import { scaleFonts } from "./fonts";
-import { applyView, handOverView, setOptionForWidth, setThemeKeepingView, takeHandedOverView } from "./viewState";
+import { applyView, eventState, handOverView, setOptionForWidth, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
@@ -143,12 +143,12 @@ export default function EChart(props) {
     // zoom, legend and brush of the chart this one replaces after PSU's light/dark switch (viewState.js)
     const handedView = useRef(null);
     // Get-UDElement: the last click, range and zoom, kept here because PSU asks for them synchronously
-    // (shared/js/elementState.js). The component's state holds them too; the wrapper's late POST sends
-    // that copy, which PSU ignores
+    // (shared/js/elementState.js). The component's state holds them too (viewState.js eventState); the
+    // wrapper's late POST sends that copy, which PSU ignores
     const elementState = useRef({});
     const remember = useCallback((part) => {
         elementState.current = { ...elementState.current, ...part };
-        if (typeof latest.current.setState === "function") latest.current.setState(part);
+        if (typeof latest.current.setState === "function") latest.current.setState(eventState(elementState.current));
     }, [latest]);
     useEffect(() => {
         const pubsub = typeof window !== "undefined" ? window.UniversalDashboard : undefined;
