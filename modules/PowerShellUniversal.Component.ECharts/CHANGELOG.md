@@ -95,6 +95,8 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
 
 ### Fixed
 
+- The examples of `Set-UDEChartData` run on every PSU host: they no longer use `Get-Counter`, which
+  exists only on Windows, and the first one no longer adds an empty row to a new `$Cache:Cpu`.
 - A chart updated by `Set-UDEChartData` moves its drawn series to the new data instead of drawing them
   in again, so a line updated every second is always drawn completely; `-Options @{ animation = $false }`
   is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart
