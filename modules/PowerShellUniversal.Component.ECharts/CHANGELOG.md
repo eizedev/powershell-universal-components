@@ -7,161 +7,41 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [0.5.0] - 2026-12-12
 
-### Upgrading from 0.4.0
-
-What a chart shows differently after the update, and how to keep the 0.4.0 result where there is a way:
-
-- `-Facet`: with the default text sizes each cell's plot sits 10 px lower (12 px in charts up to
-  520 px wide), so its title clears the top value label. `--psu-chart-facet-title-gap` (default
-  `6px`) takes back up to 6 px of it; a cell's `grid` in `-Options` sets its place.
-- `-Title` with `-SecondaryY`: on an upright chart with the toolbox, the plot starts one row (24 px)
-  lower. `grid.top` in `-Options` keeps the old place; without the toolbox (`-NoToolbox`) the plot
-  does not move.
-- `-Options` wins at every width: a legend, title, grid, label or radius set there stays on a chart
-  at or below `-NarrowWidth` (default 520 px). For the narrow layout, leave that key out of `-Options`.
-- A series `id` set with `-Options` is now the start of the series' id. Page script that addresses a
-  series by that id (`dispatchAction` with `seriesId`) reads the full id from `getOption()` first.
-- The legend name of a `-Trend Linear` line follows the chart's language: see the break under
-  Changed.
-- `-XTitle` at the end of the x axis of an upright chart takes at most 30 % of the chart's width; a
-  longer name ends in an ellipsis. `--psu-chart-axis-name-max` raises the share, up to half the width
-  right of the plot's left margin; `grid.right` and `xAxis.nameTruncate` in `-Options` replace the cap.
-- Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour instead
-  of the fixed blue `#5470c6`. To keep the blue, set `-TotalColor '#5470c6'`, or for the gauge
-  `-Thresholds @{ value = <its -Max>; color = '#5470c6' }`. The smaller colour shifts ("no data" text,
-  funnel label lines, the fill of axis breaks, text in gantt bars) are listed under Changed.
-
 ### Added
 
-- `-Type pareto`: the categories of `-X` as bars, largest first, and the cumulative share of the total
-  as a line on a right axis from 0 to 100 %, with a reference line at `-ParetoThreshold` (default 80).
-  The bars after the category that reaches it are dimmed; their value labels keep full contrast.
-  `-GroupBy` stacks the bars per group, ranked by the category's total; `-Horizontal` puts the
-  largest category on top. Without a value column the rows are counted. Categories with a negative
-  value are left out, and the chart says how many. The tooltip shows value, share and cumulative
-  share, also with `-TooltipTemplate`. The line and the reference line take the theme's text and
-  muted colours; the new `--psu-chart-pareto-*` properties style them and the dimming for an app,
-  `-ParetoStyle` for one chart. Parameters the type does not apply give a warning
-  ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
-- `-Trend MovingAverage` with `-TrendWindow` (default 5): a dashed line per series, each point the
-  mean of the last n points with a value. It has the colour of its series, shows in the axis tooltip
-  and is named `<series> (<n>-point average)` in the legend; `-TrendName` overrides it.
-  `-TrendStyle @{ Color; Width; Dash }` styles the lines of `-Trend` in one chart; the properties
-  `--psu-chart-trend-color`, `--psu-chart-trend-width` and `--psu-chart-trend-dash` style them in every
-  chart of an app. Widths take `px`, a bare number, `rem` or `em`. A warning comes for `-Forecast` or
-  `-TrendTarget` with a moving average, `-TrendWindow` without one, an unknown `-TrendStyle` key or
-  invalid value, and `-TrendStyle` without `-Trend` or on a chart type without trend lines
-  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- `Set-UDEChartData -Append` sends only the new rows; the chart adds them after the rows it shows,
-  in the order they arrive. `-MaxRows` keeps the newest rows. `-GroupBy`, `-Facet`, `-Trend`, the
-  export and the row of a click see all rows. The live updates page shows how an app keeps the rows
-  in `$Cache`, so a reload starts from them
-  ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
-- `-NarrowWidth` and `-TinyWidth`: the chart widths (default 520 and 360 px) at which a chart adapts
-  to a phone and drops value labels and the toolbox; `0` turns a rule off, but a tiny chart keeps the
-  narrow rules, so `-TinyWidth 0` is needed as well to turn off every rule ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
-- `-TotalColor` for the total bars of a waterfall; default: the first palette colour
-  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
-- Theme properties `--psu-chart-fill-text-dark` and `--psu-chart-fill-text-light` (text on fills),
-  `--psu-chart-rise` and `--psu-chart-fall` (waterfall steps), `--psu-chart-shade` and
-  `--psu-chart-shade-border` (`-Band`, `-MarkArea`, axis breaks), `--psu-chart-fullscreen-background`
-  and `--psu-chart-error` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
-- Theme property `--psu-chart-facet-title-gap`: the room between a `-Facet` cell's title and the top
-  label of its value axis (default `6px`)
-  ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
+- `-Type pareto` with `-ParetoThreshold` and `-ParetoStyle` ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)).
+- `-Trend MovingAverage` with `-TrendWindow`, and `-TrendStyle` for trend lines ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `Set-UDEChartData -Append` and `-MaxRows` ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
+- `-NarrowWidth`, `-TinyWidth` and `-TotalColor` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Theme properties for text on fills, waterfall steps, shading, fullscreen background, errors ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)),
+  trend lines ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)), pareto charts ([#368](https://github.com/eizedev/powershell-universal-components/issues/368)) and the `-Facet` title gap ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 
 ### Changed
 
-- A series id set with `-Options` becomes the start of the series' id, followed by its place and a
-  hash of its settings, so an update keeps the series
-  ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
-- **Breaking:** the legend name of a `-Trend Linear` line is in the chart's language, from `-Locale`
-  or the browser's language without it: "Sales (tendance)" in French, "Sales (Trend)" in German.
-  Before, it was "Sales (trend)" in every language
-  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-  - Who is affected: an app with a `-ColorMap` entry or an `-OnLegendChange` handler that names a
-    trend line, in a language whose text is not "trend", such as French, Spanish, Italian,
-    Portuguese, Finnish, Russian, Ukrainian, Japanese, Chinese or Korean. `-ColorMap` matches names
-    without regard to case, so "(Trend)" in German still matches.
-  - What to do: name the trend line in the chart's language, set one name with `-TrendName`, or set
-    `-Locale en-US` to keep the English name.
-- Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour
-  (`--psu-chart-1`) instead of a fixed blue. The "no data" text takes `--psu-chart-muted`, the lines to
-  funnel labels outside their stages `--psu-chart-muted` instead of half-transparent page text, and the
-  fill of axis breaks the shade of `-Band` (alpha 0.12 to 0.14) ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
-- Text in gantt bars contrasts with the bar's fill (dark on pale bars) and follows the series'
-  `label.fontSize` and `--psu-chart-font-size`; `-EdgeLabel` text sits on the series' `edgeLabel`,
-  where `-Options` and `--psu-chart-font-size` reach it ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- **Breaking:** the legend name of a `-Trend Linear` line follows `-Locale`; see
+  [Upgrading](https://powershell-universal-components.eize.dev/upgrading/#echarts) ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-Options` wins over the narrow layout at every width ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- A series id set with `-Options` becomes the start of the series' id ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
+- Waterfall totals, gauge arcs, "no data" text, funnel label lines, axis breaks and gantt bar text take
+  theme colours instead of fixed ones ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- `-XTitle` at the end of an upright x axis takes at most 30 % of the chart's width ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
+- With `-Title` and `-SecondaryY` the plot starts one row lower ([#388](https://github.com/eizedev/powershell-universal-components/issues/388)).
+- `-Facet` cells sit lower to make room for their titles ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 
 ### Fixed
 
-- The examples of `Set-UDEChartData` run on every PSU host: they no longer use `Get-Counter`, which
-  exists only on Windows, and the first one cannot start a new `$Cache:Cpu` with an empty row.
-- A chart updated by `Set-UDEChartData` moves its drawn series to the new data instead of drawing them
-  in again, so a line updated every second is always drawn completely; `-Options @{ animation = $false }`
-  is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart
-  ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
-- A chart that started with `-Data @()` no longer fails with "Cannot read properties of null (reading
-  'start')" when the app switches between light and dark
-  ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)).
-- The "No data" text goes when rows arrive in a chart that started with `-Data @()`
-  ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
-- A chart that grows wider than `-NarrowWidth` or `-TinyWidth` again, or whose breakpoints change at
-  the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
-  smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
-- After a reader zooms, the zoom slider no longer covers the axis labels when the chart draws again
-  after a resize or a data update. `Get-UDElement` returns `.selected`, `.range` and `.zoom` as before
-  ([#399](https://github.com/eizedev/powershell-universal-components/issues/399)).
-- `-XTitle` at the end of the x axis of an upright chart (not `-Horizontal`) keeps its room on a
-  narrow chart instead of being cut off. The room is at most 30 % of the chart's width at every
-  width, and follows the width on resize; a longer name ends in an ellipsis.
-  The theme property `--psu-chart-axis-name-max` sets the share, and `-Options` (`grid.right`,
-  `xAxis.nameTruncate`) wins ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
-- With `-Title` and `-SecondaryY`, the top label of the right value axis and its `-SecondaryTitle` no
-  longer sit under the toolbox: the plot starts one row lower, as in a pareto chart. A `grid.top` set
-  in `-Options` wins ([#388](https://github.com/eizedev/powershell-universal-components/issues/388)).
-- Trend lines keep their look: the toolbox's line, bar and stack switches change only the data
-  series, so a trend line stays a dashed line and is not stacked, and a `-Band` keeps its shading. In
-  a `-Sparkline` a trend line stays dashed, without area, smoothing or the marker of the latest value.
-  A trend leaves out values that are not finite numbers (Infinity) instead of fitting or averaging
-  them ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
-- Data sent with `Set-UDEChartData` stays when PSU mounts the chart again on a light/dark switch.
-  Before, the chart showed its `New-UDEChart -Data` again until the next update
-  ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
-- `-Facet`: a cell's title no longer overlaps the top label of its value axis. The band above each
-  cell grows with the cell title's text and the axis labels as they are drawn, also for
-  `--psu-chart-font-size`, the smaller text of narrow charts and `-Options`
-  ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
-- `-Horizontal` with `-Facet` draws one horizontal bar chart per cell, with one value scale for all
-  cells. Before, the chart showed an error
-  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
-- `-Horizontal` with `-SecondaryY` draws the secondary columns against a second value axis along the
-  top, with room above the plot for its labels. Before, the chart showed an error. Horizontal bar
-  series now name their value axis with `xAxisIndex` (this matters only for series overrides in
-  `-Options`)
-  ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
-- `-SecondaryY` with `-Facet` gives each cell the second value axis, with one scale for all cells
-  and its labels beside the last cell of each row. Before, the secondary columns were drawn on the
-  scale of the first axis
-  ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
-- `-Facet` with `-OnClick` (and the other events that send rows): a click sends the row behind the
-  clicked item. Before, it took the item's position inside its cell as a position in all rows of the
-  chart: wrong in every cell after the first, and in the first too when the rows were not sorted by
-  the `-Facet` column. `-LabelColumn` and `-LabelTemplate` in `-Facet` cells now show
-  their own row the same way
-  ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
-- `-Facet` with `-Stacked`: each cell stacks its own values. Before, the bars of a cell started on
-  top of the stacks of the cells before it, so they floated or left the plot. The value scale all
-  cells share now reaches the largest stack, not only the largest single value; positive and
-  negative values stack apart, as the bars do. This also holds for `-Horizontal` and the
-  `-SecondaryY` axis, and `-Band` no longer bleeds from one cell into the next.
-- `-Trend Linear` on a time or value axis with more than 20000 points draws its trend line. Before,
-  it was left out without a word.
-- `-Options` wins at every width: below 520 px the narrow rules replaced a legend, title, grid,
-  labels or radius set there. A narrow pie keeps `-Legend` instead of a legend at the bottom. A
-  `label.color` set in `-Options` for a pie, funnel, treemap or sunburst series is kept, and a funnel
-  keeps the `left` and `width` set in `-Options` when its labels move outside
-  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Live updates no longer redraw the whole line ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
+- A chart that started with `-Data @()` breaks on a theme switch ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)) and keeps "No data" ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
+- Toolbox and sizes do not come back when a chart grows wider again ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
+- The zoom slider covers the axis labels after a redraw ([#399](https://github.com/eizedev/powershell-universal-components/issues/399)).
+- Data from `Set-UDEChartData` is lost on a light/dark switch ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
+- Trend lines change with the toolbox's switches and in sparklines ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- `-Trend Linear` is missing above 20000 points.
+- `-Facet`: titles overlap the axis ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)), `-Stacked` stacks across cells, and `-OnClick` sends the
+  wrong row ([#383](https://github.com/eizedev/powershell-universal-components/issues/383)).
+- `-Horizontal` with `-Facet` or `-SecondaryY` shows an error ([#374](https://github.com/eizedev/powershell-universal-components/issues/374)).
+- `-SecondaryY` with `-Facet` draws on the wrong axis ([#375](https://github.com/eizedev/powershell-universal-components/issues/375)).
+- The examples of `Set-UDEChartData` need Windows ([#425](https://github.com/eizedev/powershell-universal-components/pull/425)).
 
 ## [0.4.0] - 2026-12-11
 
