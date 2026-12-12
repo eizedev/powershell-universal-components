@@ -7,7 +7,7 @@
     },
     "javascript": {
         "complexity": {
-            "Function 'cartesian'": [45],
+            "Function 'cartesian'": [41],
             "Function 'formatter'": [26],
             "Function 'histogram'": [27],
             "Function 'responsive'": [35],
@@ -16,7 +16,7 @@
         "lines": {
             "Function 'EChart'": [252],
             "Function 'Perspective'": [135],
-            "Function 'cartesian'": [327],
+            "Function 'cartesian'": [266],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
         }
     },
