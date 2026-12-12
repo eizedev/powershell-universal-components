@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, NARROW, TINY } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, pageBackground, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
+import { ensureTheme, pageBackground, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle } from "./themes";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors, legendRows, needsFit } from "./layout";
@@ -254,7 +254,7 @@ export default function EChart(props) {
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
         const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
-        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
+        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes(page.tokens));
         // a new style of -Type events: the other style's axes and zoom go entirely
         // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle)
         chart.setOption(pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), restyled ? { notMerge: true } : { replaceMerge: REPLACED });

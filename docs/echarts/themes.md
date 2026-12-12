@@ -49,6 +49,7 @@ is not set leaves the module's own default.
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
+| `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - |
 | `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - |
 | `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - |
 | `--psu-chart-pareto-line-dash` | its line type, as `--psu-chart-trend-dash` (default `solid`) | - |
@@ -76,6 +77,10 @@ charts ([Layout](layout.md)):
 ```css
 :root { --psu-chart-font-size: 14px; }
 ```
+
+`--psu-chart-facet-title-gap` takes a length the same way (px, rem, em or a bare number of px), from 0 to 64 px; a value it cannot read or outside that range keeps the default of 6 px. The title band above each
+`-Facet` cell grows with the cell title's text and with the value axis labels, so title and labels stay
+apart at any base size.
 
 The properties are read from the page root (`:root`), so they apply to every chart of the app. An app
 sets them in its stylesheet (`New-UDApp -Stylesheets`, see

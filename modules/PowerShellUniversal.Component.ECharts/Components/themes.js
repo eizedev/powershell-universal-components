@@ -1,5 +1,5 @@
 import { parseFontSize, parseLength } from "./fonts.js";
-import { CHART_TOKENS, FONT_SIZE_TOKEN, SERIES_TOKENS, STYLE_TOKENS } from "../../../shared/js/chartTokens.js";
+import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS } from "../../../shared/js/chartTokens.js";
 import { isColor } from "./colormap.js";
 
 /*
@@ -16,6 +16,11 @@ import { isColor } from "./colormap.js";
 const LIGHT = { text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
 // dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
 const DARK = { text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+
+// lengths in px where the page sets no --psu-chart-* size token (shared/js/chartTokens.js):
+// facetTitleGap is the room between a -Facet cell's title and the top label of its value axis
+export const SIZES = Object.freeze({ facetTitleGap: 6 });
+const MAX_LENGTH = 64;
 
 // the lines -Trend adds (trend.js) without --psu-chart-trend-*: dashed, 1.5 px, no colour of their own
 // (a moving average takes its series' colour, a linear trend a palette colour)
@@ -37,14 +42,14 @@ export function parseDash(value) {
 // the width tokens and the Width keys of -TrendStyle and -ParetoStyle: a length (fonts.js parseLength,
 // rem and em against the root font size), more than 0 and up to 20 px
 export function parseWidth(value, rootPx = 16) {
-    const w = parseLength(value, rootPx);
-    return w > 0 && w <= 20 ? w : undefined;
+    const w = parseLength(value, rootPx, 0, 20);
+    return w > 0 ? w : undefined;
 }
 
 // --psu-chart-pareto-symbol-size and -ParetoStyle SymbolSize: as a width, up to 40 px
 function parseSize(value, rootPx = 16) {
-    const n = parseLength(value, rootPx);
-    return n > 0 && n <= 40 ? n : undefined;
+    const n = parseLength(value, rootPx, 0, 40);
+    return n > 0 ? n : undefined;
 }
 
 const color = (v) => (typeof v === "string" && isColor(v.trim()) ? v.trim() : undefined);
@@ -116,12 +121,21 @@ export function readCssTokens(read) {
     const rootPx = parseFloat(read("font-size")) || 16;
     const fontSize = parseFontSize(read(FONT_SIZE_TOKEN), rootPx);
     if (fontSize) out.fontSize = fontSize;
+    for (const [key, name] of Object.entries(SIZE_TOKENS)) {
+        const v = parseLength(read(name), rootPx, 0, MAX_LENGTH);
+        if (v !== undefined) out[key] = v;
+    }
     // the style tokens of single chart elements (-Trend lines, -Type pareto)
     for (const [group, names] of Object.entries(STYLE_TOKENS)) {
         const set = styleValues(group, Object.fromEntries(Object.entries(names).map(([key, name]) => [key, read(name)])), rootPx);
         if (Object.keys(set).length) out[group] = set;
     }
     return out;
+}
+
+// the lengths of SIZES, each as the page's stylesheet sets it or its default
+export function pageSizes(tokens = pageTokens()) {
+    return Object.fromEntries(Object.entries(SIZES).map(([key, v]) => [key, tokens[key] ?? v]));
 }
 
 // the --psu-chart-* values of the page, read once per draw (EChart.jsx) and handed to the readers here

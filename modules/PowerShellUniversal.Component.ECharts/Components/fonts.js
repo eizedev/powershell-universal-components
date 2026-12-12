@@ -19,19 +19,19 @@ const AXES = ["xAxis", "yAxis", "radiusAxis", "angleAxis", "singleAxis", "parall
 const SERIES_LABELS = ["label", "endLabel", "edgeLabel", "upperLabel"];
 
 /*
- * A length from an app stylesheet in px: px or a bare number, rem/em against the root's font size.
- * Anything else is undefined. The tokens of themes.js read their widths and sizes with it too.
+ * A length an app stylesheet asks for, in px: px or a bare number, rem/em against the root's font
+ * size. Anything else, or a length outside min ... max px, is ignored.
  */
-export function parseLength(value, rootPx = 16) {
+export function parseLength(value, rootPx, min, max) {
     const m = /^\s*(\d+(?:\.\d+)?)\s*(px|rem|em)?\s*$/i.exec(String(value ?? ""));
     if (!m) return undefined;
-    return Number(m[1]) * (m[2] && m[2].toLowerCase() !== "px" ? rootPx : 1);
+    const n = Number(m[1]) * (m[2] && m[2].toLowerCase() !== "px" ? rootPx : 1);
+    return n >= min && n <= max ? n : undefined;
 }
 
-// the size an app stylesheet asks for (parseLength); a size outside 8 ... 32 px is ignored
+// the base text size an app stylesheet asks for (8 ... 32 px)
 export function parseFontSize(value, rootPx = 16) {
-    const n = parseLength(value, rootPx);
-    return n >= MIN_FONT && n <= MAX_FONT ? n : undefined;
+    return parseLength(value, rootPx, MIN_FONT, MAX_FONT);
 }
 
 function isPlainObject(v) {

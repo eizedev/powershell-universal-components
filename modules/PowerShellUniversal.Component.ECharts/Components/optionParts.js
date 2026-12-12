@@ -186,14 +186,15 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
-export function gridOf(props, legend) {
+// topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
+export function gridOf(props, legend, topAxis = false) {
     return {
         left: 12,
         // an x axis name sits right of the axis end: room for it (about 7 px per character)
         right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, props.xTitle && !props.horizontal ? 16 + 7 * String(props.xTitle).length : 0),
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
+        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
@@ -212,6 +213,29 @@ export function zoomMode(props) {
     return { inside: mode === "inside" || mode === "both", slider: mode === "slider" || mode === "both" };
 }
 
+// the key a series names its value axis by: horizontal bars have their value axes as x axes
+export function valueAxisKey(horizontal) {
+    return horizontal ? "xAxisIndex" : "yAxisIndex";
+}
+
+// the key a series names its category (or time) axis by
+export function categoryAxisKey(horizontal) {
+    return valueAxisKey(!horizontal);
+}
+
+/*
+ * The axes of a cartesian chart by its orientation: the keys its series name them by, and where a
+ * point [x, y] holds its value and its category (horizontal bars hold [value, category]).
+ */
+export function axisKeys(horizontal) {
+    return { value: valueAxisKey(horizontal), category: categoryAxisKey(horizontal), valuePos: horizontal ? 0 : 1, categoryPos: horizontal ? 1 : 0 };
+}
+
+// the value of a data item: an item object holds it in `value`, a plain number or point is it
+export function itemValue(d) {
+    return d && typeof d === "object" && !Array.isArray(d) ? d.value : d;
+}
+
 /*
  * -ZoomAxis: X zooms the axis the data runs along (default; for horizontal bars the vertical one),
  * Y the value axis (to look into small bars next to large ones), Both both. On the value axis the
@@ -222,10 +246,10 @@ export function dataZoomOf(props, horizontal, legendBottom = false) {
     const which = String(props.zoomAxis || "x").toLowerCase();
     const axes = [];
     if (which === "x" || which === "both") {
-        axes.push({ axis: horizontal ? { yAxisIndex: 0 } : { xAxisIndex: [0] }, vertical: horizontal, value: false });
+        axes.push({ axis: { [categoryAxisKey(horizontal)]: horizontal ? 0 : [0] }, vertical: horizontal, value: false });
     }
     if (which === "y" || which === "both") {
-        axes.push({ axis: horizontal ? { xAxisIndex: [0] } : { yAxisIndex: [0] }, vertical: !horizontal, value: true });
+        axes.push({ axis: { [valueAxisKey(horizontal)]: [0] }, vertical: !horizontal, value: true });
     }
     const zooms = [];
     for (const { axis, vertical, value } of axes) {
@@ -426,7 +450,7 @@ export function placeStatisticLabels(series, horizontal) {
         const values = drawn[i].filter((v) => v !== null);
         for (const item of (s.markLine && s.markLine.data) || []) {
             if (STATISTICS[item.type] && values.length) {
-                const key = `${item.type}|${s.yAxisIndex ?? 0}`;
+                const key = `${item.type}|${s[valueAxisKey(horizontal)] ?? 0}`;
                 groups.set(key, [...(groups.get(key) ?? []), { item, value: STATISTICS[item.type](values) }]);
             }
         }

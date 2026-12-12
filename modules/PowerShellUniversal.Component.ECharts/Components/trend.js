@@ -1,6 +1,6 @@
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { num, toTime, isHelperSeries, TREND_ID } from "./optionParts.js";
+import { num, toTime, isHelperSeries, itemValue, TREND_ID } from "./optionParts.js";
 import { TREND_STYLE } from "./themes.js";
 
 // -Trend on line, area, bar, scatter and step charts (cartesian.js): a helper line per data series,
@@ -40,11 +40,9 @@ const finite = (v) => Number.isFinite(num(v));
 // [x, y, x as given] of each point with a value, in data order: on a category axis x is the
 // category's index, on a time axis the timestamp
 function trendPoints(data, { categories, xType }) {
-    // above LARGE rows a point is a bare [x, y] (cartesian.js)
-    const valueOf = (d) => (d && typeof d === "object" && !Array.isArray(d) ? d.value : d);
     const pts = [];
     data.forEach((d, i) => {
-        const v = valueOf(d);
+        const v = itemValue(d);
         if (categories) {
             if (finite(v)) pts.push([i, num(v)]);
         } else if (Array.isArray(v)) {
