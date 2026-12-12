@@ -15,8 +15,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
-- Data sent with `Set-UDEChartData` stays after the first light/dark switch after a page load.
-  Before, PSU's remount showed the chart's `New-UDEChart -Data` again until the next update
+- Data sent with `Set-UDEChartData` stays when PSU mounts the chart again on a light/dark switch.
+  Before, the chart showed its `New-UDEChart -Data` again until the next update
   ([#369](https://github.com/eizedev/powershell-universal-components/issues/369)).
 
 ## [0.4.0] - 2026-12-11
