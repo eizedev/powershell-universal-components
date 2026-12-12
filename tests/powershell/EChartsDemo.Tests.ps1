@@ -1,6 +1,9 @@
 #Requires -Version 7.4
 # Pester tests for PowerShellUniversal.Component.ECharts.Demo outside PSU: its manifest, its build and
 # its pages, drawn with the real New-UDEChart and stubs for the PSU commands the app uses.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The stubs keep the endpoints PSU would run')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The stubs take the parameters of the PSU commands')]
+param()
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
@@ -35,23 +38,30 @@ Describe 'Demo module' {
 
     Context 'Pages' {
         BeforeAll {
-            # what PSU provides: $Cache; the layout commands draw their content, the others draw nothing.
-            # New-UDEChart is the real one
-            if (-not (Get-PSDrive -Name Cache -ErrorAction Ignore)) { New-PSDrive -Name Cache -PSProvider Variable -Root '' -Scope Global | Out-Null }
+            # what PSU provides: $Cache and $Page; the layout commands draw their content, the others draw
+            # nothing. New-UDEChart is the real one
+            foreach ($drive in 'Cache', 'Page') {
+                if (-not (Get-PSDrive -Name $drive -ErrorAction Ignore)) { New-PSDrive -Name $drive -PSProvider Variable -Root '' -Scope Global | Out-Null }
+            }
+            # the scheduled endpoint and an element's timer: kept for the tests that run them
+            function global:New-UDEndpoint { param($Schedule, $Endpoint) $global:EChartsDemoSampler = $Endpoint }
+            function global:New-UDElement { param($Tag, [switch]$AutoRefresh, $RefreshInterval, $Endpoint) $global:EChartsDemoTimer = $Endpoint }
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
             foreach ($name in 'New-UDGrid', 'New-UDCard', 'New-UDDynamic') {
                 Set-Item -Path "function:global:$name" -Value { param($Content) if ($Content) { & $Content } }
             }
-            foreach ($name in 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpoint', 'New-UDEndpointSchedule') {
+            foreach ($name in 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpointSchedule') {
                 Set-Item -Path "function:global:$name" -Value { }
             }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDGrid', 'New-UDCard', 'New-UDDynamic', 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpoint', 'New-UDEndpointSchedule') {
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDGrid', 'New-UDCard', 'New-UDDynamic', 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpoint', 'New-UDEndpointSchedule', 'New-UDElement') {
                 Remove-Item -Path "function:$name" -ErrorAction Ignore
             }
+            Remove-Variable -Scope Global -Name EChartsDemoSampler, EChartsDemoTimer -ErrorAction Ignore
             Remove-PSDrive -Name Cache -ErrorAction Ignore
+            Remove-PSDrive -Name Page -ErrorAction Ignore
         }
 
         It 'compares the two periods on days with tickets, also when the cached tickets are days old, with the averages apart' {
@@ -96,7 +106,46 @@ Describe 'Demo module' {
             $page = $app.Pages | Where-Object Name -EQ 'Bars'
             $pareto = @(& $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-echart' -and $_.chartType -eq 'pareto' })
             $pareto | Should -HaveCount 1
+            $pareto[0].x | Should -Be 'Cause'
             $pareto[0].groupBy | Should -Be 'Team'
+            $pareto[0].aggregate | Should -Be 'count'
+            $pareto[0].paretoThreshold | Should -Be 80
+            # one row per ticket: 136 tickets of seven causes
+            $pareto[0].data | Should -HaveCount 136
+            @($pareto[0].data.Cause | Sort-Object -Unique) | Should -HaveCount 7
+        }
+
+        It 'appends every sampled row once on the Live page, and sends all rows once a minute' {
+            # a clock that moves 2 s per call, as the sampler runs every 2 s
+            $script:clock = [datetime]'2026-12-12 12:00'
+            Mock Get-Date { $script:clock = $script:clock.AddSeconds(2); $script:clock }
+            $sent = [System.Collections.Generic.List[object]]::new()
+            Mock Set-UDEChartData { $sent.Add([pscustomobject]@{ Rows = @($Data); Append = [bool]$Append; MaxRows = $MaxRows }) }
+            # before the sampler's first run
+            $Cache:EChartsLive = $null
+            $Page:LiveTicks = $null
+            $app = . (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts.Demo' 'Apps' 'Showcase.ps1')
+            $page = $app.Pages | Where-Object Name -EQ 'Live'
+            $chart = & $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-echart' }
+            $chart.data | Should -HaveCount 0
+            # dot-sourced: the stub $Cache and $Page are variables of this scope, as for the pages
+            . $global:EChartsDemoTimer
+            $sent | Should -HaveCount 0
+            # two samples between two ticks travel together; a tick without a sample sends nothing
+            . $global:EChartsDemoSampler; . $global:EChartsDemoSampler; . $global:EChartsDemoTimer
+            . $global:EChartsDemoSampler; . $global:EChartsDemoTimer
+            . $global:EChartsDemoTimer
+            @($sent.Rows) | Should -HaveCount 3
+            # up to the 30th tick, one minute at 2 s: that one sends all rows instead of appending
+            for ($tick = 5; $tick -le 30; $tick++) { . $global:EChartsDemoSampler; . $global:EChartsDemoTimer }
+            $all = @($Cache:EChartsLive)
+            $appended = @($sent | Where-Object Append)
+            $appended | ForEach-Object { $_.MaxRows | Should -Be 300 }
+            $times = @($appended.Rows.Time)
+            @($times | Sort-Object -Unique) | Should -HaveCount $times.Count
+            $times | Should -Be @($all[0..($all.Count - 2)].Time)
+            $sent[-1].Append | Should -BeFalse
+            @($sent[-1].Rows.Time) | Should -Be @($all.Time)
         }
 
         It 'counts the events of the last 7 days up to now, today included (#366)' {

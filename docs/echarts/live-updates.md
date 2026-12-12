@@ -87,11 +87,11 @@ New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every 1 -Second -Consecutive) 
 } | Out-Null
 
 New-UDApp -Title 'CPU' -Content {
-    $rows = @($Cache:Cpu)
+    $rows = @($Cache:Cpu).Where({ $_ })
     $Page:CpuSent = if ($rows) { $rows[-1].Time }
     New-UDEChart -Id 'cpu' -Data $rows -Type line -X Time -Y Load -Options @{ animation = $false }
     New-UDElement -Tag div -AutoRefresh -RefreshInterval 1 -Endpoint {
-        $all = @($Cache:Cpu)
+        $all = @($Cache:Cpu).Where({ $_ })
         $Page:Ticks = [int]$Page:Ticks + 1
         if ($Page:Ticks % 60 -eq 0) {
             # once a minute all rows, so rows lost on the way come back

@@ -14,6 +14,7 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 - The Live page sends only the new rows (`Set-UDEChartData -Append -MaxRows`). One scheduled endpoint
   samples for every open page into `$Cache:EChartsLive`; each page starts from those rows, appends the
   rows it has not got yet and gets all rows once a minute, so rows lost on the way come back.
+  The sampler runs from the start of the app, also while no Live page is open.
 
 ### Fixed
 

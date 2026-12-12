@@ -39,7 +39,8 @@ if (-not $Cache:EChartsTickets) {
 #endregion
 
 #region Live data: one sampler for every open Live page
-# a row every $liveSeconds seconds; $Cache:EChartsLive and each page keep the newest $liveRows
+# a row every $liveSeconds seconds; $Cache:EChartsLive and each page keep the newest $liveRows. It runs
+# from the start of the app, also while no Live page is open (the pattern of docs/echarts/live-updates.md)
 $liveSeconds = 2
 $liveRows = 300
 New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every $liveSeconds -Second -Consecutive) -Endpoint {
@@ -179,7 +180,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 $trend = foreach ($m in $months) { [pscustomobject]@{ Month = $m; IaaS = $rng.Next(200, 400); PaaS = $rng.Next(80, 200); SaaS = $rng.Next(120, 260) } }
                 New-UDEChart -Data $trend -Type bar -X Month -Y IaaS, PaaS, SaaS -Stacked -Format compact -Height 300px -Options @{ series = @(@{ barCategoryGap = '10%' }) }
             }
-            Add-ChartCard 'Pareto: the few causes behind most tickets, stacked per team (the causes after 80 % are dimmed)' 12 {
+            Add-ChartCard 'Pareto: the few causes behind most tickets, stacked per team (the causes beyond the 80 % mark are dimmed)' 12 {
                 # its own seed, so the cards above keep their numbers
                 $causeRng = [System.Random]::new(8)
                 $causeCounts = [ordered]@{ Connectivity = 48; Password = 35; Printer = 22; Licence = 12; Disk = 9; VPN = 6; Other = 4 }
@@ -1430,12 +1431,14 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
 
     #region Live
     New-UDPage -Name 'Live' -Url '/live' -Content {
-        New-UDTypography -Variant h5 -Text ('Live data: a new point every {0} seconds, only the new rows travel (Set-UDEChartData -Append); zoom and hidden series stay' -f $liveSeconds)
-        $rows = @($Cache:EChartsLive)
+        New-UDTypography -Variant h5 -Text 'Live data'
+        New-UDTypography -Variant caption -Text ('A new point every {0} seconds; only the new rows travel (Set-UDEChartData -Append). Zoom and hidden series stay.' -f $liveSeconds)
+        # before the sampler's first run $Cache:EChartsLive is unset: .Where drops that empty row
+        $rows = @($Cache:EChartsLive).Where({ $_ })
         $Page:LiveSent = if ($rows) { $rows[-1].Time }
         New-UDEChart -Id 'live-chart' -Data $rows -Type line -X Time -Y Load, Queue -Smooth -Height 360px -Zoom Slider
         New-UDElement -Tag 'div' -AutoRefresh -RefreshInterval $liveSeconds -Endpoint {
-            $all = @($Cache:EChartsLive)
+            $all = @($Cache:EChartsLive).Where({ $_ })
             $Page:LiveTicks = [int]$Page:LiveTicks + 1
             if ($Page:LiveTicks % [math]::Max(1, [int](60 / $liveSeconds)) -eq 0) {
                 # once a minute all rows, so rows lost on the way come back
