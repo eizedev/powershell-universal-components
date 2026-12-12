@@ -46,8 +46,8 @@ cumulative share reaches the threshold are dimmed. The legend names the bars and
   of the values; total and shares stay below them.
 - `-MarkLine` statistics belong to the bars, not to the line. The toolbox has no line, bar or stack
   switch for this type.
-- A click on a bar sends the category's first row as `$EventData.row` (with `-GroupBy`: of the
-  category and group). `$EventData.dataIndex` is the rank, 0 for the largest bar.
+- A click on a bar sends the category's first row and its rank
+  ([Events](interaction.md#events)).
 - CSV and Excel export the rows of `-Data` as given, not the ranked categories.
 - Axis names stay clear of the tick labels: `-XTitle` sits centred below the category labels; with
   `-Horizontal`, `-YTitle` sits centred below the value axis, `-SecondaryTitle` centred above the share
@@ -62,13 +62,9 @@ The line and the reference line take the text and muted colours of the theme, ne
 For every Pareto chart of an app, the `--psu-chart-pareto-*` properties of its stylesheet set them,
 the points and the dimming, per light and dark mode ([Themes](themes.md#css-custom-properties)). For
 one chart, `-ParetoStyle` takes the same values; its keys are the property names without the prefix,
-and it wins over `-Options` and the properties. An unknown key or an invalid value gives a warning:
+and it wins over `-Options` and the properties. An unknown key or an invalid value gives a warning.
 
-```powershell
-New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -ParetoStyle @{
-    LineColor = '#2e7d32'; ThresholdColor = '#c62828'; ThresholdDash = 'dotted'; DimOpacity = 0.3
-}
-```
+--8<-- "examples/a-pareto-chart-in-a-style-of-its-own.md"
 
 What neither offers goes through `-Options`. The line is the series after the bars, the second one
 without `-GroupBy`:

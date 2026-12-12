@@ -32,6 +32,15 @@ shows the `$EventData` it would send instead.
 | `-OnZoom` | `from`, `to`, `start`, `end` |
 | `-OnLegendChange` | `name`, `selected` |
 
+Pareto charts and `-Facet` cells fill some `-OnClick` keys their own way:
+
+- `-Type pareto`: `dataIndex` is the rank, 0 for the largest bar, and `row` is the category's first
+  row (with `-GroupBy`: of the category and group). A click on the cumulative share line sends its
+  `value`, the share in percent, and no `row`.
+- `-Facet`: `row` is the row behind the clicked item, so its `-Facet` column names the cell.
+  `dataIndex` counts within the cell, `seriesIndex` across all cells, and `seriesName` is the same in
+  every cell.
+
 `-EventColumns Name, Id` limits the rows in `$EventData` to the columns the script block needs, which
 keeps messages small with wide rows.
 

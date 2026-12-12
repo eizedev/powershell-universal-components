@@ -76,12 +76,6 @@ in [Themes](themes.md#order). In `-Options`, the trend lines come after the data
 with two `-Y` columns, the third and fourth series. That position counts every series the chart has,
 also those of `-Band` and each `-GroupBy` value, so it moves with the data; `-TrendStyle` is the stable way.
 
-```powershell
-New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -TrendStyle @{
-    Width = '0.2rem'; Dash = 'dotted'
-}
-```
-
 The toolbox's line, bar and stack switches leave trend lines as they are.
 
 ## Trend to a limit: when is the datastore full?
@@ -91,6 +85,10 @@ The toolbox's line, bar and stack switches leave trend lines as they are.
 ## Weekly rhythm smoothed: a 7-point average
 
 --8<-- "examples/weekly-rhythm-smoothed-a-7-point-average.md"
+
+## Moving averages in a style of their own
+
+--8<-- "examples/moving-averages-in-a-style-of-their-own.md"
 
 ## Axis breaks
 

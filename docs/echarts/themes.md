@@ -35,38 +35,43 @@ These properties are the one theme contract of all modules in this repository: a
 sets them once, and the charts and the [pivot report](../pivot/themes.md) both follow. A property that
 is not set leaves the module's own default.
 
-| Property | ECharts charts | Pivot report |
-| --- | --- | --- |
-| `--psu-chart-1` ... `--psu-chart-12` | the N-th series colour; positions without a property keep theirs | 1 to 8: series colours of its chart |
-| `--psu-chart-text` | text | text |
-| `--psu-chart-muted` | secondary text (axis labels and names, subtitles) | secondary text, chart labels |
-| `--psu-chart-axis` | axis lines and ticks | borders of controls and panels, chart axes |
-| `--psu-chart-grid` | split lines | lines between table cells, chart grid lines |
-| `--psu-chart-tooltip` | tooltip background | - |
-| `--psu-chart-tooltip-border` | tooltip border | - |
-| `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
-| `--psu-chart-font-size` | base text size, see below | - |
-| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - |
-| `--psu-chart-fill-text-light` | text on dark fills | - |
-| `--psu-chart-rise` | rising waterfall steps (`-PositiveColor` wins) | - |
-| `--psu-chart-fall` | falling waterfall steps (`-NegativeColor` wins) | - |
-| `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - |
-| `--psu-chart-shade-border` | edge of axis breaks | - |
-| `--psu-chart-fullscreen-background` | behind a chart on the whole screen (default: the page's background) | - |
-| `--psu-chart-error` | the text of an error shown in place of a chart | - |
-| `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
-| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - |
-| `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
-| `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - |
-| `--psu-chart-axis-name-max` | the most of the chart's width `-XTitle` at the end of the x axis takes, as a percentage from `0%` to `100%` (default `30%`); a longer name ends in an ellipsis | - |
-| `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - |
-| `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - |
-| `--psu-chart-pareto-line-dash` | its line type, as `--psu-chart-trend-dash` (default `solid`) | - |
-| `--psu-chart-pareto-symbol-size` | the size of its points in `px`, up to 40 (default 6) | - |
-| `--psu-chart-pareto-threshold-color` | colour of the reference line at `-ParetoThreshold` (default: the muted colour) | - |
-| `--psu-chart-pareto-threshold-width` | its width in `px`, up to 20 (default 1) | - |
-| `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - |
-| `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - |
+| Property | ECharts charts | Pivot report | One ECharts chart |
+| --- | --- | --- | --- |
+| `--psu-chart-1` ... `--psu-chart-12` | the N-th series colour; positions without a property keep theirs | 1 to 8: series colours of its chart | `-Palette`, `-ColorMap` |
+| `--psu-chart-text` | text | text | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-muted` | secondary text (axis labels and names, subtitles) | secondary text, chart labels | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-axis` | axis lines and ticks | borders of controls and panels, chart axes | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-grid` | split lines | lines between table cells, chart grid lines | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-tooltip` | tooltip background | - | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-font-size` | base text size, see below | - | `-Options` only |
+| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - | `-Options` only |
+| `--psu-chart-fill-text-light` | text on dark fills | - | `-Options` only |
+| `--psu-chart-rise` | rising waterfall steps | - | `-PositiveColor` |
+| `--psu-chart-fall` | falling waterfall steps | - | `-NegativeColor` |
+| `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - | `-MarkArea` `color`; else `-Options` only |
+| `--psu-chart-shade-border` | edge of axis breaks | - | `-Options` only |
+| `--psu-chart-fullscreen-background` | behind a chart on the whole screen (default: the page's background) | - | app-wide only |
+| `--psu-chart-error` | the text of an error shown in place of a chart | - | app-wide only |
+| `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - | `-TrendStyle` `Color` |
+| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - | `-TrendStyle` `Width` |
+| `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - | `-TrendStyle` `Dash` |
+| `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - | `-Options` only |
+| `--psu-chart-axis-name-max` | the most of the chart's width `-XTitle` at the end of the x axis takes, as a percentage from `0%` to `100%` (default `30%`); a longer name ends in an ellipsis | - | `-Options` only |
+| `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - | `-ParetoStyle` `LineColor` |
+| `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - | `-ParetoStyle` `LineWidth` |
+| `--psu-chart-pareto-line-dash` | its line type, as `--psu-chart-trend-dash` (default `solid`) | - | `-ParetoStyle` `LineDash` |
+| `--psu-chart-pareto-symbol-size` | the size of its points in `px`, up to 40 (default 6) | - | `-ParetoStyle` `SymbolSize` |
+| `--psu-chart-pareto-threshold-color` | colour of the reference line at `-ParetoThreshold` (default: the muted colour) | - | `-ParetoStyle` `ThresholdColor` |
+| `--psu-chart-pareto-threshold-width` | its width in `px`, up to 20 (default 1) | - | `-ParetoStyle` `ThresholdWidth` |
+| `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - | `-ParetoStyle` `ThresholdDash` |
+| `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - | `-ParetoStyle` `DimOpacity` |
+
+"One ECharts chart" names the parameter that sets the same for a single chart and wins over the
+property. The others are app-wide by design: "`-Options` only" means `-Options` reaches the ECharts
+option the property sets, "app-wide only" that the chart draws it outside ECharts, where `-Options`
+cannot reach.
 
 Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
 `label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
@@ -144,6 +149,20 @@ Without a map, palette colours follow the order of the series or items:
 | the same types without `-GroupBy` | the `-Y` columns as given (pareto: its one series) |
 | pie, donut, funnel, treemap, sunburst, radar, bump, sankey, graph; radialbar with one `-Y` | first appearance in the rows |
 | matrix | the `-GroupBy` columns in first appearance |
+
+## One chart's look
+
+The parameters that style a single chart come in four shapes:
+
+| Shape | Parameters |
+| --- | --- |
+| a colour per part | `-PositiveColor`, `-NegativeColor` and `-TotalColor` (waterfall); `-Palette` and `-ColorMap` |
+| a hashtable whose keys are the property names without the `--psu-chart-<group>-` prefix | `-TrendStyle @{ Dash = 'dotted' }`, `-ParetoStyle @{ LineColor = '#2e7d32' }` |
+| a layout by name | `-GaugeStyle` (`Progress`, `Ring`, `Grade`), `-EventStyle` (`Auto`, `Lanes`, `Grid`) |
+| CSS of the chart's outer element | `-Style @{ marginTop = '8px'; border = '1px solid #ccc' }` |
+
+An unknown key or an invalid value in `-TrendStyle` or `-ParetoStyle` gives a warning and is left out. What
+no parameter sets goes through [`-Options`](options.md).
 
 ## Order
 
