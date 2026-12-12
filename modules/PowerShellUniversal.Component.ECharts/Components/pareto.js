@@ -125,15 +125,17 @@ function shareLine(props, shares, threshold, ctx) {
  * The grid with a row for each axis name where axes() puts it, instead of where gridOf and withEndName
  * make room for names (above a value axis, right of the x axis end): upright, -XTitle below the labels; lying, -YTitle
  * below and -XTitle and -SecondaryTitle above, each on a row of its own (long names would overlap on one
- * row of a narrow chart). The narrow width rules (responsive.js) keep these rows.
+ * row of a narrow chart). The narrow width rules (responsive.js) keep these rows. withShares: the share
+ * axis ends at the top right, upright and lying, where the toolbox sits below a title (gridOf's row).
  */
-function titleRows(props, legend) {
+function titleRows(props, legend, withShares) {
+    const room = { toolboxAxis: withShares };
     if (!props.horizontal) {
-        const grid = gridOf(props, legend);
+        const grid = gridOf(props, legend, room);
         if (props.xTitle) grid.bottom += NAME_ROW;
         return grid;
     }
-    const grid = gridOf({ ...props, yTitle: undefined, secondaryTitle: undefined }, legend);
+    const grid = gridOf({ ...props, yTitle: undefined, secondaryTitle: undefined }, legend, room);
     if (props.yTitle) grid.bottom += NAME_ROW;
     grid.top += (props.xTitle ? NAME_ROW : 0) + (props.secondaryTitle ? NAME_ROW : 0);
     return grid;
@@ -218,13 +220,9 @@ export function pareto(props_, rows, keys, ctx) {
     addStatisticLines(series, props, Boolean(props.horizontal), valueFormatter(props, ctx.locale));
     // the legend names the bars and the line, also for a single bar series
     const legend = legendOf(props, true);
-    const grid = titleRows(props, legend);
+    const grid = titleRows(props, legend, Boolean(shares));
     const graphic = leftOutNote(model, grid, ctx);
     const toolbox = toolboxOf({ ...props, brush: false }, true, ctx);
-    // below a title the toolbox ends at the plot's top edge, where the line always ends (100 %) on the
-    // share axis: one row more keeps the axis end and its name clear of it. Remove this line when gridOf
-    // makes room for the toolbox below a title itself (#388).
-    if (toolbox && shares && props.title) grid.top += NAME_ROW;
     // the line/bar/stack switches would turn the ranking into something else
     if (toolbox) delete toolbox.feature.magicType;
     return {

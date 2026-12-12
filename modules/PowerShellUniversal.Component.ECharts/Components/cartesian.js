@@ -298,7 +298,7 @@ export function cartesian(props_, rows, keys, ctx) {
         title: titleOf(props),
         legend,
         visualMap,
-        grid: withEndName(gridOf(props, legend, secondaryOnTop(horizontal, secondary)), props.xTitle, horizontal),
+        grid: withEndName(gridOf(props, legend, secondaryAxis(horizontal, secondary)), props.xTitle, horizontal),
         tooltip: cartesianTooltip(),
         // auto: the axis position does not highlight every bar, only the one under the pointer lights up
         axisPointer: tipMode === "auto" && seriesType === "bar" ? { triggerEmphasis: false } : undefined,
@@ -414,9 +414,10 @@ function thresholdMap(thresholds, series) {
     return { type: "piecewise", show: false, dimension: 1, seriesIndex: lines, pieces, outOfRange: { color: stops[stops.length - 1].color } };
 }
 
-// the secondary value axis of horizontal bars runs along the top: its labels need a row there
-function secondaryOnTop(horizontal, secondary) {
-    return horizontal && secondary.size > 0;
+// where the secondary value axis needs room (gridOf): along the top, horizontal bars' labels need a
+// row there; at the right of upright charts, its top end meets the toolbox below a title
+function secondaryAxis(horizontal, secondary) {
+    return { topAxis: horizontal && secondary.size > 0, toolboxAxis: !horizontal && secondary.size > 0 };
 }
 
 // the value of a data item as drawn: horizontal bars hold [value, category]

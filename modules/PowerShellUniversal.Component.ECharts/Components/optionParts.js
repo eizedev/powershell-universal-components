@@ -205,14 +205,19 @@ export function withEndName(grid, name, lying = false) {
     return room > grid.right ? { ...grid, right: room } : grid;
 }
 
-// topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
-export function gridOf(props, legend, topAxis = false) {
+/*
+ * topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row.
+ * toolboxAxis: a value axis whose top end lies at the right, where the toolbox sits (the right axis of
+ * -SecondaryY, the pareto share axis): below a title the toolbox reaches into the plot's top edge, so
+ * one row more keeps the axis' top label and its name clear of it (#388).
+ */
+export function gridOf(props, legend, { topAxis = false, toolboxAxis = false } = {}) {
     return {
         left: 12,
         right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
+        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (toolboxAxis && props.title && props.toolbox !== false ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
