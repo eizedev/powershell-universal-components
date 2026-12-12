@@ -64,7 +64,7 @@ charts ([Layout](layout.md)):
 :root { --psu-chart-font-size: 14px; }
 ```
 
-`--psu-chart-facet-title-gap` takes a length the same way, from 0 to 64 px. The title band above each
+`--psu-chart-facet-title-gap` takes a length the same way (px, rem, em or a bare number of px), from 0 to 64 px; a value it cannot read or outside that range keeps the default of 6 px. The title band above each
 `-Facet` cell grows with the cell title's text and with the value axis labels, so title and labels stay
 apart at any base size.
 

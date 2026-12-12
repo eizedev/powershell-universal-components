@@ -509,7 +509,8 @@ export function insideLabelColors(option, palette, text) {
 
 // the text sizes of a -Facet cell: its small title, and the labels of its axes (cartesian.js facets)
 export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });
-// ECharts' padding around a title (ECharts 6.1), where the cell title sets none
+// ECharts' padding around a title (ECharts 6.1), where the cell title sets none; the -Facet render test
+// in tests/js/echarts.test.js fails if an ECharts update changes it
 const TITLE_PADDING = 5;
 
 const lineOf = (style, size) => (style && (style.lineHeight ?? style.fontSize)) || size;

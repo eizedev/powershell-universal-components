@@ -1340,25 +1340,26 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
 });
 
 // as EChart.jsx draws it: width rules, text sizes, then the layout for the measured size
-async function drawnFacets(props, width, fontSize) {
+async function drawnFacets(props, width, fontSize, sizes) {
     const { responsive, optionForWidth } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js");
     const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
     const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const o = buildOption(props, { locale: "en-US" });
-    return fitPlot(scaleFonts(optionForWidth(o, responsive(o, props, { locale: "en-US" }), width), fontSize), { width, height: 500 }, props.options);
+    return fitPlot(scaleFonts(optionForWidth(o, responsive(o, props, { locale: "en-US" }), width), fontSize), { width, height: 500 }, props.options, sizes);
 }
 
 test("-Facet: ECharts draws each cell title clear of the top value label, narrow and wide, at any font size (#362)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
     const echarts = await import(echartsUrl);
     const rows = ["Mon", "Tue", "Wed", "Thu"].flatMap((day) => [0, 6, 12, 18].map((hour) => ({ day, hour, load: hour * 7 + 10 })));
     const box = (el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return r; };
-    for (const extra of [{}, { title: "Load" }]) {
+    // a chart title, larger cell titles from -Options, and a wider --psu-chart-facet-title-gap
+    for (const { sizes, ...extra } of [{}, { title: "Load" }, { options: { title: { textStyle: { fontSize: 24 } } } }, { sizes: { facetTitleGap: 20 } }]) {
         for (const width of [360, 800]) {
             for (const fontSize of [12, 16]) {
                 const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 500 });
-                chart.setOption({ ...(await drawnFacets({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", facetColumns: 2, ...extra }, width, fontSize)), animation: false });
+                chart.setOption({ ...(await drawnFacets({ chartType: "line", data: rows, x: "hour", y: ["load"], facet: "day", facetColumns: 2, ...extra }, width, fontSize, sizes)), animation: false });
                 const texts = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && el.style.text !== undefined);
-                const where = `${width} px, ${fontSize} px${extra.title ? ", with a title" : ""}`;
+                const where = `${width} px, ${fontSize} px, ${JSON.stringify({ ...extra, sizes })}`;
                 // the first cell of each row shows the value labels
                 for (const [cell, name] of [[0, "Mon"], [2, "Wed"]]) {
                     const plot = chart.getModel().getComponent("grid", cell).coordinateSystem.getRect();
