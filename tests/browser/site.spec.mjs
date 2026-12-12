@@ -516,6 +516,32 @@ test("a mouse click on a bar gives the row, as $EventData would", async ({ page 
     await expect(panel).toHaveCount(0);
 });
 
+// the page passes setState back as props, as PSU does (charts.jsx WithState): the reader's zoom must
+// not replace -Zoom, or the next draw has no slider and puts the axis labels under it (#399)
+test("after a wheel zoom and a resize the slider keeps its room below the axis labels and the zoomed window", async ({ page }) => {
+    await openPage(page, "/echarts/lines-and-time/");
+    const example = page.locator('[data-example="time-axis-with-zoom-and-a-reference-line"]');
+    await example.scrollIntoViewIfNeeded();
+    // the plot's bottom edge (the axis line, labels below it), the slider's top edge and the window, in pixels of the chart
+    const layout = () => example.evaluate((el) => {
+        const c = [...el.querySelectorAll("div")].find((x) => x.echarts).echarts;
+        const plot = c.getModel().getComponent("grid", 0).coordinateSystem.getRect();
+        const slider = c.getOption().dataZoom.find((z) => z && z.type === "slider");
+        return { gap: slider ? c.getHeight() - slider.bottom - slider.height - (plot.y + plot.height) : null, window: slider ? [Math.round(slider.start), Math.round(slider.end)] : null };
+    });
+    const before = await layout();
+    expect(before.window).toEqual([0, 100]);
+    const box = await example.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -400);
+    await expect.poll(async () => (await layout()).window[0]).toBeGreaterThan(0);
+    const zoomed = await layout();
+    await page.setViewportSize({ width: 500, height: 900 });
+    // the narrow layout moves the labels by a few pixels; without the room they reach into the slider (gap below 0)
+    await expect.poll(async () => (await layout()).gap).toBeGreaterThan(before.gap / 2);
+    expect((await layout()).window).toEqual(zoomed.window);
+});
+
 test("narrow window: charts shrink with the page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openPage(page, "/echarts/bars/");

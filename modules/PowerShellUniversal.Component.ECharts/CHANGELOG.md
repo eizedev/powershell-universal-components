@@ -105,6 +105,9 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
 - A chart that grows wider than `-NarrowWidth` or `-TinyWidth` again, or whose breakpoints change at
   the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
   smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
+- After a reader zooms, the zoom slider no longer covers the axis labels when the chart draws again
+  after a resize or a data update. `Get-UDElement` returns `.selected`, `.range` and `.zoom` as before
+  ([#399](https://github.com/eizedev/powershell-universal-components/issues/399)).
 - `-XTitle` at the end of the x axis of an upright chart (not `-Horizontal`) keeps its room on a
   narrow chart instead of being cut off. The room is at most 30 % of the chart's width at every
   width, and follows the width on resize; a longer name ends in an ellipsis.

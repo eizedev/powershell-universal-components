@@ -14,7 +14,7 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  */
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import EChart from "../../../modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx";
 
@@ -71,13 +71,23 @@ function showEvent(el, name, data) {
 }
 
 function propsOf(example, el) {
-    const props = { ...example.props, setState: () => {} };
+    const props = { ...example.props };
     for (const [key, name] of Object.entries(EVENTS)) {
         if (props[key] === "__event__") {
             props[key] = (data) => showEvent(el, name, data);
         }
     }
     return props;
+}
+
+// as PSU's withComponentFeatures (read in universal-dashboard 1.1.2, index.js and dist/index.js):
+// setState merges into the component's state, which comes back as its props, so a page shows what a
+// key the component sets does to it.
+// PSU merges into a copy of the state from its render; a functional update here, same result per call
+function WithState({ Component, props }) {
+    const [state, setStateOf] = useState(props);
+    const setState = useCallback((part) => setStateOf((s) => ({ ...s, ...part })), []);
+    return <Component {...state} setState={setState} />;
 }
 
 const roots = new Map();
@@ -130,7 +140,7 @@ async function mount(el) {
         const { Component, styles } = await load();
         root = createRoot(styles ? isolatedContainer(el, styles) : el);
         roots.set(el, root);
-        root.render(<Component {...propsOf(example, el)} />);
+        root.render(<WithState Component={Component} props={propsOf(example, el)} />);
     } catch (e) {
         if (!root) {
             root = createRoot(el);

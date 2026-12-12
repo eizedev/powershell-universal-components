@@ -163,3 +163,26 @@ test("ECharts: what the width rules hid or shrank comes back when the chart wide
         chart.dispose();
     }
 });
+
+test("ECharts: the reader's window and the slider's room below the axis survive a redraw with new rows (-Zoom Slider)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rowsOf = (n) => Array.from({ length: n }, (_, i) => ({ Time: new Date(Date.UTC(2026, 10, 3, i)).toISOString(), Ms: 90 + (i % 9) }));
+    const props = { chartType: "line", data: rowsOf(48), x: "Time", y: "Ms", zoom: "Slider" };
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+    // as EChart.jsx draws an update
+    const draw = (p) => setOptionForWidth(chart, { ...buildOption(p, { locale: "en-US" }), animation: false }, { width: 800 });
+    const drawn = () => {
+        const o = chart.getOption();
+        return { zoom: o.dataZoom.filter(Boolean).map((z) => [z.type, z.start, z.end]), bottom: o.grid[0].bottom };
+    };
+    try {
+        draw(props);
+        assert.deepEqual(drawn(), { zoom: [["slider", 0, 100]], bottom: 42 });
+        // the reader drags the slider
+        chart.dispatchAction({ type: "dataZoom", start: 20, end: 60 });
+        draw({ ...props, data: rowsOf(54) });
+        assert.deepEqual(drawn(), { zoom: [["slider", 20, 60]], bottom: 42 });
+    } finally {
+        chart.dispose();
+    }
+});

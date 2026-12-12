@@ -142,14 +142,14 @@ export default function EChart(props) {
     const latest = useLatest(props);
     // zoom, legend and brush of the chart this one replaces after PSU's light/dark switch (viewState.js)
     const handedView = useRef(null);
-    // Get-UDElement: the last click, range and zoom, kept here because PSU asks for them synchronously
-    // (shared/js/elementState.js). The component's state holds them too; the wrapper's late POST sends
-    // that copy, which PSU ignores
+    // Get-UDElement: the last click, range and zoom, kept only here: PSU 2026.2 and 2026.3 ask for them
+    // synchronously and answer from this copy (shared/js/elementState.js). Not in the component's state:
+    // withComponentFeatures passes that back as props, where `zoom` replaced -Zoom (#399), and each
+    // click or zoom would build and draw the option again
     const elementState = useRef({});
     const remember = useCallback((part) => {
         elementState.current = { ...elementState.current, ...part };
-        if (typeof latest.current.setState === "function") latest.current.setState(part);
-    }, [latest]);
+    }, []);
     useEffect(() => {
         const pubsub = typeof window !== "undefined" ? window.UniversalDashboard : undefined;
         elementState.current = {};
