@@ -10,8 +10,8 @@ function ConvertTo-UDEChartStyle {
         (Components/themes.js STYLE_PARSERS):
         - a colour: #rgb to #rrggbbaa, rgb()/rgba()/hsl()/hsla(), or a word (a colour name; the
           browser does not check the name either)
-        - a width: px or a bare number, more than 0 and up to 20; rem and em more than 0 (the browser
-          checks them against the page's root font size)
+        - a width: px or a bare number, more than 0 and up to 20; rem and em more than 0 (PowerShell
+          cannot know the root font size: the browser converts them and leaves out a width above 20 px)
         - a size: as a width, up to 40
         - a dash: solid, dashed, dotted, or dash and gap lengths in px ('6 3', '6,3', @(6, 3)), not all 0
         - an opacity: a number from 0 to 1
@@ -52,12 +52,17 @@ function ConvertTo-UDEChartStyle {
         $parts.Count -gt 0 -and $numbers.Count -eq $parts.Count -and @($numbers | Where-Object { $_ -gt 0 }).Count -gt 0
     }
     $opacity = { param($v) "$v".Trim() -match '^\d+(\.\d+)?$' -and [double]"$v" -le 1 }
-    $width = { & $length $args[0] 20 }
+    # per key: its test and the rule the warning names
+    $colorRule = @{ Test = $color; Rule = "a CSS colour such as '#e53935', 'rgb(229, 57, 53)' or a name" }
+    $widthRule = @{ Test = { & $length $args[0] 20 }; Rule = 'more than 0 and up to 20 px, or rem/em' }
+    $dashRule = @{ Test = $dash; Rule = "solid, dashed, dotted, or dash and gap lengths such as '6 3', not all 0" }
     $groups = @{
-        trend  = [ordered]@{ Color = $color; Width = $width; Dash = $dash }
+        trend  = [ordered]@{ Color = $colorRule; Width = $widthRule; Dash = $dashRule }
         pareto = [ordered]@{
-            LineColor = $color; LineWidth = $width; LineDash = $dash; SymbolSize = { & $length $args[0] 40 }
-            ThresholdColor = $color; ThresholdWidth = $width; ThresholdDash = $dash; DimOpacity = $opacity
+            LineColor = $colorRule; LineWidth = $widthRule; LineDash = $dashRule
+            SymbolSize = @{ Test = { & $length $args[0] 40 }; Rule = 'more than 0 and up to 40 px, or rem/em' }
+            ThresholdColor = $colorRule; ThresholdWidth = $widthRule; ThresholdDash = $dashRule
+            DimOpacity = @{ Test = $opacity; Rule = 'a number from 0 to 1' }
         }
     }
     $rules = $groups[$Group]
@@ -70,8 +75,8 @@ function ConvertTo-UDEChartStyle {
             continue
         }
         $value = $Style[$key]
-        if ($null -eq $value -or -not (& $rules[$rule] $value)) {
-            Write-Warning ("New-UDEChart: {0} {1} = '{2}' is not valid; the chart uses its other settings for it." -f $parameter, $rule, (@($value) -join ' '))
+        if ($null -eq $value -or -not (& $rules[$rule].Test $value)) {
+            Write-Warning ("New-UDEChart: {0} {1} = '{2}' is not valid: {3}; the chart uses its other settings for it." -f $parameter, $rule, (@($value) -join ' '), $rules[$rule].Rule)
             continue
         }
         $name = $rule.Substring(0, 1).ToLowerInvariant() + $rule.Substring(1)

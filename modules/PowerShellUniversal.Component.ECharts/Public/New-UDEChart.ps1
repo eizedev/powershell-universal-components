@@ -232,8 +232,9 @@ function New-UDEChart {
         For pareto: the look of this chart's line, reference line and dimming, over -Options and the
         app's --psu-chart-pareto-* properties. Keys: LineColor, LineWidth (px, up to 20), LineDash
         (solid, dashed, dotted or lengths such as '6 3'), SymbolSize (px, up to 40), ThresholdColor,
-        ThresholdWidth, ThresholdDash, DimOpacity (0 to 1). An unknown key or an invalid value gives a
-        warning and is left out.
+        ThresholdWidth, ThresholdDash, DimOpacity (0 to 1). Widths and SymbolSize also take rem and em,
+        which the browser checks after conversion with the page's root font size. An unknown key or an
+        invalid value gives a warning and is left out; -ParetoStyle $null counts as not given.
     .PARAMETER Smooth
         Smooth lines.
     .PARAMETER LogScale
@@ -291,8 +292,9 @@ function New-UDEChart {
         - Color: a CSS colour ('#e53935', 'rgb(0,0,0)', 'gray'). A colour name is not checked: an
           unknown one draws in the browser's default colour. Default: a moving average in the colour
           of its series, a linear trend in a palette colour.
-        - Width: px or a bare number, more than 0 and up to 20; rem and em count against the page's
-          root font size. Default: 1.5.
+        - Width: px or a bare number, more than 0 and up to 20. rem and em are checked in the browser
+          after conversion with the page's root font size; a width above 20 px is left out there.
+          Default: 1.5.
         - Dash: solid, dashed, dotted, or dash and gap lengths in px ('6 3'), not all 0. Default: dashed.
         An unknown key or an invalid value gives a warning and is left out.
     .PARAMETER TrendName

@@ -22,7 +22,8 @@ function Write-UDEChartTypeWarning {
         Start = 'gantt', 'events'; End = 'gantt'; EventStyle = 'events'; Bins = 'histogram'; GaugeStyle = 'gauge'; Rose = 'pie', 'donut'; Totals = 'waterfall'; CellType = 'matrix'; ParetoThreshold = 'pareto'; ParetoStyle = 'pareto'
     }
     foreach ($name in $onlyFor.Keys) {
-        if ($Bound.ContainsKey($name) -and $Type -notin $onlyFor[$name]) {
+        # a bound $null counts as not given
+        if ($null -ne $Bound[$name] -and $Type -notin $onlyFor[$name]) {
             Write-Warning ('New-UDEChart: -{0} is used by -Type {1} only; -Type {2} ignores it.' -f $name, ($onlyFor[$name] -join ', '), $Type)
         }
     }

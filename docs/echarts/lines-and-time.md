@@ -58,9 +58,10 @@ below.
 gives a warning, as `-TrendStyle` below does without `-Trend`.
 
 `-TrendStyle` styles every trend line of the chart, in every `-Facet` cell, with the keys `Color`,
-`Width` (more than 0, up to 20 px; `rem`/`em` count against the page's root font size) and `Dash`
-(`solid`, `dashed`, `dotted`, or dash and gap lengths such as `'6 3'`). An unknown key or an invalid
-value gives a warning and is left out. Without it, `-Options` styles single trend lines, and the app's
+`Width` (more than 0, up to 20 px) and `Dash` (`solid`, `dashed`, `dotted`, or dash and gap lengths
+such as `'6 3'`), in any case. `Color` takes `#e53935`, `rgb(...)` or a colour name; names are not
+checked. A `rem`/`em` width is checked in the browser after conversion with the page's root font
+size; above 20 px it is left out there. An unknown key or an invalid value gives a warning and is left out. Without it, `-Options` styles single trend lines, and the app's
 stylesheet styles all of them ([`--psu-chart-trend-*`](themes.md#css-custom-properties)); the order is
 in [Themes](themes.md#order). In `-Options`, the trend lines come after the data series, in each cell:
 with two `-Y` columns, the third and fourth series. That position counts every series the chart has,

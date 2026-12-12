@@ -198,7 +198,7 @@ test("-TrendStyle wins over -Options and the page's tokens, in every facet cell"
 
 test("-TrendStyle and --psu-chart-trend-width: rem and em count against the page's root font size", () => {
     assert.deepEqual(trendParameters({ trendStyle: { width: "0.25rem" } }, 20), { width: 5 });
-    // more than 20 px once converted: left out
+    // more than 20 px once converted: left out (PowerShell passes it on, EChartsTrend.Tests.ps1; so not in the fixture)
     assert.deepEqual(trendParameters({ trendStyle: { width: "2em" } }, 16), {});
     assert.deepEqual(trendParameters({}), {});
     const page = { "font-size": "20px", "--psu-chart-trend-width": "0.25rem" };

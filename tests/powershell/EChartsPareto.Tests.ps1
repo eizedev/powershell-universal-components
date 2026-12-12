@@ -68,6 +68,15 @@ Describe '-ParetoStyle' {
         "$w" | Should -BeLike "*LineWidth = '30px' is not valid*"
         $props.paretoStyle.Count | Should -Be 0
     }
+    It 'treats -ParetoStyle $null as not given' {
+        $c = New-UDEChart -Data @() -Type bar -ParetoStyle $null -WarningVariable w -WarningAction SilentlyContinue
+        $c.ContainsKey('paretoStyle') | Should -BeFalse
+        $w | Should -BeNullOrEmpty
+    }
+    It 'names the rule of an invalid value' {
+        $null = New-UDEChart -Data $causes -Type pareto -X Cause -ParetoStyle @{ DimOpacity = 2 } -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -BeLike "*-ParetoStyle DimOpacity = '2' is not valid: a number from 0 to 1*"
+    }
     It 'warns on other chart types' {
         $null = New-UDEChart -Data $causes -Type bar -X Cause -ParetoStyle @{ LineColor = 'red' } -WarningVariable w -WarningAction SilentlyContinue
         "$w" | Should -BeLike '*-ParetoStyle is used by -Type pareto only*'
