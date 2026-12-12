@@ -183,12 +183,17 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
+// the room right of the plot for an axis name at the end of the x axis (about 7 px per character),
+// at every width (gridOf, and the narrow rule in responsive.js); 0 without a name
+export function endNameRoom(name) {
+    return name ? 16 + 7 * String(name).length : 0;
+}
+
 // topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
 export function gridOf(props, legend, topAxis = false) {
     return {
         left: 12,
-        // an x axis name sits right of the axis end: room for it (about 7 px per character)
-        right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, props.xTitle && !props.horizontal ? 16 + 7 * String(props.xTitle).length : 0),
+        right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, endNameRoom(!props.horizontal && props.xTitle)),
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
         top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),

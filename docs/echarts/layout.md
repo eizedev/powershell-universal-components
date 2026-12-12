@@ -19,9 +19,10 @@ plain legend wraps in a narrow container; a position or size set in `-Options` (
 labels under the nodes, and its nodes stay round in a narrow or a wide chart; radial bar names keep
 clear of the rings' round ends.
 In a narrow container the charts use smaller text and hide what does not fit. At or below
-`-NarrowWidth` (default 520 px of the chart's own width) text, margins and the legend get smaller,
-toolbox buttons that need room go and pie slices show percentages inside; at or below `-TinyWidth`
-(default 360 px) value labels and the toolbox go too. A tiny chart always gets the narrow rules too,
+`-NarrowWidth` (default 520 px of the chart's own width) text, margins and the legend get smaller
+(the room for `-XTitle` at the end of the x axis stays), toolbox buttons that need room go and pie
+slices show percentages inside; at or below `-TinyWidth` (default 360 px) value labels and the toolbox
+go too. A chart that grows wider again gets all of it back. A tiny chart always gets the narrow rules too,
 also with a `-TinyWidth` above `-NarrowWidth`. So `-NarrowWidth 0` turns the narrow rules off only
 above `-TinyWidth`; to turn every rule off, add `-TinyWidth 0`. What `-Options` sets wins
 at every width, so a legend, title, grid, label or radius set there stays on a phone; `-Legend` keeps

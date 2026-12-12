@@ -56,6 +56,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
+- A chart that grows wider than `-NarrowWidth` or `-TinyWidth` again, or whose breakpoints change at
+  the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
+  smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
+- `-XTitle` at the end of an upright x axis keeps its room on a narrow chart instead of being cut off
+  ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
 - The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
   line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value,

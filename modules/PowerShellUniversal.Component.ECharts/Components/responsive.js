@@ -1,4 +1,4 @@
-import { CARTESIAN, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
+import { CARTESIAN, endNameRoom, isPlainObject, list, mergeOptions, normalize } from "./optionParts.js";
 import { legendRows, needsFit } from "./layout.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
@@ -93,6 +93,14 @@ function narrowPie(type, props, pct, legend) {
     };
 }
 
+// the narrow rule of grid charts: smaller margins, but an upright x axis keeps the room for its name
+// at its end (-XTitle, gridOf), so the name is not cut off (#397)
+function narrowGrid(option, props) {
+    const x = list(option.xAxis)[0];
+    const endName = !props.horizontal && x && (x.nameLocation ?? "end") === "end" ? x.name : undefined;
+    return { left: 4, right: Math.max(8, endNameRoom(endName)) };
+}
+
 // the rules for the chart's breakpoints, without the keys the app set in -Options
 function rulesFor(props, narrow, tiny, option) {
     const at = breakpoints(props);
@@ -113,7 +121,7 @@ export function responsive(option, props, ctx = {}) {
     if (type === "pie" || type === "donut") {
         Object.assign(narrow, narrowPie(type, props, pct, narrow.legend));
     } else if (GRID_CHARTS.has(type)) {
-        narrow.grid = { left: 4, right: 8 };
+        narrow.grid = narrowGrid(option, props);
         narrow.xAxis = { axisLabel: { fontSize: 10 } };
         narrow.yAxis = { axisLabel: { fontSize: 10 }, nameTextStyle: { fontSize: 10 } };
         // value labels go only when the chart is tiny (see below); the tooltip still shows them
@@ -159,5 +167,10 @@ export function responsive(option, props, ctx = {}) {
  * which live updates need, so the component applies the rules itself on resize.)
  */
 export function optionForWidth(option, rules, width) {
-    return rules.filter((r) => width > 0 && width <= r.maxWidth).reduce((o, r) => mergeOptions(o, r.option), option);
+    return rulesAt(rules, width).reduce((o, r) => mergeOptions(o, r.option), option);
+}
+
+// the rules whose maxWidth the width is below
+export function rulesAt(rules, width) {
+    return rules.filter((r) => width > 0 && width <= r.maxWidth);
 }

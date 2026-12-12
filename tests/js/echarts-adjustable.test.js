@@ -2,6 +2,7 @@
 // breakpoints, and the colours from the --psu-chart-* tokens. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
 import { chartColors, pageTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
@@ -145,6 +146,31 @@ test("a narrow pie keeps -Legend; without it the legend goes to the bottom", () 
     const auto = drawn(props, 400);
     assert.equal(auto.legend.show, true);
     assert.equal(auto.legend.bottom, 0);
+});
+
+// -XTitle at the end of an upright x axis, drawn by the module's ECharts (server-side rendering): the
+// narrow rule's smaller margins keep its room (#397); lying, it names the category axis above the plot
+const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
+test("-XTitle is drawn whole at 375 px, upright and horizontal (#397)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const rows = [{ Host: "db01", Iops: 1200 }, { Host: "db02", Iops: 900 }, { Host: "web01", Iops: 400 }];
+    for (const extra of [{ chartType: "bar" }, { chartType: "line", xTitle: "Requests per second" }, { chartType: "bar", horizontal: true }]) {
+        const props = { data: rows, x: "Host", y: ["Iops"], xTitle: "IOPS", ...extra };
+        const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 375, height: 300 });
+        try {
+            chart.setOption({ ...drawn(props, 375), animation: false });
+            const names = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && el.style.text === props.xTitle).map((el) => {
+                const r = el.getBoundingRect().clone();
+                r.applyTransform(el.getComputedTransform());
+                return r;
+            });
+            const label = `${extra.chartType}${extra.horizontal ? " horizontal" : ""}`;
+            assert.equal(names.length, 1, `${label}: -XTitle drawn`);
+            assert.ok(names[0].x >= 0 && names[0].x + names[0].width <= 375, `${label}: -XTitle inside the chart (${names[0].x}..${names[0].x + names[0].width})`);
+        } finally {
+            chart.dispose();
+        }
+    }
 });
 
 // ---- tokens: defaults per mode, and the page's values over them -------------------------------
