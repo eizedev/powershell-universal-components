@@ -22,8 +22,12 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
 - The legend name of a `-Trend Linear` line follows the chart's language: see the break under
   Changed.
 - `-XTitle` at the end of the x axis of an upright chart takes at most 30 % of the chart's width; a
-  longer name ends in an ellipsis. `--psu-chart-axis-name-max` raises the share up to half the
-  width; `grid.right` and `xAxis.nameTruncate` in `-Options` replace the cap.
+  longer name ends in an ellipsis. `--psu-chart-axis-name-max` raises the share, up to half the width
+  right of the plot's left margin; `grid.right` and `xAxis.nameTruncate` in `-Options` replace the cap.
+- Waterfall totals and a grade gauge's arc without `-Thresholds` take the first palette colour instead
+  of the fixed blue `#5470c6`. To keep the blue, set `-TotalColor '#5470c6'`, or for the gauge
+  `-Thresholds @{ value = <its -Max>; color = '#5470c6' }`. The smaller colour shifts ("no data" text,
+  funnel label lines, the fill of axis breaks, text in gantt bars) are listed under Changed.
 
 ### Added
 
@@ -54,13 +58,14 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
 - `-NarrowWidth` and `-TinyWidth`: the chart widths (default 520 and 360 px) at which a chart adapts
   to a phone and drops value labels and the toolbox; `0` turns a rule off, but a tiny chart keeps the
   narrow rules, so `-TinyWidth 0` is needed as well to turn off every rule ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
-- `-TotalColor` for the total bars of a waterfall (default: the first palette colour), and the theme
-  properties `--psu-chart-fill-text-dark` and `--psu-chart-fill-text-light` (text on fills),
+- `-TotalColor` for the total bars of a waterfall; default: the first palette colour
+  ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Theme properties `--psu-chart-fill-text-dark` and `--psu-chart-fill-text-light` (text on fills),
   `--psu-chart-rise` and `--psu-chart-fall` (waterfall steps), `--psu-chart-shade` and
-  `--psu-chart-shade-border` (`-Band`, `-MarkArea`, axis breaks), `--psu-chart-fullscreen-background`,
-  `--psu-chart-error` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381))
-  and `--psu-chart-facet-title-gap`: the room between a `-Facet` cell's title and the top label of its
-  value axis (default `6px`)
+  `--psu-chart-shade-border` (`-Band`, `-MarkArea`, axis breaks), `--psu-chart-fullscreen-background`
+  and `--psu-chart-error` ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
+- Theme property `--psu-chart-facet-title-gap`: the room between a `-Facet` cell's title and the top
+  label of its value axis (default `6px`)
   ([#362](https://github.com/eizedev/powershell-universal-components/issues/362)).
 
 ### Changed

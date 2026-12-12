@@ -70,9 +70,12 @@ is not set leaves the module's own default.
 
 "One ECharts chart" names the parameter that sets the same for a single chart and wins over the
 property. `-LightTheme` and `-DarkTheme` reach the colours through the ECharts theme, which the
-module's own drawings, such as the "no data" text, do not read. The others are app-wide by design: "`-Options` only" means `-Options` reaches the ECharts
-option the property sets, "app-wide only" that the chart draws it outside ECharts, where `-Options`
-cannot reach.
+module's own drawings, such as the "no data" text, do not read. The other properties are app-wide by
+design:
+
+- "`-Options` only": no parameter of its own, but `-Options` reaches the ECharts option the property
+  sets.
+- "app-wide only": the chart draws it outside ECharts, so `-Options` cannot reach it either.
 
 Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
 `label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
@@ -153,7 +156,8 @@ Without a map, palette colours follow the order of the series or items:
 
 ## One chart's look
 
-The parameters that style a single chart come in four shapes:
+Besides `-Theme`, `-LightTheme`, `-DarkTheme` and `-Decal` (see above),
+the parameters that style a single chart come in four shapes:
 
 | Shape | Parameters |
 | --- | --- |
