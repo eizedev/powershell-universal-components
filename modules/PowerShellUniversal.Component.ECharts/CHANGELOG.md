@@ -60,7 +60,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
   smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).
 - `-XTitle` at the end of an upright x axis keeps its room on a narrow chart instead of being cut off.
-  The room is at most 30 % of the chart's width at every width; a longer name ends in an ellipsis.
+  The room is at most 30 % of the chart's width at every width, and follows the width on resize; a
+  longer name ends in an ellipsis.
   The theme property `--psu-chart-axis-name-max` sets the share, and `-Options` (`grid.right`,
   `xAxis.nameTruncate`) wins ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
 - The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed

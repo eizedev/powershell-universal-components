@@ -129,7 +129,7 @@ function shareLine(props, shares, threshold, ctx) {
  */
 function titleRows(props, legend) {
     if (!props.horizontal) {
-        const grid = gridOf({ ...props, xTitle: undefined }, legend);
+        const grid = gridOf(props, legend);
         if (props.xTitle) grid.bottom += NAME_ROW;
         return grid;
     }

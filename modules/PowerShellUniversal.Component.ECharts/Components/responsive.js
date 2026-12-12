@@ -1,4 +1,4 @@
-import { CARTESIAN, endNameRoom, isPlainObject, list, mergeOptions, normalize } from "./optionParts.js";
+import { CARTESIAN, endNameOf, endNameRoom, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
 import { legendRows, needsFit } from "./layout.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
@@ -44,9 +44,12 @@ export function widthBand(width, props) {
  * The width band of the current props; for charts without a grid, whose plot is placed by size
  * (fitPlot), also the size and the number of legend lines, rounded so small changes do not count.
  */
-export function layoutKeyOf(width, height, option, props) {
+export function layoutKeyOf(width, height, option, props = {}) {
     const band = widthBand(width, props);
-    return option && (needsFit(option) || option.eventLanes) ? `${band}|${Math.round(width / 32)}|${Math.round(height / 16)}|${legendRows(option, width)}` : band;
+    const step = Math.round(width / 32);
+    if (option && (needsFit(option) || option.eventLanes)) return `${band}|${step}|${Math.round(height / 16)}|${legendRows(option, width)}`;
+    // an upright x axis with a name at its end: its room is a share of the width (layout.js capEndName)
+    return !props.horizontal && endNameOf(option) ? `${band}|${step}` : band;
 }
 
 /*
@@ -96,9 +99,7 @@ function narrowPie(type, props, pct, legend) {
 // the narrow rule of grid charts: smaller margins, but an upright x axis keeps the room for its name
 // at its end (-XTitle, gridOf), so the name is not cut off (#397)
 function narrowGrid(option, props) {
-    const x = list(option.xAxis)[0];
-    const endName = !props.horizontal && x && (x.nameLocation ?? "end") === "end" ? x.name : undefined;
-    return { left: 4, right: Math.max(8, endNameRoom(endName)) };
+    return { left: 4, right: Math.max(8, endNameRoom(!props.horizontal && endNameOf(option))) };
 }
 
 // the rules for the chart's breakpoints, without the keys the app set in -Options

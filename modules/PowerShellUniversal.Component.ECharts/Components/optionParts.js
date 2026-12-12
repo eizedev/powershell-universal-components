@@ -192,11 +192,24 @@ export function endNameRoom(name) {
     return name ? END_NAME_GAP + 7 * String(name).length : 0;
 }
 
+// the name at the end of the option's first x axis, if it has one there (ECharts' default place)
+export function endNameOf(option) {
+    const x = list(option && option.xAxis)[0];
+    return x && x.name && (x.nameLocation ?? "end") === "end" ? x.name : undefined;
+}
+
+// the grid with room right of the plot for a name at the end of an upright x axis: only for the charts
+// that draw -XTitle there (cartesian.js); lying bars name their category axis elsewhere
+export function withEndName(grid, name, lying = false) {
+    const room = lying ? 0 : endNameRoom(name);
+    return room > grid.right ? { ...grid, right: room } : grid;
+}
+
 // topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
 export function gridOf(props, legend, topAxis = false) {
     return {
         left: 12,
-        right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, endNameRoom(!props.horizontal && props.xTitle)),
+        right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
         top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),

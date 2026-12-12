@@ -31,7 +31,7 @@ const SHARES = new Set(["endNameShare"]);
 
 // a percentage from 0 to 100 (30%) as a share (0.3); anything else is ignored
 function parseShare(value) {
-    const m = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/.exec(String(value ?? ""));
+    const m = /^\s*(\d*\.?\d+)\s*%\s*$/.exec(String(value ?? ""));
     return m && Number(m[1]) <= 100 ? Number(m[1]) / 100 : undefined;
 }
 

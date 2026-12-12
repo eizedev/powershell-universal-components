@@ -165,7 +165,42 @@ test("-XTitle is drawn whole at 375 px, upright and horizontal; a long one takes
     assert.equal(own.grid.right, 200);
     assert.deepEqual(own.xAxis.nameTruncate, { maxWidth: 150 });
     // a wider share from the page: the cap follows it
-    assert.equal(fitPlot(buildOption({ ...props, options: undefined }, { locale: "en-US" }), { width: 800, height: 300 }, undefined, { ...SIZES, endNameShare: 0.5 }).grid.right, 400);
+    assert.equal(fitPlot(buildOption({ ...props, options: undefined }, { locale: "en-US" }), { width: 800, height: 300 }, undefined, { ...SIZES, endNameShare: 0.4 }).grid.right, 320);
+});
+
+test("-XTitle room: follows the width on resize, short to long names at 800 px, a share of 0 and 100 %, only where a name is drawn (#397)", async () => {
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const { SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const { layoutKeyOf } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/responsive.js");
+    const rows = [{ Host: "db01", Iops: 1200 }, { Host: "db02", Iops: 900 }];
+    const long = "Input/output operations per second, measured on the storage tier";
+    // as EChart.jsx draws: the width rules, then fitPlot with the page's sizes
+    const drawn = (props, width, sizes = SIZES) => {
+        const base = buildOption(props, { locale: "en-US" });
+        return fitPlot(optionForWidth(base, responsive(base, props, { locale: "en-US" }), width), { width, height: 300 }, props.options, sizes);
+    };
+    const bar = { chartType: "bar", data: rows, x: "Host", y: ["Iops"], xTitle: long };
+    // a resize within a band draws again, so the room follows the width: 1200 to 540 (wide), 375 to 520 (narrow)
+    for (const [from, to] of [[1200, 540], [375, 520]]) {
+        assert.notEqual(layoutKeyOf(from, 300, buildOption(bar, {}), bar), layoutKeyOf(to, 300, buildOption(bar, {}), bar), `${from} -> ${to}`);
+        assert.equal(drawn(bar, to).grid.right, Math.round(to * SIZES.endNameShare), `${to}: the room of the new width`);
+    }
+    // a chart without such a name keeps one key per band
+    const plain = { ...bar, xTitle: undefined };
+    assert.equal(layoutKeyOf(1200, 300, buildOption(plain, {}), plain), layoutKeyOf(540, 300, buildOption(plain, {}), plain));
+    // 800 px: a short and a medium name get their room, a long one 30 % and an ellipsis
+    for (const [xTitle, right, cut] of [["IOPS", 44, false], ["Requests per second", 149, false], [long, 240, true]]) {
+        const o = drawn({ ...bar, xTitle }, 800);
+        assert.equal(o.grid.right, right, xTitle);
+        assert.equal(Boolean(o.xAxis.nameTruncate), cut, xTitle);
+    }
+    // a share of 0: no room, the name is hidden; 100 %: at most half of the width right of the grid's left edge
+    const none = drawn(bar, 375, { ...SIZES, endNameShare: 0 });
+    assert.deepEqual([none.grid.right, none.xAxis.nameTruncate.maxWidth], [0, 0]);
+    const all = drawn(bar, 375, { ...SIZES, endNameShare: 1 });
+    assert.equal(all.grid.right, Math.floor((375 - all.grid.left) / 2));
+    // a chart that draws no -XTitle at the end of its axis reserves no room for it
+    assert.equal(drawn({ ...bar, chartType: "strip" }, 800).grid.right, 24);
 });
 
 test("strip: one point per value in its category, the row in the tooltip, random spread above the limit (#353)", async () => {
@@ -1075,6 +1110,7 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
     assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
     // the x axis name's share: a percentage of the chart's width, 0 to 100 %
     assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": "45%" })[n] || "").endNameShare, 0.45);
+    assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": ".5%" })[n] || "").endNameShare, 0.005);
     for (const bad of ["120%", "40px", "0.4"]) assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };

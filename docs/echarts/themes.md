@@ -100,6 +100,11 @@ charts ([Layout](layout.md)):
 `-Facet` cell grows with the cell title's text and with the value axis labels, so title and labels stay
 apart at any base size.
 
+`--psu-chart-axis-name-max` takes only a percentage from `0%` to `100%` (`.5%` reads as `0.5%`); any
+other value keeps the default of 30 %. `0%` leaves no room and hides the name. The name never takes
+more than half of the chart's width right of the grid's left margin, so even `100%` leaves the plot
+the other half.
+
 The properties are read from the page root (`:root`), so they apply to every chart of the app. An app
 sets them in its stylesheet (`New-UDApp -Stylesheets`, see
 [Pivot themes](../pivot/themes.md#adding-the-stylesheet-to-an-app)), or on the page with
