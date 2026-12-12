@@ -56,6 +56,17 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
+- A chart updated by `Set-UDEChartData` moves its drawn series to the new data instead of drawing them
+  in again, so a line updated every second is always drawn completely; `-Options @{ animation = $false }`
+  is no longer needed for it. A series that is new or changes its place is drawn in, as on a new chart.
+  A series id set with `-Options` becomes the start of the series' id, followed by its place and a hash
+  of its settings
+  ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
+- A chart that started with `-Data @()` no longer fails with "Cannot read properties of null (reading
+  'start')" when the app switches between light and dark
+  ([#404](https://github.com/eizedev/powershell-universal-components/issues/404)).
+- The "No data" text goes when rows arrive in a chart that started with `-Data @()`
+  ([#405](https://github.com/eizedev/powershell-universal-components/issues/405)).
 - A chart that grows wider than `-NarrowWidth` or `-TinyWidth` again, or whose breakpoints change at
   the same size, gets back the toolbox buttons, sizes and gaps the narrow and tiny rules hid or made
   smaller; zoom, legend selection and brush stay ([#395](https://github.com/eizedev/powershell-universal-components/issues/395)).

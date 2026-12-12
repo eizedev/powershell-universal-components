@@ -10,6 +10,7 @@
  */
 import { createHandOver } from "./handOver.js";
 import { rulesAt } from "./responsive.js";
+import { withSeriesIds } from "./seriesIds.js";
 
 // the view of a living chart, or null when there is nothing to keep (also before its first option,
 // when ECharts has no model yet)
@@ -19,7 +20,9 @@ export function readView(chart) {
         return null;
     }
     const option = chart.getOption() || {};
-    const zoom = (option.dataZoom || []).map((z, dataZoomIndex) => ({ dataZoomIndex, start: z.start, end: z.end }));
+    // getOption leaves the toolbox's own dataZoom out as null, at its index: after an option without
+    // a slider (-Data @()) the slider comes after it (#404). The index stays the one ECharts counts
+    const zoom = (option.dataZoom || []).flatMap((z, dataZoomIndex) => (z ? [{ dataZoomIndex, start: z.start, end: z.end }] : []));
     const legend = Object.assign({}, ...(option.legend || []).map((l) => l.selected || {}));
     const brushModel = model.getComponent("brush");
     // the range in data values and the grid it is drawn in; ECharts computes the pixels again
@@ -50,8 +53,10 @@ export function setThemeKeepingView(chart, theme) {
 }
 
 // components replaced (not merged) on every update, so a live update that changes the shape of the
-// chart leaves no stale axes or coordinate systems behind; zoom and legend state are kept
-export const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea"];
+// chart leaves no stale axes, coordinate systems or graphics ("No data", #405) behind; zoom and legend
+// state are kept. A series that stays the same keeps its id (seriesIds.js) and is updated in place,
+// without its draw-in animation (#385)
+export const REPLACED = ["series", "xAxis", "yAxis", "grid", "dataset", "visualMap", "calendar", "radar", "parallel", "parallelAxis", "singleAxis", "matrix", "polar", "angleAxis", "radiusAxis", "markArea", "graphic"];
 
 // the width rules (responsive.js) each chart was last drawn with: their maxWidths and the parts they change
 const drawnRules = new WeakMap();
@@ -76,7 +81,7 @@ export function setOptionForWidth(chart, option, { width, rules = [], restyled =
     drawnRules.set(chart, { applied, parts: partsOf(rules) });
     const view = anew && !restyled ? readView(chart) : null;
     const replaced = anew ? [...new Set([...REPLACED, ...before.parts, ...partsOf(rules)])] : REPLACED;
-    chart.setOption(option, restyled ? { notMerge: true } : { replaceMerge: replaced });
+    chart.setOption(withSeriesIds(option), restyled ? { notMerge: true } : { replaceMerge: replaced });
     applyView(chart, view);
 }
 
