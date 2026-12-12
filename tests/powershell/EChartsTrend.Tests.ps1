@@ -1,14 +1,14 @@
 #Requires -Version 7.4
 # Pester tests for -Trend of New-UDEChart (PowerShellUniversal.Component.ECharts) outside PSU: the
-# props, the validation of the trend style parameters and the warnings for ignored parameters.
+# props, the checks of -TrendStyle and the warnings for ignored parameters.
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
     $script:repo = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
     $script:module = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts' 'PowerShellUniversal.Component.ECharts.psm1') -Force -PassThru
     & $script:module { $Script:AssetId = 'asset-under-test' }
-    # the values the browser side's tests run through themes.js parseDash as well
-    $script:dashValues = Get-Content -Raw (Join-Path $script:repo 'tests' 'js' 'trend-dash-values.json') | ConvertFrom-Json
+    # the values the browser side's tests run through themes.js STYLE_PARSERS as well
+    $script:styleValues = Get-Content -Raw (Join-Path $script:repo 'tests' 'fixtures' 'style-values.json') | ConvertFrom-Json
 }
 
 Describe '-Trend' {
@@ -19,24 +19,34 @@ Describe '-Trend' {
         $w | Should -BeNullOrEmpty
         (New-UDEChart -Data @() -Trend MovingAverage).ContainsKey('trendWindow') | Should -BeFalse
     }
-    It 'sends -TrendColor, -TrendWidth and -TrendDash, and refuses values the chart cannot draw' {
-        $c = New-UDEChart -Data @() -Trend Linear -TrendColor '#E53935' -TrendWidth 2.5 -TrendDash '6 3'
-        $c.trendColor | Should -Be '#E53935'
-        $c.trendWidth | Should -Be 2.5
-        $c.trendDash | Should -Be '6 3'
-        (New-UDEChart -Data @() -Trend Linear -TrendDash dotted -TrendColor 'rgb(0, 128, 0)').trendDash | Should -Be 'dotted'
-        { New-UDEChart -Data @() -Trend Linear -TrendWidth 0 } | Should -Throw '*-TrendWidth must be more than 0 and up to 20*'
-        { New-UDEChart -Data @() -Trend Linear -TrendWidth 21 } | Should -Throw '*-TrendWidth must be more than 0 and up to 20*'
-        { New-UDEChart -Data @() -Trend Linear -TrendDash zigzag } | Should -Throw '*-TrendDash zigzag*'
-        { New-UDEChart -Data @() -Trend Linear -TrendColor 'url(x)' } | Should -Throw '*-TrendColor url(x)*'
+    It 'sends -TrendStyle with its keys in camelCase, in any case of the key' {
+        $c = New-UDEChart -Data @() -Trend Linear -TrendStyle @{ COLOR = '#E53935'; width = 2.5; Dash = '6 3' } -WarningVariable w -WarningAction SilentlyContinue
+        $w | Should -BeNullOrEmpty
+        ($c.trendStyle | ConvertTo-Json -Compress) | Should -Be (@{ color = '#E53935'; width = 2.5; dash = '6 3' } | ConvertTo-Json -Compress)
+        (New-UDEChart -Data @() -Trend Linear -TrendStyle @{ Width = '0.2rem'; Dash = @(6, 3) }).trendStyle.dash | Should -Be '6 3'
     }
-    It 'accepts the -TrendDash values the browser accepts, and only those' {
-        foreach ($value in $script:dashValues.valid) {
-            & $script:module { param($v) Test-UDEChartTrendStyle -Name TrendDash -Value $v } $value | Should -BeTrue -Because "'$value' is a dash"
+    It 'leaves out an unknown key or an invalid value with a warning, and never fails' {
+        $c = New-UDEChart -Data @() -Trend Linear -TrendStyle @{ Color = 'url(x)'; Width = 21; Dash = 'zigzag'; Opacity = 0.5 } -WarningVariable w -WarningAction SilentlyContinue
+        $c.trendStyle.Count | Should -Be 0
+        $w.Count | Should -Be 4
+        "$w" | Should -Match "-TrendStyle has no key Opacity; the keys are Color, Width, Dash"
+        "$w" | Should -Match "-TrendStyle Width = '21' is not valid"
+        "$w" | Should -Match "-TrendStyle Color = 'url\(x\)' is not valid"
+    }
+    It 'accepts the style values the browser accepts, and only those' {
+        foreach ($case in $script:styleValues) {
+            $out = & $script:module { param($c) ConvertTo-UDEChartStyle -Group $c.group -Style @{ $c.key = $c.value } -WarningAction SilentlyContinue } $case
+            $name = $case.key.Substring(0, 1).ToLowerInvariant() + $case.key.Substring(1)
+            $out.ContainsKey($name) | Should -Be $case.valid -Because "$($case.group) $($case.key) '$($case.value)'"
         }
-        foreach ($value in $script:dashValues.invalid) {
-            { & $script:module { param($v) Test-UDEChartTrendStyle -Name TrendDash -Value $v } $value } | Should -Throw -Because "'$value' is no dash"
+    }
+    It 'reads a width the same in a culture with a decimal comma' {
+        $culture = [cultureinfo]::CurrentCulture
+        try {
+            [cultureinfo]::CurrentCulture = 'de-DE'
+            (& $script:module { ConvertTo-UDEChartStyle -Group trend -Style @{ Width = 2.5 } }).width | Should -Be 2.5
         }
+        finally { [cultureinfo]::CurrentCulture = $culture }
     }
     It 'warns, never fails, for a trend parameter the chosen -Trend ignores' {
         $null = New-UDEChart -Data @() -Trend MovingAverage -Forecast 3 -TrendTarget 100 -WarningVariable w -WarningAction SilentlyContinue
@@ -48,12 +58,12 @@ Describe '-Trend' {
         $w | Should -BeNullOrEmpty
     }
     It 'warns about the trend style without -Trend or on a chart type without trend lines' {
-        $null = New-UDEChart -Data @() -Type line -TrendColor gray -TrendWidth 2 -TrendDash dotted -WarningVariable w -WarningAction SilentlyContinue
-        $w.Count | Should -Be 3
-        "$w" | Should -Match '-TrendWidth styles the lines of -Trend'
-        $null = New-UDEChart -Data @() -Type pie -Trend Linear -TrendColor gray -WarningVariable w -WarningAction SilentlyContinue
-        "$w" | Should -Match '-TrendColor styles the lines of -Trend'
-        $null = New-UDEChart -Data @() -Type bar -Trend Linear -TrendColor gray -TrendWidth 2 -TrendDash dotted -WarningVariable w -WarningAction SilentlyContinue
+        $null = New-UDEChart -Data @() -Type line -TrendStyle @{ Color = 'gray'; Width = 2 } -WarningVariable w -WarningAction SilentlyContinue
+        $w.Count | Should -Be 1
+        "$w" | Should -Match '-TrendStyle styles the lines of -Trend'
+        $null = New-UDEChart -Data @() -Type pie -Trend Linear -TrendStyle @{ Color = 'gray' } -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Match '-TrendStyle styles the lines of -Trend'
+        $null = New-UDEChart -Data @() -Type bar -Trend Linear -TrendStyle @{ Color = 'gray'; Width = 2; Dash = 'dotted' } -WarningVariable w -WarningAction SilentlyContinue
         $w | Should -BeNullOrEmpty
     }
 }

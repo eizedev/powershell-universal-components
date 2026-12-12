@@ -242,12 +242,12 @@ export default function EChart(props) {
         const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options);
         const theme = themeObject(mode, psuTheme, customTheme);
         // a new style of -Type events: the other style's axes and zoom go entirely
-        chart.setOption(insideLabelColors(styleTrends(placed, theme.color, trendStyle(), { options: props.options, trendColor: props.trendColor, trendWidth: props.trendWidth, trendDash: props.trendDash }), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
+        chart.setOption(insideLabelColors(styleTrends(placed, theme.color, trendStyle(), { options: props.options, trendStyle: props.trendStyle }), theme.color, theme.textStyle && theme.textStyle.color), restyled ? { notMerge: true } : { replaceMerge: REPLACED });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendColor, props.trendWidth, props.trendDash]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle]);
 
     // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
     useEffect(() => {

@@ -55,20 +55,20 @@ as a dot. It averages each series' own values: with `-Stacked` it is not stacked
 below.
 
 `-Forecast` and `-TrendTarget` apply to Linear only, `-TrendWindow` to MovingAverage only: the other
-gives a warning, as the style parameters below do without `-Trend`.
+gives a warning, as `-TrendStyle` below does without `-Trend`.
 
-`-TrendColor`, `-TrendWidth` (more than 0, up to 20 px) and `-TrendDash` (`solid`, `dashed`,
-`dotted`, or dash and gap lengths such as `'6 3'`) style every trend line of the chart, in every
-`-Facet` cell. Without them, `-Options` styles single trend lines, and the app's stylesheet styles all
-of them ([`--psu-chart-trend-*`](themes.md#css-custom-properties)); the order is in
-[Themes](themes.md#order). In `-Options`, the trend lines come after the data series, in each cell:
+`-TrendStyle` styles every trend line of the chart, in every `-Facet` cell, with the keys `Color`,
+`Width` (more than 0, up to 20 px; `rem`/`em` count against the page's root font size) and `Dash`
+(`solid`, `dashed`, `dotted`, or dash and gap lengths such as `'6 3'`). An unknown key or an invalid
+value gives a warning and is left out. Without it, `-Options` styles single trend lines, and the app's
+stylesheet styles all of them ([`--psu-chart-trend-*`](themes.md#css-custom-properties)); the order is
+in [Themes](themes.md#order). In `-Options`, the trend lines come after the data series, in each cell:
 with two `-Y` columns, the third and fourth series. That position counts every series the chart has,
-also those of `-Band` and each `-GroupBy` value, so it moves with the data; the three parameters are
-the stable way to style all trend lines.
+also those of `-Band` and each `-GroupBy` value, so it moves with the data; `-TrendStyle` is the stable way.
 
 ```powershell
-New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -Options @{
-    series = @(@{}, @{}, @{ lineStyle = @{ width = 3 } }, @{ lineStyle = @{ type = 'dotted' } })
+New-UDEChart -Data $logins -Type line -X Day -Y Windows, Linux -Trend MovingAverage -TrendStyle @{
+    Width = '0.2rem'; Dash = 'dotted'
 }
 ```
 

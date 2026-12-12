@@ -30,7 +30,7 @@ Describe 'New-UDEChart' {
     It 'sends each parameter given under its camelCase name: a choice in lower case, anything else as it is' {
         # every parameter, read from the command: a value it accepts (a ValidateSet's first choice, a
         # number in a ValidateRange, a format name), and the prop it must arrive as
-        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange'
+        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange', 'TrendStyle'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters
         foreach ($p in (Get-Command New-UDEChart).Parameters.Values | Where-Object { $_.Name -notin $converted -and $_.Name -notin $common }) {
             $set = $p.Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
@@ -41,7 +41,6 @@ Describe 'New-UDEChart' {
             elseif ($range) { [int]$range.MinRange }
             elseif ($type -eq [string] -and $p.Name -match 'Format$') { 'number' }
             elseif ($type -eq [string] -and $p.Name -eq 'Locale') { 'de-DE' }
-            elseif ($type -eq [string] -and $p.Name -eq 'TrendDash') { 'dashed' }
             elseif ($type -eq [string]) { 'v' }
             elseif ($type -eq [Nullable[double]]) { 1.5 }
             elseif ($type -eq [int]) { 3 }

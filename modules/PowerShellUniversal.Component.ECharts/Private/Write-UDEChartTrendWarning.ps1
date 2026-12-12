@@ -5,9 +5,9 @@ function Write-UDEChartTrendWarning {
     .DESCRIPTION
         -Forecast and -TrendTarget continue a linear trend, -TrendWindow sets the points of a moving
         average. Given with the other -Trend, or -TrendWindow without -Trend MovingAverage, the chart
-        ignores them. -TrendColor, -TrendWidth and -TrendDash style trend lines: without -Trend, or
-        for a chart type without trend lines, the chart ignores them too. A warning says so instead
-        of an error, so an app that switches -Trend or -Type keeps working. The warning goes to the
+        ignores them. -TrendStyle styles trend lines: without -Trend, or for a chart type without
+        trend lines, the chart ignores it too. A warning says so instead of an error, so an app that
+        switches -Trend or -Type keeps working. The warning goes to the
         caller's warning stream, so -WarningAction and -WarningVariable of New-UDEChart apply.
     .PARAMETER Bound
         New-UDEChart's $PSBoundParameters.
@@ -29,9 +29,7 @@ function Write-UDEChartTrendWarning {
     }
     # the chart types that draw trend lines (Components/optionParts.js CARTESIAN)
     $withTrends = 'line', 'area', 'bar', 'scatter', 'step'
-    foreach ($name in 'TrendColor', 'TrendWidth', 'TrendDash') {
-        if ($Bound.ContainsKey($name) -and (-not $trend -or $Type -notin $withTrends)) {
-            Write-Warning ('New-UDEChart: -{0} styles the lines of -Trend on -Type {1}; it is ignored here.' -f $name, ($withTrends -join ', '))
-        }
+    if ($Bound.ContainsKey('TrendStyle') -and (-not $trend -or $Type -notin $withTrends)) {
+        Write-Warning ('New-UDEChart: -TrendStyle styles the lines of -Trend on -Type {0}; it is ignored here.' -f ($withTrends -join ', '))
     }
 }

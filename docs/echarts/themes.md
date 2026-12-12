@@ -47,7 +47,7 @@ is not set leaves the module's own default.
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights |
 | `--psu-chart-font-size` | base text size, see below | - |
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - |
-| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, up to 20 (default 1.5) | - |
+| `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px (default 1.5) | - |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - |
 
 Set them per mode:
@@ -117,7 +117,7 @@ when a stylesheet changes (see above).
 
 The lines of `-Trend` take colour, width and dash from the first that sets them:
 
-1. `-TrendColor`, `-TrendWidth`, `-TrendDash` of the chart
+1. `-TrendStyle` of the chart (`Color`, `Width`, `Dash`)
 2. `-Options` of the chart
 3. `--psu-chart-trend-color`, `--psu-chart-trend-width`, `--psu-chart-trend-dash`
 4. the module's default: dashed, 1.5 px, a moving average in its series' colour

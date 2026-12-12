@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, LARGE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { styleTrends } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trendStyle.js";
-import { readCssTokens, trendStyle, parseDash } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { styleTrends, trendParameters } from "../../modules/PowerShellUniversal.Component.ECharts/Components/trendStyle.js";
+import { readCssTokens, trendStyle, STYLE_PARSERS } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { readFileSync } from "node:fs";
 import { applyColorMap } from "../../modules/PowerShellUniversal.Component.ECharts/Components/colormap.js";
 
@@ -175,24 +175,34 @@ test("trend points: Infinity and NaN are no points", () => {
     assert.ok(average(buildOption({ chartType: "line", data: nan, x: "d", y: ["v"], trend: "linear" }, {})).data.every((p) => Number.isFinite(p[1])));
 });
 
-test("-TrendColor, -TrendWidth and -TrendDash win over -Options and the page's tokens, in every facet cell", () => {
+test("-TrendStyle wins over -Options and the page's tokens, in every facet cell", () => {
     const rows = Array.from({ length: 8 }, (_, i) => ({ d: day(i), a: i, f: i < 4 ? "F1" : "F2" }));
     // a trend line comes after the data series, in each cell: series 1 and 3 here
     const options = { series: [{}, { lineStyle: { color: "#00aa00", width: 5, type: "solid" } }, {}, { lineStyle: { color: "#00aa00", width: 5, type: "solid" } }] };
     const tokens = { color: "#ff00ff", width: 3, dash: "dotted" };
-    for (const params of [{ trendColor: "#123456" }, { trendWidth: 7 }, { trendDash: "6 3" }]) {
+    for (const params of [{ trendStyle: { color: "#123456" } }, { trendStyle: { width: 7 } }, { trendStyle: { width: "0.5rem" } }, { trendStyle: { dash: "6 3" } }]) {
         const props = { chartType: "line", data: rows, x: "d", y: ["a"], facet: "f", trend: "movingaverage", trendWindow: 2, options, ...params };
         const styled = styleTrends(buildOption(props, {}), ["#111111"], tokens, { options, ...params });
         const trends = styled.series.filter((s) => String(s.id).startsWith("__trend"));
         assert.equal(trends.length, 2);
         for (const t of trends) {
-            // the parameter's value; the others from -Options, which win over the tokens
-            assert.deepEqual(t.lineStyle, { type: params.trendDash ? [6, 3] : "solid", width: params.trendWidth ?? 5, color: params.trendColor ?? "#00aa00" });
+            // the parameter's value (0.5rem: 8 px at the root's 16 px); the others from -Options, which win over the tokens
+            const { color, width, dash } = params.trendStyle;
+            assert.deepEqual(t.lineStyle, { type: dash ? [6, 3] : "solid", width: width === "0.5rem" ? 8 : (width ?? 5), color: color ?? "#00aa00" });
         }
     }
     // a value the chart cannot draw is left out
-    const props = { chartType: "line", data: rows, x: "d", y: ["a"], trend: "linear", trendColor: "url(x)", trendWidth: 0, trendDash: "zigzag" };
+    const props = { chartType: "line", data: rows, x: "d", y: ["a"], trend: "linear", trendStyle: { color: "url(x)", width: 0, dash: "zigzag" } };
     assert.deepEqual(average(styleTrends(buildOption(props, {}), ["#111111"], {}, props)).lineStyle, { type: "dashed", width: 1.5 });
+});
+
+test("-TrendStyle and --psu-chart-trend-width: rem and em count against the page's root font size", () => {
+    assert.deepEqual(trendParameters({ trendStyle: { width: "0.25rem" } }, 20), { width: 5 });
+    // more than 20 px once converted: left out
+    assert.deepEqual(trendParameters({ trendStyle: { width: "2em" } }, 16), {});
+    assert.deepEqual(trendParameters({}), {});
+    const page = { "font-size": "20px", "--psu-chart-trend-width": "0.25rem" };
+    assert.equal(readCssTokens((name) => page[name] || "").trend.width, 5);
 });
 
 test("styleTrends: a colour -Options gives a trend line as color or itemStyle.color counts as its own", () => {
@@ -229,9 +239,11 @@ test("sparkline: a band keeps its shading and invisible edges", () => {
     assert.ok(band.some((s) => s.areaStyle && s.areaStyle.color));
 });
 
-test("-TrendDash and --psu-chart-trend-dash: the browser accepts exactly the values PowerShell accepts", () => {
-    // the same file EChartsTrend.Tests.ps1 runs through Test-UDEChartTrendStyle
-    const values = JSON.parse(readFileSync(new URL("trend-dash-values.json", import.meta.url), "utf8"));
-    for (const v of values.valid) assert.notEqual(parseDash(v), undefined, v);
-    for (const v of values.invalid) assert.equal(parseDash(v), undefined, v);
+test("style tokens and -TrendStyle: the browser accepts exactly the values PowerShell accepts", () => {
+    // the same file EChartsTrend.Tests.ps1 runs through ConvertTo-UDEChartStyle; rem and em at 16 px
+    const cases = JSON.parse(readFileSync(new URL("../fixtures/style-values.json", import.meta.url), "utf8"));
+    for (const { group, key, value, valid } of cases) {
+        const parse = STYLE_PARSERS[group][key[0].toLowerCase() + key.slice(1)];
+        assert.equal(parse(value, 16) !== undefined, valid, `${group} ${key} ${JSON.stringify(value)}`);
+    }
 });
