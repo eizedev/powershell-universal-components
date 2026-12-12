@@ -13,11 +13,12 @@ What a chart shows differently after the update, and how to keep the 0.4.0 resul
   520 px wide), so its title clears the top value label. `--psu-chart-facet-title-gap` (default
   `6px`) takes back up to 6 px of it; a cell's `grid` in `-Options` sets its place.
 - `-Title` with `-SecondaryY`: on an upright chart with the toolbox, the plot starts one row (24 px)
-  lower. `grid.top` in `-Options` keeps the old place, and so does `-NoToolbox`.
+  lower. `grid.top` in `-Options` keeps the old place; without the toolbox (`-NoToolbox`) the plot
+  does not move.
 - `-Options` wins at every width: a legend, title, grid, label or radius set there stays on a chart
   at or below `-NarrowWidth` (default 520 px). For the narrow layout, leave that key out of `-Options`.
-- A series `id` set with `-Options` is now the start of the series' id. Page script that finds a
-  series by that id (`getOption()`, `dispatchAction` with `seriesId`) compares the start of the id.
+- A series `id` set with `-Options` is now the start of the series' id. Page script that addresses a
+  series by that id (`dispatchAction` with `seriesId`) reads the full id from `getOption()` first.
 - The legend name of a `-Trend Linear` line follows the chart's language (`-Locale`, else the
   browser's): "Sales (Trend)" in German, "Sales (tendance)" in French; English stays "Sales (trend)".
   A `-ColorMap` entry or an `-OnLegendChange` handler that names the English text needs the new name.

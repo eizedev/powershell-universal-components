@@ -39,7 +39,7 @@ Pareto charts and `-Facet` cells fill some `-OnClick` keys their own way:
   `value`, the share in percent, and no `row`.
 - `-Facet`: `row` is the row behind the clicked item, so its `-Facet` column names the cell.
   `dataIndex` counts within the cell, `seriesIndex` across all cells, and `seriesName` is the same in
-  every cell.
+  every cell. The cells have no zoom and no range selection, so `-OnZoom` and `-OnSelect` do not fire.
 
 `-EventColumns Name, Id` limits the rows in `$EventData` to the columns the script block needs, which
 keeps messages small with wide rows.

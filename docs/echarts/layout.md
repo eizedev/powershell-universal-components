@@ -22,11 +22,14 @@ clear of the rings' round ends.
 In a narrow container the charts use smaller text and hide what does not fit. Two widths of the
 chart itself, not of the window, set the rules:
 
-| Parameter | Default | At or below it | `0` |
-| --- | --- | --- | --- |
-| `-NarrowWidth` | 520 | smaller text, margins and legend; fewer toolbox buttons; percentages inside pie slices | no narrow rules above `-TinyWidth` |
-| `-TinyWidth` | 360 | the narrow rules, and value labels and the toolbox go too | no tiny rules |
+| Parameter | Default | `0` |
+| --- | --- | --- |
+| `-NarrowWidth` | 520 px | no narrow rules above `-TinyWidth` |
+| `-TinyWidth` | 360 px | no tiny rules |
 
+- At or below `-NarrowWidth`, text, margins and the legend get smaller, toolbox buttons that need
+  room go and pie slices show percentages inside. At or below `-TinyWidth`, value labels and the
+  toolbox go too.
 - A tiny chart always gets the narrow rules too, also with a `-TinyWidth` above `-NarrowWidth`.
   To turn every rule off, set both to `0`.
 - A chart that grows wider again gets all of it back.

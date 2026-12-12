@@ -69,7 +69,8 @@ is not set leaves the module's own default.
 | `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - | `-ParetoStyle` `DimOpacity` |
 
 "One ECharts chart" names the parameter that sets the same for a single chart and wins over the
-property. The others are app-wide by design: "`-Options` only" means `-Options` reaches the ECharts
+property. `-LightTheme` and `-DarkTheme` reach the colours through the ECharts theme, which the
+module's own drawings, such as the "no data" text, do not read. The others are app-wide by design: "`-Options` only" means `-Options` reaches the ECharts
 option the property sets, "app-wide only" that the chart draws it outside ECharts, where `-Options`
 cannot reach.
 
