@@ -31,13 +31,14 @@ const asLineStyle = (style) => ({ ...(style.dash !== undefined ? { type: style.d
  * The option with its trend lines styled.
  *   option   the option buildOption made (option.color is -Palette, over the theme's palette)
  *   palette  the theme's colours; tokens trendStyle() of themes.js; props the chart's props
+ *   rootPx   the page's root font size for rem and em (themes.js pageTheme reads it once per draw)
  */
-export function styleTrends(option, palette, tokens, props = {}) {
+export function styleTrends(option, palette, tokens, props = {}, rootPx = rootFontSize()) {
     const series = Array.isArray(option && option.series) ? option.series : [];
     if (!series.some(isTrendSeries)) {
         return option;
     }
-    const params = trendParameters(props);
+    const params = trendParameters(props, rootPx);
     // -Options' series: one per position, or one object for every series (mergeOptions)
     const users = props.options && props.options.series;
     const userOf = (i) => (Array.isArray(users) ? users[i] : isPlainObject(users) ? users : undefined);

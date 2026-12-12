@@ -183,6 +183,9 @@ export function legendOf(props, hasSeriesNames) {
     return legend;
 }
 
+// the height of one row of axis names above the plot
+export const NAME_ROW = 24;
+
 // topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row
 export function gridOf(props, legend, topAxis = false) {
     return {
@@ -191,7 +194,7 @@ export function gridOf(props, legend, topAxis = false) {
         right: Math.max(String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24, props.xTitle && !props.horizontal ? 16 + 7 * String(props.xTitle).length : 0),
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? 24 : 0) + (topAxis ? 24 : 0) + (props.markPoint ? 30 : 0),
+        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
@@ -365,9 +368,9 @@ export function addStatisticLines(series, props, horizontal, fmt) {
 }
 
 // the series the module adds beside the data: a -Trend line, the two series of a -Band, the
-// series that carries -MarkArea ranges on a category axis
+// series that carries -MarkArea ranges on a category axis, the cumulative share of -Type pareto
 export function isHelperSeries(s) {
-    return isTrendSeries(s) || isMarkAreaSeries(s) || s.stack === "__band";
+    return isTrendSeries(s) || s.id === PARETO_ID || isMarkAreaSeries(s) || s.stack === "__band";
 }
 
 // the id prefix of a -Trend line (trend.js); faceted charts add the cell's index
@@ -375,6 +378,9 @@ export const TREND_ID = "__trend";
 export function isTrendSeries(s) {
     return String((s && s.id) || "").startsWith(TREND_ID);
 }
+
+// the id of the cumulative share line of -Type pareto (pareto.js)
+export const PARETO_ID = "__pareto";
 
 // the empty bar series that carries -MarkArea ranges on a category axis (cartesian.js addMarkArea);
 // faceted charts add the cell's index to its id, as ids must be unique

@@ -49,6 +49,13 @@ function New-UDEChart {
         - radialbar: -X (one ring per category), -Y, -Max (the longest ring, three quarters of the circle)
         - bump: -X (period, in the order of the data), -GroupBy (item), -Y (value) - the rank of each
           item per period; equal values rank in the order the items first appear
+        - pareto: -X (category, e.g. cause), -Y (value; with no value column the rows are counted),
+          -GroupBy (stacked bars) - bars largest first and the cumulative share on a right axis from 0 to 100 %,
+          with a reference line at -ParetoThreshold; the bars after it are dimmed. Categories with a
+          negative value are left out and counted on the chart. -SecondaryY, -Stacked, -Normalize,
+          -Facet, -Sparkline, -Trend, -Band, -MarkArea, -MarkPoint, -LogScale, -NegativeColor,
+          -Brush, -OnSelect, -Smooth, -Thresholds, -YBreaks, -Breaks, -XFormat and a second -Y column
+          do not apply (a warning says so)
 
     .PARAMETER Id
         Component id for Get-UDElement, Set-UDElement, Sync-UDElement and Set-UDEChartData.
@@ -61,8 +68,10 @@ function New-UDEChart {
         Column for the x axis, the names (pie, funnel, radar) or the dates (calendar, candlestick).
     .PARAMETER Y
         Value column(s). Without -Y, line/bar/area use every numeric column except -X and -GroupBy.
+        Pareto uses one column; without -Y and without a numeric column it counts the rows.
     .PARAMETER GroupBy
-        Column whose values become separate series (long data, e.g. one row per day and team).
+        Column whose values become separate series (long data, e.g. one row per day and team). For
+        pareto: stacked bars per group, ranked by the category's total; the line runs on the totals.
     .PARAMETER Value
         Value column for heatmap, calendar, matrix, sankey, chord and graph (the weight of an edge).
         For pie, donut, funnel, gauge, box plot, histogram, waterfall, treemap, sunburst and tree it is
@@ -188,7 +197,7 @@ function New-UDEChart {
         Columns drawn against a second value axis on the right (along the top with -Horizontal). With
         -Facet each cell has it, with one scale for all cells.
     .PARAMETER SecondaryTitle
-        Name of the second value axis.
+        Name of the second value axis; for pareto the name of the cumulative share axis.
     .PARAMETER XAxisType
         Auto (dates become a time axis), Category, Time or Value.
     .PARAMETER Min
@@ -203,18 +212,30 @@ function New-UDEChart {
         Number of histogram bins. Default: from the number of values (Sturges).
     .PARAMETER Aggregate
         Combine rows with the same x (and group): Sum, Avg, Count, Min or Max (line, area, bar, step,
-        scatter, pie, donut, funnel, polar, radialbar; bump ranks by Sum by default). Without it the last
-        row wins. Count counts rows; the others ignore empty values and leave a gap when there is none.
+        scatter, pie, donut, funnel, polar, radialbar, pareto; bump ranks by Sum by default). Without it
+        the last row wins. Count counts rows; the others ignore empty values and leave a gap when there
+        is none.
         On a time axis only rows with exactly the same timestamp combine: round dates first (to the day,
         the hour) to count events per day.
     .PARAMETER EmptyText
         Text shown when -Data has no rows. Default: "No data" in the language of -Locale.
     .PARAMETER Stacked
-        Stack the series (line, area, bar).
+        Stack the series (line, area, bar). Pareto stacks its -GroupBy series anyway.
     .PARAMETER Horizontal
-        Horizontal bars (bar, boxplot, strip).
+        Horizontal bars (bar, boxplot, strip, pareto). Pareto: the largest category on top, the
+        cumulative share on an axis above the bars.
     .PARAMETER Normalize
         Stack the series to 100 % per category (shares); the tooltip shows share and original value.
+    .PARAMETER ParetoThreshold
+        For pareto: the cumulative share in whole percent (1 to 99) where the reference line is
+        drawn; the bars after the category that reaches it are dimmed. Default: 80.
+    .PARAMETER ParetoStyle
+        For pareto: the look of this chart's line, reference line and dimming, over -Options and the
+        app's --psu-chart-pareto-* properties. Keys: LineColor, LineWidth (px, up to 20), LineDash
+        (solid, dashed, dotted or lengths such as '6 3'), SymbolSize (px, up to 40), ThresholdColor,
+        ThresholdWidth, ThresholdDash, DimOpacity (0 to 1). Widths and SymbolSize also take rem and em,
+        which the browser checks after conversion with the page's root font size. An unknown key or an
+        invalid value gives a warning and is left out; -ParetoStyle $null counts as not given.
     .PARAMETER Smooth
         Smooth lines.
     .PARAMETER LogScale
@@ -335,7 +356,9 @@ function New-UDEChart {
         Any Apache ECharts option, merged over the generated one.
     .PARAMETER OnClick
         Runs when a bar, point or slice is clicked. $EventData: seriesName, seriesIndex, dataIndex,
-        name, value, row (the clicked data row, when the chart has fewer than 20000 points).
+        name, value, row (the clicked data row, when the chart has fewer than 20000 points). For pareto
+        dataIndex is the rank (0 for the largest bar) and row the category's first row (with -GroupBy:
+        of the category and group); the cumulative share line sends no row.
     .PARAMETER OnSelect
         Runs when a range is selected with -Brush. $EventData: from, to (ISO dates on a time axis,
         category names on a category axis, numbers otherwise). For parallel, after dragging along an
@@ -371,6 +394,12 @@ function New-UDEChart {
 
         Simple parameters plus any ECharts option.
 
+    .EXAMPLE
+        $tickets = Invoke-RestMethod 'https://helpdesk.example.com/api/tickets?closed=30d'
+        New-UDEChart -Data $tickets -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80
+
+        The few causes behind most closed tickets: one row per ticket, counted per cause, stacked per team.
+
     .OUTPUTS
         System.Collections.Hashtable
     #>
@@ -381,7 +410,7 @@ function New-UDEChart {
     param(
         [string]$Id = [guid]::NewGuid().ToString(),
         [Parameter(Mandatory)][AllowNull()][object]$Data,
-        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'events', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump')]
+        [ValidateSet('line', 'area', 'bar', 'scatter', 'step', 'pie', 'donut', 'funnel', 'heatmap', 'calendar', 'boxplot', 'strip', 'histogram', 'candlestick', 'gauge', 'radar', 'sankey', 'treemap', 'sunburst', 'waterfall', 'gantt', 'events', 'graph', 'tree', 'chord', 'parallel', 'themeriver', 'matrix', 'polar', 'radialbar', 'bump', 'pareto')]
         [string]$Type = 'line',
         [string]$X,
         [string[]]$Y,
@@ -460,6 +489,8 @@ function New-UDEChart {
         [switch]$Stacked,
         [switch]$Horizontal,
         [switch]$Normalize,
+        [ValidateRange(1, 99)][int]$ParetoThreshold,
+        [hashtable]$ParetoStyle,
         [switch]$Smooth,
         [switch]$LogScale,
         [switch]$DataLabels,

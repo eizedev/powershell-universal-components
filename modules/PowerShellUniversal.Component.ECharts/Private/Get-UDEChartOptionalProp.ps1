@@ -32,7 +32,7 @@ function Get-UDEChartOptionalProp {
         'ExportFileName', 'Group', 'Options', 'Breaks', 'YBreaks', 'Facet', 'FacetColumns', 'Start', 'End',
         'Size', 'Band', 'BandName', 'MarkArea', 'Thresholds', 'TargetGroup', 'Orient', 'Depth', 'RootName',
         'EdgeLabel', 'MarkPoint', 'LabelColumn', 'LabelTemplate', 'TooltipColumns', 'TooltipTemplate',
-        'Forecast', 'TrendTarget', 'TrendWindow', 'TrendName'
+        'Forecast', 'TrendTarget', 'TrendWindow', 'TrendName', 'ParetoThreshold'
     )
     foreach ($name in $asGiven) {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = $Bound[$name] }
@@ -47,6 +47,7 @@ function Get-UDEChartOptionalProp {
     }
     if ($Bound.ContainsKey('TooltipMode')) { $props['tooltipMode'] = ConvertTo-UDEChartTooltipMode -TooltipMode $Bound['TooltipMode'] }
     if ($null -ne $Bound['TrendStyle']) { $props['trendStyle'] = ConvertTo-UDEChartStyle -Group trend -Style $Bound['TrendStyle'] }
+    if ($null -ne $Bound['ParetoStyle']) { $props['paretoStyle'] = ConvertTo-UDEChartStyle -Group pareto -Style $Bound['ParetoStyle'] }
     if ($Bound.ContainsKey('EmptyText')) { $props['emptyText'] = $Bound['EmptyText'] }
     if ($Bound.ContainsKey('ColorMap')) {
         $columns = @{ X = $Bound['X']; GroupBy = $Bound['GroupBy']; Path = $Bound['Path']; Source = $Bound['Source']; Target = $Bound['Target']; TargetGroup = $Bound['TargetGroup'] }

@@ -1,4 +1,4 @@
-import { textOn, lighten } from "./contrast.js";
+import { blend, textOn, lighten } from "./contrast.js";
 import { mergeOptions } from "./optionParts.js";
 import { SIZES } from "./themes.js";
 
@@ -429,6 +429,13 @@ function isInside(label) {
     return Boolean(label && label.show !== false && (String(label.position).startsWith("inside") || label.position === "center"));
 }
 
+// bars with an opacity of their own: the label colour for their fill as drawn over the page
+function translucentLabels(data, fill, background) {
+    if (!Array.isArray(data) || !background) return data;
+    const opacityOf = (d) => (d && typeof d === "object" && d.itemStyle && typeof d.itemStyle.opacity === "number" ? d.itemStyle.opacity : 1);
+    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(blend(fill, background, opacityOf(d)))) : d)) : data;
+}
+
 // the label of one data item: its own position wins over the series'
 function itemLabel(series, item) {
     const own = item && typeof item === "object" && item.label;
@@ -439,9 +446,10 @@ function itemLabel(series, item) {
  * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
  * sunburst rings) get the text colour with the higher contrast to that fill. The fills are the
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
- * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them).
+ * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
+ * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
  */
-export function insideLabelColors(option, palette, text) {
+export function insideLabelColors(option, palette, text, background) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     let changed = false;
@@ -468,7 +476,7 @@ export function insideLabelColors(option, palette, text) {
             const color = textOn(fill);
             if (!color) return s;
             changed = true;
-            return { ...s, label: { ...s.label, color } };
+            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background) };
         }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;

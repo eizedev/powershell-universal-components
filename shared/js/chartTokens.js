@@ -23,8 +23,21 @@ export const TREND_TOKENS = Object.freeze({
     dash: "--psu-chart-trend-dash"
 });
 
+// -Type pareto (ECharts pareto.js): the cumulative share line and its points, the reference line at
+// the threshold, the opacity of the bars after it
+export const PARETO_TOKENS = Object.freeze({
+    lineColor: "--psu-chart-pareto-line-color",
+    lineWidth: "--psu-chart-pareto-line-width",
+    lineDash: "--psu-chart-pareto-line-dash",
+    symbolSize: "--psu-chart-pareto-symbol-size",
+    thresholdColor: "--psu-chart-pareto-threshold-color",
+    thresholdWidth: "--psu-chart-pareto-threshold-width",
+    thresholdDash: "--psu-chart-pareto-threshold-dash",
+    dimOpacity: "--psu-chart-pareto-dim-opacity"
+});
+
 // the style tokens of single chart elements, by group (ECharts themes.js STYLE_PARSERS reads each key)
-export const STYLE_TOKENS = Object.freeze({ trend: TREND_TOKENS });
+export const STYLE_TOKENS = Object.freeze({ trend: TREND_TOKENS, pareto: PARETO_TOKENS });
 
 // lengths in px (ECharts themes.js holds their defaults)
 export const SIZE_TOKENS = Object.freeze({
