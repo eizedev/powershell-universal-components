@@ -2,7 +2,7 @@ import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { BASE_FONT } from "./fonts.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, PARETO_ID } from "./optionParts.js";
+import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, PARETO_ID, NAME_ROW } from "./optionParts.js";
 import { PARETO_STYLE } from "./themes.js";
 
 /*
@@ -193,6 +193,9 @@ export function pareto(props_, rows, keys, ctx) {
     const grid = gridOf(props, legend);
     const graphic = leftOutNote(model, grid, ctx);
     const toolbox = toolboxOf({ ...props, brush: false }, true, ctx);
+    // below a title the toolbox ends at the plot's top edge, where the line always ends (100 %) on the
+    // share axis: one row more keeps the axis end and its name clear of it
+    if (toolbox && shares && props.title) grid.top += NAME_ROW;
     // the line/bar/stack switches would turn the ranking into something else
     if (toolbox) delete toolbox.feature.magicType;
     return {

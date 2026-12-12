@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, rowOf, dataRows, responsive } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { paretoOrder, cumulativeShares, thresholdIndex, stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
-import { isHelperSeries } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
+import { isHelperSeries, NAME_ROW } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
 import { themeObject, readCssTokens, paretoStyle, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
 
@@ -123,10 +123,15 @@ test("pareto: the legend names the bars and the line; the line is a helper serie
     assert.deepEqual(line(o).markLine.data, [{ yAxis: 80 }]);
 });
 
-test("pareto: the toolbox has no line, bar or stack switch", () => {
+test("pareto: the toolbox has no line, bar or stack switch, and stays clear of the share axis below a title", () => {
     const o = pareto({ data: causes, toolbox: true });
     assert.equal(o.toolbox.feature.magicType, undefined);
     assert.ok(o.toolbox.feature.saveAsImage);
+    // the line ends at the top right, where the toolbox sits below a title: one row more than a bar chart
+    const titled = { data: causes, title: "Tickets" };
+    const bar = buildOption({ chartType: "bar", x: "Cause", y: ["Tickets"], ...titled }, {});
+    assert.equal(pareto(titled).grid.top, bar.grid.top + NAME_ROW);
+    assert.equal(pareto({ data: causes }).grid.top, buildOption({ chartType: "bar", data: causes, x: "Cause", y: ["Tickets"] }, {}).grid.top);
 });
 
 test("pareto with -GroupBy: stacked bars ranked by the category total, the line on the totals", () => {
