@@ -75,6 +75,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
   longer name ends in an ellipsis.
   The theme property `--psu-chart-axis-name-max` sets the share, and `-Options` (`grid.right`,
   `xAxis.nameTruncate`) wins ([#397](https://github.com/eizedev/powershell-universal-components/issues/397)).
+- With `-Title` and `-SecondaryY`, the top label of the right value axis and its `-SecondaryTitle` no
+  longer sit under the toolbox: the plot starts one row lower, as in a pareto chart. A `grid.top` set
+  in `-Options` wins ([#388](https://github.com/eizedev/powershell-universal-components/issues/388)).
 - The toolbox's line, bar and stack switches change only the data series: a trend line stays a dashed
   line and is not stacked, a `-Band` keeps its shading ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
 - A trend line in a `-Sparkline` stays dashed, without area, smoothing or the marker of the latest value,

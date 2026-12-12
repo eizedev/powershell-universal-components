@@ -168,6 +168,52 @@ test("-XTitle is drawn whole at 375 px, upright and horizontal; a long one takes
     assert.equal(fitPlot(buildOption({ ...props, options: undefined }, { locale: "en-US" }), { width: 800, height: 300 }, undefined, { ...SIZES, endNameShare: 0.4 }).grid.right, 320);
 });
 
+// the toolbox's icons below a title, drawn by the module's ECharts: the right axis of -SecondaryY ends
+// at the top right under them unless gridOf leaves a row for them (#388)
+test("-Title and -SecondaryY: the right axis' top label and its name stay clear of the toolbox at 375, 600 and 800 px (#388)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const { SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const rows = [{ Host: "db01", Iops: 1200, Latency: 30 }, { Host: "db02", Iops: 900, Latency: 12 }, { Host: "web01", Iops: 400, Latency: 8 }];
+    const box = (el) => { const r = el.getBoundingRect().clone(); r.applyTransform(el.getComputedTransform()); return r; };
+    const cases = [{ title: "Storage" }, { title: "Storage", subtitle: "Last 24 hours" }, { title: "Storage", secondaryTitle: "Latency in ms" }, { title: "Storage", legend: "top" }];
+    for (const width of [375, 600, 800]) {
+        for (const extra of cases) {
+            const props = { chartType: "bar", data: rows, x: "Host", y: ["Iops", "Latency"], secondaryY: ["Latency"], ...extra };
+            const label = `${width} px ${JSON.stringify(extra)}`;
+            const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width, height: 400 });
+            try {
+                // as EChart.jsx draws: the width rules, then the plot placed for the chart's size
+                const base = buildOption(props, { locale: "en-US" });
+                chart.setOption({ ...fitPlot(optionForWidth(base, responsive(base, props, { locale: "en-US" }), width), { width, height: 400 }, undefined, SIZES), animation: false });
+                // the icons as drawn, without the toolbox's empty padding
+                const icons = [];
+                chart.getViewOfComponentModel(chart.getModel().getComponent("toolbox")).group.traverse((el) => { if (el.type === "path" && !el.invisible) icons.push(box(el)); });
+                assert.ok(icons.length > 0, `${label}: toolbox drawn`);
+                const texts = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && typeof el.style.text === "string" && el.style.text);
+                const right = chart.getModel().getComponent("yAxis", 1).axis;
+                const top = String(right.scale.getTicks().at(-1).value);
+                const names = [top, extra.secondaryTitle].filter(Boolean);
+                for (const name of names) assert.ok(texts.some((t) => t.style.text === name), `${label}: "${name}" drawn`);
+                const under = texts.filter((t) => names.includes(t.style.text) && icons.some((i) => box(t).intersect(i))).map((t) => t.style.text);
+                assert.deepEqual(under, [], `${label}: under the toolbox`);
+            } finally {
+                chart.dispose();
+            }
+        }
+    }
+    // -Options wins: its grid top stays, also as drawn (width rules and fitPlot) at every width
+    const own = { chartType: "bar", data: rows, x: "Host", y: ["Iops", "Latency"], secondaryY: ["Latency"], title: "Storage", options: { grid: { top: 30 } } };
+    for (const width of [375, 600, 800]) {
+        const base = buildOption(own, { locale: "en-US" });
+        assert.equal(fitPlot(optionForWidth(base, responsive(base, own, { locale: "en-US" }), width), { width, height: 400 }, own.options, SIZES).grid.top, 30, `${width} px`);
+    }
+    // without a title, a toolbox or a right axis no row is added
+    const plain = { chartType: "bar", data: rows, x: "Host", y: ["Iops", "Latency"], title: "Storage" };
+    assert.equal(buildOption({ ...plain, secondaryY: ["Latency"], toolbox: false }, {}).grid.top, buildOption({ ...plain, toolbox: false }, {}).grid.top);
+    assert.equal(buildOption({ ...plain, secondaryY: ["Latency"], title: undefined }, {}).grid.top, buildOption({ ...plain, title: undefined }, {}).grid.top);
+});
+
 test("-XTitle room: follows the width on resize, short to long names at 800 px, a share of 0 and 100 %, only where a name is drawn (#397)", async () => {
     const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const { SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
