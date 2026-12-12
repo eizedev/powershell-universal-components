@@ -5,6 +5,24 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+### Added
+
+- The Bars page shows a Pareto chart: the few causes behind most tickets, stacked per team.
+
+### Changed
+
+- The Live page sends only the new rows (`Set-UDEChartData -Append -MaxRows`). One scheduled endpoint
+  samples for every open page into `$Cache:EChartsLive`; each page starts from those rows, appends the
+  rows it has not got yet and gets all rows once a minute, so rows lost on the way come back.
+
+### Fixed
+
+- The small multiples on the Intraday page are at least 360 px high, also on a phone in landscape
+  ([#365](https://github.com/eizedev/powershell-universal-components/issues/365)).
+- The two events cards on the Operations page show the seven days up to now. Before, they ended at
+  midnight and left out today
+  ([#366](https://github.com/eizedev/powershell-universal-components/issues/366)).
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

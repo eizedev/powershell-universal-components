@@ -257,12 +257,12 @@ Describe 'Demo module' {
             foreach ($name in 'New-UDGrid', 'New-UDCard', 'New-UDDynamic') {
                 Set-Item -Path "function:global:$name" -Value { param($Content) if ($Content) { & $Content } }
             }
-            foreach ($name in 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast') {
+            foreach ($name in 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpoint', 'New-UDEndpointSchedule') {
                 Set-Item -Path "function:global:$name" -Value { }
             }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDGrid', 'New-UDCard', 'New-UDDynamic', 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast') {
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDGrid', 'New-UDCard', 'New-UDDynamic', 'New-UDTypography', 'New-UDButton', 'New-UDTable', 'Sync-UDElement', 'Show-UDToast', 'New-UDEndpoint', 'New-UDEndpointSchedule') {
                 Remove-Item -Path "function:$name" -ErrorAction Ignore
             }
             Remove-PSDrive -Name Cache -ErrorAction Ignore
@@ -299,9 +299,31 @@ Describe 'Demo module' {
             @($events[0].data.Service | Sort-Object -Unique) | Should -HaveCount 6
             @($events[1].data.Host | Sort-Object -Unique) | Should -HaveCount 24
             $events | ForEach-Object { $_.height | Should -Be '420px' }
-            # one category shaded (#350) and small multiples on a height relative to the window (#190)
+            # one category shaded (#350) and small multiples on a height relative to the window (#190),
+            # with a minimum for a phone in landscape (#365)
             ($charts['Finance'] | Where-Object { $_.markArea }).markArea.from | Should -Be 'Oct'
-            ($charts['Intraday & small multiples'] | Where-Object { $_.facet }).height | Should -Be '60vh'
+            ($charts['Intraday & small multiples'] | Where-Object { $_.facet }).height | Should -Be 'max(360px, 60vh)'
+        }
+
+        It 'shows a Pareto chart stacked per team (ECharts 0.5.0)' {
+            $app = . (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts.Demo' 'Apps' 'Showcase.ps1')
+            $page = $app.Pages | Where-Object Name -EQ 'Bars'
+            $pareto = @(& $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-echart' -and $_.chartType -eq 'pareto' })
+            $pareto | Should -HaveCount 1
+            $pareto[0].groupBy | Should -Be 'Team'
+        }
+
+        It 'counts the events of the last 7 days up to now, today included (#366)' {
+            # late in the day, so today has most of its hours in the window
+            Mock Get-Date { [datetime]'2026-12-12 23:00' }
+            $app = . (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts.Demo' 'Apps' 'Showcase.ps1')
+            $page = $app.Pages | Where-Object Name -EQ 'Operations & SLA'
+            $events = @(& $page.Content | Where-Object { $_ -is [hashtable] -and $_.chartType -eq 'events' })
+            # the chart's rows carry the times as ISO strings
+            $times = @($events.data.Time | ForEach-Object { [datetime]$_ })
+            $times | ForEach-Object { $_ | Should -BeGreaterOrEqual ([datetime]'2026-12-05 23:00') }
+            $times | ForEach-Object { $_ | Should -BeLessOrEqual ([datetime]'2026-12-12 23:00') }
+            @($times | Where-Object { $_.Date -eq [datetime]'2026-12-12' }) | Should -Not -BeNullOrEmpty
         }
     }
 }
