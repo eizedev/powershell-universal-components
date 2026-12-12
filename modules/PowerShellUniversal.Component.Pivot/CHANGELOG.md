@@ -5,6 +5,36 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The report bundles pivotkit-react 0.16.2 and pivotkit-core 0.14.1
+  ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)); the
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.2/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
+- Top N sorts the items it keeps by the value it ranks by, largest first, unless the reader sorted
+  the field ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+- A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
+  ([pivotkit#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+- On a touch screen the Fields drawer says that a long press drags a field, and a tap just left of a
+  grip reaches it ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json` ([pivotkit#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- New `-Labels` keys `fieldsTouchHint`, `filterKept`, `filterKeptAll` and `chartFailed` read in
+  English or German until an app sets its own ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)).
+
+### Fixed
+
+- The zones of a low report no longer fold right after a drop; they fold once the pointer and the
+  focus have left them ([pivotkit#1289](https://github.com/eizedev/pivotkit/issues/1289)).
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at; the page
+  no longer scrolls under it ([pivotkit#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+- A screen reader hears the newest status note once, without its buttons
+  ([pivotkit#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A chip dropped in another zone keeps the focus instead of losing it to the page
+  ([pivotkit#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- At medium width the report no longer moves by 4 px when it finishes loading
+  ([pivotkit#1268](https://github.com/eizedev/pivotkit/issues/1268)).
+
 ## [0.16.0] - 2026-12-11
 
 ### Added
