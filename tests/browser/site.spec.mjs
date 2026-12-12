@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
-import { CSV, fileOf, openDataMenu, pickFile } from "./pivot-import.mjs";
+import { CSV, dropFiles, fileOf, openDataMenu, pickFile } from "./pivot-import.mjs";
 import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
 // the component's own link and storage format, so the tests write views exactly as the report does
 // (prepare.js is no public API; a change there changes these tests with it)
@@ -243,8 +243,9 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     const alert = report.getByRole("alert");
 
     // one row over -ImportLimit rows = 200: refused with a message that names the limit, the app's
-    // data stays
-    await pickFile(report, fileOf("over.csv", CSV, csvOf(201)));
+    // data stays. The refused files are dropped and only the file at the limit is picked: in Firefox
+    // under load, Playwright now and then gets no file chooser for a second pick on a page (#358)
+    await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
     await expect(alert).toContainText("over.csv could not be loaded");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
     await expect(dialog).toHaveCount(0);
@@ -253,7 +254,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     await expect(alert).toHaveCount(0);
 
     // a file over -ImportLimit fileBytes = 1MB (1,048,576 bytes), whatever its rows
-    await pickFile(report, fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`));
+    await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`)]);
     await expect(alert).toContainText("large.csv could not be loaded");
     await expect(alert).toContainText("more than 1,048,576 bytes (limits.fileBytes)");
     await expect(dialog).toHaveCount(0);
