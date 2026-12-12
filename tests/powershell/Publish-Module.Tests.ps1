@@ -68,6 +68,40 @@ Describe 'Publish-Module.ps1 release notes' {
         }
         finally { Remove-Item -LiteralPath $root -Recurse -Force }
     }
+    It 'cuts notes over the gallery limit before a whole entry and links the CHANGELOG; the GitHub release keeps all' {
+        # each entry wraps onto a second line, which must stay with it
+        $lines = 1..300 | ForEach-Object { "- Entry {0:000}: {1}`n  end {0:000}." -f $_, ('x' * 40) }
+        $root = Initialize-ReleaseFixture ("## [1.2.3]`n`n" + ($lines -join "`n") + "`n")
+        try {
+            Copy-Item -LiteralPath (Join-Path $root 'output' 'Demo.Module' '1.2.3' 'Demo.Module.psd1') -Destination (Join-Path $root 'modules' 'Demo.Module')
+            $script = Join-Path $root 'build' 'Publish-Module.ps1'
+            & $script -Module Demo.Module -Version 1.2.3 6>$null | Out-Null
+            & $script -Module Demo.Module -Version 1.2.3 6>$null | Out-Null
+            $notes = (Import-PowerShellDataFile (Join-Path $root 'output' 'Demo.Module' '1.2.3' 'Demo.Module.psd1')).PrivateData.PSData.ReleaseNotes
+            $notes.Length | Should -BeLessOrEqual 10600
+            $notes | Should -BeLike '- Entry 001:*'
+            $notes | Should -BeLike '*... The full notes for 1.2.3: https://example.com/changelog'
+            $entries = @($notes -split "`n" | Where-Object { $_ -like '- Entry*' })
+            $ends = @($notes -split "`n" | Where-Object { $_ -like '  end*' })
+            $ends.Count | Should -Be $entries.Count
+            $github = Get-Content (Join-Path $root 'output' 'Demo.Module-1.2.3.notes.md') -Raw
+            $github | Should -BeLike '*- Entry 300:*'
+        }
+        finally { Remove-Item -LiteralPath $root -Recurse -Force }
+    }
+    It 'refuses notes over the gallery limit that have no place to cut, or no CHANGELOG link' {
+        foreach ($case in @(
+                @{ Changelog = "## [1.2.3]`n`n- " + ('x' * 11000) + "`n"; Link = 'https://example.com/changelog'; Error = '*no entry, heading or blank line*' }
+                @{ Changelog = "## [1.2.3]`n`n" + ((1..300 | ForEach-Object { '- Entry {0:000}: {1}' -f $_, ('x' * 40) }) -join "`n"); Link = 'see the CHANGELOG'; Error = '*needs PSData.ReleaseNotes as a link*' })) {
+            $root = Initialize-ReleaseFixture $case.Changelog
+            try {
+                $manifest = Join-Path $root 'output' 'Demo.Module' '1.2.3' 'Demo.Module.psd1'
+                (Get-Content $manifest -Raw) -replace 'https://example.com/changelog', $case.Link | Set-Content (Join-Path $root 'modules' 'Demo.Module' 'Demo.Module.psd1')
+                { & (Join-Path $root 'build' 'Publish-Module.ps1') -Module Demo.Module -Version 1.2.3 6>$null } | Should -Throw $case.Error
+            }
+            finally { Remove-Item -LiteralPath $root -Recurse -Force }
+        }
+    }
     It 'keeps typographic single quotes, which PowerShell also reads as quotes' {
         $q = [char]0x2019
         $root = Initialize-ReleaseFixture "## [1.2.3]`n`n- A folder of ``O${q}Neil`` and ${q}quoted${q}.`n"

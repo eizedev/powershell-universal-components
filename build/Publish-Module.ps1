@@ -76,11 +76,26 @@ if (-not $match.Success -or -not $match.Groups['notes'].Value.Trim()) {
 # without Keep a Changelog's link references ("[1.2.3]: https://...") at the end of the file
 $notes = ($match.Groups['notes'].Value -replace '(?m)^\[[^\]]+\]:\s*\S+\s*$', '').Trim()
 
+# the gallery refuses a manifest whose ReleaseNotes are longer than this many characters
+$galleryNotesLimit = 10600
 # the built manifest carries the notes (the gallery shows them); the source keeps its link.
+# Notes over the gallery's limit are cut before the last entry, heading or blank line that still fits
+# (an entry can wrap over several lines) and end with that link.
+$galleryNotes = $notes
+if ($galleryNotes.Length -gt $galleryNotesLimit) {
+    $sourceManifest = Join-Path $source "$Module.psd1"
+    $link = (Import-PowerShellDataFile -LiteralPath $sourceManifest).PrivateData.PSData.ReleaseNotes
+    if ($link -notmatch '^https://\S+$') { throw ('{0} needs PSData.ReleaseNotes as a link to the CHANGELOG, for notes over {1} characters.' -f $sourceManifest, $galleryNotesLimit) }
+    $tail = "`n`n... The full notes for {0}: {1}" -f $Version, $link
+    $budget = $galleryNotesLimit - $tail.Length
+    $cut = ([regex]::Matches($galleryNotes, '\n(?=- |#|\r?\n)') | Where-Object Index -LE $budget | Select-Object -Last 1).Index
+    if ($null -eq $cut) { throw ('CHANGELOG.md [{0}] has no entry, heading or blank line within the first {1} characters to cut at.' -f $Version, $budget) }
+    $galleryNotes = $galleryNotes.Substring(0, $cut).TrimEnd() + $tail
+}
 # Update-ModuleManifest writes them safely (quotes, several lines) and can run again. It doubles ' in
 # its single-quoted string but not the typographic single quotes U+2018 to U+201B, which PowerShell
 # reads as quotes too; doubled, each stays one character.
-$manifestNotes = $notes -replace '([\u2018\u2019\u201A\u201B])', '$1$1'
+$manifestNotes = $galleryNotes -replace '([\u2018\u2019\u201A\u201B])', '$1$1'
 Update-ModuleManifest -Path $manifestPath -ReleaseNotes $manifestNotes
 # the GitHub release takes the same text and names where the module is installed from
 $releaseNotes = "{0}`n`nIn the PowerShell Gallery: {1}" -f $notes, ($galleryPackageUrl -f $Module, $Version)

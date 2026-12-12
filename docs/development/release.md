@@ -19,6 +19,9 @@ followed by a pivot module release that pins the new pivotkit versions.
   `Prerelease` in the manifest's `PSData`.
 - Set `ModuleVersion` in the module's manifest to `x.y.z`. The release stops when the tag, the
   manifest or the CHANGELOG section disagree.
+- The gallery shows the CHANGELOG section as the release notes and accepts at most 10,600 characters.
+  A longer section is cut before the last entry that fits and ends with the link in the manifest's
+  `PSData.ReleaseNotes`, which must then be an `https` link; the GitHub release keeps the whole section.
 - For a showcase app that uses something new of its component module, raise the minimum version in
   its `RequiredModules`, and release the component module first.
 - Check that every dependency is still maintained, as
