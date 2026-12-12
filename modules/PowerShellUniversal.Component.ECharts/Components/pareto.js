@@ -124,7 +124,8 @@ function shareLine(props, shares, threshold, ctx) {
 /*
  * The grid with a row for each axis name where axes() puts it, instead of where gridOf makes room for
  * names (right of the x axis end, above a value axis): upright, -XTitle below the labels; lying, -YTitle
- * below and -XTitle and -SecondaryTitle above. The narrow width rules (responsive.js) keep these rows.
+ * below and -XTitle and -SecondaryTitle above, each on a row of its own (long names would overlap on one
+ * row of a narrow chart). The narrow width rules (responsive.js) keep these rows.
  */
 function titleRows(props, legend) {
     if (!props.horizontal) {
@@ -134,7 +135,7 @@ function titleRows(props, legend) {
     }
     const grid = gridOf({ ...props, yTitle: undefined, secondaryTitle: undefined }, legend);
     if (props.yTitle) grid.bottom += NAME_ROW;
-    if (props.xTitle || props.secondaryTitle) grid.top += NAME_ROW;
+    grid.top += (props.xTitle ? NAME_ROW : 0) + (props.secondaryTitle ? NAME_ROW : 0);
     return grid;
 }
 
@@ -144,10 +145,10 @@ function axes(props, model, withLine, ctx) {
     // the axis names where they meet no tick label and no plot edge (titleRows makes room for them):
     // upright, -XTitle centred below the labels, clear of the share axis' 0 % at the right end; lying,
     // the value axes' names centred beyond their labels and -XTitle above the top of the category axis,
-    // beginning at it
+    // beginning at it, a row above -SecondaryTitle
     const middle = { nameLocation: "middle", nameGap: NAME_GAP };
     const lying = Boolean(props.horizontal);
-    const categoryName = lying ? { nameLocation: "start", nameGap: NAME_GAP, nameTextStyle: { align: "left" } } : middle;
+    const categoryName = lying ? { nameLocation: "start", nameGap: NAME_GAP + (props.secondaryTitle ? NAME_ROW : 0), nameTextStyle: { align: "left" } } : middle;
     const category = { type: "category", name: props.xTitle, ...(props.xTitle ? categoryName : {}), data: model.categories.map((c) => c.name), axisLabel: { hideOverlap: true } };
     const value = { type: "value", name: props.yTitle, ...(lying && props.yTitle ? middle : {}), min: props.yMin, max: props.yMax, axisLabel: { formatter: (v) => pointerFmt(v) } };
     // the cumulative share: right of the bars, above them when they lie (as -Normalize writes its axis);

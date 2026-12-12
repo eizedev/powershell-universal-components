@@ -150,13 +150,16 @@ test("pareto -Horizontal with all three titles: each name beyond its axis' label
     assert.deepEqual([o.xAxis[0].name, o.xAxis[0].nameLocation, o.xAxis[0].nameGap], ["Tickets", "middle", o.xAxis[1].nameGap]);
     assert.deepEqual([o.xAxis[1].name, o.xAxis[1].nameLocation], ["Share", "middle"]);
     assert.equal(o.xAxis[1].axisLabel.alignMaxLabel, "right", "100 % inside the narrow right margin");
-    // the category axis: at its top (inverse: start), beginning at the axis, on the row of the share axis' name
-    assert.deepEqual([o.yAxis.name, o.yAxis.nameLocation, o.yAxis.nameTextStyle.align, o.yAxis.nameGap], ["Cause", "start", "left", o.xAxis[1].nameGap]);
+    // the category axis: at its top (inverse: start), beginning at the axis, a row above the share axis'
+    // name, so long names cannot overlap on a narrow chart
+    assert.deepEqual([o.yAxis.name, o.yAxis.nameLocation, o.yAxis.nameTextStyle.align, o.yAxis.nameGap], ["Cause", "start", "left", o.xAxis[1].nameGap + NAME_ROW]);
     assert.equal(o.grid.bottom, plain.grid.bottom + NAME_ROW);
-    assert.equal(o.grid.top, plain.grid.top + NAME_ROW);
+    assert.equal(o.grid.top, plain.grid.top + 2 * NAME_ROW);
     assert.equal(o.grid.right, plain.grid.right, "no room right of an axis end");
     // one title alone takes only its own row
     assert.equal(pareto({ data: causes, horizontal: true, yTitle: "Tickets" }).grid.top, plain.grid.top);
+    const xOnly = pareto({ data: causes, horizontal: true, xTitle: "Cause" });
+    assert.deepEqual([xOnly.grid.top, xOnly.yAxis.nameGap], [plain.grid.top + NAME_ROW, o.xAxis[1].nameGap]);
     // the narrow width rules keep the rows (they set left and right only)
     const narrow = responsive(o, { chartType: "pareto", horizontal: true, ...titles }).find((r) => r.maxWidth < 600);
     assert.equal(narrow.option.grid.top, undefined);

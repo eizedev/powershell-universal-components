@@ -51,7 +51,7 @@ cumulative share reaches the threshold are dimmed. The legend names the bars and
 - CSV and Excel export the rows of `-Data` as given, not the ranked categories.
 - Axis names stay clear of the tick labels: `-XTitle` sits centred below the category labels; with
   `-Horizontal`, `-YTitle` sits centred below the value axis, `-SecondaryTitle` centred above the share
-  axis, and `-XTitle` above the top of the category axis.
+  axis, and `-XTitle` above the top of the category axis, on a row of its own.
 - With `-GroupBy -DataLabels` the labels sit inside the stacked bars; the share line can run over
   some of them. On dimmed bars a label takes the text colour that reads best on the dimmed fill.
 - Some parameters of the bar charts do not apply, such as `-Stacked`, `-Trend` or a second `-Y`
