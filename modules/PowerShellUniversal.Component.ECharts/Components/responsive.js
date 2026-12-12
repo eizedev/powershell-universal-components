@@ -43,6 +43,9 @@ export function widthBand(width, props) {
  * The layout key of a chart of this size (EChart.jsx): the option is drawn again only when it changes.
  * The width band of the current props; for charts without a grid, whose plot is placed by size
  * (fitPlot), also the size and the number of legend lines, rounded so small changes do not count.
+ * An upright chart with an -XTitle at the end of its x axis also keys on the width, so the name's
+ * room follows a resize (capEndName). That costs one redraw per 32 px step for these charts, also
+ * when the cap does not bind: the share comes from a CSS token this function cannot read.
  */
 export function layoutKeyOf(width, height, option, props = {}) {
     const band = widthBand(width, props);
@@ -97,7 +100,7 @@ function narrowPie(type, props, pct, legend) {
 }
 
 // the narrow rule of grid charts: smaller margins, but an upright x axis keeps the room for its name
-// at its end (-XTitle, gridOf), so the name is not cut off (#397)
+// at its end (-XTitle, withEndName), so the name is not cut off (#397)
 function narrowGrid(option, props) {
     return { left: 4, right: Math.max(8, endNameRoom(!props.horizontal && endNameOf(option))) };
 }

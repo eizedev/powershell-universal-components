@@ -184,7 +184,7 @@ export function legendOf(props, hasSeriesNames) {
 export const NAME_ROW = 24;
 
 // the room right of the plot for an axis name at the end of the x axis: the gap before the name and
-// about 7 px per character, at every width (gridOf, the narrow rule in responsive.js; capped by
+// about 7 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
 // layout.js capEndName); 0 without a name
 export const END_NAME_GAP = 16;
 

@@ -199,8 +199,18 @@ test("-XTitle room: follows the width on resize, short to long names at 800 px, 
     assert.deepEqual([none.grid.right, none.xAxis.nameTruncate.maxWidth], [0, 0]);
     const all = drawn(bar, 375, { ...SIZES, endNameShare: 1 });
     assert.equal(all.grid.right, Math.floor((375 - all.grid.left) / 2));
-    // a chart that draws no -XTitle at the end of its axis reserves no room for it
-    assert.equal(drawn({ ...bar, chartType: "strip" }, 800).grid.right, 24);
+    // a chart that draws no -XTitle at the end of its axis reserves no room for it: the grid is the one without -XTitle
+    const at = "2026-11-01T10:00:00Z";
+    for (const props of [
+        { chartType: "strip", data: rows, x: "Host", y: ["Iops"] },
+        { chartType: "events", data: [{ svc: "a", at }], x: "svc", start: "at" },
+        { chartType: "candlestick", data: [{ date: "2026-01-01", open: 1, close: 2, low: 0.5, high: 3 }], x: "date" },
+        { chartType: "gantt", data: [{ Job: "a", Start: at, End: "2026-11-01T11:00:00Z" }], x: "Job", start: "Start", end: "End" }
+    ]) {
+        const grid = drawn({ ...props, xTitle: long }, 800).grid;
+        assert.deepEqual(grid, drawn(props, 800).grid, props.chartType);
+        for (const g of [grid].flat()) assert.equal(g.right, 24, props.chartType);
+    }
 });
 
 test("strip: one point per value in its category, the row in the tooltip, random spread above the limit (#353)", async () => {

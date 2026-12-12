@@ -101,9 +101,8 @@ charts ([Layout](layout.md)):
 apart at any base size.
 
 `--psu-chart-axis-name-max` takes only a percentage from `0%` to `100%` (`.5%` reads as `0.5%`); any
-other value keeps the default of 30 %. `0%` leaves no room and hides the name. The name never takes
-more than half of the chart's width right of the grid's left margin, so even `100%` leaves the plot
-the other half.
+other value keeps the default of 30 %. `0%` leaves no room and hides the name. The name takes at
+most half of the width right of the grid's left margin; the plot keeps the rest, minus the y labels.
 
 The properties are read from the page root (`:root`), so they apply to every chart of the app. An app
 sets them in its stylesheet (`New-UDApp -Stylesheets`, see
