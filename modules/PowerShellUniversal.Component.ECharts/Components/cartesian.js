@@ -511,7 +511,7 @@ function facetCell(p, i, ctx) {
     const category = horizontal ? p.yAxis : p.xAxis;
     const values = list(horizontal ? p.xAxis : p.yAxis);
     const shown = (k) => horizontal || (k === 0 ? col === 0 : col === columns - 1 || i === last);
-    const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: { ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: true }, name: undefined, splitNumber: 3 }));
+    const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: { ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: horizontal || undefined }, name: undefined, splitNumber: 3 }));
     const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
     const valueKey = horizontal ? "xAxisIndex" : "yAxisIndex";
     // ids are unique across the chart: each cell has its own helper series

@@ -95,6 +95,9 @@ test("markLine: lines are compared on their own value axis, stacked series by th
     const apart = buildOption({ chartType: "line", data: rows, x: "d", y: ["b", "a"], secondaryY: ["b"], markLine: ["average"] }, {});
     assert.deepEqual(statLabels(apart), [["insideEndTop"], ["insideEndTop"]]);
     assert.deepEqual(apart.series.map((s) => s.markLine.data[0].label), [undefined, undefined]);
+    // also on horizontal bars, whose value axes are x axes (#374)
+    const across = buildOption({ chartType: "bar", horizontal: true, data: rows, x: "d", y: ["b", "a"], secondaryY: ["b"], markLine: ["average"] }, {});
+    assert.deepEqual(across.series.map((s) => s.markLine.data[0].label), [undefined, undefined]);
     // stacked: ECharts draws b's line at a + b, above a, although b alone is smaller here
     const stacked = [{ d: "1", a: 10, b: 1 }, { d: "2", a: 12, b: 1 }];
     assert.deepEqual(statLabels(buildOption({ chartType: "area", data: stacked, x: "d", y: ["a", "b"], stacked: true, markLine: ["average"] }, {})), [["insideEndBottom"], ["insideEndTop"]]);
