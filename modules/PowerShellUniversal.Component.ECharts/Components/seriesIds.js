@@ -14,7 +14,9 @@
  * - the keys it is built with: a kept series is merged, not replaced, so a key the new option lacks
  *   (a stack, an area, a label a width rule set) would stay from the last draw. A series whose keys
  *   changed gets a new id and is built anew.
- * A series with an id of its own (the trend, pareto and mark area helpers, an id from -Options) keeps it.
+ * A series with an id of its own (the trend, pareto and mark area helpers, an id from -Options) keeps
+ * it as the start of its id: a kept id that does not name its place would keep the series at its old
+ * index and leave a hole. So helper ids are found by their start (optionParts.js isHelperSeries).
  */
 
 // the keys of an option part, nested objects included; arrays and values are leaves, as ECharts
@@ -44,12 +46,12 @@ export function withSeriesIds(option) {
         return option;
     }
     const series = option.series.map((s, i) => {
-        if (!s || typeof s !== "object" || (s.id !== undefined && s.id !== null)) {
+        if (!s || typeof s !== "object") {
             return s;
         }
         // the toolbox's stack switch sets a stack on the kept series: an update brings the built one back
         const own = s.type === "line" || s.type === "bar" ? { stack: s.stack ?? "" } : {};
-        return { ...s, ...own, id: `series-${i}-${s.type}-${s.name ?? ""}-${hashOf(shapeOf(s))}` };
+        return { ...s, ...own, id: `${s.id ?? `series-${s.type}-${s.name ?? ""}`}-${i}-${hashOf(shapeOf(s))}` };
     });
     return { ...option, series };
 }

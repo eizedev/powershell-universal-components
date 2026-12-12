@@ -142,7 +142,7 @@ test("hand-over with props as PSU sends them: a rebuild brings a fresh object, a
 
 // #385: an update keeps the series it can, so a live line is not drawn in again with every update
 const ids = (o) => withSeriesIds(o).series.map((s) => s.id);
-const minute = (n, off = 0, teams = ["OPS", "DEV", "QA"]) => Array.from({ length: n }, (_, i) => row(i + off, teams[i % teams.length], ((i + off) * 37) % 90 + 5));
+const minute = (n, off = 0, teams = ["OPS", "DEV", "QA"]) => Array.from({ length: n }, (_, i) => ({ ...row(i + off, teams[i % teams.length], ((i + off) * 37) % 90 + 5), week: `W${(i + off) % 6}` }));
 
 test("series ids: the same for the same series on new rows, new when its place, name or keys change", () => {
     const line = { chartType: "line", x: "time", y: ["load"] };
@@ -157,11 +157,11 @@ test("series ids: the same for the same series on new rows, new when its place, 
     assert.equal(new Set(all).size, 3);
     assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "QA"]) }, {})).map((id) => all.includes(id)), [true, false]);
     assert.deepEqual(ids(buildOption({ ...grouped, data: minute(9, 0, ["DEV", "OPS"]) }, {})), all.slice(0, 2));
-    // ids of their own stay: the trend helper's, and one set with -Options
+    // ids of their own start the id, with the place after them: the trend helper's, one from -Options
     const trend = withSeriesIds(buildOption({ ...line, data: minute(6), trend: "linear" }, {})).series;
-    assert.ok(trend.some((s) => s.id.startsWith("__trend")));
+    assert.ok(trend[1].id.startsWith("__trend") && trend[1].id.includes("-1-"));
     const own = withSeriesIds(buildOption({ ...line, data: minute(6), options: { series: [{ id: "mine" }] } }, {})).series;
-    assert.equal(own[0].id, "mine");
+    assert.ok(own[0].id.startsWith("mine-0-"));
 });
 
 // against the real ECharts of the module (server-side rendering, no DOM), set as EChart.jsx sets an update
@@ -192,6 +192,7 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
     const echarts = await import(echartsUrl);
     const line = { chartType: "line", x: "time", y: ["load"] };
     const grouped = { ...line, groupBy: "team" };
+    const marked = { chartType: "line", x: "week", y: ["load"], groupBy: "team", markArea: [{ from: "W1", to: "W2" }] };
     const cases = [
         ["-GroupBy, a group goes", [grouped, ["OPS", "DEV", "QA"]], [grouped, ["OPS", "QA"]]],
         ["-GroupBy, groups come", [grouped, ["OPS", "QA"]], [grouped, ["OPS", "DEV", "QA", "SEC"]]],
@@ -200,13 +201,18 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         ["the trend line removed", [{ ...line, trend: "linear" }], [line]],
         ["a stacked area with a mark line, then a plain line", [{ chartType: "area", x: "time", y: ["load"], groupBy: "team", stacked: true, markLine: ["average"] }], [{ ...line, groupBy: "team" }]],
         ["value labels, then none", [{ ...line, dataLabels: true }], [line]],
-        ["pareto", [{ chartType: "pareto", x: "team", y: ["load"] }], [{ chartType: "pareto", x: "team", y: ["load"] }]]
+        ["pareto", [{ chartType: "pareto", x: "team", y: ["load"] }], [{ chartType: "pareto", x: "team", y: ["load"] }]],
+        // the helper that carries -MarkArea has an id of its own: it must not keep its old place either
+        ["-MarkArea with -GroupBy, a group goes", [marked, ["OPS", "DEV", "QA"]], [marked, ["OPS", "QA"]]],
+        ["-MarkArea with -GroupBy, a group comes", [marked, ["OPS", "QA"]], [marked, ["OPS", "DEV", "QA"]]],
+        ["pareto with -GroupBy, groups come", [{ chartType: "pareto", x: "week", y: ["load"], groupBy: "team" }, ["OPS", "QA"]], [{ chartType: "pareto", x: "week", y: ["load"], groupBy: "team" }, ["OPS", "DEV", "QA"]]]
     ];
     // the series as ECharts holds them, without the empty label and emphasis ECharts fills in itself on
-    // the items of a mark line or area when it builds them
+    // a mark line or area and its items when it builds them
     const markItem = (item) => (Array.isArray(item) ? item.map(markItem) : { ...item, label: undefined, emphasis: undefined });
     const held = (chart) => JSON.stringify(chart.getOption().series.map((s) => {
-        const marks = Object.fromEntries(["markLine", "markArea", "markPoint"].filter((k) => s[k] && Array.isArray(s[k].data)).map((k) => [k, { ...s[k], data: s[k].data.map(markItem) }]));
+        if (!s) return s;
+        const marks = Object.fromEntries(["markLine", "markArea", "markPoint"].filter((k) => s[k] && Array.isArray(s[k].data)).map((k) => [k, { ...s[k], emphasis: undefined, data: s[k].data.map(markItem) }]));
         return { ...s, ...marks };
     }));
     for (const [name, [a, teamsA], [b, teamsB]] of cases) {
@@ -218,7 +224,11 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         fresh.setOption(next);
         assert.equal(held(updated), held(fresh), name);
         // no holes: ECharts' series index is the index in the built array (toolbox, visualMap, tooltip)
-        assert.deepEqual(updated.getModel().getSeries().map((s) => s.componentIndex), next.series.map((_, i) => i), name);
+        // no holes, and ECharts' series in the built order (toolbox, visualMap and tooltip use the index)
+        assert.ok(updated.getOption().series.every(Boolean), `${name}: a hole in the series`);
+        // (a series without a name gets one from ECharts)
+        const nameOf = (i, own) => (next.series[i] && next.series[i].name !== undefined ? own : "");
+        assert.deepEqual(updated.getModel().getSeries().map((s) => `${s.componentIndex} ${s.subType} ${nameOf(s.componentIndex, s.name)}`), next.series.map((s, i) => `${i} ${s.type} ${nameOf(i, s.name)}`), name);
     }
 });
 
