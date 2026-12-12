@@ -38,6 +38,19 @@ if (-not $Cache:EChartsTickets) {
 }
 #endregion
 
+#region Live data: one sampler for every open Live page
+# a row every $liveSeconds seconds; $Cache:EChartsLive and each page keep the newest $liveRows. It runs
+# from the start of the app, also while no Live page is open (the pattern of docs/echarts/live-updates.md)
+$liveSeconds = 2
+$liveRows = 300
+New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every $liveSeconds -Second -Consecutive) -Endpoint {
+    $now = Get-Date
+    $row = [pscustomobject]@{ Time = $now; Load = [math]::Round(50 + 30 * [math]::Sin($now.Second / 9) + (Get-Random -Maximum 10), 1); Queue = Get-Random -Minimum 0 -Maximum 25 }
+    # before the first run $Cache:EChartsLive is unset: .Where drops that empty row
+    $Cache:EChartsLive = @(@($Cache:EChartsLive).Where({ $_ }) + $row) | Select-Object -Last $liveRows
+} | Out-Null
+#endregion
+
 # one colour per state in every chart, whichever states the data of a chart has (-ColorMap)
 # light and dark shade per state: at least 3:1 against the page in both themes
 $stateColors = @{ Success = '#2e7d32', '#66bb6a'; Finished = '#2e7d32', '#66bb6a'; Warning = '#b26a00', '#ffa726'; Failed = '#c62828', '#ef5350' }
@@ -166,6 +179,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             Add-ChartCard 'Monthly trend as stacked bars, close together' 6 {
                 $trend = foreach ($m in $months) { [pscustomobject]@{ Month = $m; IaaS = $rng.Next(200, 400); PaaS = $rng.Next(80, 200); SaaS = $rng.Next(120, 260) } }
                 New-UDEChart -Data $trend -Type bar -X Month -Y IaaS, PaaS, SaaS -Stacked -Format compact -Height 300px -Options @{ series = @(@{ barCategoryGap = '10%' }) }
+            }
+            Add-ChartCard 'Pareto: the few causes behind most tickets, stacked per team (the causes beyond the 80 % mark are dimmed)' 12 {
+                # its own seed, so the cards above keep their numbers
+                $causeRng = [System.Random]::new(8)
+                $causeCounts = [ordered]@{ Connectivity = 48; Password = 35; Printer = 22; Licence = 12; Disk = 9; VPN = 6; Other = 4 }
+                $causes = foreach ($cause in $causeCounts.Keys) { foreach ($n in 1..$causeCounts[$cause]) { [pscustomobject]@{ Cause = $cause; Team = $teams[$causeRng.Next(0, $teams.Count)] } } }
+                New-UDEChart -Data $causes -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80 -Height 360px
             }
         }
     }
@@ -639,9 +659,9 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     New-UDEChart -Data $plan -Type gantt -X Lane -Start Start -End End -GroupBy Kind -Value Who -Height 300px -Zoom Slider
                 }
             }
-            # changes, incidents and alerts of the last seven days, fixed seed
+            # changes, incidents and alerts of the seven days up to now, today included; fixed seed
             $rngEvents = [System.Random]::new(11)
-            $since = (Get-Date).Date.AddDays(-7)
+            $since = (Get-Date).AddDays(-7)
             $kinds = 'Deployment', 'Change', 'Incident'
             $changes = foreach ($service in 'Portal', 'API', 'Identity', 'Billing', 'Storage', 'Mail') {
                 foreach ($n in 1..$rngEvents.Next(6, 14)) {
@@ -853,7 +873,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Weekday = $d; Hour = '{0:00}' -f $h; Tickets = [math]::Round($curve * $(if ($weekend) { 6 } else { 28 }) + $rng.Next(0, 4)); Calls = [math]::Round($curve * $(if ($weekend) { 3 } else { 14 }) + $rng.Next(0, 3)) }
                         }
                     }
-                    New-UDEChart -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 60vh
+                    New-UDEChart -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 'max(360px, 60vh)'
                 }
             }
             foreach ($kpi in @(@('CPU, last 24 h', '%', 'percent100'), @('Open tickets', '', 'integer'), @('Backup volume', 'TB', 'number:1'), @('Portal latency', 'ms', 'integer'))) {
@@ -1411,14 +1431,28 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
 
     #region Live
     New-UDPage -Name 'Live' -Url '/live' -Content {
-        New-UDTypography -Variant h5 -Text 'Live data: a new point every 2 seconds (Set-UDEChartData), zoom and hidden series stay'
-        $Session:LivePoints = [System.Collections.Generic.List[object]]::new()
-        New-UDEChart -Id 'live-chart' -Data @() -Type line -X Time -Y Load, Queue -Smooth -Height 360px -Zoom Slider
-        New-UDElement -Tag 'div' -AutoRefresh -RefreshInterval 2 -Endpoint {
-            $now = Get-Date
-            $Session:LivePoints.Add([pscustomobject]@{ Time = $now; Load = [math]::Round(50 + 30 * [math]::Sin($now.Second / 9) + (Get-Random -Maximum 10), 1); Queue = Get-Random -Minimum 0 -Maximum 25 })
-            while ($Session:LivePoints.Count -gt 300) { $Session:LivePoints.RemoveAt(0) }
-            Set-UDEChartData -Id 'live-chart' -Data $Session:LivePoints
+        New-UDTypography -Variant h5 -Text 'Live data'
+        New-UDTypography -Variant caption -Text ('A new point every {0} seconds; only the new rows travel (Set-UDEChartData -Append). Zoom and hidden series stay.' -f $liveSeconds)
+        # before the sampler's first run $Cache:EChartsLive is unset: .Where drops that empty row
+        $rows = @($Cache:EChartsLive).Where({ $_ })
+        $Page:LiveSent = if ($rows) { $rows[-1].Time }
+        New-UDEChart -Id 'live-chart' -Data $rows -Type line -X Time -Y Load, Queue -Smooth -Height 360px -Zoom Slider
+        New-UDElement -Tag 'div' -AutoRefresh -RefreshInterval $liveSeconds -Endpoint {
+            $all = @($Cache:EChartsLive).Where({ $_ })
+            $Page:LiveTicks = [int]$Page:LiveTicks + 1
+            if ($Page:LiveTicks % [math]::Max(1, [int](60 / $liveSeconds)) -eq 0) {
+                # once a minute all rows, so rows lost on the way come back
+                Set-UDEChartData -Id 'live-chart' -Data $all
+                $Page:LiveSent = if ($all) { $all[-1].Time }
+                return
+            }
+            # the rows after the last one sent: walk back from the newest
+            $first = $all.Count
+            while ($first -gt 0 -and ($null -eq $Page:LiveSent -or $all[$first - 1].Time -gt $Page:LiveSent)) { $first-- }
+            if ($first -lt $all.Count) {
+                Set-UDEChartData -Id 'live-chart' -Data $all[$first..($all.Count - 1)] -Append -MaxRows $liveRows
+                $Page:LiveSent = $all[-1].Time
+            }
         }
     }
     #endregion
