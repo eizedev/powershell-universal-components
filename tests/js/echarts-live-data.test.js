@@ -199,10 +199,16 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         ["the trend line", [{ ...line, trend: "linear" }], [{ ...line, trend: "linear" }]],
         ["the trend line removed", [{ ...line, trend: "linear" }], [line]],
         ["a stacked area with a mark line, then a plain line", [{ chartType: "area", x: "time", y: ["load"], groupBy: "team", stacked: true, markLine: ["average"] }], [{ ...line, groupBy: "team" }]],
+        ["value labels, then none", [{ ...line, dataLabels: true }], [line]],
         ["pareto", [{ chartType: "pareto", x: "team", y: ["load"] }], [{ chartType: "pareto", x: "team", y: ["load"] }]]
     ];
-    // the series as ECharts holds them, without the keys ECharts fills in itself on a mark's items
-    const held = (chart) => JSON.stringify(chart.getOption().series, (k, v) => (k === "label" || k === "emphasis" ? undefined : v));
+    // the series as ECharts holds them, without the empty label and emphasis ECharts fills in itself on
+    // the items of a mark line or area when it builds them
+    const markItem = (item) => (Array.isArray(item) ? item.map(markItem) : { ...item, label: undefined, emphasis: undefined });
+    const held = (chart) => JSON.stringify(chart.getOption().series.map((s) => {
+        const marks = Object.fromEntries(["markLine", "markArea", "markPoint"].filter((k) => s[k] && Array.isArray(s[k].data)).map((k) => [k, { ...s[k], data: s[k].data.map(markItem) }]));
+        return { ...s, ...marks };
+    }));
     for (const [name, [a, teamsA], [b, teamsB]] of cases) {
         const next = withSeriesIds(buildOption({ ...b, data: minute(12, 3, teamsB) }, {}));
         const updated = chartOf(echarts);
@@ -214,6 +220,18 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
         // no holes: ECharts' series index is the index in the built array (toolbox, visualMap, tooltip)
         assert.deepEqual(updated.getModel().getSeries().map((s) => s.componentIndex), next.series.map((_, i) => i), name);
     }
+});
+
+test("ECharts: the toolbox's line and bar switch is undone by the next update", needsEcharts, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = chartOf(echarts);
+    const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
+    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9) }, {})));
+    // what the switch sets (ECharts' toolbox/feature/MagicType.js): another type on each series, by its id
+    chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, type: "bar" })) });
+    assert.ok(chart.getOption().series.every((s) => s.type === "bar"));
+    chart.setOption(withSeriesIds(buildOption({ ...props, data: minute(9, 1) }, {})), UPDATE);
+    assert.ok(chart.getOption().series.every((s) => s.type === "line"));
 });
 
 test("ECharts: the toolbox's stack switch is undone by the next update, as the tooltip expects", needsEcharts, async () => {

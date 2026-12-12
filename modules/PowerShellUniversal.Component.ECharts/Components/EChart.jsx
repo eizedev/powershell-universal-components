@@ -245,7 +245,8 @@ export default function EChart(props) {
         }
     }, [mode, psuTheme, customTheme]);
 
-    // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
+    // option: series, axes and datasets are replaced (a series that stays the same is updated in place,
+    // seriesIds.js), zoom and legend state survive data updates.
     // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title,
     // toolbox and legend, then the page's style (pageStyled). The tokens are read once per draw; the
     // colours the builders need (the `colors` memo above) once more when the mode, PSU's theme or
