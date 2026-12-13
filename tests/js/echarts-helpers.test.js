@@ -70,6 +70,5 @@ test("export: the CSV writes a column's format with the module's formatter", asy
     const { toCsv } = await import("../../shared/js/exporter.js");
     const rows = [{ day: "2026-11-05T10:00:00", owner: "OPS" }];
     const line = toCsv(rows, [{ field: "day", type: "text", format: "date" }], "de-DE", formatter).split("\r\n")[1];
-    assert.equal(line, formatter("date", "de-DE")("2026-11-05T10:00:00"));
-    assert.notEqual(line, "2026-11-05T10:00:00");
+    assert.equal(line, "05.11.2026");
 });

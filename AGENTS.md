@@ -43,7 +43,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   (`chartTokens.js`), the latest props for handlers
   registered once (`useLatest.js`), column matching and the answer
   to `Get-UDElement` in `elementState.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
-  format resolver). Compiled into each module's bundle; never a runtime dependency between modules.
+  format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
   Formats and text contrast on fills serve only the ECharts module and live in its `Components/`.
 - `shared/powershell/` - PowerShell used by several modules (data conversion with its C# converter in
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one

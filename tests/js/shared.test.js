@@ -224,3 +224,8 @@ test("CSV without a formatter writes a column's format as plain text", () => {
     const line = toCsv([{ code: "A-1" }], [{ field: "code", format: "number:1" }], "en-US").split("\r\n")[1];
     assert.equal(line, "A-1");
 });
+
+test("CSV with a resolver that does not know the format writes the value as text", () => {
+    const line = toCsv([{ code: "A-1" }], [{ field: "code", format: "unknown" }], "en-US", () => null).split("\r\n")[1];
+    assert.equal(line, "A-1");
+});
