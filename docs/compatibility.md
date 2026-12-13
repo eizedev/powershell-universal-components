@@ -15,9 +15,10 @@ has checked it.
 | Browsers | desktop browsers built on Chromium, Firefox and WebKit | Chromium, Firefox and WebKit, the engine of Safari | Playwright: the components on this site on every pull request, the showcase apps on PSU by hand |
 | pivotkit's command line, for `Invoke-UDPivotReport -Engine Node` | what [Two engines](pivot/reports.md#two-engines) names | pivotkit-cli 0.5.0, 0.6.0, 0.7.0, 0.8.1, 0.9.0 and 0.11.0 | the pivot module's opt-in tests against the real command line ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 | pivotkit-server, for the tokens of `New-UDPivotUserToken` | what [the Sign-in page](pivot/server-sign-in.md#a-token-for-the-signed-in-user) names | pivotkit-server 0.10.0 | Pester against the real server on every pull request ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
+| pivotkit-server, for `Invoke-UDPivotReport -Engine Rest` | what [Reports from a pivotkit-server](pivot/reports-server.md) names | pivotkit-server 0.10.0 and 0.11.0 | Pester against the real server: 0.10.0 on every pull request with the token tests, 0.11.0 by hand with every opt-in test ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 
-Not tested: the Safari app, iOS and Android browsers, and `Invoke-UDPivotReport -Engine Rest` with
-pivotkit-server 0.11.0. Windows PowerShell 5.1 does not load the modules.
+Not tested: the Safari app, iOS and Android browsers. Windows PowerShell 5.1 does not load the
+modules.
 
 The lowest supported versions of PowerShell Universal and PowerShell are public interface: raising
 one is a breaking change ([Versioning](versioning.md#what-is-public-interface)). What a pivot feature

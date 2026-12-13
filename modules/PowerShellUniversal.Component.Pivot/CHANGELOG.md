@@ -22,14 +22,16 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - **Breaking:** a text field of month or day names, such as "Jan" to "Jun", is in calendar order until
   a view sorts it ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
   [pivotkit#1297](https://github.com/eizedev/pivotkit/issues/1297)).
-    - Who is affected: a view without a sort for such a field
-      ([which fields](https://powershell-universal-components.eize.dev/pivot/views/#the-start-view-view)), in the report, its Excel and HTML
-      exports and saved views; and the files of `Invoke-UDPivotReport`, which follow the version of
-      pivotkit-cli or pivotkit-server.
+    - Who is affected: a view without a sort and without an `Order` for such a field
+      ([which fields](https://powershell-universal-components.eize.dev/pivot/views/#order-of-items)), in the report, its Excel
+      and HTML exports and saved views; and the files of `Invoke-UDPivotReport`, which follow the
+      version of pivotkit-cli or pivotkit-server.
     - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view;
       for the same order in those files, update pivotkit-cli or pivotkit-server to 0.11.0 with it.
-- Turning on Top N for a field without a sort now sorts the kept items by value, largest first, and
-  the view stores that sort ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+      pivotkit-server 0.11.0 also keeps the dots of `-DataName` in file names: set `-Title` to name
+      the file ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next)).
+- Turning on Top N for a field without a sort now sorts the kept items by value, largest first; the
+  view then holds a sort entry ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
   ([pivotkit#1299](https://github.com/eizedev/pivotkit/issues/1299)).
 
