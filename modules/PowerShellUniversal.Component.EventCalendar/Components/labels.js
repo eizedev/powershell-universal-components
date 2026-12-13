@@ -20,10 +20,19 @@ export const DEFAULT_LABELS = Object.freeze({
     deleted: "Deleted.",
     delete: "Delete",
     close: "Close",
+    collapse: "Hide details",
+    expand: "Show details",
+    enlarge: "Enlarge",
+    reduce: "Reduce",
+    fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen",
     noEvents: "No events",
+    ok: "ok",
+    slow: "over plan",
     failed: "failed",
     planned: "planned",
-    runs: "Last runs"
+    average: "average",
+    runs: "How long did the last runs take against the plan, and which failed?"
 });
 
 /**

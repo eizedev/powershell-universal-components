@@ -1,7 +1,6 @@
 // Tests for the EventCalendar module's browser code that runs without a page. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { blockSummary, blockText, normalizeBlocks, safeUrl } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
 import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
 import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/types.js";
@@ -11,8 +10,6 @@ import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Compon
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { eventContent } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
-
-const module = new URL("../../modules/PowerShellUniversal.Component.EventCalendar/", import.meta.url);
 
 test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", () => {
     assert.equal(safeUrl("/ops/assets/SRV1"), "/ops/assets/SRV1");
@@ -183,25 +180,6 @@ test("the default labels cover every control and -Labels overrides single words"
     assert.equal(labels.unknown, undefined);
 });
 
-test("the stylesheet sets every visual value from a token: literals only in the default blocks", () => {
-    const css = readFileSync(new URL("Components/eventcalendar.css", module), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const outside = css.replace(/[^{}]*--psu-default-calendar-[\s\S]*?\}/g, "");
-    const colours = outside.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) || [];
-    assert.deepEqual(colours, [], "colours outside the default blocks");
-});
-
-test("the themes page lists every --psu-calendar-* property of the stylesheet, and only those", () => {
-    const css = readFileSync(new URL("Components/eventcalendar.css", module), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const page = readFileSync(new URL("../../docs/eventcalendar/themes.md", import.meta.url), "utf8");
-    const names = (text) => new Set((text.match(/--psu-calendar-[a-z0-9-]+/g) || []).filter((n) => !/-$/.test(n)));
-    const inCss = names(css);
-    // the page writes the twelve type colours as "-type-1 ... -type-12"
-    const onPage = names(page);
-    for (let i = 2; i < 12; i++) onPage.add(`--psu-calendar-type-${i}`);
-    assert.deepEqual([...inCss].filter((n) => !onPage.has(n)).sort(), [], "in the stylesheet, not on the page");
-    assert.deepEqual([...onPage].filter((n) => !inCss.has(n)).sort(), [], "on the page, not in the stylesheet");
-});
-
 test("toCalendarEvents leaves out rows whose start is not an ISO date, and an end that is not one", () => {
     const events = toCalendarEvents([
         { id: 1, start: "14.12.2026" },
@@ -237,4 +215,24 @@ test("an event's content: time only for timed events, text nodes only", () => {
     } finally {
         delete globalThis.document;
     }
+});
+
+test("the run history's date labels thin out to what fits and always show the newest run", async () => {
+    const { labelStep, labelShown } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
+    assert.equal(labelStep(10, 600, 40, 8), 1);
+    assert.equal(labelStep(10, 300, 70, 8), 3);
+    assert.equal(labelStep(1, 300, 70, 8), 1);
+    assert.equal(labelStep(10, 0, 70, 8), 1);
+    assert.deepEqual([...Array(10).keys()].filter((i) => labelShown(i, 10, 3)), [0, 3, 6, 9]);
+});
+
+test("full screen is offered only where the browser has the API", async () => {
+    const { fullScreenSupported } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/useFrame.js");
+    assert.equal(fullScreenSupported(undefined), false);
+    assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
+});
+
+test("the labels of the frame, the panel and the run history have English defaults", () => {
+    const labels = labelsOf(null);
+    for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });

@@ -24,6 +24,7 @@ export function createHandlers(latest) {
     return {
         eventClick: ({ event }) => {
             latest.current.select(event);
+            latest.current.reveal?.();
             call("onEventClick", { ...eventPayload(event), timeZone: zone() });
         },
         eventDrop: (info) => changed("move", info),

@@ -16,7 +16,9 @@ function New-UDEventCalendar {
 
         Get-UDElement returns view (EventCalendar's view name), start and end (the visible range, as
         wall-clock text of -TimeZone), selected (the selected event: id, title, start, end, allDay,
-        resourceIds, type, or $null), search (the search text) and hiddenTypes (the types switched off).
+        resourceIds, type, or $null), search (the search text), hiddenTypes (the types switched off),
+        enlarged (whether the reader enlarged the calendar) and panelCollapsed (whether the detail panel
+        is collapsed).
     .PARAMETER Id
         Component id. Default: a new GUID.
     .PARAMETER Events
@@ -63,7 +65,8 @@ function New-UDEventCalendar {
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), search, searchPlaceholder,
-        types, export, details, empty, deleted, delete, close, noEvents, failed, planned, runs.
+        types, export, details, empty, deleted, delete, close, collapse, expand, enlarge, reduce,
+        fullScreen, exitFullScreen, noEvents, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height

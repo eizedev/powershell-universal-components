@@ -14,13 +14,23 @@ returns a dictionary per row; each key is a label, each value one block:
 | several values | a numbered list |
 | `New-UDEventCalendarLink` (one or more) | links: app paths open in the app, `http(s)` in a new tab, `-Action` calls `-OnAction` |
 | `New-UDEventCalendarTable` | a small table of a few rows |
-| `New-UDEventCalendarHistory` | run history bars against a planned duration, slow and failed runs marked |
+| `New-UDEventCalendarHistory` | run history: one bar per run against the planned line, with a legend and a tip per bar |
 
 The panel shows data only, never markup or code. `-Actions` adds buttons for every event, `-OnDelete`
 a Delete button. For live data or real PSU components in the panel, see
 [-DetailContent](events.md#psu-components-in-the-panel). `-NoPanel` leaves the panel out.
 
 --8<-- "examples/a-detail-panel-built-from-data.md"
+
+The run history answers how long the last runs took against the plan, and which failed. Name its
+block after that question: the name is the chart's title. Over the bars it shows the average and the
+plan, and a legend for the states (ok, over plan, failed). A run over `-Planned` times `-SlowFactor` is
+over plan. Each state has a fill of its own, so it does not rest on colour alone. Hovering or focusing
+a bar with Tab shows its date, value and state. The dates thin out to what fits, and the chart takes
+the panel's width, the whole width when the panel sits below the calendar.
+
+The head of the panel has a button that collapses it to a narrow strip; the calendar then takes the
+width ([Themes and layout](themes.md#layout)).
 
 ## Search and export
 

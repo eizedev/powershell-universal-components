@@ -3,13 +3,14 @@ import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
-import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources } from "./events.js";
+import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions } from "./options.js";
 import { eventContent } from "./content.js";
 import { createEventSource, createHandlers } from "./handlers.js";
-import { EXPORT_FORMATS, exportEvents } from "./exportEvents.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
+import { useFrame } from "./useFrame.js";
+import { useCommands } from "./useCommands.js";
 import Toolbar from "./Toolbar";
 import Panel from "./Panel";
 
@@ -19,6 +20,8 @@ import Panel from "./Panel";
  */
 export default function EventCalendar(props) {
     const host = useRef(null);
+    const root = useRef(null);
+    const frame = useFrame(root);
     const [query, setQuery] = useState("");
     const [hidden, setHidden] = useState(() => new Set());
     // the selected event's id and a copy of it for the panel; after a remount the id alone until the
@@ -42,7 +45,7 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, types, needle, query, hidden, selectedId, calendar, select: setSelected, range: (view, start, end) => { range.current = { view, start, end }; } });
+    const latest = useLatest({ props, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; } });
     const callbacks = useMemo(() => ({
         ...createHandlers(latest),
         eventContent,
@@ -59,6 +62,8 @@ export default function EventCalendar(props) {
         setHidden(new Set(state.hidden ?? []));
         const event = state.selectedId ? ec.getEventById(state.selectedId) : null;
         setSelection(event ? { id: event.id, event: { ...event } } : { id: state.selectedId ?? null, event: null });
+        frame.setEnlarged(state.enlarged === true);
+        frame.setCollapsed(state.collapsed === true);
     };
     const attach = (ec) => {
         calendar.current = ec;
@@ -66,7 +71,7 @@ export default function EventCalendar(props) {
         if (host.current) host.current.calendar = ec;
     };
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
-    const readState = () => ({ query, hidden: [...hidden], selectedId, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
+    const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
     useCalendar(props.id, host, attach, options, readState, resume);
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
@@ -82,49 +87,35 @@ export default function EventCalendar(props) {
         end: range.current.end,
         selected: eventPayload(latest.current.selectedId ? latest.current.calendar.current?.getEventById(latest.current.selectedId) ?? null : null),
         search: latest.current.query,
-        hiddenTypes: [...latest.current.hidden]
+        hiddenTypes: [...latest.current.hidden],
+        enlarged: latest.current.frame.enlarged,
+        panelCollapsed: latest.current.frame.collapsed
     })), [props.id, latest]);
 
-    const visible = () => {
-        const ec = calendar.current;
-        if (!ec) return [];
-        const view = ec.getView();
-        return ec.getEvents().filter((e) => passes(e, needle, hidden) && overlaps(e, view.activeStart, view.activeEnd));
-    };
-    const onExport = (format) => exportEvents(format, visible(), {
-        fileName: props.exportFileName,
-        locale: props.locale,
-        timeZone: props.timeZone,
-        resourceTitle: (id) => resourceTitles.get(id) ?? id,
-        typeLabel: (name) => typeOf(types, name)?.label ?? name ?? ""
-    });
-    const onAction = (action) => props.onAction?.({ action, event: eventPayload(selected), timeZone: props.timeZone || "local" });
-    const onDelete = () => {
-        const payload = eventPayload(selected);
-        calendar.current?.removeEventById(selected.id);
-        setSelected(null);
-        setNotice(labels.deleted);
-        props.onDelete?.({ ...payload, timeZone: props.timeZone || "local" });
-    };
-    const toggle = (name) => setHidden((h) => {
-        const next = new Set(h);
-        const key = name.toLowerCase();
-        if (!next.delete(key)) next.add(key);
-        return next;
-    });
-    const formats = (Array.isArray(props.export) ? props.export : []).map((f) => String(f).toLowerCase()).filter((f) => EXPORT_FORMATS.includes(f));
+    const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
 
     return (
-        <div id={props.id} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style || undefined}>
-            <Toolbar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} />
-            <div className="udec-body">
-                <div className="udec-calendar" style={props.height ? { height: props.height } : undefined} ref={host} />
+        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style || undefined} data-enlarged={frame.enlarged ? "" : undefined}>
+            <Toolbar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
+            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}>
+                {/* -Height sets the calendar's height; enlarged or on the full screen it fills the frame */}
+                <div className="udec-calendar" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined} ref={host} />
                 {props.panel !== false && (
-                    <Panel event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
+                    <Panel collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
                         detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} onClose={() => { setSelected(null); setNotice(null); }} />
                 )}
             </div>
         </div>
     );
+}
+
+/**
+ * Below the calendar (a narrow container) the panel can be out of sight: a click on an event scrolls it
+ * into view, so the reader sees what opened.
+ */
+function revealPanel(root, host) {
+    const panel = root?.querySelector(".udec-panel");
+    if (!panel || !host || panel.getBoundingClientRect().top < host.getBoundingClientRect().bottom - 1) return;
+    requestAnimationFrame(() => panel.scrollIntoView?.({ block: "nearest" }));
 }

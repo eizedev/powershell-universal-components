@@ -21,8 +21,11 @@ Each module wraps a library and offers what that library offers.
   ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
 - **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid. Events are buttons that Tab
   reaches, and Enter opens the detail panel, whose links and buttons (actions, Delete) work with the
-  keyboard. Search, the type filter (buttons with `aria-pressed`) and the export buttons are controls
-  of the module. The default type colours reach 4.5:1 against the default background in light and dark
+  keyboard. Search, the type filter (buttons with `aria-pressed`), the export buttons, Enlarge and
+  Full screen are named buttons of the module; Escape leaves both. The panel's collapse button says
+  its state with `aria-expanded`. Each bar of a run history is reached with Tab and shows its date,
+  value and state in a tip, also read as its name; the states differ in fill, not only in colour.
+  The default type colours reach 4.5:1 against the default background in light and dark
   ([Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/)).
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).

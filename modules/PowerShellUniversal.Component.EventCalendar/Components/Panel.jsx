@@ -2,9 +2,10 @@ import React from "react";
 import Blocks from "./Blocks";
 
 /*
- * The detail panel beside the calendar (below it in a narrow container): the selected event's type,
- * title, time and blocks, what -DetailContent returned (PSU components, rendered by PSU), the
- * buttons of -Actions and Delete when -OnDelete is set.
+ * The detail panel beside the calendar (below it in a narrow container): a head in the toolbar band
+ * with the button that collapses the panel to a narrow strip, then the selected event's type, title,
+ * time and blocks, what -DetailContent returned (PSU components, rendered by PSU), the buttons of
+ * -Actions and Delete when -OnDelete is set.
  */
 function when(event, locale) {
     const options = event.allDay ? { dateStyle: "full" } : { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
@@ -19,32 +20,45 @@ function when(event, locale) {
     return [start, end].filter(Boolean).join(" – ") + (minutes > 0 ? ` · ${minutes} min` : "");
 }
 
-export default function Panel({ event, type, notice, labels, locale, actions, canDelete, detail, render, onAction, onDelete, onClose }) {
-    if (!event) {
-        return (
-            <aside className="udec-panel udec-panel-empty" aria-live="polite">
-                <p>{notice || labels.empty}</p>
-            </aside>
-        );
-    }
+function Details({ event, type, labels, locale, actions, canDelete, detail, render, onAction, onDelete }) {
     const x = event.extendedProps || {};
     return (
-        <aside className="udec-panel" aria-live="polite" aria-label={labels.details}>
-            <div className="udec-panel-head">
+        <>
+            <div className="udec-panel-top">
                 {type && <span className={`udec-tag udec-type-${type.slot}`}>{type.label}</span>}
-                <button type="button" className="udec-close" aria-label={labels.close} onClick={onClose}>×</button>
+                <h3 className="udec-panel-title">{event.title}</h3>
             </div>
-            <h3 className="udec-panel-title">{event.title}</h3>
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
             <Blocks blocks={x.details || []} labels={labels} onAction={onAction} />
             {detail && <div className="udec-detail-content">{render(detail)}</div>}
-            {(actions.length > 0 || canDelete) && (
-                <div className="udec-actions">
-                    {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}>{a.text || a.name}</button>)}
-                    {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}>{labels.delete}</button>}
-                </div>
-            )}
+            {(actions.length > 0 || canDelete) && <div className="udec-actions">
+                {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}>{a.text || a.name}</button>)}
+                {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}>{labels.delete}</button>}
+            </div>}
+        </>
+    );
+}
+
+export default function Panel(props) {
+    const { event, notice, labels, collapsed, onCollapse, onClose } = props;
+    if (collapsed) {
+        return (
+            <aside className="udec-panel udec-panel-collapsed" aria-label={labels.details}>
+                <button type="button" className="udec-close" aria-expanded="false" aria-label={labels.expand} title={labels.expand} onClick={() => onCollapse(false)}>‹</button>
+            </aside>
+        );
+    }
+    return (
+        <aside className="udec-panel" aria-label={labels.details}>
+            <div className="udec-panel-head">
+                <span className="udec-panel-name">{labels.details}</span>
+                {event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}>×</button>}
+                <button type="button" className="udec-close" aria-expanded="true" aria-label={labels.collapse} title={labels.collapse} onClick={() => onCollapse(true)}>›</button>
+            </div>
+            <div className={event ? "udec-panel-body" : "udec-panel-body udec-panel-empty"} aria-live="polite">
+                {event ? <Details {...props} /> : <p>{notice || labels.empty}</p>}
+            </div>
         </aside>
     );
 }

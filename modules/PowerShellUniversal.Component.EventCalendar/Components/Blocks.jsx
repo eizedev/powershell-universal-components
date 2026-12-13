@@ -1,4 +1,5 @@
 import React from "react";
+import History from "./History";
 
 /*
  * The detail panel's blocks (blocks.js). React writes every value as text; links were checked by
@@ -14,22 +15,6 @@ function Links({ items, onAction }) {
                 return <span key={i} className="udec-chip udec-chip-plain">{item.text}</span>;
             })}
         </div>
-    );
-}
-
-function History({ block, labels }) {
-    const max = Math.max(...block.runs.map((r) => r.value), block.planned || 0, 1);
-    const unit = block.unit ? ` ${block.unit}` : "";
-    return (
-        <>
-            <div className="udec-history" role="img" aria-label={block.runs.map((r) => `${r.label} ${r.value}${unit}${r.state === "failed" ? `, ${labels.failed}` : ""}`).join("; ")}>
-                {block.planned !== null && <span className="udec-history-planned" style={{ bottom: `${(block.planned / max) * 100}%` }} title={`${labels.planned} ${block.planned}${unit}`} />}
-                {block.runs.map((r, i) => (
-                    <span key={i} className={`udec-history-bar udec-history-${r.state}`} style={{ height: `${(r.value / max) * 100}%` }} title={`${r.label} ${r.value}${unit}${r.state === "failed" ? `, ${labels.failed}` : ""}`} />
-                ))}
-            </div>
-            {block.runs.length > 1 && <div className="udec-history-axis"><span>{block.runs[0].label}</span><span>{block.runs[block.runs.length - 1].label}</span></div>}
-        </>
     );
 }
 
@@ -49,13 +34,6 @@ function Table({ block }) {
 const FIELD_MAX = 80;
 const isField = (b) => (b.kind === "text" && b.value.length <= FIELD_MAX && !b.value.includes("\n")) || (b.kind === "links" && b.items.length === 1);
 
-function historyTitle(b, labels) {
-    if (!b.runs.length) return b.label;
-    const unit = b.unit ? ` ${b.unit}` : "";
-    const mean = Math.round(b.runs.reduce((sum, r) => sum + r.value, 0) / b.runs.length);
-    return `${b.label || labels.runs} · Ø ${mean}${unit}${b.planned !== null ? `, ${labels.planned} ${b.planned}${unit}` : ""}`;
-}
-
 export default function Blocks({ blocks, labels, onAction }) {
     const fields = blocks.filter(isField);
     const rest = blocks.filter((b) => !isField(b));
@@ -69,12 +47,12 @@ export default function Blocks({ blocks, labels, onAction }) {
             )}
             {rest.map((b, i) => (
                 <section key={i} className="udec-block">
-                    {(b.label || b.kind === "history") && <h4 className="udec-block-title">{b.kind === "history" ? historyTitle(b, labels) : b.label}</h4>}
+                    {(b.label || b.kind === "history") && <h4 className="udec-block-title">{b.label || labels.runs}</h4>}
                     {b.kind === "text" && <p className="udec-text">{b.value}</p>}
                     {b.kind === "list" && <ol className="udec-list">{b.items.map((t, j) => <li key={j}>{t}</li>)}</ol>}
                     {b.kind === "links" && links(b)}
                     {b.kind === "table" && <Table block={b} />}
-                    {b.kind === "history" && <History block={b} labels={labels} />}
+                    {b.kind === "history" && b.runs.length > 0 && <History block={b} labels={labels} />}
                 </section>
             ))}
         </>
