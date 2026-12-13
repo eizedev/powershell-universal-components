@@ -9,6 +9,7 @@ import { calendarOptions, changedKeys, duration, viewList } from "../../modules/
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
+import { eventContent } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 
 const module = new URL("../../modules/PowerShellUniversal.Component.EventCalendar/", import.meta.url);
@@ -223,4 +224,17 @@ test("currentRows: rows handed over across PSU's remount win while the props are
     // new rows from Set-UDEventCalendarData after the remount win over the handed-over ones
     const newer = [{ id: 3 }];
     assert.equal(currentRows(handed, { events: newer, resources: mountResources }).events, newer);
+});
+
+test("an event's content: time only for timed events, text nodes only", () => {
+    // the few DOM calls content.js makes, without a browser
+    globalThis.document = { createElement: () => ({ className: "", textContent: "", title: "" }) };
+    try {
+        const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" });
+        assert.deepEqual(timed.domNodes.map((n) => n.textContent), ["20:00", "<b>Patch</b>", "Team"]);
+        const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" });
+        assert.deepEqual(allDay.domNodes.map((n) => n.textContent), ["On call"]);
+    } finally {
+        delete globalThis.document;
+    }
 });

@@ -12,7 +12,8 @@ function line(className, text) {
 
 export function eventContent({ event, timeText }) {
     const nodes = [];
-    if (timeText) nodes.push(line("ec-event-time", timeText));
+    // an all-day event has no time; the timeline views still pass its midnight as timeText
+    if (timeText && !event.allDay) nodes.push(line("ec-event-time", timeText));
     const title = line("ec-event-title", event.title);
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
     // a short event clips its text: the browser's tooltip shows it whole
