@@ -42,9 +42,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
   (`chartTokens.js`), the latest props for handlers
   registered once (`useLatest.js`), column matching and the answer
-  to `Get-UDElement` in `elementState.js`. Compiled into each module's bundle; never a runtime dependency
-  between modules. Formats, the CSV/XLSX export and text contrast on fills serve only the ECharts module
-  and live in its `Components/`.
+  to `Get-UDElement` in `elementState.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
+  format resolver). Compiled into each module's bundle; never a runtime dependency between modules.
+  Formats and text contrast on fills serve only the ECharts module and live in its `Components/`.
 - `shared/powershell/` - PowerShell used by several modules (data conversion with its C# converter in
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's

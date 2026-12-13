@@ -1,9 +1,9 @@
 import { zipSync, strToU8 } from "fflate";
-import { columnsOf, resolveColumn } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { columnsOf, resolveColumn } from "./columns.js";
 
 /*
- * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser.
+ * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser. Shared by the
+ * modules that offer an export; each compiles it into its own bundle.
  *
  * Columns come from an export definition (PowerShell -ExportColumns) or, without one, from the data:
  *   [{ field: "leadTime", title: "Lead time (h)", type: "number", format: "number:1" }, ...]
@@ -11,6 +11,10 @@ import { formatter } from "./formatters.js";
  * Excel gets real typed cells (numbers stay numbers, dates are dates with a date format), so sorting,
  * filtering and formulas work. CSV uses the locale's separator (";" where "," is the decimal comma),
  * quotes every text field and doubles quotes inside it, and starts with a BOM for Excel.
+ *
+ * A column's format is a name the module resolves: toCsv takes the module's resolver,
+ * (format, locale) => (value) => text, such as the ECharts module's formatter. Without one, or for a
+ * name it does not know, the value is written as text.
  */
 
 /** @type {Map<string, Intl.NumberFormat>} one per locale: a CSV of many cells builds it once, not per cell */
@@ -70,7 +74,7 @@ export function csvSeparator(locale) {
     return decimal && decimal.value === "," ? ";" : ",";
 }
 
-function csvValue(value, column, locale, separator) {
+function csvValue(value, column, locale, separator, formatterFor) {
     if (value === null || value === undefined || value === "") {
         return "";
     }
@@ -81,7 +85,8 @@ function csvValue(value, column, locale, separator) {
             return plainNumber(locale).format(n);
         }
     }
-    const text = column.format ? formatter(column.format, locale)(value) : String(value);
+    const format = column.format && formatterFor ? formatterFor(column.format, locale) : null;
+    const text = format ? format(value) : String(value);
     // a leading = + - @ (or a tab or carriage return before one) would make Excel evaluate the cell as a
     // formula (CSV injection): prefix a quote. Text columns only - numbers were written above.
     const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
@@ -89,11 +94,11 @@ function csvValue(value, column, locale, separator) {
     return needsQuotes ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export function toCsv(rows, definition, locale) {
+export function toCsv(rows, definition, locale, formatterFor) {
     const columns = exportColumns(rows, definition);
     const sep = csvSeparator(locale);
     const head = columns.map((c) => csvValue(c.title, { type: "text" }, locale, sep)).join(sep);
-    const body = rows.map((row) => columns.map((c) => csvValue(row ? row[c.key] : null, c, locale, sep)).join(sep));
+    const body = rows.map((row) => columns.map((c) => csvValue(row ? row[c.key] : null, c, locale, sep, formatterFor)).join(sep));
     return "\uFEFF" + [head, ...body].join("\r\n") + "\r\n";
 }
 

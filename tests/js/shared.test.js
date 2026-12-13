@@ -1,7 +1,8 @@
-// Tests for shared/js: column matching and the answer to Get-UDElement. Run: node --test tests/js/
+// Tests for shared/js: column matching, the answer to Get-UDElement and the CSV and XLSX export. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { camelCase, resolveColumn, columnsOf } from "../../shared/js/columns.js";
+import { toCsv, csvSeparator, exportColumns, toXlsxBytes, excelDate } from "../../shared/js/exporter.js";
 
 test("camelCase follows Newtonsoft's rules", () => {
     assert.equal(camelCase("Team"), "team");
@@ -180,4 +181,46 @@ test("createThemeWatch: one watch while mounted, current values on every mount (
     offD();
     watch.subscribe(e.listener, e.seen);
     assert.deepEqual(e.got, ["dark"]);
+});
+
+test("CSV: locale separator, quoting, formula injection, BOM", () => {
+    assert.equal(csvSeparator("de-DE"), ";");
+    assert.equal(csvSeparator("en-US"), ",");
+    const rows = [{ name: 'Say "hi"; ok', value: 1234.5, note: "=SUM(A1)" }];
+    const csv = toCsv(rows, null, "de-DE");
+    assert.ok(csv.startsWith("﻿"));
+    const line = csv.split("\r\n")[1];
+    assert.equal(line, '"Say ""hi""; ok";1234,5;\'=SUM(A1)');
+});
+
+test("export columns: definition order, titles, unknown fields dropped", () => {
+    const rows = [{ leadTime: 3, team: "OPS" }];
+    const cols = exportColumns(rows, [{ field: "Team", title: "Team name" }, "LeadTime", "Missing"]);
+    assert.deepEqual(cols.map((c) => [c.key, c.title]), [["team", "Team name"], ["leadTime", "LeadTime"]]);
+    assert.equal(cols[1].type, "number");
+});
+
+test("XLSX is a zip with typed cells", () => {
+    const bytes = toXlsxBytes([{ day: "2026-11-05T10:00:00", amount: 12.5, team: "<OPS>" }], [{ field: "amount", type: "currency", format: "currency:USD" }, "day", "team"], "Tickets");
+    assert.equal(bytes[0], 0x50); // "PK"
+    assert.equal(bytes[1], 0x4b);
+    assert.ok(bytes.length > 500);
+});
+
+test("excelDate: a date without time is that calendar day in every time zone", () => {
+    // 2026-11-03 is Excel serial 46329, whatever TZ the test runs in
+    assert.equal(excelDate("2026-11-03"), 46329);
+    assert.equal(excelDate("not a date"), null);
+});
+
+test("csv: empty numbers stay empty, formula triggers incl. CR are prefixed", () => {
+    const csv = toCsv([{ n: "", t: "\r=1+1" }], [{ field: "n", type: "number" }, { field: "t", type: "text" }], "en-US");
+    const line = csv.split("\r\n")[1];
+    assert.ok(line.startsWith(","), "empty number cell, not 0");
+    assert.ok(line.includes("'\r=1+1"), "carriage return before = is prefixed");
+});
+
+test("CSV without a formatter writes a column's format as plain text", () => {
+    const line = toCsv([{ code: "A-1" }], [{ field: "code", format: "number:1" }], "en-US").split("\r\n")[1];
+    assert.equal(line, "A-1");
 });

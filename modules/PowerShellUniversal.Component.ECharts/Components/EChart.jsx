@@ -11,8 +11,8 @@ import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
-import { defaultLocale } from "./formatters.js";
-import { toCsv, toXlsxBytes, download, safeFileName } from "./exporter.js";
+import { defaultLocale, formatter } from "./formatters.js";
+import { toCsv, toXlsxBytes, download, safeFileName } from "../../../shared/js/exporter";
 import { pickColumns } from "../../../shared/js/columns";
 import { answerStateRequests } from "../../../shared/js/elementState";
 import { useLatest } from "../../../shared/js/useLatest";
@@ -38,7 +38,7 @@ function exportRows(kind, p) {
     const name = safeFileName(p.exportFileName || p.title, "chart");
     const data = p.data || [];
     if (kind === "csv") {
-        download(`${name}.csv`, toCsv(data, p.exportColumns, defaultLocale(p.locale)), "text/csv;charset=utf-8");
+        download(`${name}.csv`, toCsv(data, p.exportColumns, defaultLocale(p.locale), formatter), "text/csv;charset=utf-8");
     } else {
         download(`${name}.xlsx`, toXlsxBytes(data, p.exportColumns, p.title || "Data"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
