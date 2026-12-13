@@ -244,7 +244,9 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
 
     // one row over -ImportLimit rows = 200: refused with a message that names the limit, the app's
     // data stays. The refused files are dropped and only the file at the limit is picked: in Firefox
-    // under load, Playwright now and then gets no file chooser for a second pick on a page (#358)
+    // under load, Playwright now and then gets no file chooser for a later pick on the same page
+    // (#358). pivotkit checks a picked and a dropped file in one function (startFiles), so the drop
+    // tests the same refusal. Go back to picks once Playwright opens every chooser
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
     await expect(alert).toContainText("over.csv could not be loaded");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
