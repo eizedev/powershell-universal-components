@@ -10,10 +10,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - On a touch screen the Fields drawer says that a long press drags a field
   ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
 - New `-Labels` keys `fieldsTouchHint`, `filterKept`, `filterKeptAll`, `chartFailed`, `sortCalendar`
-  and `stateCalendar` follow `-Locale`
+  and `stateCalendar` follow `-Locale` until set
   ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)).
-    - An app that writes the report's texts in a language of its own with `-Labels` shows these in
-      English or German after `-Locale` until it sets them; no key was removed.
 
 ### Changed
 
@@ -24,9 +22,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - **Breaking:** a text field of month or day names, such as "Jan" to "Jun", is in calendar order until
   a view sorts it ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
   [pivotkit#1297](https://github.com/eizedev/pivotkit/issues/1297)).
-    - Who is affected: a view without a sort for such a field, in the report, its Excel and HTML
-      exports and saved views. Only English or German names count, with at least 3 different ones.
-    - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view.
+    - Who is affected: a view without a sort for such a field
+      ([which fields](https://powershell-universal-components.eize.dev/pivot/views/#the-start-view-view)), in the report, its Excel and HTML
+      exports and saved views; and the files of `Invoke-UDPivotReport`, which follow the version of
+      pivotkit-cli or pivotkit-server.
+    - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view;
+      for the same order in those files, update pivotkit-cli or pivotkit-server to 0.11.0 with it.
 - Turning on Top N for a field without a sort now sorts the kept items by value, largest first, and
   the view stores that sort ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
@@ -53,10 +54,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   have left them ([pivotkit#1289](https://github.com/eizedev/pivotkit/issues/1289)).
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at; the page
   no longer scrolls under it ([pivotkit#1290](https://github.com/eizedev/pivotkit/issues/1290)).
-- A screen reader hears the newest note once, from a status region of its own and an error from an
-  alert, not from the note ([pivotkit#1292](https://github.com/eizedev/pivotkit/issues/1292)).
-    - An app's browser test that finds a note by its role `alert` or `status` finds only the note's
-      text there; the note with its buttons is beside it.
+- A screen reader hears the newest note once, from a status or alert region of its own beside the
+  note ([pivotkit#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - A chip dropped in another zone keeps the focus instead of losing it to the page
   ([pivotkit#1288](https://github.com/eizedev/pivotkit/issues/1288)).
 - At medium width the report no longer moves by 4 px when it finishes loading

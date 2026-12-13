@@ -252,7 +252,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     // tests the same refusal. Go back to picks once Playwright opens every chooser
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
     await expect(alert).toContainText("over.csv could not be loaded");
-    await expect(note).toContainText("over.csv could not be loaded");
+    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
@@ -262,7 +262,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     // a file over -ImportLimit fileBytes = 1MB (1,048,576 bytes), whatever its rows
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`)]);
     await expect(alert).toContainText("large.csv could not be loaded");
-    await expect(note).toContainText("large.csv could not be loaded");
+    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or a host can raise this limit");
     await expect(alert).toContainText("more than 1,048,576 bytes (limits.fileBytes)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");

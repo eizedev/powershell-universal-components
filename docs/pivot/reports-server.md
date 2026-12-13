@@ -105,7 +105,9 @@ operator binds links to a sign-in or to one download. A server without an output
 report at all. In each of these cases the function stops with `PivotNoLink`, and the message says so
 in plain words, with the server's own reason. `-AsLink` does not go with `-OutFile`.
 
-The link, `FileName` and `Message` are the server's text. The function returns only an `http` or
+The link, `FileName` and `Message` are the server's text. With pivotkit-server 0.11.0 or later, a
+report without a title keeps the dots of `-DataName`: `sales.csv` gives `sales.csv.pivotkit-out.csv`,
+where an older server drops the extension (`sales.pivotkit-out.csv`). The function returns only an `http` or
 `https` link. Show the other two as text, never as markup.
 
 What the function does on the way:

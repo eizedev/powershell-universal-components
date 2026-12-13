@@ -46,11 +46,12 @@ A CSV or JSON file holds every number with full precision. `-Numbers Shown` roun
 decimals the view shows; `-Numbers Full` is the default. `-FlatHeader` gives a CSV file one header
 row instead of one per column field; each column names its labels joined with " / ". `-Locale` sets
 the language and number format of a view that names none (a CSV in `de-DE` uses `;` and the decimal
-comma). With the same `-Locale` and server settings, both engines write the same file. `-Numbers` and
+comma). With the same pivotkit version, `-Locale` and server settings, both engines write the same file. `-Numbers` and
 `-FlatHeader` need pivotkit-cli 0.5.0 or later, and all three need pivotkit-server 0.3.0 or later;
-the function refuses `-Numbers` and `-FlatHeader` for another format. Month and day names are in
-calendar order, as in the report, with pivotkit-cli or pivotkit-server 0.11.0 or later; older ones
-sort them A to Z.
+the function refuses `-Numbers` and `-FlatHeader` for another format.
+
+Month and day names ([which fields](views.md#the-start-view-view)) are in calendar order, as in the
+report, with pivotkit-cli or pivotkit-server 0.11.0 or later; older ones sort them A to Z.
 
 ```powershell
 Invoke-UDPivotReport -Engine Node -Data $tickets -View $view -OutFile ./tickets.csv -Numbers Shown -FlatHeader -Locale de-DE
