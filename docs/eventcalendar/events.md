@@ -63,8 +63,9 @@ under the details of the selected event. It runs on each selection, with the eve
 
 ```powershell
 New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
-    New-UDTable -Id "vms-$($EventData.id)" -Data (Get-PatchStatus -Window $EventData.id) -Dense
-    New-UDButton -Text 'Open log' -OnClick { Show-UDModal -Content { New-UDCodeEditor -Code (Get-PatchLog $EventData.id) -ReadOnly } }
+    $window = $EventData.id    # the button's own $EventData is the click, not the event
+    New-UDTable -Id "vms-$window" -Data (Get-PatchStatus -Window $window)
+    New-UDButton -Text 'Open log' -OnClick { Show-UDModal -Content { New-UDTypography -Text (Get-PatchLog $window) } }
 }
 ```
 

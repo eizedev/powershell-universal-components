@@ -39,6 +39,8 @@ token for any user, within the issuer's scopes
 ## Network requests
 
 - **ECharts** makes none: neither its commands nor its bundle request anything.
+- **Event calendar** calls only its app's own script blocks (events, `-LoadEvents`, `-DetailContent`); links in
+  the detail panel open when a reader clicks them.
 - **Perspective** makes none, except the base map tiles of the map charts a reader can pick in the
   editor, which the browser loads from map tile servers
   ([Security notes](perspective/events.md#security-notes)).
@@ -52,5 +54,6 @@ token for any user, within the issuer's scopes
 ## Each module
 
 - [ECharts: security and limits](echarts/security.md)
+- [Event calendar: security](eventcalendar/events.md#security)
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
 - [Pivot: events, security and limits](pivot/events.md#security-notes)

@@ -10,11 +10,12 @@ From the PowerShell Gallery, on the PSU server:
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.ECharts
+Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
 Install-PSResource -Name PowerShellUniversal.Component.Pivot
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -61,7 +62,7 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 
 DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are; column names are
 matched without regard to case. How the data is read: [ECharts: Data](echarts/data.md),
-[Perspective](perspective/index.md#data), [Pivot](pivot/data.md).
+[Event calendar](eventcalendar/index.md#data), [Perspective](perspective/index.md#data), [Pivot](pivot/data.md).
 
 The same rows as a table readers rearrange themselves:
 
