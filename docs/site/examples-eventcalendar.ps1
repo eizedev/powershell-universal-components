@@ -22,13 +22,13 @@
                 -Types ([ordered]@{ patch = 'Patch window'; backup = 'Backup' }) -Search -TypeFilter -Export Csv, Ics -OnEventClick { Show-UDToast -Message $EventData.title }
         }
     }
-    @{ Section = 'EventCalendar'; Title = 'All-day events on a month'; Text = 'Vacations and on-call duty as all-day events: -AllDay names the column that says so. The month shows them as bars across the days.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'All-day events on a month'; Text = 'Vacations and on-call duty as all-day events: -AllDay names the column that says so, and End is the day after the last day. The month shows them as bars across the days.'; Code = {
             $absences = @(
                 [pscustomobject]@{ Id = 1; Title = 'Vacation Anna'; Start = '2026-12-07'; End = '2026-12-12'; AllDay = $true; Type = 'vacation' }
                 [pscustomobject]@{ Id = 2; Title = 'On call Ben'; Start = '2026-12-14'; End = '2026-12-21'; AllDay = $true; Type = 'oncall' }
                 [pscustomobject]@{ Id = 3; Title = 'Vacation Dana'; Start = '2026-12-21'; End = '2027-01-02'; AllDay = $true; Type = 'vacation' }
             )
-            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData) -View DayGridMonth -Date '2026-12-01' -Locale en-GB -Height 460px `
+            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData -AllDay AllDay) -View DayGridMonth -Date '2026-12-01' -Locale en-GB -Height 460px `
                 -Types ([ordered]@{ vacation = 'Vacation'; oncall = 'On call' })
         }
     }

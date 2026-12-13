@@ -36,6 +36,11 @@ function examplesState(page) {
         if (pivot && pivot.querySelector(".pk-root .pk-result")) {
             return { id, pivot: true, cells: pivot.querySelectorAll(".pk-result td").length, chart: Boolean(pivot.querySelector(".pk-result canvas")), firstSteps: Boolean(pivot.querySelector(".pk-result .pk-empty")) };
         }
+        // the event calendar: drawn once its events are there
+        if (el.querySelector(".udec")) {
+            const events = el.querySelectorAll(".udec .ec-event").length;
+            return events ? { id, calendar: true, events } : { id, pending: true };
+        }
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
             return { id, error: el.querySelector(".psu-example-error") ? el.textContent : null, pending: true };
@@ -413,7 +418,7 @@ test("every example on every page renders and draws values, without errors", asy
     for (const path of pages) {
         total += await openPage(page, path);
         for (const e of await examplesState(page)) {
-            if (e.perspective || e.placeholder) continue;
+            if (e.perspective || e.placeholder || e.calendar) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -433,6 +438,22 @@ test("every example on every page renders and draws values, without errors", asy
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
     expect(total).toBe(Object.keys(all).length);
+    expect(errors).toEqual([]);
+});
+
+test("Event calendar: a click opens the panel and shows the $EventData of -OnEventClick; the calendar follows the switch", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"]');
+    const patch = example.locator(".ec-event", { hasText: "Patch window Ring 0" });
+    await patch.click();
+    await expect(example.locator(".udec-panel")).toContainText("Team Windows");
+    await expect(page.locator(".psu-event")).toContainText("-OnEventClick");
+    await expect(page.locator(".psu-event pre")).toContainText('"title": "Patch window Ring 0"');
+    const color = () => example.locator(".udec").evaluate((el) => getComputedStyle(el).color);
+    const before = await color();
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect.poll(color).not.toBe(before);
     expect(errors).toEqual([]);
 });
 

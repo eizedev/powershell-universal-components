@@ -1,7 +1,9 @@
 # Quick start: a week of generated maintenance windows on three rings, no database or API needed.
 # Deploy as an app's script.
 New-UDApp -Title 'Maintenance' -Content {
-    $monday = (Get-Date).Date.AddDays(1 - [int](Get-Date).DayOfWeek)
+    # wall-clock dates (no time zone): every reader sees them as written
+    $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+    $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
     $rings = 'Ring 0', 'Ring 1', 'Ring 2' | ForEach-Object { [pscustomobject]@{ Id = $_; Title = $_; Group = 'Servers' } }
     $rows = for ($i = 0; $i -lt 3; $i++) {
         [pscustomobject]@{
