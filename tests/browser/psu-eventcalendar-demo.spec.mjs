@@ -79,6 +79,32 @@ test.describe("event calendar demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    test("Export: a menu button that the arrows walk, Escape closes back to the button, a format downloads", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/operations`);
+        const calendar = page.locator(CALENDAR);
+        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        const button = calendar.getByRole("button", { name: "Export" });
+        await expect(button).toHaveAttribute("aria-haspopup", "menu");
+        await button.focus();
+        await page.keyboard.press("ArrowDown");
+        const items = page.getByRole("menuitem");
+        await expect(items.first()).toBeFocused();
+        await page.keyboard.press("ArrowDown");
+        await expect(items.nth(1)).toBeFocused();
+        await page.keyboard.press("End");
+        await expect(items.last()).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("menu")).toHaveCount(0);
+        await expect(button).toBeFocused();
+        await button.click();
+        const download = page.waitForEvent("download");
+        await page.getByRole("menuitem", { name: /^CSV/ }).click();
+        expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+        await expect(button).toBeFocused();
+        expect(errors).toEqual([]);
+    });
+
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/team`);

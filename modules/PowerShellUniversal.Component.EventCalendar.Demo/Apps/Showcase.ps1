@@ -201,7 +201,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Id = 'operations'; Events = $operationEvents; Resources = $operationsRows; View = 'ResourceTimelineWeek'; Date = $nextPatch
             Types = [ordered]@{ patch = 'Patch window'; change = 'Change'; backup = 'Backup' }
             Search = $true; TypeFilter = $true; Export = 'Json', 'Csv', 'Xlsx', 'Ics'; ExportFileName = 'operations'
-            Actions = [ordered]@{ open = 'Open in a modal' }
+            Actions = [ordered]@{ open = @{ text = 'Open in a modal'; icon = 'open' } }
         }
         New-UDEventCalendar @calendar -OnChange {
             Show-UDToast -Message "$($EventData.title) would move from $($EventData.oldStart) to $($EventData.start). This demo does not save it."
