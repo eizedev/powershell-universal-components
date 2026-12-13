@@ -126,7 +126,7 @@ $operationEvents = $operations | ConvertTo-UDEventCalendarData -Resource Resourc
     if ($row.Plan) { $details.Plan = $row.Plan }
     if ($row.Machines) { $details.Machines = foreach ($name in $row.Machines) { New-UDEventCalendarLink -Text $name -Action "machine:$name" } }
     if ($row.Vms) { $details.'Virtual machines' = New-UDEventCalendarTable -Data $row.Vms -Columns VM, GB -Titles 'VM', 'Size (GB)' }
-    if ($row.Runs) { $details.'Last 10 runs' = New-UDEventCalendarHistory -Runs $row.Runs -Planned $row.Planned -Unit min }
+    if ($row.Runs) { $details.'How long did the last 10 runs take?' = New-UDEventCalendarHistory -Runs $row.Runs -Planned $row.Planned -Unit min }
     $details
 }
 #endregion

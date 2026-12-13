@@ -29,6 +29,56 @@ test.describe("event calendar demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    test("Operations list: a mouse click and Enter open the panel; the run history has a legend and a tip on focus", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/operations`);
+        const calendar = page.locator(CALENDAR);
+        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        await calendar.locator(".ec-toolbar").getByRole("button", { name: "List" }).click();
+        const rows = calendar.locator(".ec-list .ec-event");
+        await expect(rows.first()).toBeVisible();
+        await expect(rows.first()).toHaveCSS("cursor", "pointer");
+        const panelTitle = calendar.locator(".udec-panel-title");
+        // a real pointer: press, move a little, release, as a hand does
+        const box = await rows.nth(1).boundingBox();
+        await page.mouse.move(box.x + 200, box.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 203, box.y + 22, { steps: 3 });
+        await page.mouse.up();
+        await expect(panelTitle).toHaveText((await rows.nth(1).locator(".ec-event-title").first().textContent()) ?? "");
+        await rows.nth(2).focus();
+        await page.keyboard.press("Enter");
+        await expect(panelTitle).toHaveText((await rows.nth(2).locator(".ec-event-title").first().textContent()) ?? "");
+        // a backup job that has run: the history's legend, and the tip of a focused bar
+        await rows.filter({ hasText: "Backup Databases" }).first().click();
+        const history = calendar.locator(".udec-history-figure");
+        await expect(history.locator(".udec-history-legend")).toContainText("planned");
+        await history.locator(".udec-history-run").last().focus();
+        await expect(history.getByRole("tooltip")).toContainText(" min, ");
+        expect(errors).toEqual([]);
+    });
+
+    test("Frame: the panel collapses to a strip, Enlarge takes the window and Escape leaves it", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/operations`);
+        const calendar = page.locator(CALENDAR);
+        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        const wide = (await calendar.locator(".udec-calendar").boundingBox()).width;
+        await calendar.getByRole("button", { name: "Hide details" }).click();
+        await expect(calendar.locator(".udec-panel-collapsed")).toBeVisible();
+        expect((await calendar.locator(".udec-calendar").boundingBox()).width).toBeGreaterThan(wide + 200);
+        await calendar.getByRole("button", { name: "Show details" }).click();
+        await expect(calendar.locator(".udec-panel-head")).toBeVisible();
+        await calendar.getByRole("button", { name: "Enlarge" }).click();
+        const viewport = page.viewportSize();
+        await expect.poll(async () => (await calendar.boundingBox()).height).toBe(viewport.height);
+        await expect(calendar.locator(".udec-export")).toBeHidden();
+        await page.keyboard.press("Escape");
+        await expect(calendar.getByRole("button", { name: "Enlarge" })).toBeVisible();
+        expect((await calendar.boundingBox()).height).toBeLessThan(viewport.height);
+        expect(errors).toEqual([]);
+    });
+
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/team`);
