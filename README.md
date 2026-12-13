@@ -8,7 +8,7 @@
 <p align="center">
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
-  charts, a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart, and a pivot report builder,
+  charts, a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart, a planning calendar, and a pivot report builder,
   fed straight from SQL, REST and PowerShell.
 </p>
 
@@ -56,6 +56,13 @@ fields into rows, columns, values and filters and get a table or a chart. They s
 charts in one. Readers group, split, filter, and sort. A WebAssembly engine handles large row counts.
 
 - [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
+
+### Event calendar
+
+`New-UDEventCalendar` is a planning calendar on [EventCalendar](https://github.com/vkurko/calendar): a resource
+timeline, week, month, and list. A click opens a detail panel. Readers search, filter types, and export to JSON, CSV, XLSX, and ICS.
+
+- [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
 
 ## Quick start
 

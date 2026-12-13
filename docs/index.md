@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a Perspective datagrid, pivot and charts, and a pivot report builder, fed straight from SQL, REST and PowerShell objects.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a Perspective datagrid, pivot and charts, a planning calendar, and a pivot report builder, fed straight from SQL, REST and PowerShell objects.
 ---
 
 # Components for PowerShell Universal apps
@@ -16,6 +16,7 @@ component is drawn in the browser.
 
 - [**ECharts**](echarts/index.md)<br>`New-UDEChart`: interactive charts, from bars and lines to gantt and network graphs.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
+- [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Pivot**](pivot/index.md)<br>`New-UDPivotReport`: a pivot report builder with table, chart, views and Excel export.
 
 </div>
@@ -59,6 +60,19 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 [Perspective overview](perspective/index.md){ .md-button .md-button--primary }
 [Using the viewer](perspective/using.md){ .md-button }
+
+## Event calendar
+
+`New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into an app: maintenance
+windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
+panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
+```
+
+[Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
+[Events and updates](eventcalendar/events.md){ .md-button }
 
 ## Pivot
 
