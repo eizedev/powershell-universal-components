@@ -240,7 +240,10 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
     await expect(report.getByText("300 rows", { exact: true })).toBeVisible();
     const dialog = page.getByTestId("import-dialog");
+    // pivotkit reads an error to screen readers from an alert of its own and shows it as a note
+    // with a Close button beside it
     const alert = report.getByRole("alert");
+    const note = report.locator(".pk-toast.pk-error");
 
     // one row over -ImportLimit rows = 200: refused with a message that names the limit, the app's
     // data stays. The refused files are dropped and only the file at the limit is picked: in Firefox
@@ -248,20 +251,20 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     // (#358). pivotkit checks a picked and a dropped file in one function (startFiles), so the drop
     // tests the same refusal. Go back to picks once Playwright opens every chooser
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
-    await expect(alert).toContainText("over.csv could not be loaded");
+    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
-    await alert.getByRole("button", { name: "Close" }).click();
-    await expect(alert).toHaveCount(0);
+    await note.getByRole("button", { name: "Close" }).click();
+    await expect(note).toHaveCount(0);
 
     // a file over -ImportLimit fileBytes = 1MB (1,048,576 bytes), whatever its rows
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`)]);
-    await expect(alert).toContainText("large.csv could not be loaded");
+    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or a host can raise this limit");
     await expect(alert).toContainText("more than 1,048,576 bytes (limits.fileBytes)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
-    await alert.getByRole("button", { name: "Close" }).click();
+    await note.getByRole("button", { name: "Close" }).click();
 
     // exactly 200 rows load: the limit is the one set, not a lower one
     await pickFile(report, fileOf("at-limit.csv", CSV, csvOf(200)));

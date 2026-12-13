@@ -71,6 +71,21 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       when that reader loads a report. The app's log names each view file that could not be renamed
       ("was not renamed") and each one kept beside a view under the current name ("both are kept").
 
+- **Pivot sorts month and day names in calendar order.** A text field of month or day names
+  ([which fields](pivot/views.md#order-of-items)) is in calendar order ("Jan, Feb, Mar") until a
+  view sorts it; it was A to Z. The report, its Excel and HTML exports and saved views follow
+  ([pivotkit's upgrading notes](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16)).
+    - Who is affected: an app or a reader with such a field in a view that has no sort for it, and no
+      `Order` from `-FieldDefaults` or `-Schema`; an app with `Invoke-UDPivotReport -Engine Node` or
+      `-Engine Rest`, whose files follow the version of pivotkit-cli or pivotkit-server.
+    - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view. For
+      the same order in the report and in the files, update pivotkit-cli or pivotkit-server to 0.11.0
+      together with this module ([Two engines](pivot/reports.md#two-engines)). pivotkit-server
+      0.11.0 also keeps the dots of `-DataName` and of a source's title in a report's file name
+      ([Reports from a pivotkit-server](pivot/reports-server.md#a-report-as-a-link)): set `-Title`, or
+      read the file name from `FileName`. [Compatibility](compatibility.md) names the server versions
+      the module was tested with.
+
 ### Older releases { #older }
 
 The breaks of every release, marked **Breaking:**, are in each module's `CHANGELOG.md`:

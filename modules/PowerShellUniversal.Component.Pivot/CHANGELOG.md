@@ -5,6 +5,36 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- On a touch screen the Fields drawer says that a long press drags a field
+  ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+- New `-Labels` keys `fieldsTouchHint`, `filterKept`, `filterKeptAll`, `chartFailed`, `sortCalendar`
+  and `stateCalendar` follow `-Locale` until set
+  ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)).
+
+### Changed
+
+- Bundles pivotkit-react 0.17.0, pivotkit-core 0.15.0, pivotkit-report 0.11.0 and pivotkit-xlsx
+  0.12.0 ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)); the
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.17.0/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
+- **Breaking:** a text field of month or day names, such as "Jan" to "Jun", is in calendar order until
+  a view sorts it ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  [pivotkit#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+    - Who is affected: a view without a sort and without an `Order` for such a field
+      ([which fields](https://powershell-universal-components.eize.dev/pivot/views/#order-of-items)), in the report, its Excel
+      and HTML exports and saved views; and the files of `Invoke-UDPivotReport`, which follow the
+      version of pivotkit-cli or pivotkit-server.
+    - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view;
+      for the same order in those files, update pivotkit-cli or pivotkit-server to 0.11.0 with it.
+      pivotkit-server 0.11.0 also keeps the dots of `-DataName` in file names: set `-Title` to name
+      the file ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next)).
+- Turning on Top N for a field without a sort now sorts the kept items by value, largest first; the
+  view then holds a sort entry ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+- A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
+  ([pivotkit#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+
 ### Removed
 
 - **Breaking:** listing a template store no longer renames views that Pivot 0.1.0 saved under its
@@ -15,6 +45,23 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
       a second entry, and a delete leaves the old one.
     - What to do: before this update, update to Pivot 0.15 or 0.16 and load one report that uses the
       store; each reader's own views move when that reader loads one.
+
+### Fixed
+
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json` ([pivotkit#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- On a touch screen a tap just left of a field's drag handle in the field list reaches it
+  ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+- In a short window the zones no longer fold right after a drop, only once the pointer and focus
+  have left them ([pivotkit#1289](https://github.com/eizedev/pivotkit/issues/1289)).
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at; the page
+  no longer scrolls under it ([pivotkit#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+- A screen reader hears the newest note once, from a status or alert region of its own beside the
+  note ([pivotkit#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A chip dropped in another zone keeps the focus instead of losing it to the page
+  ([pivotkit#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- At medium width the report no longer moves by 4 px when it finishes loading
+  ([pivotkit#1268](https://github.com/eizedev/pivotkit/issues/1268)).
 
 ## [0.16.0] - 2026-12-11
 

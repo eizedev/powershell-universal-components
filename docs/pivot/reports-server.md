@@ -108,6 +108,11 @@ in plain words, with the server's own reason. `-AsLink` does not go with `-OutFi
 The link, `FileName` and `Message` are the server's text. The function returns only an `http` or
 `https` link. Show the other two as text, never as markup.
 
+The server names the file after `-Title`, else after the view's name, `-DataName` or the source's
+title. With pivotkit-server 0.11.0 or later, `-DataName` and an operator's source title keep their
+dots: `sales.csv` gives the `FileName` `sales.csv.csv`, where an older server gave `sales.csv`. Set
+`-Title` to name the file yourself.
+
 What the function does on the way:
 
 - Only `https://` addresses, or `http://` to this machine (`localhost`, `127.0.0.1`, `::1`), for the
