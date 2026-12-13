@@ -59,7 +59,7 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 
 ### Event calendar
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-operations-dark.png"><img src="docs/assets/eventcalendar-operations-light.png" alt="Event calendar: patch windows, changes and backup jobs on a resource timeline, with the details of a storage change in the panel" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-operations-dark.png"><img src="docs/assets/eventcalendar-operations-light.png" alt="Event calendar: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel" width="100%"></picture>
 
 `New-UDEventCalendar` is a planning calendar on [EventCalendar](https://github.com/vkurko/calendar): a resource
 timeline, week, month, and list. A click opens a detail panel. Readers search, filter types, and export to JSON, CSV, XLSX, and ICS.

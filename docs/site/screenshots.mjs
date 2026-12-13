@@ -19,7 +19,7 @@
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
 //
 // The event calendar of the README (eventcalendar-operations-*): set PSU_EVENTCALENDAR_DEMO_URL to the
-// showcase app on a PSU instance (New-UDEventCalendarShowcase). Only those are taken then:
+// showcase app of PowerShellUniversal.Component.EventCalendar.Demo on a PSU instance. Only those are taken then:
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
@@ -205,16 +205,25 @@ async function echartsDemoShots(browser) {
 }
 
 // ---- the event calendar showcase app on PSU ----------------------------------------------------------
-// the Operations page's calendar with the storage change selected (it is in every week), so the panel shows its details
+// the Operations page's calendar in the first week with patch windows, one of them selected so the
+// panel shows its details; the theme switch mounts the calendar again, so it is scrolled to the event
+// before each shot
 async function calendarDemoShots(browser) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     try {
         await page.goto(`${calendarDemo}/operations`);
         const calendar = page.locator(".udec").first();
-        await page.locator(".udec .ec-event", { hasText: "Storage firmware" }).first().click();
-        await expect(calendar.locator(".udec-panel-title")).toContainText("Storage firmware");
+        const patch = calendar.locator(".ec-event", { hasText: "Patch window" }).first();
+        await expect(calendar.locator(".ec-event").first()).toBeVisible();
+        for (let week = 0; week < 5 && !(await patch.count()); week++) {
+            await calendar.locator(".ec-toolbar .ec-next").first().click();
+        }
+        await patch.click();
+        await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
         for (const mode of ["light", "dark"]) {
             await setTheme(page, mode);
+            await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
+            await patch.scrollIntoViewIfNeeded();
             await page.mouse.move(4, 80);
             await calendar.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
             console.log(`eventcalendar-operations-${mode}.png`);
