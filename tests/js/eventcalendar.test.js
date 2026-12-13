@@ -219,11 +219,12 @@ test("an event's content: time only for timed events, text nodes only", () => {
 
 test("the run history's date labels thin out to what fits and always show the newest run", async () => {
     const { labelStep, labelShown } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
-    assert.equal(labelStep(10, 600, 40, 8), 1);
-    assert.equal(labelStep(10, 300, 70, 8), 3);
+    assert.equal(labelStep(10, 1000, 40, 8), 1);
+    // a slot of 30 px, labels of 70 px: one and a half labels and the gap take four slots
+    assert.equal(labelStep(10, 300, 70, 8), 4);
     assert.equal(labelStep(1, 300, 70, 8), 1);
     assert.equal(labelStep(10, 0, 70, 8), 1);
-    assert.deepEqual([...Array(10).keys()].filter((i) => labelShown(i, 10, 3)), [0, 3, 6, 9]);
+    assert.deepEqual([...Array(10).keys()].filter((i) => labelShown(i, 10, 4)), [1, 5, 9]);
 });
 
 test("full screen is offered only where the browser has the API", async () => {

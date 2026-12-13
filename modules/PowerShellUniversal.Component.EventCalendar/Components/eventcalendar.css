@@ -426,8 +426,9 @@
 }
 .udec .udec-history-tip-center { translate: -50% 0; }
 .udec .udec-history-axis { display: flex; column-gap: var(--udec-space-1); margin-top: var(--udec-space-1); color: var(--udec-muted); font-size: var(--udec-font-size-small); }
-.udec .udec-history-axis span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.udec .udec-history-axis span { display: flex; flex: 1; justify-content: center; min-width: 0; white-space: nowrap; }
 .udec .udec-history-axis span[data-hidden] { visibility: hidden; }
-/* the oldest and the newest date stay inside the chart */
-.udec .udec-history-axis span:first-child { text-align: start; }
-.udec .udec-history-axis span:last-child { text-align: end; }
+/* the newest date stays inside the chart: a label wider than its bar overflows inwards; the oldest
+   shows only when the step allows it (historyAxis.js) */
+.udec .udec-history-axis span:first-child { justify-content: flex-start; }
+.udec .udec-history-axis span:last-child { justify-content: flex-end; }
