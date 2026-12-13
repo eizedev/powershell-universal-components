@@ -36,6 +36,7 @@
     --psu-default-calendar-event-tint: 14%;
     --psu-default-calendar-history-slow: #b7791f;
     --psu-default-calendar-history-failed: #c62828;
+    --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     --psu-default-calendar-type-1: #1769aa;
     --psu-default-calendar-type-2: #b45309;
     --psu-default-calendar-type-3: #2f7d55;
@@ -69,12 +70,15 @@
     --psu-default-calendar-slot-width: 72px;
     --psu-default-calendar-event-bar-width: 3px;
     --psu-default-calendar-swatch-size: 0.75em;
+    --psu-default-calendar-icon-size: 1rem;
     --psu-default-calendar-history-height: 4.5rem;
     --psu-default-calendar-line-width: 1px;
     --psu-default-calendar-focus-width: 2px;
     --psu-default-calendar-scrollbar-size: 8px;
     /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
     --psu-default-calendar-enlarged-layer: 1250;
+    /* the Export menu over the calendar's own layers (its events, the now line) */
+    --psu-default-calendar-menu-layer: 10;
     color-scheme: light;
 }
 
@@ -95,6 +99,7 @@
     --psu-default-calendar-event-tint: 28%;
     --psu-default-calendar-history-slow: #f6c35b;
     --psu-default-calendar-history-failed: #ef9a9a;
+    --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     --psu-default-calendar-type-1: #5aa9e6;
     --psu-default-calendar-type-2: #f0a04b;
     --psu-default-calendar-type-3: #5cc58e;
@@ -130,6 +135,7 @@
     --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
     --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
     --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-history-failed));
+    --udec-shadow: var(--psu-calendar-shadow, var(--psu-default-calendar-shadow));
     --udec-scrollbar: var(--psu-calendar-scrollbar, var(--udec-border-strong));
     --udec-font-size: var(--psu-calendar-font-size, var(--psu-chart-font-size, var(--psu-default-calendar-font-size)));
     --udec-font-size-small: var(--psu-calendar-font-size-small, var(--psu-default-calendar-font-size-small));
@@ -150,11 +156,13 @@
     --udec-slot-width: var(--psu-calendar-slot-width, var(--psu-default-calendar-slot-width));
     --udec-event-bar-width: var(--psu-calendar-event-bar-width, var(--psu-default-calendar-event-bar-width));
     --udec-swatch-size: var(--psu-calendar-swatch-size, var(--psu-default-calendar-swatch-size));
+    --udec-icon-size: var(--psu-calendar-icon-size, var(--psu-default-calendar-icon-size));
     --udec-history-height: var(--psu-calendar-history-height, var(--psu-default-calendar-history-height));
     --udec-line-width: var(--psu-calendar-line-width, var(--psu-default-calendar-line-width));
     --udec-focus-width: var(--psu-calendar-focus-width, var(--psu-default-calendar-focus-width));
     --udec-scrollbar-size: var(--psu-calendar-scrollbar-size, var(--psu-default-calendar-scrollbar-size));
     --udec-enlarged-layer: var(--psu-calendar-enlarged-layer, var(--psu-default-calendar-enlarged-layer));
+    --udec-menu-layer: var(--psu-calendar-menu-layer, var(--psu-default-calendar-menu-layer));
     /* the height of a toolbar row: a control and the band's padding */
     --udec-bar-height: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
 
@@ -214,7 +222,7 @@
     cursor: pointer;
 }
 .udec :is(.ec-button:not(:disabled), .udec-button, .udec-type-toggle, .udec-chip):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
-.udec .ec-button.ec-active, .udec .udec-button[aria-pressed="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
+.udec .ec-button.ec-active, .udec .udec-button[aria-expanded="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
 .udec .ec-button:disabled { color: var(--udec-muted); cursor: default; }
 /* the timeline's group expander is a button too: a small square, not a toolbar control */
 .udec .ec-expander .ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
@@ -223,6 +231,28 @@
     outline-offset: var(--udec-line-width);
 }
 .udec .udec-button-danger { color: var(--udec-danger); }
+
+/* ---- icons: the module's own (Icon.jsx) and, as masks in the button's colour, EventCalendar's -- */
+.udec .udec-icon { flex: none; width: var(--udec-icon-size); height: var(--udec-icon-size); }
+.udec .ec-button:is(.ec-today, .ec-resourceTimelineDay, .ec-resourceTimelineWeek, .ec-timeGridDay, .ec-timeGridWeek, .ec-dayGridMonth, .ec-listWeek, .ec-listMonth)::before,
+.udec .ec-icon {
+    content: "";
+    flex: none;
+    width: var(--udec-icon-size);
+    height: var(--udec-icon-size);
+    background: currentColor;
+    mask: var(--udec-icon) center / contain no-repeat;
+}
+.udec .ec-icon::after { content: none; }
+.udec:dir(rtl) .ec-icon { transform: scaleX(-1); }
+.udec .ec-icon.ec-prev { --udec-icon: var(--udec-icon-prev); }
+.udec .ec-icon.ec-next { --udec-icon: var(--udec-icon-next); }
+.udec .ec-button.ec-today { --udec-icon: var(--udec-icon-today); }
+.udec .ec-button:is(.ec-resourceTimelineDay, .ec-resourceTimelineWeek) { --udec-icon: var(--udec-icon-timeline); }
+.udec .ec-button:is(.ec-timeGridDay, .ec-timeGridWeek) { --udec-icon: var(--udec-icon-week); }
+.udec .ec-button.ec-dayGridMonth { --udec-icon: var(--udec-icon-month); }
+.udec .ec-button:is(.ec-listWeek, .ec-listMonth) { --udec-icon: var(--udec-icon-list); }
+.udec .ec-button:is(.ec-prev, .ec-next) { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
 
 /* ---- the toolbar band: the module's row, then EventCalendar's toolbar beside the panel's head ---- */
 .udec .udec-bar {
@@ -234,11 +264,46 @@
     background: var(--udec-toolbar);
 }
 .udec .udec-bar-end { display: flex; gap: var(--udec-space-2); margin-inline-start: auto; }
-.udec .udec-search { flex: 1 1 var(--udec-search-width); min-width: 0; }
-.udec .udec-search input { width: 100%; padding: 0 var(--udec-space-3); appearance: none; cursor: text; }
+.udec .udec-search { position: relative; display: flex; align-items: center; flex: 1 1 var(--udec-search-width); min-width: 0; }
+/* the magnifier inside the field, before the text */
+.udec .udec-search .udec-icon { position: absolute; inset-inline-start: var(--udec-space-3); color: var(--udec-muted); pointer-events: none; }
+.udec .udec-search input { width: 100%; padding: 0 var(--udec-space-3) 0 calc(2 * var(--udec-space-3) + var(--udec-icon-size)); appearance: none; cursor: text; }
 .udec .udec-search input::placeholder { color: var(--udec-muted); opacity: 1; }
 .udec .udec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.udec .udec-types, .udec .udec-export, .udec .udec-actions, .udec .udec-chips { display: flex; flex-wrap: wrap; gap: var(--udec-space-2); }
+.udec .udec-types, .udec .udec-actions, .udec .udec-chips { display: flex; flex-wrap: wrap; gap: var(--udec-space-2); }
+/* the Export menu: the formats with a hint each, under the button */
+.udec .udec-export { position: relative; }
+.udec .udec-menu {
+    position: absolute;
+    top: calc(100% + var(--udec-space-1));
+    left: 0;
+    z-index: var(--udec-menu-layer);
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    padding: var(--udec-space-1);
+    border: var(--udec-line-width) solid var(--udec-border);
+    border-radius: var(--udec-radius);
+    background: var(--udec-background);
+    box-shadow: var(--udec-shadow);
+}
+.udec .udec-menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--udec-space-2) var(--udec-space-3);
+    border: 0;
+    border-radius: var(--udec-radius-small);
+    background: transparent;
+    color: var(--udec-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.udec .udec-menu-item:is(:hover, :focus) { background: var(--udec-surface-hover); outline: 0; }
+.udec .udec-menu-item:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
+.udec .udec-menu-name { font-weight: var(--udec-weight-strong); }
+.udec .udec-menu-hint { color: var(--udec-muted); font-size: var(--udec-font-size-small); }
 .udec .udec-type-toggle[aria-pressed="false"] { color: var(--udec-muted); text-decoration: line-through; }
 .udec .udec-type-toggle[aria-pressed="false"] .udec-swatch { background: transparent; }
 .udec .udec-swatch {
@@ -324,6 +389,25 @@
     .udec .ec-toolbar { flex-wrap: wrap; gap: var(--udec-space-2); }
     .udec .ec-toolbar .ec-center { order: -1; flex-basis: 100%; }
     .udec .ec-toolbar .ec-start, .udec .ec-toolbar .ec-end { display: flex; flex-wrap: nowrap; }
+    /* the module's row: the search on its own line, then the type filter as one row that scrolls,
+       Export, Enlarge and Full screen beside it */
+    .udec .udec-search { flex-basis: 100%; }
+    .udec .udec-types {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        min-width: 0;
+        margin: calc(-1 * (var(--udec-focus-width) + var(--udec-line-width)));
+        padding: calc(var(--udec-focus-width) + var(--udec-line-width));
+        overflow-x: auto;
+    }
+    .udec .udec-bar-end { margin-inline-start: 0; }
+    /* as pivotkit's narrow toolbar: these buttons and the views show their icon, the text stays their
+       accessible name (font-size 0 keeps EventCalendar's text in the button, out of sight) */
+    .udec .udec-bar :is(.udec-export, .udec-bar-end) .udec-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .udec .udec-bar :is(.udec-export, .udec-bar-end) .udec-caret { display: none; }
+    .udec .udec-bar :is(.udec-export, .udec-bar-end) .udec-button,
+    .udec .ec-toolbar .ec-end .ec-button { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
+    .udec .ec-toolbar .ec-end .ec-button { gap: 0; font-size: 0; }
 }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */
@@ -349,7 +433,9 @@
 }
 .udec .udec-panel-name { margin-inline-end: auto; }
 .udec .udec-panel-body { flex: 1; min-height: 0; overflow: auto; padding: var(--udec-space-3); }
-.udec .udec-panel-collapsed { align-items: center; padding: var(--udec-space-2); background: var(--udec-toolbar); }
+/* collapsed: the strip holds only the head's toggle */
+.udec .udec-panel-collapsed { background: var(--udec-toolbar); }
+.udec .udec-panel-collapsed .udec-panel-head { justify-content: center; padding: 0; border-bottom: 0; }
 .udec .udec-panel-empty { color: var(--udec-muted); }
 .udec .udec-panel-empty p { margin: 0; }
 .udec .udec-tag {
@@ -412,9 +498,10 @@
 .udec .udec-history-planned span { position: absolute; inset-inline-end: 0; bottom: 0; padding: 0 var(--udec-space-1); background: var(--udec-background); color: var(--udec-muted); font-size: var(--udec-font-size-small); }
 .udec .udec-history-tip {
     position: absolute;
-    bottom: 100%;
+    /* below the bars, over the dates (the tip names its date): the legend above stays readable */
+    top: 100%;
     z-index: 1;
-    margin-bottom: var(--udec-space-1);
+    margin-top: var(--udec-space-1);
     padding: var(--udec-space-1) var(--udec-space-2);
     border: var(--udec-line-width) solid var(--udec-border-strong);
     border-radius: var(--udec-radius-small);

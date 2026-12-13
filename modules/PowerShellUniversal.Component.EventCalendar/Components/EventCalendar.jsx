@@ -13,6 +13,7 @@ import { useFrame } from "./useFrame.js";
 import { useCommands } from "./useCommands.js";
 import Toolbar from "./Toolbar";
 import Panel from "./Panel";
+import { calendarIconVars } from "./icons.js";
 
 /*
  * New-UDEventCalendar: EventCalendar (vkurko/calendar) with a toolbar (search, type filter, export)
@@ -37,6 +38,8 @@ export default function EventCalendar(props) {
     const [handedRows, setHandedRows] = useState(null);
     const rows = currentRows(handedRows, props);
 
+    // the icons of EventCalendar's own buttons, as custom properties on the frame (icons.jsx)
+    const iconVars = useMemo(() => calendarIconVars(), []);
     const labels = useMemo(() => labelsOf(props.labels), [props.labels]);
     const types = useMemo(() => typeList(props.types, rows.events), [props.types, rows.events]);
     const events = useMemo(() => toCalendarEvents(rows.events, types), [rows.events, types]);
@@ -95,7 +98,7 @@ export default function EventCalendar(props) {
     const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
 
     return (
-        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style || undefined} data-enlarged={frame.enlarged ? "" : undefined}>
+        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={{ ...iconVars, ...props.style }} data-enlarged={frame.enlarged ? "" : undefined}>
             <Toolbar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
             <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}>
                 {/* -Height sets the calendar's height; enlarged or on the full screen it fills the frame */}

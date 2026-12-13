@@ -55,7 +55,8 @@ export default function History({ block, labels }) {
                 )}
                 {runs.map((r, i) => (
                     <span key={i} role="listitem" tabIndex={0} aria-label={text(r)} className={`udec-history-run udec-history-${r.state}`} style={{ height: `${(r.value / max) * 100}%` }}
-                        onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(-1)} onFocus={() => setActive(i)} onBlur={() => setActive(-1)} />
+                        onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(-1)} onFocus={() => setActive(i)} onBlur={() => setActive(-1)}
+                        onKeyDown={(e) => { if (e.key === "Escape" && active >= 0) { e.preventDefault(); setActive(-1); } }} />
                 ))}
                 {active >= 0 && active < n && (
                     <span className={`udec-history-tip${active >= n / 3 && active < (2 * n) / 3 ? " udec-history-tip-center" : ""}`} role="tooltip" style={tipPlace(active)}>{text(runs[active])}</span>

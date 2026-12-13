@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { fullScreenSupported } from "./fullScreen.js";
 
 /*
  * The frame's states, as pivotkit's report has them (use-big-result.js there): "Enlarge" lets the
@@ -7,11 +8,6 @@ import { useEffect, useLayoutEffect, useState } from "react";
  * the browser's own key; not offered where the browser has no such API). The detail panel can be
  * collapsed to a narrow strip. Enlarged and collapsed survive PSU's remount (EventCalendar.jsx).
  */
-
-/** Whether the browser can put an element of the page on the full screen. */
-export function fullScreenSupported(doc = globalThis.document) {
-    return Boolean(doc?.fullscreenEnabled) && typeof globalThis.HTMLElement?.prototype.requestFullscreen === "function";
-}
 
 /** @param {React.RefObject<HTMLElement | null>} root the frame */
 export function useFrame(root) {

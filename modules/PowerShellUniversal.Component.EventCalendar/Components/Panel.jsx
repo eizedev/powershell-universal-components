@@ -1,5 +1,6 @@
 import React from "react";
 import Blocks from "./Blocks";
+import Icon from "./Icon";
 
 /*
  * The detail panel beside the calendar (below it in a narrow container): a head in the toolbar band
@@ -33,8 +34,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <Blocks blocks={x.details || []} labels={labels} onAction={onAction} />
             {detail && <div className="udec-detail-content">{render(detail)}</div>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">
-                {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}>{a.text || a.name}</button>)}
-                {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}>{labels.delete}</button>}
+                {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}><Icon name={a.icon} />{a.text || a.name}</button>)}
+                {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
             </div>}
         </>
     );
@@ -42,23 +43,21 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
 
 export default function Panel(props) {
     const { event, notice, labels, collapsed, onCollapse, onClose } = props;
-    if (collapsed) {
-        return (
-            <aside className="udec-panel udec-panel-collapsed" aria-label={labels.details}>
-                <button type="button" className="udec-close" aria-expanded="false" aria-label={labels.expand} title={labels.expand} onClick={() => onCollapse(false)}>‹</button>
-            </aside>
-        );
-    }
+    // one toggle in both states, at the same place in the head: React keeps the element, so the focus
+    // stays on it and its aria-expanded changes where a screen reader is
     return (
-        <aside className="udec-panel" aria-label={labels.details}>
+        <aside className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
             <div className="udec-panel-head">
-                <span className="udec-panel-name">{labels.details}</span>
-                {event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}>×</button>}
-                <button type="button" className="udec-close" aria-expanded="true" aria-label={labels.collapse} title={labels.collapse} onClick={() => onCollapse(true)}>›</button>
+                {!collapsed && <span className="udec-panel-name">{labels.details}</span>}
+                {!collapsed && event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}><Icon name="x" /></button>}
+                <button type="button" className="udec-close udec-panel-toggle" aria-expanded={!collapsed} aria-label={collapsed ? labels.expand : labels.collapse}
+                    title={collapsed ? labels.expand : labels.collapse} onClick={() => onCollapse(!collapsed)}><Icon name="panel" /></button>
             </div>
-            <div className={event ? "udec-panel-body" : "udec-panel-body udec-panel-empty"} aria-live="polite">
-                {event ? <Details {...props} /> : <p>{notice || labels.empty}</p>}
-            </div>
+            {!collapsed && (
+                <div className={event ? "udec-panel-body" : "udec-panel-body udec-panel-empty"} aria-live="polite">
+                    {event ? <Details {...props} /> : <p>{notice || labels.empty}</p>}
+                </div>
+            )}
         </aside>
     );
 }

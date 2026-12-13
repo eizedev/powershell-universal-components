@@ -60,12 +60,13 @@ function New-UDEventCalendar {
     .PARAMETER ExportFileName
         The file name of an export, without extension. Default: calendar.
     .PARAMETER Actions
-        Buttons in the panel for every event: [ordered]@{ open = 'Open in PSU' } or names. A click calls
-        -OnAction.
+        Buttons in the panel for every event: [ordered]@{ open = 'Open in PSU' } or names. A label can carry
+        an icon: [ordered]@{ open = @{ text = 'Open in PSU'; icon = 'open' } } (the names are on the panel
+        page). A click calls -OnAction.
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), search, searchPlaceholder,
-        types, export, details, empty, deleted, delete, close, collapse, expand, enlarge, reduce,
+        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close, collapse, expand, enlarge, reduce,
         fullScreen, exitFullScreen, noEvents, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
