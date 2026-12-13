@@ -92,9 +92,6 @@ Describe 'View files' {
         $file | Should -BeLike 'etc-gro-e-passwd-*'
         # names are told apart by case, as pivotkit does: the same name in another case is another file
         (& $script:module { Get-UDPivotViewFileName -Name 'Per Team' }) | Should -Not -Be (& $script:module { Get-UDPivotViewFileName -Name 'per team' })
-        # 0.1.0's file names (one per name in any case) never meet this version's
-        (& $script:module { Get-UDPivotViewFileName -Name 'Per Team' -Legacy }) | Should -Be (& $script:module { Get-UDPivotViewFileName -Name 'per team' -Legacy })
-        (& $script:module { Get-UDPivotViewFileName -Name 'per team' -Legacy }) | Should -Not -Be (& $script:module { Get-UDPivotViewFileName -Name 'per team' })
         (& $script:module { Get-UDPivotViewFileName -Name 'Per team!' }) | Should -Not -Be (& $script:module { Get-UDPivotViewFileName -Name 'Per team' })
     }
 }
@@ -328,31 +325,6 @@ Describe 'Save over a stored view (upsert by name): <Kind> store' -ForEach @(@{ 
         & $script:names | Should -Be @('Sales')
     }
 
-    It 'replaces a view stored under another file name (version 0.1.0, by hand) and never writes over it with another name' {
-        # 0.1.0 named the file after a hash of the name in lower case
-        $legacy = & $script:placeLegacy 'Sales'
-        & $script:save 'Sales' $script:other
-        $stored = @(& $script:stored)
-        $stored.Count | Should -Be 1
-        # in its place when the store says where that is; a store that does not moves it (and removes the old one)
-        if ($Kind -ne 'CustomJsonOnly') { $stored | Should -Be @($legacy) }
-        & $script:save 'sales'
-        @(& $script:stored).Count | Should -Be 2
-        & $script:names | Should -Be @('sales', 'Sales')
-        $sales = @(& $script:invoke @{ Store = $script:store; Action = 'List'; Scope = 'user'; UserName = 'alex'; SourceId = 'tickets' } | Where-Object Name -CEQ 'Sales')
-        $sales[0].View.cols | Should -Be @('Hours')
-    }
-
-    # a store whose Get does not say where a view is cannot replace one stored elsewhere (documented)
-    It 'deletes a view of version 0.1.0 whose old key a new view of the name in another case shares' {
-        & $script:placeLegacy 'Sales'
-        & $script:save 'sales'
-        & $script:names | Should -Be @('sales', 'Sales')
-        & $script:invoke @{ Store = $script:store; Action = 'Delete'; Scope = 'user'; UserName = 'alex'; Name = 'Sales'; SourceId = 'tickets' }
-        & $script:names | Should -Be @('sales')
-        @(& $script:stored).Count | Should -Be 1
-    }
-
     It 'replaces a view made for no named data in place, and it stays one; leaves one of a view stored twice' {
         if ($Kind -eq 'CustomJsonOnly') {
             Set-ItResult -Skipped -Because 'a store whose -Get returns no FileName cannot say where a view put there by hand is stored, so it cannot replace it there (documented on docs/pivot/templates.md)'
@@ -383,7 +355,7 @@ Describe 'A custom store whose -Delete fails for a missing key' {
         $script:store = New-UDPivotTemplateStore -Get {
             param($Request)
             $prefix = 'users/{0}/' -f $Request.UserKey
-            foreach ($k in @($script:data.Keys | Where-Object { $_.StartsWith($prefix) })) { $script:data[$k] }
+            foreach ($k in @($script:data.Keys | Where-Object { $_.StartsWith($prefix) })) { [pscustomobject]@{ FileName = $k.Substring($prefix.Length); Json = $script:data[$k] } }
         } -Save { param($Request) $script:data[$Request.Key] = $Request.Json } -Delete {
             param($Request)
             if ($script:refuseAll -or -not $script:data.ContainsKey($Request.Key)) { throw "no such key: $($Request.Key)" }
@@ -391,28 +363,23 @@ Describe 'A custom store whose -Delete fails for a missing key' {
         }
         $script:run = { param([hashtable]$a) & $script:module { param($x) Invoke-UDPivotTemplateStore @x } (@{ Store = $script:store; Scope = 'user'; UserName = 'alex'; SourceId = 'tickets' } + $a) }
         $script:names = { @(& $script:run @{ Action = 'List' } | ForEach-Object Name | Sort-Object -CaseSensitive) }
-        # a view file as version 0.1.0 wrote it, at the key 0.1.0 gave it
-        $script:legacy = {
-            param($Name)
-            $key = 'users/{0}/{1}' -f (& $script:module { Get-UDPivotSha256 -Text 'alex' -Length 24 }), (& $script:module { param($n) Get-UDPivotViewFileName -Name $n -SourceId 'tickets' -Legacy } $Name)
-            $script:data[$key] = (ConvertTo-UDPivotViewFile -View $script:view -Name $Name -SourceId 'tickets') -replace '("generator": \{\s*"name": "PowerShellUniversal\.Component\.Pivot",\s*"version": )"[^"]*"', '$1"0.1.0"'
-        }
     }
 
     It 'a save that worked is no error when a cleanup delete fails: a warning' {
-        & $script:legacy 'Sales'
+        # the same view stored twice (copied by hand): the save replaces one and removes the other
+        foreach ($copy in 'copy-1', 'copy-2') {
+            $script:data[('users/{0}/{1}.pivotkit.json' -f (& $script:module { Get-UDPivotSha256 -Text 'alex' -Length 24 }), $copy)] = ConvertTo-UDPivotViewFile -View $script:view -Name 'Sales' -SourceId 'tickets'
+        }
         $script:refuseAll = $true
         $warned = @(& $script:run @{ Action = 'Save'; Name = 'Sales'; View = $script:view } 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
         "$warned" | Should -BeLike '*could not be removed*'
         & $script:names | Should -Contain 'Sales'
     }
 
-    It 'deletes a view of this version (its one key) and one of 0.1.0 (one of the keys it may be under) without an error' {
+    It 'deletes a view at its one key, without a delete of a key that is not stored' {
         & $script:run @{ Action = 'Save'; Name = 'New one'; View = $script:view }
         $warnedNew = @(& $script:run @{ Action = 'Delete'; Name = 'New one' } 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
         $warnedNew | Should -BeNullOrEmpty
-        & $script:legacy 'Old One'
-        $null = & $script:run @{ Action = 'Delete'; Name = 'Old One' } 3>&1
         & $script:names | Should -BeNullOrEmpty
         $script:data.Count | Should -Be 0
     }
@@ -651,7 +618,6 @@ Describe 'How ids and names are built (docs/pivot/ids.md)' {
         $names = & $script:module {
             Get-UDPivotViewFileName -Name ("Umsatz je Region ({0})" -f [char]0xDC) -SourceId 'tickets'
             Get-UDPivotViewFileName -Name ("Umsatz je Region ({0})" -f [char]0xDC) -SourceId 'tickets' -Attempt 1
-            Get-UDPivotViewFileName -Name ("Umsatz je Region ({0})" -f [char]0xDC) -SourceId 'tickets' -Legacy
         }
         foreach ($name in $names) { $script:idsDoc | Should -Match ([regex]::Escape($name)) }
     }

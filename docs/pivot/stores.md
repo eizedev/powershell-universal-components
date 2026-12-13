@@ -71,8 +71,8 @@ block gets one argument, `$Request`:
 | Script block | `$Request` | Returns |
 | --- | --- | --- |
 | `-Get` | `Scope` (`user` or `shared`), `User` (`$null` for shared), `UserKey` (a hash of the user name, safe in keys and file names) | The stored views: view file texts (the `Json` of a save), objects with `Json` and `FileName` (where the view is stored), or objects with `Name` and `View` |
-| `-Save` | `Scope`, `User`, `UserKey`, `Name` (checked), `FileName`, `Key` (`users/<UserKey>/<FileName>` or `shared/<FileName>`), `Json` (the view file to store), `View` (the checked view) | Nothing; store `Json` under `FileName`, replacing what is there. Listing calls it too, on any reader's page load and never `-Publish` (`User` `$null` for shared views), once for each view under a file name in the form with a vertical bar ([How ids and names are built](ids.md)) |
-| `-Delete` | `Scope`, `User`, `UserKey`, `Name`, `FileName`, `Key` | Nothing; also called on listing, for the old key of a view `-Save` just stored under its new one |
+| `-Save` | `Scope`, `User`, `UserKey`, `Name` (checked), `FileName`, `Key` (`users/<UserKey>/<FileName>` or `shared/<FileName>`), `Json` (the view file to store), `View` (the checked view) | Nothing; store `Json` under `FileName`, replacing what is there |
+| `-Delete` | `Scope`, `User`, `UserKey`, `Name`, `FileName`, `Key` | Nothing |
 | `-Publish` (optional) | As `-Save`, with `Scope` `shared` and `User` the publisher | Nothing; without it, publishing calls `-Save` with `Scope` `shared` |
 
 Saving a name the scope has replaces that view, as in the file store: the module finds it in what
@@ -83,12 +83,11 @@ stored view has; when that one is taken, another (`<name>-<hash>.pivotkit.json` 
 Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it the module can only
 assume where a view is stored: the `FileName` a save of its name gives it. A view stored under another
 one - put there by hand or by another tool, or given another `FileName` because the first was taken -
-is then not found again, and the next save of its name adds a second entry instead of replacing it.
+is then not found again: the next save of its name adds a second entry instead of replacing it, and a
+delete of its name leaves it.
 
-`-Delete` must succeed for a `Key` that is not stored (as `DELETE`, `HDEL` and S3 do): after a save the
-module removes the other places a view of that name may be stored (a copy, or a file name in the form
-with a vertical bar, see [How ids and names are built](ids.md)), and where it has to guess, the key may not exist. A delete that fails there is a warning in the
-app's log, not an error for a save that worked.
+After a save the module also removes a copy of the view stored under another `FileName`; a `-Delete`
+that fails there is a warning in the app's log, not an error for a save that worked.
 
 The lock the module holds while it lists and writes is a named mutex on one machine. With several PSU
 nodes, two saves of a new name on two nodes at the same moment can both add it: give the storage a
