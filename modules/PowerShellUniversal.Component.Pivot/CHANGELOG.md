@@ -24,6 +24,17 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
   ([pivotkit#1299](https://github.com/eizedev/pivotkit/issues/1299)).
 
+### Removed
+
+- **Breaking:** listing a template store no longer renames views that Pivot 0.1.0 saved under its
+  file names ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  [#333](https://github.com/eizedev/powershell-universal-components/issues/333)).
+    - Who is affected: an app with `New-UDPivotTemplateStore` whose `-Get` returns only the view file
+      text, with such views that no report listed under Pivot 0.15 or 0.16. A save of such a view adds
+      a second entry, and a delete leaves the old one.
+    - What to do: before this update, update to Pivot 0.15 or 0.16 and load one report that uses the
+      store; each reader's own views move when that reader loads one.
+
 ### Fixed
 
 - Download view names the file after a loaded file without its extension: `quarter.csv` gives

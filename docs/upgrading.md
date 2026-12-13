@@ -38,11 +38,6 @@ What to check:
   `pivot-views` next to the repository (`New-UDPivotFileTemplateStore`), or in your own storage
   (`New-UDPivotTemplateStore`). A release refuses view files of a newer format than it reads, so
   check before you go back to an older one: [View files](pivot/templates.md#view-files).
-- **Views saved by Pivot 0.1.0** in a template store are renamed to the current file name when a
-  report lists the store, with a warning in the app's log; Pivot 0.17.0 stops reading the old names.
-  Before you update to 0.17.0, open each report that uses a template store once. A reader's own views
-  are renamed when that reader opens a report. A warning that both files are kept means two copies of
-  a view: remove the one you do not need.
 - **A published folder for the pivot schema** names the old version folder:
   [Your own copy of the schema](pivot/schema.md#your-own-copy-of-the-schema).
 - **A showcase app** requires a minimum version of its component module. Update the component
@@ -62,6 +57,19 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       Finnish, Russian, Ukrainian, Japanese, Chinese, Korean).
     - What to do: name the trend line in that language, set `-TrendName`, or set `-Locale en-US` to
       keep the English name.
+
+### In the next release { #next }
+
+- **Pivot no longer renames views that Pivot 0.1.0 saved under its file names.** Pivot 0.15 and 0.16
+  renamed them when a report listed the store. The file store and a store whose `-Get` returns
+  `FileName` keep such a view working under its old name.
+    - Who is affected: an app with `New-UDPivotTemplateStore` whose `-Get` returns only the view file
+      text, with views saved by Pivot 0.1.0 that no report listed under Pivot 0.15 or 0.16. A save of
+      such a view adds a second entry under the current name, and a delete leaves the old one.
+    - What to do: before this update, update to Pivot 0.15 or 0.16 and load one report that uses the
+      store: one load renames every shared view of the store, and each reader's own views are renamed
+      when that reader loads a report. The app's log names each view file that could not be renamed
+      ("was not renamed") and each one kept beside a view under the current name ("both are kept").
 
 ### Older releases { #older }
 
