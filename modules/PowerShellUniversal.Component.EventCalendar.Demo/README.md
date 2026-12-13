@@ -18,7 +18,8 @@ New-UDEventCalendarShowcase
 Three pages: operations (monthly patch windows, changes and backup jobs with run history, machines
 and tickets that open a modal), team (vacations, on-call duty and public holidays) and rooms (book by
 selecting a range). All data is generated with a fixed seed, with dates counted from the current
-week. Bookings stay in the reader's session; the app stores nothing and has no sign-in.
+week. Bookings stay in the server's memory for the reader's session; the app writes nothing to disk
+and has no sign-in.
 
 The source of the app is [Apps/Showcase.ps1](Apps/Showcase.ps1); copy parts of it into your own apps.
 

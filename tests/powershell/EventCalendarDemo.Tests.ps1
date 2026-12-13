@@ -43,6 +43,9 @@ Describe 'Demo module' {
             $global:EventCalendarDemoToasts = [System.Collections.Generic.List[string]]::new()
             function global:Show-UDToast { param($Message) $global:EventCalendarDemoToasts.Add($Message) }
             Set-Item -Path 'function:global:New-UDTypography' -Value { }
+            $global:EventCalendarDemoModals = [System.Collections.Generic.List[object]]::new()
+            function global:Show-UDModal { param($Header, $Content, $Footer) $global:EventCalendarDemoModals.Add((& $Header)) }
+            function global:New-UDButton { param($Text, $OnClick) }
             # Set-UDEventCalendarData sends through PSU's Set-UDElement: record what it sends
             & $script:calendar { function script:Set-UDElement { param($Id, $Properties) $global:EventCalendarDemoSent = @{ Id = $Id; Properties = $Properties } } }
 
@@ -54,9 +57,9 @@ Describe 'Demo module' {
             }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'Show-UDModal', 'New-UDButton') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
             & $script:calendar { Remove-Item -Path 'function:Set-UDElement' -ErrorAction Ignore }
-            Remove-Variable -Scope Global -Name EventCalendarDemoToasts, EventCalendarDemoSent -ErrorAction Ignore
+            Remove-Variable -Scope Global -Name EventCalendarDemoToasts, EventCalendarDemoSent, EventCalendarDemoModals -ErrorAction Ignore
             Remove-PSDrive -Name Session -ErrorAction Ignore
         }
 
@@ -73,18 +76,50 @@ Describe 'Demo module' {
                 @($calendar.events.type | Sort-Object -Unique | Where-Object { $_ -notin $types }) | Should -BeNullOrEmpty -Because $name
             }
         }
-        It 'builds the patch series from patch day, with machines as action links' {
-            $patches = @($script:pages.Operations.events | Where-Object type -EQ 'patch')
+        It 'is the app the module function returns' {
+            $module = Import-Module (Join-Path $script:demo 'PowerShellUniversal.Component.EventCalendar.Demo.psm1') -Force -PassThru
+            try {
+                $app = New-UDEventCalendarShowcase
+                $app.Title | Should -Be 'Event calendar for PowerShell Universal'
+                $app.Pages.Name | Should -Be 'Operations', 'Team', 'Rooms'
+            } finally { Remove-Module $module }
+        }
+        It 'builds the patch series from patch day and opens on the next patch window' {
+            $operations = $script:pages.Operations
+            $patches = @($operations.events | Where-Object type -EQ 'patch')
             # three rings over four months
             $patches | Should -HaveCount 12
-            foreach ($patch in $patches | Where-Object { $_.resourceIds -contains 'ring0' }) {
-                # ring 0: the Tuesday a week after the second Tuesday of the month
+            # each ring a fixed offset after the second Tuesday of the month (8th to 14th)
+            $rings = @{ ring0 = @('Tuesday', 15, 21); ring1 = @('Thursday', 17, 23); ring2 = @('Saturday', 19, 25) }
+            foreach ($patch in $patches) {
+                $ring = $rings[$patch.resourceIds[0]]
                 $start = [datetime]$patch.start
-                $start.DayOfWeek | Should -Be 'Tuesday'
-                $start.Day | Should -BeIn (15..21)
+                $start.DayOfWeek | Should -Be $ring[0] -Because $patch.id
+                $start.Day | Should -BeIn ($ring[1]..$ring[2]) -Because $patch.id
             }
-            $machines = ($patches[0].details | Where-Object label -EQ 'Machines').items
-            $machines.action | Should -Match '^machine:SRV-'
+            # dates without a time zone: shown as written in every reader's zone
+            $patches[0].start | Should -Not -Match '(Z|[+-]\d{2}:\d{2})$'
+            $next = $patches | Where-Object { [datetime]$_.start -ge (Get-Date).Date } | Sort-Object { [datetime]$_.start } | Select-Object -First 1
+            $operations.date | Should -Be ([datetime]$next.start).ToString('yyyy-MM-dd')
+        }
+        It 'opens a modal for a machine link and none for an unknown machine' {
+            $operations = $script:pages.Operations
+            $machine = (($operations.events | Where-Object type -EQ 'patch')[0].details | Where-Object label -EQ 'Machines').items[0]
+            $machine.action | Should -Match '^machine:SRV-'
+            $global:EventCalendarDemoModals.Clear()
+            $global:EventData = [pscustomobject]@{ action = $machine.action }
+            & $operations.onAction.ScriptBlock
+            $global:EventCalendarDemoModals | Should -HaveCount 1
+            $global:EventData = [pscustomobject]@{ action = 'machine:SRV-NONE' }
+            & $operations.onAction.ScriptBlock
+            $global:EventCalendarDemoModals | Should -HaveCount 1
+        }
+        It 'names the person in every team event' {
+            $people = @{}
+            foreach ($row in $script:pages.Team.resources) { $people[$row.id] = $row.title }
+            foreach ($row in $script:pages.Team.events | Where-Object type -In 'vacation', 'oncall') {
+                $row.title | Should -BeLike "*$($people[$row.resourceIds[0]])" -Because $row.id
+            }
         }
         It 'books a free range in a room, and refuses one that is taken' {
             $rooms = $script:pages.Rooms
@@ -100,6 +135,11 @@ Describe 'Demo module' {
             & $rooms.onCreate.ScriptBlock
             $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
+
+            # outside a view with rooms the calendar sends no room: nothing is booked
+            $global:EventData = [pscustomobject]@{ start = $first.Start.AddHours(-6).ToString('s'); end = $first.Start.AddHours(-5).ToString('s'); resourceId = $null }
+            & $rooms.onCreate.ScriptBlock
+            $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
         }
         It 'moves a booking to a free room and back where it was when the room is taken' {
             $rooms = $script:pages.Rooms
@@ -115,6 +155,11 @@ Describe 'Demo module' {
             & $rooms.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
+        }
+        It 'deletes a booking' {
+            $global:EventData = [pscustomobject]@{ id = 'b3' }
+            & $script:pages.Rooms.onDelete.ScriptBlock
+            $Session:EventCalendarRooms.Id | Should -Not -Contain 'b3'
         }
     }
 }

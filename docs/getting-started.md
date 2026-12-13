@@ -94,4 +94,6 @@ conversion more slowly.
 The [showcase app](demo.md) has 14 pages of charts with generated and public data:
 `Install-PSResource PowerShellUniversal.Component.ECharts.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)), then `New-UDEChartShowcase` as an app's
 content. The [pivot showcase app](pivot/demo.md) works the same way:
-`Install-PSResource PowerShellUniversal.Component.Pivot.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)), then `New-UDPivotShowcase`.
+`Install-PSResource PowerShellUniversal.Component.Pivot.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)), then `New-UDPivotShowcase`,
+and so does the [event calendar showcase app](eventcalendar/demo.md):
+`Install-PSResource PowerShellUniversal.Component.EventCalendar.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)), then `New-UDEventCalendarShowcase`.

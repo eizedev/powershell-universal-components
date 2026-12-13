@@ -26,6 +26,9 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Without the Gallery, copy the built module folder into `Modules/PowerShellUniversal.Component.EventCalendar/<version>/`
 of your PSU repository. Then use `New-UDEventCalendar` in any app. To update, see
 [Update](https://powershell-universal-components.eize.dev/getting-started/#update).
+The module
+[PowerShellUniversal.Component.EventCalendar.Demo](https://powershell-universal-components.eize.dev/eventcalendar/demo/)
+is a showcase app in one line (`New-UDEventCalendarShowcase`).
 
 ## Where to read on
 
