@@ -49,4 +49,5 @@ New-UDEventCalendar -Events $events -Resources $rings -View ResourceTimelineWeek
 | [Detail panel and export](panel.md) | the blocks of `-Details`, actions, search, the four export formats |
 | [Events and updates](events.md) | clicks, editing, `Get-UDElement`, new data from PowerShell, PSU components in the panel, security |
 | [Themes and layout](themes.md) | the `--psu-calendar-*` properties, height and narrow containers |
+| [Showcase app](demo.md) | operations, team and rooms pages to click through |
 | [Commands and parameters](reference.md) | every parameter, from the help |

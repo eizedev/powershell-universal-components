@@ -75,7 +75,7 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 ![The event calendar in the dark theme: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel](assets/eventcalendar-operations-dark.png#only-dark)
 
 [Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
-[Events and updates](eventcalendar/events.md){ .md-button }
+[Showcase app (demo)](eventcalendar/demo.md){ .md-button }
 
 ## Pivot
 
