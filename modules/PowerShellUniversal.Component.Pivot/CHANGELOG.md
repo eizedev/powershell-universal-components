@@ -15,23 +15,23 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Changed
 
-- The report bundles pivotkit-react 0.16.2 (with 0.16.1) and pivotkit-core 0.14.1
+- The report bundles pivotkit-react 0.16.2 (and the fixes of 0.16.1) and pivotkit-core 0.14.1
   ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)); the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.2/packages/pivotkit-react/CHANGELOG.md)
   has every change.
-- A Top N a reader sets also sorts its items by its value, largest first, if the field has no
-  sort; a view's `top` filter keeps its order ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+- Turning on Top N for a field without a sort now sorts the kept items by value, largest first
+  ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
   ([pivotkit#1299](https://github.com/eizedev/pivotkit/issues/1299)).
-- Download view names the file after a loaded file without its extension: `quarter.csv` gives
-  `quarter.pivotkit.json` ([pivotkit#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 
 ### Fixed
 
-- On a touch screen a tap just left of a grip in the field list reaches it
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json` ([pivotkit#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- On a touch screen a tap just left of a field's drag handle in the field list reaches it
   ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
-- The zones of a low report no longer fold right after a drop; they fold once the pointer and the
-  focus have left them ([pivotkit#1289](https://github.com/eizedev/pivotkit/issues/1289)).
+- In a short window the zones no longer fold right after a drop, only once the pointer and focus
+  have left them ([pivotkit#1289](https://github.com/eizedev/pivotkit/issues/1289)).
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at; the page
   no longer scrolls under it ([pivotkit#1290](https://github.com/eizedev/pivotkit/issues/1290)).
 - A screen reader hears the newest status note once, without its buttons
