@@ -9,16 +9,18 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 - On a touch screen the Fields drawer says that a long press drags a field
   ([pivotkit#1291](https://github.com/eizedev/pivotkit/issues/1291)).
-- New `-Labels` keys `fieldsTouchHint`, `filterKept`, `filterKeptAll` and `chartFailed` follow
-  `-Locale` (English or German) until an app sets them
+- New `-Labels` keys `fieldsTouchHint`, `filterKept`, `filterKeptAll`, `chartFailed`, `sortCalendar`
+  and `stateCalendar` follow `-Locale`
   ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)).
 
 ### Changed
 
-- The report bundles pivotkit-react 0.16.2 (and the fixes of 0.16.1) and pivotkit-core 0.14.1
-  ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)); the
-  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.16.2/packages/pivotkit-react/CHANGELOG.md)
+- Bundles pivotkit-react 0.17.0, pivotkit-core 0.15.0, pivotkit-report 0.11.0 and pivotkit-xlsx
+  0.12.0 ([#430](https://github.com/eizedev/powershell-universal-components/issues/430)); the
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.17.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
+- A text field of month or day names, such as "Jan" to "Jun", is in calendar order until a view sorts
+  it; `by = 'label'` keeps A to Z ([pivotkit#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - Turning on Top N for a field without a sort now sorts the kept items by value, largest first
   ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
