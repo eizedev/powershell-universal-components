@@ -19,6 +19,11 @@ Each module wraps a library and offers what that library offers.
   A Pareto chart dims the bars after its threshold to half opacity by default; their value labels
   keep full contrast, and `--psu-chart-pareto-dim-opacity` sets the dimming
   ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
+- **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid. Events are buttons that Tab
+  reaches, and Enter opens the detail panel, whose links and buttons (actions, Delete) work with the
+  keyboard. Search, the type filter (buttons with `aria-pressed`) and the export buttons are controls
+  of the module. The default type colours reach 4.5:1 against the default background in light and dark
+  ([Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/)).
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).
 
@@ -44,6 +49,10 @@ The PowerShell Universal versions and browsers under
   ([Limits](https://powershell-universal-components.eize.dev/echarts/security/#limits)).
 - The default ECharts palette is not checked for contrast.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
+- An event calendar's events cannot be moved, resized or created with the keyboard, only with a
+  pointer: measured on PSU 2026.3.5 in Chromium, where arrow keys (also with Shift, Alt or Ctrl) and
+  Space change nothing on a focused event. An app that edits events offers a form for it as well,
+  for example a `-OnAction` that opens a modal. The calendar is not tested with a screen reader.
 - The pivot report's limitations are in pivotkit's
   [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md#known-limitations).
 
