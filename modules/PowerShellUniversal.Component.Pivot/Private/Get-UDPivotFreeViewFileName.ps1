@@ -28,7 +28,7 @@ function Get-UDPivotFreeViewFileName {
     do {
         $fileName = Get-UDPivotViewFileName -Name $Name -SourceId $ReportData -Attempt $attempt
         $attempt++
-        $taken = @($All | Where-Object { $_.Files -contains $fileName }).Count -or ($Context.Store.Kind -eq 'File' -and (Test-Path -LiteralPath (Join-Path $Context.Folder $fileName)))
+        $taken = @($All | Where-Object { $_.File -eq $fileName }).Count -or ($Context.Store.Kind -eq 'File' -and (Test-Path -LiteralPath (Join-Path $Context.Folder $fileName)))
     } while ($taken)
     $fileName
 }

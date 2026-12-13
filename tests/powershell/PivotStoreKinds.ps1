@@ -36,13 +36,4 @@ $script:place = {
     else { $script:data[$Key] = $Json }
 }
 $script:userKey = { param($User = 'alex') & $script:module { param($u) Get-UDPivotSha256 -Text $u -Length 24 } $User }
-# a view file as version 0.1.0 wrote it, at the key 0.1.0 gave it (a hash of the name in lower case)
-$script:placeLegacy = {
-    param($Name, $View = $script:view, $Folder = ('users/{0}' -f (& $script:userKey)))
-    $key = '{0}/{1}' -f $Folder, (& $script:module { param($n) Get-UDPivotViewFileName -Name $n -SourceId 'tickets' -Legacy } $Name)
-    $json = (ConvertTo-UDPivotViewFile -View $View -Name $Name -SourceId 'tickets' -Description 'Kept as it was' -CreatedAt ([datetime]'2026-11-08T10:00:00Z').ToUniversalTime()) -replace '("generator": \{\s*"name": "PowerShellUniversal\.Component\.Pivot",\s*"version": )"[^"]*"', '$1"0.1.0"'
-    $json | Should -Match '"version": "0\.1\.0"'
-    & $script:place $key $json
-    $key
-}
 $script:other = @{ rows = @('Team'); cols = @('Hours'); values = @(@{ field = 'Hours'; agg = 'count' }) }
