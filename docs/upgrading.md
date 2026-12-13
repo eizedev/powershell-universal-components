@@ -58,7 +58,7 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
     - What to do: name the trend line in that language, set `-TrendName`, or set `-Locale en-US` to
       keep the English name.
 
-### In the next release { #next }
+### Pivot 0.17 { #pivot }
 
 - **Pivot no longer renames views that Pivot 0.1.0 saved under its file names.** Pivot 0.15 and 0.16
   renamed them when a report listed the store. The file store and a store whose `-Get` returns
