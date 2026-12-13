@@ -34,7 +34,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
-  A split module (Pivot and ECharts) has `Public/` and `Private/` with one function per file. A module
+  A split module (Pivot, ECharts and EventCalendar) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
@@ -57,8 +57,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   package that is not optional is not installed (run `npm ci` in the module first).
 - `docs/` - the documentation site (Zensical, `zensical.toml`, shared design of eizedev/brand): the pages
   as Markdown, the complete documentation of every module. `docs/site/` builds its live parts:
-  `examples.ps1` (code and chart from one source, run with the real `New-UDEChart`/`New-UDPerspective`/`New-UDPivotReport`
-  by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
+  `examples.ps1` and `examples-eventcalendar.ps1` (code and chart from one source, run with the real
+  `New-UDEChart`/`New-UDPerspective`/`New-UDPivotReport`/`New-UDEventCalendar` by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
   `src/charts.jsx` (draws the modules' own components into the pages) and its own `package.json`. A new
   parameter or chart type belongs on the page that owns its topic, with an example there. Zensical's
   `llmstxt` plugin writes `llms.txt`, `llms-full.txt` and a Markdown file per page from the pages in the
@@ -150,7 +150,8 @@ pivot module before pivotkit merges it:
 - The theme tokens (`--psu-chart-*`, read by the ECharts module's `Components/themes.js` and the pivot
   module's `psu.css`, and documented on `docs/echarts/themes.md`) are the contract between the modules
   and an app's stylesheet: a token is added to the page and the reader together, and renaming or
-  removing one is a breaking change in every module.
+  removing one is a breaking change in every module. A module's own tokens (`--psu-pivot-*`,
+  `--psu-calendar-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
   - Every visual value a reader sees and an app's design may change comes from a token, also when it
     is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
     line styles. Literals live only in the tokens' defaults: the `LIGHT`/`DARK` values in the ECharts
