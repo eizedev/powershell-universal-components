@@ -1,9 +1,9 @@
 import { zipSync, strToU8 } from "fflate";
-import { columnsOf, resolveColumn } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { columnsOf, resolveColumn } from "./columns.js";
 
 /*
- * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser.
+ * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser. Shared by the
+ * modules that offer an export; each compiles it into its own bundle.
  *
  * Columns come from an export definition (PowerShell -ExportColumns) or, without one, from the data:
  *   [{ field: "leadTime", title: "Lead time (h)", type: "number", format: "number:1" }, ...]
@@ -11,6 +11,12 @@ import { formatter } from "./formatters.js";
  * Excel gets real typed cells (numbers stay numbers, dates are dates with a date format), so sorting,
  * filtering and formulas work. CSV uses the locale's separator (";" where "," is the decimal comma),
  * quotes every text field and doubles quotes inside it, and starts with a BOM for Excel.
+ *
+ * A column's format is a name the module resolves: toCsv takes the module's resolver (see toCsv).
+ * XLSX has no such hook: its cells keep their types and fixed number formats.
+ *
+ * A module that imports this file needs fflate in its own package.json, pinned as in the others:
+ * webpack resolves the packages of shared/js from the module's node_modules.
  */
 
 /** @type {Map<string, Intl.NumberFormat>} one per locale: a CSV of many cells builds it once, not per cell */
@@ -70,7 +76,7 @@ export function csvSeparator(locale) {
     return decimal && decimal.value === "," ? ";" : ",";
 }
 
-function csvValue(value, column, locale, separator) {
+function csvValue(value, column, locale, separator, formatResolver) {
     if (value === null || value === undefined || value === "") {
         return "";
     }
@@ -81,7 +87,8 @@ function csvValue(value, column, locale, separator) {
             return plainNumber(locale).format(n);
         }
     }
-    const text = column.format ? formatter(column.format, locale)(value) : String(value);
+    const format = column.format && formatResolver ? formatResolver(column.format, locale) : null;
+    const text = format ? format(value) : String(value);
     // a leading = + - @ (or a tab or carriage return before one) would make Excel evaluate the cell as a
     // formula (CSV injection): prefix a quote. Text columns only - numbers were written above.
     const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
@@ -89,11 +96,21 @@ function csvValue(value, column, locale, separator) {
     return needsQuotes ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export function toCsv(rows, definition, locale) {
+/**
+ * The rows as CSV text for Excel.
+ * @param {object[]} rows
+ * @param {Array<string|object>|null} definition the export columns (exportColumns)
+ * @param {string|undefined} locale decides the separator and the decimal mark
+ * @param {(format: string, locale?: string) => ((value: unknown) => string) | null | undefined} [formatResolver]
+ *   the module's format names, such as the ECharts module's formatter; where it is missing or returns
+ *   no function, the value is written as text. The ECharts resolver reads an unknown name as a number format.
+ * @returns {string}
+ */
+export function toCsv(rows, definition, locale, formatResolver) {
     const columns = exportColumns(rows, definition);
     const sep = csvSeparator(locale);
     const head = columns.map((c) => csvValue(c.title, { type: "text" }, locale, sep)).join(sep);
-    const body = rows.map((row) => columns.map((c) => csvValue(row ? row[c.key] : null, c, locale, sep)).join(sep));
+    const body = rows.map((row) => columns.map((c) => csvValue(row ? row[c.key] : null, c, locale, sep, formatResolver)).join(sep));
     return "\uFEFF" + [head, ...body].join("\r\n") + "\r\n";
 }
 

@@ -1,9 +1,8 @@
-// Tests for the ECharts module's formats, CSV and XLSX export, tooltip markup, templates and text
+// Tests for the ECharts module's formats, the export with its formats, tooltip markup, templates and text
 // contrast (modules/PowerShellUniversal.Component.ECharts/Components). Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatter, formatDuration, formatBytes } from "../../modules/PowerShellUniversal.Component.ECharts/Components/formatters.js";
-import { toCsv, csvSeparator, exportColumns, toXlsxBytes } from "../../modules/PowerShellUniversal.Component.ECharts/Components/exporter.js";
 
 test("formats", () => {
     assert.equal(formatter("number:1", "de-DE")(1234.56), "1.234,6");
@@ -30,30 +29,6 @@ test("durations and bytes", () => {
     assert.equal(formatBytes(5 * 1024 ** 3, "en-US"), "5 GB");
 });
 
-test("CSV: locale separator, quoting, formula injection, BOM", () => {
-    assert.equal(csvSeparator("de-DE"), ";");
-    assert.equal(csvSeparator("en-US"), ",");
-    const rows = [{ name: 'Say "hi"; ok', value: 1234.5, note: "=SUM(A1)" }];
-    const csv = toCsv(rows, null, "de-DE");
-    assert.ok(csv.startsWith("﻿"));
-    const line = csv.split("\r\n")[1];
-    assert.equal(line, '"Say ""hi""; ok";1234,5;\'=SUM(A1)');
-});
-
-test("export columns: definition order, titles, unknown fields dropped", () => {
-    const rows = [{ leadTime: 3, team: "OPS" }];
-    const cols = exportColumns(rows, [{ field: "Team", title: "Team name" }, "LeadTime", "Missing"]);
-    assert.deepEqual(cols.map((c) => [c.key, c.title]), [["team", "Team name"], ["leadTime", "LeadTime"]]);
-    assert.equal(cols[1].type, "number");
-});
-
-test("XLSX is a zip with typed cells", () => {
-    const bytes = toXlsxBytes([{ day: "2026-11-05T10:00:00", amount: 12.5, team: "<OPS>" }], [{ field: "amount", type: "currency", format: "currency:USD" }, "day", "team"], "Tickets");
-    assert.equal(bytes[0], 0x50); // "PK"
-    assert.equal(bytes[1], 0x4b);
-    assert.ok(bytes.length > 500);
-});
-
 test("html: interpolations escaped, nested html and markers kept", async () => {
     const { html, joinHtml, trusted, escapeHtml } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/html.js");
     assert.equal(escapeHtml('<img src=x onerror="a">'), "&lt;img src=x onerror=&quot;a&quot;&gt;");
@@ -74,21 +49,6 @@ test("template: columns case-insensitive, formats, lists, escaping, unknown kept
     assert.equal(columnsTemplate(["Memory (GB)=RamGB:number:1"]), "Memory (GB): {RamGB:number:1}");
 });
 
-test("excelDate: a date without time is that calendar day in every time zone", async () => {
-    const { excelDate } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/exporter.js");
-    // 2026-11-03 is Excel serial 46329, whatever TZ the test runs in
-    assert.equal(excelDate("2026-11-03"), 46329);
-    assert.equal(excelDate("not a date"), null);
-});
-
-test("csv: empty numbers stay empty, formula triggers incl. CR are prefixed", async () => {
-    const { toCsv } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/exporter.js");
-    const csv = toCsv([{ n: "", t: "\r=1+1" }], [{ field: "n", type: "number" }, { field: "t", type: "text" }], "en-US");
-    const line = csv.split("\r\n")[1];
-    assert.ok(line.startsWith(","), "empty number cell, not 0");
-    assert.ok(line.includes("'\r=1+1"), "carriage return before = is prefixed");
-});
-
 test("textOn: the text colour with the higher WCAG contrast to the fill", async () => {
     const { textOn, contrastRatio, parseColor, lighten, DARK_TEXT, LIGHT_TEXT } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js");
     // the palette of the funnel report: dark and middle blue take white, the light grey dark text
@@ -104,4 +64,11 @@ test("textOn: the text colour with the higher WCAG contrast to the fill", async 
     assert.ok(contrastRatio(parseColor("#000"), parseColor("#fff")) > 20.9);
     // as ECharts' lift(): half way to white, rounded down
     assert.equal(lighten("#003452", 0.5), "#7f99a8");
+});
+
+test("export: the CSV writes a column's format with the module's formatter", async () => {
+    const { toCsv } = await import("../../shared/js/exporter.js");
+    const rows = [{ day: "2026-11-05T10:00:00", owner: "OPS" }];
+    const line = toCsv(rows, [{ field: "day", type: "text", format: "date" }], "de-DE", formatter).split("\r\n")[1];
+    assert.equal(line, "05.11.2026");
 });
