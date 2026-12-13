@@ -31,9 +31,10 @@ of your PSU repository. Then use `New-UDEventCalendar` in any app. To update, se
 
 | Topic | Page |
 | --- | --- |
-| Data, resources, views, the detail panel | [Overview](https://powershell-universal-components.eize.dev/eventcalendar/) |
+| Rows from SQL, REST and PowerShell, dates, resources, views, types | [Data and views](https://powershell-universal-components.eize.dev/eventcalendar/data/) |
+| The detail panel, actions, search, export | [Detail panel and export](https://powershell-universal-components.eize.dev/eventcalendar/panel/) |
 | Clicks, editing, actions, `Get-UDElement`, live data | [Events and updates](https://powershell-universal-components.eize.dev/eventcalendar/events/) |
-| Light and dark, type colours, corporate design | [Themes](https://powershell-universal-components.eize.dev/eventcalendar/themes/) |
+| Light and dark, type colours, corporate design, layout | [Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/) |
 | Parameters of every command | [Reference](https://powershell-universal-components.eize.dev/eventcalendar/reference/) |
 
 ## Security notes

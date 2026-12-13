@@ -19,20 +19,19 @@ Dates in `$EventData` are wall-clock text of the calendar's time zone (`2026-12-
 ## Editing reports, the script saves
 
 Moving, resizing, creating and deleting are switched on by their handler and only report what the
-reader did. The calendar shows the change at once; saving it is the script's job. To undo a change
-the script refuses, or to show the event it created, it sends the stored state back:
+reader did. The calendar shows the change at once; saving it is the script's job.
+
+--8<-- "examples/moving-resizing-and-creating.md"
+
+To undo a change the script refuses, or to show the event it created, it sends the stored state back:
 
 ```powershell
-New-UDEventCalendar -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData -Resource Room) -Resources $rooms `
-    -View ResourceTimelineDay -OnCreate {
-        $booking = New-Booking -Room $EventData.resourceId -Start $EventData.start -End $EventData.end
+-OnChange {
+    if (-not (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $EventData.resourceId)) {
+        Show-UDToast -Message 'The room is taken.'
         Set-UDEventCalendarData -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData -Resource Room)
-    } -OnChange {
-        if (-not (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $EventData.resourceId)) {
-            Show-UDToast -Message 'The room is taken.'
-            Set-UDEventCalendarData -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData -Resource Room)
-        }
     }
+}
 ```
 
 ## The reader's state: Get-UDElement
@@ -85,4 +84,4 @@ The declarative blocks of `-Details` need no round trip to the server and are se
   declared: compare it with them. Pass `start` and `end` of `-LoadEvents` to a query as parameters.
 - Exports are built in the browser from the events the reader sees; nothing goes to the server.
 
-Next: [Themes](themes.md), [Reference](reference.md).
+Next: [Themes and layout](themes.md), [Reference](reference.md).

@@ -3,16 +3,18 @@ const path = require("path");
 /*
  * The live examples of the documentation site: charts.js mounts the modules' own React components (the
  * same files PSU loads) into the Zensical pages, with React and ReactDOM bundled here - in PSU they come
- * from the page. Perspective and the pivot report are lazy chunks (perspective.js, pivot.js), loaded only
+ * from the page. Perspective, the pivot report and the event calendar are lazy chunks (perspective.js, pivot.js,
+ * eventcalendar.js), loaded only
  * by a page that shows them; the pivot chunk carries its stylesheets as text for the shadow root it is
  * drawn in. Packages resolve from this folder first, then from the modules' own
- * node_modules (Perspective, pivotkit), so every package keeps the version pinned in its module's lock
+ * node_modules (Perspective, pivotkit, EventCalendar), so every package keeps the version pinned in its module's lock
  * file. CSS is webpack's own, configured as in build/webpack.base.cjs.
  */
 const repoRoot = path.resolve(__dirname, "..", "..");
 const siteModules = path.join(__dirname, "node_modules");
 const perspectiveModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Perspective", "node_modules");
 const pivotModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "node_modules");
+const calendarModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "node_modules");
 
 module.exports = {
     mode: "production",
@@ -66,7 +68,7 @@ module.exports = {
     },
     experiments: { asyncWebAssembly: false, syncWebAssembly: false, css: true },
     optimization: { minimizeOptions: { css: false } },
-    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, "node_modules"] },
+    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, "node_modules"] },
     resolveLoader: { modules: [siteModules, "node_modules"] },
     performance: { hints: false }
 };

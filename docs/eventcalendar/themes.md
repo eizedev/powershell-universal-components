@@ -1,14 +1,18 @@
 ---
-description: "Themes of New-UDEventCalendar: light and dark with the app, twelve type colours, and the --psu-calendar-* CSS custom properties for a corporate design."
+description: "Themes and layout of New-UDEventCalendar: light and dark with the app, twelve type colours, the --psu-calendar-* CSS custom properties, height and narrow containers."
 ---
 
-# Themes
+# Themes and layout
 
 The calendar follows the app's light and dark switch. Every colour, size and font it shows comes from
 a CSS custom property with a light and a dark default, so an app's stylesheet changes the calendar
 without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
 property that the [charts](../echarts/themes.md#css-custom-properties) and the pivot report read too,
 then the module's default.
+
+--8<-- "examples/a-calendar-in-your-colours.md"
+
+For every calendar of an app, in its stylesheet:
 
 ```css
 :root {
@@ -61,4 +65,10 @@ their mode. With more than twelve types the colours repeat.
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
 
-`-Height`, `-ClassName` and `-Style` set one calendar; the properties set every calendar of the app.
+## Layout
+
+The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`); the
+panel sits beside it. In a container narrower than 760 px the panel moves below the calendar and the
+toolbar wraps, so it works in a narrow column, a modal, a tab or an expansion panel. A calendar in a
+closed tab or panel draws when it is shown. `-ClassName` and `-Style` set one calendar; the properties
+set every calendar of the app.

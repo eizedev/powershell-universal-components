@@ -20,11 +20,12 @@ import EChart from "../../../modules/PowerShellUniversal.Component.ECharts/Compo
 
 const EVENTS = {
     onClick: "-OnClick", onSelect: "-OnSelect", onZoom: "-OnZoom", onLegendChange: "-OnLegendChange",
-    onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate"
+    onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate",
+    onEventClick: "-OnEventClick", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction"
 };
-// where this script was loaded from: examples.json and the Perspective and pivot chunks lie next to it
+// where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -96,6 +97,7 @@ const roots = new Map();
 const COMPONENTS = {
     echarts: async () => ({ Component: EChart }),
     perspective: async () => ({ Component: (await import(/* webpackChunkName: "perspective" */ "./perspective.js")).default }),
+    eventcalendar: async () => ({ Component: (await import(/* webpackChunkName: "eventcalendar" */ "./eventcalendar.js")).default }),
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");
         return { Component: m.default, styles: m.styles };

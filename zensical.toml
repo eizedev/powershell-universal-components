@@ -60,8 +60,10 @@ nav = [
   ] },
   { "Event calendar" = [
     { "Overview" = "eventcalendar/index.md" },
+    { "Data and views" = "eventcalendar/data.md" },
+    { "Detail panel and export" = "eventcalendar/panel.md" },
     { "Events and updates" = "eventcalendar/events.md" },
-    { "Themes" = "eventcalendar/themes.md" },
+    { "Themes and layout" = "eventcalendar/themes.md" },
     { "Commands and parameters" = "eventcalendar/reference.md" },
   ] },
   { "Pivot" = [

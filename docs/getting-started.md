@@ -62,7 +62,7 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 
 DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are; column names are
 matched without regard to case. How the data is read: [ECharts: Data](echarts/data.md),
-[Event calendar](eventcalendar/index.md#data), [Perspective](perspective/index.md#data), [Pivot](pivot/data.md).
+[Event calendar](eventcalendar/data.md), [Perspective](perspective/index.md#data), [Pivot](pivot/data.md).
 
 The same rows as a table readers rearrange themselves:
 

@@ -48,7 +48,7 @@ npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
 The design's stylesheet comes from eizedev/brand (`docs/assets/site.css`, not committed): copy it from
-there for a local build. A new example goes into `examples.ps1` and is included on the page it belongs
+there for a local build. A new example goes into `examples.ps1` (the event calendar's into `examples-eventcalendar.ps1`) and is included on the page it belongs
 to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
