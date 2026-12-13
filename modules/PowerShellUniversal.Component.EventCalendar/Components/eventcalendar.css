@@ -1,0 +1,300 @@
+/*
+ * The calendar's look: a neutral design that follows PSU's light and dark theme, themable from the
+ * app's stylesheet. Every visual value is a token; literals live only in the --psu-default-calendar-*
+ * blocks below (light, then dark). Three layers, the first one set wins:
+ *   1. --psu-calendar-*  set on :root by the app's stylesheet, for the calendar only;
+ *   2. --psu-chart-*     the properties the ECharts and pivot modules read (text, muted, grid, accent,
+ *                        font size, series colours 1-12), so one corporate palette themes them all;
+ *   3. --psu-default-calendar-* below: PSU's own look, per mode.
+ * The resolved values are --udec-* on the component's root; the rules use only those. EventCalendar
+ * itself is styled through its documented --ec-* properties, never through its internals. The list
+ * of tokens is documented in docs/eventcalendar/themes.md (tests/js/eventcalendar.test.js keeps both
+ * in step).
+ *
+ * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
+ * --psu-chart-n, then a calm default. An event is a tint of its colour with a bar in the full colour.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udec {
+    --psu-default-calendar-background: #ffffff;
+    --psu-default-calendar-surface: #f5f6f8;
+    --psu-default-calendar-text: rgba(0, 0, 0, 0.87);
+    --psu-default-calendar-muted: #5f6b76;
+    --psu-default-calendar-border: #e0e3e7;
+    --psu-default-calendar-accent: #1976d2;
+    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 5%, transparent);
+    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, transparent);
+    --psu-default-calendar-now: #d84315;
+    --psu-default-calendar-danger: #c62828;
+    --psu-default-calendar-event-tint: 14%;
+    --psu-default-calendar-history-slow: #b7791f;
+    --psu-default-calendar-history-failed: #c2410c;
+    --psu-default-calendar-type-1: #1769aa;
+    --psu-default-calendar-type-2: #b45309;
+    --psu-default-calendar-type-3: #2f7d55;
+    --psu-default-calendar-type-4: #57606a;
+    --psu-default-calendar-type-5: #7b4fb0;
+    --psu-default-calendar-type-6: #0f7c86;
+    --psu-default-calendar-type-7: #a3364a;
+    --psu-default-calendar-type-8: #6b6b16;
+    --psu-default-calendar-type-9: #375a9e;
+    --psu-default-calendar-type-10: #8a5a2b;
+    --psu-default-calendar-type-11: #5b6f82;
+    --psu-default-calendar-type-12: #9b4d96;
+    /* the same in both modes */
+    --psu-default-calendar-font-size: 14px;
+    --psu-default-calendar-font-size-small: 12px;
+    --psu-default-calendar-font-size-title: 18px;
+    --psu-default-calendar-weight-strong: 600;
+    --psu-default-calendar-radius: 8px;
+    --psu-default-calendar-radius-small: 5px;
+    --psu-default-calendar-gap: 12px;
+    --psu-default-calendar-height: 640px;
+    --psu-default-calendar-panel-width: 340px;
+    --psu-default-calendar-slot-width: 56px;
+    --psu-default-calendar-control-height: 36px;
+    --psu-default-calendar-event-bar-width: 3px;
+    --psu-default-calendar-history-height: 70px;
+    --psu-default-calendar-line-width: 1px;
+    --psu-default-calendar-focus-width: 2px;
+    color-scheme: light;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udec {
+    --psu-default-calendar-background: #121212;
+    --psu-default-calendar-surface: #1c1f23;
+    --psu-default-calendar-text: rgba(255, 255, 255, 0.85);
+    --psu-default-calendar-muted: #9aa4ae;
+    --psu-default-calendar-border: #2e3338;
+    --psu-default-calendar-accent: #90caf9;
+    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 8%, transparent);
+    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, transparent);
+    --psu-default-calendar-now: #ff8a65;
+    --psu-default-calendar-danger: #ef9a9a;
+    --psu-default-calendar-event-tint: 28%;
+    --psu-default-calendar-history-slow: #f6c35b;
+    --psu-default-calendar-history-failed: #fb923c;
+    --psu-default-calendar-type-1: #5aa9e6;
+    --psu-default-calendar-type-2: #f0a04b;
+    --psu-default-calendar-type-3: #5cc58e;
+    --psu-default-calendar-type-4: #a0aab4;
+    --psu-default-calendar-type-5: #b893e8;
+    --psu-default-calendar-type-6: #4fc3cf;
+    --psu-default-calendar-type-7: #ec8a9c;
+    --psu-default-calendar-type-8: #c9c96a;
+    --psu-default-calendar-type-9: #8aa8e6;
+    --psu-default-calendar-type-10: #d4a373;
+    --psu-default-calendar-type-11: #9fb3c6;
+    --psu-default-calendar-type-12: #da99d4;
+    color-scheme: dark;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udec {
+    --udec-background: var(--psu-calendar-background, var(--psu-default-calendar-background));
+    --udec-surface: var(--psu-calendar-surface, var(--psu-default-calendar-surface));
+    --udec-text: var(--psu-calendar-text, var(--psu-chart-text, var(--psu-default-calendar-text)));
+    --udec-muted: var(--psu-calendar-muted, var(--psu-chart-muted, var(--psu-default-calendar-muted)));
+    --udec-border: var(--psu-calendar-border, var(--psu-chart-grid, var(--psu-default-calendar-border)));
+    --udec-accent: var(--psu-calendar-accent, var(--psu-chart-accent, var(--psu-default-calendar-accent)));
+    --udec-today: var(--psu-calendar-today, var(--psu-default-calendar-today));
+    --udec-highlight: var(--psu-calendar-highlight, var(--psu-default-calendar-highlight));
+    --udec-now: var(--psu-calendar-now, var(--psu-default-calendar-now));
+    --udec-danger: var(--psu-calendar-danger, var(--psu-default-calendar-danger));
+    --udec-event-tint: var(--psu-calendar-event-tint, var(--psu-default-calendar-event-tint));
+    --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
+    --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
+    --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-history-failed));
+    --udec-font-size: var(--psu-calendar-font-size, var(--psu-chart-font-size, var(--psu-default-calendar-font-size)));
+    --udec-font-size-small: var(--psu-calendar-font-size-small, var(--psu-default-calendar-font-size-small));
+    --udec-font-size-title: var(--psu-calendar-font-size-title, var(--psu-default-calendar-font-size-title));
+    --udec-weight-strong: var(--psu-calendar-weight-strong, var(--psu-default-calendar-weight-strong));
+    --udec-radius: var(--psu-calendar-radius, var(--psu-default-calendar-radius));
+    --udec-radius-small: var(--psu-calendar-radius-small, var(--psu-default-calendar-radius-small));
+    --udec-gap: var(--psu-calendar-gap, var(--psu-default-calendar-gap));
+    --udec-height: var(--psu-calendar-height, var(--psu-default-calendar-height));
+    --udec-panel-width: var(--psu-calendar-panel-width, var(--psu-default-calendar-panel-width));
+    --udec-slot-width: var(--psu-calendar-slot-width, var(--psu-default-calendar-slot-width));
+    --udec-control-height: var(--psu-calendar-control-height, var(--psu-default-calendar-control-height));
+    --udec-event-bar-width: var(--psu-calendar-event-bar-width, var(--psu-default-calendar-event-bar-width));
+    --udec-history-height: var(--psu-calendar-history-height, var(--psu-default-calendar-history-height));
+    --udec-line-width: var(--psu-calendar-line-width, var(--psu-default-calendar-line-width));
+    --udec-focus-width: var(--psu-calendar-focus-width, var(--psu-default-calendar-focus-width));
+
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--udec-gap);
+    min-width: 0;
+    color: var(--udec-text);
+    font-size: var(--udec-font-size);
+}
+
+.udec .udec-type-1 { --udec-type: var(--psu-calendar-type-1, var(--psu-chart-1, var(--psu-default-calendar-type-1))); }
+.udec .udec-type-2 { --udec-type: var(--psu-calendar-type-2, var(--psu-chart-2, var(--psu-default-calendar-type-2))); }
+.udec .udec-type-3 { --udec-type: var(--psu-calendar-type-3, var(--psu-chart-3, var(--psu-default-calendar-type-3))); }
+.udec .udec-type-4 { --udec-type: var(--psu-calendar-type-4, var(--psu-chart-4, var(--psu-default-calendar-type-4))); }
+.udec .udec-type-5 { --udec-type: var(--psu-calendar-type-5, var(--psu-chart-5, var(--psu-default-calendar-type-5))); }
+.udec .udec-type-6 { --udec-type: var(--psu-calendar-type-6, var(--psu-chart-6, var(--psu-default-calendar-type-6))); }
+.udec .udec-type-7 { --udec-type: var(--psu-calendar-type-7, var(--psu-chart-7, var(--psu-default-calendar-type-7))); }
+.udec .udec-type-8 { --udec-type: var(--psu-calendar-type-8, var(--psu-chart-8, var(--psu-default-calendar-type-8))); }
+.udec .udec-type-9 { --udec-type: var(--psu-calendar-type-9, var(--psu-chart-9, var(--psu-default-calendar-type-9))); }
+.udec .udec-type-10 { --udec-type: var(--psu-calendar-type-10, var(--psu-chart-10, var(--psu-default-calendar-type-10))); }
+.udec .udec-type-11 { --udec-type: var(--psu-calendar-type-11, var(--psu-chart-11, var(--psu-default-calendar-type-11))); }
+.udec .udec-type-12 { --udec-type: var(--psu-calendar-type-12, var(--psu-chart-12, var(--psu-default-calendar-type-12))); }
+/* an event without a type: the accent */
+.udec .udec-type-0 { --udec-type: var(--udec-accent); }
+
+/* ---- EventCalendar, through its documented properties ------------------------------------------ */
+.udec .ec {
+    color-scheme: inherit;
+    --ec-bg-color: var(--udec-background);
+    --ec-text-color: var(--udec-text);
+    --ec-border-color: var(--udec-border);
+    --ec-button-bg-color: var(--udec-background);
+    --ec-button-border-color: var(--udec-border);
+    --ec-button-text-color: var(--udec-text);
+    --ec-button-active-bg-color: var(--udec-surface);
+    --ec-button-active-border-color: var(--udec-accent);
+    --ec-button-active-text-color: var(--udec-text);
+    --ec-today-bg-color: var(--udec-today);
+    --ec-highlight-color: var(--udec-highlight);
+    --ec-now-indicator-color: var(--udec-now);
+    --ec-popup-bg-color: var(--udec-background);
+    --ec-event-text-color: var(--udec-text);
+    height: 100%;
+}
+
+.udec .ec-button { border-radius: var(--udec-radius); }
+.udec .ec-toolbar .ec-button { min-height: var(--udec-control-height); }
+.udec .ec-title { font-size: var(--udec-font-size-title); font-weight: var(--udec-weight-strong); }
+
+.udec .udec-event {
+    --ec-event-bg-color: color-mix(in srgb, var(--udec-type) var(--udec-event-tint), var(--udec-background));
+    border-inline-start: var(--udec-event-bar-width) solid var(--udec-type);
+    border-radius: var(--udec-radius-small);
+    box-shadow: none;
+}
+.udec .udec-event .ec-event-title { font-weight: var(--udec-weight-strong); }
+.udec .udec-event .udec-subtitle { color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: inherit; }
+/* in the list view the colour is EventCalendar's dot; the row stays on the background */
+.udec .ec-list .udec-event { --ec-event-bg-color: transparent; border-inline-start: 0; }
+
+/* ---- layout: calendar and panel side by side, the panel below in a narrow container ------------- */
+.udec .udec-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--udec-panel-width);
+    gap: var(--udec-gap);
+    min-width: 0;
+}
+.udec .udec-calendar { height: var(--udec-height); min-width: 0; }
+/* the width where the panel moves below the calendar: a layout step (container queries take no var()) */
+@container (max-width: 760px) {
+    .udec .udec-body { grid-template-columns: minmax(0, 1fr); }
+    /* EventCalendar's toolbar keeps one line; narrow, the title takes its own line above the buttons */
+    .udec .ec-toolbar { flex-wrap: wrap; gap: var(--udec-gap); }
+    .udec .ec-toolbar .ec-center { order: -1; flex-basis: 100%; }
+    .udec .ec-toolbar .ec-start, .udec .ec-toolbar .ec-end { display: flex; flex-wrap: nowrap; gap: var(--udec-gap); }
+}
+
+/* ---- toolbar ----------------------------------------------------------------------------------- */
+.udec .udec-toolbar { display: flex; flex-wrap: wrap; gap: var(--udec-gap); align-items: center; }
+.udec .udec-search { flex: 1 1 220px; min-width: 0; }
+.udec .udec-search input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--udec-control-height);
+    padding: 0 var(--udec-gap);
+    border: var(--udec-line-width) solid var(--udec-border);
+    border-radius: var(--udec-radius);
+    background: var(--udec-surface);
+    color: var(--udec-text);
+    font: inherit;
+}
+.udec .udec-search input:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
+.udec .udec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.udec .udec-types, .udec .udec-export, .udec .udec-actions, .udec .udec-chips { display: flex; flex-wrap: wrap; gap: calc(var(--udec-gap) / 2); }
+
+.udec .udec-button, .udec .udec-type-toggle, .udec .udec-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--udec-gap) / 2);
+    min-height: var(--udec-control-height);
+    padding: 0 var(--udec-gap);
+    border: var(--udec-line-width) solid var(--udec-border);
+    border-radius: var(--udec-radius);
+    background: var(--udec-background);
+    color: var(--udec-text);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.udec .udec-button:hover, .udec .udec-type-toggle:hover, .udec .udec-chip:hover { background: var(--udec-surface); }
+.udec .udec-button:focus-visible, .udec .udec-type-toggle:focus-visible, .udec .udec-chip:focus-visible, .udec .udec-close:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
+.udec .udec-type-toggle[aria-pressed="false"] { color: var(--udec-muted); text-decoration: line-through; }
+.udec .udec-type-toggle[aria-pressed="false"] .udec-swatch { background: transparent; }
+.udec .udec-swatch {
+    width: calc(var(--udec-font-size) * 0.75);
+    height: calc(var(--udec-font-size) * 0.75);
+    border: var(--udec-focus-width) solid var(--udec-type);
+    border-radius: var(--udec-radius-small);
+    background: var(--udec-type);
+    box-sizing: border-box;
+}
+
+/* ---- detail panel ------------------------------------------------------------------------------ */
+.udec .udec-panel {
+    min-width: 0;
+    max-height: var(--udec-height);
+    overflow: auto;
+    padding: var(--udec-gap);
+    border: var(--udec-line-width) solid var(--udec-border);
+    border-radius: var(--udec-radius);
+    background: var(--udec-background);
+}
+.udec .udec-panel-empty { color: var(--udec-muted); }
+.udec .udec-panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--udec-gap); }
+.udec .udec-tag {
+    padding: 0 calc(var(--udec-gap) * 0.75);
+    border-radius: var(--udec-radius);
+    background: color-mix(in srgb, var(--udec-type) var(--udec-event-tint), var(--udec-background));
+    border-inline-start: var(--udec-event-bar-width) solid var(--udec-type);
+    font-size: var(--udec-font-size-small);
+    font-weight: var(--udec-weight-strong);
+}
+.udec .udec-close {
+    min-width: var(--udec-control-height);
+    min-height: var(--udec-control-height);
+    border: 0;
+    border-radius: var(--udec-radius);
+    background: transparent;
+    color: var(--udec-muted);
+    font-size: var(--udec-font-size-title);
+    cursor: pointer;
+}
+.udec .udec-panel-title { margin: calc(var(--udec-gap) / 2) 0 0; font-size: var(--udec-font-size-title); font-weight: var(--udec-weight-strong); }
+.udec .udec-when { color: var(--udec-muted); }
+.udec .udec-fields { display: grid; grid-template-columns: minmax(6em, max-content) minmax(0, 1fr); gap: calc(var(--udec-gap) / 2) var(--udec-gap); margin: var(--udec-gap) 0; }
+.udec .udec-fields dt { color: var(--udec-muted); }
+.udec .udec-fields dd { margin: 0; overflow-wrap: anywhere; }
+.udec .udec-block { margin-top: var(--udec-gap); }
+.udec .udec-block-title { margin: 0 0 calc(var(--udec-gap) / 2); color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: var(--udec-weight-strong); }
+.udec .udec-text { margin: 0; white-space: pre-line; }
+.udec .udec-list { margin: 0; padding-inline-start: 1.4em; }
+.udec .udec-chip-plain { cursor: default; }
+.udec .udec-chip { color: var(--udec-accent); }
+.udec .udec-table-wrap { overflow-x: auto; }
+.udec .udec-table { width: 100%; border-collapse: collapse; font-size: var(--udec-font-size-small); }
+.udec .udec-table th, .udec .udec-table td { padding: calc(var(--udec-gap) / 3) calc(var(--udec-gap) / 2); border-bottom: var(--udec-line-width) solid var(--udec-border); text-align: start; }
+.udec .udec-table th { color: var(--udec-muted); font-weight: var(--udec-weight-strong); }
+.udec .udec-history { position: relative; display: flex; align-items: flex-end; gap: calc(var(--udec-gap) / 3); height: var(--udec-history-height); border-bottom: var(--udec-line-width) solid var(--udec-border); }
+.udec .udec-history-bar { flex: 1; border-radius: var(--udec-radius-small) var(--udec-radius-small) 0 0; background: var(--udec-history-bar); }
+.udec .udec-history-slow { background: var(--udec-history-slow); }
+.udec .udec-history-failed { background: var(--udec-history-failed); }
+.udec .udec-history-planned { position: absolute; inset-inline: 0; border-top: var(--udec-line-width) dashed var(--udec-muted); }
+.udec .udec-history-axis { display: flex; justify-content: space-between; color: var(--udec-muted); font-size: var(--udec-font-size-small); }
+.udec .udec-detail-content { margin-top: var(--udec-gap); }
+.udec .udec-actions { margin-top: var(--udec-gap); }
+.udec .udec-button-danger { color: var(--udec-danger); }

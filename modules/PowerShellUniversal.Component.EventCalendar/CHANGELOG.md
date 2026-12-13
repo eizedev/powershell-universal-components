@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- `New-UDEventCalendar`: resource timeline, week, month and list views of EventCalendar, with a detail panel per event ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Search, a type filter, and JSON, CSV, XLSX and ICS export of the events a reader sees ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Events to PowerShell: `-OnEventClick`, `-OnChange` (move, resize), `-OnCreate` (select), `-OnDelete` and `-OnAction` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- `-LoadEvents` for the visible range, and PSU components in the panel through `-DetailContent` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Light and dark theme through `--psu-calendar-*` tokens, and `Get-UDElement` with view, range, selection and filters ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- `ConvertTo-UDEventCalendarData`, `New-UDEventCalendarLink`, `New-UDEventCalendarTable`, `New-UDEventCalendarHistory` and `Set-UDEventCalendarData` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).

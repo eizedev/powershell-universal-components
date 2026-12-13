@@ -1,0 +1,76 @@
+import { eventPayload, wallClock } from "./events.js";
+
+/*
+ * EventCalendar's callbacks, created once per mount. They read the latest props and state through
+ * `latest` (a ref) and report to PowerShell through the endpoints PSU put into the props
+ * (-OnEventClick, -OnChange, -OnCreate). Payloads are small and carry wall-clock times of the
+ * calendar's time zone (events.js wallClock) with the zone's name.
+ */
+export function createHandlers(latest) {
+    const call = (name, data) => {
+        const handler = latest.current.props[name];
+        if (typeof handler === "function") handler(data);
+    };
+    const zone = () => latest.current.props.timeZone || "local";
+    const changed = (kind, info) => {
+        const data = { kind, ...eventPayload(info.event), timeZone: zone(), oldStart: wallClock(info.oldEvent && info.oldEvent.start), oldEnd: wallClock(info.oldEvent && info.oldEvent.end) };
+        if (info.newResource) {
+            data.resourceId = String(info.newResource.id);
+            data.oldResourceId = info.oldResource ? String(info.oldResource.id) : null;
+        }
+        call("onChange", data);
+        if (info.event.id === latest.current.selectedId) latest.current.select(info.event);
+    };
+    return {
+        eventClick: ({ event }) => {
+            latest.current.select(event);
+            call("onEventClick", { ...eventPayload(event), timeZone: zone() });
+        },
+        eventDrop: (info) => changed("move", info),
+        eventResize: (info) => changed("resize", info),
+        select: (info) => {
+            call("onCreate", { start: wallClock(info.start), end: wallClock(info.end), allDay: info.allDay === true, resourceId: info.resource ? String(info.resource.id) : null, timeZone: zone() });
+            latest.current.calendar.current?.unselect();
+        },
+        // after new rows (Set-UDEventCalendarData, -LoadEvents): the panel shows the selected event as
+        // it is now, or the selection of a remount finds its event; an event that is gone is deselected
+        eventAllUpdated: () => {
+            const id = latest.current.selectedId;
+            if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
+        },
+        datesSet: (info) => latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end))
+    };
+}
+
+/**
+ * The events of -LoadEvents: EventCalendar asks for the visible range on every navigation, the
+ * endpoint answers with ConvertTo-UDEventCalendarData's rows (PSU sends them as JSON text).
+ */
+export function createEventSource(latest, convert) {
+    return {
+        events: (info) => {
+            const load = latest.current.props.loadEvents;
+            if (typeof load !== "function") return [];
+            return load({ start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" }).then((answer) => convert(answerRows(answer)));
+        }
+    };
+}
+
+/**
+ * The rows an endpoint returned. PSU sends a script block's output as one array, so the one array
+ * ConvertTo-UDEventCalendarData returns arrives inside another: nested arrays are joined into one list.
+ */
+export function answerRows(answer) {
+    const parsed = parseAnswer(answer);
+    return Array.isArray(parsed) ? parsed.flat() : [];
+}
+
+/** What an endpoint returned: PSU hands it over as JSON text, an object or nothing. */
+export function parseAnswer(answer) {
+    if (typeof answer !== "string") return answer ?? null;
+    try {
+        return JSON.parse(answer);
+    } catch {
+        return null;
+    }
+}
