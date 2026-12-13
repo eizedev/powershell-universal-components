@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 /*
  * The frame's states, as pivotkit's report has them (use-big-result.js there): "Enlarge" lets the
@@ -25,7 +25,8 @@ export function useFrame(root) {
         doc.addEventListener("fullscreenchange", sync);
         return () => doc.removeEventListener("fullscreenchange", sync);
     }, [root]);
-    useEffect(() => {
+    // in the commit, not after the paint: an Escape right after Enlarge must find the listener
+    useLayoutEffect(() => {
         if (!enlarged) return undefined;
         // a PSU modal over the enlarged calendar takes its Escape first
         const onKey = (e) => {
