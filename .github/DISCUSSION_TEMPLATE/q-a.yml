@@ -25,6 +25,7 @@ body:
         - ECharts
         - Pivot
         - Perspective
+        - EventCalendar
         - A demo module
         - Other
   - type: input

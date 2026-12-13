@@ -18,6 +18,17 @@ offset (a local `DateTime`, a `DateTimeOffset`) is a moment, shown in the calend
 written. `-TimeZone` takes `local`, `UTC`, an offset such as `+02:00` or an IANA name such as
 `Europe/Berlin`.
 
+`Get-Date` returns a local `DateTime`, so dates built from it are moments: a reader in another time
+zone sees them shifted. For times that mean the same clock time everywhere, such as a meeting at
+09:00, drop the zone:
+
+```powershell
+$today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+```
+
+The end of an all-day event is the day after its last day (`End` of a one-day holiday on 25 December
+is 26 December), as in iCalendar. Add one day to an inclusive end date from SQL.
+
 ## Resources and views
 
 `-Resources` are the rows of the resource timeline: objects with `Id`, `Title` and `Group`, a
@@ -27,7 +38,7 @@ An event belongs to the rows its `-Resource` column names (one id or several).
 `-View` sets the view to start with; `-Views` the switch above the calendar: `ResourceTimelineDay`,
 `ResourceTimelineWeek`, `TimeGridDay`, `TimeGridWeek`, `DayGridMonth`, `ListWeek`, `ListMonth`. Without
 `-Views` the calendar offers the timeline (when there are resources), week, month and list. The week's
-timeline steps in three hours (`-SlotDuration`); `-Date`, `-FirstDay` and `-ScrollTime` set where it
+timeline steps in three hours and the day's in one (`-SlotDuration`); `-Date`, `-FirstDay` and `-ScrollTime` set where it
 starts. `-Locale` sets the date and time format, `-Labels` the words of the calendar's own controls.
 
 ## Types
