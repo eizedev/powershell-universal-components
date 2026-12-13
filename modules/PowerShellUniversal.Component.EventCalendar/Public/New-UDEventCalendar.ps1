@@ -47,7 +47,7 @@ function New-UDEventCalendar {
         The time the day and week views scroll to first, e.g. 07:00.
     .PARAMETER Types
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
-        or names. Type n takes colour slot n (1-12). Default: the types of the events, in order.
+        or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
     .PARAMETER Search
         A search field above the calendar, over title, subtitle and detail texts.
     .PARAMETER TypeFilter
@@ -63,7 +63,7 @@ function New-UDEventCalendar {
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), search, searchPlaceholder,
-        types, export, details, empty, deleted, delete, close, loading, noEvents, failed, planned, runs.
+        types, export, details, empty, deleted, delete, close, noEvents, failed, planned, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height
@@ -74,7 +74,7 @@ function New-UDEventCalendar {
         CSS styles of the outer element.
     .PARAMETER LoadEvents
         Loads the events of the visible range on every navigation, in place of -Events. $EventData: start,
-        end, timeZone. Return the output of ConvertTo-UDEventCalendarData.
+        end, timeZone. Return the output of ConvertTo-UDEventCalendarData. Give -Types with it.
     .PARAMETER OnEventClick
         Runs on a click on an event. $EventData: id, title, start, end, allDay, resourceIds, type, timeZone.
     .PARAMETER OnChange

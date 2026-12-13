@@ -24,7 +24,9 @@ export function duration(value) {
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 }
 
+// a week of hours does not fit a screen: the week steps in three hours, the day in one
 const WEEK_SLOT = "03:00";
+const DAY_SLOT = "01:00";
 const HOURS = { hour: "2-digit", minute: "2-digit" };
 
 function buttonText(labels, views) {
@@ -54,9 +56,8 @@ export function calendarOptions(p, labels, resources) {
         height: "100%",
         allDaySlot: p.allDaySlot !== false,
         firstDay: Number.isInteger(p.firstDay) ? p.firstDay : 1,
-        // a week of hours does not fit a screen: the week's timeline steps in three hours unless set
         views: {
-            resourceTimelineDay: slot ? { slotDuration: slot, slotLabelFormat: HOURS } : { slotLabelFormat: HOURS },
+            resourceTimelineDay: { slotDuration: slot || DAY_SLOT, slotLabelFormat: HOURS },
             resourceTimelineWeek: { slotDuration: slot || WEEK_SLOT, slotLabelFormat: HOURS }
         },
         noEventsContent: labels.noEvents

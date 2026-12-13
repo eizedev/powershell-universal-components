@@ -45,7 +45,8 @@ that computes the value from the row in `$_`. Without a mapping it reads the col
 Rows without an id or a start are left out with a warning. `-Events` of `New-UDEventCalendar` also
 takes raw rows and converts them with these default columns.
 
-Dates: a date with an offset (a local `DateTime`, a `DateTimeOffset`) is a moment, shown in the
+Dates are `DateTime` values or ISO 8601 text (`2026-12-14T22:00`); the calendar leaves out rows with
+other text. A date without a time is still a timed event unless `-AllDay` says so. A date with an offset (a local `DateTime`, a `DateTimeOffset`) is a moment, shown in the
 calendar's `-TimeZone` (default: the reader's). A date without one, as most SQL dates come, is shown as
 written. `-TimeZone` takes `local`, `UTC`, an offset such as `+02:00` or an IANA name such as
 `Europe/Berlin`.
@@ -66,7 +67,7 @@ starts. `-Locale` sets the date and time format, `-Labels` the words of the cale
 
 `-Types` lists the event types in their order with a label each: `[ordered]@{ patch = 'Patch window' }`.
 Type n takes colour n of twelve calm colours that work in light and dark ([Themes](themes.md)). Without
-`-Types` the types of the events count, in the order they appear. `-TypeFilter` adds one toggle per
+`-Types` the types of the events count, in the order they appear (with `-LoadEvents`, give `-Types`). `-TypeFilter` adds one toggle per
 type.
 
 ## The detail panel

@@ -11,7 +11,10 @@ function when(event, locale) {
     // EventCalendar's Dates carry the calendar's wall-clock time in their local fields (events.js)
     const format = new Intl.DateTimeFormat(locale || undefined, options);
     const start = format.format(event.start);
-    const end = event.end && +event.end !== +event.start ? format.format(event.end) : "";
+    // an all-day event ends at the start of the day after it (EventCalendar's exclusive end): show its last day
+    const last = event.end ? new Date(event.end) : null;
+    if (last && event.allDay) last.setDate(last.getDate() - 1);
+    const end = last && last > event.start ? format.format(last) : "";
     const minutes = event.end && !event.allDay ? Math.round((event.end - event.start) / 60000) : 0;
     return [start, end].filter(Boolean).join(" – ") + (minutes > 0 ? ` · ${minutes} min` : "");
 }

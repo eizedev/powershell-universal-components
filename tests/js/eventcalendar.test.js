@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { blockSummary, blockText, normalizeBlocks, safeUrl } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
-import { eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
+import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
 import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/types.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
@@ -17,7 +17,7 @@ test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", 
     assert.equal(safeUrl("/ops/assets/SRV1"), "/ops/assets/SRV1");
     assert.equal(safeUrl(" https://example.com/x "), "https://example.com/x");
     assert.equal(safeUrl("mailto:ops@example.com"), "mailto:ops@example.com");
-    for (const bad of ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "ops/x", "", null, 42]) {
+    for (const bad of ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://ok.example/\r\nx", "ops/x", "", null, 42]) {
         assert.equal(safeUrl(bad), null, String(bad));
     }
 });
@@ -129,6 +129,8 @@ test("viewList, duration and the options from props", () => {
     assert.equal(options.firstDay, 0);
     assert.equal(options.buttonText.today, "Heute");
     assert.equal(options.views.resourceTimelineWeek.slotDuration, "01:00");
+    assert.equal(calendarOptions({}, labels, []).views.resourceTimelineDay.slotDuration, "01:00");
+    assert.equal(calendarOptions({}, labels, []).views.resourceTimelineWeek.slotDuration, "03:00");
     assert.equal(calendarOptions({}, labels, [{ id: "r" }]).views.resourceTimelineWeek.slotDuration, "03:00", "the week's default step");
     assert.equal(options.timeZone, "UTC");
     assert.deepEqual(changedKeys({ a: 1, b: [1] }, { a: 1, b: [2], c: 3 }), ["b", "c"]);
@@ -197,4 +199,28 @@ test("the themes page lists every --psu-calendar-* property of the stylesheet, a
     for (let i = 2; i < 12; i++) onPage.add(`--psu-calendar-type-${i}`);
     assert.deepEqual([...inCss].filter((n) => !onPage.has(n)).sort(), [], "in the stylesheet, not on the page");
     assert.deepEqual([...onPage].filter((n) => !inCss.has(n)).sort(), [], "on the page, not in the stylesheet");
+});
+
+test("toCalendarEvents leaves out rows whose start is not an ISO date, and an end that is not one", () => {
+    const events = toCalendarEvents([
+        { id: 1, start: "14.12.2026" },
+        { id: 2, start: 1765700000000 },
+        { id: 3, start: "2026-12-14T09:00:00", end: "later" },
+        { id: 4, start: "2026-12-14", end: "2026-12-15", allDay: true }
+    ], []);
+    assert.deepEqual(events.map((e) => e.id), ["3", "4"]);
+    assert.equal(events[0].end, undefined);
+    assert.equal(events[1].end, "2026-12-15");
+});
+
+test("currentRows: rows handed over across PSU's remount win while the props are the ones they replaced", () => {
+    const mountEvents = [{ id: 1 }];
+    const mountResources = [];
+    const props = { events: mountEvents, resources: mountResources };
+    assert.equal(currentRows(null, props).events, mountEvents);
+    const handed = { from: { events: mountEvents, resources: mountResources }, events: [{ id: 2 }], resources: [{ id: "r" }] };
+    assert.deepEqual(currentRows(handed, props), { events: handed.events, resources: handed.resources });
+    // new rows from Set-UDEventCalendarData after the remount win over the handed-over ones
+    const newer = [{ id: 3 }];
+    assert.equal(currentRows(handed, { events: newer, resources: mountResources }).events, newer);
 });

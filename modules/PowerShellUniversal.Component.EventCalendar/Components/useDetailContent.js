@@ -13,9 +13,11 @@ export function useDetailContent(endpoint, payload) {
     useEffect(() => {
         if (!id || !enabled) return undefined;
         let current = true;
-        endpoint(payload).then((result) => {
-            if (current) setAnswer({ id, content: parseAnswer(result) });
-        });
+        const show = (content) => {
+            if (current) setAnswer({ id, content });
+        };
+        // a script that fails shows nothing; PSU shows its error in the app's log
+        endpoint(payload).then((result) => show(parseAnswer(result)), () => show(null));
         return () => {
             current = false;
         };

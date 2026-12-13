@@ -131,7 +131,7 @@ Describe 'The panel helpers' {
     It 'New-UDEventCalendarLink takes app paths, http(s) and mailto only' {
         (New-UDEventCalendarLink -Text 'a' -Url '/ops/x').url | Should -Be '/ops/x'
         (New-UDEventCalendarLink -Text 'a' -Url 'https://example.com').url | Should -Be 'https://example.com'
-        foreach ($bad in 'javascript:alert(1)', '//evil.example', 'data:text/html,x', 'ops/x') {
+        foreach ($bad in 'javascript:alert(1)', '//evil.example', 'data:text/html,x', 'ops/x', "/`t/evil.example", "/`n/evil.example", "https://ok.example/`r`nx") {
             { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw -Because $bad
         }
         (New-UDEventCalendarLink -Text 'a' -Action 'machine:a').action | Should -Be 'machine:a'

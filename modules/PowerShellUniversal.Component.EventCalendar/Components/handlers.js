@@ -51,7 +51,9 @@ export function createEventSource(latest, convert) {
         events: (info) => {
             const load = latest.current.props.loadEvents;
             if (typeof load !== "function") return [];
-            return load({ start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" }).then((answer) => convert(answerRows(answer)));
+            const range = { start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" };
+            // a script that fails leaves the range empty; PSU shows its error in the app's log
+            return load(range).then((answer) => convert(answerRows(answer)), () => []);
         }
     };
 }

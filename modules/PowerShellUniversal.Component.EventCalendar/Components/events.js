@@ -9,14 +9,29 @@ import { typeOf } from "./types.js";
  */
 
 const str = (v) => (v === null || v === undefined ? "" : String(v));
+// EventCalendar reads a date from its digits and fails on anything else (a number, "14.12.2026")
+const isoDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
 
 /**
- * One EventCalendar event from a row; null without id or start.
+ * The rows the calendar shows: those of New-UDEventCalendar, or the rows Set-UDEventCalendarData sent
+ * before PSU's remount (shared/js/handOver.js). The remount passes the props of the command again, so
+ * the handed-over rows win while the props are still the ones they replaced.
+ * @param {{from: {events: unknown, resources: unknown}, events: unknown, resources: unknown} | null} handed
+ * @param {{events: unknown, resources: unknown}} props
+ */
+export function currentRows(handed, props) {
+    return handed && handed.from.events === props.events && handed.from.resources === props.resources
+        ? { events: handed.events, resources: handed.resources }
+        : { events: props.events, resources: props.resources };
+}
+
+/**
+ * One EventCalendar event from a row; null without id or an ISO start. An end that is not ISO is left out.
  * @param {object} row
  * @param {Array<{name: string, slot: number}>} types
  */
 export function toCalendarEvent(row, types) {
-    if (!row || row.id === undefined || row.id === null || !row.start) return null;
+    if (!row || row.id === undefined || row.id === null || !isoDate(row.start)) return null;
     const type = typeOf(types, row.type);
     const details = normalizeBlocks(row.details);
     const event = {
@@ -27,7 +42,7 @@ export function toCalendarEvent(row, types) {
         classNames: ["udec-event", `udec-type-${type ? type.slot : 0}`],
         extendedProps: { type: type ? type.name : str(row.type), subtitle: str(row.subtitle), details, search: "" }
     };
-    if (row.end) event.end = row.end;
+    if (isoDate(row.end)) event.end = row.end;
     const resources = Array.isArray(row.resourceIds) ? row.resourceIds : row.resourceIds !== undefined && row.resourceIds !== null ? [row.resourceIds] : [];
     if (resources.length) event.resourceIds = resources.map(String);
     event.extendedProps.search = [event.title, event.extendedProps.subtitle, type ? type.label : "", blockText(details)].join(" ").toLowerCase();

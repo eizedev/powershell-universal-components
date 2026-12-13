@@ -20,7 +20,6 @@ export const DEFAULT_LABELS = Object.freeze({
     deleted: "Deleted.",
     delete: "Delete",
     close: "Close",
-    loading: "Loading",
     noEvents: "No events",
     failed: "failed",
     planned: "planned",

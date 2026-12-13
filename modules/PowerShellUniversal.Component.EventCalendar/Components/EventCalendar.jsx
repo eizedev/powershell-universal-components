@@ -3,7 +3,7 @@ import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
-import { eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources } from "./events.js";
+import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions } from "./options.js";
 import { eventContent } from "./content.js";
 import { createEventSource, createHandlers } from "./handlers.js";
@@ -29,11 +29,15 @@ export default function EventCalendar(props) {
     const setSelected = (event) => setSelection(event ? { id: event.id, event: { ...event } } : { id: null, event: null });
     const [notice, setNotice] = useState(null);
     const range = useRef({ view: null, start: null, end: null });
+    // the rows of the mount, and those Set-UDEventCalendarData sent before a remount (events.js currentRows)
+    const [mounted] = useState(() => ({ events: props.events, resources: props.resources }));
+    const [handedRows, setHandedRows] = useState(null);
+    const rows = currentRows(handedRows, props);
 
     const labels = useMemo(() => labelsOf(props.labels), [props.labels]);
-    const types = useMemo(() => typeList(props.types, props.events), [props.types, props.events]);
-    const events = useMemo(() => toCalendarEvents(props.events, types), [props.events, types]);
-    const resources = useMemo(() => toCalendarResources(props.resources), [props.resources]);
+    const types = useMemo(() => typeList(props.types, rows.events), [props.types, rows.events]);
+    const events = useMemo(() => toCalendarEvents(rows.events, types), [rows.events, types]);
+    const resources = useMemo(() => toCalendarResources(rows.resources), [rows.resources]);
     const resourceTitles = useMemo(() => new Map(resources.flatMap((r) => [r, ...(r.children || [])]).map((r) => [r.id, r.title])), [resources]);
     const needle = query.trim().toLowerCase();
 
@@ -49,6 +53,8 @@ export default function EventCalendar(props) {
     }), []);
     const options = { ...calendarOptions(props, labels, resources), ...callbacks };
     const resume = (state, ec) => {
+        const from = state.rows && state.rows.from;
+        if (from && from.events === mounted.events && from.resources === mounted.resources) setHandedRows(state.rows);
         setQuery(state.query ?? "");
         setHidden(new Set(state.hidden ?? []));
         const event = state.selectedId ? ec.getEventById(state.selectedId) : null;
@@ -59,7 +65,9 @@ export default function EventCalendar(props) {
         // on its element for the browser tests, as the ECharts module does
         if (host.current) host.current.calendar = ec;
     };
-    useCalendar(props.id, host, attach, options, () => ({ query, hidden: [...hidden], selectedId }), resume);
+    const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
+    const readState = () => ({ query, hidden: [...hidden], selectedId, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
+    useCalendar(props.id, host, attach, options, readState, resume);
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
     useEffect(() => { if (!props.loadEvents) calendar.current?.setOption("events", events); }, [events, props.loadEvents, calendar]);
