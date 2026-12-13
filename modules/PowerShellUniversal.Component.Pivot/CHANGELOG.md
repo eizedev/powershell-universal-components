@@ -8,12 +8,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Removed
 
 - **Breaking:** listing a template store no longer renames views that Pivot 0.1.0 saved under its
-  file names ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#changes),
+  file names ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
   [#333](https://github.com/eizedev/powershell-universal-components/issues/333)).
     - Who is affected: an app with `New-UDPivotTemplateStore` whose `-Get` returns only the view file
-      text, with such views that no report has listed since Pivot 0.15.0.
-    - What to do: before this update, update to Pivot 0.15 or 0.16 and open each report that uses
-      the store once; a reader's own views move when that reader opens a report.
+      text, with such views that no report listed under Pivot 0.15 or 0.16. A save of such a view adds
+      a second entry, and a delete leaves the old one.
+    - What to do: before this update, update to Pivot 0.15 or 0.16 and load one report that uses the
+      store; each reader's own views move when that reader loads one.
 
 ## [0.16.0] - 2026-12-11
 

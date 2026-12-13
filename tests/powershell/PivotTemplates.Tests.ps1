@@ -325,6 +325,17 @@ Describe 'Save over a stored view (upsert by name): <Kind> store' -ForEach @(@{ 
         & $script:names | Should -Be @('Sales')
     }
 
+    It 'a view stored under another key: replaced and deleted where the store says it is, else a second entry on save and left on delete' {
+        $other = 'users/{0}/by-hand.pivotkit.json' -f (& $script:userKey)
+        & $script:place $other (ConvertTo-UDPivotViewFile -View $script:view -Name 'Sales' -SourceId 'tickets')
+        & $script:save 'Sales' $script:other
+        $afterSave = if ($Kind -eq 'CustomJsonOnly') { @('Sales', 'Sales') } else { @('Sales') }
+        & $script:names | Should -Be $afterSave
+        & $script:invoke @{ Store = $script:store; Action = 'Delete'; Scope = 'user'; UserName = 'alex'; Name = 'Sales'; SourceId = 'tickets' }
+        $afterDelete = if ($Kind -eq 'CustomJsonOnly') { @($other) } else { @() }
+        @(& $script:stored) | Should -Be $afterDelete
+    }
+
     It 'replaces a view made for no named data in place, and it stays one; leaves one of a view stored twice' {
         if ($Kind -eq 'CustomJsonOnly') {
             Set-ItResult -Skipped -Because 'a store whose -Get returns no FileName cannot say where a view put there by hand is stored, so it cannot replace it there (documented on docs/pivot/templates.md)'

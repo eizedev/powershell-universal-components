@@ -1,10 +1,10 @@
 function Clear-UDPivotStoredCopy {
     <#
     .SYNOPSIS
-        Takes views out of where they are stored, except -Keep and a place another view is in.
+        Removes the stored files of a view's name, except -Keep and files another view claims.
     .DESCRIPTION
-        Removes a view of a name that was stored twice (a copy). A failed delete is a warning; with
-        -Strict (Delete) it is an error the reader sees.
+        Removes the views of a name (Delete) or a copy of one stored twice (after a save). A failed
+        delete is a warning; with -Strict (Delete) it is an error the reader sees.
     .PARAMETER Context
         The result of New-UDPivotStoreContext.
     .PARAMETER Found
@@ -33,6 +33,7 @@ function Clear-UDPivotStoredCopy {
         [switch]$Strict
     )
     $claimed = @($All | Where-Object { $Found -notcontains $_ } | ForEach-Object { $_.File })
+    # two entries can share one File: a store without FileName gives each the file a save of its name uses
     $done = @{}
     foreach ($file in @($Found | ForEach-Object { $_.File })) {
         if ($file -eq $Keep -or $claimed -contains $file -or $done.ContainsKey($file)) { continue }
