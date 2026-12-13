@@ -49,7 +49,7 @@ Describe 'Demo module' {
             # Set-UDEventCalendarData sends through PSU's Set-UDElement: record what it sends
             & $script:calendar { function script:Set-UDElement { param($Id, $Properties) $global:EventCalendarDemoSent = @{ Id = $Id; Properties = $Properties } } }
 
-            $app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
+            $script:app = $app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
             $script:pages = @{}
             foreach ($page in $app.Pages) {
                 # dot-sourced: the stub $Session keeps the bookings in this scope, where the tests read them
@@ -101,6 +101,11 @@ Describe 'Demo module' {
             $patches[0].start | Should -Not -Match '(Z|[+-]\d{2}:\d{2})$'
             $next = $patches | Where-Object { [datetime]$_.start -ge (Get-Date).Date } | Sort-Object { [datetime]$_.start } | Select-Object -First 1
             $operations.date | Should -Be ([datetime]$next.start).ToString('yyyy-MM-dd')
+            # the week it opens on shows all three kinds
+            $first = [datetime]$operations.date
+            $first = $first.AddDays(-(([int]$first.DayOfWeek + 6) % 7))
+            $inWeek = $operations.events | Where-Object { [datetime]$_.start -ge $first -and [datetime]$_.start -lt $first.AddDays(7) }
+            @($inWeek.type | Sort-Object -Unique) | Should -Be 'backup', 'change', 'patch'
         }
         It 'opens a modal for a machine link and none for an unknown machine' {
             $operations = $script:pages.Operations
@@ -124,7 +129,7 @@ Describe 'Demo module' {
         It 'books a free range in a room, and refuses one that is taken' {
             $rooms = $script:pages.Rooms
             $before = $Session:EventCalendarRooms.Count
-            $first = $Session:EventCalendarRooms[0]
+            $first = $Session:EventCalendarRooms['b1']
             $global:EventData = [pscustomobject]@{ start = $first.Start.AddHours(-3).ToString('s'); end = $first.Start.AddHours(-2).ToString('s'); resourceId = $first.Room }
             & $rooms.onCreate.ScriptBlock
             $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
@@ -143,23 +148,31 @@ Describe 'Demo module' {
         }
         It 'moves a booking to a free room and back where it was when the room is taken' {
             $rooms = $script:pages.Rooms
-            $booking = $Session:EventCalendarRooms | Where-Object Id -EQ 'b1'
+            $booking = $Session:EventCalendarRooms['b1']
             $start = $booking.Start
             $global:EventData = [pscustomobject]@{ id = 'b1'; start = $start.AddHours(1).ToString('s'); end = $start.AddHours(2).ToString('s'); resourceId = 'boreal' }
             & $rooms.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $booking.Start | Should -Be $start.AddHours(1)
 
-            $other = $Session:EventCalendarRooms | Where-Object Id -EQ 'b2'
+            $other = $Session:EventCalendarRooms['b2']
             $global:EventData = [pscustomobject]@{ id = 'b1'; start = $other.Start.ToString('s'); end = $other.End.ToString('s'); resourceId = $other.Room }
             & $rooms.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
         }
-        It 'deletes a booking' {
+        It 'deletes a booking, and an empty list stays empty' {
             $global:EventData = [pscustomobject]@{ id = 'b3' }
             & $script:pages.Rooms.onDelete.ScriptBlock
-            $Session:EventCalendarRooms.Id | Should -Not -Contain 'b3'
+            $Session:EventCalendarRooms.Keys | Should -Not -Contain 'b3'
+            # the reader deleted every booking: drawing the page again brings no seed bookings back
+            foreach ($id in @($Session:EventCalendarRooms.Keys)) {
+                $global:EventData = [pscustomobject]@{ id = $id }
+                & $script:pages.Rooms.onDelete.ScriptBlock
+            }
+            $page = $script:app.Pages | Where-Object Name -EQ 'Rooms'
+            . $page.Content | Out-Null
+            $Session:EventCalendarRooms.Count | Should -Be 0
         }
     }
 }

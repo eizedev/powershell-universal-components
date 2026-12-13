@@ -13,7 +13,8 @@
     file into an app as it is.
 #>
 
-$today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+$now = [datetime]::SpecifyKind((Get-Date), 'Unspecified')
+$today = $now.Date
 $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
 
 #region Operations data
@@ -66,28 +67,40 @@ foreach ($offset in -1..2) {
             })
     }
 }
-# the calendar opens on the week of the next patch window, so the series is in view
+# the calendar opens on the week of the next patch window; the changes fall into that week and the
+# backup jobs run up to its end, so all three kinds are in view
 $nextPatch = ($operations | Where-Object { $_.Start -ge $today } | Sort-Object Start | Select-Object -First 1).Start
+$patchWeek = $nextPatch.Date.AddDays(-(([int]$nextPatch.DayOfWeek + 6) % 7))
 $changes = @(
-    @{ Day = 2; Hour = 19; Hours = 2; Title = 'Storage firmware 9.4.2'; Ticket = 'CHG0041872'; Owner = 'Team Storage'; Machines = @('SRV-FS01'); Plan = 'Update controller A', 'Check paths', 'Update controller B' }
-    @{ Day = 4; Hour = 18; Hours = 1; Title = 'Certificate renewal, customer portal'; Ticket = 'CHG0041877'; Owner = 'Team Web'; Machines = 'SRV-WEB01', 'SRV-WEB02'; Plan = 'Import the new certificate', 'Switch the binding', 'Test the portal' }
+    @{
+        Day = 2; Hour = 19; Hours = 2; Title = 'Storage firmware 9.4.2'; Ticket = 'CHG0041872'; Owner = 'Team Storage'; Machines = @('SRV-FS01')
+        Plan = 'Update controller A', 'Check paths', 'Update controller B'
+    }
+    @{
+        Day = 4; Hour = 18; Hours = 1; Title = 'Certificate renewal, customer portal'; Ticket = 'CHG0041877'; Owner = 'Team Web'
+        Machines = 'SRV-WEB01', 'SRV-WEB02'; Plan = 'Import the new certificate', 'Switch the binding', 'Test the portal'
+    }
 )
 foreach ($change in $changes) {
-    $start = $monday.AddDays($change.Day).AddHours($change.Hour)
+    $start = $patchWeek.AddDays($change.Day).AddHours($change.Hour)
     $operations.Add([pscustomobject]@{
             Id = $change.Ticket; Title = $change.Title; Start = $start; End = $start.AddHours($change.Hours); Resource = 'changes'; Type = 'change'
             Ticket = $change.Ticket; Owner = $change.Owner; Recurrence = 'Once'; Plan = $change.Plan; Machines = $change.Machines
         })
 }
-# nightly backup jobs, two weeks back and forward; run history from a fixed seed, one failed run
+# nightly backup jobs from two weeks back to the end of the patch week; run history from a fixed seed,
+# one failed run
 $rng = [System.Random]::new(7)
 $jobs = @(
-    @{ Job = 'bk-prod'; Name = 'Production VMs'; Hour = 22; Minutes = 210; Vms = @(@{ VM = 'VM-WEB01'; GB = 120 }, @{ VM = 'VM-WEB02'; GB = 118 }, @{ VM = 'VM-APP03'; GB = 260 }, @{ VM = 'VM-DC01'; GB = 80 }) }
+    @{
+        Job = 'bk-prod'; Name = 'Production VMs'; Hour = 22; Minutes = 210
+        Vms = @(@{ VM = 'VM-WEB01'; GB = 120 }, @{ VM = 'VM-WEB02'; GB = 118 }, @{ VM = 'VM-APP03'; GB = 260 }, @{ VM = 'VM-DC01'; GB = 80 })
+    }
     @{ Job = 'bk-db'; Name = 'Databases'; Hour = 23; Minutes = 90; Vms = @(@{ VM = 'VM-SQL01'; GB = 840 }, @{ VM = 'VM-SQL02'; GB = 830 }) }
     @{ Job = 'bk-fs'; Name = 'File servers'; Hour = 1; Minutes = 120; Vms = @(@{ VM = 'VM-FS01'; GB = 2100 }) }
 )
 foreach ($job in $jobs) {
-    foreach ($day in -14..14) {
+    foreach ($day in -14..(($patchWeek - $monday).Days + 6)) {
         $start = $monday.AddDays($day).AddHours($job.Hour)
         # the ten runs before this one; only a job that has run so far has a history
         $runs = foreach ($run in 1..10) {
@@ -96,7 +109,7 @@ foreach ($job in $jobs) {
                 Failed = $run -eq 7 -and $job.Job -eq 'bk-db'
             }
         }
-        if ($start -gt $today) { $runs = $null }
+        if ($start -gt $now) { $runs = $null }
         $operations.Add([pscustomobject]@{
                 Id = "$($job.Job)-$($start.ToString('yyyyMMdd'))"; Title = "Backup $($job.Name)"; Start = $start; End = $start.AddMinutes($job.Minutes)
                 Resource = $job.Job; Type = 'backup'; Owner = 'Team Storage'; Recurrence = 'Daily'; Planned = $job.Minutes
@@ -133,7 +146,10 @@ foreach ($week in -4..8) {
     foreach ($group in 'Team Windows', 'Team Storage') {
         $members = @($people | Where-Object Group -EQ $group)
         $person = $members[($week + 40) % $members.Count]
-        $team.Add([pscustomobject]@{ Id = "oncall-$($person.Id)-$week"; Title = "On call: $($person.Title)"; Start = $monday.AddDays(7 * $week); End = $monday.AddDays(7 * $week + 7); AllDay = $true; Resource = $person.Id; Type = 'oncall'; Note = "$group, phone in the duty roster" })
+        $team.Add([pscustomobject]@{
+                Id = "oncall-$($person.Id)-$week"; Title = "On call: $($person.Title)"; Start = $monday.AddDays(7 * $week); End = $monday.AddDays(7 * $week + 7)
+                AllDay = $true; Resource = $person.Id; Type = 'oncall'; Note = "$group, phone in the duty roster"
+            })
     }
 }
 $rng = [System.Random]::new(11)
@@ -150,9 +166,16 @@ foreach ($person in $people | Where-Object Id -NE 'holidays') {
 }
 # fixed-date holidays as examples; real ones depend on the country and region
 foreach ($year in $monday.AddMonths(-1).Year..$monday.AddMonths(2).Year) {
-    foreach ($holiday in @(@{ Date = '01-01'; Name = 'New Year' }, @{ Date = '05-01'; Name = 'Labour Day' }, @{ Date = '12-25'; Name = 'Christmas Day' }, @{ Date = '12-26'; Name = 'Boxing Day' })) {
+    $holidays = @(
+        @{ Date = '01-01'; Name = 'New Year' }, @{ Date = '05-01'; Name = 'Labour Day' }
+        @{ Date = '12-25'; Name = 'Christmas Day' }, @{ Date = '12-26'; Name = 'Boxing Day' }
+    )
+    foreach ($holiday in $holidays) {
         $date = [datetime]::ParseExact("$year-$($holiday.Date)", 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
-        $team.Add([pscustomobject]@{ Id = "holiday-$($date.ToString('yyyyMMdd'))"; Title = $holiday.Name; Start = $date; End = $date.AddDays(1); AllDay = $true; Resource = 'holidays'; Type = 'holiday'; Note = 'An example holiday' })
+        $team.Add([pscustomobject]@{
+                Id = "holiday-$($date.ToString('yyyyMMdd'))"; Title = $holiday.Name; Start = $date; End = $date.AddDays(1); AllDay = $true
+                Resource = 'holidays'; Type = 'holiday'; Note = 'An example holiday'
+            })
     }
 }
 $teamEvents = $team | ConvertTo-UDEventCalendarData -Details { [ordered]@{ Note = $_.Note } }
@@ -172,7 +195,8 @@ $bookingColumns = @{ Resource = 'Room'; Subtitle = 'By'; Type = 'Kind' }
 
 New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Operations' -Url '/operations' -Content {
-        New-UDTypography -Variant body2 -Text 'Patch windows, changes and backup jobs, from the week of the next patch window. Click an event for its details; machines and tickets open a modal. Moving an event only shows what PowerShell receives.'
+        New-UDTypography -Variant body2 -Text ('Patch windows, changes and backup jobs, from the week of the next patch window. ' +
+            'Click an event for its details; machines and tickets open a modal. Moving an event only shows what PowerShell receives.')
         $calendar = @{
             Id = 'operations'; Events = $operationEvents; Resources = $operationsRows; View = 'ResourceTimelineWeek'; Date = $nextPatch
             Types = [ordered]@{ patch = 'Patch window'; change = 'Change'; backup = 'Backup' }
@@ -187,7 +211,8 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
                 $machine = $machines[$name]
                 if (-not $machine) { return }
                 Show-UDModal -Header { New-UDTypography -Variant h6 -Text $name } -Content {
-                    New-UDTable -Id "machine-$name" -Data @(foreach ($key in 'Role', 'OS', 'Customer') { [pscustomobject]@{ Property = $key; Value = $machine[$key] } }) -Columns @(
+                    $rows = foreach ($key in 'Role', 'OS', 'Customer') { [pscustomobject]@{ Property = $key; Value = $machine[$key] } }
+                    New-UDTable -Id "machine-$name" -Data @($rows) -Columns @(
                         New-UDTableColumn -Property Property -Title 'Property'
                         New-UDTableColumn -Property Value -Title 'Value'
                     )
@@ -215,45 +240,57 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
     }
     New-UDPage -Name 'Rooms' -Url '/rooms' -Content {
         New-UDTypography -Variant body2 -Text 'Select a free range in a room to book it, drag a booking to move it. Bookings are kept for your session only.'
-        # the bookings of this reader's session, three to start with
-        if (-not $Session:EventCalendarRooms) {
-            $Session:EventCalendarRooms = [System.Collections.Generic.List[object]]@(
-                [pscustomobject]@{ Id = 'b1'; Title = 'Weekly ops meeting'; Start = $today.AddHours(9); End = $today.AddHours(10); Room = 'atlas'; By = 'Anna Keller'; Kind = 'booking' }
-                [pscustomobject]@{ Id = 'b2'; Title = 'Change advisory board'; Start = $today.AddHours(11); End = $today.AddHours(12.5); Room = 'delta'; By = 'Dana Yilmaz'; Kind = 'booking' }
-                [pscustomobject]@{ Id = 'b3'; Title = 'Interview'; Start = $today.AddHours(14); End = $today.AddHours(15); Room = 'cirrus'; By = 'Ben Neumann'; Kind = 'booking' }
+        # the bookings of this reader's session by id, three to start with (a dictionary: PowerShell
+        # would unroll an empty list to $null once the reader deleted every booking)
+        if ($null -eq $Session:EventCalendarRooms) {
+            $Session:EventCalendarRooms = [ordered]@{}
+            $seed = @(
+                [pscustomobject]@{
+                    Id = 'b1'; Title = 'Weekly ops meeting'; Start = $today.AddHours(9); End = $today.AddHours(10); Room = 'atlas'; By = 'Anna Keller'; Kind = 'booking'
+                }
+                [pscustomobject]@{
+                    Id = 'b2'; Title = 'Change advisory board'; Start = $today.AddHours(11); End = $today.AddHours(12.5); Room = 'delta'; By = 'Dana Yilmaz'; Kind = 'booking'
+                }
+                [pscustomobject]@{
+                    Id = 'b3'; Title = 'Interview'; Start = $today.AddHours(14); End = $today.AddHours(15); Room = 'cirrus'; By = 'Ben Neumann'; Kind = 'booking'
+                }
             )
+            foreach ($booking in $seed) { $Session:EventCalendarRooms[$booking.Id] = $booking }
         }
         $calendar = @{
             # only views with a row per room: a booking needs its room
             Id = 'rooms'; Resources = $rooms; View = 'ResourceTimelineDay'; Views = 'ResourceTimelineDay', 'ResourceTimelineWeek'
             ScrollTime = '07:00'; SlotDuration = '00:30'; Types = [ordered]@{ booking = 'Booking' }
-            Events = $Session:EventCalendarRooms | ConvertTo-UDEventCalendarData @bookingColumns
+            Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
         New-UDEventCalendar @calendar -OnCreate {
             if (-not $EventData.resourceId) { return }
             $start = [datetime]$EventData.start
             $end = [datetime]$EventData.end
-            $taken = $Session:EventCalendarRooms | Where-Object { $_.Room -eq $EventData.resourceId -and $_.Start -lt $end -and $_.End -gt $start }
+            $taken = $Session:EventCalendarRooms.Values | Where-Object { $_.Room -eq $EventData.resourceId -and $_.Start -lt $end -and $_.End -gt $start }
             if ($taken) {
                 Show-UDToast -Message "$($EventData.resourceId) is taken then: $($taken[0].Title)."
             } else {
-                $Session:EventCalendarRooms.Add([pscustomobject]@{ Id = [guid]::NewGuid().ToString('n'); Title = 'New booking'; Start = $start; End = $end; Room = $EventData.resourceId; By = 'You'; Kind = 'booking' })
+                $id = [guid]::NewGuid().ToString('n')
+                $Session:EventCalendarRooms[$id] = [pscustomobject]@{
+                    Id = $id; Title = 'New booking'; Start = $start; End = $end; Room = $EventData.resourceId; By = 'You'; Kind = 'booking'
+                }
             }
-            Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms | ConvertTo-UDEventCalendarData @bookingColumns)
+            Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnChange {
-            $booking = $Session:EventCalendarRooms | Where-Object Id -EQ $EventData.id
+            $booking = $Session:EventCalendarRooms[[string]$EventData.id]
             $room = if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }
             $start = [datetime]$EventData.start
             $end = [datetime]$EventData.end
-            $taken = $Session:EventCalendarRooms | Where-Object { $_.Id -ne $EventData.id -and $_.Room -eq $room -and $_.Start -lt $end -and $_.End -gt $start }
+            $taken = $Session:EventCalendarRooms.Values | Where-Object { $_.Id -ne $EventData.id -and $_.Room -eq $room -and $_.Start -lt $end -and $_.End -gt $start }
             if ($booking -and -not $taken) {
                 $booking.Start = $start; $booking.End = $end; $booking.Room = $room
             } else {
                 Show-UDToast -Message 'The room is taken then; the booking stays where it was.'
             }
-            Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms | ConvertTo-UDEventCalendarData @bookingColumns)
+            Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnDelete {
-            $Session:EventCalendarRooms.RemoveAll({ param($b) $b.Id -eq $EventData.id }) | Out-Null
+            $Session:EventCalendarRooms.Remove([string]$EventData.id)
         }
     }
 )

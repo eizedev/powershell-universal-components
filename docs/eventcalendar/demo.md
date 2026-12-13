@@ -34,6 +34,10 @@ are fixed-date examples. All dates are wall-clock times without a time zone, so 
 as written. Bookings stay in the server's memory for the reader's session (`$Session`) and end with it;
 the app writes nothing to disk and has no sign-in.
 
+How the pages work is on the topic pages: [Detail panel and export](panel.md) for operations,
+[Data and views](data.md) for the team's all-day events, [Events and updates](events.md#editing-reports-the-script-saves)
+for the booking handlers.
+
 The source of the app is
 [Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/Apps/Showcase.ps1);
 copy parts of it into your own apps.
