@@ -64,8 +64,8 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
   renamed them when a report listed the store. The file store and a store whose `-Get` returns
   `FileName` keep such a view working under its old name.
     - Who is affected: an app with `New-UDPivotTemplateStore` whose `-Get` returns only the view file
-      text, with views saved by Pivot 0.1.0 that no report has listed since. A save of such a view
-      adds a second entry under the current name, and a delete leaves the old one.
+      text, with views saved by Pivot 0.1.0 that no report listed under Pivot 0.15 or 0.16. A save of
+      such a view adds a second entry under the current name, and a delete leaves the old one.
     - What to do: before this update, update to Pivot 0.15 or 0.16 and open each report that uses the
       store once. A reader's own views are renamed when that reader opens a report.
 
