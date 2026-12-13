@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-13
+
 ### Added
 
 - On a touch screen the Fields drawer says that a long press drags a field
@@ -20,7 +22,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.17.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
 - **Breaking:** a text field of month or day names, such as "Jan" to "Jun", is in calendar order until
-  a view sorts it ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  a view sorts it ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
   [pivotkit#1297](https://github.com/eizedev/pivotkit/issues/1297)).
     - Who is affected: a view without a sort and without an `Order` for such a field
       ([which fields](https://powershell-universal-components.eize.dev/pivot/views/#order-of-items)), in the report, its Excel
@@ -29,7 +31,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view;
       for the same order in those files, update pivotkit-cli or pivotkit-server to 0.11.0 with it.
       pivotkit-server 0.11.0 also keeps the dots of `-DataName` in file names: set `-Title` to name
-      the file ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next)).
+      the file ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot)).
 - Turning on Top N for a field without a sort now sorts the kept items by value, largest first; the
   view then holds a sort entry ([pivotkit#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps, such as "Year: 2025", "Country: 4 of 15" or "Year: all"
@@ -38,7 +40,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Removed
 
 - **Breaking:** listing a template store no longer renames views that Pivot 0.1.0 saved under its
-  file names ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next),
+  file names ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot),
   [#333](https://github.com/eizedev/powershell-universal-components/issues/333)).
     - Who is affected: an app with `New-UDPivotTemplateStore` whose `-Get` returns only the view file
       text, with such views that no report listed under Pivot 0.15 or 0.16. A save of such a view adds
