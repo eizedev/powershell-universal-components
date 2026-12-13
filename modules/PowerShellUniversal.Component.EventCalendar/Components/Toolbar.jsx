@@ -1,13 +1,14 @@
 import React from "react";
 
 /*
- * Above the calendar: the search over title and detail texts, the type filter (one toggle per type,
- * its colour from the type's token) and the export buttons. Each part shows only when switched on.
+ * The first row of the toolbar band: the search over title and detail texts, the type filter (one
+ * toggle per type, its colour from the type's token), the export buttons, each when switched on, and
+ * at the end Enlarge and Full screen (useFrame.js). EventCalendar's own toolbar (navigation, title,
+ * views) is the second row.
  */
-export default function Toolbar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport }) {
-    if (!search && !types.length && !formats.length) return null;
+export default function Toolbar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, frame }) {
     return (
-        <div className="udec-toolbar">
+        <div className="udec-bar">
             {search && (
                 <label className="udec-search">
                     <span className="udec-sr">{labels.search}</span>
@@ -32,6 +33,11 @@ export default function Toolbar({ labels, search, query, onQuery, types, hidden,
                     {formats.map((f) => <button key={f} type="button" className="udec-button" onClick={() => onExport(f)}>{f.toUpperCase()}</button>)}
                 </div>
             )}
+            <div className="udec-bar-end">
+                {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
+                <button type="button" className="udec-button udec-enlarge" onClick={() => frame.setEnlarged(!frame.enlarged)}>{frame.enlarged ? labels.reduce : labels.enlarge}</button>
+                {frame.fullOk && <button type="button" className="udec-button udec-full" onClick={frame.toggleFull}>{frame.full ? labels.exitFullScreen : labels.fullScreen}</button>}
+            </div>
         </div>
     );
 }

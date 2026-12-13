@@ -37,10 +37,10 @@ To undo a change the script refuses, or to show the event it created, it sends t
 ## The reader's state: Get-UDElement
 
 `Get-UDElement -Id <id>` returns `view` (EventCalendar's view name), `start` and `end` (the visible
-range), `selected` (the selected event, or `$null`), `search` (the search text) and `hiddenTypes`
-(the types switched off). PSU mounts a component again when the app's theme switches and when a modal
-opens; the calendar keeps its view, date, selection, search, type filter and the rows
-`Set-UDEventCalendarData` sent across that.
+range), `selected` (the selected event, or `$null`), `search` (the search text), `hiddenTypes`
+(the types switched off), `enlarged` and `panelCollapsed`. PSU mounts a component again when the
+app's theme switches and when a modal opens; the calendar keeps its view, date, selection, search,
+type filter, Enlarge, the collapsed panel and the rows `Set-UDEventCalendarData` sent across that.
 
 ## New data from PowerShell
 

@@ -1,12 +1,13 @@
 ---
-description: "Themes and layout of New-UDEventCalendar: light and dark with the app, twelve type colours, the --psu-calendar-* CSS custom properties, height and narrow containers."
+description: "Themes and layout of New-UDEventCalendar: light and dark with the app, its frame and toolbar band, twelve type colours, the --psu-calendar-* CSS custom properties, Enlarge and Full screen, narrow containers."
 ---
 
 # Themes and layout
 
-The calendar follows the app's light and dark switch. Every colour, size and font it shows comes from
-a CSS custom property with a light and a dark default, so an app's stylesheet changes the calendar
-without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
+The calendar follows the app's light and dark switch. It sits in a frame of its own on the page: a
+toolbar band on a tinted surface, then the calendar and the detail panel. Every colour, size, space
+and font it shows comes from a CSS custom property with a light and a dark default, so an app's
+stylesheet changes the calendar without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
 property that the [charts](../echarts/themes.md#css-custom-properties) and the pivot report read too,
 then the module's default.
 
@@ -28,13 +29,18 @@ For every calendar of an app, in its stylesheet:
 
 | Property | Falls back to | Used for |
 | --- | --- | --- |
-| `--psu-calendar-background` | | the calendar, the panel and the controls |
-| `--psu-calendar-surface` | | headers, group rows, hovered controls |
+| `--psu-calendar-background` | | the frame, the calendar, the panel and the controls |
+| `--psu-calendar-surface` | | headers and group rows |
+| `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
+| `--psu-calendar-surface-hover` | | hovered controls and list rows |
 | `--psu-calendar-text` | `--psu-chart-text` | text |
 | `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
+| `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
+| `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
+| `--psu-calendar-scrollbar` | `--psu-calendar-border-strong` | the scrollbars' thumb |
 | `--psu-calendar-accent` | `--psu-chart-accent` | the selected view, focus, highlights |
-| `--psu-calendar-today` | | today's column |
+| `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
@@ -56,19 +62,40 @@ their mode. With more than twelve types the colours repeat.
 | `--psu-calendar-font-size-title` | the date range and the panel's title |
 | `--psu-calendar-weight-strong` | titles and labels |
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |
-| `--psu-calendar-gap` | space between the parts |
+| `--psu-calendar-space-1` ... `--psu-calendar-space-4` | the spacing scale, from the gap inside a control to the space between blocks (0.25, 0.5, 0.75 and 1 rem) |
+| `--psu-calendar-control-height` | every button and the search field, EventCalendar's buttons included |
 | `--psu-calendar-height` | the calendar's height when `-Height` is not given |
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
-| `--psu-calendar-slot-width` | the width of one column of the resource timeline |
-| `--psu-calendar-control-height` | buttons and the search field |
+| `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
+| `--psu-calendar-search-width` | the search field's width before it grows |
+| `--psu-calendar-label-width` | the least width of a field's label in the panel |
+| `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels |
 | `--psu-calendar-event-bar-width` | the coloured bar at an event's start |
+| `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-scrollbar-size` | the width of the scrollbars |
+| `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
+
+A flat calendar without its own surface, for a page that frames it already:
+
+```css
+:root {
+    --psu-calendar-frame: transparent;
+    --psu-calendar-toolbar: transparent;
+}
+```
 
 ## Layout
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`); the
-panel sits beside it. In a container narrower than 760 px the panel moves below the calendar and the
-toolbar wraps, so it works in a narrow column, a modal, a tab or an expansion panel. A calendar in a
-closed tab or panel draws when it is shown. `-ClassName` and `-Style` set one calendar; the properties
-set every calendar of the app.
+panel sits beside it. The button in the panel's head collapses it to a narrow strip, and the calendar
+takes the width. **Enlarge** lets the calendar take the whole window above the page, with the search
+and without the type filter and export; **Full screen** puts it on the screen. Escape or the same
+button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
+full screen.
+
+In a container narrower than 760 px the panel moves below the calendar and the toolbar wraps, so it
+works in a narrow column, a modal, a tab or an expansion panel; a click on an event scrolls the panel
+into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
+one calendar; the properties set every calendar of the app.

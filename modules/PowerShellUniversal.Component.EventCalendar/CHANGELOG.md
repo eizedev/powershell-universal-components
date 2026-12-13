@@ -11,5 +11,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - Search, a type filter, and JSON, CSV, XLSX and ICS export of the events a reader sees ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Events to PowerShell: `-OnEventClick`, `-OnChange` (move, resize), `-OnCreate` (select), `-OnDelete` and `-OnAction` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - `-LoadEvents` for the visible range, and PSU components in the panel through `-DetailContent` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
-- Light and dark theme through `--psu-calendar-*` tokens, and `Get-UDElement` with view, range, selection and filters ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- One framed surface with a toolbar band, light and dark through `--psu-calendar-*` tokens for every colour, size and space, slim themed scrollbars ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- `Get-UDElement` with view, range, selection, filters, Enlarge and the collapsed panel ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Enlarge and Full screen in the toolbar, and a detail panel that collapses to a strip ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - `ConvertTo-UDEventCalendarData`, `New-UDEventCalendarLink`, `New-UDEventCalendarTable`, `New-UDEventCalendarHistory` and `Set-UDEventCalendarData` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).

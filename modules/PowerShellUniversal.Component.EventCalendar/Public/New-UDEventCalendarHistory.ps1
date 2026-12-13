@@ -4,8 +4,11 @@ function New-UDEventCalendarHistory {
         The last runs of a job as bars, for the detail panel of New-UDEventCalendar.
     .DESCRIPTION
         Use it as a value in the -Details of ConvertTo-UDEventCalendarData: one bar per run, its height
-        the run's duration (or any other value), a dashed line at -Planned. A run longer than -Planned
-        times -SlowFactor is marked slow, a failed run failed; both take their own colour (theme tokens).
+        the run's duration (or any other value), a labelled dashed line at -Planned. A run longer than
+        -Planned times -SlowFactor is marked slow (over plan), a failed run failed; each state has its own
+        fill and a legend names them. Each bar shows its label, value and state on hover and keyboard
+        focus. The block's name in -Details is its title: name it after the question it answers, such as
+        'How long did the last 10 runs take?'.
     .PARAMETER Runs
         The runs, oldest first: objects or hashtables.
     .PARAMETER Value
