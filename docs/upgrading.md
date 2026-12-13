@@ -71,6 +71,15 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       when that reader loads a report. The app's log names each view file that could not be renamed
       ("was not renamed") and each one kept beside a view under the current name ("both are kept").
 
+- **Pivot sorts month and day names in calendar order.** A text field whose items are all English or
+  all German month or day names, in full or short, with at least 3 different ones, is in calendar
+  order ("Jan, Feb, Mar") until a view sorts it; it was A to Z. The report, its Excel and HTML
+  exports and saved views follow. An `Order` from `-Schema` still wins.
+    - Who is affected: an app or a reader with such a field in a view that has no sort for it.
+    - What to do: to keep A to Z, add `sort = @(@{ field = 'Month'; by = 'label' })` to the view.
+      `Invoke-UDPivotReport` sorts in calendar order with pivotkit-cli or pivotkit-server 0.11.0 or
+      later ([Two engines](pivot/reports.md#two-engines)).
+
 ### Older releases { #older }
 
 The breaks of every release, marked **Breaking:**, are in each module's `CHANGELOG.md`:

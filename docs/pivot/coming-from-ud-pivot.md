@@ -53,7 +53,7 @@ OPS 9, QA 8.
 | --- | --- |
 | `-Id`, `-Data` | `-Id`, `-Data`: also a DataTable ([Data and loading](data.md)) |
 | `-Rows`, `-Cols` | `rows`, `cols` in `-View` |
-| `-RowOrder`, `-ColOrder` | `key_a_to_z`: the default, except for month or day names, which are in calendar order; `sort = @(@{ field = 'Month'; by = 'label' })` keeps them A to Z. `value_a_to_z`, `value_z_to_a`: `sort = @(@{ field = 'Team'; by = 'value'; order = 'asc' })` or `'desc'`, per row or column field. |
+| `-RowOrder`, `-ColOrder` | `key_a_to_z`: the default, except for month and day names ([`sort`](views.md#the-start-view-view)). `value_a_to_z`, `value_z_to_a`: `sort = @(@{ field = 'Team'; by = 'value'; order = 'asc' })` or `'desc'`, per row or column field. |
 | `-ValueFilter` | `filters`: the listed items with `type = 'in'; not = $true; blanks = 'include'` ([Filters](filters.md)). |
 | `-HiddenAttributes` | No counterpart: leave the column out of the rows you pass to `-Data` (`Select-Object -ExcludeProperty` for objects), so it does not reach the browser either. |
 | `-HiddenFromAggregators`, `-HiddenFromDragDrop`, `-MenuLimit`, `-UnusedOrientationCutoff` | No counterpart. |
