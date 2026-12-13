@@ -17,6 +17,11 @@
 // as PSU_URL for tests/browser/psu.spec.mjs. Only those are taken then; with both variables set, both sets:
 //
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
+//
+// The event calendar of the README (eventcalendar-operations-*): set PSU_EVENTCALENDAR_DEMO_URL to the
+// showcase app on a PSU instance (New-UDEventCalendarShowcase). Only those are taken then:
+//
+//   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -27,6 +32,7 @@ const out = fileURLToPath(new URL("../assets/", import.meta.url));
 const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
+const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
@@ -198,11 +204,32 @@ async function echartsDemoShots(browser) {
     }
 }
 
+// ---- the event calendar showcase app on PSU ----------------------------------------------------------
+// the Operations page's calendar with the storage change selected (it is in every week), so the panel shows its details
+async function calendarDemoShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+    try {
+        await page.goto(`${calendarDemo}/operations`);
+        const calendar = page.locator(".udec").first();
+        await page.locator(".udec .ec-event", { hasText: "Storage firmware" }).first().click();
+        await expect(calendar.locator(".udec-panel-title")).toContainText("Storage firmware");
+        for (const mode of ["light", "dark"]) {
+            await setTheme(page, mode);
+            await page.mouse.move(4, 80);
+            await calendar.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
+            console.log(`eventcalendar-operations-${mode}.png`);
+        }
+    } finally {
+        await page.close();
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
-    if (!demo && !echartsDemo) await siteShots(browser);
+    if (calendarDemo) await calendarDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }
