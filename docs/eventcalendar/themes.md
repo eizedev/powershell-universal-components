@@ -49,6 +49,7 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
 | `--psu-calendar-history-slow` | | runs over the plan |
 | `--psu-calendar-history-failed` | | failed runs |
+| `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
 The twelve default type colours each have a contrast of at least 4.5:1 to the default background of
 their mode. With more than twelve types the colours repeat.
@@ -72,10 +73,12 @@ their mode. With more than twelve types the colours repeat.
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels |
 | `--psu-calendar-event-bar-width` | the coloured bar at an event's start |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
+| `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
+| `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
 
 A flat calendar without its own surface, for a page that frames it already:
 
@@ -95,7 +98,8 @@ and without the type filter and export; **Full screen** puts it on the screen. E
 button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
 full screen.
 
-In a container narrower than 760 px the panel moves below the calendar and the toolbar wraps, so it
-works in a narrow column, a modal, a tab or an expansion panel; a click on an event scrolls the panel
-into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
+In a container narrower than 760 px the panel moves below the calendar, the type filter becomes one
+row that scrolls, and Export, Enlarge, Full screen and the views show only their icons (their names
+stay for screen readers and as tips). So it works in a narrow column, a modal, a tab or an expansion
+panel; a click on an event scrolls the panel into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
 one calendar; the properties set every calendar of the app.

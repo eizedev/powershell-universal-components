@@ -58,6 +58,10 @@ Describe 'New-UDEventCalendar' {
         (ToJson $c.actions) | Should -Be '[{"name":"open","text":"open"}]'
         (ToJson (New-UDEventCalendar -Events @() -Types ([ordered]@{ patch = 'Patch' })).types) | Should -Be '[{"name":"patch","label":"Patch"}]'
     }
+    It 'sends the icon of an action whose label is a dictionary' {
+        $c = New-UDEventCalendar -Events @() -Actions ([ordered]@{ open = @{ text = 'Open in a modal'; icon = 'open' }; note = 'Note' })
+        (ToJson $c.actions) | Should -Be '[{"name":"open","text":"Open in a modal","icon":"open"},{"name":"note","text":"Note"}]'
+    }
     It 'groups resources and gives a resource without title its id' {
         $c = New-UDEventCalendar -Events @() -Resources @(@{ Id = 'r0'; Title = 'Ring 0'; Group = 'Patching' }, 'solo', [pscustomobject]@{ Id = 'r1' })
         (ToJson $c.resources) | Should -Be '[{"id":"r0","title":"Ring 0","group":"Patching"},{"id":"solo","title":"solo","group":""},{"id":"r1","title":"r1","group":""}]'

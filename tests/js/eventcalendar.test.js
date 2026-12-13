@@ -228,7 +228,7 @@ test("the run history's date labels thin out to what fits and always show the ne
 });
 
 test("full screen is offered only where the browser has the API", async () => {
-    const { fullScreenSupported } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/useFrame.js");
+    const { fullScreenSupported } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/fullScreen.js");
     assert.equal(fullScreenSupported(undefined), false);
     assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
 });

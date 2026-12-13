@@ -1,0 +1,88 @@
+import React, { useEffect, useId, useRef, useState } from "react";
+import Icon from "./Icon";
+
+/*
+ * The Export button and its menu, the menu button pattern of WAI-ARIA as pivotkit's toolbar menus have
+ * it: Enter, Space or the down arrow open it on its first format, the up arrow on its last; the arrows,
+ * Home and End move between the formats; Escape closes it and puts the focus back on the button (and
+ * nothing else: an enlarged calendar stays enlarged); Tab or a click elsewhere closes it. The menu sits
+ * inside the frame, so it stays visible enlarged and on the full screen.
+ */
+/**
+ * Under the button, from its start; moved towards the start where the frame (overflow: clip) would cut
+ * the menu off at its end, but never past the frame's start. A layout step from measured sizes.
+ */
+function placeInFrame(menu, button) {
+    const frame = button?.closest(".udec")?.getBoundingClientRect();
+    if (!menu || !frame) return;
+    const at = button.getBoundingClientRect();
+    const width = menu.getBoundingClientRect().width;
+    const shift = Math.max(frame.left - at.left, Math.min(0, frame.right - at.left - width));
+    menu.style.left = `${shift}px`;
+}
+
+export default function ExportMenu({ labels, formats, onExport }) {
+    const [open, setOpen] = useState(null);
+    const button = useRef(null);
+    const menu = useRef(null);
+    const id = useId();
+    const items = () => [...(menu.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+    const close = (refocus) => {
+        setOpen(null);
+        if (refocus) button.current?.focus();
+    };
+    // open: "first" or "last", the format that takes the focus
+    useEffect(() => {
+        if (!open) return undefined;
+        placeInFrame(menu.current, button.current);
+        const list = items();
+        (open === "last" ? list[list.length - 1] : list[0])?.focus();
+        const away = (e) => {
+            if (!menu.current?.contains(e.target) && !button.current?.contains(e.target)) setOpen(null);
+        };
+        document.addEventListener("pointerdown", away);
+        return () => document.removeEventListener("pointerdown", away);
+    }, [open]);
+    const onButtonKey = (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setOpen(e.key === "ArrowUp" ? "last" : "first");
+        }
+    };
+    const onMenuKey = (e) => {
+        const list = items();
+        const at = list.indexOf(document.activeElement);
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.length - 1 }[e.key];
+        if (to !== undefined) {
+            e.preventDefault();
+            list[(to + list.length) % list.length]?.focus();
+        } else if (e.key === "Escape") {
+            // the calendar's own Escape (useFrame.js) leaves Enlarge only when nothing took the key
+            e.preventDefault();
+            close(true);
+        } else if (e.key === "Tab") {
+            close(false);
+        }
+    };
+    return (
+        <div className="udec-export">
+            <button ref={button} type="button" className="udec-button" aria-haspopup="menu" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} title={labels.export}
+                onClick={() => (open ? close(false) : setOpen("first"))} onKeyDown={onButtonKey}>
+                <Icon name="download" />
+                <span className="udec-label">{labels.export}</span>
+                <Icon name="chevronDown" className="udec-caret" />
+            </button>
+            {open && (
+                <div ref={menu} id={id} role="menu" aria-label={labels.export} className="udec-menu" onKeyDown={onMenuKey}>
+                    {formats.map((f) => (
+                        <button key={f} type="button" role="menuitem" tabIndex={-1} className="udec-menu-item" aria-describedby={`${id}-${f}`}
+                            onClick={() => { close(true); onExport(f); }}>
+                            <span className="udec-menu-name">{f.toUpperCase()}</span>
+                            <span id={`${id}-${f}`} className="udec-menu-hint">{labels[`export${f[0].toUpperCase()}${f.slice(1)}`]}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
