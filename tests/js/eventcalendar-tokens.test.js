@@ -83,3 +83,52 @@ test("the themes page lists every --psu-calendar-* property of the stylesheet, a
     assert.deepEqual([...inCss].filter((n) => !onPage.has(n)).sort(), [], "in the stylesheet, not on the page");
     assert.deepEqual([...onPage].filter((n) => !inCss.has(n)).sort(), [], "on the page, not in the stylesheet");
 });
+
+// ---- contrast of the default colours ----------------------------------------------------------------
+/** "#rrggbb" or "rgba(r, g, b, a)" as [r, g, b, a] (0-255, alpha 0-1). */
+function rgba(value) {
+    const hex = value.match(/^#([0-9a-f]{6})$/i);
+    if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
+    const fn = value.match(/^rgba?\(([^)]+)\)$/);
+    if (!fn) throw new Error(`not a colour: ${value}`);
+    const [r, g, b, a = "1"] = fn[1].split(",").map((x) => x.trim());
+    return [Number(r), Number(g), Number(b), Number(a)];
+}
+const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3])).concat(1);
+// color-mix(in srgb, type p%, background): the chip's tint
+const mix = (a, b, p) => a.slice(0, 3).map((c, i) => c * p + b[i] * (1 - p)).concat(1);
+const luminance = (c) => {
+    const [r, g, b] = c.slice(0, 3).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+/** The --psu-default-calendar-* values of the light block (.udec) or the dark one. */
+function defaults(dark) {
+    const selector = dark ? ':root[data-theme="dark"] .udec' : ".udec";
+    const values = {};
+    for (const d of declarations(CSS)) {
+        if (d.selector === selector && d.prop.startsWith("--psu-default-calendar-")) values[d.prop.slice("--psu-default-calendar-".length)] = d.value;
+    }
+    return values;
+}
+
+for (const dark of [false, true]) {
+    test(`${dark ? "dark" : "light"}: every type colour reaches 4.5:1 on the background, and a chip's title and time on its tint`, () => {
+        const v = defaults(dark);
+        const background = rgba(v.background);
+        const tint = Number(v["event-tint"].replace("%", "")) / 100;
+        const failures = [];
+        for (let n = 1; n <= 12; n++) {
+            // the colour itself, as the swatches of the type filter and the list show it (themes.md says 4.5:1)
+            const own = contrast(rgba(v[`type-${n}`]), background);
+            if (own < 4.5) failures.push(`type-${n} on the background ${own.toFixed(2)}`);
+            const chip = mix(rgba(v[`type-${n}`]), background, tint);
+            for (const role of ["text", "muted"]) {
+                const ratio = contrast(over(rgba(v[role]), chip), chip);
+                if (ratio < 4.5) failures.push(`type-${n} ${role} ${ratio.toFixed(2)}`);
+            }
+        }
+        assert.deepEqual(failures, []);
+    });
+}

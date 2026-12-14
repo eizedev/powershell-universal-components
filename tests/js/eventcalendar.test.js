@@ -8,7 +8,7 @@ import { calendarOptions, changedKeys, duration, viewList } from "../../modules/
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
-import { eventContent } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
+import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 
 test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", () => {
@@ -125,7 +125,14 @@ test("viewList, duration and the options from props", () => {
     assert.equal(options.editable, true);
     assert.equal(options.selectable, false);
     assert.equal(options.firstDay, 0);
-    assert.equal(options.buttonText.today, "Heute");
+    // over EventCalendar's own texts, so the arrows keep their names
+    const text = options.buttonText({ prev: "Previous week", next: "Next week", today: "Today" });
+    assert.equal(text.today, "Heute");
+    assert.equal(text.prev, "Previous week");
+    // new labels reach a calendar already drawn
+    const build = (l) => calendarOptions({ view: "dayGridMonth", firstDay: 0, slotDuration: 60, onChange: {}, locale: "de-DE", timeZone: "UTC" }, l, [{ id: "r" }]);
+    assert.ok(changedKeys(options, build(labelsOf({ today: "Today" }))).includes("buttonText"));
+    assert.ok(!changedKeys(options, build(labelsOf({ today: "Heute" }))).includes("buttonText"));
     assert.equal(options.views.resourceTimelineWeek.slotDuration, "01:00");
     assert.equal(calendarOptions({}, labels, []).views.resourceTimelineDay.slotDuration, "01:00");
     assert.equal(calendarOptions({}, labels, []).views.resourceTimelineWeek.slotDuration, "03:00");
@@ -204,12 +211,14 @@ test("currentRows: rows handed over across PSU's remount win while the props are
     assert.equal(currentRows(handed, { events: newer, resources: mountResources }).events, newer);
 });
 
-test("an event's content: time only for timed events, text nodes only", () => {
+test("an event's content: the title first, time only for timed events, text nodes only; the tip tells all", () => {
     // the few DOM calls content.js makes, without a browser
     globalThis.document = { createElement: () => ({ className: "", textContent: "", title: "" }) };
     try {
         const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" });
-        assert.deepEqual(timed.domNodes.map((n) => n.textContent), ["20:00", "<b>Patch</b>", "Team"]);
+        assert.deepEqual(timed.domNodes.map((n) => n.textContent), ["<b>Patch</b>", "20:00", "Team"]);
+        assert.equal(eventTip({ event: { title: "Patch", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" }), "20:00 · Patch · Team");
+        assert.equal(eventTip({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" }), "On call");
         const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" });
         assert.deepEqual(allDay.domNodes.map((n) => n.textContent), ["On call"]);
     } finally {

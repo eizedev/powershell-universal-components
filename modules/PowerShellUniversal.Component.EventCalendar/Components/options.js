@@ -29,10 +29,15 @@ const WEEK_SLOT = "03:00";
 const DAY_SLOT = "01:00";
 const HOURS = { hour: "2-digit", minute: "2-digit" };
 
+// a function over EventCalendar's own texts: an object would replace them all, and its prev and next
+// ("Previous week", ...) are the names and tips of the arrow buttons. toJSON lets changedKeys see
+// new labels.
 function buttonText(labels, views) {
     const text = { today: labels.today };
     for (const v of views) text[v] = labels[v];
-    return text;
+    const merge = (own) => ({ ...own, ...text });
+    merge.toJSON = () => text;
+    return merge;
 }
 
 /**

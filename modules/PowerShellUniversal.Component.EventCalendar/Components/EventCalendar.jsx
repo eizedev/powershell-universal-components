@@ -5,7 +5,7 @@ import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions } from "./options.js";
-import { eventContent } from "./content.js";
+import { eventContent, eventTip } from "./content.js";
 import { createEventSource, createHandlers } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
@@ -52,6 +52,7 @@ export default function EventCalendar(props) {
     const callbacks = useMemo(() => ({
         ...createHandlers(latest),
         eventContent,
+        eventDidMount: (info) => { info.el.title = eventTip(info); },
         eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
         ...(props.loadEvents ? { eventSources: [createEventSource(latest, (rows) => toCalendarEvents(rows, latest.current.types))] } : { events })
         // created once: they read the latest props through `latest`

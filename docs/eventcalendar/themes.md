@@ -44,15 +44,19 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-highlight` | | a selected range |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
-| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the event's bar and its tint |
+| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint of its events and its swatch in the type filter, which is the legend |
 | `--psu-calendar-event-tint` | | how much of the type colour an event's background takes (a percentage) |
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
 | `--psu-calendar-history-slow` | | runs over the plan |
 | `--psu-calendar-history-failed` | | failed runs |
 | `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
-The twelve default type colours each have a contrast of at least 4.5:1 to the default background of
-their mode. With more than twelve types the colours repeat.
+An event is a chip in a calm tint of its type colour, with no stripe; the type filter's swatches are
+its legend. The title comes first: where a chip is short the time steps aside, and a chip too narrow
+for a readable start shows only its tint. Its tooltip and accessible name keep the whole text. The
+twelve default type colours reach 4.5:1 against the default background of their mode, and the
+chip's text reaches 4.5:1 on every tint (a test checks both). With more than twelve types the colours
+repeat.
 
 ## Sizes and fonts
 
@@ -71,12 +75,12 @@ their mode. With more than twelve types the colours repeat.
 | `--psu-calendar-search-width` | the search field's width before it grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels |
-| `--psu-calendar-event-bar-width` | the coloured bar at an event's start |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
+| `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
 
