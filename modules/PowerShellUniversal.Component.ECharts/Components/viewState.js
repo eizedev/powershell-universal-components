@@ -8,7 +8,7 @@
  * The option itself is set here too (setOptionForWidth): which parts are replaced and which merged,
  * and when the view is set again because other width rules apply.
  */
-import { createHandOver } from "./handOver.js";
+import { createHandOver } from "../../../shared/js/handOver.js";
 import { rulesAt } from "./responsive.js";
 import { withSeriesIds } from "./seriesIds.js";
 

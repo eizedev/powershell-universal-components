@@ -34,14 +34,15 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
-  A split module (Pivot and ECharts) has `Public/` and `Private/` with one function per file. A module
+  A split module (ECharts, Pivot and EventCalendar) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
   pivot demo carries the site's examples and data snapshots and the pivot showcase), so each is defined once.
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
   (`chartTokens.js`), the latest props for handlers
-  registered once (`useLatest.js`), column matching and the answer
+  registered once (`useLatest.js`), the hand-over of a component's state across PSU's remount
+  (`handOver.js`), column matching and the answer
   to `Get-UDElement` in `elementState.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
   Formats and text contrast on fills serve only the ECharts module and live in its `Components/`.
@@ -57,8 +58,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   package that is not optional is not installed (run `npm ci` in the module first).
 - `docs/` - the documentation site (Zensical, `zensical.toml`, shared design of eizedev/brand): the pages
   as Markdown, the complete documentation of every module. `docs/site/` builds its live parts:
-  `examples.ps1` (code and chart from one source, run with the real `New-UDEChart`/`New-UDPerspective`/`New-UDPivotReport`
-  by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
+  `examples.ps1` and `examples-eventcalendar.ps1` (code and chart from one source, run with the real
+  `New-UDEChart`/`New-UDPivotReport`/`New-UDEventCalendar`/`New-UDPerspective` by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
   `src/charts.jsx` (draws the modules' own components into the pages) and its own `package.json`. A new
   parameter or chart type belongs on the page that owns its topic, with an example there. Zensical's
   `llmstxt` plugin writes `llms.txt`, `llms-full.txt` and a Markdown file per page from the pages in the
@@ -129,6 +130,7 @@ pivot module before pivotkit merges it:
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
+- Showcase screenshots are taken as the whole window at 1440×900, light and dark.
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
@@ -150,7 +152,8 @@ pivot module before pivotkit merges it:
 - The theme tokens (`--psu-chart-*`, read by the ECharts module's `Components/themes.js` and the pivot
   module's `psu.css`, and documented on `docs/echarts/themes.md`) are the contract between the modules
   and an app's stylesheet: a token is added to the page and the reader together, and renaming or
-  removing one is a breaking change in every module.
+  removing one is a breaking change in every module. A module's own tokens (`--psu-pivot-*`,
+  `--psu-calendar-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
   - Every visual value a reader sees and an app's design may change comes from a token, also when it
     is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
     line styles. Literals live only in the tokens' defaults: the `LIGHT`/`DARK` values in the ECharts
@@ -167,6 +170,12 @@ pivot module before pivotkit merges it:
 - CI runs the browser tests in Playwright's container image: a new `@playwright/test` version (also a
   Dependabot pull request) raises the image tag and its digest in `ci.yml` with it; `tests/js/ci.test.js` fails
   until the tag matches the locked version and a digest is pinned.
+- A new `@event-calendar/core` version (also a Dependabot pull request) is checked against what the
+  EventCalendar module takes from it: `tests/js/eventcalendar-upstream.test.js` (exports, options,
+  callbacks, methods, theme keys, views) and the calendar tests in `tests/browser/site.spec.mjs` (the
+  `udec-ec-*` classes the `theme` option adds, `--ec-header-height` and `--ec-sidebar-width`) must
+  pass. Read the release notes for changed defaults of the options in `Components/options.js` and
+  look at the demo's month, week and timeline pages before the merge.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
 

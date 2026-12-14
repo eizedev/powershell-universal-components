@@ -17,6 +17,11 @@
 // as PSU_URL for tests/browser/psu.spec.mjs. Only those are taken then; with both variables set, both sets:
 //
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
+//
+// The event calendar of the README (eventcalendar-month-*, eventcalendar-operations-*): set PSU_EVENTCALENDAR_DEMO_URL to the
+// showcase app of PowerShellUniversal.Component.EventCalendar.Demo on a PSU instance. Only those are taken then:
+//
+//   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -27,6 +32,7 @@ const out = fileURLToPath(new URL("../assets/", import.meta.url));
 const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
+const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
@@ -198,11 +204,86 @@ async function echartsDemoShots(browser) {
     }
 }
 
+// ---- the event calendar showcase app on PSU ----------------------------------------------------------
+// The Operations page in the week of the next patch window. The timeline (eventcalendar-operations-*):
+// "what runs on the patch evening?", from 18:00 of the Ring 0 window's day, with the file server backup
+// after it selected and the panel moved a little wider by its divider; that run lies ahead, so its panel
+// shows the VMs without a run history. The month (eventcalendar-month-*): "what does my month look like,
+// and what is behind one entry?", with the first "Backup File servers" job, which has run, selected so
+// the panel shows the run-history chart.
+// Each shot is the whole app window at 1440 x 900 and starts from a fresh load. The theme switch mounts
+// the calendar again, so the job is selected and the divider moved after it.
+// scrolls the timeline to 18:00 of the Ring 0 window's day and selects the file server backup after it
+async function patchEvening(calendar) {
+    const target = await calendar.evaluate((root) => {
+        const chips = [...root.querySelectorAll(".udec-event")];
+        const patch = chips.find((e) => e.textContent.includes("Patch window Ring 0"));
+        let scroller = patch.parentElement;
+        while (scroller.scrollWidth <= scroller.clientWidth) scroller = scroller.parentElement;
+        // the week is 168 hours wide; the window starts at 20:00
+        const hour = scroller.scrollWidth / 168;
+        const left = (e) => e.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
+        scroller.scrollLeft = left(patch) - 2 * hour;
+        const backup = chips.filter((e) => e.textContent.includes("Backup File servers") && left(e) > left(patch))
+            .sort((a, b) => left(a) - left(b))[0];
+        return chips.indexOf(backup);
+    });
+    await calendar.locator(".udec-event").nth(target).click();
+}
+
+async function calendarDemoShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" });
+    const calendar = page.locator(".udec").first();
+    const job = calendar.locator(".udec-event", { hasText: "Backup File servers" }).first();
+    const select = async () => {
+        await job.scrollIntoViewIfNeeded();
+        await job.click();
+        await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
+        await expect(calendar.locator(".udec-history")).toBeVisible();
+    };
+    const shot = async (name) => {
+        await page.mouse.move(4, 80);
+        await page.screenshot({ path: `${out}${name}.png`, animations: "disabled" });
+        console.log(`${name}.png`);
+    };
+    try {
+        await page.goto(`${calendarDemo}/operations`);
+        for (const mode of ["light", "dark"]) {
+            // each shot starts from the page as loaded: the panel's default width
+            await page.reload();
+            await expect(calendar.locator(".udec-event").first()).toBeVisible();
+            await setTheme(page, mode);
+            // the divider's arrow keys move it in steps of 2 %: the panel takes about a third
+            await calendar.locator(".udec-divider").focus();
+            await page.keyboard.press("ArrowLeft", { delay: 20 });
+            for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+            await patchEvening(calendar);
+            await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
+            await page.evaluate(() => document.activeElement.blur());
+            await shot(`eventcalendar-operations-${mode}`);
+        }
+        for (const mode of ["light", "dark"]) {
+            await page.reload();
+            await expect(calendar.locator(".udec-event").first()).toBeVisible();
+            await setTheme(page, mode);
+            // the job of the current week, selected on the timeline; the month keeps the selection
+            await select();
+            await calendar.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
+            await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
+            await page.evaluate(() => document.activeElement.blur());
+            await shot(`eventcalendar-month-${mode}`);
+        }
+    } finally {
+        await page.close();
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
-    if (!demo && !echartsDemo) await siteShots(browser);
+    if (calendarDemo) await calendarDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

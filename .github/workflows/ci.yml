@@ -69,7 +69,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo"]
+        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +92,9 @@ jobs:
       - name: Pivot links, theme and docs labels against the installed pivotkit packages
         if: matrix.module == 'PowerShellUniversal.Component.Pivot'
         run: node build/test-without-skips.js tests/js/pivot-links.test.js tests/js/pivot.test.js tests/js/pivot-docs-labels.test.js
+      - name: EventCalendar still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.EventCalendar'
+        run: node build/test-without-skips.js tests/js/eventcalendar-upstream.test.js
       # needs the module's packages, which only this job installs; selects the Describe "Build-Module.ps1
       # with the pivot module" of tests/powershell/Build-Module.Tests.ps1 by name: pivotkit-core's schema
       # files of the bundle's version, pivotkit-react's tip ids

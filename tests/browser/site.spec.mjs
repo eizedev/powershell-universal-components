@@ -3,6 +3,7 @@
 // the payload PowerShell would get, and export its rows. Build first: docs/site/Build-Site.ps1, then
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
+import { focusRingProblems } from "./focus-ring.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
@@ -35,6 +36,11 @@ function examplesState(page) {
         }
         if (pivot && pivot.querySelector(".pk-root .pk-result")) {
             return { id, pivot: true, cells: pivot.querySelectorAll(".pk-result td").length, chart: Boolean(pivot.querySelector(".pk-result canvas")), firstSteps: Boolean(pivot.querySelector(".pk-result .pk-empty")) };
+        }
+        // the event calendar: drawn once its events are there
+        if (el.querySelector(".udec")) {
+            const events = el.querySelectorAll(".udec .udec-event").length;
+            return events ? { id, calendar: true, events } : { id, pending: true };
         }
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
@@ -100,6 +106,74 @@ async function saveView(report, name) {
     await menu.locator("[data-testid=saved-view-name]").fill(name);
     await menu.locator("[data-testid=saved-view-name]").press("Enter");
 }
+
+test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"]]) {
+        const count = await openPage(page, path);
+        expect(count, path).toBeGreaterThan(0);
+        await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
+        await expect(page.locator(".psu-example-label").first()).toHaveText("Live example: the real component, running in your browser. Try it.");
+        const button = page.locator(".md-content a.md-button", { hasText: "Try it live" });
+        expect(new URL(await button.evaluate((a) => a.href)).hash, path).toBe(`#${section}`);
+    }
+    await page.goto("/");
+    await expect(page.locator(".md-content a.md-button", { hasText: "Try it live" })).toBeVisible();
+    // the second item of the navigation, after Overview
+    const nav = await page.locator(".md-nav--primary > .md-nav__list > .md-nav__item > a.md-nav__link").evaluateAll((links) => [...new Set(links.map((a) => new URL(a.href).pathname))]);
+    expect(nav.slice(0, 2)).toEqual(["/", "/try/"]);
+});
+
+test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
+    const count = await openPage(page, "/try/");
+    expect(count).toBe(4);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(4);
+    const calendar = page.locator(".psu-example[data-select] .udec");
+    await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
+    // the run history inside the panel's visible part, not below its fold
+    const hidden = await calendar.evaluate((root) => {
+        const body = root.querySelector(".udec-panel-body").getBoundingClientRect();
+        return root.querySelector(".udec-history").getBoundingClientRect().bottom - body.bottom;
+    });
+    expect(hidden).toBeLessThanOrEqual(0);
+});
+
+test("Try it live: More to try leads to every example of the site, each heading once", async ({ page }) => {
+    await page.goto("/try/");
+    const links = await page.locator(".md-content h2 ~ ul a").evaluateAll((as) => as.map((a) => new URL(a.href)));
+    const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
+    // examples under one heading share its entry
+    expect(new Set(links.map(String)).size).toBe(links.length);
+    const found = new Set();
+    // one load per page; the placeholders are in the page's HTML before any component draws
+    for (const [path, hashes] of Map.groupBy(links, (url) => url.pathname)) {
+        await page.goto(path, { waitUntil: "domcontentloaded" });
+        for (const { hash } of hashes) {
+            // the examples between the link's heading (or the page title) and the next heading of its level or higher
+            const ids = await page.evaluate((hash) => {
+                const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : document.querySelector(".md-content h1");
+                if (!target) return null;
+                const level = Number(target.tagName.slice(1));
+                const out = [];
+                for (let n = target.nextElementSibling; n && !(/^H[1-6]$/.test(n.tagName) && Number(n.tagName.slice(1)) <= level); n = n.nextElementSibling) {
+                    out.push(...[...(n.matches(".psu-example") ? [n] : n.querySelectorAll(".psu-example"))].map((e) => e.dataset.example));
+                }
+                return out;
+            }, hash);
+            expect(ids?.length, `${path}${hash}`).toBeGreaterThan(0);
+            ids.forEach((id) => found.add(id));
+        }
+    }
+    expect([...found].sort()).toEqual(Object.keys(all).sort());
+});
+
+test("Try it live: a link to a page of the app shows where it goes instead of opening it", async ({ page }) => {
+    await openPage(page, "/try/");
+    const example = page.locator(".psu-example[data-select]");
+    await example.locator(".udec-panel a", { hasText: "CHG0041872" }).click();
+    await expect(page).toHaveURL(/\/try\/$/);
+    await expect(page.locator(".psu-example[data-select] + .psu-event")).toHaveText(/In your app this link opens \/ops\/changes\/CHG0041872\./);
+});
 
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
     const errors = collectErrors(page);
@@ -409,11 +483,13 @@ test.describe("for readers who asked for reduced motion", () => {
 test("every example on every page renders and draws values, without errors", async ({ page }) => {
     test.setTimeout(240000);
     const errors = collectErrors(page);
-    let total = 0;
+    // an example shown twice (on its page and on Try it live) counts once
+    const shown = new Set();
     for (const path of pages) {
-        total += await openPage(page, path);
+        await openPage(page, path);
         for (const e of await examplesState(page)) {
-            if (e.perspective || e.placeholder) continue;
+            shown.add(e.id);
+            if (e.perspective || e.placeholder || e.calendar) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -432,8 +508,374 @@ test("every example on every page renders and draws values, without errors", asy
     }
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
-    expect(total).toBe(Object.keys(all).length);
+    expect(shown.size).toBe(Object.keys(all).length);
     expect(errors).toEqual([]);
+});
+
+test("Event calendar: a click opens the panel and shows the $EventData of -OnEventClick; the calendar follows the switch", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"]');
+    const patch = example.locator(".udec-event", { hasText: "Patch window Ring 0" });
+    await patch.click();
+    await expect(example.locator(".udec-panel")).toContainText("Team Windows");
+    await expect(page.locator(".psu-event")).toContainText("-OnEventClick");
+    await expect(page.locator(".psu-event pre")).toContainText('"title": "Patch window Ring 0"');
+    const color = () => example.locator(".udec").evaluate((el) => getComputedStyle(el).color);
+    const before = await color();
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect.poll(color).not.toBe(before);
+    expect(errors).toEqual([]);
+});
+
+// Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
+// script added to <head>; the components' chunks are loaded only once
+async function switchPage(page, href) {
+    const old = await page.locator(".psu-example").first().elementHandle();
+    await page.locator(`nav.md-nav a[href$="${href}"]`).first().click();
+    await page.waitForURL(`**/${href}`);
+    // the address can change before the content: wait until the old page's examples are gone
+    await page.waitForFunction((el) => !el.isConnected, old);
+    return examplesRendered(page);
+}
+
+test("Event calendar and Perspective keep their styles when the site switches pages without a reload", async ({ page }) => {
+    const errors = collectErrors(page);
+    // the library's sheet makes .ec a flex box; the module's sheet gives .udec its tokens
+    const calendarsStyled = () => page.evaluate(() => [...document.querySelectorAll(".udec")].map((u) => {
+        const ec = u.querySelector(".ec");
+        return Boolean(ec) && getComputedStyle(ec).display === "flex" && getComputedStyle(u).getPropertyValue("--udec-background").trim() !== "";
+    }));
+    await openPage(page, "/eventcalendar/");
+    expect(await calendarsStyled()).not.toContain(false);
+    // two switches: the first page's calendars leave, the next pages' draw with the chunk already loaded
+    for (const href of ["eventcalendar/data/", "eventcalendar/panel/"]) {
+        await switchPage(page, href);
+        const styled = await calendarsStyled();
+        expect(styled.length).toBeGreaterThan(0);
+        expect(styled).not.toContain(false);
+    }
+    // Perspective's themes name the viewer's theme in a property of their own
+    await openPage(page, "/perspective/");
+    await switchPage(page, "perspective/view/");
+    const themeName = page.locator("perspective-viewer").first().evaluate((v) => getComputedStyle(v).getPropertyValue("--psp-theme-name"));
+    expect(await themeName).not.toBe("");
+    expect(errors).toEqual([]);
+});
+
+test("a content image opens alone in a dialog; the button, Escape, a click beside it and back close it, also after an in-site switch", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    // the theme hides one image of each light and dark pair, and its link with it
+    const links = page.locator("article a.image-zoom");
+    const shown = page.locator("article a.image-zoom:visible");
+    expect(await links.count()).toBe(4);
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-light$/);
+    const dialog = page.locator("dialog.image-zoom");
+    const big = dialog.locator("img");
+    await page.evaluate(() => (document.querySelector("article h1").dataset.kept = "yes"));
+    // by keyboard: Enter opens, the focus is on Close, Escape closes and the focus returns
+    await shown.first().focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("alt", await shown.first().locator("img").getAttribute("alt"));
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    const box = await big.boundingBox();
+    expect(box.width).toBeGreaterThan(1300);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(shown.first()).toBeFocused();
+    // a click beside the image, the Close button, and the browser's back, which keeps the page
+    await shown.first().click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+    await shown.last().click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await shown.first().click();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    expect(new URL(page.url()).pathname).toBe("/eventcalendar/");
+    expect(await page.evaluate(() => document.querySelector("article h1").dataset.kept)).toBe("yes");
+    // the dark theme shows the dark image; after an in-site switch away and back the images open again
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-dark$/);
+    await switchPage(page, "eventcalendar/data/");
+    await switchPage(page, "eventcalendar/");
+    await expect(shown).toHaveCount(2);
+    await shown.first().click();
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("src", /eventcalendar-month-dark\.png$/);
+    await page.keyboard.press("Escape");
+    expect(errors).toEqual([]);
+});
+
+test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
+        await page.addStyleTag({ content: ".md-top { display: none !important; }" });
+        const calendar = '[data-example="which-maintenance-windows-overlap-this-week"] .udec';
+        await page.locator(`${calendar} .udec-event`).first().click();
+        for (const mode of ["light", "dark"]) {
+            if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
+                await page.locator("[data-md-component=palette] label:visible").first().click();
+                await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
+            }
+            const { problems, checked } = await focusRingProblems(page, calendar);
+            expect(problems, `${width}px ${mode}`).toEqual([]);
+            expect(checked).toBeGreaterThan(8);
+        }
+    }
+});
+
+test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-search input").focus();
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    const names = [];
+    for (let i = 0; i < 13; i++) {
+        names.push(await page.evaluate(() => { const e = document.activeElement; return e.getAttribute("aria-label") || e.innerText.trim() || e.tagName; }));
+        await page.keyboard.press(tab);
+    }
+    const title = example.locator(".udec-title");
+    const view = (name) => example.locator(".udec-views").getByRole("button", { name, exact: true });
+    const week = await title.innerText();
+    // Today is off while the shown week holds today (the site's pages show the current week)
+    await expect(example.getByRole("button", { name: "Today" })).toBeDisabled();
+    expect(names).toEqual(["INPUT", "Patch window", "Maintenance", "Backup", "Export", "Enlarge", "Full screen", "Previous week", "Next week", "Timeline", "Week", "Month", "List"]);
+    // the views: the active one pressed; back and Today move the period and return to it
+    await view("Month").click();
+    await expect(view("Month")).toHaveAttribute("aria-pressed", "true");
+    await expect(view("Week")).toHaveAttribute("aria-pressed", "false");
+    await view("Week").click();
+    await expect(title).toHaveText(week);
+    await example.getByRole("button", { name: "Previous week" }).click();
+    await expect(title).not.toHaveText(week);
+    await expect(example.getByRole("button", { name: "Today" })).toBeEnabled();
+    await example.getByRole("button", { name: "Today" }).click();
+    await expect(title).toHaveText(week);
+    // enlarged, the whole toolbar stays
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    await expect(example.getByRole("group", { name: "Filter by type" })).toBeVisible();
+    await expect(example.getByRole("button", { name: "Export" })).toBeVisible();
+    await example.getByRole("button", { name: "Reduce" }).click();
+    // narrow: only icons, the name as a tip on focus; Today keeps its text
+    await page.setViewportSize({ width: 400, height: 900 });
+    await expect(example.locator(".udec-today .udec-label")).not.toHaveCSS("position", "absolute");
+    const month = view("Month");
+    await expect(month.locator(".udec-label")).toHaveCSS("position", "absolute");
+    await month.focus();
+    await page.keyboard.press(tab);
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect.poll(() => month.evaluate((e) => getComputedStyle(e, "::after").display)).toBe("block");
+    expect(await month.evaluate((e) => getComputedStyle(e, "::after").content)).toMatch(/^"Month"/);
+    // the tip is not read as part of the name
+    await expect(view("Month")).toHaveAccessibleName("Month");
+    // nothing covers the tip shown by the keyboard: it looks as the one shown by the mouse
+    const box = await month.boundingBox();
+    const below = { x: Math.max(0, box.x - 60), y: box.y + box.height + 4, width: box.width + 60, height: 28 };
+    const focused = await page.screenshot({ clip: below, animations: "disabled" });
+    await page.evaluate(() => document.activeElement.blur());
+    await month.hover();
+    await expect.poll(() => month.evaluate((e) => getComputedStyle(e, "::after").display)).toBe("block");
+    expect((await page.screenshot({ clip: below, animations: "disabled" })).equals(focused)).toBe(true);
+});
+
+test("Event calendar: no toolbar button is narrower than its content, from 1024 to 2560 pixels, with the panel open and closed", async ({ page }) => {
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    // the buttons that cut their texts in WebKit: each smaller than what it holds, or past its row's
+    // end; a visible label wider than its box (a compact row's labels are visually hidden)
+    const cut = () => example.evaluate((root) => [...root.querySelectorAll(".udec-bar")].flatMap((bar) => {
+        const end = bar.getBoundingClientRect().right;
+        const label = (b) => b.querySelector(".udec-label");
+        const clipped = (l) => l && getComputedStyle(l).position !== "absolute" && l.scrollWidth > l.clientWidth;
+        return [...bar.querySelectorAll("button")]
+            .filter((b) => b.checkVisibility() && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > end + 1 || clipped(label(b))))
+            .map((b) => b.getAttribute("aria-label") || b.innerText.trim());
+    }));
+    // 1440: WebKit and Firefox cut the views there without the fix; 1700 and above: the rows show texts
+    for (const width of [1024, 1440, 1700, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        expect(await cut(), `${width}px, panel open`).toEqual([]);
+        await example.getByRole("button", { name: "Hide details" }).click();
+        expect(await cut(), `${width}px, panel closed`).toEqual([]);
+    }
+});
+
+test("Event calendar: no view draws an event without visible text", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    for (const example of await page.locator("[data-example] .udec").all()) {
+        const views = example.locator(".udec-views button");
+        for (let i = 0; i < await views.count(); i++) {
+            await views.nth(i).click();
+            const empty = await example.evaluate((root) => [...root.querySelectorAll(".udec-event")]
+                .filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.innerText.trim() === "").map((e) => e.title));
+            expect(empty, `${await views.nth(i).innerText()}`).toEqual([]);
+        }
+    }
+});
+
+test("Event calendar: the event the panel shows is marked in every view, as aria-current, until the panel is cleared", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).first().click();
+    for (const name of ["Week", "Month", "List", "Timeline"]) {
+        await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
+        const marked = example.locator(".udec-event.udec-selected");
+        // in the month it may sit behind "+n more"
+        await expect.poll(() => marked.count(), name).toBeGreaterThan(0);
+        expect(await marked.evaluateAll((els) => els.every((e) => e.getAttribute("aria-current") === "true" && e.textContent.includes("Patch window Ring 0"))), name).toBe(true);
+        await expect(example.locator('.udec-event[aria-current="true"]:not(.udec-selected)')).toHaveCount(0);
+        // a ring, not only a colour
+        expect(await marked.first().evaluate((e) => getComputedStyle(e).boxShadow), name).toContain("inset");
+    }
+    await example.getByRole("button", { name: "Close" }).click();
+    await expect(example.locator(".udec-event.udec-selected")).toHaveCount(0);
+    await expect(example.locator('.udec-event[aria-current]')).toHaveCount(0);
+});
+
+test("Event calendar: a list row brought into view, by Tab or a script, scrolls clear of the sticky day head", async ({ page, browserName }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
+    const row = example.locator(".udec-event").nth(3);
+    // the row's top under the day head; scrollIntoView is what focusing it does in Chromium and WebKit
+    await row.evaluate((r) => {
+        const main = r.closest(".udec-ec-main");
+        main.scrollTop += r.getBoundingClientRect().top - main.getBoundingClientRect().top - 5;
+        r.scrollIntoView({ block: "nearest" });
+    });
+    const covered = () => row.evaluate((r) => { const b = r.getBoundingClientRect(); return !r.contains(document.elementFromPoint(b.left + 30, b.top + 3)); });
+    await expect.poll(covered, browserName).toBe(false);
+});
+
+test("Event calendar: a run history is one Tab stop; the arrow keys, Home and End move its tip", async ({ page }) => {
+    await openPage(page, "/eventcalendar/panel/");
+    const example = page.locator('[data-example="what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take"] .udec');
+    await example.locator(".udec-event", { hasText: "Backup databases" }).first().click();
+    const runs = example.locator(".udec-history-run");
+    await expect(runs).toHaveCount(5);
+    const count = await runs.count();
+    // one stop, on the newest run
+    await expect(example.locator('.udec-history-run[tabindex="0"]')).toHaveCount(1);
+    await runs.nth(count - 1).focus();
+    const tip = example.locator(".udec-history").getByRole("tooltip");
+    const last = await tip.textContent();
+    await page.keyboard.press("ArrowLeft");
+    await expect(runs.nth(count - 2)).toBeFocused();
+    await expect(tip).not.toHaveText(last);
+    await page.keyboard.press("Home");
+    await expect(runs.first()).toBeFocused();
+    await expect(example.locator('.udec-history-run[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press("End");
+    await expect(runs.nth(count - 1)).toBeFocused();
+    await expect(tip).toHaveText(last);
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+});
+
+test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const status = example.getByRole("status").first();
+    await expect(status).toHaveText("");
+    await example.locator(".udec-search input").fill("no such event anywhere");
+    await expect(status).toHaveText(/^No events match the search or the type filter \(\d+ hidden\)\.$/);
+    await example.locator(".udec-search input").fill("");
+    await expect(status).toHaveText("");
+    const chips = example.getByRole("group", { name: "Filter by type" }).getByRole("button");
+    for (let i = 0; i < await chips.count(); i++) await chips.nth(i).click();
+    await expect(status).toHaveText(/\(\d+ hidden\)/);
+});
+
+// the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
+// module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
+// EventCalendar still sets the size variables the stylesheet uses for the scroll padding
+test("Event calendar: EventCalendar puts the module's theme classes and its size variables where the module uses them", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const common = [".udec-ec", ".udec-ec-toolbar", ".udec-ec-main", ".udec-event", ".udec-ec-event-body"];
+    const kinds = {
+        Timeline: ["timeline", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-expander .udec-ec-button", ".udec-ec-today"],
+        Week: ["time-grid", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-all-day", ".udec-ec-today"],
+        Month: ["day-grid", ".udec-ec-header", ".udec-ec-day-head", ".udec-ec-today"],
+        List: ["list", ".udec-ec-day-head", ".udec-ec-event-tag"]
+    };
+    for (const [name, [kind, ...hooks]] of Object.entries(kinds)) {
+        await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
+        await expect(example.locator(`.udec-ec.udec-view-${kind}`)).toHaveCount(1);
+        const gone = await example.evaluate((root, selectors) => selectors.filter((s) => !root.querySelector(s)), [...common, ...hooks]);
+        expect(gone, `${name}: classes EventCalendar no longer puts where theme.js adds them`).toEqual([]);
+        if (kind === "day-grid") {
+            // the days before and after the month, where the month view shows any
+            const spills = await example.locator(".udec-calendar").evaluate((el) => el.calendar.getView().activeStart < el.calendar.getView().currentStart);
+            if (spills) {
+                // their numbers in the muted colour, not EventCalendar's 30 % opacity
+                const day = example.locator(".udec-ec-other-month .udec-ec-day-head time").first();
+                await expect(day).toHaveCSS("opacity", "1");
+                expect(await day.evaluate((t) => getComputedStyle(t).color)).toBe(await example.evaluate((r) => { const p = document.createElement("span"); p.style.color = "var(--udec-muted)"; r.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }));
+            }
+        }
+        if (kind === "timeline" || kind === "time-grid") {
+            const sizes = await example.locator(".udec-ec-main").evaluate((el) => ["--ec-header-height", "--ec-sidebar-width"].map((v) => el.style.getPropertyValue(v)));
+            for (const size of sizes) expect(size, `${name}: EventCalendar no longer sets --ec-header-height or --ec-sidebar-width (eventcalendar.css scroll padding)`).toMatch(/^\d+(\.\d+)?px$/);
+        }
+    }
+});
+
+test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const divider = example.getByRole("separator");
+    // its value is the panel's share, the pane it controls
+    const share = async () => Number(await divider.getAttribute("aria-valuenow"));
+    await expect(example.locator(`#${await divider.getAttribute("aria-controls")}`)).toHaveClass(/udec-panel/);
+    const calendarWidth = () => example.locator(".udec-calendar").evaluate((e) => e.getBoundingClientRect().width);
+    await divider.focus();
+    const start = await share();
+    const before = await calendarWidth();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(share).toBe(start + 2);
+    await expect.poll(calendarWidth).toBeLessThan(before);
+    const panelWidth = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width);
+    await page.keyboard.press("Home");
+    await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemin")));
+    const least = await panelWidth();
+    await page.keyboard.press("End");
+    await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemax")));
+    await expect.poll(panelWidth).toBeGreaterThan(least);
+    // a drag to the middle of the frame, near the divider's top, which is in the window
+    await divider.scrollIntoViewIfNeeded();
+    const box = await divider.boundingBox();
+    const frame = await example.locator(".udec-body").boundingBox();
+    const y = box.y + 40;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + frame.width / 2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(share).toBeGreaterThanOrEqual(48);
+    await expect.poll(share).toBeLessThanOrEqual(52);
+    const dragged = await share();
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await expect(example.getByRole("separator")).toHaveCount(0);
+    await example.getByRole("button", { name: "Show details" }).click();
+    await expect.poll(share).toBe(dragged);
+    // collapsed again, a click on an event opens the panel with it, the divider where it was
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).click();
+    await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 0");
+    await expect(page.locator(".psu-event pre")).toContainText('"title": "Patch window Ring 0"');
+    await expect.poll(share).toBe(dragged);
+    // and Enter on a focused event does the same
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await example.locator(".udec-event", { hasText: "Patch window Ring 1" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {
@@ -705,7 +1147,13 @@ test("tooltip after the toolbox stacks grouped bars: between the stacks the tota
 test("tooltip after Restore in the toolbox: grouped bars list every series again", async ({ page }) => {
     await openPage(page, "/echarts/");
     const example = page.locator('[data-example="a-bar-chart-from-any-powershell-objects"]');
-    await example.scrollIntoViewIfNeeded();
+    // the chart in the middle of the window and at rest before its icons are measured: at the window's
+    // edge, WebKit on Linux missed the Restore click
+    await example.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect.poll(() => example.evaluate((el) => new Promise((done) => {
+        const top = el.getBoundingClientRect().top;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(el.getBoundingClientRect().top === top)));
+    }))).toBe(true);
     const button = (title) => example.evaluate((el, t) => {
         const d = [...el.querySelectorAll("div")].find((n) => n.echarts);
         const box = d.getBoundingClientRect();

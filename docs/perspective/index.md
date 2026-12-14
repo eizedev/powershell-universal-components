@@ -16,6 +16,8 @@ Install-PSResource -Name PowerShellUniversal.Component.Perspective
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
 
+[Try it live](../try.md#perspective){ .md-button }
+
 ## Datagrid that readers rearrange
 
 --8<-- "examples/datagrid-that-readers-rearrange.md"

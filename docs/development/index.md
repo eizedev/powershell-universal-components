@@ -34,9 +34,10 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 ## This site
 
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
-[eizedev/brand](https://github.com/eizedev/brand). The examples are the single source in
-`docs/site/examples.ps1`: `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPerspective` or `New-UDPivotReport`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+[eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
+`docs/site/examples.ps1` or, for the event calendar, in `docs/site/examples-eventcalendar.ps1`, whose dates
+follow the day of the build. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar` or `New-UDPerspective`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -48,8 +49,7 @@ npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
 The design's stylesheet comes from eizedev/brand (`docs/assets/site.css`, not committed): copy it from
-there for a local build. A new example goes into `examples.ps1` and is included on the page it belongs
-to; the build fails for an example that no page includes.
+there for a local build. A new example goes into one of these two files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
 `robots.txt` with the sitemap's address from `site_url`.
@@ -68,9 +68,10 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The pivot showcase app | Runs the pivot examples of `examples.ps1` and reads the snapshots in `docs/site/data/` (`Addresses.psd1` holds the exact address of a snapshot whose address has a query string); `Build.psd1` of the demo module copies both into it, so a change of an example or a snapshot reaches the app with its next release. |
 | What PSU provides | Stubs in `Build-Site.ps1`: the `[Endpoint]` type, `New-UDDynamic` (draws its `-Content`), a signed-in reader with the role `Administrator` (`$User`, `$Roles`) and `$Repository`. |
 | The pivot report on a page | Drawn into a shadow root of its placeholder, with the module's stylesheets inside it, so the page's typography stays outside. |
-| The screenshots of the README and the start page (`echarts-weather-*`, `perspective-weather-*`, `pivot-weather-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site, light and dark, into `docs/assets/`. |
-| The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| Images on a page | `docs/assets/image-zoom.js` (no dependency, its styles inside) makes each content image a link to its file that opens the image alone in a `<dialog>`: Escape, the close button, a click beside it and back close it. |
+| The screenshots of the README and the start page (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site, light and dark, into `docs/assets/`. |
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
+| The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 

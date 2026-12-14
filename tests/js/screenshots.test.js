@@ -103,3 +103,19 @@ test("a shown screenshot exists and has alt text; on the site it carries the fra
     });
     assert.deepEqual(wrong.map((s) => `${s.page}: ${s.file}${s.fragment}${s.picture ? ` (<picture> ${s.picture})` : ""}`), []);
 });
+
+// Showcase screenshots are the whole app window at 1440 x 900 (AGENTS.md). The calendar's are taken so;
+// the ECharts and Pivot showcase shots join this list when they are taken again.
+const WINDOW_SHOTS = ["eventcalendar-month", "eventcalendar-operations"].flatMap((name) => ["light", "dark"].map((mode) => `docs/assets/${name}-${mode}.png`));
+
+/** The width and height of a PNG, from its IHDR chunk. */
+function pngSize(file) {
+    const head = readFileSync(join(root, file)).subarray(0, 24);
+    assert.equal(head.toString("latin1", 12, 16), "IHDR", `${file} is not a PNG`);
+    return [head.readUInt32BE(16), head.readUInt32BE(20)];
+}
+
+test("the showcase screenshots are the whole window at 1440 x 900", () => {
+    const wrong = WINDOW_SHOTS.filter((file) => pngSize(file).join("x") !== "1440x900").map((file) => `${file}: ${pngSize(file).join("x")}`);
+    assert.deepEqual(wrong, []);
+});

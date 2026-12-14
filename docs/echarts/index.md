@@ -14,6 +14,8 @@ Install-PSResource -Name PowerShellUniversal.Component.ECharts
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
 
+[Try it live](../try.md#echarts){ .md-button }
+
 ## First charts
 
 ### A bar chart from any PowerShell objects

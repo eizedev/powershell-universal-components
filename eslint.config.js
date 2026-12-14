@@ -8,8 +8,8 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import { LANGUAGE_OPTIONS, SOURCES } from "./build/javascript-sources.js";
 
-/** The code that runs in a browser page: the modules' components and the site's drawing code. */
-const BROWSER = [...SOURCES, "docs/site/src/**"];
+/** The code that runs in a browser page: the modules' components, the site's drawing code and its page scripts. */
+const BROWSER = [...SOURCES, "docs/site/src/**", "docs/assets/*.js"];
 
 export default [
     // what is installed or generated (.gitignore)

@@ -1,7 +1,8 @@
-// The documentation site reads the pivot report's stylesheets as plain text (type "asset/source" in
-// docs/site/webpack.config.cjs) for the report's shadow root. That text is the file as it is: webpack
-// resolves no @import and no url() in it and reports no error, so the report would miss what they load.
-// This test reads the files that rule covers and fails on either.
+// The documentation site reads the stylesheets of the pivot report, Perspective and the event calendar as
+// plain text (type "asset/source" in docs/site/webpack.config.cjs), for charts.jsx to put into the page.
+// That text is the file as it is: webpack resolves no @import and no url() in it and reports no error, so
+// the page would miss what they load. A data: URL loads nothing. This test reads the files that rule
+// covers and fails on the others.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -23,17 +24,18 @@ function cssFiles(dir) {
     });
 }
 
-test("the site's pivot stylesheets have no @import or url(), which asset/source leaves unresolved", { skip: installed ? false : "the pivot module's packages are not installed" }, () => {
+test("the site's stylesheets read as text have no @import or url() other than data:, which asset/source leaves unresolved", { skip: installed ? false : "the pivot module's packages are not installed" }, () => {
     const config = require(path.join(root, "docs", "site", "webpack.config.cjs"));
     const cssRule = config.module.rules.find((rule) => String(rule.test) === String(/\.css$/));
     const textRule = cssRule.oneOf.find((rule) => rule.type === "asset/source");
     assert.ok(textRule, "docs/site/webpack.config.cjs has a .css rule of type asset/source");
-    const files = textRule.include.flatMap(cssFiles);
+    // a module whose packages are not installed has no files to check
+    const files = textRule.include.filter((dir) => existsSync(dir)).flatMap(cssFiles);
     // the stylesheet src/pivot.js imports, resolved as webpack does from the pivot module's packages
     const pivotkitStyles = createRequire(path.join(pivotModule, "package.json")).resolve("pivotkit-react/styles.css");
     assert.ok(files.includes(pivotkitStyles), `the rule covers ${path.relative(root, pivotkitStyles)}`);
     for (const file of files) {
         const css = readFileSync(file, "utf8");
-        assert.doesNotMatch(css, /@import\b|\burl\(/i, `${path.relative(root, file)} has an @import or url()`);
+        assert.doesNotMatch(css, /@import\b|\burl\(\s*(?!["']?data:)/i, `${path.relative(root, file)} has an @import or a url() other than data:`);
     }
 });

@@ -5,8 +5,8 @@
     Prepares the live parts of the documentation site: the examples, the command reference and the
     script that draws the charts. Zensical then builds the site from docs/ (zensical build).
 .DESCRIPTION
-    Runs every example in examples.ps1 outside PSU with the real New-UDEChart, New-UDPerspective or
-    New-UDPivotReport. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
+    Runs every example in examples*.ps1 outside PSU with the real New-UDEChart, New-UDPerspective,
+    New-UDPivotReport or New-UDEventCalendar. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
     its -Content), a signed-in reader ($User, $Roles) and the app's $Repository. Invoke-RestMethod
     answers from the snapshots in data/ (see data/SOURCES.md), so the build needs no network and the
     examples still show the real call. It writes, all of it generated and not committed:
@@ -17,12 +17,12 @@
     - docs/site/generated/reference/<command>.md: the parameters of every exported command, from the
       comment-based help; included by the reference pages.
     - docs/assets/charts/: charts.js (webpack, the modules' own React components), its lazy
-      Perspective and pivot chunks and examples.json (the props of every example).
+      Perspective, pivot and event calendar chunks and examples.json (the props of every example).
     - docs/assets/images/: the screenshots from assets/ that the pages show, the icon the site uses
       as logo and favicon, and the social preview its Open Graph tags name (overrides/main.html).
     - docs/robots.txt: allows every page and names the sitemap, from site_url in zensical.toml.
 
-    Fails when an example is included by no page, so examples.ps1 and the pages stay in step.
+    Fails when an example is included by no page, so the examples and the pages stay in step.
 .PARAMETER SkipNpmInstall
     Use the installed node_modules (faster when building repeatedly).
 .EXAMPLE
@@ -88,6 +88,11 @@ foreach ($name in $moduleNames) {
 
 function Get-Slug([string]$Text) {
     ($Text.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+}
+
+# the id the site gives a heading (Python-Markdown's slugify): punctuation dropped, not replaced
+function Get-HeadingAnchor([string]$Text) {
+    (($Text -replace '[^\w\s-]', '').Trim().ToLowerInvariant() -replace '[-\s]+', '-')
 }
 
 # the code as written in examples.ps1, without the indentation of the file
@@ -164,11 +169,11 @@ if (Test-Path $generated) { Remove-Item $generated -Recurse -Force }
 
 # ---- examples ----------------------------------------------------------------------------------------
 $examples = [ordered]@{}
-foreach ($example in & (Join-Path $site 'examples.ps1')) {
+foreach ($example in (Get-ChildItem -Path $site -Filter 'examples*.ps1' | Sort-Object Name | ForEach-Object { & $_.FullName })) {
     $id = Get-Slug $example.Title
     if ($examples.Contains($id)) { throw "Two examples are titled '$($example.Title)'." }
     $props = & $example.Code
-    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
+    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-eventcalendar' { 'eventcalendar' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
     foreach ($key in 'assetId', 'isPlugin', 'type') { $props.Remove($key) }
     # a fixed id per example, so the page is the same on every build
     $props['id'] = "example-$id"
@@ -190,6 +195,29 @@ $unused = $examples.Keys | Where-Object { $_ -notin $included }
 if ($unused) { throw "Examples on no page (include them with --8<-- `"examples/<id>.md`"): $($unused -join ', ')" }
 $twice = $included | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name
 if ($twice) { throw "Examples included more than once: $($twice -join ', ')" }
+
+# "More to try" on try.md: every example of a module, as its heading on its page, in the order of the
+# navigation and of each page (examples/more-<module>.md); examples under one heading share its entry
+$navOrder = (Select-String -LiteralPath (Join-Path $repo 'zensical.toml') -Pattern '=\s*"([^"]+\.md)"').Matches | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+$listed = @{}
+$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @() }
+foreach ($page in $navOrder) {
+    $heading = $null
+    foreach ($line in Get-Content -LiteralPath (Join-Path $docs $page)) {
+        if ($line -match '^#{2,6} (.+?)(?: \{ #([\w-]+) \})?$') { $heading = @{ text = $Matches[1]; anchor = if ($Matches[2]) { $Matches[2] } else { Get-HeadingAnchor $Matches[1] } } }
+        if ($line -notmatch '^--8<-- "examples/([a-z0-9-]+)\.md"' -or -not $examples.Contains($Matches[1])) { continue }
+        $example = $examples[$Matches[1]]
+        $listed[$Matches[1]] = $true
+        # an example under the page's title alone: its own title, and the page as the link
+        $entry = if ($heading) { "[$($heading.text)]($page#$($heading.anchor))" } else { "[$($example.title)]($page)" }
+        $moreToTry[$example.component -replace '-placeholder$'] += "- $entry"
+    }
+}
+$unlisted = $examples.Keys | Where-Object { -not $listed[$_] }
+if ($unlisted) { throw "More to try misses examples on pages outside the navigation in zensical.toml: $($unlisted -join ', ')" }
+foreach ($module in $moreToTry.Keys) {
+    Write-Generated (Join-Path $generated 'examples' "more-$module.md") ("More to try:`n`n" + (($moreToTry[$module] | Select-Object -Unique) -join "`n") + "`n")
+}
 
 # ---- reference ---------------------------------------------------------------------------------------
 foreach ($name in $moduleNames) {
@@ -223,6 +251,9 @@ try {
         # pivotkit the same way, from the pivot module's node_modules
         npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.Pivot')
         if ($LASTEXITCODE -ne 0) { throw ('npm ci (Pivot) failed ({0})' -f $LASTEXITCODE) }
+        # EventCalendar the same way, from the event calendar module's node_modules
+        npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.EventCalendar')
+        if ($LASTEXITCODE -ne 0) { throw ('npm ci (EventCalendar) failed ({0})' -f $LASTEXITCODE) }
     }
     $env:SITE_OUT = $charts
     npx webpack --config webpack.config.cjs

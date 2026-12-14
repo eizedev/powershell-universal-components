@@ -6,7 +6,7 @@
  * order they arrived. withLiveData.jsx passes the merged rows to the chart as its data, so everything
  * that reads the rows (the option, export, the row of a click, -OnSelect) works as after a replace.
  */
-import { createHandOver } from "./handOver.js";
+import { createHandOver } from "../../../shared/js/handOver.js";
 
 // state: the `data` prop last seen, the rows shown and the id of the last batch applied
 export const NO_LIVE_DATA = Object.freeze({ data: undefined, rows: undefined, appendId: undefined });
@@ -26,7 +26,7 @@ export function nextLiveData(state, data, append) {
 }
 
 /*
- * PSU's remount (handOver.js) starts the chart again from the props of New-UDEChart. The old chart
+ * PSU's remount (shared/js/handOver.js) starts the chart again from the props of New-UDEChart. The old chart
  * leaves its rows together with the `data` it was mounted with. The new chart takes them only when it
  * is mounted with that same `data` object, which PSU passes again on a remount. A chart that
  * New-UDDynamic builds anew brings new data and starts from it.

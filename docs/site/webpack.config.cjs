@@ -3,16 +3,18 @@ const path = require("path");
 /*
  * The live examples of the documentation site: charts.js mounts the modules' own React components (the
  * same files PSU loads) into the Zensical pages, with React and ReactDOM bundled here - in PSU they come
- * from the page. Perspective and the pivot report are lazy chunks (perspective.js, pivot.js), loaded only
- * by a page that shows them; the pivot chunk carries its stylesheets as text for the shadow root it is
- * drawn in. Packages resolve from this folder first, then from the modules' own
- * node_modules (Perspective, pivotkit), so every package keeps the version pinned in its module's lock
+ * from the page. Perspective, the pivot report and the event calendar are lazy chunks (perspective.js, pivot.js,
+ * eventcalendar.js), loaded only
+ * by a page that shows them; each carries its stylesheets as text, which charts.jsx puts into the page
+ * itself (see there). Packages resolve from this folder first, then from the modules' own
+ * node_modules (Perspective, pivotkit, EventCalendar), so every package keeps the version pinned in its module's lock
  * file. CSS is webpack's own, configured as in build/webpack.base.cjs.
  */
 const repoRoot = path.resolve(__dirname, "..", "..");
 const siteModules = path.join(__dirname, "node_modules");
 const perspectiveModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Perspective", "node_modules");
 const pivotModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "node_modules");
+const calendarModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "node_modules");
 
 module.exports = {
     mode: "production",
@@ -44,7 +46,7 @@ module.exports = {
                 }
             },
             { test: /\.(js|jsx|mjs)$/, resolve: { fullySpecified: false } },
-            // Perspective: its WebAssembly inline (Components/engine.js decodes it), its themes as CSS
+            // Perspective: its WebAssembly inline (Components/engine.js decodes it)
             { test: /\.wasm$/, type: "asset/inline" },
             {
                 test: /\.css$/,
@@ -55,8 +57,15 @@ module.exports = {
                     // webpack 5.113 writes a CSS module that is not concatenated into its importer
                     // (pivotkit's, in another chunk) as module.exports = "...", while the importer reads
                     // its default export and gets undefined
+                    // Perspective's themes and the event calendar's styles as text too: charts.jsx keeps
+                    // them next to the component, where the site's instant navigation does not remove them
+                    // as it does the <style>s webpack injects into <head>
                     {
-                        include: [path.join(pivotModules, "pivotkit-react"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "Components")],
+                        include: [
+                            path.join(pivotModules, "pivotkit-react"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "Components"),
+                            path.join(perspectiveModules, "@perspective-dev", "viewer", "dist", "css"),
+                            path.join(calendarModules, "@event-calendar", "core", "dist"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "Components")
+                        ],
                         type: "asset/source"
                     },
                     { parser: { exportType: "style" } }
@@ -66,7 +75,7 @@ module.exports = {
     },
     experiments: { asyncWebAssembly: false, syncWebAssembly: false, css: true },
     optimization: { minimizeOptions: { css: false } },
-    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, "node_modules"] },
+    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, "node_modules"] },
     resolveLoader: { modules: [siteModules, "node_modules"] },
     performance: { hints: false }
 };

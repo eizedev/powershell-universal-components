@@ -8,6 +8,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 ### Changed
 
 - The CSV and XLSX export is built from the repository's shared exporter; the exported files stay the same ([#439](https://github.com/eizedev/powershell-universal-components/issues/439)).
+- The hand-over of a chart's view and rows across PSU's remount comes from the repository's shared code; it works as before ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 
 ## [0.5.0] - 2026-12-12
 

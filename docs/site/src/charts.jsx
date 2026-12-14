@@ -13,6 +13,10 @@
  * details, tables and code, and the design's dot before every h2) would otherwise style the report's
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
+ *
+ * Perspective's themes and the event calendar's stylesheets go into the page, as in PSU (perspective.js
+ * and eventcalendar.js say why), inside the example's own placeholder: the site's instant navigation
+ * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -20,11 +24,12 @@ import EChart from "../../../modules/PowerShellUniversal.Component.ECharts/Compo
 
 const EVENTS = {
     onClick: "-OnClick", onSelect: "-OnSelect", onZoom: "-OnZoom", onLegendChange: "-OnLegendChange",
-    onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate"
+    onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate",
+    onEventClick: "-OnEventClick", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction"
 };
-// where this script was loaded from: examples.json and the Perspective and pivot chunks lie next to it
+// where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -48,8 +53,8 @@ function syncTheme() {
     document.documentElement.setAttribute("data-theme", scheme === "slate" ? "dark" : "light");
 }
 
-// the $EventData an event would send to PowerShell, shown right below the example that fired it
-function showEvent(el, name, data) {
+// a note right below the example: the $EventData an event would send to PowerShell, or where a link goes
+function showNote(el, ...content) {
     let panel = el.nextElementSibling && el.nextElementSibling.classList.contains("psu-event") ? el.nextElementSibling : null;
     if (!panel) {
         panel = document.createElement("div");
@@ -63,11 +68,30 @@ function showEvent(el, name, data) {
     close.setAttribute("aria-label", "Close");
     close.textContent = "\u00d7";
     close.addEventListener("click", () => panel.remove());
+    panel.replaceChildren(close, ...content);
+}
+
+function showEvent(el, name, data) {
     const title = document.createElement("strong");
     title.textContent = name;
     const pre = document.createElement("pre");
     pre.textContent = JSON.stringify(data, null, 2);
-    panel.replaceChildren(close, title, document.createTextNode(" would run on the server with $EventData:"), pre);
+    showNote(el, title, " would run on the server with $EventData:", pre);
+}
+
+// a link to a page of the app (New-UDEventCalendarLink -Url '/ops/...') has no page on this site: say
+// where it goes instead of opening a 404
+function noteAppLinks(el) {
+    el.addEventListener("click", (event) => {
+        const link = event.composedPath().find((n) => n instanceof HTMLAnchorElement && n.getAttribute("href")?.startsWith("/"));
+        if (!link) {
+            return;
+        }
+        event.preventDefault();
+        const code = document.createElement("code");
+        code.textContent = link.getAttribute("href");
+        showNote(el, "In your app this link opens ", code, ".");
+    });
 }
 
 function propsOf(example, el) {
@@ -92,10 +116,18 @@ function WithState({ Component, props }) {
 
 const roots = new Map();
 
-// the components each example type draws, loaded on demand; pivot ones come with their stylesheets as text
+// the components each example type draws, loaded on demand; all but ECharts come with their stylesheets
+// as text
 const COMPONENTS = {
     echarts: async () => ({ Component: EChart }),
-    perspective: async () => ({ Component: (await import(/* webpackChunkName: "perspective" */ "./perspective.js")).default }),
+    perspective: async () => {
+        const m = await import(/* webpackChunkName: "perspective" */ "./perspective.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    eventcalendar: async () => {
+        const m = await import(/* webpackChunkName: "eventcalendar" */ "./eventcalendar.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");
         return { Component: m.default, styles: m.styles };
@@ -123,11 +155,64 @@ function isolatedContainer(el, styles) {
     return container;
 }
 
+// one <style> per stylesheet for the whole page, in the first placeholder that needs it; a page switch
+// removes it with its placeholder, and the next page's first example of that kind takes it in again
+const pageSheets = new Map();
+function pageContainer(el, styles) {
+    for (const css of styles) {
+        let style = pageSheets.get(css);
+        if (!style) {
+            style = document.createElement("style");
+            style.textContent = css;
+            pageSheets.set(css, style);
+        }
+        if (!style.isConnected) {
+            el.append(style);
+        }
+    }
+    const container = document.createElement("div");
+    el.append(container);
+    return container;
+}
+
+// a reader takes a live example for one more screenshot: a label above it says that it runs, and
+// examples.css frames the two together
+const LIVE = "Live example: the real component, running in your browser. Try it.";
+function labelLive(el) {
+    if (el.previousElementSibling?.classList.contains("psu-example-label")) {
+        return;
+    }
+    const label = document.createElement("p");
+    label.className = "psu-example-label";
+    label.textContent = LIVE;
+    el.before(label);
+}
+
+// data-select="<title>" (the Try it live page): the calendar opens with that event selected, so its
+// panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
+function selectOnOpen(el) {
+    const title = el.dataset.select;
+    if (!title) {
+        return;
+    }
+    const pick = () => [...el.querySelectorAll(".udec-event")].find((e) => e.textContent.includes(title));
+    const observer = new MutationObserver(() => {
+        const event = pick();
+        if (event) {
+            observer.disconnect();
+            event.click();
+        }
+    });
+    observer.observe(el, { childList: true, subtree: true });
+}
+
 async function mount(el) {
     if (roots.has(el)) {
         return;
     }
     roots.set(el, null);
+    labelLive(el);
+    noteAppLinks(el);
     const id = el.getAttribute("data-example");
     let root = null;
     try {
@@ -137,10 +222,11 @@ async function mount(el) {
             throw new Error(`no example "${id}" in examples.json`);
         }
         const load = COMPONENTS[example.component] || COMPONENTS.echarts;
-        const { Component, styles } = await load();
-        root = createRoot(styles ? isolatedContainer(el, styles) : el);
+        const { Component, styles, pageStyles } = await load();
+        root = createRoot(styles ? isolatedContainer(el, styles) : pageStyles ? pageContainer(el, pageStyles) : el);
         roots.set(el, root);
         root.render(<WithState Component={Component} props={propsOf(example, el)} />);
+        selectOnOpen(el);
     } catch (e) {
         if (!root) {
             root = createRoot(el);

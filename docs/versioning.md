@@ -43,7 +43,8 @@ These are the parts a break can hit:
 - The commands a module exports, their parameters and the values they take, and what they return.
 - The error ids of a command, such as `PivotServerUnreachable`.
 - The `--psu-*` CSS custom properties an app's stylesheet sets
-  ([themes](echarts/themes.md), [pivot themes](pivot/themes.md)).
+  ([themes](echarts/themes.md), [pivot themes](pivot/themes.md),
+  [event calendar themes](eventcalendar/themes.md)).
 - The data and view formats: the rows a component takes, a pivot view and the view file, with its
   `$schema`.
 - The keys of `-Labels`.

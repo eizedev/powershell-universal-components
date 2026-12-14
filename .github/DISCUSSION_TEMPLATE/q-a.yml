@@ -24,6 +24,7 @@ body:
       options:
         - ECharts
         - Pivot
+        - EventCalendar
         - Perspective
         - A demo module
         - Other

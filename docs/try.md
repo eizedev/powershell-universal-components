@@ -1,0 +1,61 @@
+---
+title: Try it live
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar and a Perspective datagrid to click, filter and rearrange."
+hide:
+  - toc
+---
+
+# Try it live
+
+Each example below is the real component, running in your browser without a PowerShell Universal
+server. Click, filter and rearrange it as a reader of your app would.
+
+- When the site is built, the PowerShell of each example runs with the module's real command.
+  Examples that call a web service get a saved copy of its answer.
+- Your browser draws the module's own component from what that command returned, as PSU does.
+- A script block that would run on the server, such as `-OnClick` or `-OnEventClick`, does not run
+  here. The page shows the `$EventData` it would get instead.
+
+## ECharts
+
+How warm is each city, month by month? Drag the zoom slider under the chart, or click a city in the
+legend to hide its line.
+
+<div class="psu-example" data-example="temperature-of-six-cities"></div>
+
+[The code and how it works](echarts/lines-and-time.md#temperature-of-six-cities) · [ECharts overview](echarts/index.md)
+
+--8<-- "examples/more-echarts.md"
+
+## Pivot
+
+Which month is warmest in which city? Drag a field into Rows, Columns or Values, filter a city, or
+switch to Chart.
+
+<div class="psu-example" data-example="weather-of-six-cities"></div>
+
+[The code and how it works](pivot/index.md#weather-of-six-cities) · [Pivot overview](pivot/index.md)
+
+--8<-- "examples/more-pivot.md"
+
+## Event calendar
+
+What does a backup job cover, and how long did its last runs take? The selected job shows its VMs and
+its run times in the panel. Click another job, or switch to Month or List.
+
+<div class="psu-example" data-example="what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take" data-select="Backup databases" style="--psu-calendar-height: 900px"></div>
+
+[The code and how it works](eventcalendar/panel.md#what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take) · [Event calendar overview](eventcalendar/index.md)
+
+--8<-- "examples/more-eventcalendar.md"
+
+## Perspective
+
+How warm is each city on average? Click Table for the rows, or Edit view to group, split and filter
+them yourself.
+
+<div class="psu-example" data-example="temperature-per-city"></div>
+
+[The code and how it works](perspective/view.md#temperature-per-city) · [Perspective overview](perspective/index.md)
+
+--8<-- "examples/more-perspective.md"

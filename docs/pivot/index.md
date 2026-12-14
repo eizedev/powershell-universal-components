@@ -26,6 +26,8 @@ Install-PSResource -Name PowerShellUniversal.Component.Pivot
 New-UDPivotReport -Id 'tickets' -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Tickets')
 ```
 
+[Try it live](../try.md#pivot){ .md-button }
+
 | You want | Where |
 | --- | --- |
 | A start view, field names, a language, views in the Views menu | [the example](#start-view-field-names-and-templates), [Views](views.md), [Field names and descriptions](fields.md) |
