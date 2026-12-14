@@ -20,10 +20,10 @@ App content (admin console > Apps > create, or a script):
 New-UDEventCalendarShowcase
 ```
 
-The Operations page answers "which jobs and windows run this week, and how did a job's last runs go?":
+The Operations page answers "what runs on the evening of the next patch window, and what does a backup that night cover?":
 
-![Operations page in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
-![Operations page in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
+![Operations page in the light theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
+![Operations page in the dark theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
 
 The app has three pages:
 
