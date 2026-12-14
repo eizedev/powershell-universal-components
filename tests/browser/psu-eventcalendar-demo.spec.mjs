@@ -134,6 +134,28 @@ test.describe("event calendar demo showcase on PSU", () => {
         }
     });
 
+    test("Operations: every view shows text on every event, and the timeline opens at the current time or the first event", async ({ page }) => {
+        await page.goto(`${base}/operations`);
+        const calendar = page.locator(CALENDAR);
+        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        // the first event or the current time is in the window, past the resource column
+        const opened = await calendar.evaluate((root) => {
+            const main = root.querySelector(".ec-main");
+            const edge = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).scrollPaddingInlineStart);
+            const marks = [...root.querySelectorAll(".ec-now-indicator, .ec-event")].map((e) => e.getBoundingClientRect().left);
+            return marks.some((x) => x >= edge - 1 && x <= main.getBoundingClientRect().right);
+        });
+        expect(opened).toBe(true);
+        const views = calendar.locator(".ec-toolbar .ec-end button");
+        for (let i = 0; i < await views.count(); i++) {
+            await views.nth(i).click();
+            await expect(calendar.locator(".ec-event").first()).toBeVisible();
+            const empty = await calendar.evaluate((root) => [...root.querySelectorAll(".ec-event")]
+                .filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.innerText.trim() === "").map((e) => e.title));
+            expect(empty, await views.nth(i).innerText()).toEqual([]);
+        }
+    });
+
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/team`);
