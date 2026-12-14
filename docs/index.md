@@ -71,8 +71,8 @@ panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 ```
 
-![The event calendar in the light theme: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel](assets/eventcalendar-operations-light.png#only-light)
-![The event calendar in the dark theme: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel](assets/eventcalendar-operations-dark.png#only-dark)
+![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change as chips in their type colour, with the details of the selected patch window in the panel](assets/eventcalendar-month-light.png#only-light)
+![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change as chips in their type colour, with the details of the selected patch window in the panel](assets/eventcalendar-month-dark.png#only-dark)
 
 [Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
 [Events and updates](eventcalendar/events.md){ .md-button }
