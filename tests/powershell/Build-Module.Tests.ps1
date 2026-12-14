@@ -68,6 +68,13 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         $text | Should -Match 'Copyright \(c\) 2021 vkurko'
         # without an override, the licence the package.json names
         $text | Should -Match 'The package ships no licence file\. License: MIT; author: someone\.'
+        $text | Should -Not -Match 'Version: 5\.23\.0'
+    }
+
+    It 'stops when the licence in build/licenses/ is for another version than the locked one' {
+        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '0.0.1'; license = 'MIT' } }
+        $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' '@event-calendar/core') -Force
+        { & $script:notice -Path $folder } | Should -Throw '*the lock file has 0.0.1: check the licence of that version*'
     }
 
     It 'skips an optional package that is not installed (one for another platform)' {

@@ -9,7 +9,9 @@
     Bundled libraries keep their licences: Apache-2.0 and BSD ask for the text and NOTICE with every
     copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files.
     For a package that ships none, build/licenses/<package>.txt holds the licence of its source
-    repository, with the address it came from; without that file, the licence its package.json names. An optional package that is not installed
+    repository: a first line "Version: <version>", then the address it came from and the text. When
+    that version is not the locked one, the build stops, so the licence is checked again after an
+    update. Without that file, the licence its package.json names. An optional package that is not installed
     (one for another platform) is not in the bundle and is left out. Any other package that is in the
     lock file but not installed stops the build: run npm ci first.
 
@@ -43,8 +45,12 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     '=' * 78
     $override = Join-Path $overrides "$($entry.Key -replace '^.*node_modules/', '').txt"
     if ($files.Count -eq 0 -and (Test-Path -LiteralPath $override)) {
+        $version, $licence = (Get-Content -LiteralPath $override -Raw) -split '\r?\n', 2
+        if ($version -ne "Version: $($entry.Value.version)") {
+            throw ('{0} is for "{1}", the lock file has {2}: check the licence of that version and update the file.' -f $override, $version, $entry.Value.version)
+        }
         'The package ships no licence file. The licence of its source repository:'
-        Get-Content -LiteralPath $override -Raw
+        $licence
     }
     elseif ($files.Count -eq 0) {
         # some packages ship no licence file; their package.json names the licence

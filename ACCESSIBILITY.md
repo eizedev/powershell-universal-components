@@ -33,8 +33,8 @@ Each module wraps a library and offers what that library offers.
   - A status line in a polite live region says when a search or the type filter hides every event,
     and when the events or details could not be loaded.
   - Every control shows a whole focus ring that no neighbour or scrolling box cuts off (a browser test
-    reads its pixels), with one exception under Known limitations. The panel's collapse button stays focused and says its state with
-    `aria-expanded`.
+    reads its pixels), except in Firefox ([#464](https://github.com/eizedev/powershell-universal-components/issues/464)).
+  - The panel's collapse button stays focused and says its state with `aria-expanded`.
   - The divider between calendar and panel is a separator whose value is the panel's share, also as
     text. The arrow keys move it in steps of 2 %; Home gives the panel its least width, End its most.
   - A run history is one Tab stop on its newest bar; the arrow keys, Home and End move between the
