@@ -110,8 +110,9 @@ The link, `FileName` and `Message` are the server's text. The function returns o
 
 The server names the file after `-Title`, else after the view's name, `-DataName` or the source's
 title. With pivotkit-server 0.11.0 or later, `-DataName` and an operator's source title keep their
-dots: `sales.csv` gives the `FileName` `sales.csv.csv`, where an older server gave `sales.csv`. Set
-`-Title` to name the file yourself.
+dots: `orders.v2` gives the `FileName` `orders.v2.csv`. With pivotkit-server 0.11.1 or later, a name
+that ends in the format's extension does not get it twice: `sales.csv` gives `sales.csv` as CSV and
+`sales.csv.xlsx` as Excel (0.11.0 gives `sales.csv.csv`). Set `-Title` to name the file yourself.
 
 What the function does on the way:
 
