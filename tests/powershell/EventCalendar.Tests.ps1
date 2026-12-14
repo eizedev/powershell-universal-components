@@ -38,7 +38,7 @@ Describe 'New-UDEventCalendar' {
         $c.panel | Should -BeFalse
     }
     It 'refuses a time zone that is not local, an offset or a zone name, and takes names without a slash' {
-        { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw
+        { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw '*is not a time zone: give local, UTC*'
         { New-UDEventCalendar -Events @() -TimeZone '+02:00' } | Should -Not -Throw
         foreach ($zone in 'GMT', 'cet', 'UTC', 'Etc/GMT+1') { { New-UDEventCalendar -Events @() -TimeZone $zone } | Should -Not -Throw -Because $zone }
     }
@@ -187,7 +187,7 @@ Describe 'The panel helpers' {
         (New-UDEventCalendarLink -Text 'a' -Url '/ops/x').url | Should -Be '/ops/x'
         (New-UDEventCalendarLink -Text 'a' -Url 'https://example.com').url | Should -Be 'https://example.com'
         foreach ($bad in 'javascript:alert(1)', '//evil.example', 'data:text/html,x', 'ops/x', "/`t/evil.example", "/`n/evil.example", "https://ok.example/`r`nx") {
-            { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw -Because $bad
+            { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw '*is not a link the panel opens*' -Because $bad
         }
         (New-UDEventCalendarLink -Text 'a' -Action 'machine:a').action | Should -Be 'machine:a'
     }

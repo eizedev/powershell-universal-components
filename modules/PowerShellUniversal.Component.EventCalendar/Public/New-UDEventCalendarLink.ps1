@@ -31,7 +31,7 @@ function New-UDEventCalendarLink {
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Text,
-        [Parameter(Mandatory, ParameterSetName = 'Url', Position = 1)][ValidatePattern('^(?![^\x00-\x1f\x7f]*[\x00-\x1f\x7f])(/(?![/\\])|https?://|mailto:)')][string]$Url,
+        [Parameter(Mandatory, ParameterSetName = 'Url', Position = 1)][ValidatePattern('^(?![^\x00-\x1f\x7f]*[\x00-\x1f\x7f])(/(?![/\\])|https?://|mailto:)', ErrorMessage = '-Url "{0}" is not a link the panel opens: give an app path such as /ops/changes/1, an http(s) address or mailto:, without control characters.')][string]$Url,
         [Parameter(Mandatory, ParameterSetName = 'Action')][ValidateNotNullOrEmpty()][string]$Action
     )
     $link = [ordered]@{ PSTypeName = 'UDEventCalendar.Link'; text = $Text }

@@ -122,7 +122,7 @@ function New-UDEventCalendar {
         [ValidateSet('ResourceTimelineDay', 'ResourceTimelineWeek', 'TimeGridDay', 'TimeGridWeek', 'DayGridMonth', 'ListWeek', 'ListMonth')][string[]]$Views,
         [datetime]$Date,
         [string]$Locale,
-        [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$')][string]$TimeZone,
+        [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$', ErrorMessage = '-TimeZone "{0}" is not a time zone: give local, UTC, an offset such as +02:00 or a zone name such as Europe/Berlin.')][string]$TimeZone,
         [System.DayOfWeek]$FirstDay = 'Monday',
         [timespan]$SlotDuration,
         [timespan]$ScrollTime,
