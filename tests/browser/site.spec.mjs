@@ -138,6 +138,34 @@ test("Try it live: one live example per module, in module order, the calendar wi
     expect(hidden).toBeLessThanOrEqual(0);
 });
 
+test("Try it live: More to try lists every example of the site once, and each link leads to it", async ({ page }) => {
+    await page.goto("/try/");
+    const links = await page.locator(".md-content h2 ~ ul a").evaluateAll((as) => as.map((a) => new URL(a.href)));
+    const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
+    expect(links.length).toBe(Object.keys(all).length);
+    const found = new Set();
+    // one load per page; the placeholders are in the page's HTML before any component draws
+    for (const [path, hashes] of Map.groupBy(links, (url) => url.pathname)) {
+        await page.goto(path, { waitUntil: "domcontentloaded" });
+        for (const { hash } of hashes) {
+            // the examples between the link's heading (or the page title) and the next heading of its level or higher
+            const ids = await page.evaluate((hash) => {
+                const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : document.querySelector(".md-content h1");
+                if (!target) return null;
+                const level = Number(target.tagName.slice(1));
+                const out = [];
+                for (let n = target.nextElementSibling; n && !(/^H[1-6]$/.test(n.tagName) && Number(n.tagName.slice(1)) <= level); n = n.nextElementSibling) {
+                    out.push(...[...(n.matches(".psu-example") ? [n] : n.querySelectorAll(".psu-example"))].map((e) => e.dataset.example));
+                }
+                return out;
+            }, hash);
+            expect(ids?.length, `${path}${hash}`).toBeGreaterThan(0);
+            ids.forEach((id) => found.add(id));
+        }
+    }
+    expect([...found].sort()).toEqual(Object.keys(all).sort());
+});
+
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/pivot/");

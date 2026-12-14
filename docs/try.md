@@ -25,6 +25,8 @@ legend to hide its line.
 
 [The code and how it works](echarts/lines-and-time.md#temperature-of-six-cities) · [ECharts overview](echarts/index.md)
 
+--8<-- "examples/more-echarts.md"
+
 ## Pivot
 
 Which month is warmest in which city? Drag a field into Rows, Columns or Values, filter a city, or
@@ -33,6 +35,8 @@ switch to Chart.
 <div class="psu-example" data-example="weather-of-six-cities"></div>
 
 [The code and how it works](pivot/index.md#weather-of-six-cities) · [Pivot overview](pivot/index.md)
+
+--8<-- "examples/more-pivot.md"
 
 ## Event calendar
 
@@ -43,6 +47,8 @@ its run times in the panel. Click another job, or switch to Month or List.
 
 [The code and how it works](eventcalendar/panel.md#what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take) · [Event calendar overview](eventcalendar/index.md)
 
+--8<-- "examples/more-eventcalendar.md"
+
 ## Perspective
 
 How warm is each city on average? Click Table for the rows, or Edit view to group, split and filter
@@ -51,3 +57,5 @@ them yourself.
 <div class="psu-example" data-example="temperature-per-city"></div>
 
 [The code and how it works](perspective/view.md#temperature-per-city) · [Perspective overview](perspective/index.md)
+
+--8<-- "examples/more-perspective.md"
