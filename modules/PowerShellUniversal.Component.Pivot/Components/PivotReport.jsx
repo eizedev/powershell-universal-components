@@ -11,8 +11,9 @@ import { useStoredView } from "./useStoredView";
 import { useLoadedFile } from "./useLoadedFile";
 import { useTemplateEndpoints } from "./useTemplateEndpoints";
 import { useReportOptions } from "./useReportOptions";
+import { useLoadingIndicator } from "./useLoadingIndicator";
 import AdminPanel from "./AdminPanel";
-import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, loadingIndicatorOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
+import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
 
 // the reader plugins of -AllowImport (CSV, TSV, text and JSON are built into pivotkit)
 const IMPORT_PLUGINS = [xlsxReader];
@@ -35,27 +36,6 @@ function ProblemBox({ problem, locale }) {
             {t.reference ? <p className="ud-pivot-problem-reference">{t.reference}</p> : null}
         </div>
     );
-}
-
-/*
- * -LoadingIndicator for pivotkit's loadingIndicator: the app's components, rendered by PSU (render of
- * withComponentFeatures) and hidden from screen readers, as pivotkit's status message says the same;
- * null for none; undefined keeps pivotkit's skeleton.
- */
-function useLoadingIndicator(value, render) {
-    const key = JSON.stringify(value ?? null);
-    return useMemo(() => {
-        const items = loadingIndicatorOf(JSON.parse(key));
-        if (items === undefined || typeof render !== "function") return undefined;
-        if (!items.length) return null;
-        return (
-            <div className="ud-pivot-loading" aria-hidden="true">
-                {items.map((item, i) => (
-                    <React.Fragment key={i}>{render(item)}</React.Fragment>
-                ))}
-            </div>
-        );
-    }, [key, render]);
 }
 
 /*

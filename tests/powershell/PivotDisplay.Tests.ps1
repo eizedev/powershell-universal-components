@@ -18,6 +18,14 @@ Describe 'New-UDPivotReport -LoadingIndicator' {
         $c.loadingIndicator[1].text | Should -Be 'Loading tickets'
     }
 
+    It 'leaves out what is no PSU component, with a warning' {
+        $c = New-UDPivotReport -Data @() -LoadingIndicator { 'Loading'; @{ type = 'mu-progress' }; 5 } -WarningVariable warnings -WarningAction SilentlyContinue
+        @($c.loadingIndicator).Count | Should -Be 1
+        $c.loadingIndicator[0].type | Should -Be 'mu-progress'
+        $warnings.Count | Should -Be 2
+        "$($warnings[0])" | Should -Match 'LoadingIndicator'
+    }
+
     It 'sends an empty list for an empty block, and nothing without the parameter' {
         $none = New-UDPivotReport -Data @() -LoadingIndicator {}
         $none.ContainsKey('loadingIndicator') | Should -BeTrue

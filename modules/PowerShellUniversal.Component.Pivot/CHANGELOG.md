@@ -14,6 +14,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Changed
 
+- **Breaking:** a `-FileName` that ends with the exported format's extension gets it once:
+  `sales.csv` as CSV, not `sales.csv.csv` ([pivotkit#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+    - Who is affected: an app that passes `-FileName` with a format's extension, such as `sales.csv`,
+      and relies on the doubled name; from Excel it stays `sales.csv.xlsx`.
+    - What to do: pass the name without the extension, as `-FileName` asks.
 - Bundles pivotkit-react 0.18.0, pivotkit-core 0.15.1, pivotkit-report 0.11.2 and pivotkit-xlsx 0.12.1; the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.18.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
@@ -21,14 +26,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   click has a strong ring ([#485](https://github.com/eizedev/powershell-universal-components/issues/485), [pivotkit#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - The admin panel and the notices above the report take their spacing from tokens that repeat pivotkit's spacing scale;
   nothing looks different ([#446](https://github.com/eizedev/powershell-universal-components/issues/446)).
-- Undo and Redo show only their icons where that keeps the toolbar on one line
-  ([pivotkit#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- Undo and Redo show only their icons where that keeps the toolbar on one line; find them by their
+  accessible name ([pivotkit#1429](https://github.com/eizedev/pivotkit/issues/1429)).
 
 ### Fixed
 
 - An error while the table or the chart renders shows "This result could not be shown." in their place;
   the rest of the report keeps working ([pivotkit#853](https://github.com/eizedev/pivotkit/issues/853)).
-- `-FileName 'sales.csv'` downloads `sales.csv` from CSV, not `sales.csv.csv` ([pivotkit#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - A control **Show me** marks shows the keyboard focus inside the guide's ring ([pivotkit#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - A status note that times out while one of its buttons has the focus hands the focus to the report
   ([pivotkit#1284](https://github.com/eizedev/pivotkit/issues/1284)).

@@ -26,9 +26,7 @@ function Get-UDPivotDisplayProp {
     }
     if ($Bound['Label']) { $props['label'] = $Bound['Label'] }
     if ($Bound['Height']) { $props['height'] = ConvertTo-UDPivotHeight -Height $Bound['Height'] }
-    # the components the app's script block returns, run here where the app called the report; an
-    # empty list (an empty block) shows nothing in the skeleton's place
-    if ($Bound['LoadingIndicator']) { $props['loadingIndicator'] = @(& $Bound['LoadingIndicator']) }
+    if ($Bound['LoadingIndicator']) { $props['loadingIndicator'] = Get-UDPivotLoadingIndicator -ScriptBlock $Bound['LoadingIndicator'] }
     foreach ($name in 'Labels', 'ClassName', 'Style') {
         if ($Bound[$name]) { $props[$name.Substring(0, 1).ToLowerInvariant() + $name.Substring(1)] = $Bound[$name] }
     }

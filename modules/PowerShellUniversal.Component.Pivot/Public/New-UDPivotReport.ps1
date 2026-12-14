@@ -270,7 +270,8 @@ function New-UDPivotReport {
         while the browser reads more than 10,000 rows for the first time, and while it reads cells pasted
         with -AllowImport. An empty script block, {}, shows nothing there. Screen readers still hear
         the report's "Loading the report"; the indicator is hidden from them, so give it nothing to
-        click and no text of its own that matters. Default: the skeleton.
+        click and no text of its own that matters. Anything else the block returns (a text, a
+        number) is left out with a warning. Default: the skeleton.
     .PARAMETER FileName
         Name of exported files without the extension. Default: pivot.
     .PARAMETER NoAddressBar
@@ -523,6 +524,7 @@ function New-UDPivotReport {
     $props += Get-UDPivotDisplayProp -Bound $PSBoundParameters
     $props += Get-UDPivotHelpProp -Bound $PSBoundParameters
     $props += Register-UDPivotReportEvent -Id $Id -Bound $PSBoundParameters -StoreHandler $templateInfo.Handlers -Cmdlet $PSCmdlet
-    if ($templateInfo.IsAdmin) { $props['admin'] = Get-UDPivotAdminInfo -Rows $rows -Records $records -FromServer:$fromServer -ColumnCount $columnNames.Count -ConvertMs $convertMs -Timer $timer -Template $templateInfo }
+    $admin = @{ Rows = $rows; Records = $records; FromServer = $fromServer; ColumnCount = $columnNames.Count; ConvertMs = $convertMs; Timer = $timer; Template = $templateInfo }
+    if ($templateInfo.IsAdmin) { $props['admin'] = Get-UDPivotAdminInfo @admin }
     $props
 }
