@@ -39,7 +39,7 @@ function examplesState(page) {
         }
         // the event calendar: drawn once its events are there
         if (el.querySelector(".udec")) {
-            const events = el.querySelectorAll(".udec .ec-event").length;
+            const events = el.querySelectorAll(".udec .udec-event").length;
             return events ? { id, calendar: true, events } : { id, pending: true };
         }
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
@@ -446,7 +446,7 @@ test("Event calendar: a click opens the panel and shows the $EventData of -OnEve
     const errors = collectErrors(page);
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="a-week-of-maintenance-windows"]');
-    const patch = example.locator(".ec-event", { hasText: "Patch window Ring 0" });
+    const patch = example.locator(".udec-event", { hasText: "Patch window Ring 0" });
     await patch.click();
     await expect(example.locator(".udec-panel")).toContainText("Team Windows");
     await expect(page.locator(".psu-event")).toContainText("-OnEventClick");
@@ -465,7 +465,7 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
         // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
         await page.addStyleTag({ content: ".md-top { display: none !important; }" });
         const calendar = '[data-example="a-week-of-maintenance-windows"] .udec';
-        await page.locator(`${calendar} .ec-event`).first().click();
+        await page.locator(`${calendar} .udec-event`).first().click();
         for (const mode of ["light", "dark"]) {
             if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
                 await page.locator("[data-md-component=palette] label:visible").first().click();
@@ -530,9 +530,39 @@ test("Event calendar: no view draws an event without visible text", async ({ pag
         const views = example.locator(".udec-views button");
         for (let i = 0; i < await views.count(); i++) {
             await views.nth(i).click();
-            const empty = await example.evaluate((root) => [...root.querySelectorAll(".ec-event")]
+            const empty = await example.evaluate((root) => [...root.querySelectorAll(".udec-event")]
                 .filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.innerText.trim() === "").map((e) => e.title));
             expect(empty, `${await views.nth(i).innerText()}`).toEqual([]);
+        }
+    }
+});
+
+// the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
+// module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
+// EventCalendar still sets the size variables the stylesheet uses for the scroll padding
+test("Event calendar: EventCalendar puts the module's theme classes and its size variables where the module uses them", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const common = [".udec-ec", ".udec-ec-toolbar", ".udec-ec-main", ".udec-event", ".udec-ec-event-body"];
+    const kinds = {
+        Timeline: ["timeline", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-expander .udec-ec-button", ".udec-ec-today"],
+        Week: ["time-grid", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-all-day", ".udec-ec-today"],
+        Month: ["day-grid", ".udec-ec-header", ".udec-ec-day-head", ".udec-ec-today"],
+        List: ["list", ".udec-ec-day-head", ".udec-ec-event-tag"]
+    };
+    for (const [name, [kind, ...hooks]] of Object.entries(kinds)) {
+        await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
+        await expect(example.locator(`.udec-ec.udec-view-${kind}`)).toHaveCount(1);
+        const gone = await example.evaluate((root, selectors) => selectors.filter((s) => !root.querySelector(s)), [...common, ...hooks]);
+        expect(gone, `${name}: classes EventCalendar no longer puts where theme.js adds them`).toEqual([]);
+        if (kind === "day-grid") {
+            // the days before and after the month, where the month view shows any
+            const spills = await example.locator(".udec-calendar").evaluate((el) => el.calendar.getView().activeStart < el.calendar.getView().currentStart);
+            if (spills) await expect(example.locator(".udec-ec-other-month").first()).toBeAttached();
+        }
+        if (kind === "timeline" || kind === "time-grid") {
+            const sizes = await example.locator(".udec-ec-main").evaluate((el) => ["--ec-header-height", "--ec-sidebar-width"].map((v) => el.style.getPropertyValue(v)));
+            for (const size of sizes) expect(size, `${name}: EventCalendar no longer sets --ec-header-height or --ec-sidebar-width (eventcalendar.css scroll padding)`).toMatch(/^\d+(\.\d+)?px$/);
         }
     }
 });
@@ -571,13 +601,13 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await expect.poll(share).toBe(dragged);
     // collapsed again, a click on an event opens the panel with it, the divider where it was
     await example.getByRole("button", { name: "Hide details" }).click();
-    await example.locator(".ec-event", { hasText: "Patch window Ring 0" }).click();
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).click();
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 0");
     await expect(page.locator(".psu-event pre")).toContainText('"title": "Patch window Ring 0"');
     await expect.poll(share).toBe(dragged);
     // and Enter on a focused event does the same
     await example.getByRole("button", { name: "Hide details" }).click();
-    await example.locator(".ec-event", { hasText: "Patch window Ring 1" }).focus();
+    await example.locator(".udec-event", { hasText: "Patch window Ring 1" }).focus();
     await page.keyboard.press("Enter");
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
