@@ -39,7 +39,7 @@ An event belongs to the rows its `-Resource` column names (one id or several).
 `ResourceTimelineWeek`, `TimeGridDay`, `TimeGridWeek`, `DayGridMonth`, `ListWeek`, `ListMonth`. Without
 `-Views` the calendar offers the timeline (when there are resources), week, month and list. The week's
 timeline steps in three hours and the day's in one (`-SlotDuration`); `-Date`, `-FirstDay` and `-ScrollTime` set where it
-starts. Without `-ScrollTime` the timeline opens at the current time, or at the range's first event. `-Locale` sets the date and time format, `-Labels` the words of the calendar's own controls.
+starts. Without `-ScrollTime` the timeline opens at the current time, or at the range's first event; the week and the day open an hour before either. `-Locale` sets the date and time format, `-Labels` the words of the calendar's own controls.
 
 ## Types
 

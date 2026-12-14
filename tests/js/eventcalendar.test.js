@@ -348,3 +348,18 @@ test("the filter hides all events of the range: their count; one shown or none t
     assert.equal(hiddenByFilter(week, "ring", new Set()), 0);
     assert.equal(hiddenByFilter([], "zzz", new Set()), 0);
 });
+
+test("a week of hours opens an hour before now when the week holds today, else before its first timed event", async () => {
+    const { clockIn, openTime } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js");
+    const view = { activeStart: new Date(2026, 11, 14), activeEnd: new Date(2026, 11, 21) };
+    const events = [{ start: new Date(2026, 11, 15, 20, 0), allDay: false }, { start: new Date(2026, 11, 16, 0, 0), allDay: true }, { start: new Date(2026, 11, 17, 9, 30), allDay: false }];
+    assert.equal(openTime(view, events, { date: "2026-12-16", minutes: 14 * 60 + 10 }), "13:10:00");
+    assert.equal(openTime(view, events, { date: "2026-12-30", minutes: 600 }), "08:30:00");
+    assert.equal(openTime(view, [], { date: "2026-12-30", minutes: 600 }), null);
+    assert.equal(openTime(view, events, { date: "2026-12-14", minutes: 20 }), "00:00:00");
+    const now = new Date(Date.UTC(2026, 11, 14, 23, 30));
+    assert.deepEqual(clockIn("UTC", now), { date: "2026-12-14", minutes: 23 * 60 + 30 });
+    assert.deepEqual(clockIn("+02:00", now), { date: "2026-12-15", minutes: 90 });
+    assert.deepEqual(clockIn("Europe/Berlin", now), { date: "2026-12-15", minutes: 30 });
+    assert.equal(clockIn("No/Such_Zone", now).date, clockIn("local", now).date);
+});

@@ -1,6 +1,7 @@
-import { eventPayload, passes, wallClock } from "./events.js";
+import { eventPayload, inView, passes, wallClock } from "./events.js";
 import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
+import { clockIn, openTime } from "./navigation.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -48,15 +49,17 @@ export function createHandlers(latest) {
             // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
             if (newRange && !latest.current.props.scrollTime) {
                 newRange = false;
-                requestAnimationFrame(() => scrollTimeline(latest.current.host.current));
+                openWhereSomethingHappens(latest);
             }
         },
         datesSet: (info) => {
             latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end));
             // the toolbar's title and Today follow a range the calendar chose itself (useNavigation.js)
             latest.current.syncNav?.();
-            // the timeline opens at the current time or the first event once the events are drawn
+            // the new range opens where something happens: now with the events it already has (a view
+            // switch draws no new events, so eventAllUpdated does not come), again once new ones are drawn
             newRange = true;
+            if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
         }
     };
 }
@@ -89,6 +92,23 @@ export function createCallbacks(latest, { loadEvents, events, convert }) {
         eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
         ...(loadEvents ? { eventSources: [createEventSource(latest, convert)] } : { events })
     };
+}
+
+/**
+ * A new range opens where something happens: the timeline scrolls sideways to the current time or the
+ * first event (timelineScroll.js); a week or day of hours gets the matching scrollTime (navigation.js
+ * openTime), EventCalendar's own way to open at a time of day.
+ */
+function openWhereSomethingHappens(latest) {
+    const ec = latest.current.calendar.current;
+    if (!ec) return;
+    const view = ec.getView();
+    if (view.type.startsWith("timeGrid")) {
+        const time = openTime(view, inView(ec), clockIn(latest.current.props.timeZone, new Date()));
+        if (time && time !== ec.getOption("scrollTime")) ec.setOption("scrollTime", time);
+        return;
+    }
+    requestAnimationFrame(() => scrollTimeline(latest.current.host.current));
 }
 
 /**

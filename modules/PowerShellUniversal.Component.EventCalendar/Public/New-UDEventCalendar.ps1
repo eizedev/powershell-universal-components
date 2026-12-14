@@ -49,7 +49,8 @@ function New-UDEventCalendar {
         hour in the day.
     .PARAMETER ScrollTime
         The time the day and week views scroll to first, e.g. 07:00. Without it the timeline views open
-        at the current time, or at the first event when the range does not hold it.
+        at the current time, or at the first event when the range does not hold it; the week and day
+        views an hour before either.
     .PARAMETER Types
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
