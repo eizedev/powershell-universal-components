@@ -52,12 +52,22 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav(), loadFailed: (yes) => status.setLoadFailed(yes), syncStatus: () => status.sync() });
+    // status and syncNav are read late: their hooks come after the callbacks that call them
+    const latest = useCallbackContext({
+        props, host, root, types, needle, query, hidden, selectedId, calendar, frame, setSelected,
+        range: (view, start, end) => { range.current = { view, start, end }; },
+        syncNav: () => syncNav(),
+        status: () => status
+    });
     const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
     const status = useStatus(calendar, needle, hidden, labels);
     // created once: they read the latest props through `latest`
+    const callbacks = useMemo(() => createCallbacks(latest, {
+        loadEvents: Boolean(props.loadEvents),
+        events,
+        convert: (rows) => toCalendarEvents(rows, latest.current.types)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const callbacks = useMemo(() => createCallbacks(latest, { loadEvents: Boolean(props.loadEvents), events, convert: (rows) => toCalendarEvents(rows, latest.current.types) }), []);
+    }), []);
     const options = { ...calendarOptions(props, labels, resources), ...callbacks };
     const resume = (state, ec) => {
         const from = state.rows && state.rows.from;
@@ -76,7 +86,10 @@ export default function EventCalendar(props) {
         if (host.current) host.current.calendar = ec;
     };
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
-    const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
+    const readState = () => ({
+        query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split,
+        rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null
+    });
     useCalendar(props.id, host, attach, options, readState, resume);
     // new options (-View, -Date, -Locale) may change the shown period, and a search or filter what it
     // shows; both set state only on a change
@@ -113,13 +126,23 @@ export default function EventCalendar(props) {
     })), [props.id, latest]);
 
     const divider = props.panel !== false && !frame.collapsed;
-    const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
+    const { onExport, onAction, onDelete, toggle, formats } = useCommands({
+        props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles
+    });
+    const measure = () => {
+        const share = panelShare(root.current, host.current);
+        return share === null ? null : clampSplit(100 - share);
+    };
+    const splitStyle = divider && split !== null ? { "--udec-split": `${split}%` } : undefined;
 
     return (
-        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
-            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
-            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}
-                data-split={divider && split !== null ? "" : undefined} style={divider && split !== null ? { "--udec-split": `${split}%` } : undefined}>
+        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")}
+            style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
+            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery}
+                types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle}
+                formats={formats} onExport={onExport} frame={frame} />
+            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined}
+                data-panel={props.panel !== false ? undefined : "none"} data-split={splitStyle ? "" : undefined} style={splitStyle}>
                 {/* -Height sets the height of the display row and the calendar; enlarged or on the full screen they fill the frame */}
                 <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <ViewBar labels={labels} nav={nav} views={views} go={go} />
@@ -127,9 +150,10 @@ export default function EventCalendar(props) {
                     <p className="udec-status" role="status">{status.message}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
-                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
+                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} measure={measure} />}
                 {props.panel !== false && (
-                    <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
+                    <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected}
+                        type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
                         detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} onClose={() => { setSelected(null); setNotice(null); }} />
                 )}
@@ -142,6 +166,21 @@ export default function EventCalendar(props) {
  * The panel's share of the width in percent while it stands beside the calendar, else null
  * (collapsed, below the calendar in a narrow container, or no panel).
  */
+/**
+ * What the calendar's callbacks (handlers.js) read through the returned ref on each call: this
+ * render's values and the functions that change the component's state.
+ */
+function useCallbackContext({ root, setSelected, syncNav, status, ...values }) {
+    return useLatest({
+        ...values,
+        select: setSelected,
+        reveal: () => revealPanel(root.current, values.host.current),
+        syncNav,
+        loadFailed: (yes) => status().setLoadFailed(yes),
+        syncStatus: () => status().sync()
+    });
+}
+
 function panelShare(root, host) {
     const panel = root?.querySelector(".udec-body > .udec-panel:not(.udec-panel-collapsed)");
     const body = panel?.parentElement.getBoundingClientRect();
