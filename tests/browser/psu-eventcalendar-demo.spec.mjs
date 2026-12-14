@@ -4,6 +4,7 @@
 // skipped in CI.
 import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
+import { focusedRingProblems, focusRingProblems } from "./focus-ring.mjs";
 
 const base = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 const CALENDAR = ".udec";
@@ -103,6 +104,34 @@ test.describe("event calendar demo showcase on PSU", () => {
         expect((await download).suggestedFilename()).toMatch(/\.csv$/);
         await expect(button).toBeFocused();
         expect(errors).toEqual([]);
+    });
+
+    test("Focus: every control, the panel's buttons and the run history's bars show their whole ring, light and dark, wide and narrow", async ({ page }) => {
+        for (const width of [1440, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(`${base}/operations`);
+            const calendar = page.locator(CALENDAR);
+            await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+            for (const mode of ["light", "dark"]) {
+                if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
+                    // PSU's theme switch remounts the calendar
+                    await page.locator("header input[type=checkbox]").first().click();
+                    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
+                    await expect(calendar.locator(".ec-event").first()).toBeVisible();
+                }
+                // a backup job: its panel has actions and a run history
+                await calendar.locator(".ec-event", { hasText: "Backup" }).first().click();
+                await expect(calendar.locator(".udec-history-run").first()).toBeVisible();
+                const { problems, checked } = await focusRingProblems(page, CALENDAR);
+                expect(problems, `${width}px ${mode}`).toEqual([]);
+                expect(checked).toBeGreaterThan(20);
+                // the Export menu's items, which the arrows reach
+                await calendar.getByRole("button", { name: "Export" }).focus();
+                await page.keyboard.press("ArrowDown");
+                expect(await focusedRingProblems(page, CALENDAR), `menu ${width}px ${mode}`).toEqual([]);
+                await page.keyboard.press("Escape");
+            }
+        }
     });
 
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
