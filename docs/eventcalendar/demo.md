@@ -31,7 +31,10 @@ New-UDEventCalendarShowcase
 
 All data is generated with a fixed seed, with dates counted from the current week. The public holidays
 are fixed-date examples. All dates are wall-clock times without a time zone, so every reader sees them
-as written. Bookings stay in the server's memory for the reader's session (`$Session`) and end with it;
+as written. The data counts "the current week" and today by the server's clock, while
+the calendar's now line and Today follow the reader's browser (`-TimeZone local`, the default;
+[Data and views](data.md)). Near midnight, or for a reader in another time zone, the two can differ by
+a day. Bookings stay in the server's memory for the reader's session (`$Session`) and end with it;
 the app writes nothing to disk and has no sign-in.
 
 How the pages work is on the topic pages: [Detail panel and export](panel.md) for operations,

@@ -6,7 +6,8 @@
 
     Data is generated with a fixed seed, with dates counted from the current week. All dates are
     wall-clock times without a time zone (DateTimeKind Unspecified): every reader sees them as written,
-    and they compare with the times $EventData sends. Bookings live in $Session, in the server's memory
+    and they compare with the times $EventData sends. The data counts from the server's clock; the calendar's
+    now line and Today follow the reader's browser (-TimeZone local), so the two can differ by a day. Bookings live in $Session, in the server's memory
     for the reader's session: each reader books only for themselves, and nothing is written to disk.
 
     Use it through the module (an app's content is then: New-UDEventCalendarShowcase), or copy this
