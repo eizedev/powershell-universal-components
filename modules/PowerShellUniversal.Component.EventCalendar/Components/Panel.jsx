@@ -32,7 +32,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             </div>
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
-            <Blocks blocks={x.details || []} labels={labels} onAction={onAction} />
+            {/* keyed by the event, so a block's own state (the run history's Tab stop) starts afresh */}
+            <Blocks key={event.id} blocks={x.details || []} labels={labels} onAction={onAction} />
             {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
             {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">
