@@ -26,7 +26,7 @@ Install-PSResource -Name PowerShellUniversal.Component.Pivot
 New-UDPivotReport -Id 'tickets' -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Tickets')
 ```
 
-The examples on these pages run live in your browser ([how](../index.md#live-examples)); start with [Weather of six cities](#weather-of-six-cities).
+[Try it live](../try.md#pivot){ .md-button }
 
 | You want | Where |
 | --- | --- |

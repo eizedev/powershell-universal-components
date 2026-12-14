@@ -169,6 +169,24 @@ function labelLive(el) {
     el.before(label);
 }
 
+// data-select="<title>" (the Try it live page): the calendar opens with that event selected, so its
+// panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
+function selectOnOpen(el) {
+    const title = el.dataset.select;
+    if (!title) {
+        return;
+    }
+    const pick = () => [...el.querySelectorAll(".udec-event")].find((e) => e.textContent.includes(title));
+    const observer = new MutationObserver(() => {
+        const event = pick();
+        if (event) {
+            observer.disconnect();
+            event.click();
+        }
+    });
+    observer.observe(el, { childList: true, subtree: true });
+}
+
 async function mount(el) {
     if (roots.has(el)) {
         return;
@@ -188,6 +206,7 @@ async function mount(el) {
         root = createRoot(styles ? isolatedContainer(el, styles) : pageStyles ? pageContainer(el, pageStyles) : el);
         roots.set(el, root);
         root.render(<WithState Component={Component} props={propsOf(example, el)} />);
+        selectOnOpen(el);
     } catch (e) {
         if (!root) {
             root = createRoot(el);
