@@ -197,17 +197,18 @@ $bookingColumns = @{ Resource = 'Room'; Subtitle = 'By'; Type = 'Kind' }
 # $maxBookingHours long, and while the session has fewer than $maxBookings bookings.
 $maxBookingHours = 10
 $maxBookings = 50
-# the checked room and times of a booking, or the reason it is refused as text
+# the checked room and times of a booking, or the reason it is refused as text. A handler hands it the
+# rooms and the limit: the script block runs in the scope it was made in, where they are not set.
 $readBooking = {
-    param($Data, [string]$Room)
+    param($Data, [string]$Room, [string[]]$Rooms, [int]$MaxHours)
     $start = [datetime]::MinValue
     $end = [datetime]::MinValue
     $culture = [cultureinfo]::InvariantCulture
-    if ($rooms.Id -notcontains $Room) { return 'Pick a room for the booking.' }
+    if ($Rooms -notcontains $Room) { return 'Pick a room for the booking.' }
     if (-not [datetime]::TryParse([string]$Data.start, $culture, 'None', [ref]$start) -or
         -not [datetime]::TryParse([string]$Data.end, $culture, 'None', [ref]$end)) { return 'The booking has no valid times.' }
     if ($end -le $start) { return 'A booking ends after it starts.' }
-    if (($end - $start).TotalHours -gt $maxBookingHours) { return "A booking lasts at most $maxBookingHours hours." }
+    if (($end - $start).TotalHours -gt $MaxHours) { return "A booking lasts at most $MaxHours hours." }
     [pscustomobject]@{ Start = $start; End = $end; Room = $Room }
 }
 #endregion
@@ -284,7 +285,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
         New-UDEventCalendar @calendar -OnCreate {
-            $new = & $readBooking $EventData $EventData.resourceId
+                        $new = & $readBooking $EventData $EventData.resourceId $rooms.Id $maxBookingHours
             $taken = if ($new -isnot [string]) {
                 $Session:EventCalendarRooms.Values | Where-Object { $_.Room -eq $new.Room -and $_.Start -lt $new.End -and $_.End -gt $new.Start }
             }
@@ -303,7 +304,8 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnChange {
             $booking = $Session:EventCalendarRooms[[string]$EventData.id]
-            $moved = if ($booking) { & $readBooking $EventData $(if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }) }
+            $room = if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }
+            $moved = if ($booking) { & $readBooking $EventData $room $rooms.Id $maxBookingHours }
             $taken = if ($moved -and $moved -isnot [string]) {
                 $Session:EventCalendarRooms.Values | Where-Object { $_.Id -ne $booking.Id -and $_.Room -eq $moved.Room -and $_.Start -lt $moved.End -and $_.End -gt $moved.Start }
             }
