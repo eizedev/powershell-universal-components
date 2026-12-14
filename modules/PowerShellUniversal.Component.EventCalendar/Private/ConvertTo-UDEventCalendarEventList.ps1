@@ -14,7 +14,10 @@ function ConvertTo-UDEventCalendarEventList {
     [OutputType([pscustomobject[]])]
     param([AllowNull()][object]$InputObject)
     $list = @($InputObject | Where-Object { $null -ne $_ })
-    # ConvertTo-UDEventCalendarData returns the events as one array: taken as it is, not wrapped again
-    if ($list.Count -and $list[0].PSObject.TypeNames -notcontains 'UDEventCalendar.Event') { $list = ConvertTo-UDEventCalendarData -InputObject $list }
-    , $list
+    # events of ConvertTo-UDEventCalendarData are taken as they are, every other row is converted
+    $isEvent = { $_.PSObject.TypeNames -contains 'UDEventCalendar.Event' }
+    $others = @($list | Where-Object { -not (& $isEvent) })
+    if (-not $others.Count) { return , $list }
+    $converted = ConvertTo-UDEventCalendarData -InputObject $others
+    , ([object[]]@($list | Where-Object $isEvent) + $converted)
 }

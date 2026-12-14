@@ -36,7 +36,8 @@ function New-UDEventCalendar {
     .PARAMETER Date
         The date to show first. Default: today.
     .PARAMETER Locale
-        Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's.
+        Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's, also for a tag
+        the browser does not accept.
     .PARAMETER TimeZone
         The time zone the calendar shows: an IANA name (Europe/Berlin), UTC, an offset (+02:00) or local
         (the browser's, default). Times in $EventData are wall-clock times of this zone; it is sent as
@@ -142,6 +143,9 @@ function New-UDEventCalendar {
         [Endpoint]$OnAction,
         [Endpoint]$DetailContent
     )
+    # the colours and the type filter come from -Types and the rows of -Events; rows that -LoadEvents
+    # brings later have no say in them
+    if ($LoadEvents -and -not $Types) { Write-Warning 'New-UDEventCalendar: -LoadEvents without -Types: the loaded events get one colour and no type filter. Give -Types.' }
     $component = @{
         type       = 'ud-eventcalendar'
         id         = $Id
