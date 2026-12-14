@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-14
+
 ### Added
 
 - New `-Labels` keys `atStartView` and `noViewLoaded` follow `-Locale` until set
