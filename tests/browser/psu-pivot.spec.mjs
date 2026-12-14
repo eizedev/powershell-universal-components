@@ -1237,12 +1237,16 @@ test.describe("pivot showcase on PSU", () => {
     }
 
     // -LoadingIndicator (#482): the page's own spinner in the skeleton's place while the browser reads
-    // the 15000 tickets, hidden from screen readers beside pivotkit's status message, in PSU's theme
-    for (const [mode, primary] of [["light", "rgb(25, 118, 210)"], ["dark", "rgb(144, 202, 249)"]]) {
+    // the 15000 tickets, hidden from screen readers beside pivotkit's status message, and drawn as the
+    // page's spinner of New-UDDynamic -LoadingComponent is, in either PSU theme
+    for (const mode of ["light", "dark"]) {
         test(`-LoadingIndicator: the app's spinner, not the grey skeleton, while 15000 rows are read (${mode}) (#482)`, async ({ page }) => {
-            // the skeleton shows for a moment only: its first appearance is recorded as the page builds it
+            // the skeleton shows for a moment only: its first appearance is recorded as the page builds it,
+            // and the colour of the page's own spinner while the server builds the rows
             await page.addInitScript(() => {
                 new MutationObserver((_, observer) => {
+                    const pageSpinner = document.querySelector(".MuiCircularProgress-root:not(.ud-pivot-report *)");
+                    if (pageSpinner && !window.__pageSpinner) window.__pageSpinner = getComputedStyle(pageSpinner).color;
                     const skeleton = document.querySelector(".ud-pivot-report:not(.ud-pivot-placeholder) [data-testid=skeleton]");
                     if (!skeleton) return;
                     const own = skeleton.querySelector(".ud-pivot-loading");
@@ -1256,7 +1260,9 @@ test.describe("pivot showcase on PSU", () => {
             await page.reload();
             await expect(page.locator(REPORT).getByRole("tabpanel", { name: "Table" })).toContainText("15,000", { timeout: 30000 });
             expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
-            expect(await page.evaluate(() => window.__pivotLoading)).toEqual({ own: true, hidden: "true", spinner: true, color: primary, shapes: 0, status: "Loading the report…" });
+            const { loading, pageSpinner } = await page.evaluate(() => ({ loading: window.__pivotLoading, pageSpinner: window.__pageSpinner }));
+            expect(pageSpinner, "the page's own spinner was seen").toBeTruthy();
+            expect(loading).toEqual({ own: true, hidden: "true", spinner: true, color: pageSpinner, shapes: 0, status: "Loading the report…" });
             await setTheme(page, "light");
             expect(errors).toEqual([]);
         });
