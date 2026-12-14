@@ -18,7 +18,7 @@
 //
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
 //
-// The event calendar of the README (eventcalendar-operations-*): set PSU_EVENTCALENDAR_DEMO_URL to the
+// The event calendar of the README (eventcalendar-month-*, eventcalendar-operations-*): set PSU_EVENTCALENDAR_DEMO_URL to the
 // showcase app of PowerShellUniversal.Component.EventCalendar.Demo on a PSU instance. Only those are taken then:
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
@@ -206,7 +206,8 @@ async function echartsDemoShots(browser) {
 
 // ---- the event calendar showcase app on PSU ----------------------------------------------------------
 // the Operations page's calendar in the first week with patch windows, one of them selected so the
-// panel shows its details; the theme switch mounts the calendar again, so it is scrolled to the event
+// panel shows its details: the timeline (eventcalendar-operations-*), then the same month
+// (eventcalendar-month-*); the theme switch mounts the calendar again, so it is scrolled to the event
 // before each shot
 async function calendarDemoShots(browser) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
@@ -227,6 +228,16 @@ async function calendarDemoShots(browser) {
             await page.mouse.move(4, 80);
             await calendar.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
             console.log(`eventcalendar-operations-${mode}.png`);
+        }
+        const views = calendar.locator(".udec-views");
+        await views.getByRole("button", { name: "Month", exact: true }).click();
+        for (const mode of ["light", "dark"]) {
+            await setTheme(page, mode);
+            await expect(views.getByRole("button", { name: "Month", exact: true })).toHaveAttribute("aria-pressed", "true");
+            await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
+            await page.mouse.move(4, 80);
+            await calendar.screenshot({ path: `${out}eventcalendar-month-${mode}.png`, animations: "disabled" });
+            console.log(`eventcalendar-month-${mode}.png`);
         }
     } finally {
         await page.close();
