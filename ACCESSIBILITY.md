@@ -19,22 +19,30 @@ Each module wraps a library and offers what that library offers.
   A Pareto chart dims the bars after its threshold to half opacity by default; their value labels
   keep full contrast, and `--psu-chart-pareto-dim-opacity` sets the dimming
   ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
-- **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid. Events are buttons that Tab
-  reaches, and Enter opens the detail panel, whose links and buttons (actions, Delete) work with the
-  keyboard. The toolbar is the module's own, and Tab follows its visual order: search, the type
-  filter (buttons with `aria-pressed`), Export, Enlarge and Full screen (Escape leaves the last two),
-  then back, forward, Today and the views (the active one with `aria-pressed`). Export is a menu button
-  (arrows, Home, End; Escape closes it and returns the focus). Icons are hidden from screen readers; a
-  button that shows only its icon keeps its name and shows it as a tip on hover and focus. The
-  selected view's text reaches 4.5:1 on its fill. Every control shows a whole focus ring that no neighbour or
-  scrolling box cuts off (a browser test reads its pixels). The panel's collapse button stays focused
-  and says its state with `aria-expanded`. The divider between calendar and panel is a separator
-  whose value is the panel's share, also as text; the arrow keys move it in steps of 2 %, Home gives
-  the panel its least width and End its most. Each bar of a run history is reached with Tab and shows its date,
-  value and state in a tip, also read as its name; the states differ in fill, not only in colour.
-  The default type colours reach 4.5:1 against the default background in light and dark, and an
-  event's text reaches 4.5:1 on its tint; a chip too short for its text keeps it as its name and tip
+- **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid
   ([Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/)).
+  - Events are buttons that Tab reaches; Enter opens the detail panel, whose links and buttons
+    (actions, Delete) work with the keyboard. The event the panel shows carries `aria-current="true"`
+    and a ring, not only a colour.
+  - The toolbar is the module's own, and Tab follows its visual order: search, the type filter
+    (buttons with `aria-pressed`), Export, Enlarge and Full screen (Escape leaves the last two), then
+    back, forward, Today and the views (the active one with `aria-pressed`).
+  - Export is a menu button (arrows, Home, End; Escape closes it and returns the focus).
+  - Icons are hidden from screen readers. A button that shows only its icon keeps its name and shows
+    it as a tip on hover and focus.
+  - A status line in a polite live region says when a search or the type filter hides every event,
+    and when the events or details could not be loaded.
+  - Every control shows a whole focus ring that no neighbour or scrolling box cuts off (a browser test
+    reads its pixels). The panel's collapse button stays focused and says its state with
+    `aria-expanded`.
+  - The divider between calendar and panel is a separator whose value is the panel's share, also as
+    text. The arrow keys move it in steps of 2 %; Home gives the panel its least width, End its most.
+  - Each bar of a run history is reached with Tab and shows its date, value and state in a tip, also
+    read as its name; the states differ in fill, not only in colour.
+  - Contrast: the default type colours reach 4.5:1 against the default background in light and dark,
+    an event's text 4.5:1 on its tint, the selected view's text 4.5:1 on its fill, and muted text
+    (times, the days outside the month) 4.5:1 on the background. A chip too short for its text keeps
+    it as its name and tip.
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).
 
