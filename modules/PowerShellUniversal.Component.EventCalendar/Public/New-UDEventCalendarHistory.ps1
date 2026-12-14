@@ -13,7 +13,8 @@ function New-UDEventCalendarHistory {
         The runs, oldest first: objects or hashtables. The last 100 are kept, so a long history does not
         grow the page. Without runs (a job that never ran) the panel leaves the block out.
     .PARAMETER Value
-        The column with the bar's value. Default: Value.
+        The column with the bar's value. Default: Value. A run whose value is not a number is left out
+        with a warning that names its position.
     .PARAMETER Failed
         The column that is true for a failed run. Default: Failed.
     .PARAMETER Label
@@ -43,14 +44,21 @@ function New-UDEventCalendarHistory {
         [string]$Unit
     )
     $hasPlanned = $PSBoundParameters.ContainsKey('Planned')
+    $position = 0
+    $notNumber = [System.Collections.Generic.List[int]]::new()
     $list = foreach ($run in (ConvertTo-PSUComponentData -InputObject $Runs)) {
+        $position++
         $v = $run.PSObject.Properties[$Value]
         if (-not $v -or $null -eq $v.Value) { continue }
-        $number = [double]$v.Value
+        $number = $v.Value -as [double]
+        if ($null -eq $number) { $notNumber.Add($position); continue }
         $f = $run.PSObject.Properties[$Failed]
         $l = $run.PSObject.Properties[$Label]
         $state = if ($f -and $f.Value -eq $true) { 'failed' } elseif ($hasPlanned -and $number -gt $Planned * $SlowFactor) { 'slow' } else { 'ok' }
         [pscustomobject]@{ value = $number; state = $state; label = if ($l -and $null -ne $l.Value) { [string]$l.Value } else { '' } }
+    }
+    if ($notNumber.Count) {
+        Write-Warning ('New-UDEventCalendarHistory: run(s) {0} left out whose column {1} is not a number.' -f ($notNumber -join ', '), $Value)
     }
     $list = @($list)
     if ($list.Count -gt 100) { $list = $list[-100..-1] }
