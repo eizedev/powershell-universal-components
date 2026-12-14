@@ -642,6 +642,15 @@ export function tipsOf(tips) {
     return list;
 }
 
+/*
+ * -LoadingIndicator: the PSU components (and texts) its script block returned, for PSU to render in
+ * the skeleton's place; [] (an empty block) shows nothing there; undefined (not set) keeps the skeleton.
+ */
+export function loadingIndicatorOf(value) {
+    if (value === undefined || value === null) return undefined;
+    return (Array.isArray(value) ? value : [value]).filter((c) => (typeof c === "string" ? c !== "" : c !== null && typeof c === "object" && typeof c.type === "string"));
+}
+
 /* "on" or "off" for -FieldInfo, -ZoneInfo, -SettingInfo and -Grow, else undefined (the reader or pivotkit decides). */
 export function switchOf(value) {
     const v = String(value ?? "").toLowerCase();

@@ -112,6 +112,15 @@ test("sourceOf, schemaUrlOf, fieldListOf: the props of -SourceId, -SourceName, -
     assert.equal(mod.switchOf("Off"), "off");
 });
 
+test("loadingIndicatorOf: -LoadingIndicator's components for PSU to render, none for an empty block, the skeleton without it (#482)", () => {
+    const progress = { type: "mu-progress", id: "spin", circular: true };
+    assert.equal(mod.loadingIndicatorOf(undefined), undefined);
+    assert.equal(mod.loadingIndicatorOf(null), undefined);
+    assert.deepEqual(mod.loadingIndicatorOf([]), []);
+    assert.deepEqual(mod.loadingIndicatorOf(progress), [progress]);
+    assert.deepEqual(mod.loadingIndicatorOf([progress, "Loading tickets", "", 5, { id: "no type" }, null]), [progress, "Loading tickets"]);
+});
+
 test("zonesOf: the prop of -Zones, open or folded, else undefined (the report's height decides)", () => {
     assert.equal(mod.zonesOf("Folded"), "folded");
     assert.equal(mod.zonesOf("open"), "open");
@@ -579,7 +588,8 @@ for (const mode of ["light", "dark"]) {
     });
 
     test(`theme bridge (${mode}): every token has a value without a corporate stylesheet, except the font`, () => {
-        const t = tokensOf(mode);
+        // pivotkit's own mix of the origin's ring sits on the same element (#485)
+        const t = tokensOf(mode, { ...PK_GUIDE_MIX[0], ...(mode === "dark" ? PK_GUIDE_MIX[1] : {}) });
         for (const [name, value] of Object.entries(t)) {
             if (name === "--pk-font") assert.equal(value, undefined, "pivotkit inherits the page's font");
             else if (name === "--pk-scale-mid") assert.equal(value, undefined, "a two-colour scale");
@@ -750,40 +760,59 @@ const PK_HELP = [
         "--pk-guide-card-border": "#b54a00",
         "--pk-guide-card-text": "var(--pk-text)",
         "--pk-guide-arrow": "14px",
-        "--pk-guide-origin": "var(--pk-guide-ring)",
+        "--pk-guide-origin": "color-mix(in srgb, var(--pk-guide-ring) var(--pk-guide-origin-mix), var(--pk-surface))",
         "--pk-guide-origin-offset": "3px",
         "--pk-guide-dim": "rgb(10 14 22 / 0.3)"
     },
     { "--pk-guide-ring": "#ffa65c", "--pk-guide-card-border": "#ffa65c", "--pk-guide-dim": "rgb(0 0 0 / 0.5)" }
 ];
 const HELP_TOKENS = Object.keys(PK_HELP[0]);
-const pkHelp = (index) => (existsSync(pkStylesUrl) && pkDeclarations(0)["--pk-guide-ring"] ? pkDeclarations(index) : PK_HELP[index]);
+// how much of the guide ring the origin's ring keeps (pivotkit#1444): pivotkit's per mode, not bridged
+const PK_GUIDE_MIX = [{ "--pk-guide-origin-mix": "80%" }, { "--pk-guide-origin-mix": "60%" }];
+const pkHelp = (index) => (existsSync(pkStylesUrl) && pkDeclarations(0)["--pk-guide-origin-mix"] ? pkDeclarations(index) : { ...PK_HELP[index], ...PK_GUIDE_MIX[index] });
+
+// color-mix(in srgb, <colour> <share>%, <colour>) as the browser mixes it
+function mixed(value) {
+    const m = /^color-mix\(in srgb, (#[0-9a-f]{6}) ([\d.]+)%, (#[0-9a-f]{6})\)$/i.exec(value);
+    assert.ok(m, `a mix of two colours: ${value}`);
+    const [a, b] = [parseColor(m[1]), parseColor(m[3])];
+    return a.map((v, i) => Math.round(v * (m[2] / 100) + b[i] * (1 - m[2] / 100)));
+}
 
 for (const [mode, index] of [["light", 0], ["dark", 1]]) {
-    test(`theme bridge (${mode}): the help's tokens are pivotkit's without an app's value, the dim PSU's black; --psu-pivot-* sets each (#283)`, () => {
-        const t = tokensOf(mode);
+    test(`theme bridge (${mode}): the help's tokens are pivotkit's without an app's value, the dim PSU's black; --psu-pivot-* sets each (#283, #485)`, () => {
         const pk = { ...pkHelp(0), ...(index ? pkHelp(1) : {}) };
+        // pivotkit's own declarations sit on the same element: they fill what the bridge leaves to them
+        // (the origin ring's mix)
+        const t = tokensOf(mode, pk);
         const general = Object.fromEntries(Object.entries(t).filter(([n]) => !HELP_TOKENS.includes(n) || n === "--pk-guide-ring"));
         for (const name of HELP_TOKENS) {
             assert.ok(pk[name], `pivotkit-react has ${name}`);
-            if (name !== "--pk-guide-dim") assert.equal(t[name], substitute(pk[name], {}, general, new Set()), `${name} as pivotkit has it`);
-            assert.equal(tokensOf(mode, { [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
+            if (name !== "--pk-guide-dim") assert.equal(t[name], substitute(pk[name], {}, { ...pk, ...general }, new Set()), `${name} as pivotkit has it`);
+            assert.equal(tokensOf(mode, { ...pk, [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
         }
         assert.match(t["--pk-guide-dim"], /^rgba\(0, 0, 0, 0\.\d\)$/, "neutral black, as PSU's greys");
         // a data bar's room from its cell's edges: pivotkit's 3px, an app's own wins
         assert.equal(t["--pk-bar-inset"], "3px");
         assert.equal(tokensOf(mode, { "--psu-pivot-bar-inset": "0px" })["--pk-bar-inset"], "0px");
-        // an app's own ring takes the card's frame and the origin's ring along
-        const ring = tokensOf(mode, { "--psu-pivot-guide-ring": "#7a1fa2" });
-        assert.deepEqual([ring["--pk-guide-card-border"], ring["--pk-guide-origin"]], ["#7a1fa2", "#7a1fa2"]);
+        // an app's own ring takes the card's frame along, and the origin's ring as pivotkit's paler mix of it
+        const ring = tokensOf(mode, { ...pk, "--psu-pivot-guide-ring": "#7a1fa2" });
+        assert.equal(ring["--pk-guide-card-border"], "#7a1fa2");
+        assert.equal(ring["--pk-guide-origin"], `color-mix(in srgb, #7a1fa2 ${pk["--pk-guide-origin-mix"]}, ${ring["--pk-surface"]})`);
     });
 
-    test(`theme bridge (${mode}): Show me's ring 3:1 on every surface and apart from the focus ring; the card's text 4.5:1, the help's button 4.5:1 (#283)`, () => {
-        const t = tokensOf(mode);
+    test(`theme bridge (${mode}): Show me's ring 3:1 on every surface and apart from the focus ring, the origin's paler ring 3:1 on the surfaces it stands on; the card's text 4.5:1, the help's button 4.5:1 (#283, #485)`, () => {
+        const t = tokensOf(mode, { ...pkHelp(0), ...(index ? pkHelp(1) : {}) });
         for (const surface of ["--pk-surface", "--pk-surface-2", "--pk-surface-3", "--pk-surface-raised", "--pk-accent-soft", "--pk-note"]) {
             assert.ok(contrastRatio(parseColor(t["--pk-guide-ring"]), parseColor(t[surface])) >= 3, `ring on ${surface}`);
         }
         assert.notEqual(t["--pk-guide-ring"], t["--pk-focus"]);
+        // pivotkit's rule (pivotkit#1444): outside the control, on the panel's surfaces, never a zone's fill
+        const origin = mixed(t["--pk-guide-origin"]);
+        assert.notDeepEqual(origin, parseColor(t["--pk-guide-ring"]), "paler than the marked control's ring");
+        for (const surface of ["--pk-surface", "--pk-surface-2", "--pk-surface-3", "--pk-surface-raised"]) {
+            assert.ok(contrastRatio(origin, parseColor(t[surface])) >= 3, `origin ring on ${surface}`);
+        }
         const card = parseColor(t["--pk-guide-card-bg"]);
         assert.ok(contrastRatio(over(t["--pk-guide-card-text"], t["--pk-guide-card-bg"]), card) >= 4.5, "card text");
         assert.ok(contrastRatio(parseColor(t["--pk-guide-card-border"]), card) >= 3, "card frame and step count");
@@ -792,7 +821,7 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
     });
 }
 
-test("theme bridge: every colour, weight, radius and font size is a token; the literals live in the --psu-default-* blocks", () => {
+test("theme bridge: every colour, weight, radius, font size, spacing and size is a token; the literals live in the --psu-default-* blocks", () => {
     const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const literal = /#[0-9a-f]{3,8}\b|\brgba?\(|\bcolor-mix\(|\b\d+(?:\.\d+)?(?:px|r?em)\b|^\s*font-weight:\s*\d|^\s*opacity:\s*[\d.]/im;
     for (const rule of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -800,8 +829,8 @@ test("theme bridge: every colour, weight, radius and font size is a token; the l
             const [property] = line.split(":");
             // token blocks: --psu-default-* literals; the bridge maps tokens to tokens
             if (property.startsWith("--psu-default-") || property.startsWith("--pk-") || property.startsWith("--psu-corporate-")) continue;
-            // layout lengths (margins, paddings, border widths, heights) are not theme values in pivotkit either
-            if (/^(margin|padding)(-[a-z]+)?$|^max-(height|width)$|^border(-bottom)?$/.test(property) && !/#|rgb|color-mix|currentColor/.test(line.replace(/var\([^)]*\)/g, ""))) continue;
+            // a hairline's width stays a literal, as in pivotkit; spacing and sizes are tokens there too (#446)
+            if (/^border(-bottom)?$/.test(property) && /^\S+:\s*1px solid var\(--[a-z0-9-]+\)$/.test(line)) continue;
             assert.doesNotMatch(line, literal, `${rule[1].trim()}: ${line}`);
         }
     }

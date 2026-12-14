@@ -48,6 +48,10 @@ foreach ($i in 1..5000) {
     $row['Reopened'] = $rng.NextDouble() -lt 0.07
     $tickets.Rows.Add($row)
 }
+# the tickets three times, for the page Loading: the browser reads more than 10,000 rows for a moment
+# before the report shows them
+$manyTickets = $tickets.Clone()
+foreach ($copy in 1..3) { foreach ($row in $tickets.Rows) { [void]$manyTickets.ImportRow($row) } }
 #endregion
 
 #region Views: the start view and the built-in templates (plain data, the same JSON a saved template has)
@@ -225,6 +229,15 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
         }
         New-UDTypography -Id 'import-log' -Variant body2 -Text 'No data loaded yet.' -Style @{ marginTop = '12px'; fontFamily = 'monospace'; overflowWrap = 'anywhere' }
         New-UDTypography -Id 'import-event-log' -Variant body2 -Text 'No event yet.' -Style @{ fontFamily = 'monospace'; overflowWrap = 'anywhere' }
+    }
+
+    New-UDPage -Name 'Loading' -Url '/loading' -Content {
+        New-UDTypography -Variant h5 -Text 'The app''s own loading indicator (-LoadingIndicator)'
+        New-UDTypography -Variant body2 -Text '15000 tickets: while the server builds them and while the browser reads them, the page shows the same spinner, not the report''s grey skeleton.' -Style @{ marginBottom = '12px' }
+        New-UDDynamic -Id 'loading-dynamic' -LoadingComponent { New-UDProgress -Circular } -Content {
+            New-UDPivotReport -Id 'loading-report' -Data $manyTickets -View $startView -Height 640px -FieldDefaults $fieldDefaults -Label '15000 tickets' `
+                -LoadingIndicator { New-UDProgress -Circular }
+        }
     }
 
     New-UDPage -Name 'Fields' -Url '/fields' -Content {

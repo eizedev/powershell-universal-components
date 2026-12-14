@@ -12,7 +12,7 @@ import { useLoadedFile } from "./useLoadedFile";
 import { useTemplateEndpoints } from "./useTemplateEndpoints";
 import { useReportOptions } from "./useReportOptions";
 import AdminPanel from "./AdminPanel";
-import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
+import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, loadingIndicatorOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
 
 // the reader plugins of -AllowImport (CSV, TSV, text and JSON are built into pivotkit)
 const IMPORT_PLUGINS = [xlsxReader];
@@ -38,6 +38,27 @@ function ProblemBox({ problem, locale }) {
 }
 
 /*
+ * -LoadingIndicator for pivotkit's loadingIndicator: the app's components, rendered by PSU (render of
+ * withComponentFeatures) and hidden from screen readers, as pivotkit's status message says the same;
+ * null for none; undefined keeps pivotkit's skeleton.
+ */
+function useLoadingIndicator(value, render) {
+    const key = JSON.stringify(value ?? null);
+    return useMemo(() => {
+        const items = loadingIndicatorOf(JSON.parse(key));
+        if (items === undefined || typeof render !== "function") return undefined;
+        if (!items.length) return null;
+        return (
+            <div className="ud-pivot-loading" aria-hidden="true">
+                {items.map((item, i) => (
+                    <React.Fragment key={i}>{render(item)}</React.Fragment>
+                ))}
+            </div>
+        );
+    }, [key, render]);
+}
+
+/*
  * pivotkit's report builder with the props New-UDPivotReport sends. The report runs controlled: this
  * component keeps the view, so a view the server sets later (Set-UDElement -Properties @{ view = ... })
  * becomes one undo step, Get-UDElement sees the current view, and -OnViewChange gets every change once
@@ -59,6 +80,7 @@ export default function PsuPivotReport(props) {
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
     const { shownTemplates, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
     const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
+    const loadingIndicator = useLoadingIndicator(props.loadingIndicator, props.render);
 
     // ---- clicks ----------------------------------------------------------------------------------
     const viewRef = useLatest(view);
@@ -130,6 +152,7 @@ export default function PsuPivotReport(props) {
                 timeZone={props.timeZone || "UTC"}
                 theme={themeOf(props.theme)}
                 height={heightOf(props.height, narrow)}
+                {...(loadingIndicator !== undefined ? { loadingIndicator } : {})}
                 fileName={props.fileName || "pivot"}
             />
             {props.admin ? <AdminPanel admin={props.admin} view={view} rows={rows} locale={props.locale} timeZone={props.timeZone || "UTC"} /> : null}

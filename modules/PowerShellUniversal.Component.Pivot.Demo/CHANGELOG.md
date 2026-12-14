@@ -5,6 +5,11 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
 
 ## [Unreleased]
 
+### Added
+
+- The ticket showcase has a page Loading: 15,000 tickets with the app's own loading indicator in place
+  of the report's skeleton (`-LoadingIndicator`) ([#482](https://github.com/eizedev/powershell-universal-components/issues/482)).
+
 ### Changed
 
 - The PowerShell Gallery links the module's docs page ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).

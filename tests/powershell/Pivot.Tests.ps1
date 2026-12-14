@@ -40,7 +40,7 @@ Describe 'New-UDPivotReport' {
         $c.drillDown | Should -BeTrue
         $c.addressBar | Should -BeTrue
         (New-UDPivotReport -Id 'p2' -Data $rows -NoAddressBar).addressBar | Should -BeFalse
-        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData') {
+        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData', 'loadingIndicator') {
             $c.ContainsKey($key) | Should -BeFalse -Because "$key was not passed"
         }
     }
@@ -170,6 +170,17 @@ Describe 'New-UDPivotReport' {
         { New-UDPivotReport -Data @() -FieldDefaults @{ Hours = 'average' } } | Should -Throw '*Hours*'
         { New-UDPivotReport -Data @() -FieldDefaults @{ Hours = @{ Format = 'x(); alert(1)' } } } | Should -Throw '*Hours*'
         (New-UDPivotReport -Data @() -NoDrillDown).drillDown | Should -BeFalse
+    }
+
+    It '-LoadingIndicator: the components its script block returns, run where the report is called; an empty block sends none (#482)' {
+        $label = 'Loading tickets'
+        $c = New-UDPivotReport -Data @() -LoadingIndicator { @{ type = 'mu-progress'; id = 'spin'; circular = $true }; $label }
+        $c.loadingIndicator.Count | Should -Be 2
+        $c.loadingIndicator[0].type | Should -Be 'mu-progress'
+        $c.loadingIndicator[1] | Should -Be 'Loading tickets'
+        $none = New-UDPivotReport -Data @() -LoadingIndicator {}
+        $none.ContainsKey('loadingIndicator') | Should -BeTrue
+        $none.loadingIndicator.Count | Should -Be 0
     }
 
     It 'registers every event under its own id' {

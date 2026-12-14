@@ -72,8 +72,9 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-help-button-bg` | `--psu-pivot-surface` | the help's button: its fill | `#ffffff` | `#121212` |
 | `--psu-pivot-help-all-count-bg` | `--psu-pivot-surface-2` | the fill behind the count of All questions | `#f5f6f8` | `#1a1a1a` |
 | `--psu-pivot-guide-ring` | - | the ring of the control **Show me** marks, apart from the focus ring | `#b54a00` | `#ffa65c` |
-| `--psu-pivot-guide-card-border`, `--psu-pivot-guide-origin` | `--psu-pivot-guide-ring` | Show me's card: its frame and step count; the ring of the control a menu opened from (a chip, a toolbar button), kept to the end | `#b54a00` | `#ffa65c` |
-| `--psu-pivot-guide-width`, `--psu-pivot-guide-origin-offset` | - | the width of Show me's rings, the card's frame and arrow; the room of the origin's ring outside its control | `3px` | `3px` |
+| `--psu-pivot-guide-card-border` | `--psu-pivot-guide-ring` | Show me's card: its frame and step count | `#b54a00` | `#ffa65c` |
+| `--psu-pivot-guide-origin` | - | the dashed ring of the control a menu opened from (a chip, a toolbar button), from the step after it on | the guide ring, 80 % mixed into the surface | the guide ring, 60 % mixed into the surface |
+| `--psu-pivot-guide-width`, `--psu-pivot-guide-origin-offset` | - | the width of Show me's ring, the card's frame and arrow; the room of the origin's ring outside its control | `3px` | `3px` |
 | `--psu-pivot-guide-arrow` | - | the size of the card's arrow | `14px` | `14px` |
 | `--psu-pivot-guide-card-bg` | `--psu-pivot-surface-raised` | Show me's card: its fill | `#ffffff` | `#1f1f1f` |
 | `--psu-pivot-guide-card-text` | `--psu-pivot-text`, `--psu-chart-text` | Show me's card: its text | `rgba(0, 0, 0, 0.87)` | `rgba(255, 255, 255, 0.87)` |

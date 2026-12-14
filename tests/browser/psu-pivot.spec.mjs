@@ -1206,6 +1206,62 @@ test.describe("pivot showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    // the origin's ring stays pivotkit's: dashed and paler than the marked control's ring (pivotkit#1426)
+    const rgbOf = (value) => {
+        const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(value);
+        if (srgb) return srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
+        return value.match(/[\d.]+/g).slice(0, 3).map(Number);
+    };
+    for (const [mode, ring, surface, share] of [["light", [181, 74, 0], [255, 255, 255], 0.8], ["dark", [255, 166, 92], [18, 18, 18], 0.6]]) {
+        test(`Show me: the ring of the control a menu opened from is pale and dashed, the marked control's strong (${mode}) (#485)`, async ({ page }) => {
+            const errors = await open(page, "help");
+            await setTheme(page, mode);
+            const panel = await openHelp(page);
+            await panel.getByRole("option", { name: "How do I filter?" }).click();
+            await panel.locator("[data-testid=help-show]").click();
+            await expect(page.locator("[data-testid=help-card-count]")).toHaveText(/^Step 1 of \d+$/);
+            await page.locator("[data-pk-guided]").click();
+            await expect(page.locator("[data-testid=help-card-count]")).toHaveText(/^Step 2 of \d+$/);
+            const origin = page.locator(".pk-guide-origin");
+            await expect(origin).toBeVisible();
+            const style = await origin.evaluate((el) => ({ outline: getComputedStyle(el).outlineStyle, width: getComputedStyle(el).outlineWidth, color: getComputedStyle(el).outlineColor }));
+            expect(style.outline).toBe("dashed");
+            expect(style.width).toBe("2px");
+            // the guide's ring mixed into the report's surface, as pivotkit mixes it
+            const expected = ring.map((v, i) => v * share + surface[i] * (1 - share));
+            rgbOf(style.color).forEach((v, i) => expect(Math.abs(v - expected[i]), `${style.color} channel ${i}`).toBeLessThanOrEqual(2));
+            await page.keyboard.press("Escape");
+            await setTheme(page, "light");
+            expect(errors).toEqual([]);
+        });
+    }
+
+    // -LoadingIndicator (#482): the page's own spinner in the skeleton's place while the browser reads
+    // the 15000 tickets, hidden from screen readers beside pivotkit's status message, in PSU's theme
+    for (const [mode, primary] of [["light", "rgb(25, 118, 210)"], ["dark", "rgb(144, 202, 249)"]]) {
+        test(`-LoadingIndicator: the app's spinner, not the grey skeleton, while 15000 rows are read (${mode}) (#482)`, async ({ page }) => {
+            // the skeleton shows for a moment only: its first appearance is recorded as the page builds it
+            await page.addInitScript(() => {
+                new MutationObserver((_, observer) => {
+                    const skeleton = document.querySelector(".ud-pivot-report:not(.ud-pivot-placeholder) [data-testid=skeleton]");
+                    if (!skeleton) return;
+                    const own = skeleton.querySelector(".ud-pivot-loading");
+                    const spinner = own && own.querySelector(".MuiCircularProgress-root");
+                    window.__pivotLoading = { own: Boolean(own), hidden: own && own.getAttribute("aria-hidden"), spinner: Boolean(spinner), color: spinner && getComputedStyle(spinner).color, shapes: skeleton.querySelectorAll(".pk-skel").length, status: skeleton.querySelector("[role=status]")?.textContent };
+                    observer.disconnect();
+                }).observe(document, { childList: true, subtree: true });
+            });
+            const errors = await open(page, "loading");
+            await setTheme(page, mode);
+            await page.reload();
+            await expect(page.locator(REPORT).getByRole("tabpanel", { name: "Table" })).toContainText("15,000", { timeout: 30000 });
+            expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
+            expect(await page.evaluate(() => window.__pivotLoading)).toEqual({ own: true, hidden: "true", spinner: true, color: primary, shapes: 0, status: "Loading the report…" });
+            await setTheme(page, "light");
+            expect(errors).toEqual([]);
+        });
+    }
+
     test("How do I…? in German and PSU's dark mode: the own questions' German texts, Show me's ring and card in psu.css's dark values", async ({ page }) => {
         await inGerman(page, async () => {
             const errors = await open(page, "help");

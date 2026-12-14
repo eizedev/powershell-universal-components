@@ -264,6 +264,12 @@ function New-UDPivotReport {
         between 600 and 1400 pixels, so the whole report is on screen when the page loads; in a window
         narrower than 640 pixels (a phone) almost the whole window, since the zones stack above the table
         there.
+    .PARAMETER LoadingIndicator
+        The app's own loading indicator in place of the report's grey skeleton, as a script block that
+        returns PSU components, { New-UDProgress -Circular }. The report shows it centred while it waits:
+        while the browser reads more than 10,000 rows for the first time, and while it reads cells pasted
+        with -AllowImport. An empty script block, {}, shows nothing there. Screen readers still hear
+        the report's "Loading the report"; the indicator is hidden from them. Default: the skeleton.
     .PARAMETER FileName
         Name of exported files without the extension. Default: pivot.
     .PARAMETER NoAddressBar
@@ -457,6 +463,7 @@ function New-UDPivotReport {
         [ValidatePattern('^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+){1,2})$')][string]$TimeZone = (Get-UDPivotTimeZone),
         [ValidateSet('Auto', 'Light', 'Dark')][string]$Theme = 'Auto',
         [ValidateScript({ $_ -match $Script:HeightPattern }, ErrorMessage = 'Height "{0}": expected a CSS length such as 640px, 80vh or 640.')][string]$Height,
+        [scriptblock]$LoadingIndicator,
         [ValidateLength(1, 120)][string]$FileName = 'pivot',
         [switch]$NoAddressBar,
         [switch]$NoDrillDown,
