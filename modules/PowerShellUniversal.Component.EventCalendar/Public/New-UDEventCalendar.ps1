@@ -71,7 +71,7 @@ function New-UDEventCalendar {
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), views, search, searchPlaceholder,
         types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close,
         collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
-        loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
+        noMatch, loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height

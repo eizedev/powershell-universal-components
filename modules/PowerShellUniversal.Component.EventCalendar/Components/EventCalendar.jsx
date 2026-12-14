@@ -12,6 +12,7 @@ import { useFrame } from "./useFrame.js";
 import { useCommands } from "./useCommands.js";
 import { DataBar, ViewBar } from "./Toolbar";
 import { useNavigation } from "./useNavigation.js";
+import { useStatus } from "./useStatus.js";
 import Panel from "./Panel";
 import Divider from "./Divider";
 import { clampSplit } from "./split.js";
@@ -33,8 +34,6 @@ export default function EventCalendar(props) {
     const selectedId = selection.id;
     const setSelected = (event) => setSelection(event ? { id: event.id, event: { ...event } } : { id: null, event: null });
     const [notice, setNotice] = useState(null);
-    // a -LoadEvents script failed for the shown range (handlers.js createEventSource)
-    const [loadFailed, setLoadFailed] = useState(false);
     // the calendar's share of the width once the reader moved the divider (Divider.jsx); null: the
     // panel keeps its width token. Kept while the panel is collapsed, so expanding restores it.
     const [split, setSplit] = useState(null);
@@ -53,8 +52,9 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav(), loadFailed: setLoadFailed });
+    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav(), loadFailed: (yes) => status.setLoadFailed(yes), syncStatus: () => status.sync() });
     const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
+    const status = useStatus(calendar, needle, hidden, labels);
     // created once: they read the latest props through `latest`
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const callbacks = useMemo(() => createCallbacks(latest, { loadEvents: Boolean(props.loadEvents), events, convert: (rows) => toCalendarEvents(rows, latest.current.types) }), []);
@@ -78,8 +78,12 @@ export default function EventCalendar(props) {
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
     const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
     useCalendar(props.id, host, attach, options, readState, resume);
-    // new options (-View, -Date, -Locale) may change the shown period; syncNav sets state only on a change
-    useEffect(() => syncNav());
+    // new options (-View, -Date, -Locale) may change the shown period, and a search or filter what it
+    // shows; both set state only on a change
+    useEffect(() => {
+        syncNav();
+        status.sync();
+    });
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
     useEffect(() => { if (!props.loadEvents) calendar.current?.setOption("events", events); }, [events, props.loadEvents, calendar]);
@@ -112,7 +116,7 @@ export default function EventCalendar(props) {
                 <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <ViewBar labels={labels} nav={nav} views={views} go={go} />
                     {/* always in the page, so a screen reader announces a message when it appears */}
-                    <p className="udec-status" role="status">{loadFailed ? labels.loadFailed : ""}</p>
+                    <p className="udec-status" role="status">{status.message}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
                 {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}

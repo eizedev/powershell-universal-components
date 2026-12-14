@@ -44,6 +44,7 @@ export function createHandlers(latest) {
         eventAllUpdated: () => {
             const id = latest.current.selectedId;
             if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
+            latest.current.syncStatus?.();
             // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
             if (newRange && !latest.current.props.scrollTime) {
                 newRange = false;

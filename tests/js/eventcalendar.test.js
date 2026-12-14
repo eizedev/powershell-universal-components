@@ -337,3 +337,13 @@ test("the help of -Labels names every label key except the view names", async ()
     const missing = Object.keys(labelsOf()).filter((k) => !VIEWS.includes(k) && !new RegExp(`\\b${k}\\b`).test(listed));
     assert.deepEqual(missing, []);
 });
+
+test("the filter hides all events of the range: their count; one shown or none there: 0", async () => {
+    const { hiddenByFilter } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js");
+    const ev = (type, search) => ({ extendedProps: { type, search } });
+    const week = [ev("patch", "ring 0"), ev("backup", "file servers")];
+    assert.equal(hiddenByFilter(week, "zzz", new Set()), 2);
+    assert.equal(hiddenByFilter(week, "", new Set(["patch", "backup"])), 2);
+    assert.equal(hiddenByFilter(week, "ring", new Set()), 0);
+    assert.equal(hiddenByFilter([], "zzz", new Set()), 0);
+});

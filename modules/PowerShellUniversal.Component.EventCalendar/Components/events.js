@@ -119,6 +119,21 @@ export function eventPayload(event) {
 }
 
 /** Whether an event overlaps the range [start, end). */
+/** The calendar's events in the shown range (EventCalendar's view: activeStart to activeEnd). */
+export function inView(ec) {
+    if (!ec) return [];
+    const view = ec.getView();
+    return ec.getEvents().filter((e) => overlaps(e, view.activeStart, view.activeEnd));
+}
+
+/**
+ * How many events of the shown range the search and the type filter hide while they hide all of them;
+ * 0 when one is shown or the range has none (an empty week is no filter's doing).
+ */
+export function hiddenByFilter(events, query, hidden) {
+    return events.some((e) => passes(e, query, hidden)) ? 0 : events.length;
+}
+
 export function overlaps(event, start, end) {
     const s = event.start;
     const e = event.end || event.start;

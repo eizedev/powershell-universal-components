@@ -40,6 +40,8 @@ the divider back where it was
 ## Search and export
 
 `-Search` adds a search field over the title, the subtitle, the type and every text of the details.
+When the search or the type filter hides every event of the shown period, a line over the calendar
+says so with their count (label `noMatch`); screen readers announce it.
 `-Export` adds an Export menu with `Json`, `Csv`, `Xlsx` and `Ics`, each with a hint what it is for.
 They export the events the reader sees
 (the visible range, with search and type filter), built in the browser. Each file holds the ids and

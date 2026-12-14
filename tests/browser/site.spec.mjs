@@ -537,6 +537,20 @@ test("Event calendar: no view draws an event without visible text", async ({ pag
     }
 });
 
+test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const status = example.getByRole("status").first();
+    await expect(status).toHaveText("");
+    await example.locator(".udec-search input").fill("no such event anywhere");
+    await expect(status).toHaveText(/^No events match the search or the type filter \(\d+ hidden\)\.$/);
+    await example.locator(".udec-search input").fill("");
+    await expect(status).toHaveText("");
+    const chips = example.getByRole("group", { name: "Filter by type" }).getByRole("button");
+    for (let i = 0; i < await chips.count(); i++) await chips.nth(i).click();
+    await expect(status).toHaveText(/\(\d+ hidden\)/);
+});
+
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
 // module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
