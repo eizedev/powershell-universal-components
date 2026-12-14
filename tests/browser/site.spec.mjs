@@ -458,6 +458,41 @@ test("Event calendar: a click opens the panel and shows the $EventData of -OnEve
     expect(errors).toEqual([]);
 });
 
+// Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
+// script added to <head>; the components' chunks are loaded only once
+async function switchPage(page, href) {
+    const old = await page.locator(".psu-example").first().elementHandle();
+    await page.locator(`nav.md-nav a[href$="${href}"]`).first().click();
+    await page.waitForURL(`**/${href}`);
+    // the address can change before the content: wait until the old page's examples are gone
+    await page.waitForFunction((el) => !el.isConnected, old);
+    return examplesRendered(page);
+}
+
+test("Event calendar and Perspective keep their styles when the site switches pages without a reload", async ({ page }) => {
+    const errors = collectErrors(page);
+    // the library's sheet makes .ec a flex box; the module's sheet gives .udec its tokens
+    const calendarsStyled = () => page.evaluate(() => [...document.querySelectorAll(".udec")].map((u) => {
+        const ec = u.querySelector(".ec");
+        return Boolean(ec) && getComputedStyle(ec).display === "flex" && getComputedStyle(u).getPropertyValue("--udec-background").trim() !== "";
+    }));
+    await openPage(page, "/eventcalendar/");
+    expect(await calendarsStyled()).not.toContain(false);
+    // two switches: the first page's calendars leave, the next pages' draw with the chunk already loaded
+    for (const href of ["eventcalendar/data/", "eventcalendar/panel/"]) {
+        await switchPage(page, href);
+        const styled = await calendarsStyled();
+        expect(styled.length).toBeGreaterThan(0);
+        expect(styled).not.toContain(false);
+    }
+    // Perspective's themes name the viewer's theme in a property of their own
+    await openPage(page, "/perspective/");
+    await switchPage(page, "perspective/view/");
+    const themeName = page.locator("perspective-viewer").first().evaluate((v) => getComputedStyle(v).getPropertyValue("--psp-theme-name"));
+    expect(await themeName).not.toBe("");
+    expect(errors).toEqual([]);
+});
+
 test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
