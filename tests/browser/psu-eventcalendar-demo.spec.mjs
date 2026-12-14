@@ -16,10 +16,10 @@ test.describe("event calendar demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
-        const patch = calendar.locator(".ec-event", { hasText: "Patch window" }).first();
+        const patch = calendar.locator(".udec-event", { hasText: "Patch window" }).first();
         await expect(patch).toBeVisible({ timeout: 30000 });
         // the week shows a change and a backup job too (the types are classes udec-type-<slot>: 1 patch, 2 change, 3 backup)
-        for (const slot of [1, 2, 3]) expect(await calendar.locator(`.ec-event.udec-type-${slot}`).count()).toBeGreaterThan(0);
+        for (const slot of [1, 2, 3]) expect(await calendar.locator(`.udec-event.udec-type-${slot}`).count()).toBeGreaterThan(0);
         await patch.click();
         const panel = calendar.locator(".udec-panel");
         await expect(panel).toContainText("Recurrence");
@@ -34,9 +34,9 @@ test.describe("event calendar demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
-        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
         await calendar.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
-        const rows = calendar.locator(".ec-list .ec-event");
+        const rows = calendar.locator(".udec-view-list .udec-event");
         await expect(rows.first()).toBeVisible();
         await expect(rows.first()).toHaveCSS("cursor", "pointer");
         const panelTitle = calendar.locator(".udec-panel-title");
@@ -46,10 +46,10 @@ test.describe("event calendar demo showcase on PSU", () => {
         await page.mouse.down();
         await page.mouse.move(box.x + 203, box.y + 22, { steps: 3 });
         await page.mouse.up();
-        await expect(panelTitle).toHaveText((await rows.nth(1).locator(".ec-event-title").first().textContent()) ?? "");
+        await expect(panelTitle).toHaveText((await rows.nth(1).locator(".udec-event-title").first().textContent()) ?? "");
         await rows.nth(2).focus();
         await page.keyboard.press("Enter");
-        await expect(panelTitle).toHaveText((await rows.nth(2).locator(".ec-event-title").first().textContent()) ?? "");
+        await expect(panelTitle).toHaveText((await rows.nth(2).locator(".udec-event-title").first().textContent()) ?? "");
         // a backup job that has run: the history's legend, and the tip of a focused bar
         await rows.filter({ hasText: "Backup Databases" }).first().click();
         const history = calendar.locator(".udec-history-figure");
@@ -63,13 +63,13 @@ test.describe("event calendar demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
-        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
         const wide = (await calendar.locator(".udec-calendar").boundingBox()).width;
         await calendar.getByRole("button", { name: "Hide details" }).click();
         await expect(calendar.locator(".udec-panel-collapsed")).toBeVisible();
         expect((await calendar.locator(".udec-calendar").boundingBox()).width).toBeGreaterThan(wide + 200);
         // collapsed, a click on an event opens the panel with it
-        await calendar.locator(".ec-event", { hasText: "Backup" }).first().click();
+        await calendar.locator(".udec-event", { hasText: "Backup" }).first().click();
         await expect(calendar.locator(".udec-panel-title")).toContainText("Backup");
         await expect(calendar.getByRole("separator")).toBeVisible();
         await calendar.getByRole("button", { name: "Enlarge" }).click();
@@ -88,7 +88,7 @@ test.describe("event calendar demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
-        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
         const button = calendar.getByRole("button", { name: "Export" });
         await expect(button).toHaveAttribute("aria-haspopup", "menu");
         await button.focus();
@@ -115,16 +115,16 @@ test.describe("event calendar demo showcase on PSU", () => {
             await page.setViewportSize({ width, height: 900 });
             await page.goto(`${base}/operations`);
             const calendar = page.locator(CALENDAR);
-            await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+            await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
             for (const mode of ["light", "dark"]) {
                 if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
                     // PSU's theme switch remounts the calendar
                     await page.locator("header input[type=checkbox]").first().click();
                     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
-                    await expect(calendar.locator(".ec-event").first()).toBeVisible();
+                    await expect(calendar.locator(".udec-event").first()).toBeVisible();
                 }
                 // a backup job: its panel has actions and a run history
-                await calendar.locator(".ec-event", { hasText: "Backup" }).first().click();
+                await calendar.locator(".udec-event", { hasText: "Backup" }).first().click();
                 await expect(calendar.locator(".udec-history-run").first()).toBeVisible();
                 const { problems, checked } = await focusRingProblems(page, CALENDAR);
                 expect(problems, `${width}px ${mode}`).toEqual([]);
@@ -141,20 +141,20 @@ test.describe("event calendar demo showcase on PSU", () => {
     test("Operations: every view shows text on every event, and the timeline opens at the current time or the first event", async ({ page }) => {
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
-        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
         // the first event or the current time is in the window, past the resource column
         const opened = await calendar.evaluate((root) => {
-            const main = root.querySelector(".ec-main");
+            const main = root.querySelector(".udec-ec-main");
             const edge = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).scrollPaddingInlineStart);
-            const marks = [...root.querySelectorAll(".ec-now-indicator, .ec-event")].map((e) => e.getBoundingClientRect().left);
+            const marks = [...root.querySelectorAll(".udec-ec-now, .udec-event")].map((e) => e.getBoundingClientRect().left);
             return marks.some((x) => x >= edge - 1 && x <= main.getBoundingClientRect().right);
         });
         expect(opened).toBe(true);
         const views = calendar.locator(".udec-views button");
         for (let i = 0; i < await views.count(); i++) {
             await views.nth(i).click();
-            await expect(calendar.locator(".ec-event").first()).toBeVisible();
-            const empty = await calendar.evaluate((root) => [...root.querySelectorAll(".ec-event")]
+            await expect(calendar.locator(".udec-event").first()).toBeVisible();
+            const empty = await calendar.evaluate((root) => [...root.querySelectorAll(".udec-event")]
                 .filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.innerText.trim() === "").map((e) => e.title));
             expect(empty, await views.nth(i).innerText()).toEqual([]);
         }
@@ -163,11 +163,11 @@ test.describe("event calendar demo showcase on PSU", () => {
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/team`);
-        const events = page.locator(`${CALENDAR} .ec-event`);
+        const events = page.locator(`${CALENDAR} .udec-event`);
         await expect(events.first()).toBeVisible({ timeout: 30000 });
-        const titles = await events.locator(".ec-event-title:not(.udec-subtitle)").allTextContents();
+        const titles = await events.locator(".udec-event-title:not(.udec-subtitle)").allTextContents();
         for (const title of titles.filter((t) => /^(Vacation|On call)/.test(t))) expect(title).toMatch(/: \w+ \w+$/);
-        await expect(page.locator(`${CALENDAR} .ec-event-time`)).toHaveCount(0);
+        await expect(page.locator(`${CALENDAR} .udec-event-time`)).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 
@@ -175,19 +175,21 @@ test.describe("event calendar demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/rooms`);
         const calendar = page.locator(CALENDAR);
-        await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
-        await expect(calendar.locator(".udec-views").getByRole("button", { name: /week$|^Week|List/ })).toHaveCount(0);
-        const before = await calendar.locator(".ec-event").count();
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
+        // a day and a week of the timeline, named Day and Week (-Labels)
+        await expect(calendar.locator(".udec-views button")).toHaveText(["Day", "Week"]);
+        await expect(calendar.locator(".udec-view-timeline")).toHaveCount(1);
+        const before = await calendar.locator(".udec-event").count();
         // drag across the free time before the 09:00 meeting, in its room's row (the day is scrolled to 07:00)
-        const box = await calendar.locator(".ec-event", { hasText: "Weekly ops meeting" }).boundingBox();
+        const box = await calendar.locator(".udec-event", { hasText: "Weekly ops meeting" }).boundingBox();
         const y = box.y + box.height / 2;
         await page.mouse.move(box.x - 200, y);
         await page.mouse.down();
         await page.mouse.move(box.x - 120, y, { steps: 5 });
         await page.mouse.up();
         // the booking comes back from the server with Set-UDEventCalendarData
-        await expect(calendar.locator(".ec-event", { hasText: "New booking" })).toHaveCount(1, { timeout: 15000 });
-        expect(await calendar.locator(".ec-event").count()).toBe(before + 1);
+        await expect(calendar.locator(".udec-event", { hasText: "New booking" })).toHaveCount(1, { timeout: 15000 });
+        expect(await calendar.locator(".udec-event").count()).toBe(before + 1);
         expect(errors).toEqual([]);
     });
 });

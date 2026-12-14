@@ -260,6 +260,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
         $calendar = @{
             # only views with a row per room: a booking needs its room
             Id = 'rooms'; Resources = $rooms; View = 'ResourceTimelineDay'; Views = 'ResourceTimelineDay', 'ResourceTimelineWeek'
+            Labels = @{ resourceTimelineDay = 'Day'; resourceTimelineWeek = 'Week' }
             ScrollTime = '07:00'; SlotDuration = '00:30'; Types = [ordered]@{ booking = 'Booking' }
             Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
