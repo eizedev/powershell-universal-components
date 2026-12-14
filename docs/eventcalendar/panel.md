@@ -42,7 +42,11 @@ the divider back where it was
 `-Search` adds a search field over the title, the subtitle, the type and every text of the details.
 `-Export` adds an Export menu with `Json`, `Csv`, `Xlsx` and `Ics`, each with a hint what it is for.
 They export the events the reader sees
-(the visible range, with search and type filter), built in the browser. CSV follows `-Locale` for its
-separator. ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
+(the visible range, with search and type filter), built in the browser. Each file holds the ids and
+details of all these events, also those scrolled out of sight:
+
+- JSON keeps the structure: subtitle, resource ids and titles, and the detail blocks as they are.
+- CSV and XLSX have one row per event with the detail texts in one column. CSV follows `-Locale` for its separator.
+- ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
 
 Next: [Events and updates](events.md).

@@ -39,13 +39,36 @@ export function exportRows(events, resourceTitle, typeLabel) {
 }
 
 /**
+ * One record per event for JSON, with the structure of the data: the subtitle, the resources' ids and
+ * titles, and the detail blocks as they are (fields, lists, links, tables, run history).
+ */
+export function exportRecords(events, resourceTitle, typeLabel) {
+    return events.map((e) => {
+        const x = e.extendedProps || {};
+        const resourceIds = (e.resourceIds || []).map(String);
+        return {
+            id: e.id,
+            title: e.title,
+            subtitle: x.subtitle || "",
+            start: wallClock(e.start),
+            end: wallClock(e.end),
+            allDay: e.allDay === true,
+            resourceIds,
+            resources: resourceIds.map(resourceTitle),
+            type: typeLabel(x.type),
+            details: x.details || []
+        };
+    });
+}
+
+/**
  * The file of one format.
  * @returns {{name: string, data: string | Uint8Array, mime: string}}
  */
 export function exportFile(format, events, { fileName, locale, timeZone, resourceTitle, typeLabel }) {
     const name = safeFileName(fileName, "calendar");
     const rows = exportRows(events, resourceTitle, typeLabel);
-    if (format === "json") return { name: `${name}.json`, data: JSON.stringify(rows, null, 2), mime: "application/json" };
+    if (format === "json") return { name: `${name}.json`, data: JSON.stringify(exportRecords(events, resourceTitle, typeLabel), null, 2), mime: "application/json" };
     if (format === "csv") return { name: `${name}.csv`, data: toCsv(rows, COLUMNS, locale), mime: "text/csv;charset=utf-8" };
     if (format === "xlsx") return { name: `${name}.xlsx`, data: toXlsxBytes(rows, COLUMNS, name), mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
     const ics = events.map((e, i) => ({ id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, description: rows[i].details }));

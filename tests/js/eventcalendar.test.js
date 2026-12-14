@@ -164,6 +164,22 @@ test("export rows: wall-clock dates, resource titles, type labels, labelled deta
     assert.match(csv.data, /^\uFEFFId,Title,Start,End,All day,Resources,Type,Details\r\n1,T,/);
     assert.equal(exportFile("json", events, { resourceTitle: (id) => id, typeLabel: (n) => n }).name, "calendar.json");
     assert.equal(exportFile("ics", events, { timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n }).mime, "text/calendar;charset=utf-8");
+    // JSON keeps the structure of the data, not the flat row
+    const json = JSON.parse(exportFile("json", events, { resourceTitle: (id) => titles.get(id) ?? id, typeLabel: (n) => n }).data);
+    assert.deepEqual(json[0].resourceIds, ["r0", "r1"]);
+    assert.deepEqual(json[0].resources, ["Ring 0", "r1"]);
+    assert.deepEqual(json[0].details, [{ label: "Owner", kind: "text", value: "Ops" }]);
+});
+
+test("export: a cell that starts like a formula is written as text in CSV, and a title's line break stays inside the ICS field", () => {
+    const events = toCalendarEvents(["=SUM(A1)", "+1", "-1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
+        .map((e) => ({ ...e, start: new Date(2026, 11, 8, 22), end: null }));
+    const options = { locale: "en-US", timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n };
+    const csv = exportFile("csv", events, options).data;
+    for (const cell of ["'=SUM(A1)", "'+1", "'-1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
+    const ics = exportFile("ics", events, options).data;
+    assert.match(ics, /\r\nSUMMARY:line one\\nline two\r\n/);
+    assert.doesNotMatch(ics, /\r\nline two/);
 });
 
 test("endpoint answers: JSON text, nested arrays joined, anything else empty", () => {
