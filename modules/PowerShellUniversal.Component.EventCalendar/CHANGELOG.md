@@ -17,6 +17,11 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - Event chips in a tint of their type colour, title first, with the whole text as tooltip ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - A divider between calendar and panel that the mouse and the keyboard move; `Get-UDElement` returns `panelShare` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - The timeline opens at the current time or the first event, with wider columns and no empty event chips ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Without `-ScrollTime` the week and the day open an hour before the current time or the first event ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- The event the panel shows is marked with a ring and `aria-current` in every view (`--psu-calendar-selected`, `--psu-calendar-selected-width`) ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- A status line says when the search or the type filter hides every event, and when `-LoadEvents` or `-DetailContent` failed ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- The JSON export keeps the structure of the events: resources and detail blocks as lists ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- Warnings for rows whose start is no date, and for `-LoadEvents` without `-Types`; a malformed `-Locale` falls back to the browser's language ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - A whole focus ring on every control, in each view and width ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Line icons, `-Actions` with an icon, and a two-row toolbar whose buttons show icons with tips when a row runs out of room ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - `ConvertTo-UDEventCalendarData`, `New-UDEventCalendarLink`, `New-UDEventCalendarTable`, `New-UDEventCalendarHistory` and `Set-UDEventCalendarData` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
