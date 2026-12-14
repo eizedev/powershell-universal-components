@@ -17,8 +17,9 @@ function New-UDEventCalendar {
         Get-UDElement returns view (EventCalendar's view name), start and end (the visible range, as
         wall-clock text of -TimeZone), selected (the selected event: id, title, start, end, allDay,
         resourceIds, type, or $null), search (the search text), hiddenTypes (the types switched off),
-        enlarged (whether the reader enlarged the calendar) and panelCollapsed (whether the detail panel
-        is collapsed).
+        enlarged (whether the reader enlarged the calendar), panelCollapsed (whether the detail panel
+        is collapsed) and panelShare (the panel's share of the width in percent while it stands beside
+        the calendar, else $null).
     .PARAMETER Id
         Component id. Default: a new GUID.
     .PARAMETER Events
@@ -46,7 +47,8 @@ function New-UDEventCalendar {
         The time one column of the resource timeline covers, e.g. 01:00. Default: three hours in the week, one
         hour in the day.
     .PARAMETER ScrollTime
-        The time the day and week views scroll to first, e.g. 07:00.
+        The time the day and week views scroll to first, e.g. 07:00. Without it the timeline views open
+        at the current time, or at the first event when the range does not hold it.
     .PARAMETER Types
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.

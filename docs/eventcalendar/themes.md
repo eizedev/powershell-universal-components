@@ -74,7 +74,9 @@ repeat.
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
 | `--psu-calendar-search-width` | the search field's width before it grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
-| `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels |
+| `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
+| `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
+| `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-history-height` | the run history bars |
@@ -96,8 +98,8 @@ A flat calendar without its own surface, for a page that frames it already:
 ## Layout
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`); the
-panel sits beside it. The button in the panel's head collapses it to a narrow strip, and the calendar
-takes the width. **Enlarge** lets the calendar take the whole window above the page, with the search
+panel sits beside it, behind a divider the reader moves (the calendar keeps 40 to 80 % of the width).
+The button in the panel's head collapses it to a narrow strip, and the calendar takes the width. **Enlarge** lets the calendar take the whole window above the page, with the search
 and without the type filter and export; **Full screen** puts it on the screen. Escape or the same
 button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
 full screen.

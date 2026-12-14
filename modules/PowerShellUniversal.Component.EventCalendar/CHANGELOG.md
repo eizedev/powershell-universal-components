@@ -15,6 +15,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - `Get-UDElement` with view, range, selection, filters, Enlarge and the collapsed panel ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Enlarge and Full screen in the toolbar, and a detail panel that collapses to a strip ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Event chips in a tint of their type colour, title first, with the whole text as tooltip ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- A divider between calendar and panel that the mouse and the keyboard move; `Get-UDElement` returns `panelShare` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- The timeline opens at the current time or the first event, with wider columns and no empty event chips ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - A whole focus ring on every control, in each view and width ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Line icons on the buttons, `-Actions` with an icon, and a two-row toolbar that wraps in narrow containers ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - `ConvertTo-UDEventCalendarData`, `New-UDEventCalendarLink`, `New-UDEventCalendarTable`, `New-UDEventCalendarHistory` and `Set-UDEventCalendarData` ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).

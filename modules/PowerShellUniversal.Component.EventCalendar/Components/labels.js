@@ -26,6 +26,8 @@ export const DEFAULT_LABELS = Object.freeze({
     close: "Close",
     collapse: "Hide details",
     expand: "Show details",
+    divider: "Width of the details",
+    dividerValue: "Calendar {calendar} %, details {panel} %",
     enlarge: "Enlarge",
     reduce: "Reduce",
     fullScreen: "Full screen",

@@ -26,7 +26,8 @@ Each module wraps a library and offers what that library offers.
   it and returns the focus). Icons are hidden from screen readers; a button that shows only its icon
   in a narrow container keeps its name. Every control shows a whole focus ring that no neighbour or
   scrolling box cuts off (a browser test reads its pixels). The panel's collapse button stays focused
-  and says its state with `aria-expanded`. Each bar of a run history is reached with Tab and shows its date,
+  and says its state with `aria-expanded`. The divider between calendar and panel is a separator
+  with its value as text; the arrow keys, Home and End move it. Each bar of a run history is reached with Tab and shows its date,
   value and state in a tip, also read as its name; the states differ in fill, not only in colour.
   The default type colours reach 4.5:1 against the default background in light and dark, and an
   event's text reaches 4.5:1 on its tint; a chip too short for its text keeps it as its name and tip

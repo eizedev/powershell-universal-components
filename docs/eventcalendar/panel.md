@@ -31,8 +31,10 @@ over plan. Each state has a fill of its own, so it does not rest on colour alone
 a bar with Tab shows its date, value and state. The dates thin out to what fits, and the chart takes
 the panel's width, the whole width when the panel sits below the calendar.
 
-The head of the panel has a button that collapses it to a narrow strip; the calendar then takes the
-width ([Themes and layout](themes.md#layout)).
+The divider between calendar and panel moves with the mouse or, focused, with the arrow keys, Home
+and End. The head of the panel has a button that collapses it to a narrow strip; the calendar then
+takes the width, and expanding brings the divider back where it was
+([Themes and layout](themes.md#layout)).
 
 ## Search and export
 

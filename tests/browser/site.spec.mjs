@@ -476,6 +476,53 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
     }
 });
 
+test("Event calendar: no view draws an event without visible text", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    for (const example of await page.locator("[data-example] .udec").all()) {
+        const views = example.locator(".ec-toolbar .ec-end button");
+        for (let i = 0; i < await views.count(); i++) {
+            await views.nth(i).click();
+            const empty = await example.evaluate((root) => [...root.querySelectorAll(".ec-event")]
+                .filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.innerText.trim() === "").map((e) => e.title));
+            expect(empty, `${await views.nth(i).innerText()}`).toEqual([]);
+        }
+    }
+});
+
+test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const divider = example.getByRole("separator");
+    const share = async () => Number(await divider.getAttribute("aria-valuenow"));
+    const calendarWidth = () => example.locator(".udec-calendar").evaluate((e) => e.getBoundingClientRect().width);
+    await divider.focus();
+    const start = await share();
+    const before = await calendarWidth();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(share).toBe(start - 5);
+    await expect.poll(calendarWidth).toBeLessThan(before);
+    await page.keyboard.press("Home");
+    await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemin")));
+    await page.keyboard.press("End");
+    await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemax")));
+    // a drag to the middle of the frame, near the divider's top, which is in the window
+    await divider.scrollIntoViewIfNeeded();
+    const box = await divider.boundingBox();
+    const frame = await example.locator(".udec-body").boundingBox();
+    const y = box.y + 40;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + frame.width / 2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(share).toBeGreaterThanOrEqual(48);
+    await expect.poll(share).toBeLessThanOrEqual(52);
+    const dragged = await share();
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await expect(example.getByRole("separator")).toHaveCount(0);
+    await example.getByRole("button", { name: "Show details" }).click();
+    await expect.poll(share).toBe(dragged);
+});
+
 test("the charts follow the site's light/dark switch", async ({ page }) => {
     await openPage(page, "/echarts/");
     const before = await page.evaluate(() => document.documentElement.dataset.theme);

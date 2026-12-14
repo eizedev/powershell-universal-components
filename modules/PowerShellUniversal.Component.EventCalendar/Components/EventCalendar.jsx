@@ -13,6 +13,8 @@ import { useFrame } from "./useFrame.js";
 import { useCommands } from "./useCommands.js";
 import Toolbar from "./Toolbar";
 import Panel from "./Panel";
+import Divider from "./Divider";
+import { clampSplit } from "./split.js";
 import { calendarIconVars } from "./icons.js";
 
 /*
@@ -32,6 +34,9 @@ export default function EventCalendar(props) {
     const selectedId = selection.id;
     const setSelected = (event) => setSelection(event ? { id: event.id, event: { ...event } } : { id: null, event: null });
     const [notice, setNotice] = useState(null);
+    // the calendar's share of the width once the reader moved the divider (Divider.jsx); null: the
+    // panel keeps its width token. Kept while the panel is collapsed, so expanding restores it.
+    const [split, setSplit] = useState(null);
     const range = useRef({ view: null, start: null, end: null });
     // the rows of the mount, and those Set-UDEventCalendarData sent before a remount (events.js currentRows)
     const [mounted] = useState(() => ({ events: props.events, resources: props.resources }));
@@ -48,7 +53,7 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; } });
+    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; } });
     const callbacks = useMemo(() => ({
         ...createHandlers(latest),
         eventContent,
@@ -68,6 +73,7 @@ export default function EventCalendar(props) {
         setSelection(event ? { id: event.id, event: { ...event } } : { id: state.selectedId ?? null, event: null });
         frame.setEnlarged(state.enlarged === true);
         frame.setCollapsed(state.collapsed === true);
+        setSplit(typeof state.split === "number" ? state.split : null);
     };
     const attach = (ec) => {
         calendar.current = ec;
@@ -75,7 +81,7 @@ export default function EventCalendar(props) {
         if (host.current) host.current.calendar = ec;
     };
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
-    const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
+    const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
     useCalendar(props.id, host, attach, options, readState, resume);
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
@@ -93,17 +99,21 @@ export default function EventCalendar(props) {
         search: latest.current.query,
         hiddenTypes: [...latest.current.hidden],
         enlarged: latest.current.frame.enlarged,
-        panelCollapsed: latest.current.frame.collapsed
+        panelCollapsed: latest.current.frame.collapsed,
+        panelShare: panelShare(root.current, host.current)
     })), [props.id, latest]);
 
+    const divider = props.panel !== false && !frame.collapsed;
     const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
 
     return (
         <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={{ ...iconVars, ...props.style }} data-enlarged={frame.enlarged ? "" : undefined}>
             <Toolbar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
-            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}>
+            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}
+                data-split={divider && split !== null ? "" : undefined} style={divider && split !== null ? { "--udec-split": `${split}%` } : undefined}>
                 {/* -Height sets the calendar's height; enlarged or on the full screen it fills the frame */}
                 <div className="udec-calendar" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined} ref={host} />
+                {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
                 {props.panel !== false && (
                     <Panel collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
@@ -112,6 +122,17 @@ export default function EventCalendar(props) {
             </div>
         </div>
     );
+}
+
+/**
+ * The panel's share of the width in percent while it stands beside the calendar, else null
+ * (collapsed, below the calendar in a narrow container, or no panel).
+ */
+function panelShare(root, host) {
+    const panel = root?.querySelector(".udec-body > .udec-panel:not(.udec-panel-collapsed)");
+    const body = panel?.parentElement.getBoundingClientRect();
+    if (!panel || !host || !body.width || panel.getBoundingClientRect().top >= host.getBoundingClientRect().bottom - 1) return null;
+    return Math.round((panel.getBoundingClientRect().width / body.width) * 100);
 }
 
 /**
