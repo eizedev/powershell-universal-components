@@ -59,7 +59,7 @@ test.describe("event calendar demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
-    test("Frame: the panel collapses to a strip, Enlarge takes the window and Escape leaves it", async ({ page }) => {
+    test("Frame: the panel collapses to a strip and an event click opens it again, Enlarge takes the window and Escape leaves it", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
@@ -68,8 +68,10 @@ test.describe("event calendar demo showcase on PSU", () => {
         await calendar.getByRole("button", { name: "Hide details" }).click();
         await expect(calendar.locator(".udec-panel-collapsed")).toBeVisible();
         expect((await calendar.locator(".udec-calendar").boundingBox()).width).toBeGreaterThan(wide + 200);
-        await calendar.getByRole("button", { name: "Show details" }).click();
-        await expect(calendar.locator(".udec-panel-head")).toBeVisible();
+        // collapsed, a click on an event opens the panel with it
+        await calendar.locator(".ec-event", { hasText: "Backup" }).first().click();
+        await expect(calendar.locator(".udec-panel-title")).toContainText("Backup");
+        await expect(calendar.getByRole("separator")).toBeVisible();
         await calendar.getByRole("button", { name: "Enlarge" }).click();
         const viewport = page.viewportSize();
         await expect.poll(async () => (await calendar.boundingBox()).height).toBe(viewport.height);
