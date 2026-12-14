@@ -68,9 +68,10 @@ function New-UDEventCalendar {
         page). A click calls -OnAction.
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
-        (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), search, searchPlaceholder,
-        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close, collapse, expand, enlarge, reduce,
-        fullScreen, exitFullScreen, noEvents, ok, slow, failed, planned, average, runs.
+        (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), views, search, searchPlaceholder,
+        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close,
+        collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
+        loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height

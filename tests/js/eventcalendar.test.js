@@ -319,3 +319,21 @@ test("a malformed -Locale falls back to the browser's language instead of stoppi
     for (const bad of ["de_DE!", "", "  ", null, 42]) assert.equal(localeOf(bad), undefined, String(bad));
     assert.equal("locale" in calendarOptions({ locale: "not a tag" }, {}, []), false);
 });
+
+test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
+    const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js");
+    const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
+    assert.equal(isError(record), true);
+    assert.equal(isError(parseAnswer(JSON.stringify(record))), true);
+    assert.equal(isError([{ id: "1", type: "error" }]), false, "an event of the type error is an answer");
+    for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
+});
+
+test("the help of -Labels names every label key except the view names", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { VIEWS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
+    const help = readFileSync(new URL("../../modules/PowerShellUniversal.Component.EventCalendar/Public/New-UDEventCalendar.ps1", import.meta.url), "utf8");
+    const listed = /\.PARAMETER Labels([\s\S]*?)\.PARAMETER/.exec(help)[1];
+    const missing = Object.keys(labelsOf()).filter((k) => !VIEWS.includes(k) && !new RegExp(`\\b${k}\\b`).test(listed));
+    assert.deepEqual(missing, []);
+});

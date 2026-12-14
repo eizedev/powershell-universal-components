@@ -33,7 +33,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
             <Blocks blocks={x.details || []} labels={labels} onAction={onAction} />
-            {detail && <div className="udec-detail-content">{render(detail)}</div>}
+            {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
+            {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">
                 {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}><Icon name={a.icon} />{a.text || a.name}</button>)}
                 {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}

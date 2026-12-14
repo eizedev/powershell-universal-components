@@ -34,6 +34,8 @@ export const DEFAULT_LABELS = Object.freeze({
     fullScreen: "Full screen",
     exitFullScreen: "Exit full screen",
     noEvents: "No events",
+    loadFailed: "The events could not be loaded.",
+    detailFailed: "The details could not be loaded.",
     ok: "ok",
     slow: "over plan",
     failed: "failed",

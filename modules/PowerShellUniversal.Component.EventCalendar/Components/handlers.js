@@ -86,8 +86,16 @@ export function createEventSource(latest, convert) {
             const load = latest.current.props.loadEvents;
             if (typeof load !== "function") return [];
             const range = { start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" };
-            // a script that fails leaves the range empty; PSU shows its error in the app's log
-            return load(range).then((answer) => convert(answerRows(answer)), () => []);
+            const failed = (yes) => latest.current.loadFailed?.(yes);
+            // a script that fails answers with PSU's error record (its message goes to the app's log):
+            // the range stays empty and the calendar says so
+            return load(range).then((answer) => {
+                failed(isError(parseAnswer(answer)));
+                return convert(answerRows(answer));
+            }, () => {
+                failed(true);
+                return [];
+            });
         }
     };
 }
@@ -99,6 +107,12 @@ export function createEventSource(latest, convert) {
 export function answerRows(answer) {
     const parsed = parseAnswer(answer);
     return Array.isArray(parsed) ? parsed.flat() : [];
+}
+
+/** Whether an endpoint's answer is PSU's record of a script that failed ({ type: "error", errorRecords }). */
+export function isError(parsed) {
+    const first = Array.isArray(parsed) ? parsed[0] : parsed;
+    return Boolean(first && typeof first === "object" && first.type === "error" && "errorRecords" in first);
 }
 
 /** What an endpoint returned: PSU hands it over as JSON text, an object or nothing. */

@@ -33,6 +33,8 @@ export default function EventCalendar(props) {
     const selectedId = selection.id;
     const setSelected = (event) => setSelection(event ? { id: event.id, event: { ...event } } : { id: null, event: null });
     const [notice, setNotice] = useState(null);
+    // a -LoadEvents script failed for the shown range (handlers.js createEventSource)
+    const [loadFailed, setLoadFailed] = useState(false);
     // the calendar's share of the width once the reader moved the divider (Divider.jsx); null: the
     // panel keeps its width token. Kept while the panel is collapsed, so expanding restores it.
     const [split, setSplit] = useState(null);
@@ -51,7 +53,7 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav() });
+    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav(), loadFailed: setLoadFailed });
     const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
     // created once: they read the latest props through `latest`
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,6 +111,8 @@ export default function EventCalendar(props) {
                 {/* -Height sets the height of the display row and the calendar; enlarged or on the full screen they fill the frame */}
                 <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <ViewBar labels={labels} nav={nav} views={views} go={go} />
+                    {/* always in the page, so a screen reader announces a message when it appears */}
+                    <p className="udec-status" role="status">{loadFailed ? labels.loadFailed : ""}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
                 {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
