@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'A planning calendar for PowerShell Universal apps (docs: https://powershell-universal-components.eize.dev/eventcalendar/): EventCalendar''s resource timeline, week, month and list views, a detail panel per event, search, type filter, JSON, CSV, XLSX and ICS export, editing that reports to PowerShell, light and dark theme, fed straight from SQL DataTables, REST results and PowerShell objects.'
+    Description       = 'A planning calendar for PowerShell Universal apps (docs: https://powershell-universal-components.eize.dev/eventcalendar/): timeline, week, month and list views of events from SQL, REST or PowerShell, with a detail panel, search, export and editing that reports to PowerShell.'
     # PSU 2026 runs apps in PowerShell 7 (integrated SDK or an external pwsh environment)
     PowerShellVersion = '7.4'
     FunctionsToExport = @('ConvertTo-UDEventCalendarData', 'New-UDEventCalendar', 'New-UDEventCalendarHistory', 'New-UDEventCalendarLink', 'New-UDEventCalendarTable', 'Set-UDEventCalendarData')
