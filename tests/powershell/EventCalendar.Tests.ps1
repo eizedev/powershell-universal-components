@@ -219,12 +219,13 @@ Describe 'The panel helpers' {
         $events[0].details.label | Should -Be 'Owner'
     }
 
-    It 'New-UDEventCalendarHistory leaves out a run whose value is not a number, with a warning' {
-        $runs = @{ Minutes = 10 }, @{ Minutes = 'n/a' }, @{ Minutes = '12.5' }, @{ Minutes = 'late' }
+    It 'New-UDEventCalendarHistory leaves out a run whose value is not a number of 0 or more, with a warning' {
+        $runs = @{ Minutes = 10 }, @{ Minutes = 'n/a' }, @{ Minutes = '12.5' }, @{ Minutes = 'late' }, @{ Minutes = ' ' },
+            @{ Minutes = $true }, @{ Minutes = [double]::NaN }, @{ Minutes = [double]::PositiveInfinity }, @{ Minutes = -3 }, @{ Minutes = 0 }
         $history = New-UDEventCalendarHistory -Runs $runs -Value Minutes -WarningVariable warned -WarningAction SilentlyContinue
-        $history.runs.value | Should -Be 10, 12.5
+        $history.runs.value | Should -Be 10, 12.5, 0
         $warned | Should -HaveCount 1
-        "$warned" | Should -BeLike '*run(s) 2, 4 left out whose column Minutes is not a number*'
+        "$warned" | Should -BeLike '*run(s) 2, 4, 5, 6, 7, 8, 9 left out whose column Minutes is not a number of 0 or more*'
     }
 
     It 'New-UDEventCalendarHistory keeps the last 100 runs' {
