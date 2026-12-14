@@ -53,8 +53,8 @@ function syncTheme() {
     document.documentElement.setAttribute("data-theme", scheme === "slate" ? "dark" : "light");
 }
 
-// the $EventData an event would send to PowerShell, shown right below the example that fired it
-function showEvent(el, name, data) {
+// a note right below the example: the $EventData an event would send to PowerShell, or where a link goes
+function showNote(el, ...content) {
     let panel = el.nextElementSibling && el.nextElementSibling.classList.contains("psu-event") ? el.nextElementSibling : null;
     if (!panel) {
         panel = document.createElement("div");
@@ -68,11 +68,30 @@ function showEvent(el, name, data) {
     close.setAttribute("aria-label", "Close");
     close.textContent = "\u00d7";
     close.addEventListener("click", () => panel.remove());
+    panel.replaceChildren(close, ...content);
+}
+
+function showEvent(el, name, data) {
     const title = document.createElement("strong");
     title.textContent = name;
     const pre = document.createElement("pre");
     pre.textContent = JSON.stringify(data, null, 2);
-    panel.replaceChildren(close, title, document.createTextNode(" would run on the server with $EventData:"), pre);
+    showNote(el, title, " would run on the server with $EventData:", pre);
+}
+
+// a link to a page of the app (New-UDEventCalendarLink -Url '/ops/...') has no page on this site: say
+// where it goes instead of opening a 404
+function noteAppLinks(el) {
+    el.addEventListener("click", (event) => {
+        const link = event.composedPath().find((n) => n instanceof HTMLAnchorElement && n.getAttribute("href")?.startsWith("/"));
+        if (!link) {
+            return;
+        }
+        event.preventDefault();
+        const code = document.createElement("code");
+        code.textContent = link.getAttribute("href");
+        showNote(el, "In your app this link opens ", code, ".");
+    });
 }
 
 function propsOf(example, el) {
@@ -193,6 +212,7 @@ async function mount(el) {
     }
     roots.set(el, null);
     labelLive(el);
+    noteAppLinks(el);
     const id = el.getAttribute("data-example");
     let root = null;
     try {

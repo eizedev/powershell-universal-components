@@ -167,6 +167,14 @@ test("Try it live: More to try leads to every example of the site, each heading 
     expect([...found].sort()).toEqual(Object.keys(all).sort());
 });
 
+test("Try it live: a link to a page of the app shows where it goes instead of opening it", async ({ page }) => {
+    await openPage(page, "/try/");
+    const example = page.locator(".psu-example[data-select]");
+    await example.locator(".udec-panel a", { hasText: "CHG0041872" }).click();
+    await expect(page).toHaveURL(/\/try\/$/);
+    await expect(page.locator(".psu-example[data-select] + .psu-event")).toHaveText(/In your app this link opens \/ops\/changes\/CHG0041872\./);
+});
+
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/pivot/");
