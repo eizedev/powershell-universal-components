@@ -39,14 +39,14 @@ token for any user, within the issuer's scopes
 ## Network requests
 
 - **ECharts** makes none: neither its commands nor its bundle request anything.
+- **Pivot** makes requests from the PSU server only, to addresses the app's script names: a
+  `-Schema` address, a pivotkit-server and its token endpoint
+  ([Network requests](pivot/events.md#network-requests)).
 - **Event calendar** calls only its app's own script blocks (events, `-LoadEvents`, `-DetailContent`); links in
   the detail panel open when a reader clicks them.
 - **Perspective** makes none, except the base map tiles of the map charts a reader can pick in the
   editor, which the browser loads from map tile servers
   ([Security notes](perspective/events.md#security-notes)).
-- **Pivot** makes requests from the PSU server only, to addresses the app's script names: a
-  `-Schema` address, a pivotkit-server and its token endpoint
-  ([Network requests](pivot/events.md#network-requests)).
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
   ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar showcase makes none.
@@ -54,6 +54,6 @@ token for any user, within the issuer's scopes
 ## Each module
 
 - [ECharts: security and limits](echarts/security.md)
+- [Pivot: events, security and limits](pivot/events.md#security-notes)
 - [Event calendar: security](eventcalendar/events.md#security)
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
-- [Pivot: events, security and limits](pivot/events.md#security-notes)

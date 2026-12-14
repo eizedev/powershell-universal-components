@@ -21,7 +21,7 @@ I check every change against these three roles.
 
 | Not | Instead |
 | --- | --- |
-| A chart, grid, pivot or calendar engine of their own | Apache ECharts, Perspective, pivotkit and EventCalendar draw. The modules connect them to PSU |
+| A chart, pivot, calendar or grid engine of their own | Apache ECharts, pivotkit, EventCalendar and Perspective draw. The modules connect them to PSU |
 | Access control for data | remove the rows and columns a reader must not see before `-Data` |
 | A UI framework next to PSU's | the components use the React that PSU provides and follow PSU's light and dark theme |
 | A product of Devolutions | an independent, MIT-licensed project |

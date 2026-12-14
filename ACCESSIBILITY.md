@@ -7,10 +7,6 @@ Each module wraps a library and offers what that library offers.
 
 ## What the modules offer
 
-- **Pivot**: `New-UDPivotReport` is the pivotkit report, for the pivotkit version the module bundles.
-  It works with the keyboard, names its controls and has a text alternative for the chart. See
-  pivotkit's [Keyboard and screen readers](https://pivotkit.eize.dev/use/keyboard/). `-Label` names
-  the report for screen readers.
 - **ECharts**: `New-UDEChart` gives the chart ECharts' generated description for screen readers.
   `-Decal` adds patterns, so series do not rely on colour alone; it is off by default
   ([Themes](https://powershell-universal-components.eize.dev/echarts/themes/)).
@@ -19,6 +15,10 @@ Each module wraps a library and offers what that library offers.
   A Pareto chart dims the bars after its threshold to half opacity by default; their value labels
   keep full contrast, and `--psu-chart-pareto-dim-opacity` sets the dimming
   ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
+- **Pivot**: `New-UDPivotReport` is the pivotkit report, for the pivotkit version the module bundles.
+  It works with the keyboard, names its controls and has a text alternative for the chart. See
+  pivotkit's [Keyboard and screen readers](https://pivotkit.eize.dev/use/keyboard/). `-Label` names
+  the report for screen readers.
 - **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid
   ([Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/)).
   - Events are buttons that Tab reaches; Enter opens the detail panel, whose links and buttons
@@ -68,13 +68,13 @@ The PowerShell Universal versions and browsers under
   data beside it, for example in a table
   ([Limits](https://powershell-universal-components.eize.dev/echarts/security/#limits)).
 - The default ECharts palette is not checked for contrast.
-- The Perspective viewer is not tested with a keyboard or a screen reader here.
+- The pivot report's limitations are in pivotkit's
+  [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md#known-limitations).
 - An event calendar's events cannot be moved, resized or created with the keyboard, only with a
   pointer: measured on PSU 2026.3.5 in Chromium, where arrow keys (also with Shift, Alt or Ctrl) and
   Space change nothing on a focused event. An app that edits events offers a form for it as well,
   for example a `-OnAction` that opens a modal. The calendar is not tested with a screen reader.
-- The pivot report's limitations are in pivotkit's
-  [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md#known-limitations).
+- The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier
 

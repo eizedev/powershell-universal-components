@@ -8,7 +8,7 @@
 <p align="center">
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
-  charts, a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart, a planning calendar, and a pivot report builder,
+  charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
   fed straight from SQL, REST and PowerShell.
 </p>
 
@@ -48,15 +48,6 @@ fields into rows, columns, values and filters and get a table or a chart. They s
 - [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)
 - Showcase app with weather data, your own files and a ticket report: [Docs](https://powershell-universal-components.eize.dev/pivot/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)
 
-### Perspective
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-weather-dark.png"><img src="docs/assets/perspective-weather-light.png" alt="Perspective: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart" width="100%"></picture>
-
-`New-UDPerspective` is the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table, and WebGL
-charts in one. Readers group, split, filter, and sort. A WebAssembly engine handles large row counts.
-
-- [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
-
 ### Event calendar
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-month-dark.png"><img src="docs/assets/eventcalendar-month-light.png" alt="Event calendar: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel" width="100%"></picture>
@@ -66,6 +57,15 @@ timeline, week, month, and list. A click opens a detail panel. Readers search, f
 
 - [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
 - Showcase app with operations, team and rooms pages: [Docs](https://powershell-universal-components.eize.dev/eventcalendar/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)
+
+### Perspective
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-weather-dark.png"><img src="docs/assets/perspective-weather-light.png" alt="Perspective: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart" width="100%"></picture>
+
+`New-UDPerspective` is the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table, and WebGL
+charts in one. Readers group, split, filter, and sort. A WebAssembly engine handles large row counts.
+
+- [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
 
 ## Quick start
 

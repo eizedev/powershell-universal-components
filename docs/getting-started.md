@@ -10,12 +10,12 @@ From the PowerShell Gallery, on the PSU server:
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.ECharts
+Install-PSResource -Name PowerShellUniversal.Component.Pivot
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
-Install-PSResource -Name PowerShellUniversal.Component.Pivot
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -62,15 +62,9 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 
 DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are; column names are
 matched without regard to case. How the data is read: [ECharts: Data](echarts/data.md),
-[Event calendar](eventcalendar/data.md), [Perspective](perspective/index.md#data), [Pivot](pivot/data.md).
+[Pivot](pivot/data.md), [Event calendar](eventcalendar/data.md), [Perspective](perspective/index.md#data).
 
-The same rows as a table readers rearrange themselves:
-
-```powershell
-New-UDPerspective -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Tickets') -GroupBy Team -SplitBy Priority -Columns Id -Aggregates @{ Id = 'count' }
-```
-
-Or as a report builder, where readers drag the fields into rows, columns and values, save their layouts
+The same rows as a report builder, where readers drag the fields into rows, columns and values, save their layouts
 as templates and export to Excel:
 
 ```powershell
@@ -79,6 +73,12 @@ New-UDPivotReport -Id 'tickets' -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Ticke
 
 With thousands of rows, give it a placeholder that shows the report's frame while the server builds the
 data: [Pivot: loading and performance](pivot/data.md#loading-and-performance).
+
+Or as a table readers rearrange themselves:
+
+```powershell
+New-UDPerspective -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Tickets') -GroupBy Team -SplitBy Priority -Columns Id -Aggregates @{ Id = 'count' }
+```
 
 ### How the modules convert data
 

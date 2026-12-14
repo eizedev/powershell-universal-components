@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a Perspective datagrid, pivot and charts, a planning calendar, and a pivot report builder, fed straight from SQL, REST and PowerShell objects.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects.
 ---
 
 # Components for PowerShell Universal apps
@@ -15,9 +15,9 @@ component is drawn in the browser.
 <div class="cards" markdown>
 
 - [**ECharts**](echarts/index.md)<br>`New-UDEChart`: interactive charts, from bars and lines to gantt and network graphs.
-- [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
-- [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Pivot**](pivot/index.md)<br>`New-UDPivotReport`: a pivot report builder with table, chart, views and Excel export.
+- [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
+- [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 
 </div>
 
@@ -42,40 +42,6 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 
 [ECharts overview](echarts/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](demo.md){ .md-button title="PowerShellUniversal.Component.ECharts.Demo: 14 pages of New-UDEChart examples" }
-
-## Perspective
-
-`New-UDPerspective` puts the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table
-and WebGL charts in one into an app; readers group, split, filter and sort themselves, and a
-WebAssembly engine keeps large row counts fast.
-
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.Perspective
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
-
-![The Perspective viewer in the light theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-light.png#only-light)
-![The Perspective viewer in the dark theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-dark.png#only-dark)
-
-[Perspective overview](perspective/index.md){ .md-button .md-button--primary }
-[Using the viewer](perspective/using.md){ .md-button }
-
-## Event calendar
-
-`New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into an app: maintenance
-windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
-panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
-
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
-```
-
-![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-light.png#only-light)
-![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-dark.png#only-dark)
-
-[Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
-[Showcase app (demo)](eventcalendar/demo.md){ .md-button }
 
 ## Pivot
 
@@ -106,11 +72,45 @@ The full example, with the call that loads the weather data and the layout of th
 [pivotkit docs](https://pivotkit.eize.dev/) · [Live demo](https://pivotkit.eize.dev/demo/) ·
 [How readers use the report](https://pivotkit.eize.dev/use/) · [Module versioning](versioning.md)
 
-<small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
-
 [Pivot overview](pivot/index.md){ .md-button .md-button--primary }
 [Templates, view files and roles](pivot/templates.md){ .md-button }
 [Showcase app (demo)](pivot/demo.md){ .md-button title="PowerShellUniversal.Component.Pivot.Demo: weather, the examples, your own files, reports as files, rows from a server and a ticket report" }
+
+## Event calendar
+
+`New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into an app: maintenance
+windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
+panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
+```
+
+![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-light.png#only-light)
+![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-dark.png#only-dark)
+
+[Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](eventcalendar/demo.md){ .md-button }
+
+## Perspective
+
+`New-UDPerspective` puts the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table
+and WebGL charts in one into an app; readers group, split, filter and sort themselves, and a
+WebAssembly engine keeps large row counts fast.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Perspective
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
+
+![The Perspective viewer in the light theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-light.png#only-light)
+![The Perspective viewer in the dark theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-dark.png#only-dark)
+
+[Perspective overview](perspective/index.md){ .md-button .md-button--primary }
+[Using the viewer](perspective/using.md){ .md-button }
+
+<small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
 ## Requirements
 
@@ -129,8 +129,8 @@ Ask questions and share ideas in [GitHub Discussions](https://github.com/eizedev
 ## License
 
 MIT. The bundled libraries keep their own licenses: Apache ECharts (Apache-2.0), ZRender
-(BSD-3-Clause), fflate (MIT), tslib (0BSD), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), pivotkit,
-dnd-kit and Preact Signals (MIT), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
+(BSD-3-Clause), fflate (MIT), tslib (0BSD), pivotkit,
+dnd-kit and Preact Signals (MIT), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
 (`buffer-pipe`, `leb128`), MPL-2.0. The build writes their texts into each module's
 `THIRD-PARTY-NOTICES.txt`. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
 and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

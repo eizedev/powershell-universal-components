@@ -2,7 +2,7 @@
 # examples and the reference are generated first by docs/site/Build-Site.ps1 (see docs/development/).
 [project]
 site_name = "powershell-universal-components"
-site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a Perspective datagrid, pivot and charts, a planning calendar, and a pivot report builder"
+site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts"
 site_url = "https://powershell-universal-components.eize.dev/"
 repo_url = "https://github.com/eizedev/powershell-universal-components"
 repo_name = "eizedev/powershell-universal-components"
@@ -51,22 +51,6 @@ nav = [
       { "Security and limits" = "echarts/security.md" },
     ] },
   ] },
-  { "Perspective" = [
-    { "Overview" = "perspective/index.md" },
-    { "Using the viewer" = "perspective/using.md" },
-    { "The starting view" = "perspective/view.md" },
-    { "Events, security and limits" = "perspective/events.md" },
-    { "Commands and parameters" = "perspective/reference.md" },
-  ] },
-  { "Event calendar" = [
-    { "Overview" = "eventcalendar/index.md" },
-    { "Showcase app (demo)" = "eventcalendar/demo.md" },
-    { "Data and views" = "eventcalendar/data.md" },
-    { "Detail panel and export" = "eventcalendar/panel.md" },
-    { "Events and updates" = "eventcalendar/events.md" },
-    { "Themes and layout" = "eventcalendar/themes.md" },
-    { "Commands and parameters" = "eventcalendar/reference.md" },
-  ] },
   { "Pivot" = [
     { "Start" = [
       { "Overview" = "pivot/index.md" },
@@ -104,6 +88,22 @@ nav = [
       { "Errors" = "pivot/errors.md" },
     ] },
   ] },
+  { "Event calendar" = [
+    { "Overview" = "eventcalendar/index.md" },
+    { "Showcase app (demo)" = "eventcalendar/demo.md" },
+    { "Data and views" = "eventcalendar/data.md" },
+    { "Detail panel and export" = "eventcalendar/panel.md" },
+    { "Events and updates" = "eventcalendar/events.md" },
+    { "Themes and layout" = "eventcalendar/themes.md" },
+    { "Commands and parameters" = "eventcalendar/reference.md" },
+  ] },
+  { "Perspective" = [
+    { "Overview" = "perspective/index.md" },
+    { "Using the viewer" = "perspective/using.md" },
+    { "The starting view" = "perspective/view.md" },
+    { "Events, security and limits" = "perspective/events.md" },
+    { "Commands and parameters" = "perspective/reference.md" },
+  ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
     { "Releases" = "development/release.md" },
@@ -123,20 +123,20 @@ full_output = "llms-full.txt"
 markdown_description = """
 Custom components for PowerShell Universal (PSU) apps, MIT licensed, each a PowerShell module from the
 PowerShell Gallery: PowerShellUniversal.Component.ECharts (`New-UDEChart`, Apache ECharts charts),
-PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and
-charts), PowerShellUniversal.Component.EventCalendar (`New-UDEventCalendar`, a planning calendar with
-a resource timeline built on EventCalendar) and PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder built on
-pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
-PowerShellUniversal.Component.EventCalendar.Demo and PowerShellUniversal.Component.Pivot.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder built on
+pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
+(`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar) and
+PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
+PowerShellUniversal.Component.Pivot.Demo and PowerShellUniversal.Component.EventCalendar.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
 [project.plugins.llmstxt.sections]
 "Start" = ["index.md", "getting-started.md", "versioning.md", "upgrading.md", "compatibility.md", "security.md"]
 "ECharts module" = ["echarts/*.md", "demo.md"]
-"Perspective module" = ["perspective/*.md"]
-"EventCalendar module" = ["eventcalendar/*.md"]
 "Pivot module" = ["pivot/*.md"]
+"EventCalendar module" = ["eventcalendar/*.md"]
+"Perspective module" = ["perspective/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]
 
