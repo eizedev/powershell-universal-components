@@ -83,7 +83,8 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       together with this module ([Two engines](pivot/reports.md#two-engines)). pivotkit-server
       0.11.0 and later also keep the dots of `-DataName` and of a source's title in a report's file
       name ([Reports from a pivotkit-server](pivot/reports-server.md#a-report-as-a-link)): set
-      `-Title`, or read the file name from `FileName`. [Compatibility](compatibility.md) names the
+      `-Title`, or read the file name from `FileName`. pivotkit-server 0.11.1 and later no longer add
+      the extension twice: `sales.csv` gives `sales.csv` as CSV. [Compatibility](compatibility.md) names the
       server versions the module was tested with.
 
 ### Older releases { #older }
