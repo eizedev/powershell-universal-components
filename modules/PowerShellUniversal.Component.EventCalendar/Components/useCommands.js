@@ -1,6 +1,7 @@
 import { overlaps, passes, eventPayload } from "./events.js";
 import { typeOf } from "./types.js";
 import { EXPORT_FORMATS, exportEvents } from "./exportEvents.js";
+import { localeOf } from "./options.js";
 
 /*
  * What the toolbar and the panel do: export the visible events, the -Actions and Delete of the
@@ -15,7 +16,7 @@ export function useCommands({ props, calendar, needle, hidden, setHidden, select
     };
     const onExport = (format) => exportEvents(format, visible(), {
         fileName: props.exportFileName,
-        locale: props.locale,
+        locale: localeOf(props.locale),
         timeZone: props.timeZone,
         resourceTitle: (id) => resourceTitles.get(id) ?? id,
         typeLabel: (name) => typeOf(types, name)?.label ?? name ?? ""

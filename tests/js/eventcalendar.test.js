@@ -312,3 +312,10 @@ test("the theme option keeps EventCalendar's classes, adds the module's to the k
     assert.equal(views.resourceTimelineWeek.theme({ view: "ec-timeline ec-week-view" }).view, "ec-timeline ec-week-view udec-view-timeline");
     assert.equal(views.listWeek.theme({ view: "ec-list" }).view, "ec-list udec-view-list");
 });
+
+test("a malformed -Locale falls back to the browser's language instead of stopping the calendar", async () => {
+    const { localeOf } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
+    assert.equal(localeOf("de-de"), "de-DE");
+    for (const bad of ["de_DE!", "", "  ", null, 42]) assert.equal(localeOf(bad), undefined, String(bad));
+    assert.equal("locale" in calendarOptions({ locale: "not a tag" }, {}, []), false);
+});

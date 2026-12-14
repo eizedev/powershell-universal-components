@@ -26,6 +26,19 @@ export function duration(value) {
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 }
 
+/**
+ * A language tag the browser accepts, else undefined (the browser's own): Intl refuses a malformed tag
+ * with a RangeError, which would stop the calendar, the panel's dates and the CSV export.
+ */
+export function localeOf(value) {
+    if (typeof value !== "string" || !value.trim()) return undefined;
+    try {
+        return Intl.getCanonicalLocales(value.trim())[0];
+    } catch {
+        return undefined;
+    }
+}
+
 // a week of hours does not fit a screen: the week steps in three hours, the day in one
 const WEEK_SLOT = "03:00";
 const DAY_SLOT = "01:00";
@@ -58,7 +71,8 @@ export function calendarOptions(p, labels, resources) {
         },
         noEventsContent: labels.noEvents
     };
-    if (p.locale) options.locale = String(p.locale);
+    const locale = localeOf(p.locale);
+    if (locale) options.locale = locale;
     if (p.timeZone) options.timeZone = String(p.timeZone);
     if (p.date) options.date = String(p.date);
     if (p.scrollTime) options.scrollTime = duration(p.scrollTime);
