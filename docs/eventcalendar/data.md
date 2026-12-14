@@ -1,4 +1,6 @@
 ---
+hide:
+  - toc
 description: "Data of New-UDEventCalendar: events from SQL, REST and PowerShell objects, dates and time zones, the resource timeline, views and event types."
 ---
 

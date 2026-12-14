@@ -1,4 +1,6 @@
 ---
+hide:
+  - toc
 description: "New-UDEventCalendar - a planning calendar in PSU apps: resource timeline, week, month and list, a detail panel per event, search, type filter and export, fed from SQL, REST and PowerShell objects."
 ---
 

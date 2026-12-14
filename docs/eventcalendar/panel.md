@@ -1,4 +1,6 @@
 ---
+hide:
+  - toc
 description: "The detail panel of New-UDEventCalendar: fields, lists, links, tables and run history from data, actions, search, and export to JSON, CSV, XLSX and ICS."
 ---
 
