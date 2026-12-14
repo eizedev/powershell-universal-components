@@ -41,7 +41,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   pivot demo carries the site's examples and data snapshots and the pivot showcase), so each is defined once.
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
   (`chartTokens.js`), the latest props for handlers
-  registered once (`useLatest.js`), column matching and the answer
+  registered once (`useLatest.js`), the hand-over of a component's state across PSU's remount
+  (`handOver.js`), column matching and the answer
   to `Get-UDElement` in `elementState.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
   Formats and text contrast on fills serve only the ECharts module and live in its `Components/`.
@@ -168,6 +169,12 @@ pivot module before pivotkit merges it:
 - CI runs the browser tests in Playwright's container image: a new `@playwright/test` version (also a
   Dependabot pull request) raises the image tag and its digest in `ci.yml` with it; `tests/js/ci.test.js` fails
   until the tag matches the locked version and a digest is pinned.
+- A new `@event-calendar/core` version (also a Dependabot pull request) is checked against what the
+  EventCalendar module takes from it: `tests/js/eventcalendar-upstream.test.js` (exports, options,
+  callbacks, methods, theme keys, views) and the calendar tests in `tests/browser/site.spec.mjs` (the
+  `udec-ec-*` classes the `theme` option adds, `--ec-header-height` and `--ec-sidebar-width`) must
+  pass. Read the release notes for changed defaults of the options in `Components/options.js` and
+  look at the demo's month, week and timeline pages before the merge.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
 

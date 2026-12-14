@@ -95,8 +95,8 @@ A flat calendar without its own surface, for a page that frames it already:
 
 ## Advanced: inner sizes and stacking levels
 
-These follow how PSU and EventCalendar draw. They may change in a 0.x minor release; the changelog
-names each change.
+These follow how PSU and EventCalendar draw. A 0.x minor release may rename or change them; the
+changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 | Property | Used for |
 | --- | --- |
