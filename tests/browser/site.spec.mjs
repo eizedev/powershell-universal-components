@@ -3,6 +3,7 @@
 // the payload PowerShell would get, and export its rows. Build first: docs/site/Build-Site.ps1, then
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
+import { focusRingProblems } from "./focus-ring.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
@@ -455,6 +456,24 @@ test("Event calendar: a click opens the panel and shows the $EventData of -OnEve
     await page.locator("[data-md-component=palette] label:visible").first().click();
     await expect.poll(color).not.toBe(before);
     expect(errors).toEqual([]);
+});
+
+test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        const calendar = '[data-example="a-week-of-maintenance-windows"] .udec';
+        await page.locator(`${calendar} .ec-event`).first().click();
+        for (const mode of ["light", "dark"]) {
+            if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
+                await page.locator("[data-md-component=palette] label:visible").first().click();
+                await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
+            }
+            const { problems, checked } = await focusRingProblems(page, calendar);
+            expect(problems, `${width}px ${mode}`).toEqual([]);
+            expect(checked).toBeGreaterThan(8);
+        }
+    }
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {

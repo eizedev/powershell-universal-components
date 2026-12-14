@@ -4,8 +4,8 @@ import Icon from "./Icon";
 /*
  * The Export button and its menu, the menu button pattern of WAI-ARIA as pivotkit's toolbar menus have
  * it: Enter, Space or the down arrow open it on its first format, the up arrow on its last; the arrows,
- * Home and End move between the formats; Escape closes it and puts the focus back on the button (and
- * nothing else: an enlarged calendar stays enlarged); Tab or a click elsewhere closes it. The menu sits
+ * Home and End move between the formats; Escape or Tab closes it and puts the focus back on the button
+ * (and nothing else: an enlarged calendar stays enlarged); a click elsewhere closes it. The menu sits
  * inside the frame, so it stays visible enlarged and on the full screen.
  */
 /**
@@ -61,7 +61,9 @@ export default function ExportMenu({ labels, formats, onExport }) {
             e.preventDefault();
             close(true);
         } else if (e.key === "Tab") {
-            close(false);
+            // as pivotkit's menus: the focus goes back to the button, where Tab goes on from
+            e.preventDefault();
+            close(true);
         }
     };
     return (
@@ -75,9 +77,9 @@ export default function ExportMenu({ labels, formats, onExport }) {
             {open && (
                 <div ref={menu} id={id} role="menu" aria-label={labels.export} className="udec-menu" onKeyDown={onMenuKey}>
                     {formats.map((f) => (
-                        <button key={f} type="button" role="menuitem" tabIndex={-1} className="udec-menu-item" aria-describedby={`${id}-${f}`}
+                        <button key={f} type="button" role="menuitem" tabIndex={-1} className="udec-menu-item" aria-labelledby={`${id}-${f}-name`} aria-describedby={`${id}-${f}`}
                             onClick={() => { close(true); onExport(f); }}>
-                            <span className="udec-menu-name">{f.toUpperCase()}</span>
+                            <span id={`${id}-${f}-name`} className="udec-menu-name">{f.toUpperCase()}</span>
                             <span id={`${id}-${f}`} className="udec-menu-hint">{labels[`export${f[0].toUpperCase()}${f.slice(1)}`]}</span>
                         </button>
                     ))}

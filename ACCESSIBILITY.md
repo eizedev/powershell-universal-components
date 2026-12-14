@@ -24,10 +24,12 @@ Each module wraps a library and offers what that library offers.
   keyboard. Search, the type filter (buttons with `aria-pressed`), Enlarge and Full screen are named
   buttons of the module; Escape leaves both. Export is a menu button (arrows, Home, End; Escape closes
   it and returns the focus). Icons are hidden from screen readers; a button that shows only its icon
-  in a narrow container keeps its name. The panel's collapse button stays focused and says its state
-  with `aria-expanded`. Each bar of a run history is reached with Tab and shows its date,
+  in a narrow container keeps its name. Every control shows a whole focus ring that no neighbour or
+  scrolling box cuts off (a browser test reads its pixels). The panel's collapse button stays focused
+  and says its state with `aria-expanded`. Each bar of a run history is reached with Tab and shows its date,
   value and state in a tip, also read as its name; the states differ in fill, not only in colour.
-  The default type colours reach 4.5:1 against the default background in light and dark
+  The default type colours reach 4.5:1 against the default background in light and dark, and an
+  event's text reaches 4.5:1 on its tint; a chip too short for its text keeps it as its name and tip
   ([Themes and layout](https://powershell-universal-components.eize.dev/eventcalendar/themes/)).
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).

@@ -3,10 +3,11 @@ import Icon from "./Icon";
 import ExportMenu from "./ExportMenu";
 
 /*
- * The first row of the toolbar band: the search over title and detail texts, the type filter (one
- * toggle per type, its colour from the type's token), the Export menu with the formats switched on,
- * and at the end Enlarge and Full screen (useFrame.js). EventCalendar's own toolbar (navigation, title,
- * views) is the second row; its buttons get their icons in eventcalendar.css.
+ * The first row of the toolbar band, the calendar's own actions as in pivotkit: the search over title
+ * and detail texts and the type filter (one toggle per type, its colour from the type's token) at the
+ * start; at the end, together, the Export menu with the formats switched on, Enlarge and Full screen
+ * (useFrame.js). EventCalendar's own toolbar (navigation, title, views) is the second row, the
+ * content's controls; its buttons get their icons in eventcalendar.css.
  */
 export default function Toolbar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, frame }) {
     return (
@@ -31,8 +32,9 @@ export default function Toolbar({ labels, search, query, onQuery, types, hidden,
                     })}
                 </div>
             )}
-            {formats.length > 0 && <ExportMenu labels={labels} formats={formats} onExport={onExport} />}
+            {/* the right group acts on the whole calendar: Export, Enlarge, Full screen */}
             <div className="udec-bar-end">
+                {formats.length > 0 && <ExportMenu labels={labels} formats={formats} onExport={onExport} />}
                 {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
                 {/* narrow, only the icon shows (eventcalendar.css): the text stays the name, the title its tip */}
                 <button type="button" className="udec-button udec-enlarge" title={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)}>
