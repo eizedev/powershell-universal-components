@@ -205,12 +205,12 @@ async function echartsDemoShots(browser) {
 }
 
 // ---- the event calendar showcase app on PSU ----------------------------------------------------------
-// the Operations page's calendar in the first week with patch windows, one of them selected so the
-// panel shows its details: the timeline (eventcalendar-operations-*), then the same month
-// (eventcalendar-month-*); the theme switch mounts the calendar again, so it is scrolled to the event
-// before each shot
+// the Operations page in the first week with patch windows, one of them selected so the panel shows
+// its details: the timeline (eventcalendar-operations-*), then the same month (eventcalendar-month-*).
+// Each shot is the whole app window at 1440 x 900, as a reader sees it. The theme switch mounts the
+// calendar again, so it is scrolled to the event before each shot
 async function calendarDemoShots(browser) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" });
     try {
         await page.goto(`${calendarDemo}/operations`);
         const calendar = page.locator(".udec").first();
@@ -226,7 +226,7 @@ async function calendarDemoShots(browser) {
             await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
             await patch.scrollIntoViewIfNeeded();
             await page.mouse.move(4, 80);
-            await calendar.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
+            await page.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
             console.log(`eventcalendar-operations-${mode}.png`);
         }
         const views = calendar.locator(".udec-views");
@@ -236,7 +236,7 @@ async function calendarDemoShots(browser) {
             await expect(views.getByRole("button", { name: "Month", exact: true })).toHaveAttribute("aria-pressed", "true");
             await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
             await page.mouse.move(4, 80);
-            await calendar.screenshot({ path: `${out}eventcalendar-month-${mode}.png`, animations: "disabled" });
+            await page.screenshot({ path: `${out}eventcalendar-month-${mode}.png`, animations: "disabled" });
             console.log(`eventcalendar-month-${mode}.png`);
         }
     } finally {
