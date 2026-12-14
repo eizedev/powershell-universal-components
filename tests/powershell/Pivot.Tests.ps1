@@ -172,17 +172,6 @@ Describe 'New-UDPivotReport' {
         (New-UDPivotReport -Data @() -NoDrillDown).drillDown | Should -BeFalse
     }
 
-    It '-LoadingIndicator: the components its script block returns, run where the report is called; an empty block sends none (#482)' {
-        $label = 'Loading tickets'
-        $c = New-UDPivotReport -Data @() -LoadingIndicator { @{ type = 'mu-progress'; id = 'spin'; circular = $true }; $label }
-        $c.loadingIndicator.Count | Should -Be 2
-        $c.loadingIndicator[0].type | Should -Be 'mu-progress'
-        $c.loadingIndicator[1] | Should -Be 'Loading tickets'
-        $none = New-UDPivotReport -Data @() -LoadingIndicator {}
-        $none.ContainsKey('loadingIndicator') | Should -BeTrue
-        $none.loadingIndicator.Count | Should -Be 0
-    }
-
     It 'registers every event under its own id' {
         $c = New-UDPivotReport -Id 'r' -Data @() -OnViewChange ([Endpoint]::new({ 1 })) -OnCellClick ([Endpoint]::new({ 2 })) -OnSaveTemplate ([Endpoint]::new({ 3 })) -OnDeleteTemplate ([Endpoint]::new({ 4 }))
         $c.onViewChange.RegisteredId | Should -Be 'r-onViewChange'

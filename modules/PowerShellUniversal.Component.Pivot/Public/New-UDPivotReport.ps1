@@ -522,9 +522,6 @@ function New-UDPivotReport {
     $props += Get-UDPivotDisplayProp -Bound $PSBoundParameters
     $props += Get-UDPivotHelpProp -Bound $PSBoundParameters
     $props += Register-UDPivotReportEvent -Id $Id -Bound $PSBoundParameters -StoreHandler $templateInfo.Handlers -Cmdlet $PSCmdlet
-    if ($templateInfo.IsAdmin) {
-        $rowCount = if ($fromServer) { if ($records) { $records.RowCount } else { 0 } } else { @($rows).Count }
-        $props['admin'] = Get-UDPivotAdminInfo -RowCount $rowCount -ColumnCount $columnNames.Count -ConvertMs $convertMs -Timer $timer -Template $templateInfo
-    }
+    if ($templateInfo.IsAdmin) { $props['admin'] = Get-UDPivotAdminInfo -Rows $rows -Records $records -FromServer:$fromServer -ColumnCount $columnNames.Count -ConvertMs $convertMs -Timer $timer -Template $templateInfo }
     $props
 }

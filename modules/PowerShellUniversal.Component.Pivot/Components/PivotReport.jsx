@@ -152,7 +152,8 @@ export default function PsuPivotReport(props) {
                 timeZone={props.timeZone || "UTC"}
                 theme={themeOf(props.theme)}
                 height={heightOf(props.height, narrow)}
-                {...(loadingIndicator !== undefined ? { loadingIndicator } : {})}
+                // -LoadingIndicator; undefined keeps pivotkit's skeleton
+                loadingIndicator={loadingIndicator}
                 fileName={props.fileName || "pivot"}
             />
             {props.admin ? <AdminPanel admin={props.admin} view={view} rows={rows} locale={props.locale} timeZone={props.timeZone || "UTC"} /> : null}
