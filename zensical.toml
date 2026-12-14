@@ -16,6 +16,7 @@ site/
 """
 nav = [
   { "Overview" = "index.md" },
+  { "Try it live" = "try.md" },
   { "Getting started" = "getting-started.md" },
   { "Versioning" = "versioning.md" },
   { "Upgrading" = "upgrading.md" },
@@ -131,7 +132,7 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 """
 
 [project.plugins.llmstxt.sections]
-"Start" = ["index.md", "getting-started.md", "versioning.md", "upgrading.md", "compatibility.md", "security.md"]
+"Start" = ["index.md", "try.md", "getting-started.md", "versioning.md", "upgrading.md", "compatibility.md", "security.md"]
 "ECharts module" = ["echarts/*.md", "demo.md"]
 "Pivot module" = ["pivot/*.md"]
 "EventCalendar module" = ["eventcalendar/*.md"]

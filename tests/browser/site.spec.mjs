@@ -107,20 +107,35 @@ async function saveView(report, name) {
     await menu.locator("[data-testid=saved-view-name]").press("Enter");
 }
 
-test("every live example is labelled as live, on each module's overview, and the start page says how they run", async ({ page }) => {
-    for (const path of ["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]) {
+test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
-        const labels = page.locator(".psu-example-label + .psu-example");
-        await expect(labels, path).toHaveCount(count);
+        await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
         await expect(page.locator(".psu-example-label").first()).toHaveText("Live example: the real component, running in your browser. Try it.");
-        await expect(page.locator('.md-content a[href$="index.md#live-examples"], .md-content a[href*="#live-examples"]').first(), path).toBeVisible();
+        const button = page.locator(".md-content a.md-button", { hasText: "Try it live" });
+        expect(new URL(await button.evaluate((a) => a.href)).hash, path).toBe(`#${section}`);
     }
     await page.goto("/");
-    await expect(page.locator("#live-examples")).toContainText("run live in your browser");
-    // one example to try per module, in the order of the start page
-    const tries = page.locator(".md-content p", { hasText: "One to try per module" }).getByRole("link");
-    expect(await tries.evaluateAll((links) => links.map((a) => new URL(a.href).pathname))).toEqual(["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]);
+    await expect(page.locator(".md-content a.md-button", { hasText: "Try it live" })).toBeVisible();
+    // the second item of the navigation, after Overview
+    const nav = await page.locator(".md-nav--primary > .md-nav__list > .md-nav__item > a.md-nav__link").evaluateAll((links) => [...new Set(links.map((a) => new URL(a.href).pathname))]);
+    expect(nav.slice(0, 2)).toEqual(["/", "/try/"]);
+});
+
+test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
+    const count = await openPage(page, "/try/");
+    expect(count).toBe(4);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(4);
+    const calendar = page.locator(".psu-example[data-select] .udec");
+    await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
+    // the run history inside the panel's visible part, not below its fold
+    const hidden = await calendar.evaluate((root) => {
+        const body = root.querySelector(".udec-panel-body").getBoundingClientRect();
+        return root.querySelector(".udec-history").getBoundingClientRect().bottom - body.bottom;
+    });
+    expect(hidden).toBeLessThanOrEqual(0);
 });
 
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
@@ -431,10 +446,12 @@ test.describe("for readers who asked for reduced motion", () => {
 test("every example on every page renders and draws values, without errors", async ({ page }) => {
     test.setTimeout(240000);
     const errors = collectErrors(page);
-    let total = 0;
+    // an example shown twice (on its page and on Try it live) counts once
+    const shown = new Set();
     for (const path of pages) {
-        total += await openPage(page, path);
+        await openPage(page, path);
         for (const e of await examplesState(page)) {
+            shown.add(e.id);
             if (e.perspective || e.placeholder || e.calendar) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
@@ -454,7 +471,7 @@ test("every example on every page renders and draws values, without errors", asy
     }
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
-    expect(total).toBe(Object.keys(all).length);
+    expect(shown.size).toBe(Object.keys(all).length);
     expect(errors).toEqual([]);
 });
 

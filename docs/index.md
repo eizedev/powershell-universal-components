@@ -11,6 +11,7 @@ from SQL, objects from `Invoke-RestMethod` or any PowerShell command - name the 
 component is drawn in the browser.
 
 [Getting started](getting-started.md){ .md-button .md-button--primary }
+[Try it live](try.md){ .md-button }
 
 <div class="cards" markdown>
 
@@ -21,20 +22,9 @@ component is drawn in the browser.
 
 </div>
 
-The examples on this site run live in your browser, without a PowerShell Universal server. Click,
-filter and rearrange them as a reader of your app would.
-{ #live-examples }
-
-- When the site is built, the PowerShell next to each example runs with the module's real command.
-  Examples that call a web service get a saved copy of its answer.
-- Your browser draws the module's own component from what that command returned, as PSU does.
-- A script block that would run on the server, such as `-OnClick` or `-OnEventClick`, does not run.
-  The page shows the `$EventData` it would get instead.
-
-One to try per module: [a bar chart from PowerShell objects](echarts/index.md#a-bar-chart-from-any-powershell-objects),
-[weather of six cities in a pivot report](pivot/index.md#weather-of-six-cities),
-[maintenance windows that overlap](eventcalendar/index.md#which-maintenance-windows-overlap-this-week) and
-[a datagrid readers rearrange](perspective/index.md#datagrid-that-readers-rearrange).
+The examples on this site run live in your browser, without a PowerShell Universal server: their
+PowerShell ran when the site was built, and script blocks meant for the server show their `$EventData`
+instead of running.
 
 ## ECharts
 
