@@ -15,7 +15,9 @@ function ConvertTo-UDEventCalendarData {
         (New-UDEventCalendarHistory). Only data goes to the browser, never markup or code. The search of
         the calendar covers the title, the subtitle and every text of the details.
 
-        Rows without an id or a start are left out with a warning.
+        Rows without an id or a start are left out with a warning, and so are rows whose start is neither
+        a date nor ISO 8601 text (2026-12-14, 2026-12-14T22:00): the calendar could not place them. An end
+        of that kind is dropped with a warning, and the event keeps its start.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id
@@ -76,17 +78,24 @@ function ConvertTo-UDEventCalendarData {
         # rows of a DataTable were converted above; converting them again changes nothing
         $rows = ConvertTo-PSUComponentData -InputObject $collected.ToArray()
         $skipped = 0
+        # what the browser can place (events.js isoDate); dates arrive here as ISO text already
+        $iso = '^\d{4}-\d{2}-\d{2}'
+        $badStart = 0
+        $badEnd = 0
         $events = foreach ($row in $rows) {
             $eventId = Get-UDEventCalendarField -Row $row -Map $Id
             $eventStart = Get-UDEventCalendarField -Row $row -Map $Start
             if ($null -eq $eventId -or '' -eq $eventId -or -not $eventStart) { $skipped++; continue }
+            if ("$eventStart" -notmatch $iso) { $badStart++; continue }
+            $eventEnd = Get-UDEventCalendarField -Row $row -Map $End
+            if ($null -ne $eventEnd -and '' -ne $eventEnd -and "$eventEnd" -notmatch $iso) { $badEnd++; $eventEnd = $null }
             $resources = @(Get-UDEventCalendarField -Row $row -Map $Resource | Where-Object { $null -ne $_ -and '' -ne $_ } | ForEach-Object { [string]$_ })
             $item = [ordered]@{
                 PSTypeName  = 'UDEventCalendar.Event'
                 id          = [string]$eventId
                 title       = [string](Get-UDEventCalendarField -Row $row -Map $Title)
                 start       = $eventStart
-                end         = Get-UDEventCalendarField -Row $row -Map $End
+                end         = $eventEnd
                 allDay      = (Get-UDEventCalendarField -Row $row -Map $AllDay) -eq $true
                 resourceIds = $resources
                 type        = [string](Get-UDEventCalendarField -Row $row -Map $Type)
@@ -97,6 +106,8 @@ function ConvertTo-UDEventCalendarData {
             [pscustomobject]$item
         }
         if ($skipped) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} row(s) without an id or a start left out.' -f $skipped) }
+        if ($badStart) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} row(s) left out whose start is neither a date nor ISO 8601 text (2026-12-14T22:00).' -f $badStart) }
+        if ($badEnd) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} end(s) dropped that are neither a date nor ISO 8601 text; those events keep their start.' -f $badEnd) }
         , @($events)
     }
 }

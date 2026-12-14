@@ -1,5 +1,8 @@
-import { eventPayload, wallClock } from "./events.js";
+import { eventPayload, inView, passes, wallClock } from "./events.js";
+import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
+import { clockIn, openTime } from "./navigation.js";
+import { answerRows, isError, parseAnswer } from "./answer.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -43,20 +46,70 @@ export function createHandlers(latest) {
         eventAllUpdated: () => {
             const id = latest.current.selectedId;
             if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
+            latest.current.syncStatus?.();
             // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
             if (newRange && !latest.current.props.scrollTime) {
                 newRange = false;
-                requestAnimationFrame(() => scrollTimeline(latest.current.host.current));
+                openWhereSomethingHappens(latest);
             }
         },
         datesSet: (info) => {
             latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end));
             // the toolbar's title and Today follow a range the calendar chose itself (useNavigation.js)
             latest.current.syncNav?.();
-            // the timeline opens at the current time or the first event once the events are drawn
+            // the new range opens where something happens: now with the events it already has (a view
+            // switch draws no new events, so eventAllUpdated does not come), again once new ones are drawn
             newRange = true;
+            if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
         }
     };
+}
+
+export const SELECTED = "udec-selected";
+
+/** aria-current on an event element that carries the selected class, off on the others. */
+export function markSelected(el) {
+    if (el.classList.contains(SELECTED)) el.setAttribute("aria-current", "true");
+    else el.removeAttribute("aria-current");
+}
+
+/**
+ * All callbacks the calendar is created with: the handlers, the content of an event, its tooltip, the
+ * filter, and the rows or the -LoadEvents source.
+ * @param {{ current: object }} latest
+ * @param {{ loadEvents: boolean, events: object[], convert: (rows: object[]) => object[] }} source
+ */
+export function createCallbacks(latest, { loadEvents, events, convert }) {
+    return {
+        ...createHandlers(latest),
+        eventContent,
+        // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
+        // sets a new function when the selection changes, so EventCalendar asks again)
+        eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
+        eventDidMount: (info) => {
+            info.el.title = eventTip(info);
+            markSelected(info.el);
+        },
+        eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
+        ...(loadEvents ? { eventSources: [createEventSource(latest, convert)] } : { events })
+    };
+}
+
+/**
+ * A new range opens where something happens: the timeline scrolls sideways to the current time or the
+ * first event (timelineScroll.js); a week or day of hours gets the matching scrollTime (navigation.js
+ * openTime), EventCalendar's own way to open at a time of day.
+ */
+function openWhereSomethingHappens(latest) {
+    const ec = latest.current.calendar.current;
+    if (!ec) return;
+    const view = ec.getView();
+    if (view.type.startsWith("timeGrid")) {
+        const time = openTime(view, inView(ec), clockIn(latest.current.props.timeZone, new Date()));
+        if (time && time !== ec.getOption("scrollTime")) ec.setOption("scrollTime", time);
+        return;
+    }
+    requestAnimationFrame(() => scrollTimeline(latest.current.host.current));
 }
 
 /**
@@ -69,27 +122,16 @@ export function createEventSource(latest, convert) {
             const load = latest.current.props.loadEvents;
             if (typeof load !== "function") return [];
             const range = { start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" };
-            // a script that fails leaves the range empty; PSU shows its error in the app's log
-            return load(range).then((answer) => convert(answerRows(answer)), () => []);
+            const failed = (yes) => latest.current.loadFailed?.(yes);
+            // a script that fails answers with PSU's error record (its message goes to the app's log):
+            // the range stays empty and the calendar says so
+            return load(range).then((answer) => {
+                failed(isError(parseAnswer(answer)));
+                return convert(answerRows(answer));
+            }, () => {
+                failed(true);
+                return [];
+            });
         }
     };
-}
-
-/**
- * The rows an endpoint returned. PSU sends a script block's output as one array, so the one array
- * ConvertTo-UDEventCalendarData returns arrives inside another: nested arrays are joined into one list.
- */
-export function answerRows(answer) {
-    const parsed = parseAnswer(answer);
-    return Array.isArray(parsed) ? parsed.flat() : [];
-}
-
-/** What an endpoint returned: PSU hands it over as JSON text, an object or nothing. */
-export function parseAnswer(answer) {
-    if (typeof answer !== "string") return answer ?? null;
-    try {
-        return JSON.parse(answer);
-    } catch {
-        return null;
-    }
 }

@@ -5,14 +5,14 @@ import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions, viewList } from "./options.js";
-import { eventContent, eventTip } from "./content.js";
-import { createEventSource, createHandlers } from "./handlers.js";
+import { createCallbacks, markSelected, SELECTED } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
 import { useFrame } from "./useFrame.js";
 import { useCommands } from "./useCommands.js";
 import { DataBar, ViewBar } from "./Toolbar";
 import { useNavigation } from "./useNavigation.js";
+import { useStatus } from "./useStatus.js";
 import Panel from "./Panel";
 import Divider from "./Divider";
 import { clampSplit } from "./split.js";
@@ -52,16 +52,21 @@ export default function EventCalendar(props) {
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav() });
+    // status and syncNav are read late: their hooks come after the callbacks that call them
+    const latest = useCallbackContext({
+        props, host, root, types, needle, query, hidden, selectedId, calendar, frame, setSelected,
+        range: (view, start, end) => { range.current = { view, start, end }; },
+        syncNav: () => syncNav(),
+        status: () => status
+    });
     const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
-    const callbacks = useMemo(() => ({
-        ...createHandlers(latest),
-        eventContent,
-        eventDidMount: (info) => { info.el.title = eventTip(info); },
-        eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
-        ...(props.loadEvents ? { eventSources: [createEventSource(latest, (rows) => toCalendarEvents(rows, latest.current.types))] } : { events })
-        // created once: they read the latest props through `latest`
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    const status = useStatus(calendar, needle, hidden, labels);
+    // created once: they read the latest props through `latest`
+    const callbacks = useMemo(() => createCallbacks(latest, {
+        loadEvents: Boolean(props.loadEvents),
+        events,
+        convert: (rows) => toCalendarEvents(rows, latest.current.types)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }), []);
     const options = { ...calendarOptions(props, labels, resources), ...callbacks };
     const resume = (state, ec) => {
@@ -81,14 +86,29 @@ export default function EventCalendar(props) {
         if (host.current) host.current.calendar = ec;
     };
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
-    const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
+    const readState = () => ({
+        query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split,
+        rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null
+    });
     useCalendar(props.id, host, attach, options, readState, resume);
-    // new options (-View, -Date, -Locale) may change the shown period; syncNav sets state only on a change
-    useEffect(() => syncNav());
+    // new options (-View, -Date, -Locale) may change the shown period, and a search or filter what it
+    // shows; both set state only on a change
+    useEffect(() => {
+        syncNav();
+        status.sync();
+    });
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
     useEffect(() => { if (!props.loadEvents) calendar.current?.setOption("events", events); }, [events, props.loadEvents, calendar]);
     useEffect(() => { if (props.reload) calendar.current?.refetchEvents(); }, [props.reload, calendar]);
+    // the selected event's chunks get their class again, and with it aria-current (handlers.js)
+    useEffect(() => {
+        const ec = calendar.current;
+        if (!ec) return undefined;
+        ec.setOption("eventClassNames", ({ event }) => (event.id === selectedId ? [SELECTED] : []));
+        const frame = requestAnimationFrame(() => host.current?.querySelectorAll(".udec-event").forEach(markSelected));
+        return () => cancelAnimationFrame(frame);
+    }, [selectedId, calendar]);
     // a new filter function makes EventCalendar filter again
     useEffect(() => { calendar.current?.setOption("eventFilter", ({ event }) => passes(event, needle, hidden)); }, [needle, hidden, calendar]);
 
@@ -106,21 +126,34 @@ export default function EventCalendar(props) {
     })), [props.id, latest]);
 
     const divider = props.panel !== false && !frame.collapsed;
-    const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
+    const { onExport, onAction, onDelete, toggle, formats } = useCommands({
+        props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles
+    });
+    const measure = () => {
+        const share = panelShare(root.current, host.current);
+        return share === null ? null : clampSplit(100 - share);
+    };
+    const splitStyle = divider && split !== null ? { "--udec-split": `${split}%` } : undefined;
 
     return (
-        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
-            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
-            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}
-                data-split={divider && split !== null ? "" : undefined} style={divider && split !== null ? { "--udec-split": `${split}%` } : undefined}>
+        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")}
+            style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
+            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery}
+                types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle}
+                formats={formats} onExport={onExport} frame={frame} />
+            <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined}
+                data-panel={props.panel !== false ? undefined : "none"} data-split={splitStyle ? "" : undefined} style={splitStyle}>
                 {/* -Height sets the height of the display row and the calendar; enlarged or on the full screen they fill the frame */}
                 <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <ViewBar labels={labels} nav={nav} views={views} go={go} />
+                    {/* always in the page, so a screen reader announces a message when it appears */}
+                    <p className="udec-status" role="status">{status.message}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
-                {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
+                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} measure={measure} />}
                 {props.panel !== false && (
-                    <Panel collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
+                    <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected}
+                        type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
                         detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} onClose={() => { setSelected(null); setNotice(null); }} />
                 )}
@@ -133,6 +166,21 @@ export default function EventCalendar(props) {
  * The panel's share of the width in percent while it stands beside the calendar, else null
  * (collapsed, below the calendar in a narrow container, or no panel).
  */
+/**
+ * What the calendar's callbacks (handlers.js) read through the returned ref on each call: this
+ * render's values and the functions that change the component's state.
+ */
+function useCallbackContext({ root, setSelected, syncNav, status, ...values }) {
+    return useLatest({
+        ...values,
+        select: setSelected,
+        reveal: () => revealPanel(root.current, values.host.current),
+        syncNav,
+        loadFailed: (yes) => status().setLoadFailed(yes),
+        syncStatus: () => status().sync()
+    });
+}
+
 function panelShare(root, host) {
     const panel = root?.querySelector(".udec-body > .udec-panel:not(.udec-panel-collapsed)");
     const body = panel?.parentElement.getBoundingClientRect();

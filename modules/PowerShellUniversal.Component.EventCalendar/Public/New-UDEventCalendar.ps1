@@ -36,7 +36,8 @@ function New-UDEventCalendar {
     .PARAMETER Date
         The date to show first. Default: today.
     .PARAMETER Locale
-        Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's.
+        Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's, also for a tag
+        the browser does not accept.
     .PARAMETER TimeZone
         The time zone the calendar shows: an IANA name (Europe/Berlin), UTC, an offset (+02:00) or local
         (the browser's, default). Times in $EventData are wall-clock times of this zone; it is sent as
@@ -48,7 +49,8 @@ function New-UDEventCalendar {
         hour in the day.
     .PARAMETER ScrollTime
         The time the day and week views scroll to first, e.g. 07:00. Without it the timeline views open
-        at the current time, or at the first event when the range does not hold it.
+        at the current time, or at the first event when the range does not hold it; the week and day
+        views an hour before either.
     .PARAMETER Types
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
@@ -67,9 +69,10 @@ function New-UDEventCalendar {
         page). A click calls -OnAction.
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
-        (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), search, searchPlaceholder,
-        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close, collapse, expand, enlarge, reduce,
-        fullScreen, exitFullScreen, noEvents, ok, slow, failed, planned, average, runs.
+        (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), views, search, searchPlaceholder,
+        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close,
+        collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
+        noMatch, loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height
@@ -142,6 +145,9 @@ function New-UDEventCalendar {
         [Endpoint]$OnAction,
         [Endpoint]$DetailContent
     )
+    # the colours and the type filter come from -Types and the rows of -Events; rows that -LoadEvents
+    # brings later have no say in them
+    if ($LoadEvents -and -not $Types) { Write-Warning 'New-UDEventCalendar: -LoadEvents without -Types: the loaded events get one colour and no type filter. Give -Types.' }
     $component = @{
         type       = 'ud-eventcalendar'
         id         = $Id

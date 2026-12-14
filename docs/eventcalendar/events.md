@@ -74,6 +74,10 @@ New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
 The declarative blocks of `-Details` need no round trip to the server and are searched and exported;
 `-DetailContent` is for what they cannot show.
 
+When the script of `-LoadEvents` or `-DetailContent` fails, its error goes to the app's log. The
+calendar then says "The events could not be loaded." over the grid, or the panel says "The details
+could not be loaded." (the labels `loadFailed` and `detailFailed`).
+
 ## Security
 
 - Every event goes to the browser with all its details, also those a reader never opens: leave out

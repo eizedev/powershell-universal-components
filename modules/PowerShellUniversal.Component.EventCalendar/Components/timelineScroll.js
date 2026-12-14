@@ -13,24 +13,25 @@
  * @returns {number | null} null: nothing to scroll to
  */
 export function scrollTarget({ now, events, sidebar, margin, scroll }) {
-    const target = now ?? (events.length ? Math.min(...events) : null);
+    // a loop, not Math.min(...events): a long range has more events than a call takes arguments
+    const target = now ?? (events.length ? events.reduce((a, b) => Math.min(a, b)) : null);
     if (target === null) return null;
     return Math.max(0, Math.round(scroll + target - sidebar - margin));
 }
 
 /** Scrolls the timeline in `host` as scrollTarget says; other views keep EventCalendar's scroll. */
 export function scrollTimeline(host) {
-    // .ec-timeline is on EventCalendar's root while a timeline view is shown
-    const scroller = host?.querySelector(".ec-timeline .ec-main");
+    // the classes the module adds through EventCalendar's theme option (theme.js)
+    const scroller = host?.querySelector(".udec-view-timeline .udec-ec-main");
     if (!scroller) return;
     const left = scroller.getBoundingClientRect().left;
     const edge = (el) => el.getBoundingClientRect().left - left;
-    const indicator = scroller.querySelector(".ec-now-indicator");
-    const style = getComputedStyle(scroller);
+    const indicator = scroller.querySelector(".udec-ec-now");
+    const sidebar = scroller.querySelector(".udec-ec-sidebar");
     const to = scrollTarget({
         now: indicator ? edge(indicator) : null,
-        events: [...scroller.querySelectorAll(".ec-event")].map(edge),
-        sidebar: parseFloat(style.scrollPaddingInlineStart) || 0,
+        events: [...scroller.querySelectorAll(".udec-event")].map(edge),
+        sidebar: sidebar ? sidebar.getBoundingClientRect().width : 0,
         margin: parseFloat(getComputedStyle(host).getPropertyValue("--udec-slot-width")) || 0,
         scroll: scroller.scrollLeft
     });

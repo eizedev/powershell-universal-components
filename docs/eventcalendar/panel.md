@@ -31,8 +31,8 @@ over plan. Each state has a fill of its own, so it does not rest on colour alone
 a bar with Tab shows its date, value and state. The dates thin out to what fits, and the chart takes
 the panel's width, the whole width when the panel sits below the calendar.
 
-The divider between calendar and panel moves with the mouse or, focused, with the arrow keys, Home
-and End. The head of the panel has a button that collapses it to a narrow strip; the calendar then
+The divider between calendar and panel moves with the mouse or, focused, with the arrow keys in steps
+of 2 %; Home gives the panel its least width, End its most. The head of the panel has a button that collapses it to a narrow strip; the calendar then
 takes the width. A click on an event, or Enter, opens it again with that event; expanding brings
 the divider back where it was
 ([Themes and layout](themes.md#layout)).
@@ -40,9 +40,15 @@ the divider back where it was
 ## Search and export
 
 `-Search` adds a search field over the title, the subtitle, the type and every text of the details.
+When the search or the type filter hides every event of the shown period, a line over the calendar
+says so with their count (label `noMatch`); screen readers announce it.
 `-Export` adds an Export menu with `Json`, `Csv`, `Xlsx` and `Ics`, each with a hint what it is for.
 They export the events the reader sees
-(the visible range, with search and type filter), built in the browser. CSV follows `-Locale` for its
-separator. ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
+(the visible range, with search and type filter), built in the browser. Each file holds the ids and
+details of all these events, also those scrolled out of sight:
+
+- JSON keeps the structure: subtitle, resource ids and titles, and the detail blocks as they are.
+- CSV and XLSX have one row per event with the detail texts in one column. CSV follows `-Locale` for its separator.
+- ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
 
 Next: [Events and updates](events.md).

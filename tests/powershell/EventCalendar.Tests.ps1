@@ -73,11 +73,23 @@ Describe 'New-UDEventCalendar' {
         (ToJson (New-UDEventCalendar -Events @() -Resources $t).resources) | Should -Be '[{"id":"r0","title":"Ring 0","group":""}]'
     }
     It 'registers each endpoint under its own id and sends it under its camelCase name' {
-        $c = New-UDEventCalendar -Id 'cal' -Events @() -OnEventClick { 1 } -OnChange { 1 } -LoadEvents { 1 } -DetailContent { 1 }
+        $c = New-UDEventCalendar -Id 'cal' -Events @() -Types 'patch' -OnEventClick { 1 } -OnChange { 1 } -LoadEvents { 1 } -DetailContent { 1 }
         foreach ($prop in 'onEventClick', 'onChange', 'loadEvents', 'detailContent') {
             $c[$prop] | Should -BeOfType ([Endpoint])
             $c[$prop].RegisteredId | Should -Be "cal-$prop"
         }
+    }
+    It 'warns when -LoadEvents comes without -Types, and only then' {
+        $null = New-UDEventCalendar -Events @() -LoadEvents { 1 } -WarningVariable warned -WarningAction SilentlyContinue
+        "$warned" | Should -Match '-LoadEvents without -Types'
+        $null = New-UDEventCalendar -Events @() -Types 'patch' -LoadEvents { 1 } -WarningVariable quiet -WarningAction SilentlyContinue
+        $quiet | Should -BeNullOrEmpty
+    }
+    It 'converts the rows of a mixed -Events list that are not events yet, and keeps the events' {
+        $ready = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData
+        $c = New-UDEventCalendar -Events (@($ready) + [pscustomobject]@{ Id = 2; Start = '2026-12-15'; Title = 'Raw' })
+        @($c.events.id) | Should -Be @('1', '2')
+        $c.events[1].title | Should -Be 'Raw'
     }
 }
 
@@ -106,6 +118,20 @@ Describe 'ConvertTo-UDEventCalendarData' {
             ConvertTo-UDEventCalendarData -WarningVariable warned -WarningAction SilentlyContinue
         @($events).Count | Should -Be 1
         "$warned" | Should -Match '2 row'
+    }
+    It 'leaves out a start and drops an end that are neither a date nor ISO text, with a warning each' {
+        $rows = @(
+            [pscustomobject]@{ Id = 1; Start = '14.12.2026' }
+            [pscustomobject]@{ Id = 2; Start = [datetime]'2026-12-14 22:00'; End = 'tomorrow' }
+            [pscustomobject]@{ Id = 3; Start = '2026-12-14T22:00'; End = '2026-12-15' }
+        )
+        $events = $rows | ConvertTo-UDEventCalendarData -WarningVariable warned -WarningAction SilentlyContinue
+        @($events.id) | Should -Be @('2', '3')
+        $events[0].end | Should -BeNullOrEmpty
+        $events[1].end | Should -Be '2026-12-15'
+        @($warned).Count | Should -Be 2
+        "$warned" | Should -Match '1 row\(s\) left out whose start'
+        "$warned" | Should -Match '1 end\(s\) dropped'
     }
     It 'builds the detail blocks from -Details in their order' {
         $events = [pscustomobject]@{ Id = 1; Start = '2026-12-14'; Hosts = 'web01,web02' } | ConvertTo-UDEventCalendarData -Details {
@@ -149,6 +175,12 @@ Describe 'The panel helpers' {
         $history = New-UDEventCalendarHistory -Runs 60, 69, 70 -Planned 60
         ($history.runs | ForEach-Object state) -join ',' | Should -Be 'ok,ok,slow'
         ((New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor 1.2).runs[0].state) | Should -Be 'ok'
+    }
+    It 'New-UDEventCalendarHistory keeps the last 100 runs' {
+        $history = New-UDEventCalendarHistory -Runs (1..150)
+        @($history.runs).Count | Should -Be 100
+        $history.runs[0].value | Should -Be 51
+        $history.runs[-1].value | Should -Be 150
     }
 }
 

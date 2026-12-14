@@ -1,6 +1,7 @@
 import React from "react";
 import Blocks from "./Blocks";
 import Icon from "./Icon";
+import { localeOf } from "./options.js";
 
 /*
  * The detail panel beside the calendar (below it in a narrow container): a head in the toolbar band
@@ -11,7 +12,7 @@ import Icon from "./Icon";
 function when(event, locale) {
     const options = event.allDay ? { dateStyle: "full" } : { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
     // EventCalendar's Dates carry the calendar's wall-clock time in their local fields (events.js)
-    const format = new Intl.DateTimeFormat(locale || undefined, options);
+    const format = new Intl.DateTimeFormat(localeOf(locale), options);
     const start = format.format(event.start);
     // an all-day event ends at the start of the day after it (EventCalendar's exclusive end): show its last day
     const last = event.end ? new Date(event.end) : null;
@@ -32,7 +33,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
             <Blocks blocks={x.details || []} labels={labels} onAction={onAction} />
-            {detail && <div className="udec-detail-content">{render(detail)}</div>}
+            {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
+            {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">
                 {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}><Icon name={a.icon} />{a.text || a.name}</button>)}
                 {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
@@ -46,7 +48,7 @@ export default function Panel(props) {
     // one toggle in both states, at the same place in the head: React keeps the element, so the focus
     // stays on it and its aria-expanded changes where a screen reader is
     return (
-        <aside className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
+        <aside id={props.id} className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
             <div className="udec-panel-head">
                 {!collapsed && <span className="udec-panel-name">{labels.details}</span>}
                 {!collapsed && event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}><Icon name="x" /></button>}

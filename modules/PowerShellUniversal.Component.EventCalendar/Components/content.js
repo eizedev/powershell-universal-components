@@ -14,12 +14,17 @@ function line(className, text) {
 // an all-day event has no time; the timeline views still pass its midnight as timeText
 const timeOf = (event, timeText) => (timeText && !event.allDay ? timeText : "");
 
+// EventCalendar's default class names for its own title and time (its theme option), so its layout of
+// them applies; eventcalendar.css selects only the udec- names
+const TITLE = "ec-event-title udec-event-title";
+const TIME = "ec-event-time udec-event-time";
+
 export function eventContent({ event, timeText }) {
-    const nodes = [line("ec-event-title", event.title)];
+    const nodes = [line(TITLE, event.title)];
     const time = timeOf(event, timeText);
-    if (time) nodes.push(line("ec-event-time", time));
+    if (time) nodes.push(line(TIME, time));
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
-    if (subtitle) nodes.push(line("ec-event-title udec-subtitle", subtitle));
+    if (subtitle) nodes.push(line(`${TITLE} udec-subtitle`, subtitle));
     return { domNodes: nodes };
 }
 

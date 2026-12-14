@@ -24,9 +24,9 @@ export function useFrame(root) {
     // in the commit, not after the paint: an Escape right after Enlarge must find the listener
     useLayoutEffect(() => {
         if (!enlarged) return undefined;
-        // a PSU modal over the enlarged calendar takes its Escape first
+        // a modal over the enlarged calendar (Show-UDModal, any open aria-modal dialog) takes its Escape first
         const onKey = (e) => {
-            if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".MuiDialog-root")) setEnlarged(false);
+            if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) setEnlarged(false);
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);

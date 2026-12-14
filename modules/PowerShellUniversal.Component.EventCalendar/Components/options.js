@@ -2,7 +2,10 @@
  * EventCalendar's options from the props of New-UDEventCalendar. Only EventCalendar's public options
  * are set (github.com/vkurko/calendar#options); the callbacks are added by EventCalendar.jsx.
  */
-export const VIEWS = Object.freeze(["resourceTimelineDay", "resourceTimelineWeek", "timeGridDay", "timeGridWeek", "dayGridMonth", "listWeek", "listMonth"]);
+import { VIEW_KINDS } from "./theme.js";
+import { pad } from "./dates.js";
+
+export const VIEWS = Object.freeze(Object.keys(VIEW_KINDS));
 
 const viewName = (v) => VIEWS.find((n) => n.toLowerCase() === String(v ?? "").toLowerCase());
 
@@ -21,7 +24,20 @@ export function duration(value) {
     if (typeof value === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(value)) return value;
     const minutes = Number(value);
     if (!Number.isFinite(minutes) || minutes <= 0) return undefined;
-    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
+    return `${pad(Math.floor(minutes / 60))}:${pad(Math.round(minutes % 60))}`;
+}
+
+/**
+ * A language tag the browser accepts, else undefined (the browser's own): Intl refuses a malformed tag
+ * with a RangeError, which would stop the calendar, the panel's dates and the CSV export.
+ */
+export function localeOf(value) {
+    if (typeof value !== "string" || !value.trim()) return undefined;
+    try {
+        return Intl.getCanonicalLocales(value.trim())[0];
+    } catch {
+        return undefined;
+    }
 }
 
 // a week of hours does not fit a screen: the week steps in three hours, the day in one
@@ -56,7 +72,8 @@ export function calendarOptions(p, labels, resources) {
         },
         noEventsContent: labels.noEvents
     };
-    if (p.locale) options.locale = String(p.locale);
+    const locale = localeOf(p.locale);
+    if (locale) options.locale = locale;
     if (p.timeZone) options.timeZone = String(p.timeZone);
     if (p.date) options.date = String(p.date);
     if (p.scrollTime) options.scrollTime = duration(p.scrollTime);

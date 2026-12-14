@@ -31,7 +31,7 @@ export default function History({ block, labels }) {
     const axis = useRef(null);
     const runs = block.runs;
     const step = useLabelStep(axis, runs.length);
-    const max = Math.max(...runs.map((r) => r.value), block.planned || 0, 1);
+    const max = runs.reduce((m, r) => Math.max(m, r.value), Math.max(block.planned || 0, 1));
     const unit = block.unit ? ` ${block.unit}` : "";
     const stateText = { ok: labels.ok, slow: labels.slow, failed: labels.failed };
     const text = (r) => `${r.label}: ${r.value}${unit}, ${stateText[r.state] || r.state}`;

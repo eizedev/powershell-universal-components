@@ -37,7 +37,7 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
 | `--psu-calendar-text` | `--psu-chart-text` | text |
-| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text |
+| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
@@ -46,6 +46,7 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
 | `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
+| `--psu-calendar-selected` | `--psu-calendar-text` | the ring inside the event the panel shows |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
 | `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint of its events and its swatch in the type filter, which is the legend |
@@ -86,10 +87,18 @@ repeat.
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
 | `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
+
+The colours, fonts, radii, the spacing scale, `--psu-calendar-control-height`, `--psu-calendar-height`
+and the panel's widths are the stable contract: renaming or removing one is a breaking change. The
+stacking levels (`--psu-calendar-*-layer`) and the sizes of inner parts (the divider, scrollbars,
+swatches, icons, the event's least width, the search field's widths, the label width) follow how PSU
+and EventCalendar draw and may change in a 0.x minor release; the changelog names each change
+([Versioning](../versioning.md)).
 
 A flat calendar without its own surface, for a page that frames it already:
 
@@ -102,16 +111,25 @@ A flat calendar without its own surface, for a page that frames it already:
 
 ## Layout
 
-The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`); the
-panel sits beside it, behind a divider the reader moves (the calendar keeps 40 to 80 % of the width).
-The button in the panel's head collapses it to a narrow strip, and the calendar takes the width. **Enlarge** lets the calendar take the whole window above the page, with its whole
-toolbar; **Full screen** puts it on the screen. Escape or the same
-button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
-full screen.
+The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`).
 
-In a container narrower than 760 px the panel moves below the calendar. A toolbar row whose buttons do
-not fit in one line with their texts, or that is narrower than 36 em, shows them as icons only (their
-names stay for screen readers and show as tips on hover and focus); Today keeps its text. Only then
-do the rows wrap, by whole groups. Below 30 em the search takes a line of its own. So it works in a narrow column, a modal, a tab or an expansion
-panel; a click on an event scrolls the panel into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
-one calendar; the properties set every calendar of the app.
+- The panel sits beside it, behind a divider the reader moves; the calendar keeps 40 to 80 % of the
+  width.
+- The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
+  width.
+- **Enlarge** lets the calendar take the whole window above the page, with its whole toolbar.
+  **Full screen** puts it on the screen. Escape or the same button leaves both.
+- A PSU modal opened from an event shows above an enlarged calendar, but not on the full screen.
+
+In a narrow container:
+
+- Below 760 px the panel moves below the calendar.
+- A toolbar row whose buttons do not fit in one line with their texts, or that is narrower than
+  36 em, shows them as icons only. Their names stay for screen readers and show as tips on hover and
+  focus; Today keeps its text. Only then do the rows wrap, by whole groups.
+- Below 30 em the search takes a line of its own.
+
+So it works in a narrow column, a modal, a tab or an expansion panel. A click on an event scrolls
+the panel into view, and a calendar in a closed tab or panel draws when it is shown.
+
+`-ClassName` and `-Style` set one calendar; the properties set every calendar of the app.

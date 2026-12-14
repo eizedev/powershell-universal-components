@@ -7,7 +7,7 @@ import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.Ev
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
-import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
+import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
@@ -164,6 +164,22 @@ test("export rows: wall-clock dates, resource titles, type labels, labelled deta
     assert.match(csv.data, /^\uFEFFId,Title,Start,End,All day,Resources,Type,Details\r\n1,T,/);
     assert.equal(exportFile("json", events, { resourceTitle: (id) => id, typeLabel: (n) => n }).name, "calendar.json");
     assert.equal(exportFile("ics", events, { timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n }).mime, "text/calendar;charset=utf-8");
+    // JSON keeps the structure of the data, not the flat row
+    const json = JSON.parse(exportFile("json", events, { resourceTitle: (id) => titles.get(id) ?? id, typeLabel: (n) => n }).data);
+    assert.deepEqual(json[0].resourceIds, ["r0", "r1"]);
+    assert.deepEqual(json[0].resources, ["Ring 0", "r1"]);
+    assert.deepEqual(json[0].details, [{ label: "Owner", kind: "text", value: "Ops" }]);
+});
+
+test("export: a cell that starts like a formula is written as text in CSV, and a title's line break stays inside the ICS field", () => {
+    const events = toCalendarEvents(["=SUM(A1)", "+1", "-1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
+        .map((e) => ({ ...e, start: new Date(2026, 11, 8, 22), end: null }));
+    const options = { locale: "en-US", timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n };
+    const csv = exportFile("csv", events, options).data;
+    for (const cell of ["'=SUM(A1)", "'+1", "'-1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
+    const ics = exportFile("ics", events, options).data;
+    assert.match(ics, /\r\nSUMMARY:line one\\nline two\r\n/);
+    assert.doesNotMatch(ics, /\r\nline two/);
 });
 
 test("endpoint answers: JSON text, nested arrays joined, anything else empty", () => {
@@ -242,7 +258,7 @@ test("the labels of the frame, the panel and the run history have English defaul
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
 
-test("the divider: the calendar's share stays between its limits; arrows step, Home and End go to the limits", async () => {
+test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
     const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
@@ -250,8 +266,9 @@ test("the divider: the calendar's share stays between its limits; arrows step, H
     assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
     assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
     assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
-    assert.equal(splitForKey("Home", 60), SPLIT.min);
-    assert.equal(splitForKey("End", 60), SPLIT.max);
+    assert.equal(SPLIT.step, 2);
+    assert.equal(splitForKey("Home", 60), SPLIT.max);
+    assert.equal(splitForKey("End", 60), SPLIT.min);
     assert.equal(splitForKey("a", 60), null);
 });
 
@@ -282,4 +299,67 @@ test("the display row: today in the calendar's time zone, the title and whether 
     assert.equal(navChanged(null, shown), true);
     assert.equal(navChanged(shown, { ...shown }), false);
     assert.equal(navChanged(shown, { ...shown, view: "listWeek" }), true);
+});
+
+test("the theme option keeps EventCalendar's classes, adds the module's to the keys a version has, and names each view's kind", async () => {
+    const { theme, withViewThemes, THEME_HOOKS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/theme.js");
+    const themed = theme({ main: "ec-main", event: "ec-event", weekdays: ["ec-sun"] });
+    assert.equal(themed.main, `ec-main ${THEME_HOOKS.main}`);
+    assert.equal(themed.event, "ec-event");
+    assert.deepEqual(themed.weekdays, ["ec-sun"]);
+    assert.equal("sidebar" in themed, false, "a key the installed version lacks is not invented");
+    const views = withViewThemes({ resourceTimelineWeek: { slotDuration: "03:00" } });
+    assert.equal(views.resourceTimelineWeek.slotDuration, "03:00");
+    assert.equal(views.resourceTimelineWeek.theme({ view: "ec-timeline ec-week-view" }).view, "ec-timeline ec-week-view udec-view-timeline");
+    assert.equal(views.listWeek.theme({ view: "ec-list" }).view, "ec-list udec-view-list");
+});
+
+test("a malformed -Locale falls back to the browser's language instead of stopping the calendar", async () => {
+    const { localeOf } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
+    assert.equal(localeOf("de-de"), "de-DE");
+    for (const bad of ["de_DE!", "", "  ", null, 42]) assert.equal(localeOf(bad), undefined, String(bad));
+    assert.equal("locale" in calendarOptions({ locale: "not a tag" }, {}, []), false);
+});
+
+test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
+    const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
+    assert.equal(isError(record), true);
+    assert.equal(isError(parseAnswer(JSON.stringify(record))), true);
+    assert.equal(isError([{ id: "1", type: "error" }]), false, "an event of the type error is an answer");
+    for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
+});
+
+test("the help of -Labels names every label key except the view names", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { VIEWS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
+    const help = readFileSync(new URL("../../modules/PowerShellUniversal.Component.EventCalendar/Public/New-UDEventCalendar.ps1", import.meta.url), "utf8");
+    const listed = /\.PARAMETER Labels([\s\S]*?)\.PARAMETER/.exec(help)[1];
+    const missing = Object.keys(labelsOf()).filter((k) => !VIEWS.includes(k) && !new RegExp(`\\b${k}\\b`).test(listed));
+    assert.deepEqual(missing, []);
+});
+
+test("the filter hides all events of the range: their count; one shown or none there: 0", async () => {
+    const { hiddenByFilter } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js");
+    const ev = (type, search) => ({ extendedProps: { type, search } });
+    const week = [ev("patch", "ring 0"), ev("backup", "file servers")];
+    assert.equal(hiddenByFilter(week, "zzz", new Set()), 2);
+    assert.equal(hiddenByFilter(week, "", new Set(["patch", "backup"])), 2);
+    assert.equal(hiddenByFilter(week, "ring", new Set()), 0);
+    assert.equal(hiddenByFilter([], "zzz", new Set()), 0);
+});
+
+test("a week of hours opens an hour before now when the week holds today, else before its first timed event", async () => {
+    const { clockIn, openTime } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js");
+    const view = { activeStart: new Date(2026, 11, 14), activeEnd: new Date(2026, 11, 21) };
+    const events = [{ start: new Date(2026, 11, 15, 20, 0), allDay: false }, { start: new Date(2026, 11, 16, 0, 0), allDay: true }, { start: new Date(2026, 11, 17, 9, 30), allDay: false }];
+    assert.equal(openTime(view, events, { date: "2026-12-16", minutes: 14 * 60 + 10 }), "13:10:00");
+    assert.equal(openTime(view, events, { date: "2026-12-30", minutes: 600 }), "08:30:00");
+    assert.equal(openTime(view, [], { date: "2026-12-30", minutes: 600 }), null);
+    assert.equal(openTime(view, events, { date: "2026-12-14", minutes: 20 }), "00:00:00");
+    const now = new Date(Date.UTC(2026, 11, 14, 23, 30));
+    assert.deepEqual(clockIn("UTC", now), { date: "2026-12-14", minutes: 23 * 60 + 30 });
+    assert.deepEqual(clockIn("+02:00", now), { date: "2026-12-15", minutes: 90 });
+    assert.deepEqual(clockIn("Europe/Berlin", now), { date: "2026-12-15", minutes: 30 });
+    assert.equal(clockIn("No/Such_Zone", now).date, clockIn("local", now).date);
 });
