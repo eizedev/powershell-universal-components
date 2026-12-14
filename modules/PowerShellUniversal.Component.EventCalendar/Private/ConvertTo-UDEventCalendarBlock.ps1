@@ -51,7 +51,10 @@ function ConvertTo-UDEventCalendarBlock {
             [pscustomobject]@{ label = $label; kind = 'table'; columns = $first.columns; rows = $first.rows }
         }
         elseif ($first.PSObject.TypeNames -contains 'UDEventCalendar.History') {
-            [pscustomobject]@{ label = $label; kind = 'history'; runs = $first.runs; planned = $first.planned; unit = $first.unit }
+            $history = [ordered]@{ label = $label; kind = 'history'; runs = $first.runs; unit = $first.unit }
+            # a history without -Planned has no plan: no line, no legend entry, no slow runs
+            if ($first.PSObject.Properties['planned']) { $history.planned = $first.planned }
+            [pscustomobject]$history
         }
         elseif ($links.Count -eq $values.Count) {
             [pscustomobject]@{ label = $label; kind = 'links'; items = $links }

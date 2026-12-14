@@ -40,7 +40,8 @@ function history(block) {
     const runs = (Array.isArray(block.runs) ? block.runs : [])
         .map((r) => ({ value: Number(r && r.value), state: STATES.has(r && r.state) ? r.state : "ok", label: text(r && r.label) }))
         .filter((r) => Number.isFinite(r.value) && r.value >= 0);
-    const planned = Number(block.planned);
+    // null, missing or empty is no plan; Number(null) would read it as a plan of 0
+    const planned = block.planned === null || block.planned === undefined || block.planned === "" ? NaN : Number(block.planned);
     return { runs, planned: Number.isFinite(planned) ? planned : null, unit: text(block.unit) };
 }
 

@@ -201,6 +201,17 @@ Describe 'The panel helpers' {
         ($history.runs | ForEach-Object state) -join ',' | Should -Be 'ok,ok,slow'
         ((New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor 1.2).runs[0].state) | Should -Be 'ok'
     }
+    It 'sends a run history without -Planned without a planned key' {
+        $events = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
+            [ordered]@{ Runs = New-UDEventCalendarHistory -Runs 82, 95 }
+        }
+        $events[0].details[0].PSObject.Properties.Name | Should -Not -Contain 'planned'
+        $planned = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
+            [ordered]@{ Runs = New-UDEventCalendarHistory -Runs 82, 95 -Planned 90 }
+        }
+        $planned[0].details[0].planned | Should -Be 90
+    }
+
     It 'New-UDEventCalendarHistory keeps the last 100 runs' {
         $history = New-UDEventCalendarHistory -Runs (1..150)
         @($history.runs).Count | Should -Be 100
