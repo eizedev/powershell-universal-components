@@ -66,7 +66,8 @@ export function normalizeBlocks(details) {
         }
         if (b.kind === "history") out.push({ label, kind: "history", ...history(b) });
     }
-    return out.filter((b) => b.kind === "text" || b.kind === "history" ? true : (b.items || b.rows || []).length > 0);
+    // like an empty list, a history without runs (a job that never ran) is left out
+    return out.filter((b) => b.kind === "text" ? true : (b.items || b.rows || b.runs || []).length > 0);
 }
 
 /** The details for an export: "Label: value" per block, values of a block joined by commas. */
