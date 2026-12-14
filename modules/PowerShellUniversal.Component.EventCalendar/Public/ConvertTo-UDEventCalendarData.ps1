@@ -13,9 +13,9 @@ function ConvertTo-UDEventCalendarData {
         each key is a label, each value a block - text, a list (several values), links
         (New-UDEventCalendarLink), a small table (New-UDEventCalendarTable) or run history bars
         (New-UDEventCalendarHistory). Only data goes to the browser, never markup or code. A value the
-        panel cannot show (a hashtable, a script block, another object, text beside links under one key)
-        is left out with a warning. The search of the calendar covers the title, the subtitle, the type's
-        label and every text of the details.
+        panel cannot show (a hashtable, a script block, an object without text of its own, text beside
+        links under one key) is left out with a warning. The search of the calendar covers the title,
+        the subtitle, the type's label and every text of the details.
 
         Rows without an id or a start are left out with a warning, and so are rows whose start is neither
         a date nor ISO 8601 text (2026-12-14, 2026-12-14T22:00): the calendar could not place them. An end
@@ -112,7 +112,7 @@ function ConvertTo-UDEventCalendarData {
         if ($badStart) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} row(s) left out whose start is neither a date nor ISO 8601 text (2026-12-14T22:00).' -f $badStart) }
         if ($badEnd) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} end(s) dropped that are neither a date nor ISO 8601 text; those events keep their start.' -f $badEnd) }
         if ($unshown.Count) {
-            Write-Warning ('ConvertTo-UDEventCalendarData: -Details values left out that the panel cannot show (a hashtable, a script block, another object, or text beside links), under: {0}. Give text, numbers or dates, or New-UDEventCalendarLink, -Table or -History; text beside links needs a key of its own.' -f ($unshown -join ', '))
+            Write-Warning ('ConvertTo-UDEventCalendarData: -Details values left out that the panel cannot show (a hashtable, a script block, an object without text of its own, or text beside links), under: {0}. Give text, numbers or dates, or New-UDEventCalendarLink, -Table or -History; text beside links needs a key of its own.' -f ($unshown -join ', '))
         }
         , @($events)
     }
