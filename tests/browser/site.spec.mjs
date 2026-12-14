@@ -1110,7 +1110,13 @@ test("tooltip after the toolbox stacks grouped bars: between the stacks the tota
 test("tooltip after Restore in the toolbox: grouped bars list every series again", async ({ page }) => {
     await openPage(page, "/echarts/");
     const example = page.locator('[data-example="a-bar-chart-from-any-powershell-objects"]');
-    await example.scrollIntoViewIfNeeded();
+    // the chart in the middle of the window and at rest before its icons are measured: at the window's
+    // edge, WebKit on Linux missed the Restore click
+    await example.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect.poll(() => example.evaluate((el) => new Promise((done) => {
+        const top = el.getBoundingClientRect().top;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(el.getBoundingClientRect().top === top)));
+    }))).toBe(true);
     const button = (title) => example.evaluate((el, t) => {
         const d = [...el.querySelectorAll("div")].find((n) => n.echarts);
         const box = d.getBoundingClientRect();

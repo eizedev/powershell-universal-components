@@ -84,12 +84,24 @@ The full example, with the call that loads the weather data and the layout of th
 windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
 panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
 
+![The event calendar in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](assets/eventcalendar-operations-light.png#only-light)
+![The event calendar in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](assets/eventcalendar-operations-dark.png#only-dark)
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
+
+# $windows: one row per maintenance window with WindowId, Name, Begins, Ends, Ring and Kind
+$events = $windows | ConvertTo-UDEventCalendarData -Id WindowId -Title Name -Start Begins -End Ends -Resource Ring -Type Kind
+New-UDEventCalendar -Events $events -Resources 'Ring 0', 'Ring 1', 'Backup' -View ResourceTimelineWeek
 ```
+
+The month view of the same calendar, with a backup job selected:
 
 ![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-light.png#only-light)
 ![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](assets/eventcalendar-month-dark.png#only-dark)
+
+[PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar) ·
+[The full example](eventcalendar/index.md#which-maintenance-windows-overlap-this-week) · [Try it live](try.md#event-calendar) · [EventCalendar docs](https://github.com/vkurko/calendar#readme)
 
 [Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](eventcalendar/demo.md){ .md-button }
