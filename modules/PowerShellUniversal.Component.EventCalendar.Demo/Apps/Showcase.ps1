@@ -191,6 +191,24 @@ $rooms = @(
 # the columns of a booking, for the first draw and for what the handlers send back (plain names:
 # PSU hands the variables of the app script to its handlers)
 $bookingColumns = @{ Resource = 'Room'; Subtitle = 'By'; Type = 'Kind' }
+# $EventData comes from the reader's browser, and a reader can send other values than the calendar
+# would: a booking is kept only for a known room, with a start before its end, at most
+# $maxBookingHours long, and while the session has fewer than $maxBookings bookings.
+$maxBookingHours = 10
+$maxBookings = 50
+# the checked room and times of a booking, or the reason it is refused as text
+$readBooking = {
+    param($Data, [string]$Room)
+    $start = [datetime]::MinValue
+    $end = [datetime]::MinValue
+    $culture = [cultureinfo]::InvariantCulture
+    if ($rooms.Id -notcontains $Room) { return 'Pick a room for the booking.' }
+    if (-not [datetime]::TryParse([string]$Data.start, $culture, 'None', [ref]$start) -or
+        -not [datetime]::TryParse([string]$Data.end, $culture, 'None', [ref]$end)) { return 'The booking has no valid times.' }
+    if ($end -le $start) { return 'A booking ends after it starts.' }
+    if (($end - $start).TotalHours -gt $maxBookingHours) { return "A booking lasts at most $maxBookingHours hours." }
+    [pscustomobject]@{ Start = $start; End = $end; Room = $Room }
+}
 #endregion
 
 New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
@@ -265,29 +283,37 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
         New-UDEventCalendar @calendar -OnCreate {
-            if (-not $EventData.resourceId) { return }
-            $start = [datetime]$EventData.start
-            $end = [datetime]$EventData.end
-            $taken = $Session:EventCalendarRooms.Values | Where-Object { $_.Room -eq $EventData.resourceId -and $_.Start -lt $end -and $_.End -gt $start }
-            if ($taken) {
-                Show-UDToast -Message "$($EventData.resourceId) is taken then: $($taken[0].Title)."
+            $new = & $readBooking $EventData $EventData.resourceId
+            $taken = if ($new -isnot [string]) {
+                $Session:EventCalendarRooms.Values | Where-Object { $_.Room -eq $new.Room -and $_.Start -lt $new.End -and $_.End -gt $new.Start }
+            }
+            if ($new -is [string]) {
+                Show-UDToast -Message $new
+            } elseif ($Session:EventCalendarRooms.Count -ge $maxBookings) {
+                Show-UDToast -Message "A session keeps at most $maxBookings bookings; delete one first."
+            } elseif ($taken) {
+                Show-UDToast -Message "The room is taken then: $($taken[0].Title)."
             } else {
                 $id = [guid]::NewGuid().ToString('n')
                 $Session:EventCalendarRooms[$id] = [pscustomobject]@{
-                    Id = $id; Title = 'New booking'; Start = $start; End = $end; Room = $EventData.resourceId; By = 'You'; Kind = 'booking'
+                    Id = $id; Title = 'New booking'; Start = $new.Start; End = $new.End; Room = $new.Room; By = 'You'; Kind = 'booking'
                 }
             }
             Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnChange {
             $booking = $Session:EventCalendarRooms[[string]$EventData.id]
-            $room = if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }
-            $start = [datetime]$EventData.start
-            $end = [datetime]$EventData.end
-            $taken = $Session:EventCalendarRooms.Values | Where-Object { $_.Id -ne $EventData.id -and $_.Room -eq $room -and $_.Start -lt $end -and $_.End -gt $start }
-            if ($booking -and -not $taken) {
-                $booking.Start = $start; $booking.End = $end; $booking.Room = $room
-            } else {
+            $moved = if ($booking) { & $readBooking $EventData $(if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }) }
+            $taken = if ($moved -and $moved -isnot [string]) {
+                $Session:EventCalendarRooms.Values | Where-Object { $_.Id -ne $booking.Id -and $_.Room -eq $moved.Room -and $_.Start -lt $moved.End -and $_.End -gt $moved.Start }
+            }
+            if (-not $booking) {
+                Show-UDToast -Message 'That booking is gone.'
+            } elseif ($moved -is [string]) {
+                Show-UDToast -Message "$moved The booking stays where it was."
+            } elseif ($taken) {
                 Show-UDToast -Message 'The room is taken then; the booking stays where it was.'
+            } else {
+                $booking.Start = $moved.Start; $booking.End = $moved.End; $booking.Room = $moved.Room
             }
             Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnDelete {
