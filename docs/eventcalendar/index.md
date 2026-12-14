@@ -13,11 +13,11 @@ history you give it. Readers search, switch event types off and export what they
 XLSX or ICS. Editing (moving, resizing, creating, deleting) is switched on by its handler and reports
 to PowerShell, which saves it.
 
-![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change as chips in their type colour, with the details of the selected patch window in the panel](../assets/eventcalendar-month-light.png#only-light)
-![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change as chips in their type colour, with the details of the selected patch window in the panel](../assets/eventcalendar-month-dark.png#only-dark)
+![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-light.png#only-light)
+![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-dark.png#only-dark)
 
-![The event calendar in the light theme: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel](../assets/eventcalendar-operations-light.png#only-light)
-![The event calendar in the dark theme: a patch window and backup jobs on a resource timeline grouped into patching, maintenance and backup, with the details of the patch window in the panel](../assets/eventcalendar-operations-dark.png#only-dark)
+![The event calendar in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
+![The event calendar in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
