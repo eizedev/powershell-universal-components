@@ -93,6 +93,13 @@ repeat.
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
 
+The colours, fonts, radii, the spacing scale, `--psu-calendar-control-height`, `--psu-calendar-height`
+and the panel's widths are the stable contract: renaming or removing one is a breaking change. The
+stacking levels (`--psu-calendar-*-layer`) and the sizes of inner parts (the divider, scrollbars,
+swatches, icons, the event's least width, the search field's widths, the label width) follow how PSU
+and EventCalendar draw and may change in a 0.x minor release; the changelog names each change
+([Versioning](../versioning.md)).
+
 A flat calendar without its own surface, for a page that frames it already:
 
 ```css
