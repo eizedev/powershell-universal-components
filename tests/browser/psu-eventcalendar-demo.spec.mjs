@@ -160,6 +160,24 @@ test.describe("event calendar demo showcase on PSU", () => {
         }
     });
 
+    test("Operations: the week opens at the current time or the first timed event, not at EventCalendar's morning", async ({ page }) => {
+        await page.goto(`${base}/operations`);
+        const calendar = page.locator(CALENDAR);
+        await expect(calendar.locator(".udec-event").first()).toBeVisible({ timeout: 30000 });
+        await calendar.locator(".udec-views").getByRole("button", { name: "Week", exact: true }).click();
+        // the now line when the week holds today, else the earliest timed event, lies in the scrolled window
+        await expect.poll(() => calendar.evaluate((root) => {
+            const main = root.querySelector(".udec-view-time-grid .udec-ec-main");
+            if (!main) return "no week";
+            const box = main.getBoundingClientRect();
+            const now = root.querySelector(".udec-ec-now");
+            const timed = [...root.querySelectorAll(".udec-view-time-grid .udec-event")].filter((e) => !e.closest(".udec-ec-all-day"));
+            const mark = now ?? timed.sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)[0];
+            const r = mark.getBoundingClientRect();
+            return r.top >= box.top - 1 && r.top < box.bottom ? "in view" : `${now ? "now line" : "first event"} at ${Math.round(r.top - box.top)} px`;
+        })).toBe("in view");
+    });
+
     test("Team: each vacation and on-call event names its person, all-day events show no time", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/team`);
