@@ -48,7 +48,7 @@ export default function Panel(props) {
     // one toggle in both states, at the same place in the head: React keeps the element, so the focus
     // stays on it and its aria-expanded changes where a screen reader is
     return (
-        <aside className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
+        <aside id={props.id} className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
             <div className="udec-panel-head">
                 {!collapsed && <span className="udec-panel-name">{labels.details}</span>}
                 {!collapsed && event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}><Icon name="x" /></button>}

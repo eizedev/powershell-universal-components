@@ -612,18 +612,23 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
     const divider = example.getByRole("separator");
+    // its value is the panel's share, the pane it controls
     const share = async () => Number(await divider.getAttribute("aria-valuenow"));
+    await expect(example.locator(`#${await divider.getAttribute("aria-controls")}`)).toHaveClass(/udec-panel/);
     const calendarWidth = () => example.locator(".udec-calendar").evaluate((e) => e.getBoundingClientRect().width);
     await divider.focus();
     const start = await share();
     const before = await calendarWidth();
     await page.keyboard.press("ArrowLeft");
-    await expect.poll(share).toBe(start - 5);
+    await expect.poll(share).toBe(start + 2);
     await expect.poll(calendarWidth).toBeLessThan(before);
+    const panelWidth = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width);
     await page.keyboard.press("Home");
     await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemin")));
+    const least = await panelWidth();
     await page.keyboard.press("End");
     await expect.poll(share).toBe(Number(await divider.getAttribute("aria-valuemax")));
+    await expect.poll(panelWidth).toBeGreaterThan(least);
     // a drag to the middle of the frame, near the divider's top, which is in the window
     await divider.scrollIntoViewIfNeeded();
     const box = await divider.boundingBox();

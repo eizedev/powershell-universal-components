@@ -127,9 +127,9 @@ export default function EventCalendar(props) {
                     <p className="udec-status" role="status">{status.message}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
-                {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
+                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
                 {props.panel !== false && (
-                    <Panel collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
+                    <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
                         detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} onClose={() => { setSelected(null); setNotice(null); }} />
                 )}

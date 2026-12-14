@@ -258,7 +258,7 @@ test("the labels of the frame, the panel and the run history have English defaul
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
 
-test("the divider: the calendar's share stays between its limits; arrows step, Home and End go to the limits", async () => {
+test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
     const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
@@ -266,8 +266,9 @@ test("the divider: the calendar's share stays between its limits; arrows step, H
     assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
     assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
     assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
-    assert.equal(splitForKey("Home", 60), SPLIT.min);
-    assert.equal(splitForKey("End", 60), SPLIT.max);
+    assert.equal(SPLIT.step, 2);
+    assert.equal(splitForKey("Home", 60), SPLIT.max);
+    assert.equal(splitForKey("End", 60), SPLIT.min);
     assert.equal(splitForKey("a", 60), null);
 });
 

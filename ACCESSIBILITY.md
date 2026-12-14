@@ -29,7 +29,8 @@ Each module wraps a library and offers what that library offers.
   selected view's text reaches 4.5:1 on its fill. Every control shows a whole focus ring that no neighbour or
   scrolling box cuts off (a browser test reads its pixels). The panel's collapse button stays focused
   and says its state with `aria-expanded`. The divider between calendar and panel is a separator
-  with its value as text; the arrow keys, Home and End move it. Each bar of a run history is reached with Tab and shows its date,
+  whose value is the panel's share, also as text; the arrow keys move it in steps of 2 %, Home gives
+  the panel its least width and End its most. Each bar of a run history is reached with Tab and shows its date,
   value and state in a tip, also read as its name; the states differ in fill, not only in colour.
   The default type colours reach 4.5:1 against the default background in light and dark, and an
   event's text reaches 4.5:1 on its tint; a chip too short for its text keeps it as its name and tip
