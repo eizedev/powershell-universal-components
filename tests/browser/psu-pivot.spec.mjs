@@ -36,18 +36,24 @@ async function setTheme(page, mode) {
     }).toPass({ timeout: 15000 });
 }
 
-// Reset in the toolbar's Start over menu, or in More where the toolbar has no room for Start over
-// (WebKit's wider font)
+// Reset in the toolbar's Start over menu, or where the toolbar has no room for Start over (WebKit's
+// wider font, a narrow window) in the level Start over's row opens in More; close leaves either menu
+// (from that level, Escape goes back to More first)
 async function resetButton(report) {
     const page = report.page();
-    const close = () => page.keyboard.press("Escape");
     const startOver = report.locator("[data-testid=start-over]");
     if (await startOver.isVisible()) {
         await startOver.click();
-        return { button: page.locator("[data-testid=reset]"), close };
+        return { button: page.locator("[data-testid=reset]"), close: () => page.keyboard.press("Escape") };
     }
-    await report.getByRole("button", { name: "More" }).click();
-    return { button: page.locator("[data-testid=more-reset]"), close };
+    await report.getByRole("button", { name: "More", exact: true }).click();
+    await page.locator("[data-testid=more-start-over]").click();
+    const close = async () => {
+        await page.keyboard.press("Escape");
+        await expect(page.locator("[data-testid=more-start-over]")).toBeFocused();
+        await page.keyboard.press("Escape");
+    };
+    return { button: page.locator("[data-testid=reset]"), close };
 }
 
 async function reset(report) {
