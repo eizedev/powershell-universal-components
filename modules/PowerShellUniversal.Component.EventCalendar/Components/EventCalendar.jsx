@@ -5,8 +5,7 @@ import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions, viewList } from "./options.js";
-import { eventContent, eventTip } from "./content.js";
-import { createEventSource, createHandlers } from "./handlers.js";
+import { createCallbacks } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
 import { useFrame } from "./useFrame.js";
@@ -54,15 +53,9 @@ export default function EventCalendar(props) {
     const calendar = useRef(null);
     const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav() });
     const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
-    const callbacks = useMemo(() => ({
-        ...createHandlers(latest),
-        eventContent,
-        eventDidMount: (info) => { info.el.title = eventTip(info); },
-        eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
-        ...(props.loadEvents ? { eventSources: [createEventSource(latest, (rows) => toCalendarEvents(rows, latest.current.types))] } : { events })
-        // created once: they read the latest props through `latest`
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }), []);
+    // created once: they read the latest props through `latest`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const callbacks = useMemo(() => createCallbacks(latest, { loadEvents: Boolean(props.loadEvents), events, convert: (rows) => toCalendarEvents(rows, latest.current.types) }), []);
     const options = { ...calendarOptions(props, labels, resources), ...callbacks };
     const resume = (state, ec) => {
         const from = state.rows && state.rows.from;

@@ -214,8 +214,8 @@ async function calendarDemoShots(browser) {
     try {
         await page.goto(`${calendarDemo}/operations`);
         const calendar = page.locator(".udec").first();
-        const patch = calendar.locator(".ec-event", { hasText: "Patch window" }).first();
-        await expect(calendar.locator(".ec-event").first()).toBeVisible();
+        const patch = calendar.locator(".udec-event", { hasText: "Patch window" }).first();
+        await expect(calendar.locator(".udec-event").first()).toBeVisible();
         for (let week = 0; week < 5 && !(await patch.count()); week++) {
             await calendar.locator(".udec-view-bar").getByRole("button", { name: /^Next/ }).click();
         }

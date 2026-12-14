@@ -2,7 +2,9 @@
  * EventCalendar's options from the props of New-UDEventCalendar. Only EventCalendar's public options
  * are set (github.com/vkurko/calendar#options); the callbacks are added by EventCalendar.jsx.
  */
-export const VIEWS = Object.freeze(["resourceTimelineDay", "resourceTimelineWeek", "timeGridDay", "timeGridWeek", "dayGridMonth", "listWeek", "listMonth"]);
+import { VIEW_KINDS } from "./theme.js";
+
+export const VIEWS = Object.freeze(Object.keys(VIEW_KINDS));
 
 const viewName = (v) => VIEWS.find((n) => n.toLowerCase() === String(v ?? "").toLowerCase());
 

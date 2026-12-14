@@ -11,8 +11,9 @@
  *   3. --psu-default-calendar-* below: PSU's own look, per mode, the values of the pivot module's
  *                        psu.css where both have one.
  * The resolved values are --udec-* on the component's root; the rules use only those. EventCalendar
- * itself is styled through its documented --ec-* properties and the classes of its `theme` option,
- * never through its internals. The tokens are documented in docs/eventcalendar/themes.md
+ * itself is styled through its documented --ec-* properties and the udec-ec-* and udec-view-* classes
+ * the module adds through its `theme` option (theme.js). The one exception: the scroll padding reads
+ * two size variables EventCalendar sets on its main element (below). The tokens are documented in docs/eventcalendar/themes.md
  * (tests/js/eventcalendar-tokens.test.js keeps both in step).
  *
  * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
@@ -221,7 +222,7 @@
 .udec ::-webkit-scrollbar-thumb:hover { background: var(--udec-muted); }
 
 /* ---- one control: EventCalendar's buttons and the module's own ---------------------------------- */
-.udec .ec-button, .udec .udec-button, .udec .udec-type-toggle, .udec .udec-chip, .udec .udec-search input {
+.udec .udec-ec-button, .udec .udec-button, .udec .udec-type-toggle, .udec .udec-chip, .udec .udec-search input {
     display: inline-flex;
     align-items: center;
     gap: var(--udec-space-2);
@@ -238,28 +239,28 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip):not(:disabled):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip):not(:disabled):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
 .udec .udec-button[aria-expanded="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
-.udec :is(.ec-button, .udec-button):disabled { color: var(--udec-muted); cursor: default; }
+.udec :is(.udec-ec-button, .udec-button):disabled { color: var(--udec-muted); cursor: default; }
 /* the timeline's group expander is a button too: a small square, not a toolbar control */
-.udec .ec-expander .ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
+.udec .udec-ec-expander .udec-ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
 /* one focus ring, whole: outside the control and above its neighbours (a button group has no gap);
    inside an event or a list row, which sit flush in EventCalendar's scrolling boxes. A browser test
    reads the ring's pixels (tests/browser/focus-ring.mjs). */
 /* the search field stands apart from :is(), whose specificity would else be that of `.udec-search
    input` for every control and win over the events' rule below */
-.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .ec-event):focus-visible,
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event):focus-visible,
 .udec .udec-search input:focus-visible {
     outline: var(--udec-focus-width) solid var(--udec-accent);
     outline-offset: var(--udec-line-width);
 }
-.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run):focus-visible { position: relative; z-index: var(--udec-focus-layer); }
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run):focus-visible { position: relative; z-index: var(--udec-focus-layer); }
 /* the search field's label rises, not the field (a flex item), so the magnifier stays above it */
 .udec .udec-search:focus-within { z-index: var(--udec-focus-layer); }
 /* events keep EventCalendar's own position (absolute in the time grid) */
-.udec .ec-event:focus-visible { z-index: var(--udec-focus-layer); outline-offset: calc(-1 * var(--udec-focus-width)); }
+.udec .udec-event:focus-visible { z-index: var(--udec-focus-layer); outline-offset: calc(-1 * var(--udec-focus-width)); }
 /* Firefox lets Tab reach EventCalendar's scrolling box: the same ring as the controls */
-.udec .ec-main:focus-visible { position: relative; z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
+.udec .udec-ec-main:focus-visible { position: relative; z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
 .udec .udec-button-danger { color: var(--udec-danger); }
 
 /* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
@@ -368,8 +369,9 @@
     background: var(--udec-type);
 }
 
-/* ---- EventCalendar, through its documented properties and classes ------------------------------- */
-.udec .ec {
+/* ---- EventCalendar: its documented CSS variables, and the udec-ec-* and udec-view-* classes the
+   module adds through its theme option (theme.js) ------------------------------------------------- */
+.udec .udec-ec {
     color-scheme: inherit;
     --ec-bg-color: var(--udec-background);
     --ec-text-color: var(--udec-text);
@@ -388,10 +390,12 @@
     height: 100%;
 }
 /* the module's own toolbar navigates: EventCalendar's stays empty */
-.udec .ec-toolbar { display: none; }
-/* a control reached with Tab is scrolled clear of the sticky header and resource column, which
-   EventCalendar sizes with these variables of its own; without them nothing changes */
-.udec .ec-main { border: 0; scroll-padding-top: var(--ec-header-height, 0); scroll-padding-inline-start: var(--ec-sidebar-width, 0); }
+.udec .udec-ec-toolbar { display: none; }
+/* a control reached with Tab is scrolled clear of the sticky header and resource column. EventCalendar
+   sets their sizes as --ec-header-height and --ec-sidebar-width on this element; they are not in its
+   documented list, so the fallback is no padding, and tests/browser/site.spec.mjs fails when an update
+   stops setting them */
+.udec .udec-ec-main { border: 0; scroll-padding-top: var(--ec-header-height, 0); scroll-padding-inline-start: var(--ec-sidebar-width, 0); }
 
 /* a chip: a calm tint of the type colour, read with the type filter as its legend; no stripe */
 .udec .udec-event {
@@ -403,27 +407,27 @@
 /* one line (timeline, month, all-day): the title first; the time and the subtitle wrap to a second
    line that the chip does not show when the title leaves them no room, so no "23:..." fragments */
 /* clip, not hidden: a scroll container would catch EventCalendar's sticky title */
-.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: 1lh; overflow: clip; }
+.udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: 1lh; overflow: clip; }
 /* never an empty chip: an event shorter than a few characters is drawn that wide; its tooltip and
    accessible name keep the whole text */
-.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event { min-inline-size: var(--udec-event-min-width); }
+.udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event { min-inline-size: var(--udec-event-min-width); }
 
-.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
-.udec .udec-event .ec-event-time { color: var(--udec-muted); }
-.udec .udec-event .ec-event-title { font-weight: var(--udec-weight-strong); }
+.udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+.udec .udec-event .udec-event-time { color: var(--udec-muted); }
+.udec .udec-event .udec-event-title { font-weight: var(--udec-weight-strong); }
 .udec .udec-event .udec-subtitle { color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: inherit; }
 /* the list: rows on the background with EventCalendar's tag in the type colour; today marked on its
    day's header only, a whole block in the today colour reads as a selection */
-.udec .ec-list { --ec-today-bg-color: var(--udec-background); }
+.udec .udec-view-list { --ec-today-bg-color: var(--udec-background); }
 /* rows and day heads share one inset */
-.udec .ec-list .ec-day-head { padding: var(--udec-space-2) var(--udec-space-4); background: var(--udec-surface); }
-.udec .ec-list .ec-today .ec-day-head { color: var(--udec-accent); }
-.udec .ec-list .udec-event { --ec-event-bg-color: transparent; padding: var(--udec-space-2) var(--udec-space-4); border-radius: 0; cursor: pointer; }
-.udec .ec-list .udec-event:hover { background: var(--udec-surface-hover); }
+.udec .udec-view-list .udec-ec-day-head { padding: var(--udec-space-2) var(--udec-space-4); background: var(--udec-surface); }
+.udec .udec-view-list .udec-ec-today .udec-ec-day-head { color: var(--udec-accent); }
+.udec .udec-view-list .udec-event { --ec-event-bg-color: transparent; padding: var(--udec-space-2) var(--udec-space-4); border-radius: 0; cursor: pointer; }
+.udec .udec-view-list .udec-event:hover { background: var(--udec-surface-hover); }
 /* the list's tag: a square in the type colour, as the type filter's swatches, not a stripe */
-.udec .ec-list .udec-event .ec-event-tag { flex: none; align-self: flex-start; width: var(--udec-swatch-size); height: var(--udec-swatch-size); margin-top: var(--udec-space-1); border-radius: var(--udec-radius-small); background: var(--udec-type); }
-.udec .ec-list .udec-event .ec-event-title { font-size: var(--udec-font-size); }
+.udec .udec-view-list .udec-event .udec-ec-event-tag { flex: none; align-self: flex-start; width: var(--udec-swatch-size); height: var(--udec-swatch-size); margin-top: var(--udec-space-1); border-radius: var(--udec-radius-small); background: var(--udec-type); }
+.udec .udec-view-list .udec-event .udec-event-title { font-size: var(--udec-font-size); }
 
 /* ---- layout: calendar and panel side by side, the panel below in a narrow container ------------- */
 .udec .udec-body {

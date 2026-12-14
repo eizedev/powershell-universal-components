@@ -283,3 +283,16 @@ test("the display row: today in the calendar's time zone, the title and whether 
     assert.equal(navChanged(shown, { ...shown }), false);
     assert.equal(navChanged(shown, { ...shown, view: "listWeek" }), true);
 });
+
+test("the theme option keeps EventCalendar's classes, adds the module's to the keys a version has, and names each view's kind", async () => {
+    const { theme, withViewThemes, THEME_HOOKS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/theme.js");
+    const themed = theme({ main: "ec-main", event: "ec-event", weekdays: ["ec-sun"] });
+    assert.equal(themed.main, `ec-main ${THEME_HOOKS.main}`);
+    assert.equal(themed.event, "ec-event");
+    assert.deepEqual(themed.weekdays, ["ec-sun"]);
+    assert.equal("sidebar" in themed, false, "a key the installed version lacks is not invented");
+    const views = withViewThemes({ resourceTimelineWeek: { slotDuration: "03:00" } });
+    assert.equal(views.resourceTimelineWeek.slotDuration, "03:00");
+    assert.equal(views.resourceTimelineWeek.theme({ view: "ec-timeline ec-week-view" }).view, "ec-timeline ec-week-view udec-view-timeline");
+    assert.equal(views.listWeek.theme({ view: "ec-list" }).view, "ec-list udec-view-list");
+});

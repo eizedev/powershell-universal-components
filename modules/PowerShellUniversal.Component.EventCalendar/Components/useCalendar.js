@@ -3,6 +3,7 @@ import { createCalendar, destroyCalendar, DayGrid, Interaction, List, ResourceTi
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { changedKeys } from "./options.js";
+import { theme, withViewThemes } from "./theme.js";
 
 /*
  * Our own wrapper around EventCalendar's createCalendar/setOption/destroyCalendar (its public API;
@@ -36,6 +37,9 @@ export function useCalendar(id, host, attach, options, readState, resume) {
         // EventCalendar takes the timeline's column width as a number; it comes from the theme token
         const slotWidth = parseFloat(getComputedStyle(host.current).getPropertyValue("--udec-slot-width"));
         if (Number.isFinite(slotWidth) && slotWidth > 0) start.slotWidth = slotWidth;
+        // set at creation only: setOption("theme") would start again from EventCalendar's defaults
+        start.theme = theme;
+        start.views = withViewThemes(start.views);
         const ec = createCalendar(host.current, PLUGINS, start);
         calendar.current = ec;
         applied.current = options;

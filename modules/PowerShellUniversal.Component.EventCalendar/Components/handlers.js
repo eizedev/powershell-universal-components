@@ -1,4 +1,5 @@
-import { eventPayload, wallClock } from "./events.js";
+import { eventPayload, passes, wallClock } from "./events.js";
+import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
 
 /*
@@ -56,6 +57,22 @@ export function createHandlers(latest) {
             // the timeline opens at the current time or the first event once the events are drawn
             newRange = true;
         }
+    };
+}
+
+/**
+ * All callbacks the calendar is created with: the handlers, the content of an event, its tooltip, the
+ * filter, and the rows or the -LoadEvents source.
+ * @param {{ current: object }} latest
+ * @param {{ loadEvents: boolean, events: object[], convert: (rows: object[]) => object[] }} source
+ */
+export function createCallbacks(latest, { loadEvents, events, convert }) {
+    return {
+        ...createHandlers(latest),
+        eventContent,
+        eventDidMount: (info) => { info.el.title = eventTip(info); },
+        eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
+        ...(loadEvents ? { eventSources: [createEventSource(latest, convert)] } : { events })
     };
 }
 
