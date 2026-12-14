@@ -22,8 +22,8 @@ Each module wraps a library and offers what that library offers.
 - **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid. Events are buttons that Tab
   reaches, and Enter opens the detail panel, whose links and buttons (actions, Delete) work with the
   keyboard. The toolbar is the module's own, and Tab follows its visual order: search, the type
-  filter (buttons with `aria-pressed`), Export, then back, forward, Today, the views (the active one
-  with `aria-pressed`), Enlarge and Full screen; Escape leaves the last two. Export is a menu button
+  filter (buttons with `aria-pressed`), Export, Enlarge and Full screen (Escape leaves the last two),
+  then back, forward, Today and the views (the active one with `aria-pressed`). Export is a menu button
   (arrows, Home, End; Escape closes it and returns the focus). Icons are hidden from screen readers; a
   button that shows only its icon keeps its name and shows it as a tip on hover and focus. The
   selected view's text reaches 4.5:1 on its fill. Every control shows a whole focus ring that no neighbour or

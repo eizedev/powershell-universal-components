@@ -5,10 +5,10 @@ description: "Themes and layout of New-UDEventCalendar: light and dark with the 
 # Themes and layout
 
 The calendar follows the app's light and dark switch. It sits in a frame of its own on the page: a
-toolbar band on a tinted surface, then the calendar and the detail panel. The band's first row acts on
-the data: the search, the type filter (its chips are the legend) and Export. The second row, over the
-calendar beside the panel's head, acts on the display: back, forward, Today and the period, then the
-views, Enlarge and Full screen. Every colour, size, space
+toolbar band on a tinted surface, then the calendar and the detail panel. The band's first row holds the
+search, the type filter (its chips are the legend), Export, Enlarge and Full screen. The second row,
+over the calendar beside the panel's head, holds back, forward and Today, the period in the middle and
+the views. Every colour, size, space
 and font it shows comes from a CSS custom property with a light and a dark default, so an app's
 stylesheet changes the calendar without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
 property that the [charts](../echarts/themes.md#css-custom-properties) and the pivot report read too,
@@ -104,13 +104,14 @@ A flat calendar without its own surface, for a page that frames it already:
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`); the
 panel sits beside it, behind a divider the reader moves (the calendar keeps 40 to 80 % of the width).
-The button in the panel's head collapses it to a narrow strip, and the calendar takes the width. **Enlarge** lets the calendar take the whole window above the page, with the search
-and without the type filter and export; **Full screen** puts it on the screen. Escape or the same
+The button in the panel's head collapses it to a narrow strip, and the calendar takes the width. **Enlarge** lets the calendar take the whole window above the page, with its whole
+toolbar; **Full screen** puts it on the screen. Escape or the same
 button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
 full screen.
 
-In a container narrower than 760 px the panel moves below the calendar. A toolbar row narrower than
-about 36 em shows its buttons as icons only (their names stay for screen readers and show as tips on
-hover and focus); below about 30 em the search takes a line of its own. The rows wrap by whole groups. So it works in a narrow column, a modal, a tab or an expansion
+In a container narrower than 760 px the panel moves below the calendar. A toolbar row whose buttons do
+not fit in one line with their texts, or that is narrower than 36 em, shows them as icons only (their
+names stay for screen readers and show as tips on hover and focus); Today keeps its text. Only then
+do the rows wrap, by whole groups. Below 30 em the search takes a line of its own. So it works in a narrow column, a modal, a tab or an expansion
 panel; a click on an event scrolls the panel into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
 one calendar; the properties set every calendar of the app.

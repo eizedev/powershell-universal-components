@@ -110,12 +110,12 @@ export default function EventCalendar(props) {
 
     return (
         <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
-            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} enlarged={frame.enlarged} />
+            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
             <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}
                 data-split={divider && split !== null ? "" : undefined} style={divider && split !== null ? { "--udec-split": `${split}%` } : undefined}>
                 {/* -Height sets the height of the display row and the calendar; enlarged or on the full screen they fill the frame */}
                 <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
-                    <ViewBar labels={labels} nav={nav} views={views} go={go} frame={frame} />
+                    <ViewBar labels={labels} nav={nav} views={views} go={go} />
                     <div className="udec-calendar" ref={host} />
                 </div>
                 {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}

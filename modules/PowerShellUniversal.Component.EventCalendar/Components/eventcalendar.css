@@ -267,7 +267,8 @@
 .udec:dir(rtl) .udec-flip { transform: scaleX(-1); }
 
 /* ---- the toolbar (Toolbar.jsx): the data row over calendar and panel, the display row over the
-   calendar beside the panel's head. Each row wraps by whole groups. ---------------------------------- */
+   calendar beside the panel's head. A row whose buttons do not fit with their texts gets
+   data-compact (useRowFit.js); after that it wraps by whole groups. --------------------------------- */
 .udec .udec-bar {
     display: flex;
     flex-wrap: wrap;
@@ -279,8 +280,10 @@
 .udec .udec-data-bar { padding-bottom: 0; }
 .udec .udec-view-bar { flex: none; min-height: var(--udec-bar-height); border-bottom: var(--udec-line-width) solid var(--udec-border); }
 .udec .udec-group, .udec .udec-bar-end { display: flex; flex-wrap: nowrap; gap: var(--udec-space-2); }
-.udec .udec-bar-end { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
-/* the period, right after Today and never centred; an h2 that keeps no margin of the page's headings */
+.udec .udec-bar-end { justify-content: flex-end; margin-inline-start: auto; }
+/* the display row: the period in the middle between the navigation and the views, which share the
+   rest equally; an h2 that keeps no margin of the page's headings */
+.udec .udec-view-bar > :is(.udec-bar-start, .udec-bar-end) { flex: 1 1 0; }
 .udec .udec-title { margin: 0; font-size: var(--udec-font-size-title); font-weight: var(--udec-weight-strong); line-height: inherit; white-space: nowrap; }
 .udec .udec-command { position: relative; }
 .udec .udec-icon-only { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
@@ -307,6 +310,10 @@
 }
 .udec .udec-bar-end .udec-command::after { inset-inline-start: auto; inset-inline-end: 0; }
 .udec .udec-icon-only:is(:hover, :focus-visible)::after { display: block; }
+/* a compact row: its buttons show only their icon, the text as their name and tip; Today keeps its text */
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today) { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today):is(:hover, :focus-visible):not([aria-expanded="true"])::after { display: block; }
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today) :is(.udec-label, .udec-caret) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .udec .udec-search { position: relative; display: flex; align-items: center; flex: 0 1 var(--udec-search-width); min-width: var(--udec-search-min-width); max-width: var(--udec-search-max-width); }
 /* the magnifier inside the field, before the text */
 .udec .udec-search .udec-icon { position: absolute; inset-inline-start: var(--udec-space-3); color: var(--udec-muted); pointer-events: none; }
@@ -429,7 +436,7 @@
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
-.udec .udec-main { container: udec-main / inline-size; display: flex; flex-direction: column; height: var(--udec-height); min-width: 0; }
+.udec .udec-main { display: flex; flex-direction: column; height: var(--udec-height); min-width: 0; }
 .udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; }
 
 /* the divider (Divider.jsx, after pivotkit's): the panel's border line, an accent line while pointed
@@ -445,9 +452,8 @@
     .udec { --psu-default-calendar-divider-width: 1.5rem; }
 }
 
-/* Enlarge: the frame takes the window above the page, the type filter and export step aside
-   (Toolbar.jsx); Full
-   screen (the Fullscreen API on the frame): the screen. In both the calendar fills the height. */
+/* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the
+   Fullscreen API on the frame): the screen. In both the calendar fills the height. */
 .udec[data-enlarged] { position: fixed; inset: 0; z-index: var(--udec-enlarged-layer); border-radius: 0; }
 .udec:fullscreen { width: 100%; height: 100%; border: 0; border-radius: 0; }
 .udec:is([data-enlarged], :fullscreen) .udec-body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
@@ -463,21 +469,9 @@
     .udec .udec-panel-collapsed { flex-direction: row; }
 }
 
-/* narrow rows, layout steps of their container's width (container queries take no var()): below
-   36em every button of the row shows only its icon and its text as a tip; below 30em the search
-   takes a line of its own */
-@container udec (max-width: 36em) {
-    .udec .udec-data-bar .udec-command { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
-    .udec .udec-data-bar .udec-command:is(:hover, :focus-visible):not([aria-expanded="true"])::after { display: block; }
-    .udec .udec-data-bar :is(.udec-label, .udec-caret) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+/* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
 @container udec (max-width: 30em) {
     .udec .udec-search { flex-basis: 100%; max-width: none; }
-}
-@container udec-main (max-width: 36em) {
-    .udec .udec-view-bar .udec-command { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
-    .udec .udec-view-bar .udec-command:is(:hover, :focus-visible)::after { display: block; }
-    .udec .udec-view-bar .udec-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */
