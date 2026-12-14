@@ -13,6 +13,10 @@
  * details, tables and code, and the design's dot before every h2) would otherwise style the report's
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
+ *
+ * Perspective's themes and the event calendar's stylesheets go into the page, as in PSU (perspective.js
+ * and eventcalendar.js say why), inside the example's own placeholder: the site's instant navigation
+ * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -93,11 +97,18 @@ function WithState({ Component, props }) {
 
 const roots = new Map();
 
-// the components each example type draws, loaded on demand; pivot ones come with their stylesheets as text
+// the components each example type draws, loaded on demand; all but ECharts come with their stylesheets
+// as text
 const COMPONENTS = {
     echarts: async () => ({ Component: EChart }),
-    perspective: async () => ({ Component: (await import(/* webpackChunkName: "perspective" */ "./perspective.js")).default }),
-    eventcalendar: async () => ({ Component: (await import(/* webpackChunkName: "eventcalendar" */ "./eventcalendar.js")).default }),
+    perspective: async () => {
+        const m = await import(/* webpackChunkName: "perspective" */ "./perspective.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    eventcalendar: async () => {
+        const m = await import(/* webpackChunkName: "eventcalendar" */ "./eventcalendar.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");
         return { Component: m.default, styles: m.styles };
@@ -125,6 +136,26 @@ function isolatedContainer(el, styles) {
     return container;
 }
 
+// one <style> per stylesheet for the whole page, in the first placeholder that needs it; a page switch
+// removes it with its placeholder, and the next page's first example of that kind takes it in again
+const pageSheets = new Map();
+function pageContainer(el, styles) {
+    for (const css of styles) {
+        let style = pageSheets.get(css);
+        if (!style) {
+            style = document.createElement("style");
+            style.textContent = css;
+            pageSheets.set(css, style);
+        }
+        if (!style.isConnected) {
+            el.append(style);
+        }
+    }
+    const container = document.createElement("div");
+    el.append(container);
+    return container;
+}
+
 async function mount(el) {
     if (roots.has(el)) {
         return;
@@ -139,8 +170,8 @@ async function mount(el) {
             throw new Error(`no example "${id}" in examples.json`);
         }
         const load = COMPONENTS[example.component] || COMPONENTS.echarts;
-        const { Component, styles } = await load();
-        root = createRoot(styles ? isolatedContainer(el, styles) : el);
+        const { Component, styles, pageStyles } = await load();
+        root = createRoot(styles ? isolatedContainer(el, styles) : pageStyles ? pageContainer(el, pageStyles) : el);
         roots.set(el, root);
         root.render(<WithState Component={Component} props={propsOf(example, el)} />);
     } catch (e) {
