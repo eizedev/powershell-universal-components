@@ -138,11 +138,12 @@ test("Try it live: one live example per module, in module order, the calendar wi
     expect(hidden).toBeLessThanOrEqual(0);
 });
 
-test("Try it live: More to try lists every example of the site once, and each link leads to it", async ({ page }) => {
+test("Try it live: More to try leads to every example of the site, each heading once", async ({ page }) => {
     await page.goto("/try/");
     const links = await page.locator(".md-content h2 ~ ul a").evaluateAll((as) => as.map((a) => new URL(a.href)));
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
-    expect(links.length).toBe(Object.keys(all).length);
+    // examples under one heading share its entry
+    expect(new Set(links.map(String)).size).toBe(links.length);
     const found = new Set();
     // one load per page; the placeholders are in the page's HTML before any component draws
     for (const [path, hashes] of Map.groupBy(links, (url) => url.pathname)) {
