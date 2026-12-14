@@ -55,7 +55,7 @@ function New-UDEventCalendar {
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
     .PARAMETER Search
-        A search field above the calendar, over title, subtitle and detail texts.
+        A search field above the calendar, over title, subtitle, the type's label and detail texts.
     .PARAMETER TypeFilter
         One toggle per type above the calendar.
     .PARAMETER Export
