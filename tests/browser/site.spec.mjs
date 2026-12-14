@@ -615,6 +615,24 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     expect((await page.screenshot({ clip: below, animations: "disabled" })).equals(focused)).toBe(true);
 });
 
+test("Event calendar: no toolbar button is narrower than its content, from 1024 to 2560 pixels, with the panel open and closed", async ({ page }) => {
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    // the buttons that cut their texts in WebKit: each smaller than what it holds, or past its row's end
+    const cut = () => example.evaluate((root) => [...root.querySelectorAll(".udec-bar")].flatMap((bar) => {
+        const end = bar.getBoundingClientRect().right;
+        return [...bar.querySelectorAll("button")]
+            .filter((b) => b.checkVisibility() && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > end + 1))
+            .map((b) => b.getAttribute("aria-label") || b.innerText.trim());
+    }));
+    for (const width of [1024, 1280, 1700, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        expect(await cut(), `${width}px, panel open`).toEqual([]);
+        await example.getByRole("button", { name: "Hide details" }).click();
+        expect(await cut(), `${width}px, panel closed`).toEqual([]);
+    }
+});
+
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     for (const example of await page.locator("[data-example] .udec").all()) {

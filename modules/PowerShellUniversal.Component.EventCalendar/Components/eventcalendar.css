@@ -267,7 +267,9 @@
 .udec .udec-button-danger { color: var(--udec-danger); }
 
 /* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
-.udec .udec-icon { flex: none; width: var(--udec-icon-size); height: var(--udec-icon-size); }
+/* min-width too: WebKit leaves an inline SVG sized only by width out of the min-content width of the
+   button around it, so a toolbar row measured as fitting while its buttons cut their texts */
+.udec .udec-icon { flex: none; width: var(--udec-icon-size); min-width: var(--udec-icon-size); height: var(--udec-icon-size); }
 .udec:dir(rtl) .udec-flip { transform: scaleX(-1); }
 
 /* ---- the toolbar (Toolbar.jsx): the data row over calendar and panel, the display row over the
