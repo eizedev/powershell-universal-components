@@ -15,8 +15,8 @@ Dates are `DateTime` values or ISO 8601 text (`2026-12-14T22:00`); the calendar 
 other text. A date without a time is still a timed event unless `-AllDay` says so. A date with an
 offset (a local `DateTime`, a `DateTimeOffset`) is a moment, shown in the calendar's `-TimeZone`
 (default: the reader's). A date without one, as most SQL dates come, is shown as
-written. `-TimeZone` takes `local`, `UTC`, an offset such as `+02:00` or an IANA name such as
-`Europe/Berlin`.
+written. `-TimeZone` takes `local`, `UTC`, an offset such as `+02:00` or a zone name the browser
+knows, such as `Europe/Berlin` or `CET`; a name it does not know shows local time.
 
 `Get-Date` returns a local `DateTime`, so dates built from it are moments: a reader in another time
 zone sees them shifted. For times that mean the same clock time everywhere, such as a meeting at

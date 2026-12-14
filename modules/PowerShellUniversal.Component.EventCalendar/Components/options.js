@@ -3,7 +3,7 @@
  * are set (github.com/vkurko/calendar#options); the callbacks are added by EventCalendar.jsx.
  */
 import { VIEW_KINDS } from "./theme.js";
-import { pad } from "./dates.js";
+import { pad, timeZoneOf } from "./dates.js";
 
 export const VIEWS = Object.freeze(Object.keys(VIEW_KINDS));
 
@@ -74,7 +74,7 @@ export function calendarOptions(p, labels, resources) {
     };
     const locale = localeOf(p.locale);
     if (locale) options.locale = locale;
-    if (p.timeZone) options.timeZone = String(p.timeZone);
+    if (p.timeZone) options.timeZone = timeZoneOf(p.timeZone);
     if (p.date) options.date = String(p.date);
     if (p.scrollTime) options.scrollTime = duration(p.scrollTime);
     return options;

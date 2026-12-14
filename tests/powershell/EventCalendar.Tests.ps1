@@ -37,9 +37,10 @@ Describe 'New-UDEventCalendar' {
         (ToJson $c.export) | Should -Be '["json","ics"]'
         $c.panel | Should -BeFalse
     }
-    It 'refuses a time zone that is not local, UTC, an offset or an IANA name' {
+    It 'refuses a time zone that is not local, an offset or a zone name, and takes names without a slash' {
         { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw
         { New-UDEventCalendar -Events @() -TimeZone '+02:00' } | Should -Not -Throw
+        foreach ($zone in 'GMT', 'cet', 'UTC', 'Etc/GMT+1') { { New-UDEventCalendar -Events @() -TimeZone $zone } | Should -Not -Throw -Because $zone }
     }
     It 'converts raw rows with the default columns and sends one flat list, also for a single row' {
         $one = New-UDEventCalendar -Events ([pscustomobject]@{ Id = 1; Title = 'x'; Start = '2026-12-14' })

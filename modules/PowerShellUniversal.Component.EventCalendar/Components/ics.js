@@ -7,7 +7,7 @@
  * VTIMEZONE block with the zone's rules (RFC 5545, 3.2.19). All-day events stay dates.
  */
 
-import { pad } from "./dates.js";
+import { pad, timeZoneOf } from "./dates.js";
 
 /** A text value with RFC 5545's escapes. */
 export function escapeText(value) {
@@ -83,7 +83,8 @@ export function dateProperty(name, d, allDay, zone) {
  * @param {{timeZone?: string, now?: Date, domain?: string}} options
  */
 export function toIcs(events, { timeZone, now = new Date(), domain = "eventcalendar.psu" } = {}) {
-    const zone = !timeZone || timeZone === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : timeZone;
+    const given = timeZoneOf(timeZone);
+    const zone = given === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : given;
     const stamp = utc(now.getTime());
     const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PowerShellUniversal.Component.EventCalendar//EN", "CALSCALE:GREGORIAN"];
     for (const e of events) {

@@ -3,6 +3,7 @@ import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
+import { timeZoneOf } from "./dates.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -17,7 +18,7 @@ export function createHandlers(latest) {
         const handler = latest.current.props[name];
         if (typeof handler === "function") handler(data);
     };
-    const zone = () => latest.current.props.timeZone || "local";
+    const zone = () => timeZoneOf(latest.current.props.timeZone);
     const changed = (kind, info) => {
         const data = { kind, ...eventPayload(info.event), timeZone: zone(), oldStart: wallClock(info.oldEvent && info.oldEvent.start), oldEnd: wallClock(info.oldEvent && info.oldEvent.end) };
         if (info.newResource) {
@@ -110,7 +111,7 @@ function openWhereSomethingHappens(latest) {
     if (!ec) return;
     const view = ec.getView();
     if (view.type.startsWith("timeGrid")) {
-        const time = openTime(view, inView(ec), clockIn(latest.current.props.timeZone, new Date()));
+        const time = openTime(view, inView(ec), clockIn(timeZoneOf(latest.current.props.timeZone), new Date()));
         if (time && time !== ec.getOption("scrollTime")) ec.setOption("scrollTime", time);
         return;
     }
@@ -126,7 +127,7 @@ export function createEventSource(latest, convert) {
         events: (info) => {
             const load = latest.current.props.loadEvents;
             if (typeof load !== "function") return [];
-            const range = { start: wallClock(info.start), end: wallClock(info.end), timeZone: latest.current.props.timeZone || "local" };
+            const range = { start: wallClock(info.start), end: wallClock(info.end), timeZone: timeZoneOf(latest.current.props.timeZone) };
             const failed = (yes) => latest.current.loadFailed?.(yes);
             // a script that fails answers with PSU's error record (its message goes to the app's log):
             // the range stays empty and the calendar says so
