@@ -57,6 +57,39 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         $text | Should -Not -Match 'tool-b'
     }
 
+    It 'takes the licence of a package that ships none from build/licenses/, with its source' {
+        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '5.23.0'; license = 'MIT' }; 'lib-c' = @{ version = '1.0.0'; license = 'ISC' } }
+        foreach ($name in '@event-calendar/core', 'lib-c') {
+            $dir = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' $name) -Force
+            @{ name = $name; license = 'MIT'; author = 'someone' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'package.json')
+        }
+        $text = (& $script:notice -Path $folder) -join "`n"
+        $text | Should -Match 'Source: https://github\.com/vkurko/calendar/blob/v5\.23\.0/LICENSE'
+        $text | Should -Match 'Copyright \(c\) 2021 vkurko'
+        # without an override, the licence the package.json names
+        $text | Should -Match 'The package ships no licence file\. License: MIT; author: someone\.'
+        $text | Should -Not -Match 'Version: 5\.23\.0'
+    }
+
+    It 'stops when the licence in build/licenses/ is for another version than the locked one' {
+        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '0.0.1'; license = 'MIT' } }
+        $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' '@event-calendar/core') -Force
+        { & $script:notice -Path $folder } | Should -Throw '*the lock file has 0.0.1: check the licence of that version*'
+    }
+
+    It 'stops when the source of a licence in build/licenses/ names another version than its Version line' {
+        $folder = & $script:packageFolder @{ 'lib-d' = @{ version = '2.0.0'; license = 'MIT' } }
+        $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' 'lib-d') -Force
+        # a copy of the script reads build/licenses/ next to itself, so the repository stays untouched
+        $build = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'build' 'licenses') -Force
+        $notice = Copy-Item -LiteralPath $script:notice -Destination $build.Parent.FullName -PassThru
+        $override = Join-Path $build 'lib-d.txt'
+        Set-Content -LiteralPath $override -Value "Version: 2.0.0`nSource: https://example.org/lib-d/blob/v1.0.0/LICENSE`n`nMIT"
+        { & $notice -Path $folder } | Should -Throw '*the lock file has 2.0.0*'
+        Set-Content -LiteralPath $override -Value "Version: 2.0.0`nSource: https://example.org/lib-d/blob/v2.0.0/LICENSE`n`nMIT"
+        (& $notice -Path $folder) -join "`n" | Should -Match 'blob/v2\.0\.0/LICENSE'
+    }
+
     It 'skips an optional package that is not installed (one for another platform)' {
         $folder = & $script:packageFolder @{ 'native-x' = @{ version = '1.0.0'; license = 'MIT'; optional = $true } }
         @(& $script:notice -Path $folder) | Should -BeNullOrEmpty

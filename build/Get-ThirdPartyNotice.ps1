@@ -7,8 +7,12 @@
 
 .DESCRIPTION
     Bundled libraries keep their licences: Apache-2.0 and BSD ask for the text and NOTICE with every
-    copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files, or
-    the licence its package.json names when it ships none. An optional package that is not installed
+    copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files.
+    For a package that ships none, build/licenses/<package>.txt holds the licence of its source
+    repository: a first line "Version: <version>", a line "Source: <address>" whose path names that
+    version (/<version>/ or /v<version>/), then the text. When either is not the locked version, the
+    build stops, so the licence is checked again after an update. Without such a file, the notice
+    uses the licence its package.json names. An optional package that is not installed
     (one for another platform) is not in the bundle and is left out. Any other package that is in the
     lock file but not installed stops the build: run npm ci first.
 
@@ -26,6 +30,7 @@
 param([Parameter(Mandatory)][string]$Path)
 $ErrorActionPreference = 'Stop'
 
+$overrides = Join-Path $PSScriptRoot 'licenses'
 $lock = Get-Content -LiteralPath (Join-Path $Path 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
 foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     if (-not $entry.Key -or $entry.Value.dev) { continue }
@@ -39,7 +44,18 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     '=' * 78
     '{0} {1} ({2})' -f ($entry.Key -replace '^.*node_modules/', ''), $entry.Value.version, $entry.Value.license
     '=' * 78
-    if ($files.Count -eq 0) {
+    $override = Join-Path $overrides "$($entry.Key -replace '^.*node_modules/', '').txt"
+    if ($files.Count -eq 0 -and (Test-Path -LiteralPath $override)) {
+        $version, $licence = (Get-Content -LiteralPath $override -Raw) -split '\r?\n', 2
+        $source = ($licence -split '\r?\n', 2)[0]
+        $locked = [regex]::Escape($entry.Value.version)
+        if ($version -ne "Version: $($entry.Value.version)" -or $source -notmatch "^Source: \S*/v?$locked/") {
+            throw ('{0} is for "{1}" ({2}), the lock file has {3}: check the licence of that version and update the file.' -f $override, $version, $source, $entry.Value.version)
+        }
+        'The package ships no licence file. The licence of its source repository:'
+        $licence
+    }
+    elseif ($files.Count -eq 0) {
         # some packages ship no licence file; their package.json names the licence
         $pkg = Get-Content -LiteralPath (Join-Path $dir 'package.json') -Raw | ConvertFrom-Json
         'The package ships no licence file. License: {0}; author: {1}.' -f $pkg.license, $(if ($pkg.author -is [string]) { $pkg.author } elseif ($pkg.author) { $pkg.author.name } else { 'not stated' })
