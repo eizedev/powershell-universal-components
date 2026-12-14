@@ -493,6 +493,54 @@ test("Event calendar and Perspective keep their styles when the site switches pa
     expect(errors).toEqual([]);
 });
 
+test("a content image opens alone in a dialog; the button, Escape, a click beside it and back close it, also after an in-site switch", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    // the theme hides one image of each light and dark pair, and its link with it
+    const links = page.locator("article a.image-zoom");
+    const shown = page.locator("article a.image-zoom:visible");
+    expect(await links.count()).toBe(4);
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-light$/);
+    const dialog = page.locator("dialog.image-zoom");
+    const big = dialog.locator("img");
+    await page.evaluate(() => (document.querySelector("article h1").dataset.kept = "yes"));
+    // by keyboard: Enter opens, the focus is on Close, Escape closes and the focus returns
+    await shown.first().focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("alt", await shown.first().locator("img").getAttribute("alt"));
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    const box = await big.boundingBox();
+    expect(box.width).toBeGreaterThan(1300);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(shown.first()).toBeFocused();
+    // a click beside the image, the Close button, and the browser's back, which keeps the page
+    await shown.first().click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+    await shown.last().click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await shown.first().click();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    expect(new URL(page.url()).pathname).toBe("/eventcalendar/");
+    expect(await page.evaluate(() => document.querySelector("article h1").dataset.kept)).toBe("yes");
+    // the dark theme shows the dark image; after an in-site switch away and back the images open again
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-dark$/);
+    await switchPage(page, "eventcalendar/data/");
+    await switchPage(page, "eventcalendar/");
+    await expect(shown).toHaveCount(2);
+    await shown.first().click();
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("src", /eventcalendar-month-dark\.png$/);
+    await page.keyboard.press("Escape");
+    expect(errors).toEqual([]);
+});
+
 test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
