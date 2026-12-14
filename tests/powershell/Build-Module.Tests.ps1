@@ -77,6 +77,19 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         { & $script:notice -Path $folder } | Should -Throw '*the lock file has 0.0.1: check the licence of that version*'
     }
 
+    It 'stops when the source of a licence in build/licenses/ names another version than its Version line' {
+        $folder = & $script:packageFolder @{ 'lib-d' = @{ version = '2.0.0'; license = 'MIT' } }
+        $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' 'lib-d') -Force
+        # a copy of the script reads build/licenses/ next to itself, so the repository stays untouched
+        $build = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'build' 'licenses') -Force
+        $notice = Copy-Item -LiteralPath $script:notice -Destination $build.Parent.FullName -PassThru
+        $override = Join-Path $build 'lib-d.txt'
+        Set-Content -LiteralPath $override -Value "Version: 2.0.0`nSource: https://example.org/lib-d/blob/v1.0.0/LICENSE`n`nMIT"
+        { & $notice -Path $folder } | Should -Throw '*the lock file has 2.0.0*'
+        Set-Content -LiteralPath $override -Value "Version: 2.0.0`nSource: https://example.org/lib-d/blob/v2.0.0/LICENSE`n`nMIT"
+        (& $notice -Path $folder) -join "`n" | Should -Match 'blob/v2\.0\.0/LICENSE'
+    }
+
     It 'skips an optional package that is not installed (one for another platform)' {
         $folder = & $script:packageFolder @{ 'native-x' = @{ version = '1.0.0'; license = 'MIT'; optional = $true } }
         @(& $script:notice -Path $folder) | Should -BeNullOrEmpty
