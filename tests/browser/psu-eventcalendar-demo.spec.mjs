@@ -35,7 +35,7 @@ test.describe("event calendar demo showcase on PSU", () => {
         await page.goto(`${base}/operations`);
         const calendar = page.locator(CALENDAR);
         await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
-        await calendar.locator(".ec-toolbar").getByRole("button", { name: "List" }).click();
+        await calendar.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
         const rows = calendar.locator(".ec-list .ec-event");
         await expect(rows.first()).toBeVisible();
         await expect(rows.first()).toHaveCSS("cursor", "pointer");
@@ -75,7 +75,9 @@ test.describe("event calendar demo showcase on PSU", () => {
         await calendar.getByRole("button", { name: "Enlarge" }).click();
         const viewport = page.viewportSize();
         await expect.poll(async () => (await calendar.boundingBox()).height).toBe(viewport.height);
-        await expect(calendar.locator(".udec-export")).toBeHidden();
+        // enlarged, the whole toolbar stays
+        await expect(calendar.locator(".udec-export")).toBeVisible();
+        await expect(calendar.getByRole("group", { name: "Filter by type" })).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(calendar.getByRole("button", { name: "Enlarge" })).toBeVisible();
         expect((await calendar.boundingBox()).height).toBeLessThan(viewport.height);
@@ -148,7 +150,7 @@ test.describe("event calendar demo showcase on PSU", () => {
             return marks.some((x) => x >= edge - 1 && x <= main.getBoundingClientRect().right);
         });
         expect(opened).toBe(true);
-        const views = calendar.locator(".ec-toolbar .ec-end button");
+        const views = calendar.locator(".udec-views button");
         for (let i = 0; i < await views.count(); i++) {
             await views.nth(i).click();
             await expect(calendar.locator(".ec-event").first()).toBeVisible();
@@ -174,7 +176,7 @@ test.describe("event calendar demo showcase on PSU", () => {
         await page.goto(`${base}/rooms`);
         const calendar = page.locator(CALENDAR);
         await expect(calendar.locator(".ec-event").first()).toBeVisible({ timeout: 30000 });
-        await expect(calendar.locator(".ec-toolbar").getByRole("button", { name: /week$|^Week|List/ })).toHaveCount(0);
+        await expect(calendar.locator(".udec-views").getByRole("button", { name: /week$|^Week|List/ })).toHaveCount(0);
         const before = await calendar.locator(".ec-event").count();
         // drag across the free time before the 09:00 meeting, in its room's row (the day is scrolled to 07:00)
         const box = await calendar.locator(".ec-event", { hasText: "Weekly ops meeting" }).boundingBox();
