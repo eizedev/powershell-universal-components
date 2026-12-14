@@ -4,9 +4,11 @@ description: "Events of New-UDEventCalendar: clicks, moving, resizing and creati
 
 # Events and updates
 
-Each event parameter takes a script block that runs in PSU with the browser's data in `$EventData`.
-Dates in `$EventData` are wall-clock text of the calendar's time zone (`2026-12-14T22:00:00`), with
-`timeZone` naming it (`local` is the reader's). An all-day event's `end` is the day after its last day.
+Each event parameter takes a script block. It runs in PSU, with the browser's data in `$EventData`.
+
+- Dates in `$EventData` are wall-clock text in the calendar's time zone, such as `2026-12-14T22:00:00`.
+  `timeZone` names that zone; `local` is the reader's.
+- An all-day event's `end` is the day after its last day.
 
 | Parameter | Runs | `$EventData` |
 | --- | --- | --- |
@@ -18,12 +20,16 @@ Dates in `$EventData` are wall-clock text of the calendar's time zone (`2026-12-
 
 ## Editing reports, the script saves
 
-Moving, resizing, creating and deleting are switched on by their handler and only report what the
-reader did. The calendar shows the change at once; saving it is the script's job.
+Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
+`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
+change at once and reports it to the handler. Saving it is your script's job.
 
---8<-- "examples/moving-resizing-and-creating.md"
+### Which room is free when today?
 
-To undo a change the script refuses, or to show the event it created, it sends the stored state back:
+--8<-- "examples/which-room-is-free-when-today.md"
+
+When your script refuses a change, or creates an event, it sends the stored state back. The
+calendar then shows what is saved:
 
 ```powershell
 -OnChange {
@@ -36,20 +42,31 @@ To undo a change the script refuses, or to show the event it created, it sends t
 
 ## The reader's state: Get-UDElement
 
-`Get-UDElement -Id <id>` returns `view` (EventCalendar's view name), `start` and `end` (the visible
-range), `selected` (the selected event, or `$null`), `search` (the search text), `hiddenTypes`
-(the types switched off), `enlarged`, `panelCollapsed` and `panelShare` (the panel's share of the
-width in percent while it stands beside the calendar, else `$null`). PSU mounts a component again
-when the app's theme switches and when a modal opens; the calendar keeps its view, date, selection,
-search, type filter, Enlarge, the collapsed panel, the divider's place and the rows `Set-UDEventCalendarData` sent across that.
+`Get-UDElement -Id <id>` returns what the reader sees:
+
+| Key | Value |
+| --- | --- |
+| `view` | EventCalendar's view name |
+| `start`, `end` | the visible range |
+| `selected` | the selected event, or `$null` |
+| `search` | the search text |
+| `hiddenTypes` | the types switched off |
+| `enlarged`, `panelCollapsed` | whether Enlarge is on and the panel collapsed |
+| `panelShare` | the panel's share of the width in percent while it stands beside the calendar, else `$null` |
+
+PSU mounts a component again when the app's theme switches and when a modal opens. The calendar keeps
+the reader's state across that: view, date, selection, search, type filter, Enlarge, the collapsed
+panel, the divider's place and the rows `Set-UDEventCalendarData` sent.
 
 ## New data from PowerShell
 
-`Set-UDEventCalendarData -Id <id> -Events $events` replaces the events, `-Resources` the rows of the
-timeline; the reader's view, date and selection stay. With `-LoadEvents` the calendar asks PowerShell
-for the events of the visible range on every navigation, with `start`, `end` and `timeZone` in
-`$EventData`; `Set-UDEventCalendarData -Reload` asks again. Give `-Types` with it: the calendar knows
-the types only from there.
+`Set-UDEventCalendarData -Id <id> -Events $events` replaces the events. `-Resources` replaces the rows
+of the timeline. The reader's view, date and selection stay.
+
+`-LoadEvents` loads events per range. On every navigation the calendar asks PowerShell for the events
+of the visible range, with `start`, `end` and `timeZone` in `$EventData`.
+`Set-UDEventCalendarData -Reload` asks again. Give `-Types` with it, because the calendar knows the
+types only from there.
 
 ```powershell
 New-UDEventCalendar -Id 'jobs' -Resources $servers -View ResourceTimelineWeek -Types 'Succeeded', 'Failed' -LoadEvents {
@@ -60,8 +77,9 @@ New-UDButton -Text 'Refresh' -OnClick { Set-UDEventCalendarData -Id 'jobs' -Relo
 
 ## PSU components in the panel
 
-`-DetailContent` returns PSU components (`New-UDTable`, `New-UDButton`, live data) that the panel shows
-under the details of the selected event. It runs on each selection, with the event in `$EventData`:
+`-DetailContent` returns PSU components, such as `New-UDTable`, `New-UDButton` or live data. The panel
+shows them under the details of the selected event. The script block runs on each selection, with
+the event in `$EventData`:
 
 ```powershell
 New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
@@ -71,22 +89,25 @@ New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
 }
 ```
 
-The declarative blocks of `-Details` need no round trip to the server and are searched and exported;
-`-DetailContent` is for what they cannot show.
+Prefer `-Details` where it is enough. Its blocks need no round trip to the server, and search and
+export include them. Use `-DetailContent` for what they cannot show.
 
 When the script of `-LoadEvents` or `-DetailContent` fails, its error goes to the app's log. The
-calendar then says "The events could not be loaded." over the grid, or the panel says "The details
-could not be loaded." (the labels `loadFailed` and `detailFailed`).
+calendar shows a message instead:
+
+- over the grid: "The events could not be loaded." (label `loadFailed`);
+- in the panel: "The details could not be loaded." (label `detailFailed`).
 
 ## Security
 
-- Every event goes to the browser with all its details, also those a reader never opens: leave out
+- Every event goes to the browser with all its details, also those a reader never opens. Leave out
   what readers must not see.
-- The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`;
+- The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
   `New-UDEventCalendarLink` refuses anything else.
-- `$EventData` comes from the browser: treat it like user input, and check in the script that the
-  reader may change the event before saving. `action` can be any text, not only the actions you
-  declared: compare it with them. Pass `start` and `end` of `-LoadEvents` to a query as parameters.
-- Exports are built in the browser from the events the reader sees; nothing goes to the server.
+- `$EventData` comes from the browser. Treat it like user input:
+  - check in the script that the reader may change the event before you save it;
+  - `action` can be any text, not only the actions you declared, so compare it with them;
+  - pass `start` and `end` of `-LoadEvents` to a query as parameters.
+- The browser builds exports from the events the reader sees. Nothing goes to the server.
 
 Next: [Themes and layout](themes.md), [Reference](reference.md).

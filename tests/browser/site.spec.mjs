@@ -445,7 +445,7 @@ test("every example on every page renders and draws values, without errors", asy
 test("Event calendar: a click opens the panel and shows the $EventData of -OnEventClick; the calendar follows the switch", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"]');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"]');
     const patch = example.locator(".udec-event", { hasText: "Patch window Ring 0" });
     await patch.click();
     await expect(example.locator(".udec-panel")).toContainText("Team Windows");
@@ -547,7 +547,7 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
         await openPage(page, "/eventcalendar/");
         // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
         await page.addStyleTag({ content: ".md-top { display: none !important; }" });
-        const calendar = '[data-example="a-week-of-maintenance-windows"] .udec';
+        const calendar = '[data-example="which-maintenance-windows-overlap-this-week"] .udec';
         await page.locator(`${calendar} .udec-event`).first().click();
         for (const mode of ["light", "dark"]) {
             if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
@@ -563,7 +563,7 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
 
 test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-search input").focus();
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     const names = [];
@@ -630,7 +630,7 @@ test("Event calendar: no view draws an event without visible text", async ({ pag
 
 test("Event calendar: the event the panel shows is marked in every view, as aria-current, until the panel is cleared", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).first().click();
     for (const name of ["Week", "Month", "List", "Timeline"]) {
         await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
@@ -649,7 +649,7 @@ test("Event calendar: the event the panel shows is marked in every view, as aria
 
 test("Event calendar: a list row brought into view, by Tab or a script, scrolls clear of the sticky day head", async ({ page, browserName }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
     const row = example.locator(".udec-event").nth(3);
     // the row's top under the day head; scrollIntoView is what focusing it does in Chromium and WebKit
@@ -664,7 +664,7 @@ test("Event calendar: a list row brought into view, by Tab or a script, scrolls 
 
 test("Event calendar: a run history is one Tab stop; the arrow keys, Home and End move its tip", async ({ page }) => {
     await openPage(page, "/eventcalendar/panel/");
-    const example = page.locator('[data-example="a-detail-panel-built-from-data"] .udec');
+    const example = page.locator('[data-example="what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take"] .udec');
     await example.locator(".udec-event", { hasText: "Backup databases" }).first().click();
     const runs = example.locator(".udec-history-run");
     await expect(runs).toHaveCount(5);
@@ -689,7 +689,7 @@ test("Event calendar: a run history is one Tab stop; the arrow keys, Home and En
 
 test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const status = example.getByRole("status").first();
     await expect(status).toHaveText("");
     await example.locator(".udec-search input").fill("no such event anywhere");
@@ -706,7 +706,7 @@ test("Event calendar: a search or type filter that hides every event says so in 
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
 test("Event calendar: EventCalendar puts the module's theme classes and its size variables where the module uses them", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const common = [".udec-ec", ".udec-ec-toolbar", ".udec-ec-main", ".udec-event", ".udec-ec-event-body"];
     const kinds = {
         Timeline: ["timeline", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-expander .udec-ec-button", ".udec-ec-today"],
@@ -738,7 +738,7 @@ test("Event calendar: EventCalendar puts the module's theme classes and its size
 
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const divider = example.getByRole("separator");
     // its value is the panel's share, the pane it controls
     const share = async () => Number(await divider.getAttribute("aria-valuenow"));

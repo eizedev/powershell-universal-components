@@ -5,7 +5,7 @@
 
 @(
     #region EventCalendar
-    @{ Section = 'EventCalendar'; Title = 'A week of maintenance windows'; Text = 'Patch windows, a firmware update and the nightly backups on a resource timeline, one row per ring or system. A click opens the panel with the details; search, the type filter and the export buttons work on what the reader sees.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'Which maintenance windows overlap this week?'; Text = 'Patch windows, a firmware update and the nightly backups on a resource timeline, one row per ring or system. Click a window for its details. Search, the type filter and the exports work on what you see.'; Code = {
             $rows = @(
                 [pscustomobject]@{ Id = 'ring0'; Title = 'Ring 0 - Pilot'; Group = 'Patching' }
                 [pscustomobject]@{ Id = 'ring1'; Title = 'Ring 1 - Servers'; Group = 'Patching' }
@@ -28,7 +28,7 @@
                 -Types ([ordered]@{ patch = 'Patch window'; maintenance = 'Maintenance'; backup = 'Backup' }) -Search -TypeFilter -Export Csv, Ics -OnEventClick { Show-UDToast -Message $EventData.title }
         }
     }
-    @{ Section = 'EventCalendar'; Title = 'All-day events on a month'; Text = 'Vacations and on-call duty as all-day events, next to a few meetings: -AllDay names the column that says so, and End is the day after the last day. The month shows them as bars across the days.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'Who is away or on call this month?'; Text = 'Vacations and on-call duty are all-day events. -AllDay names the column that marks them. End is the day after the last day.'; Code = {
             $absences = @(
                 [pscustomobject]@{ Id = 1; Title = 'Vacation Anna'; Start = '2026-12-07'; End = '2026-12-12'; AllDay = $true; Type = 'vacation' }
                 [pscustomobject]@{ Id = 2; Title = 'On call Ben'; Start = '2026-11-30'; End = '2026-12-07'; AllDay = $true; Type = 'oncall' }
@@ -46,7 +46,7 @@
                 -Types ([ordered]@{ vacation = 'Vacation'; oncall = 'On call'; training = 'Training'; meeting = 'Meeting' })
         }
     }
-    @{ Section = 'EventCalendar'; Title = 'A detail panel built from data'; Text = 'Click the backup job to see every kind of block in the panel. Its machines are action links: a click sends the action to -OnAction.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'What does a backup job cover, and how long did its last runs take?'; Text = 'Click a backup job. The panel shows every kind of block. Its machines are action links that call -OnAction.'; Code = {
             $jobs = @(
                 [pscustomobject]@{ Id = 'bk1'; Title = 'Backup databases'; Day = 1; Hour = 19; Machines = 'SRV-SQL01', 'SRV-SQL02'; Runs = 82, 95, 88, 140, 91 }
                 [pscustomobject]@{ Id = 'bk2'; Title = 'Backup file servers'; Day = 0; Hour = 18; Machines = 'SRV-FS01', 'SRV-FS02'; Runs = 61, 58, 66, 70, 64 }
@@ -71,7 +71,7 @@
                 -Actions ([ordered]@{ open = 'Open in PSU' }) -OnAction { Show-UDToast -Message $EventData.action }
         }
     }
-    @{ Section = 'EventCalendar'; Title = 'Moving, resizing and creating'; Text = 'Drag a booking to another time or room, pull its end, or select a free range to book it. On this page the calendar shows the $EventData the script would get.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'Which room is free when today?'; Text = 'Drag a booking to another time or room, pull its end, or select a free range to book it. On this page the calendar shows the $EventData the script would get.'; Code = {
             $rooms = 'Atlas', 'Boreal', 'Cirrus', 'Delta', 'Echo', 'Fjord' | ForEach-Object { [pscustomobject]@{ Id = $_; Title = $_ } }
             $day = [datetime]'2026-12-14'
             $bookings = @(
@@ -95,7 +95,7 @@
                 }
         }
     }
-    @{ Section = 'EventCalendar'; Title = 'A calendar in your colours'; Text = 'Two type colours and smaller corners, set with -Style for this calendar only.'; Code = {
+    @{ Section = 'EventCalendar'; Title = 'How does a calendar take my app''s colours?'; Text = 'Two type colours and smaller corners, set with -Style for this calendar only.'; Code = {
             $events = @(
                 [pscustomobject]@{ Id = 1; Title = 'Release 4.2'; Start = [datetime]'2026-12-14T10:00'; End = [datetime]'2026-12-14T12:00'; Type = 'release' }
                 [pscustomobject]@{ Id = 2; Title = 'Release 4.2.1'; Start = [datetime]'2026-12-16T14:00'; End = [datetime]'2026-12-16T15:30'; Type = 'release' }
