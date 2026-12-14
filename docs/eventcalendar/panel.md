@@ -16,7 +16,8 @@ returns a dictionary per row; each key is a label, each value one block:
 | `New-UDEventCalendarTable` | a small table of a few rows |
 | `New-UDEventCalendarHistory` | run history: one bar per run against the planned line, with a legend and a tip per bar |
 
-The panel shows data only, never markup or code. `-Actions` adds buttons for every event, `-OnDelete`
+The panel shows data only, never markup or code: a hashtable, a script block or another object is left
+out with a warning, and so is text under the same key as links (give it a key of its own). `-Actions` adds buttons for every event, `-OnDelete`
 a Delete button. An action's label can name an icon: `@{ open = @{ text = 'Open in a modal'; icon = 'open' } }`.
 The names: `open`, `download`, `search`, `x`, `trash`, `month`, `week`, `timeline`, `list`, `today`,
 `panel`, `enlarge`, `fullScreen`. For live data or real PSU components in the panel, see

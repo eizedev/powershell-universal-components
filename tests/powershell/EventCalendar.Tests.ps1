@@ -156,6 +156,26 @@ Describe 'ConvertTo-UDEventCalendarData' {
     It 'refuses -Details that do not return a dictionary' {
         { [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details { 'text' } } | Should -Throw '*dictionary*'
     }
+    It 'leaves out detail values the panel cannot show, with one warning naming their keys' {
+        $rows = 1..3 | ForEach-Object { [pscustomobject]@{ Id = $_; Start = '2026-12-14' } }
+        $events = $rows | ConvertTo-UDEventCalendarData -WarningVariable warned -WarningAction SilentlyContinue -Details {
+            [ordered]@{
+                Owner    = 'Team Windows'
+                Config   = @{ a = 1 }
+                Script   = { Get-Date }
+                Machines = (New-UDEventCalendarLink -Text 'A' -Url '/a'), 'a note'
+                Mixed    = 'kept', @{ b = 2 }
+            }
+        }
+        $blocks = $events[0].details
+        $blocks.label | Should -Be 'Owner', 'Machines', 'Mixed'
+        $blocks[1].kind | Should -Be 'links'
+        @($blocks[1].items).Count | Should -Be 1
+        $blocks[2].kind | Should -Be 'text'
+        $blocks[2].value | Should -Be 'kept'
+        $warned | Should -HaveCount 1
+        "$warned" | Should -BeLike '*under: Config, Machines, Mixed, Script.*'
+    }
 }
 
 Describe 'The panel helpers' {
