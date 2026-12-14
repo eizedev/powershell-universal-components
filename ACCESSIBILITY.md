@@ -33,7 +33,7 @@ Each module wraps a library and offers what that library offers.
   - A status line in a polite live region says when a search or the type filter hides every event,
     and when the events or details could not be loaded.
   - Every control shows a whole focus ring that no neighbour or scrolling box cuts off (a browser test
-    reads its pixels). The panel's collapse button stays focused and says its state with
+    reads its pixels), with one exception under Known limitations. The panel's collapse button stays focused and says its state with
     `aria-expanded`.
   - The divider between calendar and panel is a separator whose value is the panel's share, also as
     text. The arrow keys move it in steps of 2 %; Home gives the panel its least width, End its most.
@@ -74,6 +74,10 @@ The PowerShell Universal versions and browsers under
   pointer: measured on PSU 2026.3.5 in Chromium, where arrow keys (also with Shift, Alt or Ctrl) and
   Space change nothing on a focused event. An app that edits events offers a form for it as well,
   for example a `-OnAction` that opens a modal. The calendar is not tested with a screen reader.
+- In Firefox, an event calendar's scrolling box is a Tab stop of its own, and its focus ring is cut
+  off at the left and right ([#464](https://github.com/eizedev/powershell-universal-components/issues/464)).
+- While an event calendar is enlarged, Tab can move to the page's controls behind it; Escape or the
+  button leaves the enlarged view ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier
