@@ -521,6 +521,17 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await expect(example.getByRole("separator")).toHaveCount(0);
     await example.getByRole("button", { name: "Show details" }).click();
     await expect.poll(share).toBe(dragged);
+    // collapsed again, a click on an event opens the panel with it, the divider where it was
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await example.locator(".ec-event", { hasText: "Patch window Ring 0" }).click();
+    await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 0");
+    await expect(page.locator(".psu-event pre")).toContainText('"title": "Patch window Ring 0"');
+    await expect.poll(share).toBe(dragged);
+    // and Enter on a focused event does the same
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await example.locator(".ec-event", { hasText: "Patch window Ring 1" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {

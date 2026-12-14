@@ -33,7 +33,8 @@ the panel's width, the whole width when the panel sits below the calendar.
 
 The divider between calendar and panel moves with the mouse or, focused, with the arrow keys, Home
 and End. The head of the panel has a button that collapses it to a narrow strip; the calendar then
-takes the width, and expanding brings the divider back where it was
+takes the width. A click on an event, or Enter, opens it again with that event; expanding brings
+the divider back where it was
 ([Themes and layout](themes.md#layout)).
 
 ## Search and export

@@ -27,6 +27,8 @@ export function createHandlers(latest) {
     return {
         eventClick: ({ event }) => {
             latest.current.select(event);
+            // a collapsed panel opens with the event (the divider keeps its place, EventCalendar.jsx)
+            if (latest.current.frame.collapsed) latest.current.frame.setCollapsed(false);
             latest.current.reveal?.();
             call("onEventClick", { ...eventPayload(event), timeZone: zone() });
         },
