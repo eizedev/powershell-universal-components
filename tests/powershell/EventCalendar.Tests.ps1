@@ -212,6 +212,13 @@ Describe 'The panel helpers' {
         $planned[0].details[0].planned | Should -Be 90
     }
 
+    It 'leaves out a run history without runs' {
+        $events = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
+            [ordered]@{ Owner = 'A'; Runs = New-UDEventCalendarHistory -Runs @() -Planned 90 }
+        }
+        $events[0].details.label | Should -Be 'Owner'
+    }
+
     It 'New-UDEventCalendarHistory keeps the last 100 runs' {
         $history = New-UDEventCalendarHistory -Runs (1..150)
         @($history.runs).Count | Should -Be 100

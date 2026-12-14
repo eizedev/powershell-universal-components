@@ -11,7 +11,7 @@ function New-UDEventCalendarHistory {
         'How long did the last 10 runs take?'.
     .PARAMETER Runs
         The runs, oldest first: objects or hashtables. The last 100 are kept, so a long history does not
-        grow the page.
+        grow the page. Without runs (a job that never ran) the panel leaves the block out.
     .PARAMETER Value
         The column with the bar's value. Default: Value.
     .PARAMETER Failed

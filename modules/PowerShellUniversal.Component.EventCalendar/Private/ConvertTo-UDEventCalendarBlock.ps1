@@ -6,9 +6,9 @@ function ConvertTo-UDEventCalendarBlock {
         Each entry is one block, its key the label. The kind follows the value: text (a string,
         number, date or boolean), list (several values), links (one or more New-UDEventCalendarLink),
         table (New-UDEventCalendarTable), history (New-UDEventCalendarHistory). Empty values are left
-        out, and so are values the panel cannot show: a hashtable, a script block, an object without text
-        of its own, or text beside links in one entry; their keys go into -Unshown. Only data goes to the browser, never
-        markup or code.
+        out, and so is a run history without runs. Values the panel cannot show are left out too: a
+        hashtable, a script block, an object without text of its own, or text beside links in one entry;
+        their keys go into -Unshown. Only data goes to the browser, never markup or code.
     .PARAMETER Details
         What the -Details script block returned for one row: a dictionary ([ordered] keeps the order).
     .PARAMETER Unshown
@@ -51,6 +51,8 @@ function ConvertTo-UDEventCalendarBlock {
             [pscustomobject]@{ label = $label; kind = 'table'; columns = $first.columns; rows = $first.rows }
         }
         elseif ($first.PSObject.TypeNames -contains 'UDEventCalendar.History') {
+            # a job that never ran: left out like an empty value
+            if (-not @($first.runs).Count) { continue }
             $history = [ordered]@{ label = $label; kind = 'history'; runs = $first.runs; unit = $first.unit }
             # a history without -Planned has no plan: no line, no legend entry, no slow runs
             if ($first.PSObject.Properties['planned']) { $history.planned = $first.planned }

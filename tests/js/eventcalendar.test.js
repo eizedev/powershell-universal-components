@@ -396,3 +396,8 @@ test("a run history without a plan has none: null, missing or empty is not a pla
     assert.equal(normalizeBlocks([{ label: "Runs", kind: "history", runs }])[0].planned, null);
     assert.equal(normalizeBlocks([{ label: "Runs", kind: "history", runs, planned: 0 }])[0].planned, 0);
 });
+
+test("a run history without runs is left out, like an empty list", () => {
+    const blocks = normalizeBlocks([{ label: "Runs", kind: "history", runs: [] }, { label: "Bad", kind: "history", runs: [{ value: "x" }] }, { label: "Owner", kind: "text", value: "A" }]);
+    assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
+});

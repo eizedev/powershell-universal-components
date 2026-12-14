@@ -31,7 +31,8 @@ plan, and a legend for the states (ok, over plan, failed). A run over `-Planned`
 over plan. Each state has a fill of its own, so it does not rest on colour alone. Hovering or focusing
 a bar shows its date, value and state. The bars are one Tab stop, on the newest run; the arrow keys,
 Home and End move between them. The dates thin out to what fits, and the chart takes
-the panel's width, the whole width when the panel sits below the calendar.
+the panel's width, the whole width when the panel sits below the calendar. A history without runs
+(a job that never ran) is left out.
 
 The divider between calendar and panel moves with the mouse or, focused, with the arrow keys in steps
 of 2 %. Home gives the panel its least width, End its most.
