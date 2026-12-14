@@ -13,8 +13,9 @@ function New-UDEventCalendarHistory {
         The runs, oldest first: objects or hashtables. The last 100 are kept, so a long history does not
         grow the page. Without runs (a job that never ran) the panel leaves the block out.
     .PARAMETER Value
-        The column with the bar's value. Default: Value. A run whose value is not a number is left out
-        with a warning that names its position.
+        The column with the bar's value: a number of 0 or more. Default: Value. A run whose value is
+        not such a number (text, a boolean, an empty value, NaN, a negative number) is left out with a
+        warning that names its position. Pass numbers, not text: '12,5' reads as 125.
     .PARAMETER Failed
         The column that is true for a failed run. Default: Failed.
     .PARAMETER Label
@@ -50,15 +51,16 @@ function New-UDEventCalendarHistory {
         $position++
         $v = $run.PSObject.Properties[$Value]
         if (-not $v -or $null -eq $v.Value) { continue }
-        $number = $v.Value -as [double]
-        if ($null -eq $number) { $notNumber.Add($position); continue }
+        # a number of 0 or more: not a boolean, not empty text, not NaN or infinite
+        $number = if ($v.Value -is [bool] -or ($v.Value -is [string] -and -not $v.Value.Trim())) { $null } else { $v.Value -as [double] }
+        if ($null -eq $number -or [double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -lt 0) { $notNumber.Add($position); continue }
         $f = $run.PSObject.Properties[$Failed]
         $l = $run.PSObject.Properties[$Label]
         $state = if ($f -and $f.Value -eq $true) { 'failed' } elseif ($hasPlanned -and $number -gt $Planned * $SlowFactor) { 'slow' } else { 'ok' }
         [pscustomobject]@{ value = $number; state = $state; label = if ($l -and $null -ne $l.Value) { [string]$l.Value } else { '' } }
     }
     if ($notNumber.Count) {
-        Write-Warning ('New-UDEventCalendarHistory: run(s) {0} left out whose column {1} is not a number.' -f ($notNumber -join ', '), $Value)
+        Write-Warning ('New-UDEventCalendarHistory: run(s) {0} left out whose column {1} is not a number of 0 or more.' -f ($notNumber -join ', '), $Value)
     }
     $list = @($list)
     if ($list.Count -gt 100) { $list = $list[-100..-1] }

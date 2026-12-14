@@ -33,7 +33,8 @@ a bar shows its date, value and state. The bars are one Tab stop, on the newest 
 Home and End move between them. The dates thin out to what fits, and the chart takes
 the panel's width, the whole width when the panel sits below the calendar. A history keeps its last
 100 runs, so a long one does not grow the page; a history without runs (a job that never ran) is left
-out.
+out. A run whose value is not a number of 0 or more is left out with a warning; pass numbers, not
+text, as `'12,5'` reads as 125.
 
 The divider between calendar and panel moves with the mouse or, focused, with the arrow keys in steps
 of 2 %. Home gives the panel its least width, End its most.
