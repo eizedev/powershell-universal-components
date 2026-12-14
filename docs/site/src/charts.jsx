@@ -156,11 +156,25 @@ function pageContainer(el, styles) {
     return container;
 }
 
+// a reader takes a live example for one more screenshot: a label above it says that it runs, and
+// examples.css frames the two together
+const LIVE = "Live example: the real component, running in your browser. Try it.";
+function labelLive(el) {
+    if (el.previousElementSibling?.classList.contains("psu-example-label")) {
+        return;
+    }
+    const label = document.createElement("p");
+    label.className = "psu-example-label";
+    label.textContent = LIVE;
+    el.before(label);
+}
+
 async function mount(el) {
     if (roots.has(el)) {
         return;
     }
     roots.set(el, null);
+    labelLive(el);
     const id = el.getAttribute("data-example");
     let root = null;
     try {

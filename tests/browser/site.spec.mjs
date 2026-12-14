@@ -107,6 +107,22 @@ async function saveView(report, name) {
     await menu.locator("[data-testid=saved-view-name]").press("Enter");
 }
 
+test("every live example is labelled as live, on each module's overview, and the start page says how they run", async ({ page }) => {
+    for (const path of ["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]) {
+        const count = await openPage(page, path);
+        expect(count, path).toBeGreaterThan(0);
+        const labels = page.locator(".psu-example-label + .psu-example");
+        await expect(labels, path).toHaveCount(count);
+        await expect(page.locator(".psu-example-label").first()).toHaveText("Live example: the real component, running in your browser. Try it.");
+        await expect(page.locator('.md-content a[href$="index.md#live-examples"], .md-content a[href*="#live-examples"]').first(), path).toBeVisible();
+    }
+    await page.goto("/");
+    await expect(page.locator("#live-examples")).toContainText("run live in your browser");
+    // one example to try per module, in the order of the start page
+    const tries = page.locator(".md-content p", { hasText: "One to try per module" }).getByRole("link");
+    expect(await tries.evaluateAll((links) => links.map((a) => new URL(a.href).pathname))).toEqual(["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]);
+});
+
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/pivot/");

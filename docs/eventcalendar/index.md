@@ -29,6 +29,8 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar).
 
+The examples on these pages run live in your browser ([how](../index.md#live-examples)); the first one is [below](#which-maintenance-windows-overlap-this-week).
+
 ## Which maintenance windows overlap this week?
 
 --8<-- "examples/which-maintenance-windows-overlap-this-week.md"

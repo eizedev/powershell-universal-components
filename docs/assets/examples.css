@@ -7,6 +7,24 @@
   background: var(--md-default-bg-color);
   min-height: 4em;
 }
+/* a live example, set apart from the screenshots: the label charts.jsx puts above it, as a tab of its frame */
+.md-typeset .psu-example-label {
+  width: fit-content;
+  margin: 1em 0 0;
+  padding: 0.25em 0.8em;
+  border: 2px solid var(--md-accent-fg-color);
+  border-bottom: 0;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: var(--surface);
+  color: var(--md-default-fg-color);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+.psu-example-label + .psu-example {
+  margin-top: 0;
+  border: 2px solid var(--md-accent-fg-color);
+  border-top-left-radius: 0;
+}
 .psu-example-error {
   color: var(--md-typeset-color);
   border-left: 0.2rem solid #e53935;
