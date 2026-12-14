@@ -167,11 +167,23 @@ test("Try it live: More to try leads to every example of the site, each heading 
     expect([...found].sort()).toEqual(Object.keys(all).sort());
 });
 
+// scrolls an element to the middle of the window and waits until it stops moving (examples above it
+// still drawing push it down), so a click by position lands on it
+async function centredAtRest(locator) {
+    await locator.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect.poll(() => locator.evaluate((el) => new Promise((done) => {
+        const top = el.getBoundingClientRect().top;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(el.getBoundingClientRect().top === top)));
+    }))).toBe(true);
+}
+
 test("Try it live: a link to a page of the app shows where it goes instead of opening it", async ({ page }) => {
     await openPage(page, "/try/");
     const example = page.locator(".psu-example[data-select]");
+    await centredAtRest(example);
     await example.locator(".udec-panel a", { hasText: "CHG0041872" }).click();
-    await expect(page).toHaveURL(/\/try\/$/);
+    // still on the page; the hash follows the heading in view (navigation.tracking)
+    await expect(page).toHaveURL(/\/try\/(#[\w-]*)?$/);
     await expect(page.locator(".psu-example[data-select] + .psu-event")).toHaveText(/In your app this link opens \/ops\/changes\/CHG0041872\./);
 });
 
@@ -1149,11 +1161,7 @@ test("tooltip after Restore in the toolbox: grouped bars list every series again
     const example = page.locator('[data-example="a-bar-chart-from-any-powershell-objects"]');
     // the chart in the middle of the window and at rest before its icons are measured: at the window's
     // edge, WebKit on Linux missed the Restore click
-    await example.evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await expect.poll(() => example.evaluate((el) => new Promise((done) => {
-        const top = el.getBoundingClientRect().top;
-        requestAnimationFrame(() => requestAnimationFrame(() => done(el.getBoundingClientRect().top === top)));
-    }))).toBe(true);
+    await centredAtRest(example);
     const button = (title) => example.evaluate((el, t) => {
         const d = [...el.querySelectorAll("div")].find((n) => n.echarts);
         const box = d.getBoundingClientRect();
