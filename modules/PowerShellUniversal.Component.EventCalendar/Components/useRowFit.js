@@ -10,10 +10,14 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 // a layout step in em of the row's font size: below it a row always shows icons
 const ICONS_BELOW = 36;
 
-/** Whether the row's items, and the items of its end group, stand in one line. */
+/**
+ * Whether the row's items, and the items of its end group, stand in one line: every item starts above
+ * the bottom of every other (they are centred and differ in height, so their tops differ).
+ */
 function oneLine(row) {
-    const tops = [...row.querySelectorAll(":scope > *, :scope > .udec-bar-end > *")].map((e) => e.getBoundingClientRect().top);
-    return tops.every((t) => Math.abs(t - tops[0]) <= 1);
+    const boxes = [...row.querySelectorAll(":scope > *, :scope > .udec-bar-end > *")].map((e) => e.getBoundingClientRect());
+    const bottom = Math.min(...boxes.map((b) => b.bottom));
+    return boxes.every((b) => b.top < bottom);
 }
 
 /** Measures the row with its texts and sets data-compact where they do not fit; before the next paint. */
