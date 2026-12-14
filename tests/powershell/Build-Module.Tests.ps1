@@ -57,6 +57,19 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         $text | Should -Not -Match 'tool-b'
     }
 
+    It 'takes the licence of a package that ships none from build/licenses/, with its source' {
+        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '5.23.0'; license = 'MIT' }; 'lib-c' = @{ version = '1.0.0'; license = 'ISC' } }
+        foreach ($name in '@event-calendar/core', 'lib-c') {
+            $dir = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' $name) -Force
+            @{ name = $name; license = 'MIT'; author = 'someone' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'package.json')
+        }
+        $text = (& $script:notice -Path $folder) -join "`n"
+        $text | Should -Match 'Source: https://github\.com/vkurko/calendar/blob/v5\.23\.0/LICENSE'
+        $text | Should -Match 'Copyright \(c\) 2021 vkurko'
+        # without an override, the licence the package.json names
+        $text | Should -Match 'The package ships no licence file\. License: MIT; author: someone\.'
+    }
+
     It 'skips an optional package that is not installed (one for another platform)' {
         $folder = & $script:packageFolder @{ 'native-x' = @{ version = '1.0.0'; license = 'MIT'; optional = $true } }
         @(& $script:notice -Path $folder) | Should -BeNullOrEmpty

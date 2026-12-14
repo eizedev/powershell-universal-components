@@ -7,8 +7,9 @@
 
 .DESCRIPTION
     Bundled libraries keep their licences: Apache-2.0 and BSD ask for the text and NOTICE with every
-    copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files, or
-    the licence its package.json names when it ships none. An optional package that is not installed
+    copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files.
+    For a package that ships none, build/licenses/<package>.txt holds the licence of its source
+    repository, with the address it came from; without that file, the licence its package.json names. An optional package that is not installed
     (one for another platform) is not in the bundle and is left out. Any other package that is in the
     lock file but not installed stops the build: run npm ci first.
 
@@ -26,6 +27,7 @@
 param([Parameter(Mandatory)][string]$Path)
 $ErrorActionPreference = 'Stop'
 
+$overrides = Join-Path $PSScriptRoot 'licenses'
 $lock = Get-Content -LiteralPath (Join-Path $Path 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
 foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     if (-not $entry.Key -or $entry.Value.dev) { continue }
@@ -39,7 +41,12 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     '=' * 78
     '{0} {1} ({2})' -f ($entry.Key -replace '^.*node_modules/', ''), $entry.Value.version, $entry.Value.license
     '=' * 78
-    if ($files.Count -eq 0) {
+    $override = Join-Path $overrides "$($entry.Key -replace '^.*node_modules/', '').txt"
+    if ($files.Count -eq 0 -and (Test-Path -LiteralPath $override)) {
+        'The package ships no licence file. The licence of its source repository:'
+        Get-Content -LiteralPath $override -Raw
+    }
+    elseif ($files.Count -eq 0) {
         # some packages ship no licence file; their package.json names the licence
         $pkg = Get-Content -LiteralPath (Join-Path $dir 'package.json') -Raw | ConvertFrom-Json
         'The package ships no licence file. License: {0}; author: {1}.' -f $pkg.license, $(if ($pkg.author -is [string]) { $pkg.author } elseif ($pkg.author) { $pkg.author.name } else { 'not stated' })
