@@ -16,7 +16,7 @@ const ICONS_BELOW = 36;
  */
 function oneLine(row) {
     const boxes = [...row.querySelectorAll(":scope > *, :scope > .udec-bar-end > *")].map((e) => e.getBoundingClientRect());
-    const bottom = Math.min(...boxes.map((b) => b.bottom));
+    const bottom = boxes.reduce((m, b) => Math.min(m, b.bottom), Infinity);
     return boxes.every((b) => b.top < bottom);
 }
 

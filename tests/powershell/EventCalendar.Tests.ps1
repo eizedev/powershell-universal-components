@@ -176,6 +176,12 @@ Describe 'The panel helpers' {
         ($history.runs | ForEach-Object state) -join ',' | Should -Be 'ok,ok,slow'
         ((New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor 1.2).runs[0].state) | Should -Be 'ok'
     }
+    It 'New-UDEventCalendarHistory keeps the last 100 runs' {
+        $history = New-UDEventCalendarHistory -Runs (1..150)
+        @($history.runs).Count | Should -Be 100
+        $history.runs[0].value | Should -Be 51
+        $history.runs[-1].value | Should -Be 150
+    }
 }
 
 Describe 'Set-UDEventCalendarData' {

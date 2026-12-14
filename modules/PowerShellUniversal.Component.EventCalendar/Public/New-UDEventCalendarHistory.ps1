@@ -10,7 +10,8 @@ function New-UDEventCalendarHistory {
         focus. The block's name in -Details is its title: name it after the question it answers, such as
         'How long did the last 10 runs take?'.
     .PARAMETER Runs
-        The runs, oldest first: objects or hashtables.
+        The runs, oldest first: objects or hashtables. The last 100 are kept, so a long history does not
+        grow the page.
     .PARAMETER Value
         The column with the bar's value. Default: Value.
     .PARAMETER Failed
@@ -51,7 +52,9 @@ function New-UDEventCalendarHistory {
         $state = if ($f -and $f.Value -eq $true) { 'failed' } elseif ($hasPlanned -and $number -gt $Planned * $SlowFactor) { 'slow' } else { 'ok' }
         [pscustomobject]@{ value = $number; state = $state; label = if ($l -and $null -ne $l.Value) { [string]$l.Value } else { '' } }
     }
-    $history = [ordered]@{ PSTypeName = 'UDEventCalendar.History'; runs = @($list); unit = $Unit }
+    $list = @($list)
+    if ($list.Count -gt 100) { $list = $list[-100..-1] }
+    $history = [ordered]@{ PSTypeName = 'UDEventCalendar.History'; runs = $list; unit = $Unit }
     if ($hasPlanned) { $history.planned = $Planned }
     [pscustomobject]$history
 }

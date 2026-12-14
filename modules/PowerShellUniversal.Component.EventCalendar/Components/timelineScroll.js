@@ -13,7 +13,8 @@
  * @returns {number | null} null: nothing to scroll to
  */
 export function scrollTarget({ now, events, sidebar, margin, scroll }) {
-    const target = now ?? (events.length ? Math.min(...events) : null);
+    // a loop, not Math.min(...events): a long range has more events than a call takes arguments
+    const target = now ?? (events.length ? events.reduce((a, b) => Math.min(a, b)) : null);
     if (target === null) return null;
     return Math.max(0, Math.round(scroll + target - sidebar - margin));
 }
