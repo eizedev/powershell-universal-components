@@ -90,6 +90,11 @@ function Get-Slug([string]$Text) {
     ($Text.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
 }
 
+# the id the site gives a heading (Python-Markdown's slugify): punctuation dropped, not replaced
+function Get-HeadingAnchor([string]$Text) {
+    (($Text -replace '[^\w\s-]', '').Trim().ToLowerInvariant() -replace '[-\s]+', '-')
+}
+
 # the code as written in examples.ps1, without the indentation of the file
 function Format-ExampleCode([scriptblock]$Code) {
     $lines = $Code.ToString().TrimEnd().Trim("`r", "`n") -split '\r?\n'
@@ -190,6 +195,29 @@ $unused = $examples.Keys | Where-Object { $_ -notin $included }
 if ($unused) { throw "Examples on no page (include them with --8<-- `"examples/<id>.md`"): $($unused -join ', ')" }
 $twice = $included | Group-Object | Where-Object Count -GT 1 | ForEach-Object Name
 if ($twice) { throw "Examples included more than once: $($twice -join ', ')" }
+
+# "More to try" on try.md: every example of a module, as its heading on its page, in the order of the
+# navigation and of each page (examples/more-<module>.md)
+$navOrder = (Select-String -LiteralPath (Join-Path $repo 'zensical.toml') -Pattern '=\s*"([^"]+\.md)"').Matches | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+$listed = @{}
+$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @() }
+foreach ($page in $navOrder) {
+    $heading = $null
+    foreach ($line in Get-Content -LiteralPath (Join-Path $docs $page)) {
+        if ($line -match '^#{2,6} (.+?)(?: \{ #([\w-]+) \})?$') { $heading = @{ text = $Matches[1]; anchor = if ($Matches[2]) { $Matches[2] } else { Get-HeadingAnchor $Matches[1] } } }
+        if ($line -notmatch '^--8<-- "examples/([a-z0-9-]+)\.md"' -or -not $examples.Contains($Matches[1])) { continue }
+        $example = $examples[$Matches[1]]
+        $listed[$Matches[1]] = $true
+        # an example under the page's title alone: its own title, and the page as the link
+        $entry = if ($heading) { "[$($heading.text)]($page#$($heading.anchor))" } else { "[$($example.title)]($page)" }
+        $moreToTry[$example.component -replace '-placeholder$'] += "- $entry"
+    }
+}
+$unlisted = $examples.Keys | Where-Object { -not $listed[$_] }
+if ($unlisted) { throw "More to try misses examples on pages outside the navigation in zensical.toml: $($unlisted -join ', ')" }
+foreach ($module in $moreToTry.Keys) {
+    Write-Generated (Join-Path $generated 'examples' "more-$module.md") ("More to try:`n`n" + ($moreToTry[$module] -join "`n") + "`n")
+}
 
 # ---- reference ---------------------------------------------------------------------------------------
 foreach ($name in $moduleNames) {
