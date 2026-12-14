@@ -29,17 +29,6 @@ const WEEK_SLOT = "03:00";
 const DAY_SLOT = "01:00";
 const HOURS = { hour: "2-digit", minute: "2-digit" };
 
-// a function over EventCalendar's own texts: an object would replace them all, and its prev and next
-// ("Previous week", ...) are the names and tips of the arrow buttons. toJSON lets changedKeys see
-// new labels.
-function buttonText(labels, views) {
-    const text = { today: labels.today };
-    for (const v of views) text[v] = labels[v];
-    const merge = (own) => ({ ...own, ...text });
-    merge.toJSON = () => text;
-    return merge;
-}
-
 /**
  * The options that follow from props; recomputed on every render and applied by key when they change.
  * @param {object} p the props
@@ -51,8 +40,8 @@ export function calendarOptions(p, labels, resources) {
     const slot = duration(p.slotDuration);
     const options = {
         view: viewName(p.view) || views[0],
-        headerToolbar: { start: "prev,next today", center: "title", end: views.length > 1 ? views.join(",") : "" },
-        buttonText: buttonText(labels, views),
+        // the module's own toolbar navigates (Toolbar.jsx ViewBar)
+        headerToolbar: { start: "", center: "", end: "" },
         resources,
         editable: Boolean(p.onChange),
         selectable: Boolean(p.onCreate),

@@ -132,3 +132,10 @@ for (const dark of [false, true]) {
         assert.deepEqual(failures, []);
     });
 }
+
+for (const dark of [false, true]) {
+    test(`${dark ? "dark" : "light"}: the selected view's text reaches 4.5:1 on its accent fill`, () => {
+        const v = defaults(dark);
+        assert.ok(contrast(rgba(v["on-accent"]), rgba(v.accent)) >= 4.5);
+    });
+}

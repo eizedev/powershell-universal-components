@@ -51,6 +51,8 @@ export function createHandlers(latest) {
         },
         datesSet: (info) => {
             latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end));
+            // the toolbar's title and Today follow a range the calendar chose itself (useNavigation.js)
+            latest.current.syncNav?.();
             // the timeline opens at the current time or the first event once the events are drawn
             newRange = true;
         }

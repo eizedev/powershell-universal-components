@@ -29,6 +29,8 @@
     --psu-default-calendar-border: #e0e0e0;
     --psu-default-calendar-border-strong: #c4c4c4;
     --psu-default-calendar-accent: #1976d2;
+    /* text and icons on an accent fill: the active view */
+    --psu-default-calendar-on-accent: #ffffff;
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 6%, var(--udec-background));
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
     --psu-default-calendar-now: #d84315;
@@ -64,7 +66,12 @@
     --psu-default-calendar-height: 640px;
     --psu-default-calendar-panel-width: 340px;
     --psu-default-calendar-panel-collapsed-width: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
-    --psu-default-calendar-search-width: 14rem;
+    /* the search field: its width where the row has room, and how far it shrinks and grows */
+    --psu-default-calendar-search-width: 22em;
+    --psu-default-calendar-search-min-width: 10em;
+    --psu-default-calendar-search-max-width: 28em;
+    /* the type filter's toggles: chips, lighter than the buttons */
+    --psu-default-calendar-filter-radius: 999px;
     --psu-default-calendar-label-width: 6em;
     /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
     --psu-default-calendar-slot-width: 120px;
@@ -95,6 +102,7 @@
     --psu-default-calendar-border: #2e2e2e;
     --psu-default-calendar-border-strong: #474747;
     --psu-default-calendar-accent: #90caf9;
+    --psu-default-calendar-on-accent: #0b1a2b;
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 9%, var(--udec-background));
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-now: #ff8a65;
@@ -130,6 +138,7 @@
     --udec-frame: var(--psu-calendar-frame, var(--udec-border));
     --udec-toolbar: var(--psu-calendar-toolbar, var(--udec-surface));
     --udec-accent: var(--psu-calendar-accent, var(--psu-chart-accent, var(--psu-default-calendar-accent)));
+    --udec-on-accent: var(--psu-calendar-on-accent, var(--psu-default-calendar-on-accent));
     --udec-today: var(--psu-calendar-today, var(--psu-default-calendar-today));
     --udec-highlight: var(--psu-calendar-highlight, var(--psu-default-calendar-highlight));
     --udec-now: var(--psu-calendar-now, var(--psu-default-calendar-now));
@@ -155,6 +164,9 @@
     --udec-panel-width: var(--psu-calendar-panel-width, var(--psu-default-calendar-panel-width));
     --udec-panel-collapsed-width: var(--psu-calendar-panel-collapsed-width, var(--psu-default-calendar-panel-collapsed-width));
     --udec-search-width: var(--psu-calendar-search-width, var(--psu-default-calendar-search-width));
+    --udec-search-min-width: var(--psu-calendar-search-min-width, var(--psu-default-calendar-search-min-width));
+    --udec-search-max-width: var(--psu-calendar-search-max-width, var(--psu-default-calendar-search-max-width));
+    --udec-filter-radius: var(--psu-calendar-filter-radius, var(--psu-default-calendar-filter-radius));
     --udec-label-width: var(--psu-calendar-label-width, var(--psu-default-calendar-label-width));
     --udec-slot-width: var(--psu-calendar-slot-width, var(--psu-default-calendar-slot-width));
     --udec-event-min-width: var(--psu-calendar-event-min-width, var(--psu-default-calendar-event-min-width));
@@ -172,7 +184,7 @@
     --udec-bar-height: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
 
     /* the frame: one set-off surface that holds the toolbar, the calendar and the panel */
-    container-type: inline-size;
+    container: udec / inline-size;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -226,9 +238,9 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.udec :is(.ec-button:not(:disabled), .udec-button, .udec-type-toggle, .udec-chip):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
-.udec .ec-button.ec-active, .udec .udec-button[aria-expanded="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
-.udec .ec-button:disabled { color: var(--udec-muted); cursor: default; }
+.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip):not(:disabled):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
+.udec .udec-button[aria-expanded="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
+.udec :is(.ec-button, .udec-button):disabled { color: var(--udec-muted); cursor: default; }
 /* the timeline's group expander is a button too: a small square, not a toolbar control */
 .udec .ec-expander .ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
 /* one focus ring, whole: outside the control and above its neighbours (a button group has no gap);
@@ -250,39 +262,59 @@
 .udec .ec-main:focus-visible { position: relative; z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
 .udec .udec-button-danger { color: var(--udec-danger); }
 
-/* ---- icons: the module's own (Icon.jsx) and, as masks in the button's colour, EventCalendar's -- */
+/* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
 .udec .udec-icon { flex: none; width: var(--udec-icon-size); height: var(--udec-icon-size); }
-.udec .ec-button:is(.ec-today, .ec-resourceTimelineDay, .ec-resourceTimelineWeek, .ec-timeGridDay, .ec-timeGridWeek, .ec-dayGridMonth, .ec-listWeek, .ec-listMonth)::before,
-.udec .ec-icon {
-    content: "";
-    flex: none;
-    width: var(--udec-icon-size);
-    height: var(--udec-icon-size);
-    background: currentColor;
-    mask: var(--udec-icon) center / contain no-repeat;
-}
-.udec .ec-icon::after { content: none; }
-.udec:dir(rtl) .ec-icon { transform: scaleX(-1); }
-.udec .ec-icon.ec-prev { --udec-icon: var(--udec-icon-prev); }
-.udec .ec-icon.ec-next { --udec-icon: var(--udec-icon-next); }
-.udec .ec-button.ec-today { --udec-icon: var(--udec-icon-today); }
-.udec .ec-button:is(.ec-resourceTimelineDay, .ec-resourceTimelineWeek) { --udec-icon: var(--udec-icon-timeline); }
-.udec .ec-button:is(.ec-timeGridDay, .ec-timeGridWeek) { --udec-icon: var(--udec-icon-week); }
-.udec .ec-button.ec-dayGridMonth { --udec-icon: var(--udec-icon-month); }
-.udec .ec-button:is(.ec-listWeek, .ec-listMonth) { --udec-icon: var(--udec-icon-list); }
-.udec .ec-button:is(.ec-prev, .ec-next) { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
+.udec:dir(rtl) .udec-flip { transform: scaleX(-1); }
 
-/* ---- the toolbar band: the module's row, then EventCalendar's toolbar beside the panel's head ---- */
+/* ---- the toolbar (Toolbar.jsx): the data row over calendar and panel, the display row over the
+   calendar beside the panel's head. A row whose buttons do not fit with their texts gets
+   data-compact (useRowFit.js); after that it wraps by whole groups. --------------------------------- */
 .udec .udec-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--udec-space-2);
-    padding: var(--udec-space-2) var(--udec-space-3) 0;
+    padding: var(--udec-space-2) var(--udec-space-3);
     background: var(--udec-toolbar);
 }
-.udec .udec-bar-end { display: flex; gap: var(--udec-space-2); margin-inline-start: auto; }
-.udec .udec-search { position: relative; display: flex; align-items: center; flex: 1 1 var(--udec-search-width); min-width: 0; }
+.udec .udec-data-bar { padding-bottom: 0; }
+.udec .udec-view-bar { flex: none; min-height: var(--udec-bar-height); border-bottom: var(--udec-line-width) solid var(--udec-border); }
+.udec .udec-group, .udec .udec-bar-end { display: flex; flex-wrap: nowrap; gap: var(--udec-space-2); }
+.udec .udec-bar-end { justify-content: flex-end; margin-inline-start: auto; }
+/* the display row: the period in the middle between the navigation and the views, which share the
+   rest equally; an h2 that keeps no margin of the page's headings */
+.udec .udec-view-bar > :is(.udec-bar-start, .udec-bar-end) { flex: 1 1 0; }
+.udec .udec-title { margin: 0; font-size: var(--udec-font-size-title); font-weight: var(--udec-weight-strong); line-height: inherit; white-space: nowrap; }
+.udec .udec-command { position: relative; }
+.udec .udec-icon-only { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
+/* the active view, filled */
+.udec .udec-views .udec-button[aria-pressed="true"] { border-color: var(--udec-accent); background: var(--udec-accent); color: var(--udec-on-accent); }
+/* a button's text as a tip, where only its icon shows: below it, clear of its focus ring, and from
+   the end edge at the row's end, so the frame does not cut it off. Its alternative text is empty: the
+   button's name already says it, and generated content would be read twice */
+.udec .udec-command::after {
+    content: attr(data-tip) / "";
+    position: absolute;
+    top: calc(100% + var(--udec-space-2));
+    inset-inline-start: 0;
+    z-index: var(--udec-menu-layer);
+    display: none;
+    padding: var(--udec-space-1) var(--udec-space-2);
+    border-radius: var(--udec-radius-small);
+    background: var(--udec-text);
+    color: var(--udec-background);
+    font-size: var(--udec-font-size-small);
+    font-weight: normal;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.udec .udec-bar-end .udec-command::after { inset-inline-start: auto; inset-inline-end: 0; }
+.udec .udec-icon-only:is(:hover, :focus-visible)::after { display: block; }
+/* a compact row: its buttons show only their icon, the text as their name and tip; Today keeps its text */
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today) { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today):is(:hover, :focus-visible):not([aria-expanded="true"])::after { display: block; }
+.udec .udec-bar[data-compact] .udec-command:not(.udec-today) :is(.udec-label, .udec-caret) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.udec .udec-search { position: relative; display: flex; align-items: center; flex: 0 1 var(--udec-search-width); min-width: var(--udec-search-min-width); max-width: var(--udec-search-max-width); }
 /* the magnifier inside the field, before the text */
 .udec .udec-search .udec-icon { position: absolute; inset-inline-start: var(--udec-space-3); color: var(--udec-muted); pointer-events: none; }
 .udec .udec-search input { width: 100%; padding: 0 var(--udec-space-3) 0 calc(2 * var(--udec-space-3) + var(--udec-icon-size)); appearance: none; cursor: text; }
@@ -322,7 +354,11 @@
 .udec .udec-menu-item:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
 .udec .udec-menu-name { font-weight: var(--udec-weight-strong); }
 .udec .udec-menu-hint { color: var(--udec-muted); font-size: var(--udec-font-size-small); }
-.udec .udec-type-toggle[aria-pressed="false"] { color: var(--udec-muted); text-decoration: line-through; }
+/* the type filter: chips in a tint of the type's colour with a dot, lighter than the buttons; off, a
+   dashed outline, a hollow dot and struck-through text (not colour alone) */
+.udec .udec-type-toggle { padding: 0 var(--udec-space-3) 0 var(--udec-space-2); border-color: transparent; border-radius: var(--udec-filter-radius); background: color-mix(in srgb, var(--udec-type) var(--udec-event-tint), var(--udec-background)); }
+.udec .udec-type-toggle .udec-swatch { border-radius: 50%; }
+.udec .udec-type-toggle[aria-pressed="false"] { border-style: dashed; border-color: var(--udec-border-strong); background: transparent; color: var(--udec-muted); text-decoration: line-through; }
 .udec .udec-type-toggle[aria-pressed="false"] .udec-swatch { background: transparent; }
 .udec .udec-swatch {
     width: var(--udec-swatch-size);
@@ -351,20 +387,8 @@
     --ec-event-text-color: var(--udec-text);
     height: 100%;
 }
-/* never shrunk below its content: wrapped in a narrow container it is taller, and the grid would cover it */
-.udec .ec-toolbar {
-    flex-shrink: 0;
-    min-height: var(--udec-bar-height);
-    margin: 0;
-    padding: var(--udec-space-2) var(--udec-space-3);
-    border-bottom: var(--udec-line-width) solid var(--udec-border);
-    background: var(--udec-toolbar);
-}
-/* where navigation, title and views do not fit on one line, the views wrap to the next one; the title
-   stays on one line and keeps no margin of the page's headings (it is an h2) */
-.udec .ec-toolbar { flex-wrap: wrap; gap: var(--udec-space-2); }
-.udec .ec-toolbar > * { flex-wrap: nowrap; gap: var(--udec-space-2); }
-.udec .ec-title { margin: 0; font-size: var(--udec-font-size-title); font-weight: var(--udec-weight-strong); line-height: inherit; white-space: nowrap; }
+/* the module's own toolbar navigates: EventCalendar's stays empty */
+.udec .ec-toolbar { display: none; }
 /* a control reached with Tab is scrolled clear of the sticky header and resource column, which
    EventCalendar sizes with these variables of its own; without them nothing changes */
 .udec .ec-main { border: 0; scroll-padding-top: var(--ec-header-height, 0); scroll-padding-inline-start: var(--ec-sidebar-width, 0); }
@@ -411,7 +435,9 @@
 .udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
-.udec .udec-calendar { height: var(--udec-height); min-width: 0; }
+/* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
+.udec .udec-main { display: flex; flex-direction: column; height: var(--udec-height); min-width: 0; }
+.udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; }
 
 /* the divider (Divider.jsx, after pivotkit's): the panel's border line, an accent line while pointed
    at, dragged or focused, and a grip in the middle that says it can be dragged */
@@ -426,33 +452,26 @@
     .udec { --psu-default-calendar-divider-width: 1.5rem; }
 }
 
-/* Enlarge: the frame takes the window above the page, the type filter and export step aside; Full
-   screen (the Fullscreen API on the frame): the screen. In both the calendar fills the height. */
+/* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the
+   Fullscreen API on the frame): the screen. In both the calendar fills the height. */
 .udec[data-enlarged] { position: fixed; inset: 0; z-index: var(--udec-enlarged-layer); border-radius: 0; }
 .udec:fullscreen { width: 100%; height: 100%; border: 0; border-radius: 0; }
-.udec[data-enlarged] :is(.udec-types, .udec-export) { display: none; }
 .udec:is([data-enlarged], :fullscreen) .udec-body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-.udec:is([data-enlarged], :fullscreen) .udec-calendar { height: auto; }
+.udec:is([data-enlarged], :fullscreen) .udec-main { height: auto; }
 .udec:is([data-enlarged], :fullscreen) .udec-panel { max-height: none; }
 
 /* the width where the panel moves below the calendar: a layout step (container queries take no var()) */
-@container (max-width: 760px) {
+@container udec (max-width: 760px) {
     .udec .udec-body, .udec .udec-body:is([data-collapsed], [data-split]) { grid-template-columns: minmax(0, 1fr); }
     /* the panel below the calendar: nothing to divide */
     .udec .udec-divider { display: none; }
     .udec .udec-panel { border-inline-start: 0; border-top: var(--udec-line-width) solid var(--udec-border); }
     .udec .udec-panel-collapsed { flex-direction: row; }
-    /* narrow, the title takes its own line above the buttons */
-    .udec .ec-toolbar .ec-center { order: -1; flex-basis: 100%; }
-    /* the module's row: the search on its own line, then the type filter wraps; Export, Enlarge and
-       Full screen stay together at the end of its last line */
-    .udec .udec-search { flex-basis: 100%; }
-    /* as pivotkit's narrow toolbar: Export, Enlarge and Full screen show their icon, the text stays
-       their name and tip; the views keep their text (EventCalendar gives them no tip) without icon */
-    .udec .udec-bar-end .udec-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .udec .udec-bar-end .udec-caret { display: none; }
-    .udec .udec-bar-end .udec-button { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
-    .udec .ec-toolbar .ec-end .ec-button::before { display: none; }
+}
+
+/* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
+@container udec (max-width: 30em) {
+    .udec .udec-search { flex-basis: 100%; max-width: none; }
 }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */

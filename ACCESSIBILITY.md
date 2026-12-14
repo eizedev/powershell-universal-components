@@ -21,10 +21,12 @@ Each module wraps a library and offers what that library offers.
   ([Bars](https://powershell-universal-components.eize.dev/echarts/bars/)).
 - **EventCalendar**: `New-UDEventCalendar` draws EventCalendar's grid. Events are buttons that Tab
   reaches, and Enter opens the detail panel, whose links and buttons (actions, Delete) work with the
-  keyboard. Search, the type filter (buttons with `aria-pressed`), Enlarge and Full screen are named
-  buttons of the module; Escape leaves both. Export is a menu button (arrows, Home, End; Escape closes
-  it and returns the focus). Icons are hidden from screen readers; a button that shows only its icon
-  in a narrow container keeps its name. Every control shows a whole focus ring that no neighbour or
+  keyboard. The toolbar is the module's own, and Tab follows its visual order: search, the type
+  filter (buttons with `aria-pressed`), Export, Enlarge and Full screen (Escape leaves the last two),
+  then back, forward, Today and the views (the active one with `aria-pressed`). Export is a menu button
+  (arrows, Home, End; Escape closes it and returns the focus). Icons are hidden from screen readers; a
+  button that shows only its icon keeps its name and shows it as a tip on hover and focus. The
+  selected view's text reaches 4.5:1 on its fill. Every control shows a whole focus ring that no neighbour or
   scrolling box cuts off (a browser test reads its pixels). The panel's collapse button stays focused
   and says its state with `aria-expanded`. The divider between calendar and panel is a separator
   with its value as text; the arrow keys, Home and End move it. Each bar of a run history is reached with Tab and shows its date,

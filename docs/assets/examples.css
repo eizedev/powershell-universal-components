@@ -50,3 +50,8 @@
 .md-typeset h3 {
   overflow-wrap: anywhere;
 }
+
+/* the event calendar's period title is an h2 inside the component, not a heading of the page */
+.md-typeset .udec h2::before {
+  content: none;
+}

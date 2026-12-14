@@ -11,6 +11,7 @@ export const DEFAULT_LABELS = Object.freeze({
     dayGridMonth: "Month",
     listWeek: "List",
     listMonth: "List month",
+    views: "Views",
     search: "Search",
     searchPlaceholder: "Search title and details",
     types: "Filter by type",
