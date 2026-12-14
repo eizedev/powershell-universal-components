@@ -9,7 +9,7 @@ date: 2026-12-13
 
 Sources: [#438](https://github.com/eizedev/powershell-universal-components/issues/438),
 [#443](https://github.com/eizedev/powershell-universal-components/pull/443) (decided by the owner,
-2026-12-13). Extends [0007](0007-theme-tokens-are-a-contract.md), which stays in force.
+2026-12-13; the 0.x rule for inner sizes on 2026-12-14). Extends [0007](0007-theme-tokens-are-a-contract.md), which stays in force.
 
 ## Context and Problem Statement
 
@@ -36,6 +36,12 @@ them.
   together, and renaming or removing one is a breaking change of that module.
 - A value the chart tokens already name falls back to that chart token, so one stylesheet with the
   `--psu-chart-*` tokens themes every module.
+- Before 1.0.0 a minor release may still break, as [Versioning](../versioning.md) says, and the
+  changelog marks each break **Breaking**. A module's themes page may name some tokens as inner sizes
+  that follow how PSU and the drawing library draw, such as the calendar's slot width. These are
+  expected to change in 0.x, so an app knows which tokens it can rely on. Whether they become a
+  contract at 1.0.0 is decided then; pivotkit keeps all its `--pk-*` tokens out of its public
+  interface.
 
 ### Consequences
 
