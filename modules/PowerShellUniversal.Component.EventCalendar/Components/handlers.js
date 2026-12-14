@@ -2,6 +2,7 @@ import { eventPayload, inView, passes, wallClock } from "./events.js";
 import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
 import { clockIn, openTime } from "./navigation.js";
+import { answerRows, isError, parseAnswer } from "./answer.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -133,29 +134,4 @@ export function createEventSource(latest, convert) {
             });
         }
     };
-}
-
-/**
- * The rows an endpoint returned. PSU sends a script block's output as one array, so the one array
- * ConvertTo-UDEventCalendarData returns arrives inside another: nested arrays are joined into one list.
- */
-export function answerRows(answer) {
-    const parsed = parseAnswer(answer);
-    return Array.isArray(parsed) ? parsed.flat() : [];
-}
-
-/** Whether an endpoint's answer is PSU's record of a script that failed ({ type: "error", errorRecords }). */
-export function isError(parsed) {
-    const first = Array.isArray(parsed) ? parsed[0] : parsed;
-    return Boolean(first && typeof first === "object" && first.type === "error" && "errorRecords" in first);
-}
-
-/** What an endpoint returned: PSU hands it over as JSON text, an object or nothing. */
-export function parseAnswer(answer) {
-    if (typeof answer !== "string") return answer ?? null;
-    try {
-        return JSON.parse(answer);
-    } catch {
-        return null;
-    }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isError, parseAnswer } from "./handlers.js";
+import { isError, parseAnswer } from "./answer.js";
 
 /*
  * -DetailContent: an endpoint that returns PSU components for the selected event (New-UDTable,

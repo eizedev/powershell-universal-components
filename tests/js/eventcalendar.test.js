@@ -7,7 +7,7 @@ import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.Ev
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
-import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
+import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
@@ -322,7 +322,7 @@ test("a malformed -Locale falls back to the browser's language instead of stoppi
 });
 
 test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
-    const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js");
+    const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
     assert.equal(isError(record), true);
     assert.equal(isError(parseAnswer(JSON.stringify(record))), true);

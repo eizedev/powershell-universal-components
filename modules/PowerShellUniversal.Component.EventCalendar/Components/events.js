@@ -1,5 +1,6 @@
 import { blockText, normalizeBlocks } from "./blockData.js";
 import { typeOf } from "./types.js";
+import { pad } from "./dates.js";
 
 /*
  * Events and resources between PowerShell and EventCalendar. Rows come from
@@ -90,8 +91,6 @@ export function passes(event, query, hidden) {
     if (hidden.size && hidden.has(str(x.type).toLowerCase())) return false;
     return !query || str(x.search).includes(query);
 }
-
-const pad = (n, w = 2) => String(n).padStart(w, "0");
 
 /**
  * A date of EventCalendar as wall-clock text in the calendar's time zone, YYYY-MM-DDTHH:mm:ss.

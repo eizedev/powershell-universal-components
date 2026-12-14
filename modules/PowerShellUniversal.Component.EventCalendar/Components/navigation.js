@@ -4,8 +4,8 @@
  * getView and getOption; without React, so the unit tests import it as it is.
  */
 
-const pad = (n) => String(n).padStart(2, "0");
-const day = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+import { day, pad } from "./dates.js";
+
 const utcDay = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 
 const utcMinutes = (d) => d.getUTCHours() * 60 + d.getUTCMinutes();

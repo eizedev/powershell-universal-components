@@ -7,7 +7,7 @@
  * VTIMEZONE block with the zone's rules (RFC 5545, 3.2.19). All-day events stay dates.
  */
 
-const pad = (n, w = 2) => String(n).padStart(w, "0");
+import { pad } from "./dates.js";
 
 /** A text value with RFC 5545's escapes. */
 export function escapeText(value) {

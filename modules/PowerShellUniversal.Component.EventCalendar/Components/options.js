@@ -3,6 +3,7 @@
  * are set (github.com/vkurko/calendar#options); the callbacks are added by EventCalendar.jsx.
  */
 import { VIEW_KINDS } from "./theme.js";
+import { pad } from "./dates.js";
 
 export const VIEWS = Object.freeze(Object.keys(VIEW_KINDS));
 
@@ -23,7 +24,7 @@ export function duration(value) {
     if (typeof value === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(value)) return value;
     const minutes = Number(value);
     if (!Number.isFinite(minutes) || minutes <= 0) return undefined;
-    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
+    return `${pad(Math.floor(minutes / 60))}:${pad(Math.round(minutes % 60))}`;
 }
 
 /**
