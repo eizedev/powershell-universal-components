@@ -84,8 +84,8 @@ The full example, with the call that loads the weather data and the layout of th
 windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
 panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
 
-![The event calendar in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](assets/eventcalendar-operations-light.png#only-light)
-![The event calendar in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](assets/eventcalendar-operations-dark.png#only-dark)
+![The event calendar in the light theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](assets/eventcalendar-operations-light.png#only-light)
+![The event calendar in the dark theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](assets/eventcalendar-operations-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar

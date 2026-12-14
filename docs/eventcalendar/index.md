@@ -20,8 +20,8 @@ calendar reports each change to PowerShell, and your script saves it.
 ![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-light.png#only-light)
 ![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-dark.png#only-dark)
 
-![The event calendar in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
-![The event calendar in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
+![The event calendar in the light theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
+![The event calendar in the dark theme: the evening of a patch window on a resource timeline grouped into patching, maintenance and backup: the Ring 0 window and that night's backup jobs, with the selected file server backup's VMs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar

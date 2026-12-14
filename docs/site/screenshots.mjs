@@ -205,12 +205,32 @@ async function echartsDemoShots(browser) {
 }
 
 // ---- the event calendar showcase app on PSU ----------------------------------------------------------
-// The Operations page in its current week with the first "Backup File servers" job selected, so the
-// panel shows its VMs and the run-history chart. The timeline (eventcalendar-operations-*): "which jobs
-// run tonight, and how long did this one take?", with the panel moved a little wider by its divider.
-// The month (eventcalendar-month-*): "what does my month look like, and what is behind one entry?".
+// The Operations page in the week of the next patch window. The timeline (eventcalendar-operations-*):
+// "what runs on the patch evening?", from 18:00 of the Ring 0 window's day, with the file server backup
+// after it selected and the panel moved a little wider by its divider; that run lies ahead, so its panel
+// shows the VMs without a run history. The month (eventcalendar-month-*): "what does my month look like,
+// and what is behind one entry?", with the first "Backup File servers" job, which has run, selected so
+// the panel shows the run-history chart.
 // Each shot is the whole app window at 1440 x 900 and starts from a fresh load. The theme switch mounts
 // the calendar again, so the job is selected and the divider moved after it.
+// scrolls the timeline to 18:00 of the Ring 0 window's day and selects the file server backup after it
+async function patchEvening(calendar) {
+    const target = await calendar.evaluate((root) => {
+        const chips = [...root.querySelectorAll(".udec-event")];
+        const patch = chips.find((e) => e.textContent.includes("Patch window Ring 0"));
+        let scroller = patch.parentElement;
+        while (scroller.scrollWidth <= scroller.clientWidth) scroller = scroller.parentElement;
+        // the week is 168 hours wide; the window starts at 20:00
+        const hour = scroller.scrollWidth / 168;
+        const left = (e) => e.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
+        scroller.scrollLeft = left(patch) - 2 * hour;
+        const backup = chips.filter((e) => e.textContent.includes("Backup File servers") && left(e) > left(patch))
+            .sort((a, b) => left(a) - left(b))[0];
+        return chips.indexOf(backup);
+    });
+    await calendar.locator(".udec-event").nth(target).click();
+}
+
 async function calendarDemoShots(browser) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" });
     const calendar = page.locator(".udec").first();
@@ -233,11 +253,12 @@ async function calendarDemoShots(browser) {
             await page.reload();
             await expect(calendar.locator(".udec-event").first()).toBeVisible();
             await setTheme(page, mode);
-            await select();
             // the divider's arrow keys move it in steps of 2 %: the panel takes about a third
             await calendar.locator(".udec-divider").focus();
             await page.keyboard.press("ArrowLeft", { delay: 20 });
             for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+            await patchEvening(calendar);
+            await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
             await page.evaluate(() => document.activeElement.blur());
             await shot(`eventcalendar-operations-${mode}`);
         }
