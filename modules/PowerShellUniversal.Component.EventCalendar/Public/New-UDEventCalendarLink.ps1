@@ -8,6 +8,10 @@ function New-UDEventCalendarLink {
         address: an app path (/ops/assets/SRV-SQL01) in the page, an http(s) or mailto address in a new
         tab; any other scheme is refused in the browser. With -Action the panel calls the calendar's
         -OnAction with the action name and the event, so a script can open Show-UDModal or load more data.
+
+        Build an app path from your own routes and escape the values in it ([uri]::EscapeDataString), not
+        from text a user or an outside system wrote: such a path still leads wherever its text points
+        inside the app.
     .PARAMETER Text
         The text of the link.
     .PARAMETER Url
