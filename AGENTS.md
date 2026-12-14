@@ -55,7 +55,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   `Endpoint` stub for tests and the site build (`Endpoint.cs`, added by `Add-EndpointType.ps1`).
   Webpack writes a module's bundle to `modules/<Module>/dist/`; `Build-Module.ps1` copies it into `output/`.
   `Get-ThirdPartyNotice.ps1` writes `THIRD-PARTY-NOTICES.txt` from the lock file and stops when a
-  package that is not optional is not installed (run `npm ci` in the module first).
+  package that is not optional is not installed (run `npm ci` in the module first). A package
+  without a licence file of its own gets its text in `build/licenses/<package>.txt`; update its
+  `Version:` and `Source:` lines with each version bump of that package, or the build stops.
 - `docs/` - the documentation site (Zensical, `zensical.toml`, shared design of eizedev/brand): the pages
   as Markdown, the complete documentation of every module. `docs/site/` builds its live parts:
   `examples.ps1` and `examples-eventcalendar.ps1` (code and chart from one source, run with the real
