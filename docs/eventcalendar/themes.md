@@ -85,8 +85,18 @@ repeat.
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
 | `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 
-The colours and every property above are the stable contract: renaming or removing one is a breaking
-change ([Versioning](../versioning.md)).
+The colours, fonts, radii, the spacing scale, `--psu-calendar-control-height`, `--psu-calendar-height`
+and the panel's widths are the stable contract: renaming or removing one is a breaking change
+([Versioning](../versioning.md)).
+
+A flat calendar without its own surface, for a page that frames it already:
+
+```css
+:root {
+    --psu-calendar-frame: transparent;
+    --psu-calendar-toolbar: transparent;
+}
+```
 
 ## Advanced: inner parts and stacking levels
 
@@ -105,15 +115,6 @@ names each change.
 | `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
-
-A flat calendar without its own surface, for a page that frames it already:
-
-```css
-:root {
-    --psu-calendar-frame: transparent;
-    --psu-calendar-toolbar: transparent;
-}
-```
 
 ## Layout
 
