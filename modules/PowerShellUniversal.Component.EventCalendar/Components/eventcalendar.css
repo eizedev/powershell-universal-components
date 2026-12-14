@@ -431,6 +431,9 @@
 .udec .udec-view-list { --ec-today-bg-color: var(--udec-background); }
 /* rows and day heads share one inset */
 .udec .udec-view-list .udec-ec-day-head { padding: var(--udec-space-2) var(--udec-space-4); background: var(--udec-surface); }
+/* a row the reader clicks or reaches with Tab scrolls clear of the sticky day head above it (the head
+   is a control's height plus its padding at most) */
+.udec .udec-view-list .udec-ec-main { scroll-padding-top: calc(var(--udec-control-height) + 2 * var(--udec-space-2)); }
 .udec .udec-view-list .udec-ec-today .udec-ec-day-head { color: var(--udec-accent); }
 .udec .udec-view-list .udec-event { --ec-event-bg-color: transparent; padding: var(--udec-space-2) var(--udec-space-4); border-radius: 0; cursor: pointer; }
 .udec .udec-view-list .udec-event:hover { background: var(--udec-surface-hover); }

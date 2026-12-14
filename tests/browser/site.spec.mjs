@@ -564,6 +564,21 @@ test("Event calendar: the event the panel shows is marked in every view, as aria
     await expect(example.locator('.udec-event[aria-current]')).toHaveCount(0);
 });
 
+test("Event calendar: a list row brought into view, by Tab or a script, scrolls clear of the sticky day head", async ({ page, browserName }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
+    const row = example.locator(".udec-event").nth(3);
+    // the row's top under the day head; scrollIntoView is what focusing it does in Chromium and WebKit
+    await row.evaluate((r) => {
+        const main = r.closest(".udec-ec-main");
+        main.scrollTop += r.getBoundingClientRect().top - main.getBoundingClientRect().top - 5;
+        r.scrollIntoView({ block: "nearest" });
+    });
+    const covered = () => row.evaluate((r) => { const b = r.getBoundingClientRect(); return !r.contains(document.elementFromPoint(b.left + 30, b.top + 3)); });
+    await expect.poll(covered, browserName).toBe(false);
+});
+
 test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
