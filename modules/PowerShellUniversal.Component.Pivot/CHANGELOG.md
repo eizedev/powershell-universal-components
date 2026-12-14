@@ -5,6 +5,33 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-14
+
+### Added
+
+- New `-Labels` keys `atStartView` and `noViewLoaded` follow `-Locale` until set
+  ([#437](https://github.com/eizedev/powershell-universal-components/issues/437)).
+
+### Changed
+
+- Bundles pivotkit-react 0.17.1 and pivotkit-report 0.11.1
+  ([#437](https://github.com/eizedev/powershell-universal-components/issues/437)); the
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.17.1/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
+- Tested with pivotkit-server 0.11.1, where `-DataName 'sales.csv'` as CSV gives the `FileName`
+  `sales.csv`, not `sales.csv.csv` ([pivotkit#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+
+### Fixed
+
+- Start over, Data and Views keep their menus in **More**: each is a row with its state that opens
+  its own level ([pivotkit#1414](https://github.com/eizedev/pivotkit/issues/1414)).
+- The toolbar keeps Export, More and the help's "?" at its right end once Views, Start over and Data
+  are in More ([pivotkit#1413](https://github.com/eizedev/pivotkit/issues/1413)).
+- In a long table the status line keeps the label of the focused row when the table scrolls
+  ([pivotkit#632](https://github.com/eizedev/pivotkit/issues/632)).
+- The control **Show me** marks shows one ring when it has the keyboard focus, not two
+  ([pivotkit#1200](https://github.com/eizedev/pivotkit/issues/1200)).
+
 ## [0.17.0] - 2026-12-13
 
 ### Added
