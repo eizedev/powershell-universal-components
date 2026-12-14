@@ -197,7 +197,7 @@ $twice = $included | Group-Object | Where-Object Count -GT 1 | ForEach-Object Na
 if ($twice) { throw "Examples included more than once: $($twice -join ', ')" }
 
 # "More to try" on try.md: every example of a module, as its heading on its page, in the order of the
-# navigation and of each page (examples/more-<module>.md)
+# navigation and of each page (examples/more-<module>.md); examples under one heading share its entry
 $navOrder = (Select-String -LiteralPath (Join-Path $repo 'zensical.toml') -Pattern '=\s*"([^"]+\.md)"').Matches | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
 $listed = @{}
 $moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @() }
@@ -216,7 +216,7 @@ foreach ($page in $navOrder) {
 $unlisted = $examples.Keys | Where-Object { -not $listed[$_] }
 if ($unlisted) { throw "More to try misses examples on pages outside the navigation in zensical.toml: $($unlisted -join ', ')" }
 foreach ($module in $moreToTry.Keys) {
-    Write-Generated (Join-Path $generated 'examples' "more-$module.md") ("More to try:`n`n" + ($moreToTry[$module] -join "`n") + "`n")
+    Write-Generated (Join-Path $generated 'examples' "more-$module.md") ("More to try:`n`n" + (($moreToTry[$module] | Select-Object -Unique) -join "`n") + "`n")
 }
 
 # ---- reference ---------------------------------------------------------------------------------------
