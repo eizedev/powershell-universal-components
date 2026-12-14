@@ -5,7 +5,10 @@ description: "Themes and layout of New-UDEventCalendar: light and dark with the 
 # Themes and layout
 
 The calendar follows the app's light and dark switch. It sits in a frame of its own on the page: a
-toolbar band on a tinted surface, then the calendar and the detail panel. Every colour, size, space
+toolbar band on a tinted surface, then the calendar and the detail panel. The band's first row acts on
+the data: the search, the type filter (its chips are the legend) and Export. The second row, over the
+calendar beside the panel's head, acts on the display: back, forward, Today and the period, then the
+views, Enlarge and Full screen. Every colour, size, space
 and font it shows comes from a CSS custom property with a light and a dark default, so an app's
 stylesheet changes the calendar without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
 property that the [charts](../echarts/themes.md#css-custom-properties) and the pivot report read too,
@@ -39,7 +42,8 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
 | `--psu-calendar-scrollbar` | `--psu-calendar-border-strong` | the scrollbars' thumb |
-| `--psu-calendar-accent` | `--psu-chart-accent` | the selected view, focus, highlights |
+| `--psu-calendar-accent` | `--psu-chart-accent` | the selected view's fill, focus, highlights |
+| `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
 | `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
 | `--psu-calendar-now` | | the line at the current time |
@@ -68,11 +72,12 @@ repeat.
 | `--psu-calendar-weight-strong` | titles and labels |
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |
 | `--psu-calendar-space-1` ... `--psu-calendar-space-4` | the spacing scale, from the gap inside a control to the space between blocks (0.25, 0.5, 0.75 and 1 rem) |
-| `--psu-calendar-control-height` | every button and the search field, EventCalendar's buttons included |
+| `--psu-calendar-control-height` | every button and the search field |
 | `--psu-calendar-height` | the calendar's height when `-Height` is not given |
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
-| `--psu-calendar-search-width` | the search field's width before it grows |
+| `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
+| `--psu-calendar-filter-radius` | the corners of the type filter's chips |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
@@ -104,8 +109,8 @@ and without the type filter and export; **Full screen** puts it on the screen. E
 button leaves both. A PSU modal opened from an event shows above an enlarged calendar, but not on the
 full screen.
 
-In a container narrower than 760 px the panel moves below the calendar, the type filter becomes one
-row that scrolls, and Export, Enlarge, Full screen and the views show only their icons (their names
-stay for screen readers and as tips). So it works in a narrow column, a modal, a tab or an expansion
+In a container narrower than 760 px the panel moves below the calendar. A toolbar row narrower than
+about 36 em shows its buttons as icons only (their names stay for screen readers and show as tips on
+hover and focus); below about 30 em the search takes a line of its own. The rows wrap by whole groups. So it works in a narrow column, a modal, a tab or an expansion
 panel; a click on an event scrolls the panel into view. A calendar in a closed tab or panel draws when it is shown. `-ClassName` and `-Style` set
 one calendar; the properties set every calendar of the app.

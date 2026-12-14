@@ -476,10 +476,50 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
     }
 });
 
+test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    await example.locator(".udec-search input").focus();
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    const names = [];
+    for (let i = 0; i < 12; i++) {
+        names.push(await page.evaluate(() => { const e = document.activeElement; return e.getAttribute("aria-label") || e.innerText.trim() || e.tagName; }));
+        await page.keyboard.press(tab);
+    }
+    const title = example.locator(".udec-title");
+    const view = (name) => example.locator(".udec-views").getByRole("button", { name, exact: true });
+    const week = await title.innerText();
+    // Today is off while the shown week holds today (the site's pages show the current week)
+    await expect(example.getByRole("button", { name: "Today" })).toBeDisabled();
+    expect(names).toEqual(["INPUT", "Patch window", "Backup", "Export", "Previous week", "Next week", "Timeline", "Week", "Month", "List", "Enlarge", "Full screen"]);
+    // the views: the active one pressed; back and Today move the period and return to it
+    await view("Month").click();
+    await expect(view("Month")).toHaveAttribute("aria-pressed", "true");
+    await expect(view("Week")).toHaveAttribute("aria-pressed", "false");
+    await view("Week").click();
+    await expect(title).toHaveText(week);
+    await example.getByRole("button", { name: "Previous week" }).click();
+    await expect(title).not.toHaveText(week);
+    await expect(example.getByRole("button", { name: "Today" })).toBeEnabled();
+    await example.getByRole("button", { name: "Today" }).click();
+    await expect(title).toHaveText(week);
+    // narrow: only icons, the name as a tip on focus
+    await page.setViewportSize({ width: 400, height: 900 });
+    const month = view("Month");
+    await expect(month.locator(".udec-label")).toHaveCSS("position", "absolute");
+    await month.focus();
+    await page.keyboard.press(tab);
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect.poll(() => month.evaluate((e) => getComputedStyle(e, "::after").display)).toBe("block");
+    expect(await month.evaluate((e) => getComputedStyle(e, "::after").content)).toMatch(/^"Month"/);
+    // the tip is not read as part of the name
+    await expect(view("Month")).toHaveAccessibleName("Month");
+});
+
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     for (const example of await page.locator("[data-example] .udec").all()) {
-        const views = example.locator(".ec-toolbar .ec-end button");
+        const views = example.locator(".udec-views button");
         for (let i = 0; i < await views.count(); i++) {
             await views.nth(i).click();
             const empty = await example.evaluate((root) => [...root.querySelectorAll(".ec-event")]

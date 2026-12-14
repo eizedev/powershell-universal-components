@@ -1,6 +1,6 @@
 /*
  * Line icons on a 24 unit grid, drawn with currentColor; their size is the --psu-calendar-icon-size
- * token (eventcalendar.css); Icon.jsx draws them in the module's own controls. Without React, so the
+ * token (eventcalendar.css); Icon.jsx draws them. Without React, so the
  * unit tests import it as it is.
  *
  * enlarge, fullScreen, download, search, chevronDown, chevronRight, x, date and trash are copied from
@@ -31,7 +31,7 @@ export const ICONS = Object.freeze({
     open: "M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
 });
 
-/** The icon of each of EventCalendar's view buttons (options.js: the view names). */
+/** The icon of each view's button in the toolbar (options.js: the view names). */
 export const VIEW_ICON = Object.freeze({
     resourceTimelineDay: "timeline",
     resourceTimelineWeek: "timeline",
@@ -41,22 +41,3 @@ export const VIEW_ICON = Object.freeze({
     listWeek: "list",
     listMonth: "list"
 });
-
-/**
- * An icon as a CSS image, for EventCalendar's own buttons, which take only text (eventcalendar.css
- * masks them with it, so they are drawn in the button's colour too).
- */
-export function iconUrl(name) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]}"/></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-/**
- * The custom properties --udec-icon-<name> for the icons of EventCalendar's buttons, set on the frame:
- * prev, next, today and one per view.
- */
-export function calendarIconVars() {
-    const vars = { "--udec-icon-prev": iconUrl("chevronLeft"), "--udec-icon-next": iconUrl("chevronRight"), "--udec-icon-today": iconUrl("today") };
-    for (const name of new Set(Object.values(VIEW_ICON))) vars[`--udec-icon-${name}`] = iconUrl(name);
-    return vars;
-}

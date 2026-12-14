@@ -4,18 +4,18 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
-import { calendarOptions } from "./options.js";
+import { calendarOptions, viewList } from "./options.js";
 import { eventContent, eventTip } from "./content.js";
 import { createEventSource, createHandlers } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
 import { useFrame } from "./useFrame.js";
 import { useCommands } from "./useCommands.js";
-import Toolbar from "./Toolbar";
+import { DataBar, ViewBar } from "./Toolbar";
+import { useNavigation } from "./useNavigation.js";
 import Panel from "./Panel";
 import Divider from "./Divider";
 import { clampSplit } from "./split.js";
-import { calendarIconVars } from "./icons.js";
 
 /*
  * New-UDEventCalendar: EventCalendar (vkurko/calendar) with a toolbar (search, type filter, export)
@@ -43,17 +43,17 @@ export default function EventCalendar(props) {
     const [handedRows, setHandedRows] = useState(null);
     const rows = currentRows(handedRows, props);
 
-    // the icons of EventCalendar's own buttons, as custom properties on the frame (icons.jsx)
-    const iconVars = useMemo(() => calendarIconVars(), []);
     const labels = useMemo(() => labelsOf(props.labels), [props.labels]);
     const types = useMemo(() => typeList(props.types, rows.events), [props.types, rows.events]);
     const events = useMemo(() => toCalendarEvents(rows.events, types), [rows.events, types]);
     const resources = useMemo(() => toCalendarResources(rows.resources), [rows.resources]);
+    const views = useMemo(() => viewList(props.views, resources.length > 0), [props.views, resources.length]);
     const resourceTitles = useMemo(() => new Map(resources.flatMap((r) => [r, ...(r.children || [])]).map((r) => [r.id, r.title])), [resources]);
     const needle = query.trim().toLowerCase();
 
     const calendar = useRef(null);
-    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; } });
+    const latest = useLatest({ props, host, types, needle, query, hidden, selectedId, calendar, select: setSelected, reveal: () => revealPanel(root.current, host.current), frame, range: (view, start, end) => { range.current = { view, start, end }; }, syncNav: () => syncNav() });
+    const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
     const callbacks = useMemo(() => ({
         ...createHandlers(latest),
         eventContent,
@@ -83,6 +83,8 @@ export default function EventCalendar(props) {
     const changedRows = rows.events !== mounted.events || rows.resources !== mounted.resources;
     const readState = () => ({ query, hidden: [...hidden], selectedId, enlarged: frame.enlarged, collapsed: frame.collapsed, split, rows: changedRows ? { from: mounted, events: rows.events, resources: rows.resources } : null });
     useCalendar(props.id, host, attach, options, readState, resume);
+    // new options (-View, -Date, -Locale) may change the shown period; syncNav sets state only on a change
+    useEffect(() => syncNav());
 
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
     useEffect(() => { if (!props.loadEvents) calendar.current?.setOption("events", events); }, [events, props.loadEvents, calendar]);
@@ -107,12 +109,15 @@ export default function EventCalendar(props) {
     const { onExport, onAction, onDelete, toggle, formats } = useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles });
 
     return (
-        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={{ ...iconVars, ...props.style }} data-enlarged={frame.enlarged ? "" : undefined}>
-            <Toolbar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} frame={frame} />
+        <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")} style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
+            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery} types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle} formats={formats} onExport={onExport} enlarged={frame.enlarged} />
             <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined} data-panel={props.panel !== false ? undefined : "none"}
                 data-split={divider && split !== null ? "" : undefined} style={divider && split !== null ? { "--udec-split": `${split}%` } : undefined}>
-                {/* -Height sets the calendar's height; enlarged or on the full screen it fills the frame */}
-                <div className="udec-calendar" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined} ref={host} />
+                {/* -Height sets the height of the display row and the calendar; enlarged or on the full screen they fill the frame */}
+                <div className="udec-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
+                    <ViewBar labels={labels} nav={nav} views={views} go={go} frame={frame} />
+                    <div className="udec-calendar" ref={host} />
+                </div>
                 {divider && <Divider labels={labels} split={split} onSplit={setSplit} measure={() => { const share = panelShare(root.current, host.current); return share === null ? null : clampSplit(100 - share); }} />}
                 {props.panel !== false && (
                     <Panel collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected} type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}

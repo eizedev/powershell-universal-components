@@ -68,7 +68,7 @@ export default function ExportMenu({ labels, formats, onExport }) {
     };
     return (
         <div className="udec-export">
-            <button ref={button} type="button" className="udec-button" aria-haspopup="menu" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} title={labels.export}
+            <button ref={button} type="button" className="udec-button udec-command" aria-haspopup="menu" aria-expanded={Boolean(open)} aria-controls={open ? id : undefined} data-tip={labels.export}
                 onClick={() => (open ? close(false) : setOpen("first"))} onKeyDown={onButtonKey}>
                 <Icon name="download" />
                 <span className="udec-label">{labels.export}</span>

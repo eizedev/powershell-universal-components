@@ -1,17 +1,36 @@
 import React from "react";
 import Icon from "./Icon";
 import ExportMenu from "./ExportMenu";
+import { VIEW_ICON } from "./icons.js";
 
 /*
- * The first row of the toolbar band, the calendar's own actions as in pivotkit: the search over title
- * and detail texts and the type filter (one toggle per type, its colour from the type's token) at the
- * start; at the end, together, the Export menu with the formats switched on, Enlarge and Full screen
- * (useFrame.js). EventCalendar's own toolbar (navigation, title, views) is the second row, the
- * content's controls; its buttons get their icons in eventcalendar.css.
+ * The toolbar, two rows in reading and Tab order:
+ * - DataBar, over calendar and panel, acts on the data: the search over title and detail texts, the
+ *   type filter (one toggle per type in the type's colour, also the legend) and at its end the Export
+ *   menu. Enlarged, the type filter and Export step aside.
+ * - ViewBar, over the calendar beside the panel's head, acts on the display: back and forward, Today,
+ *   the period's title right after them, and at its end the views, Enlarge and Full screen
+ *   (useFrame.js). It drives EventCalendar through useNavigation.js.
+ * In a narrow row the buttons show only their icon: their text stays their name and shows as a tip on
+ * hover and focus (data-tip, eventcalendar.css). The groups wrap as a whole.
  */
-export default function Toolbar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, frame }) {
+
+/** A button with an icon and a text a narrow row hides; data-tip shows the text then. */
+function Command({ icon, label, className = "", ...rest }) {
     return (
-        <div className="udec-bar">
+        <button type="button" className={`udec-button udec-command ${className}`} data-tip={label} {...rest}>
+            <Icon name={icon} />
+            <span className="udec-label">{label}</span>
+        </button>
+    );
+}
+
+export function DataBar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, enlarged }) {
+    const showTypes = types.length > 0 && !enlarged;
+    const showExport = formats.length > 0 && !enlarged;
+    if (!search && !showTypes && !showExport) return null;
+    return (
+        <div className="udec-bar udec-data-bar">
             {search && (
                 <label className="udec-search">
                     <span className="udec-sr">{labels.search}</span>
@@ -19,7 +38,7 @@ export default function Toolbar({ labels, search, query, onQuery, types, hidden,
                     <input type="search" value={query} placeholder={labels.searchPlaceholder} autoComplete="off" onChange={(e) => onQuery(e.target.value)} />
                 </label>
             )}
-            {types.length > 0 && (
+            {showTypes && (
                 <div className="udec-types" role="group" aria-label={labels.types}>
                     {types.map((t) => {
                         const on = !hidden.has(t.name.toLowerCase());
@@ -32,21 +51,44 @@ export default function Toolbar({ labels, search, query, onQuery, types, hidden,
                     })}
                 </div>
             )}
-            {/* the right group acts on the whole calendar: Export, Enlarge, Full screen */}
-            <div className="udec-bar-end">
-                {formats.length > 0 && <ExportMenu labels={labels} formats={formats} onExport={onExport} />}
-                {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
-                {/* narrow, only the icon shows (eventcalendar.css): the text stays the name, the title its tip */}
-                <button type="button" className="udec-button udec-enlarge" title={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)}>
-                    <Icon name={frame.enlarged ? "reduce" : "enlarge"} />
-                    <span className="udec-label">{frame.enlarged ? labels.reduce : labels.enlarge}</span>
+            {showExport && (
+                <div className="udec-bar-end">
+                    <ExportMenu labels={labels} formats={formats} onExport={onExport} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function ViewBar({ labels, nav, views, go, frame }) {
+    return (
+        <div className="udec-bar udec-view-bar">
+            <div className="udec-group">
+                <button type="button" className="udec-button udec-command udec-icon-only" aria-label={nav?.prev} data-tip={nav?.prev} onClick={go.prev}>
+                    <Icon name="chevronLeft" className="udec-flip" />
                 </button>
-                {frame.fullOk && (
-                    <button type="button" className="udec-button udec-full" title={frame.full ? labels.exitFullScreen : labels.fullScreen} onClick={frame.toggleFull}>
-                        <Icon name={frame.full ? "exitFullScreen" : "fullScreen"} />
-                        <span className="udec-label">{frame.full ? labels.exitFullScreen : labels.fullScreen}</span>
-                    </button>
+                <button type="button" className="udec-button udec-command udec-icon-only" aria-label={nav?.next} data-tip={nav?.next} onClick={go.next}>
+                    <Icon name="chevronRight" className="udec-flip" />
+                </button>
+                {/* off while the shown period holds today, as EventCalendar's own button was */}
+                <Command icon="today" label={labels.today} disabled={nav?.hasToday} onClick={go.today} />
+            </div>
+            <h2 className="udec-title">{nav?.title}</h2>
+            <div className="udec-bar-end">
+                {views.length > 1 && (
+                    <div className="udec-group udec-views" role="group" aria-label={labels.views}>
+                        {views.map((v) => (
+                            <Command key={v} icon={VIEW_ICON[v]} label={labels[v]} aria-pressed={nav?.view === v} onClick={() => go.view(v)} />
+                        ))}
+                    </div>
                 )}
+                <div className="udec-group">
+                    {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
+                    <Command icon={frame.enlarged ? "reduce" : "enlarge"} label={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)} />
+                    {frame.fullOk && (
+                        <Command icon={frame.full ? "exitFullScreen" : "fullScreen"} label={frame.full ? labels.exitFullScreen : labels.fullScreen} onClick={frame.toggleFull} />
+                    )}
+                </div>
             </div>
         </div>
     );

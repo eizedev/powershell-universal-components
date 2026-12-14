@@ -10,6 +10,7 @@ import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Compon
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
+import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
 
 test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", () => {
     assert.equal(safeUrl("/ops/assets/SRV1"), "/ops/assets/SRV1");
@@ -125,14 +126,8 @@ test("viewList, duration and the options from props", () => {
     assert.equal(options.editable, true);
     assert.equal(options.selectable, false);
     assert.equal(options.firstDay, 0);
-    // over EventCalendar's own texts, so the arrows keep their names
-    const text = options.buttonText({ prev: "Previous week", next: "Next week", today: "Today" });
-    assert.equal(text.today, "Heute");
-    assert.equal(text.prev, "Previous week");
-    // new labels reach a calendar already drawn
-    const build = (l) => calendarOptions({ view: "dayGridMonth", firstDay: 0, slotDuration: 60, onChange: {}, locale: "de-DE", timeZone: "UTC" }, l, [{ id: "r" }]);
-    assert.ok(changedKeys(options, build(labelsOf({ today: "Today" }))).includes("buttonText"));
-    assert.ok(!changedKeys(options, build(labelsOf({ today: "Heute" }))).includes("buttonText"));
+    // the module's own toolbar navigates: EventCalendar's stays empty
+    assert.deepEqual(options.headerToolbar, { start: "", center: "", end: "" });
     assert.equal(options.views.resourceTimelineWeek.slotDuration, "01:00");
     assert.equal(calendarOptions({}, labels, []).views.resourceTimelineDay.slotDuration, "01:00");
     assert.equal(calendarOptions({}, labels, []).views.resourceTimelineWeek.slotDuration, "03:00");
@@ -268,4 +263,23 @@ test("the timeline opens at the current time, else at the first event, past the 
     // never before the start, nothing to go to
     assert.equal(scrollTarget({ now: 250, events: [], sidebar: 200, margin: 120, scroll: 0 }), 0);
     assert.equal(scrollTarget({ now: null, events: [], sidebar: 200, margin: 120, scroll: 50 }), null);
+});
+
+test("the display row: today in the calendar's time zone, the title and whether Today is off", () => {
+    // 23:30 UTC on 14 December is already the 15th east of UTC and still the 14th west of it
+    const now = new Date(Date.UTC(2026, 11, 14, 23, 30));
+    assert.equal(todayIn("UTC", now), "2026-12-14");
+    assert.equal(todayIn("+02:00", now), "2026-12-15");
+    assert.equal(todayIn("-05:00", now), "2026-12-14");
+    assert.equal(todayIn("Asia/Tokyo", now), "2026-12-15");
+    assert.equal(todayIn("Not/AZone", now), todayIn("local", now));
+    const week = { type: "timeGridWeek", title: "Dec 14 - 20, 2026", currentStart: new Date(2026, 11, 14), currentEnd: new Date(2026, 11, 21) };
+    const shown = navState(week, { prev: "Previous week", next: "Next week" }, "UTC", now);
+    assert.deepEqual(shown, { view: "timeGridWeek", title: "Dec 14 - 20, 2026", prev: "Previous week", next: "Next week", hasToday: true });
+    // the end is not part of the period
+    assert.equal(navState({ ...week, currentStart: new Date(2026, 11, 7), currentEnd: new Date(2026, 11, 14) }, {}, "UTC", now).hasToday, false);
+    assert.equal(navState(week, undefined, "UTC", now).prev, "Previous");
+    assert.equal(navChanged(null, shown), true);
+    assert.equal(navChanged(shown, { ...shown }), false);
+    assert.equal(navChanged(shown, { ...shown, view: "listWeek" }), true);
 });

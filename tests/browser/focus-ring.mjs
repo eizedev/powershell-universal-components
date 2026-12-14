@@ -63,6 +63,8 @@ function ringOf(rootSelector) {
         // the ring's middle line, from the border box: outside for a positive offset, inside for a negative one
         middle: (parseFloat(cs.outlineOffset) || 0) + width / 2,
         box: { x: r.x, y: r.y, width: r.width, height: r.height },
+        // the corners' radius, at most half the shorter side (a chip's round ends): the ring follows it
+        radius: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
         view: scrollView(el, root),
         scroller: !el.matches("button, input, a[href], [tabindex]") && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)
     };
@@ -169,8 +171,10 @@ async function edgeProblems(page, ring, tolerance) {
     // a screenshot has the device's pixels (WebKit on a Retina screen: two per CSS pixel)
     const scale = png.width / clip.width;
     // a quarter, the middle and three quarters along each edge: a clipped edge loses at least two of
-    // them, while a thin line drawn across the ring (EventCalendar's current-time line) takes one
-    const along = (from, length) => [0.25, 0.5, 0.75].map((f) => from + f * length);
+    // them, while a thin line drawn across the ring (EventCalendar's current-time line) takes one.
+    // The points lie on the straight part between rounded corners; a round end has only its middle.
+    const r = ring.radius || 0;
+    const along = (from, length) => (length - 2 * r > 4 ? [0.25, 0.5, 0.75].map((f) => from + r + f * (length - 2 * r)) : [from + length / 2]);
     const edges = {
         top: along(box.x, box.width).map((x) => [x, box.y - middle]),
         bottom: along(box.x, box.width).map((x) => [x, box.y + box.height + middle]),
