@@ -234,7 +234,10 @@
 /* one focus ring, whole: outside the control and above its neighbours (a button group has no gap);
    inside an event or a list row, which sit flush in EventCalendar's scrolling boxes. A browser test
    reads the ring's pixels (tests/browser/focus-ring.mjs). */
-.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-search input, .udec-history-run, .ec-event):focus-visible {
+/* the search field stands apart from :is(), whose specificity would else be that of `.udec-search
+   input` for every control and win over the events' rule below */
+.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .ec-event):focus-visible,
+.udec .udec-search input:focus-visible {
     outline: var(--udec-focus-width) solid var(--udec-accent);
     outline-offset: var(--udec-line-width);
 }
