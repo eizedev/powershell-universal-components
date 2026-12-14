@@ -46,7 +46,7 @@ async function resetButton(report) {
         await startOver.click();
         return { button: page.locator("[data-testid=reset]"), close: () => page.keyboard.press("Escape") };
     }
-    await report.getByRole("button", { name: "More", exact: true }).click();
+    await report.locator("[data-testid=more]").click();
     await page.locator("[data-testid=more-start-over]").click();
     const close = async () => {
         await page.keyboard.press("Escape");
