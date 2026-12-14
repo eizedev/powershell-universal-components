@@ -107,6 +107,22 @@ async function saveView(report, name) {
     await menu.locator("[data-testid=saved-view-name]").press("Enter");
 }
 
+test("every live example is labelled as live, on each module's overview, and the start page says how they run", async ({ page }) => {
+    for (const path of ["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]) {
+        const count = await openPage(page, path);
+        expect(count, path).toBeGreaterThan(0);
+        const labels = page.locator(".psu-example-label + .psu-example");
+        await expect(labels, path).toHaveCount(count);
+        await expect(page.locator(".psu-example-label").first()).toHaveText("Live example: the real component, running in your browser. Try it.");
+        await expect(page.locator('.md-content a[href$="index.md#live-examples"], .md-content a[href*="#live-examples"]').first(), path).toBeVisible();
+    }
+    await page.goto("/");
+    await expect(page.locator("#live-examples")).toContainText("run live in your browser");
+    // one example to try per module, in the order of the start page
+    const tries = page.locator(".md-content p", { hasText: "One to try per module" }).getByRole("link");
+    expect(await tries.evaluateAll((links) => links.map((a) => new URL(a.href).pathname))).toEqual(["/echarts/", "/pivot/", "/eventcalendar/", "/perspective/"]);
+});
+
 test("Pivot: the report holds the DataTable, follows the switch and shows the $EventData of a save", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/pivot/");
@@ -613,6 +629,24 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     await month.hover();
     await expect.poll(() => month.evaluate((e) => getComputedStyle(e, "::after").display)).toBe("block");
     expect((await page.screenshot({ clip: below, animations: "disabled" })).equals(focused)).toBe(true);
+});
+
+test("Event calendar: no toolbar button is narrower than its content, from 1024 to 2560 pixels, with the panel open and closed", async ({ page }) => {
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    // the buttons that cut their texts in WebKit: each smaller than what it holds, or past its row's end
+    const cut = () => example.evaluate((root) => [...root.querySelectorAll(".udec-bar")].flatMap((bar) => {
+        const end = bar.getBoundingClientRect().right;
+        return [...bar.querySelectorAll("button")]
+            .filter((b) => b.checkVisibility() && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > end + 1))
+            .map((b) => b.getAttribute("aria-label") || b.innerText.trim());
+    }));
+    for (const width of [1024, 1280, 1700, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        expect(await cut(), `${width}px, panel open`).toEqual([]);
+        await example.getByRole("button", { name: "Hide details" }).click();
+        expect(await cut(), `${width}px, panel closed`).toEqual([]);
+    }
 });
 
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {

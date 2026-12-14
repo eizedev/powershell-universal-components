@@ -52,18 +52,19 @@
     --psu-default-calendar-type-10: #8a5a2b;
     --psu-default-calendar-type-11: #5b6f82;
     --psu-default-calendar-type-12: #9b4d96;
-    /* the same in both modes */
+    /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
+       font (the documentation site's grows on wide windows) while the panel and slots stay */
     --psu-default-calendar-font-size: max(14px, 1em);
-    --psu-default-calendar-font-size-small: max(12px, 0.8125rem);
-    --psu-default-calendar-font-size-title: 1.125rem;
+    --psu-default-calendar-font-size-small: 13px;
+    --psu-default-calendar-font-size-title: 18px;
     --psu-default-calendar-weight-strong: 600;
     --psu-default-calendar-radius: 8px;
     --psu-default-calendar-radius-small: 4px;
-    --psu-default-calendar-space-1: 0.25rem;
-    --psu-default-calendar-space-2: 0.5rem;
-    --psu-default-calendar-space-3: 0.75rem;
-    --psu-default-calendar-space-4: 1rem;
-    --psu-default-calendar-control-height: 2.25rem;
+    --psu-default-calendar-space-1: 4px;
+    --psu-default-calendar-space-2: 8px;
+    --psu-default-calendar-space-3: 12px;
+    --psu-default-calendar-space-4: 16px;
+    --psu-default-calendar-control-height: 36px;
     --psu-default-calendar-height: 640px;
     --psu-default-calendar-panel-width: 340px;
     --psu-default-calendar-panel-collapsed-width: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
@@ -76,11 +77,11 @@
     --psu-default-calendar-label-width: 6em;
     /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
     --psu-default-calendar-slot-width: 120px;
-    --psu-default-calendar-event-min-width: 3.5rem;
-    --psu-default-calendar-divider-width: 0.5rem;
+    --psu-default-calendar-event-min-width: 56px;
+    --psu-default-calendar-divider-width: 8px;
     --psu-default-calendar-swatch-size: 0.75em;
-    --psu-default-calendar-icon-size: 1rem;
-    --psu-default-calendar-history-height: 4.5rem;
+    --psu-default-calendar-icon-size: 16px;
+    --psu-default-calendar-history-height: 72px;
     --psu-default-calendar-line-width: 1px;
     --psu-default-calendar-focus-width: 2px;
     --psu-default-calendar-selected-width: 2px;
@@ -267,7 +268,9 @@
 .udec .udec-button-danger { color: var(--udec-danger); }
 
 /* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
-.udec .udec-icon { flex: none; width: var(--udec-icon-size); height: var(--udec-icon-size); }
+/* min-width too: WebKit leaves an inline SVG sized only by width out of the min-content width of the
+   button around it, so a toolbar row measured as fitting while its buttons cut their texts */
+.udec .udec-icon { flex: none; width: var(--udec-icon-size); min-width: var(--udec-icon-size); height: var(--udec-icon-size); }
 .udec:dir(rtl) .udec-flip { transform: scaleX(-1); }
 
 /* ---- the toolbar (Toolbar.jsx): the data row over calendar and panel, the display row over the
@@ -468,7 +471,7 @@
 .udec .udec-divider + .udec-panel { border-inline-start: 0; }
 /* on a touch screen the divider takes a finger's width */
 @media (pointer: coarse) {
-    .udec { --psu-default-calendar-divider-width: 1.5rem; }
+    .udec { --psu-default-calendar-divider-width: 24px; }
 }
 
 /* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the

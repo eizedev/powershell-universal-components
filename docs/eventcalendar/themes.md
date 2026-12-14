@@ -83,7 +83,7 @@ their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
 | `--psu-calendar-font-size-title` | the date range and the panel's title |
 | `--psu-calendar-weight-strong` | titles and labels |
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |
-| `--psu-calendar-space-1` ... `--psu-calendar-space-4` | the spacing scale, from the gap inside a control to the space between blocks (0.25, 0.5, 0.75 and 1 rem) |
+| `--psu-calendar-space-1` ... `--psu-calendar-space-4` | the spacing scale, from the gap inside a control to the space between blocks (4, 8, 12 and 16 px) |
 | `--psu-calendar-control-height` | every button and the search field |
 | `--psu-calendar-height` | the calendar's height when `-Height` is not given |
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
