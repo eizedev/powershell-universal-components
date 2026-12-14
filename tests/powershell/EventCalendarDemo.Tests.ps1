@@ -127,37 +127,65 @@ Describe 'Demo module' {
             }
         }
         It 'books a free range in a room, and refuses one that is taken' {
-            $rooms = $script:pages.Rooms
+            $roomsPage = $script:pages.Rooms
             $before = $Session:EventCalendarRooms.Count
             $first = $Session:EventCalendarRooms['b1']
             $global:EventData = [pscustomobject]@{ start = $first.Start.AddHours(-3).ToString('s'); end = $first.Start.AddHours(-2).ToString('s'); resourceId = $first.Room }
-            & $rooms.onCreate.ScriptBlock
+            & $roomsPage.onCreate.ScriptBlock
             $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
             $global:EventCalendarDemoSent.Id | Should -Be 'rooms'
             @($global:EventCalendarDemoSent.Properties.events) | Should -HaveCount ($before + 1)
 
             $global:EventData = [pscustomobject]@{ start = $first.Start.ToString('s'); end = $first.End.ToString('s'); resourceId = $first.Room }
-            & $rooms.onCreate.ScriptBlock
+            & $roomsPage.onCreate.ScriptBlock
             $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
 
             # outside a view with rooms the calendar sends no room: nothing is booked
             $global:EventData = [pscustomobject]@{ start = $first.Start.AddHours(-6).ToString('s'); end = $first.Start.AddHours(-5).ToString('s'); resourceId = $null }
-            & $rooms.onCreate.ScriptBlock
+            & $roomsPage.onCreate.ScriptBlock
             $Session:EventCalendarRooms.Count | Should -Be ($before + 1)
         }
+        It 'refuses a booking for an unknown room, with bad times, too long, or over the session cap' {
+            $roomsPage = $script:pages.Rooms
+            $day = $Session:EventCalendarRooms['b1'].Start.Date.AddDays(1)
+            $cases = @(
+                @{ start = $day.AddHours(8).ToString('s'); end = $day.AddHours(9).ToString('s'); resourceId = 'nowhere'; reason = 'room' }
+                @{ start = 'soon'; end = $day.AddHours(9).ToString('s'); resourceId = 'atlas'; reason = 'valid times' }
+                @{ start = $day.AddHours(9).ToString('s'); end = $day.AddHours(8).ToString('s'); resourceId = 'atlas'; reason = 'ends after' }
+                @{ start = $day.AddHours(6).ToString('s'); end = $day.AddHours(18).ToString('s'); resourceId = 'atlas'; reason = 'at most' }
+            )
+            foreach ($case in $cases) {
+                $before = $Session:EventCalendarRooms.Count
+                $global:EventData = [pscustomobject]$case
+                & $roomsPage.onCreate.ScriptBlock
+                $Session:EventCalendarRooms.Count | Should -Be $before -Because $case.reason
+                $global:EventCalendarDemoToasts[-1] | Should -Match $case.reason
+            }
+            $saved = $Session:EventCalendarRooms
+            try {
+                $Session:EventCalendarRooms = [ordered]@{}
+                foreach ($n in 1..50) { $Session:EventCalendarRooms["x$n"] = [pscustomobject]@{ Id = "x$n"; Room = 'delta'; Start = $day.AddDays(-30); End = $day.AddDays(-30).AddHours(1) } }
+                $global:EventData = [pscustomobject]@{ start = $day.AddHours(8).ToString('s'); end = $day.AddHours(9).ToString('s'); resourceId = 'atlas' }
+                & $roomsPage.onCreate.ScriptBlock
+                $Session:EventCalendarRooms.Count | Should -Be 50
+                $global:EventCalendarDemoToasts[-1] | Should -Match 'at most 50'
+            } finally {
+                $Session:EventCalendarRooms = $saved
+            }
+        }
         It 'moves a booking to a free room and back where it was when the room is taken' {
-            $rooms = $script:pages.Rooms
+            $roomsPage = $script:pages.Rooms
             $booking = $Session:EventCalendarRooms['b1']
             $start = $booking.Start
             $global:EventData = [pscustomobject]@{ id = 'b1'; start = $start.AddHours(1).ToString('s'); end = $start.AddHours(2).ToString('s'); resourceId = 'boreal' }
-            & $rooms.onChange.ScriptBlock
+            & $roomsPage.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $booking.Start | Should -Be $start.AddHours(1)
 
             $other = $Session:EventCalendarRooms['b2']
             $global:EventData = [pscustomobject]@{ id = 'b1'; start = $other.Start.ToString('s'); end = $other.End.ToString('s'); resourceId = $other.Room }
-            & $rooms.onChange.ScriptBlock
+            & $roomsPage.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
         }
