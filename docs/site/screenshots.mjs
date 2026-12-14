@@ -45,8 +45,9 @@ const SHOTS = [
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
-// contents, so the pivot report is wide enough (1,024 pixels) for its tab Both; no scrollbar
-const SHOT_LAYOUT = `.md-sidebar { display: none !important; }
+// contents, so the pivot report is wide enough (1,024 pixels) for its tab Both; no scrollbar, and no
+// repository box with star and fork counts that would date the shot
+const SHOT_LAYOUT = `.md-sidebar, .md-header__source { display: none !important; }
 .md-grid, .md-main__inner, .md-content { max-width: none !important; }
 .md-content { margin: 0 !important; }
 html { scrollbar-width: none; }`;
@@ -57,6 +58,7 @@ function scrollToExample(example) {
     const header = document.querySelector(".md-header").getBoundingClientRect().bottom;
     let heading = example.previousElementSibling;
     while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
+    if (!heading) return;
     const box = example.getBoundingClientRect();
     const toHeading = heading.getBoundingClientRect().top - header - 32;
     if (box.bottom - toHeading <= window.innerHeight - 16) window.scrollBy(0, toHeading);

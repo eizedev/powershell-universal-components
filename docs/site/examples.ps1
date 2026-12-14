@@ -490,7 +490,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDPerspective -Data $tickets -GroupBy Team -SplitBy Priority -Columns Id, LeadHours -Aggregates @{ Id = 'count'; LeadHours = 'avg' } -Height 320px
         }
     }
-    @{ Section = 'Perspective'; Title = 'Temperature per city'; Source = $openMeteo; Text = 'One row per city and day from the Open-Meteo archive, 2024 and 2025. The Y Bar chart groups them by city: the mean temperature in degrees Celsius. title in -Config names the view above the chart; Table shows the grid.'; Code = {
+    @{ Section = 'Perspective'; Title = 'Temperature per city'; Source = $openMeteo; Text = 'One row per city and day from the Open-Meteo archive, 2024 and 2025. The Y Bar chart groups them by city: the mean temperature in degrees Celsius. The title in -Config names the view above the chart; Table shows the grid.'; Code = {
             $cities = 'Berlin', 'London', 'Madrid', 'New York', 'Tokyo', 'Sydney'
             $answers = Invoke-RestMethod 'https://archive-api.open-meteo.com/v1/archive?latitude=52.52,51.51,40.42,40.71,35.69,-33.87&longitude=13.41,-0.13,-3.70,-74.01,139.69,151.21&start_date=2024-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,sunshine_duration&timezone=auto'
             $days = for ($c = 0; $c -lt $cities.Count; $c++) {
