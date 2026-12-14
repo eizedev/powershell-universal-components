@@ -642,13 +642,16 @@ export function tipsOf(tips) {
     return list;
 }
 
+// a PSU component as New-UD* commands return it: an object with its type
+const isComponent = (item) => item !== null && typeof item === "object" && typeof item.type === "string";
+
 /*
- * -LoadingIndicator: the PSU components (and texts) its script block returned, for PSU to render in
- * the skeleton's place; [] (an empty block) shows nothing there; undefined (not set) keeps the skeleton.
+ * -LoadingIndicator: the PSU components its script block returned, for PSU to render in the
+ * skeleton's place; [] (an empty block) shows nothing there; undefined (not set) keeps the skeleton.
  */
 export function loadingIndicatorOf(value) {
     if (value === undefined || value === null) return undefined;
-    return (Array.isArray(value) ? value : [value]).filter((c) => (typeof c === "string" ? c !== "" : c !== null && typeof c === "object" && typeof c.type === "string"));
+    return (Array.isArray(value) ? value : [value]).filter(isComponent);
 }
 
 /* "on" or "off" for -FieldInfo, -ZoneInfo, -SettingInfo and -Grow, else undefined (the reader or pivotkit decides). */

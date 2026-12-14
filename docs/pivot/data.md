@@ -75,14 +75,15 @@ the report while the server works:
 | Parameters | The same `-Height`, `-Theme`, `-Locale` and `-Label` as the report, so nothing moves when the report replaces it. |
 | Motion and screen readers | The bars move unless the reader asked the system for reduced motion; screen readers hear "Loading the report". |
 | Why it is faster | The placeholder comes from the module, so the browser loads the module's code at once instead of after the data. |
-| More than 10,000 rows | The report itself shows the same skeleton for a moment while the browser reads the data. |
+| More than 10,000 rows | The report itself shows the same skeleton for a moment while the browser reads the data, or the app's own indicator (below). |
 
 --8<-- "examples/placeholder-while-the-data-loads.md"
 
 `-LoadingIndicator` shows the app's own loading indicator in place of the skeleton's grey bars, so
 the report loads the way the rest of the page does. The report itself waits while the browser reads
 more than 10,000 rows for the first time, and while it reads cells pasted with `-AllowImport`. An empty
-script block, `{}`, shows nothing there. Screen readers still hear "Loading the report". To show one
+script block, `{}`, shows nothing there. Screen readers still hear "Loading the report" and not the
+indicator, so give it nothing to click and no text of its own that matters. To show one
 kind of loading on the page, give `New-UDDynamic` the same indicator instead of the placeholder:
 
 ```powershell

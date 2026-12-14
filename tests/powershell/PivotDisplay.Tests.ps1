@@ -12,10 +12,10 @@ BeforeAll {
 Describe 'New-UDPivotReport -LoadingIndicator' {
     It 'sends the components its script block returns, run where the report is called' {
         $label = 'Loading tickets'
-        $c = New-UDPivotReport -Data @() -LoadingIndicator { @{ type = 'mu-progress'; id = 'spin'; circular = $true }; $label }
+        $c = New-UDPivotReport -Data @() -LoadingIndicator { @{ type = 'mu-progress'; id = 'spin'; circular = $true }; @{ type = 'mu-typography'; text = $label } }
         $c.loadingIndicator.Count | Should -Be 2
         $c.loadingIndicator[0].type | Should -Be 'mu-progress'
-        $c.loadingIndicator[1] | Should -Be 'Loading tickets'
+        $c.loadingIndicator[1].text | Should -Be 'Loading tickets'
     }
 
     It 'sends an empty list for an empty block, and nothing without the parameter' {

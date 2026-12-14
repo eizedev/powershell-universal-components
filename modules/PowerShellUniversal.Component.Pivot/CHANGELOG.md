@@ -19,7 +19,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   has every change.
 - In **Show me**, the ring of the control a menu opened from is pale and dashed: only the control to
   click has a strong ring ([#485](https://github.com/eizedev/powershell-universal-components/issues/485), [pivotkit#1426](https://github.com/eizedev/pivotkit/issues/1426)).
-- The admin panel and the notices above the report take their spacing from tokens on pivotkit's spacing scale;
+- The admin panel and the notices above the report take their spacing from tokens that repeat pivotkit's spacing scale;
   nothing looks different ([#446](https://github.com/eizedev/powershell-universal-components/issues/446)).
 - Undo and Redo show only their icons where that keeps the toolbar on one line
   ([pivotkit#1429](https://github.com/eizedev/pivotkit/issues/1429)).

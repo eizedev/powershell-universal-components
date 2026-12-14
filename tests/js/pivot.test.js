@@ -118,7 +118,7 @@ test("loadingIndicatorOf: -LoadingIndicator's components for PSU to render, none
     assert.equal(mod.loadingIndicatorOf(null), undefined);
     assert.deepEqual(mod.loadingIndicatorOf([]), []);
     assert.deepEqual(mod.loadingIndicatorOf(progress), [progress]);
-    assert.deepEqual(mod.loadingIndicatorOf([progress, "Loading tickets", "", 5, { id: "no type" }, null]), [progress, "Loading tickets"]);
+    assert.deepEqual(mod.loadingIndicatorOf([progress, "Loading tickets", 5, { id: "no type" }, null]), [progress]);
 });
 
 test("zonesOf: the prop of -Zones, open or folded, else undefined (the report's height decides)", () => {

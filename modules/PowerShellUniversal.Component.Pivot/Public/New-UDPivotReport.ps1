@@ -269,7 +269,8 @@ function New-UDPivotReport {
         returns PSU components, { New-UDProgress -Circular }. The report shows it centred while it waits:
         while the browser reads more than 10,000 rows for the first time, and while it reads cells pasted
         with -AllowImport. An empty script block, {}, shows nothing there. Screen readers still hear
-        the report's "Loading the report"; the indicator is hidden from them. Default: the skeleton.
+        the report's "Loading the report"; the indicator is hidden from them, so give it nothing to
+        click and no text of its own that matters. Default: the skeleton.
     .PARAMETER FileName
         Name of exported files without the extension. Default: pivot.
     .PARAMETER NoAddressBar

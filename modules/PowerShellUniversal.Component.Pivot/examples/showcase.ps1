@@ -233,9 +233,9 @@ New-UDApp -Title 'Pivot reports for PowerShell Universal' -Pages @(
 
     New-UDPage -Name 'Loading' -Url '/loading' -Content {
         New-UDTypography -Variant h5 -Text 'The app''s own loading indicator (-LoadingIndicator)'
-        New-UDTypography -Variant body2 -Text '15000 tickets: while the server builds them and while the browser reads them, the page shows the same spinner, not the report''s grey skeleton.' -Style @{ marginBottom = '12px' }
+        New-UDTypography -Variant body2 -Text '15,000 tickets: while the server builds them and while the browser reads them, the page shows the same spinner, not the report''s grey skeleton.' -Style @{ marginBottom = '12px' }
         New-UDDynamic -Id 'loading-dynamic' -LoadingComponent { New-UDProgress -Circular } -Content {
-            New-UDPivotReport -Id 'loading-report' -Data $manyTickets -View $startView -Height 640px -FieldDefaults $fieldDefaults -Label '15000 tickets' `
+            New-UDPivotReport -Id 'loading-report' -Data $manyTickets -View $startView -Height 640px -FieldDefaults $fieldDefaults -Label '15,000 tickets' `
                 -LoadingIndicator { New-UDProgress -Circular }
         }
     }
