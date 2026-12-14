@@ -91,6 +91,7 @@ nav = [
   ] },
   { "Event calendar" = [
     { "Overview" = "eventcalendar/index.md" },
+    { "Showcase app (demo)" = "eventcalendar/demo.md" },
     { "Data and views" = "eventcalendar/data.md" },
     { "Detail panel and export" = "eventcalendar/panel.md" },
     { "Events and updates" = "eventcalendar/events.md" },
@@ -126,8 +127,8 @@ PowerShell Gallery: PowerShellUniversal.Component.ECharts (`New-UDEChart`, Apach
 PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder built on
 pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
 (`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar) and
-PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo and
-PowerShellUniversal.Component.Pivot.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
+PowerShellUniversal.Component.Pivot.Demo and PowerShellUniversal.Component.EventCalendar.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 

@@ -49,7 +49,7 @@ token for any user, within the issuer's scopes
   ([Security notes](perspective/events.md#security-notes)).
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)).
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar showcase makes none.
 
 ## Each module
 

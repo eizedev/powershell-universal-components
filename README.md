@@ -56,6 +56,7 @@ fields into rows, columns, values and filters and get a table or a chart. They s
 timeline, week, month, and list. A click opens a detail panel. Readers search, filter types, and export to JSON, CSV, XLSX, and ICS.
 
 - [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
+- Showcase app with operations, team and rooms pages: [Docs](https://powershell-universal-components.eize.dev/eventcalendar/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)
 
 ### Perspective
 

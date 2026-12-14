@@ -104,7 +104,7 @@ The month view of the same calendar, with a backup job selected:
 [The full example](eventcalendar/index.md#which-maintenance-windows-overlap-this-week) · [Try it live](try.md#event-calendar) · [EventCalendar docs](https://github.com/vkurko/calendar#readme)
 
 [Event calendar overview](eventcalendar/index.md){ .md-button .md-button--primary }
-[Events and updates](eventcalendar/events.md){ .md-button }
+[Showcase app (demo)](eventcalendar/demo.md){ .md-button }
 
 ## Perspective
 
