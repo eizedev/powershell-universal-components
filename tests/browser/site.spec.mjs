@@ -522,6 +522,14 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     expect(await month.evaluate((e) => getComputedStyle(e, "::after").content)).toMatch(/^"Month"/);
     // the tip is not read as part of the name
     await expect(view("Month")).toHaveAccessibleName("Month");
+    // nothing covers the tip shown by the keyboard: it looks as the one shown by the mouse
+    const box = await month.boundingBox();
+    const below = { x: Math.max(0, box.x - 60), y: box.y + box.height + 4, width: box.width + 60, height: 28 };
+    const focused = await page.screenshot({ clip: below, animations: "disabled" });
+    await page.evaluate(() => document.activeElement.blur());
+    await month.hover();
+    await expect.poll(() => month.evaluate((e) => getComputedStyle(e, "::after").display)).toBe("block");
+    expect((await page.screenshot({ clip: below, animations: "disabled" })).equals(focused)).toBe(true);
 });
 
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {

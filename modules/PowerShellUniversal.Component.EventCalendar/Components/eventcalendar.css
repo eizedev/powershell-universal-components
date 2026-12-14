@@ -313,6 +313,9 @@
     pointer-events: none;
 }
 .udec .udec-bar-end .udec-command::after { inset-inline-start: auto; inset-inline-end: 0; }
+/* a focused button rises to the focus layer, and its tip with it: the button whose tip shows takes the
+   tip's layer, so the calendar below does not cover a tip shown by the keyboard */
+.udec .udec-command:focus-visible { z-index: var(--udec-menu-layer); }
 .udec .udec-icon-only:is(:hover, :focus-visible)::after { display: block; }
 /* a compact row: its buttons show only their icon, the text as their name and tip; Today keeps its text */
 .udec .udec-bar[data-compact] .udec-command:not(.udec-today) { justify-content: center; min-width: var(--udec-control-height); padding: 0; }
