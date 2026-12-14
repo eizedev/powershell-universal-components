@@ -13,7 +13,7 @@ test("every view the toolbar can show has an icon, and every icon it names exist
 
 test("the icon names the panel page offers for -Actions exist", () => {
     const page = readFileSync(new URL("../../docs/eventcalendar/panel.md", import.meta.url), "utf8");
-    const listed = page.match(/The names: ([^.]+)\./)[1].match(/`([a-zA-Z]+)`/g).map((n) => n.slice(1, -1));
+    const listed = page.match(/The icon names are ([^.]+)\./)[1].match(/`([a-zA-Z]+)`/g).map((n) => n.slice(1, -1));
     assert.ok(listed.length > 5);
     assert.deepEqual(listed.filter((n) => !ICONS[n]), []);
 });
