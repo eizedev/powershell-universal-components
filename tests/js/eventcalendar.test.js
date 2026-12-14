@@ -253,6 +253,17 @@ test("full screen is offered only where the browser has the API", async () => {
     assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
 });
 
+test("the run history is one Tab stop: the arrows move to a neighbour, Home and End to the ends", async () => {
+    const { runForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
+    assert.equal(runForKey("ArrowLeft", 3, 5), 2);
+    assert.equal(runForKey("ArrowRight", 3, 5), 4);
+    assert.equal(runForKey("ArrowRight", 4, 5), 4);
+    assert.equal(runForKey("ArrowLeft", 0, 5), 0);
+    assert.equal(runForKey("Home", 3, 5), 0);
+    assert.equal(runForKey("End", 1, 5), 4);
+    assert.equal(runForKey("Tab", 1, 5), null);
+});
+
 test("the labels of the frame, the panel and the run history have English defaults", () => {
     const labels = labelsOf(null);
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
@@ -362,4 +373,17 @@ test("a week of hours opens an hour before now when the week holds today, else b
     assert.deepEqual(clockIn("+02:00", now), { date: "2026-12-15", minutes: 90 });
     assert.deepEqual(clockIn("Europe/Berlin", now), { date: "2026-12-15", minutes: 30 });
     assert.equal(clockIn("No/Such_Zone", now).date, clockIn("local", now).date);
+});
+
+test("a time zone the browser does not know falls back to local; names Intl knows pass", async () => {
+    const { timeZoneOf } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/dates.js");
+    assert.equal(timeZoneOf(undefined), "local");
+    assert.equal(timeZoneOf("utc"), "UTC");
+    assert.equal(timeZoneOf("+02:00"), "+02:00");
+    assert.equal(timeZoneOf("Europe/Berlin"), "Europe/Berlin");
+    assert.equal(timeZoneOf("CET"), "CET");
+    assert.equal(timeZoneOf("GMT"), "GMT");
+    assert.equal(timeZoneOf("Mars/Olympus_Mons"), "local");
+    const { toIcs } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js");
+    assert.doesNotThrow(() => toIcs([{ id: "1", title: "a", start: new Date(2026, 11, 14, 9), end: new Date(2026, 11, 14, 10), allDay: false }], { timeZone: "Mars/Olympus_Mons" }));
 });

@@ -579,6 +579,31 @@ test("Event calendar: a list row brought into view, by Tab or a script, scrolls 
     await expect.poll(covered, browserName).toBe(false);
 });
 
+test("Event calendar: a run history is one Tab stop; the arrow keys, Home and End move its tip", async ({ page }) => {
+    await openPage(page, "/eventcalendar/panel/");
+    const example = page.locator('[data-example="a-detail-panel-built-from-data"] .udec');
+    await example.locator(".udec-event", { hasText: "Backup databases" }).first().click();
+    const runs = example.locator(".udec-history-run");
+    await expect(runs).toHaveCount(5);
+    const count = await runs.count();
+    // one stop, on the newest run
+    await expect(example.locator('.udec-history-run[tabindex="0"]')).toHaveCount(1);
+    await runs.nth(count - 1).focus();
+    const tip = example.locator(".udec-history").getByRole("tooltip");
+    const last = await tip.textContent();
+    await page.keyboard.press("ArrowLeft");
+    await expect(runs.nth(count - 2)).toBeFocused();
+    await expect(tip).not.toHaveText(last);
+    await page.keyboard.press("Home");
+    await expect(runs.first()).toBeFocused();
+    await expect(example.locator('.udec-history-run[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press("End");
+    await expect(runs.nth(count - 1)).toBeFocused();
+    await expect(tip).toHaveText(last);
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+});
+
 test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');

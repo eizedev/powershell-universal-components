@@ -37,8 +37,9 @@ Each module wraps a library and offers what that library offers.
     `aria-expanded`.
   - The divider between calendar and panel is a separator whose value is the panel's share, also as
     text. The arrow keys move it in steps of 2 %; Home gives the panel its least width, End its most.
-  - Each bar of a run history is reached with Tab and shows its date, value and state in a tip, also
-    read as its name; the states differ in fill, not only in colour.
+  - A run history is one Tab stop on its newest bar; the arrow keys, Home and End move between the
+    bars. Each shows its date, value and state in a tip, also read as its name; the states differ in
+    fill, not only in colour.
   - Contrast: the default type colours reach 4.5:1 against the default background in light and dark,
     an event's text 4.5:1 on its tint, the selected view's text 4.5:1 on its fill, and muted text
     (times, the days outside the month) 4.5:1 on the background. A chip too short for its text keeps

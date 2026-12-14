@@ -1,5 +1,5 @@
 // The upgrade guard of the EventCalendar module: everything the module takes from @event-calendar/core
-// (exports, options, callbacks, methods, theme keys, views) still exists in the installed version. A
+// (exports, options, callbacks, methods, theme keys, views, the --ec-* properties of its stylesheet) still exists in the installed version. A
 // Dependabot pull request that bumps the package fails here with the names that are gone, instead of
 // shipping a calendar that silently ignores an option. Needs the module's packages: skipped where they
 // are not installed, run without skips by the build job in ci.yml. The DOM side (the classes the theme
@@ -56,4 +56,17 @@ test("every theme key the module extends and every view it offers is in the inst
     assert.deepEqual(goneKeys, [], `theme keys no longer in EventCalendar (theme.js THEME_HOOKS): ${goneKeys.join(", ")}`);
     const goneViews = VIEWS.filter((v) => !text.includes(`- \`'${v}'\``));
     assert.deepEqual(goneViews, [], `views no longer in EventCalendar (theme.js VIEW_KINDS): ${goneViews.join(", ")}`);
+});
+
+// set inline by EventCalendar on its main element, not in its stylesheet's documented list; the site
+// test checks them in the page (tests/browser/site.spec.mjs)
+const INLINE_SIZES = ["--ec-header-height", "--ec-sidebar-width"];
+
+test("every --ec-* property the module's stylesheet sets or reads is one EventCalendar's stylesheet uses", { skip }, () => {
+    const own = readFileSync(new URL("../../modules/PowerShellUniversal.Component.EventCalendar/Components/eventcalendar.css", import.meta.url), "utf8");
+    const theirs = readFileSync(new URL("dist/index.css", core), "utf8");
+    const used = [...new Set([...own.matchAll(/--ec-[a-z0-9-]+/g)].map((m) => m[0]))].filter((name) => !INLINE_SIZES.includes(name));
+    assert.ok(used.length > 10, "the module's stylesheet sets EventCalendar's properties");
+    const gone = used.filter((name) => !new RegExp(`${name}(?![a-z0-9-])`).test(theirs));
+    assert.deepEqual(gone, [], `@event-calendar/core's stylesheet no longer uses: ${gone.join(", ")} (eventcalendar.css)`);
 });

@@ -4,15 +4,17 @@ description: "Themes and layout of New-UDEventCalendar: light and dark with the 
 
 # Themes and layout
 
-The calendar follows the app's light and dark switch. It sits in a frame of its own on the page: a
-toolbar band on a tinted surface, then the calendar and the detail panel. The band's first row holds the
-search, the type filter (its chips are the legend), Export, Enlarge and Full screen. The second row,
-over the calendar beside the panel's head, holds back, forward and Today, the period in the middle and
-the views. Every colour, size, space
-and font it shows comes from a CSS custom property with a light and a dark default, so an app's
-stylesheet changes the calendar without touching it. The order: a `--psu-calendar-*` property wins, then the shared `--psu-chart-*`
-property that the [charts](../echarts/themes.md#css-custom-properties) and the pivot report read too,
-then the module's default.
+The calendar follows the app's light and dark switch. It sits in a frame of its own: a toolbar band
+on a tinted surface, then the calendar and the detail panel.
+
+- The band's first row holds the search, the type filter (its chips are the legend), Export, Enlarge
+  and Full screen.
+- The second row, over the calendar, holds back, forward and Today, the period and the views.
+
+Every colour, size, space and font comes from a CSS custom property with a light and a dark default,
+so an app's stylesheet changes the calendar without touching it. A `--psu-calendar-*` property wins,
+then the shared `--psu-chart-*` property that the [charts](../echarts/themes.md#css-custom-properties)
+and the pivot report read too, then the module's default.
 
 --8<-- "examples/a-calendar-in-your-colours.md"
 
@@ -77,28 +79,32 @@ repeat.
 | `--psu-calendar-height` | the calendar's height when `-Height` is not given |
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
-| `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-filter-radius` | the corners of the type filter's chips |
-| `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
+| `--psu-calendar-history-height` | the run history bars |
+| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
+
+The colours and every property above are the stable contract: renaming or removing one is a breaking
+change ([Versioning](../versioning.md)).
+
+## Advanced: inner parts and stacking levels
+
+These follow how PSU and EventCalendar draw. They may change in a 0.x minor release; the changelog
+names each change.
+
+| Property | Used for |
+| --- | --- |
+| `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
+| `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
 | `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
-| `--psu-calendar-history-height` | the run history bars |
-| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
-| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
 | `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
-
-The colours, fonts, radii, the spacing scale, `--psu-calendar-control-height`, `--psu-calendar-height`
-and the panel's widths are the stable contract: renaming or removing one is a breaking change. The
-stacking levels (`--psu-calendar-*-layer`) and the sizes of inner parts (the divider, scrollbars,
-swatches, icons, the event's least width, the search field's widths, the label width) follow how PSU
-and EventCalendar draw and may change in a 0.x minor release; the changelog names each change
-([Versioning](../versioning.md)).
 
 A flat calendar without its own surface, for a page that frames it already:
 

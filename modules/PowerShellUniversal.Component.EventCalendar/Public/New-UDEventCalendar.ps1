@@ -39,8 +39,8 @@ function New-UDEventCalendar {
         Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's, also for a tag
         the browser does not accept.
     .PARAMETER TimeZone
-        The time zone the calendar shows: an IANA name (Europe/Berlin), UTC, an offset (+02:00) or local
-        (the browser's, default). Times in $EventData are wall-clock times of this zone; it is sent as
+        The time zone the calendar shows: a zone name the browser knows (Europe/Berlin, CET, GMT), UTC, an
+        offset (+02:00) or local (the browser's, default). A name the browser does not know shows local time. Times in $EventData are wall-clock times of this zone; it is sent as
         $EventData.timeZone.
     .PARAMETER FirstDay
         The first day of the week. Default: Monday.
@@ -55,7 +55,7 @@ function New-UDEventCalendar {
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
     .PARAMETER Search
-        A search field above the calendar, over title, subtitle and detail texts.
+        A search field above the calendar, over title, subtitle, the type's label and detail texts.
     .PARAMETER TypeFilter
         One toggle per type above the calendar.
     .PARAMETER Export
@@ -122,7 +122,7 @@ function New-UDEventCalendar {
         [ValidateSet('ResourceTimelineDay', 'ResourceTimelineWeek', 'TimeGridDay', 'TimeGridWeek', 'DayGridMonth', 'ListWeek', 'ListMonth')][string[]]$Views,
         [datetime]$Date,
         [string]$Locale,
-        [ValidatePattern('^(local|UTC|[+-]\d{2}:\d{2}|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$')][string]$TimeZone,
+        [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$')][string]$TimeZone,
         [System.DayOfWeek]$FirstDay = 'Monday',
         [timespan]$SlotDuration,
         [timespan]$ScrollTime,

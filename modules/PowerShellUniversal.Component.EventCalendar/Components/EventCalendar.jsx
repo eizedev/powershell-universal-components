@@ -5,6 +5,7 @@ import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions, viewList } from "./options.js";
+import { timeZoneOf } from "./dates.js";
 import { createCallbacks, markSelected, SELECTED } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
@@ -59,7 +60,7 @@ export default function EventCalendar(props) {
         syncNav: () => syncNav(),
         status: () => status
     });
-    const { nav, sync: syncNav, go } = useNavigation(calendar, props.timeZone);
+    const { nav, sync: syncNav, go } = useNavigation(calendar, timeZoneOf(props.timeZone));
     const status = useStatus(calendar, needle, hidden, labels);
     // created once: they read the latest props through `latest`
     const callbacks = useMemo(() => createCallbacks(latest, {

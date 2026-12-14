@@ -16,7 +16,8 @@ returns a dictionary per row; each key is a label, each value one block:
 | `New-UDEventCalendarTable` | a small table of a few rows |
 | `New-UDEventCalendarHistory` | run history: one bar per run against the planned line, with a legend and a tip per bar |
 
-The panel shows data only, never markup or code. `-Actions` adds buttons for every event, `-OnDelete`
+The panel shows data only, never markup or code: a hashtable, a script block or another object is left
+out with a warning, and so is text under the same key as links (give it a key of its own). `-Actions` adds buttons for every event, `-OnDelete`
 a Delete button. An action's label can name an icon: `@{ open = @{ text = 'Open in a modal'; icon = 'open' } }`.
 The names: `open`, `download`, `search`, `x`, `trash`, `month`, `week`, `timeline`, `list`, `today`,
 `panel`, `enlarge`, `fullScreen`. For live data or real PSU components in the panel, see
@@ -28,14 +29,16 @@ The run history answers how long the last runs took against the plan, and which 
 block after that question: the name is the chart's title. Over the bars it shows the average and the
 plan, and a legend for the states (ok, over plan, failed). A run over `-Planned` times `-SlowFactor` is
 over plan. Each state has a fill of its own, so it does not rest on colour alone. Hovering or focusing
-a bar with Tab shows its date, value and state. The dates thin out to what fits, and the chart takes
+a bar shows its date, value and state. The bars are one Tab stop, on the newest run; the arrow keys,
+Home and End move between them. The dates thin out to what fits, and the chart takes
 the panel's width, the whole width when the panel sits below the calendar.
 
 The divider between calendar and panel moves with the mouse or, focused, with the arrow keys in steps
-of 2 %; Home gives the panel its least width, End its most. The head of the panel has a button that collapses it to a narrow strip; the calendar then
-takes the width. A click on an event, or Enter, opens it again with that event; expanding brings
-the divider back where it was
-([Themes and layout](themes.md#layout)).
+of 2 %. Home gives the panel its least width, End its most.
+
+The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
+width. A click on an event, or Enter, opens it again with that event, and the divider goes back where
+it was ([Themes and layout](themes.md#layout)).
 
 ## Search and export
 
