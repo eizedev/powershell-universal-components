@@ -387,3 +387,12 @@ test("a time zone the browser does not know falls back to local; names Intl know
     const { toIcs } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js");
     assert.doesNotThrow(() => toIcs([{ id: "1", title: "a", start: new Date(2026, 11, 14, 9), end: new Date(2026, 11, 14, 10), allDay: false }], { timeZone: "Mars/Olympus_Mons" }));
 });
+
+test("a run history without a plan has none: null, missing or empty is not a plan of 0", () => {
+    const runs = [{ value: 5, state: "ok" }];
+    for (const planned of [null, undefined, ""]) {
+        assert.equal(normalizeBlocks([{ label: "Runs", kind: "history", runs, planned }])[0].planned, null, String(planned));
+    }
+    assert.equal(normalizeBlocks([{ label: "Runs", kind: "history", runs }])[0].planned, null);
+    assert.equal(normalizeBlocks([{ label: "Runs", kind: "history", runs, planned: 0 }])[0].planned, 0);
+});

@@ -80,14 +80,9 @@ repeat.
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
 | `--psu-calendar-filter-radius` | the corners of the type filter's chips |
-| `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
-| `--psu-calendar-history-height` | the run history bars |
-| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
-| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 
-The colours, fonts, radii, the spacing scale, `--psu-calendar-control-height`, `--psu-calendar-height`
-and the panel's widths are the stable contract: renaming or removing one is a breaking change
-([Versioning](../versioning.md)).
+The colours and the properties in this table are the stable contract: renaming or removing one is a
+breaking change ([Versioning](../versioning.md)).
 
 A flat calendar without its own surface, for a page that frames it already:
 
@@ -98,13 +93,17 @@ A flat calendar without its own surface, for a page that frames it already:
 }
 ```
 
-## Advanced: inner parts and stacking levels
+## Advanced: inner sizes and stacking levels
 
 These follow how PSU and EventCalendar draw. They may change in a 0.x minor release; the changelog
 names each change.
 
 | Property | Used for |
 | --- | --- |
+| `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
+| `--psu-calendar-history-height` | the run history bars |
+| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |

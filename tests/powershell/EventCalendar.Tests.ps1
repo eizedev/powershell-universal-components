@@ -38,7 +38,7 @@ Describe 'New-UDEventCalendar' {
         $c.panel | Should -BeFalse
     }
     It 'refuses a time zone that is not local, an offset or a zone name, and takes names without a slash' {
-        { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw
+        { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw '*is not a time zone: give local, UTC*'
         { New-UDEventCalendar -Events @() -TimeZone '+02:00' } | Should -Not -Throw
         foreach ($zone in 'GMT', 'cet', 'UTC', 'Etc/GMT+1') { { New-UDEventCalendar -Events @() -TimeZone $zone } | Should -Not -Throw -Because $zone }
     }
@@ -187,7 +187,7 @@ Describe 'The panel helpers' {
         (New-UDEventCalendarLink -Text 'a' -Url '/ops/x').url | Should -Be '/ops/x'
         (New-UDEventCalendarLink -Text 'a' -Url 'https://example.com').url | Should -Be 'https://example.com'
         foreach ($bad in 'javascript:alert(1)', '//evil.example', 'data:text/html,x', 'ops/x', "/`t/evil.example", "/`n/evil.example", "https://ok.example/`r`nx") {
-            { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw -Because $bad
+            { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw '*is not a link the panel opens*' -Because $bad
         }
         (New-UDEventCalendarLink -Text 'a' -Action 'machine:a').action | Should -Be 'machine:a'
     }
@@ -201,6 +201,17 @@ Describe 'The panel helpers' {
         ($history.runs | ForEach-Object state) -join ',' | Should -Be 'ok,ok,slow'
         ((New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor 1.2).runs[0].state) | Should -Be 'ok'
     }
+    It 'sends a run history without -Planned without a planned key' {
+        $events = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
+            [ordered]@{ Runs = New-UDEventCalendarHistory -Runs 82, 95 }
+        }
+        $events[0].details[0].PSObject.Properties.Name | Should -Not -Contain 'planned'
+        $planned = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
+            [ordered]@{ Runs = New-UDEventCalendarHistory -Runs 82, 95 -Planned 90 }
+        }
+        $planned[0].details[0].planned | Should -Be 90
+    }
+
     It 'New-UDEventCalendarHistory keeps the last 100 runs' {
         $history = New-UDEventCalendarHistory -Runs (1..150)
         @($history.runs).Count | Should -Be 100

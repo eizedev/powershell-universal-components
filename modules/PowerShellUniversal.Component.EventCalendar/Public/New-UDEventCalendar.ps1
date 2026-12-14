@@ -40,8 +40,9 @@ function New-UDEventCalendar {
         the browser does not accept.
     .PARAMETER TimeZone
         The time zone the calendar shows: a zone name the browser knows (Europe/Berlin, CET, GMT), UTC, an
-        offset (+02:00) or local (the browser's, default). A name the browser does not know shows local time. Times in $EventData are wall-clock times of this zone; it is sent as
-        $EventData.timeZone.
+        offset (+02:00) or local (the browser's, default). A name the browser does not know, such as a
+        typo, shows local time without an error. Times in $EventData are wall-clock times of this zone;
+        it is sent as $EventData.timeZone.
     .PARAMETER FirstDay
         The first day of the week. Default: Monday.
     .PARAMETER SlotDuration
@@ -122,7 +123,7 @@ function New-UDEventCalendar {
         [ValidateSet('ResourceTimelineDay', 'ResourceTimelineWeek', 'TimeGridDay', 'TimeGridWeek', 'DayGridMonth', 'ListWeek', 'ListMonth')][string[]]$Views,
         [datetime]$Date,
         [string]$Locale,
-        [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$')][string]$TimeZone,
+        [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$', ErrorMessage = '-TimeZone "{0}" is not a time zone: give local, UTC, an offset such as +02:00 or a zone name such as Europe/Berlin.')][string]$TimeZone,
         [System.DayOfWeek]$FirstDay = 'Monday',
         [timespan]$SlotDuration,
         [timespan]$ScrollTime,
