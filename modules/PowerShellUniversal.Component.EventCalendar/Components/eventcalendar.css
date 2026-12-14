@@ -238,9 +238,9 @@
     white-space: nowrap;
     cursor: pointer;
 }
-.udec :is(.ec-button:not(:disabled), .udec-button, .udec-type-toggle, .udec-chip):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
+.udec :is(.ec-button, .udec-button, .udec-type-toggle, .udec-chip):not(:disabled):hover { border-color: var(--udec-border-strong); background: var(--udec-surface-hover); color: var(--udec-text); }
 .udec .udec-button[aria-expanded="true"] { border-color: var(--udec-accent); background: var(--udec-surface-hover); color: var(--udec-text); }
-.udec .ec-button:disabled { color: var(--udec-muted); cursor: default; }
+.udec :is(.ec-button, .udec-button):disabled { color: var(--udec-muted); cursor: default; }
 /* the timeline's group expander is a button too: a small square, not a toolbar control */
 .udec .ec-expander .ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
 /* one focus ring, whole: outside the control and above its neighbours (a button group has no gap);
