@@ -165,16 +165,20 @@ Describe 'ConvertTo-UDEventCalendarData' {
                 Script   = { Get-Date }
                 Machines = (New-UDEventCalendarLink -Text 'A' -Url '/a'), 'a note'
                 Mixed    = 'kept', @{ b = 2 }
+                Object   = [pscustomobject]@{ c = 3 }
+                Version  = [version]'1.2.3'
+                Address  = [uri]'https://example.com/a'
             }
         }
         $blocks = $events[0].details
-        $blocks.label | Should -Be 'Owner', 'Machines', 'Mixed'
+        $blocks.label | Should -Be 'Owner', 'Machines', 'Mixed', 'Version', 'Address'
+        $blocks[3].value | Should -Be '1.2.3'
         $blocks[1].kind | Should -Be 'links'
         @($blocks[1].items).Count | Should -Be 1
         $blocks[2].kind | Should -Be 'text'
         $blocks[2].value | Should -Be 'kept'
         $warned | Should -HaveCount 1
-        "$warned" | Should -BeLike '*under: Config, Machines, Mixed, Script.*'
+        "$warned" | Should -BeLike '*under: Config, Machines, Mixed, Object, Script.*'
     }
 }
 

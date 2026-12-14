@@ -6,8 +6,8 @@ function ConvertTo-UDEventCalendarBlock {
         Each entry is one block, its key the label. The kind follows the value: text (a string,
         number, date or boolean), list (several values), links (one or more New-UDEventCalendarLink),
         table (New-UDEventCalendarTable), history (New-UDEventCalendarHistory). Empty values are left
-        out, and so are values the panel cannot show: a hashtable, a script block, another object, or
-        text beside links in one entry; their keys go into -Unshown. Only data goes to the browser, never
+        out, and so are values the panel cannot show: a hashtable, a script block, an object without text
+        of its own, or text beside links in one entry; their keys go into -Unshown. Only data goes to the browser, never
         markup or code.
     .PARAMETER Details
         What the -Details script block returned for one row: a dictionary ([ordered] keeps the order).
@@ -24,8 +24,15 @@ function ConvertTo-UDEventCalendarBlock {
         [AllowNull()][object]$Details,
         [System.Collections.Generic.ISet[string]]$Unshown
     )
-    # the values a block shows: text, numbers, dates and booleans, and the module's own block objects
-    $shown = { param($v) $v -is [string] -or $v -is [ValueType] -or @($v.PSObject.TypeNames) -match '^UDEventCalendar\.(Link|Table|History)$' }
+    # a value shows when it is one of the module's block objects or has text of its own; a dictionary,
+    # a script block or an object whose text is only its type name would show as that
+    $shown = {
+        param($v)
+        if (@($v.PSObject.TypeNames) -match '^UDEventCalendar\.(Link|Table|History)$') { return $true }
+        if ($v -is [System.Collections.IDictionary] -or $v -is [scriptblock]) { return $false }
+        if ($v.PSObject.BaseObject -is [System.Management.Automation.PSCustomObject]) { return $false }
+        "$v" -ne $v.GetType().FullName
+    }
     if ($null -eq $Details) { return , @() }
     if ($Details -isnot [System.Collections.IDictionary]) {
         throw [System.ArgumentException]::new('-Details must return a dictionary such as [ordered]@{ Owner = ...; Steps = ... }.', 'Details')
