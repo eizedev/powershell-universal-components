@@ -519,7 +519,7 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     await example.locator(".udec-search input").focus();
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     const names = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
         names.push(await page.evaluate(() => { const e = document.activeElement; return e.getAttribute("aria-label") || e.innerText.trim() || e.tagName; }));
         await page.keyboard.press(tab);
     }
@@ -528,7 +528,7 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     const week = await title.innerText();
     // Today is off while the shown week holds today (the site's pages show the current week)
     await expect(example.getByRole("button", { name: "Today" })).toBeDisabled();
-    expect(names).toEqual(["INPUT", "Patch window", "Backup", "Export", "Enlarge", "Full screen", "Previous week", "Next week", "Timeline", "Week", "Month", "List"]);
+    expect(names).toEqual(["INPUT", "Patch window", "Maintenance", "Backup", "Export", "Enlarge", "Full screen", "Previous week", "Next week", "Timeline", "Week", "Month", "List"]);
     // the views: the active one pressed; back and Today move the period and return to it
     await view("Month").click();
     await expect(view("Month")).toHaveAttribute("aria-pressed", "true");
