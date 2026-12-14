@@ -1,5 +1,5 @@
 // Whether every control of a component shows its whole focus ring: Tab walks through the component, and
-// for each control the ring's pixels are read from a screenshot in the middle of each of its four edges.
+// for each control the ring's pixels are read from a screenshot at three points of each of its four edges.
 // An ancestor that clips the ring (overflow), or a neighbour painted over it, shows another colour
 // there. The component itself must not overflow. Used by site.spec.mjs and the PSU specs.
 import { unzlibSync } from "fflate";
@@ -168,27 +168,34 @@ async function edgeProblems(page, ring, tolerance) {
     const png = decodePng(await page.screenshot({ clip, animations: "disabled", caret: "hide" }));
     // a screenshot has the device's pixels (WebKit on a Retina screen: two per CSS pixel)
     const scale = png.width / clip.width;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
+    // a quarter, the middle and three quarters along each edge: a clipped edge loses at least two of
+    // them, while a thin line drawn across the ring (EventCalendar's current-time line) takes one
+    const along = (from, length) => [0.25, 0.5, 0.75].map((f) => from + f * length);
     const edges = {
-        top: [cx, box.y - middle],
-        bottom: [cx, box.y + box.height + middle],
-        left: [box.x - middle, cy],
-        right: [box.x + box.width + middle, cy]
+        top: along(box.x, box.width).map((x) => [x, box.y - middle]),
+        bottom: along(box.x, box.width).map((x) => [x, box.y + box.height + middle]),
+        left: along(box.y, box.height).map((y) => [box.x - middle, y]),
+        right: along(box.y, box.height).map((y) => [box.x + box.width + middle, y])
     };
     const out = [];
-    for (const [edge, [x, y]] of Object.entries(edges)) {
+    for (const [edge, points] of Object.entries(edges)) {
         const v = ring.view;
-        if (v && (x < v.left || x > v.right || y < v.top || y > v.bottom)) continue;
-        const px = Math.floor((x - clip.x) * scale);
-        const py = Math.floor((y - clip.y) * scale);
-        if (px < 0 || py < 0 || px >= png.width || py >= png.height) {
-            out.push(`${ring.name}: the ring's ${edge} edge is outside the window`);
-            continue;
+        const shown = points.filter(([x, y]) => !v || (x >= v.left && x <= v.right && y >= v.top && y <= v.bottom));
+        if (shown.length === 0) continue;
+        const misses = [];
+        for (const [x, y] of shown) {
+            const px = Math.floor((x - clip.x) * scale);
+            const py = Math.floor((y - clip.y) * scale);
+            if (px < 0 || py < 0 || px >= png.width || py >= png.height) {
+                misses.push("outside the window");
+                continue;
+            }
+            const got = png.pixel(px, py);
+            if (Math.max(...got.map((c, i) => Math.abs(c - ring.colour[i]))) > tolerance) misses.push(`rgb(${got})`);
         }
-        const got = png.pixel(px, py);
-        const diff = Math.max(...got.map((c, i) => Math.abs(c - ring.colour[i])));
-        if (diff > tolerance) out.push(`${ring.name}: the ring's ${edge} edge is rgb(${got}) instead of rgb(${ring.colour})`);
+        if (misses.length * 2 > shown.length) {
+            out.push(`${ring.name}: the ring's ${edge} edge is ${misses.join(", ")} instead of rgb(${ring.colour})`);
+        }
     }
     return out;
 }
