@@ -46,6 +46,7 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
 | `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
+| `--psu-calendar-selected` | `--psu-calendar-text` | the ring inside the event the panel shows |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
 | `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint of its events and its swatch in the type filter, which is the legend |
@@ -86,6 +87,7 @@ repeat.
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-history-height` | the run history bars |
 | `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
 | `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |

@@ -537,6 +537,25 @@ test("Event calendar: no view draws an event without visible text", async ({ pag
     }
 });
 
+test("Event calendar: the event the panel shows is marked in every view, as aria-current, until the panel is cleared", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).first().click();
+    for (const name of ["Week", "Month", "List", "Timeline"]) {
+        await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
+        const marked = example.locator(".udec-event.udec-selected");
+        // in the month it may sit behind "+n more"
+        await expect.poll(() => marked.count(), name).toBeGreaterThan(0);
+        expect(await marked.evaluateAll((els) => els.every((e) => e.getAttribute("aria-current") === "true" && e.textContent.includes("Patch window Ring 0"))), name).toBe(true);
+        await expect(example.locator('.udec-event[aria-current="true"]:not(.udec-selected)')).toHaveCount(0);
+        // a ring, not only a colour
+        expect(await marked.first().evaluate((e) => getComputedStyle(e).boxShadow), name).toContain("inset");
+    }
+    await example.getByRole("button", { name: "Close" }).click();
+    await expect(example.locator(".udec-event.udec-selected")).toHaveCount(0);
+    await expect(example.locator('.udec-event[aria-current]')).toHaveCount(0);
+});
+
 test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');

@@ -61,6 +61,14 @@ export function createHandlers(latest) {
     };
 }
 
+export const SELECTED = "udec-selected";
+
+/** aria-current on an event element that carries the selected class, off on the others. */
+export function markSelected(el) {
+    if (el.classList.contains(SELECTED)) el.setAttribute("aria-current", "true");
+    else el.removeAttribute("aria-current");
+}
+
 /**
  * All callbacks the calendar is created with: the handlers, the content of an event, its tooltip, the
  * filter, and the rows or the -LoadEvents source.
@@ -71,7 +79,13 @@ export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
         eventContent,
-        eventDidMount: (info) => { info.el.title = eventTip(info); },
+        // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
+        // sets a new function when the selection changes, so EventCalendar asks again)
+        eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
+        eventDidMount: (info) => {
+            info.el.title = eventTip(info);
+            markSelected(info.el);
+        },
         eventFilter: ({ event }) => passes(event, latest.current.needle, latest.current.hidden),
         ...(loadEvents ? { eventSources: [createEventSource(latest, convert)] } : { events })
     };

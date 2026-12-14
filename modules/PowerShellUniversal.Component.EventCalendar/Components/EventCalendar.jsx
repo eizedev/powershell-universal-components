@@ -5,7 +5,7 @@ import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions, viewList } from "./options.js";
-import { createCallbacks } from "./handlers.js";
+import { createCallbacks, markSelected, SELECTED } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
 import { useDetailContent } from "./useDetailContent.js";
 import { useFrame } from "./useFrame.js";
@@ -88,6 +88,14 @@ export default function EventCalendar(props) {
     // new rows from Set-UDEventCalendarData; with -LoadEvents, its -Reload asks the endpoint again
     useEffect(() => { if (!props.loadEvents) calendar.current?.setOption("events", events); }, [events, props.loadEvents, calendar]);
     useEffect(() => { if (props.reload) calendar.current?.refetchEvents(); }, [props.reload, calendar]);
+    // the selected event's chunks get their class again, and with it aria-current (handlers.js)
+    useEffect(() => {
+        const ec = calendar.current;
+        if (!ec) return undefined;
+        ec.setOption("eventClassNames", ({ event }) => (event.id === selectedId ? [SELECTED] : []));
+        const frame = requestAnimationFrame(() => host.current?.querySelectorAll(".udec-event").forEach(markSelected));
+        return () => cancelAnimationFrame(frame);
+    }, [selectedId, calendar]);
     // a new filter function makes EventCalendar filter again
     useEffect(() => { calendar.current?.setOption("eventFilter", ({ event }) => passes(event, needle, hidden)); }, [needle, hidden, calendar]);
 

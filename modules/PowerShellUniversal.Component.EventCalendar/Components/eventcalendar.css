@@ -83,6 +83,7 @@
     --psu-default-calendar-history-height: 4.5rem;
     --psu-default-calendar-line-width: 1px;
     --psu-default-calendar-focus-width: 2px;
+    --psu-default-calendar-selected-width: 2px;
     --psu-default-calendar-scrollbar-size: 8px;
     /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
     --psu-default-calendar-enlarged-layer: 1250;
@@ -137,6 +138,7 @@
     --udec-border: var(--psu-calendar-border, var(--psu-chart-grid, var(--psu-default-calendar-border)));
     --udec-border-strong: var(--psu-calendar-border-strong, var(--psu-default-calendar-border-strong));
     --udec-frame: var(--psu-calendar-frame, var(--udec-border));
+    --udec-selected: var(--psu-calendar-selected, var(--udec-text));
     --udec-toolbar: var(--psu-calendar-toolbar, var(--udec-surface));
     --udec-accent: var(--psu-calendar-accent, var(--psu-chart-accent, var(--psu-default-calendar-accent)));
     --udec-on-accent: var(--psu-calendar-on-accent, var(--psu-default-calendar-on-accent));
@@ -177,6 +179,7 @@
     --udec-history-height: var(--psu-calendar-history-height, var(--psu-default-calendar-history-height));
     --udec-line-width: var(--psu-calendar-line-width, var(--psu-default-calendar-line-width));
     --udec-focus-width: var(--psu-calendar-focus-width, var(--psu-default-calendar-focus-width));
+    --udec-selected-width: var(--psu-calendar-selected-width, var(--psu-default-calendar-selected-width));
     --udec-scrollbar-size: var(--psu-calendar-scrollbar-size, var(--psu-default-calendar-scrollbar-size));
     --udec-enlarged-layer: var(--psu-calendar-enlarged-layer, var(--psu-default-calendar-enlarged-layer));
     --udec-menu-layer: var(--psu-calendar-menu-layer, var(--psu-default-calendar-menu-layer));
@@ -414,6 +417,9 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* the event the panel shows: a ring in the text colour inside the chip, so the selection is a shape and
+   not only a colour; a focused event draws the focus outline over it */
+.udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected); }
 .udec .udec-event .udec-event-time { color: var(--udec-muted); }
 .udec .udec-event .udec-event-title { font-weight: var(--udec-weight-strong); }
 .udec .udec-event .udec-subtitle { color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: inherit; }
