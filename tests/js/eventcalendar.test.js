@@ -246,3 +246,26 @@ test("the labels of the frame, the panel and the run history have English defaul
     const labels = labelsOf(null);
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
+
+test("the divider: the calendar's share stays between its limits; arrows step, Home and End go to the limits", async () => {
+    const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
+    assert.equal(clampSplit(10), SPLIT.min);
+    assert.equal(clampSplit(99), SPLIT.max);
+    assert.equal(clampSplit(62.4), 62);
+    assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
+    assert.equal(splitForKey("Home", 60), SPLIT.min);
+    assert.equal(splitForKey("End", 60), SPLIT.max);
+    assert.equal(splitForKey("a", 60), null);
+});
+
+test("the timeline opens at the current time, else at the first event, past the resource column", async () => {
+    const { scrollTarget } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/timelineScroll.js");
+    // now 900 px from the box's edge, the column 200 px, one slot as margin, scrolled 0
+    assert.equal(scrollTarget({ now: 900, events: [400, 300], sidebar: 200, margin: 120, scroll: 0 }), 580);
+    assert.equal(scrollTarget({ now: null, events: [700, 500], sidebar: 200, margin: 120, scroll: 100 }), 280);
+    // never before the start, nothing to go to
+    assert.equal(scrollTarget({ now: 250, events: [], sidebar: 200, margin: 120, scroll: 0 }), 0);
+    assert.equal(scrollTarget({ now: null, events: [], sidebar: 200, margin: 120, scroll: 50 }), null);
+});

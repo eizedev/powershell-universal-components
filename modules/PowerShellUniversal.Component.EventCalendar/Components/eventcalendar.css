@@ -67,7 +67,9 @@
     --psu-default-calendar-search-width: 14rem;
     --psu-default-calendar-label-width: 6em;
     /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
-    --psu-default-calendar-slot-width: 72px;
+    --psu-default-calendar-slot-width: 120px;
+    --psu-default-calendar-event-min-width: 3.5rem;
+    --psu-default-calendar-divider-width: 0.5rem;
     --psu-default-calendar-swatch-size: 0.75em;
     --psu-default-calendar-icon-size: 1rem;
     --psu-default-calendar-history-height: 4.5rem;
@@ -155,6 +157,8 @@
     --udec-search-width: var(--psu-calendar-search-width, var(--psu-default-calendar-search-width));
     --udec-label-width: var(--psu-calendar-label-width, var(--psu-default-calendar-label-width));
     --udec-slot-width: var(--psu-calendar-slot-width, var(--psu-default-calendar-slot-width));
+    --udec-event-min-width: var(--psu-calendar-event-min-width, var(--psu-default-calendar-event-min-width));
+    --udec-divider-width: var(--psu-calendar-divider-width, var(--psu-default-calendar-divider-width));
     --udec-swatch-size: var(--psu-calendar-swatch-size, var(--psu-default-calendar-swatch-size));
     --udec-icon-size: var(--psu-calendar-icon-size, var(--psu-default-calendar-icon-size));
     --udec-history-height: var(--psu-calendar-history-height, var(--psu-default-calendar-history-height));
@@ -372,13 +376,11 @@
 /* one line (timeline, month, all-day): the title first; the time and the subtitle wrap to a second
    line that the chip does not show when the title leaves them no room, so no "23:..." fragments */
 /* clip, not hidden: a scroll container would catch EventCalendar's sticky title */
-.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event { container-type: inline-size; }
 .udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: 1lh; overflow: clip; }
-/* too narrow for a readable start of the title: the chip shows only its tint, the tooltip and the
-   accessible name keep the whole text (a layout step: container queries take no var()) */
-@container (max-width: 4rem) {
-    .udec .udec-event .ec-event-body { visibility: hidden; }
-}
+/* never an empty chip: an event shorter than a few characters is drawn that wide; its tooltip and
+   accessible name keep the whole text */
+.udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event { min-inline-size: var(--udec-event-min-width); }
+
 .udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.ec-timeline, .ec-day-grid, .ec-all-day) .udec-event .ec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
 .udec .udec-event .ec-event-time { color: var(--udec-muted); }
@@ -399,12 +401,27 @@
 /* ---- layout: calendar and panel side by side, the panel below in a narrow container ------------- */
 .udec .udec-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--udec-panel-width);
+    grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
+/* the reader moved the divider: the calendar takes its share, the panel the rest */
+.udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 .udec .udec-calendar { height: var(--udec-height); min-width: 0; }
+
+/* the divider (Divider.jsx, after pivotkit's): the panel's border line, an accent line while pointed
+   at, dragged or focused, and a grip in the middle that says it can be dragged */
+.udec .udec-divider { position: relative; cursor: col-resize; touch-action: none; }
+.udec .udec-divider::before { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--udec-line-width); background: var(--udec-border); }
+.udec .udec-divider:is(:hover, :active, :focus-visible)::before { width: var(--udec-focus-width); background: var(--udec-accent); }
+.udec .udec-divider::after { content: ""; position: absolute; top: 50%; inset-inline-end: 0; width: var(--udec-space-1); height: var(--udec-control-height); border-radius: var(--udec-radius-small); background: var(--udec-border); translate: 0 -50%; }
+.udec .udec-divider:focus-visible { z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
+.udec .udec-divider + .udec-panel { border-inline-start: 0; }
+/* on a touch screen the divider takes a finger's width */
+@media (pointer: coarse) {
+    .udec { --psu-default-calendar-divider-width: 1.5rem; }
+}
 
 /* Enlarge: the frame takes the window above the page, the type filter and export step aside; Full
    screen (the Fullscreen API on the frame): the screen. In both the calendar fills the height. */
@@ -417,7 +434,9 @@
 
 /* the width where the panel moves below the calendar: a layout step (container queries take no var()) */
 @container (max-width: 760px) {
-    .udec .udec-body, .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr); }
+    .udec .udec-body, .udec .udec-body:is([data-collapsed], [data-split]) { grid-template-columns: minmax(0, 1fr); }
+    /* the panel below the calendar: nothing to divide */
+    .udec .udec-divider { display: none; }
     .udec .udec-panel { border-inline-start: 0; border-top: var(--udec-line-width) solid var(--udec-border); }
     .udec .udec-panel-collapsed { flex-direction: row; }
     /* narrow, the title takes its own line above the buttons */

@@ -1,4 +1,5 @@
 import { eventPayload, wallClock } from "./events.js";
+import { scrollTimeline } from "./timelineScroll.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -7,6 +8,8 @@ import { eventPayload, wallClock } from "./events.js";
  * calendar's time zone (events.js wallClock) with the zone's name.
  */
 export function createHandlers(latest) {
+    // set by datesSet, used once the events of the new range are drawn
+    let newRange = false;
     const call = (name, data) => {
         const handler = latest.current.props[name];
         if (typeof handler === "function") handler(data);
@@ -38,8 +41,17 @@ export function createHandlers(latest) {
         eventAllUpdated: () => {
             const id = latest.current.selectedId;
             if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
+            // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
+            if (newRange && !latest.current.props.scrollTime) {
+                newRange = false;
+                requestAnimationFrame(() => scrollTimeline(latest.current.host.current));
+            }
         },
-        datesSet: (info) => latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end))
+        datesSet: (info) => {
+            latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end));
+            // the timeline opens at the current time or the first event once the events are drawn
+            newRange = true;
+        }
     };
 }
 
