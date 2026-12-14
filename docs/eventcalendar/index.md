@@ -1,15 +1,27 @@
 ---
+hide:
+  - toc
 description: "New-UDEventCalendar - a planning calendar in PSU apps: resource timeline, week, month and list, a detail panel per event, search, type filter and export, fed from SQL, REST and PowerShell objects."
 ---
 
 # Event calendar
 
-`New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into PSU apps: a
-planning calendar with a resource timeline (one row per server, ring, person or room), a week, a
-month and a list. A click on an event opens a detail panel with the fields, links, tables and run
-history you give it. Readers search, switch event types off and export what they see as JSON, CSV,
-XLSX or ICS. Editing (moving, resizing, creating, deleting) is switched on by its handler and reports
-to PowerShell, which saves it.
+`New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into PSU apps. It is a
+planning calendar with four views:
+
+- a resource timeline, with one row per server, ring, person or room;
+- a week, a month and a list.
+
+A click on an event opens a detail panel. It shows the fields, links, tables and run history you give
+it. Readers search, switch event types off and export what they see as JSON, CSV, XLSX or ICS. When
+you give the calendar an edit handler, readers can move, resize, create and delete events. The
+calendar reports each change to PowerShell, and your script saves it.
+
+![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-light.png#only-light)
+![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-dark.png#only-dark)
+
+![The event calendar in the light theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-light.png#only-light)
+![The event calendar in the dark theme: backup jobs on a resource timeline grouped into patching, maintenance and backup, with the selected job's VMs and a chart of its last ten runs in a widened panel](../assets/eventcalendar-operations-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
@@ -17,11 +29,11 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar).
 
-## A week of maintenance windows
+## Which maintenance windows overlap this week?
 
---8<-- "examples/a-week-of-maintenance-windows.md"
+--8<-- "examples/which-maintenance-windows-overlap-this-week.md"
 
-The same from SQL, with the details a click shows:
+The same calendar from SQL, with the details a click shows:
 
 ```powershell
 $rings = @(

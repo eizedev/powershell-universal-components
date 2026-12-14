@@ -11,14 +11,20 @@ on a tinted surface, then the calendar and the detail panel.
   and Full screen.
 - The second row, over the calendar, holds back, forward and Today, the period and the views.
 
-Every colour, size, space and font comes from a CSS custom property with a light and a dark default,
-so an app's stylesheet changes the calendar without touching it. A `--psu-calendar-*` property wins,
-then the shared `--psu-chart-*` property that the [charts](../echarts/themes.md#css-custom-properties)
-and the pivot report read too, then the module's default.
+Every colour, size, space and font comes from a CSS custom property with a light and a dark default.
+An app's stylesheet can change the calendar without touching its code. For each value, the first
+one set wins:
 
---8<-- "examples/a-calendar-in-your-colours.md"
+1. the `--psu-calendar-*` property;
+2. the shared `--psu-chart-*` property, which the [charts](../echarts/themes.md#css-custom-properties)
+   and the pivot report read too;
+3. the module's default.
 
-For every calendar of an app, in its stylesheet:
+## How does a calendar take my app's colours?
+
+--8<-- "examples/how-does-a-calendar-take-my-app-s-colours.md"
+
+To set every calendar of an app, put the properties into its stylesheet:
 
 ```css
 :root {
@@ -58,12 +64,15 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-history-failed` | | failed runs |
 | `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
-An event is a chip in a calm tint of its type colour, with no stripe; the type filter's swatches are
-its legend. The title comes first: where a chip is short the time steps aside, and a chip too narrow
-for a readable start shows only its tint. Its tooltip and accessible name keep the whole text. The
-twelve default type colours reach 4.5:1 against the default background of their mode, and the
-chip's text reaches 4.5:1 on every tint (a test checks both). With more than twelve types the colours
-repeat.
+An event is a chip in a calm tint of its type colour. The type filter's swatches are the legend.
+
+- The title comes first. Where a chip is short, the time gives way. A chip too narrow to show the
+  start of its title shows only its tint.
+- The tooltip and the accessible name keep the whole text.
+- With more than twelve types, the colours repeat.
+
+Details: the twelve default type colours reach a contrast of 4.5:1 against the default background of
+their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
 
 ## Sizes and fonts
 
@@ -81,7 +90,7 @@ repeat.
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |
 | `--psu-calendar-filter-radius` | the corners of the type filter's chips |
 
-The colours and the properties in this table are the stable contract: renaming or removing one is a
+The colours and the properties in this table are the stable contract. Renaming or removing one is a
 breaking change ([Versioning](../versioning.md)).
 
 A flat calendar without its own surface, for a page that frames it already:
@@ -95,7 +104,7 @@ A flat calendar without its own surface, for a page that frames it already:
 
 ## Advanced: inner sizes and stacking levels
 
-These follow how PSU and EventCalendar draw. A 0.x minor release may rename or change them; the
+These follow how PSU and EventCalendar draw. A 0.x minor release may rename or change them. The
 changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 | Property | Used for |
@@ -119,23 +128,26 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`).
 
-- The panel sits beside it, behind a divider the reader moves; the calendar keeps 40 to 80 % of the
-  width.
+- The panel sits beside it, behind a divider the reader drags. The calendar keeps 40 to 80 % of the
+  width. With the divider focused, the arrow keys move it; Home gives the panel its least width, End
+  its most.
 - The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
-  width.
-- **Enlarge** lets the calendar take the whole window above the page, with its whole toolbar.
-  **Full screen** puts it on the screen. Escape or the same button leaves both.
+  width. A click on an event, or Enter, opens the panel again with that event, and the divider goes
+  back to where it was.
+- **Enlarge** lets the calendar fill the browser window, over the page, with its whole toolbar.
+- **Full screen** puts the calendar on the whole screen.
+- Escape or the same button leaves both.
 - A PSU modal opened from an event shows above an enlarged calendar, but not on the full screen.
 
 In a narrow container:
 
 - Below 760 px the panel moves below the calendar.
-- A toolbar row whose buttons do not fit in one line with their texts, or that is narrower than
-  36 em, shows them as icons only. Their names stay for screen readers and show as tips on hover and
-  focus; Today keeps its text. Only then do the rows wrap, by whole groups.
+- When a toolbar row's buttons do not fit in one line, or the row is narrower than 36 em, the buttons
+  show icons only. Today keeps its text. The names stay for screen readers and show as tips on hover
+  and focus. Only if that is not enough do the rows wrap, by whole groups.
 - Below 30 em the search takes a line of its own.
 
-So it works in a narrow column, a modal, a tab or an expansion panel. A click on an event scrolls
-the panel into view, and a calendar in a closed tab or panel draws when it is shown.
+So the calendar fits a narrow column, a modal, a tab or an expansion panel. A click on an event
+scrolls the panel into view. A calendar in a closed tab or panel draws when it is shown.
 
-`-ClassName` and `-Style` set one calendar; the properties set every calendar of the app.
+`-ClassName` and `-Style` set one calendar. The properties in the app's stylesheet set every calendar.

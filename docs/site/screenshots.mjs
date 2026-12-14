@@ -205,39 +205,52 @@ async function echartsDemoShots(browser) {
 }
 
 // ---- the event calendar showcase app on PSU ----------------------------------------------------------
-// the Operations page's calendar in the first week with patch windows, one of them selected so the
-// panel shows its details: the timeline (eventcalendar-operations-*), then the same month
-// (eventcalendar-month-*); the theme switch mounts the calendar again, so it is scrolled to the event
-// before each shot
+// The Operations page in its current week with the first "Backup File servers" job selected, so the
+// panel shows its VMs and the run-history chart. The timeline (eventcalendar-operations-*): "which jobs
+// run tonight, and how long did this one take?", with the panel moved a little wider by its divider.
+// The month (eventcalendar-month-*): "what does my month look like, and what is behind one entry?".
+// Each shot is the whole app window at 1440 x 900 and starts from a fresh load. The theme switch mounts
+// the calendar again, so the job is selected and the divider moved after it.
 async function calendarDemoShots(browser) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" });
+    const calendar = page.locator(".udec").first();
+    const job = calendar.locator(".udec-event", { hasText: "Backup File servers" }).first();
+    const select = async () => {
+        await job.scrollIntoViewIfNeeded();
+        await job.click();
+        await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
+        await expect(calendar.locator(".udec-history")).toBeVisible();
+    };
+    const shot = async (name) => {
+        await page.mouse.move(4, 80);
+        await page.screenshot({ path: `${out}${name}.png`, animations: "disabled" });
+        console.log(`${name}.png`);
+    };
     try {
         await page.goto(`${calendarDemo}/operations`);
-        const calendar = page.locator(".udec").first();
-        const patch = calendar.locator(".udec-event", { hasText: "Patch window" }).first();
-        await expect(calendar.locator(".udec-event").first()).toBeVisible();
-        for (let week = 0; week < 5 && !(await patch.count()); week++) {
-            await calendar.locator(".udec-view-bar").getByRole("button", { name: /^Next/ }).click();
-        }
-        await patch.click();
-        await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
         for (const mode of ["light", "dark"]) {
+            // each shot starts from the page as loaded: the panel's default width
+            await page.reload();
+            await expect(calendar.locator(".udec-event").first()).toBeVisible();
             await setTheme(page, mode);
-            await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
-            await patch.scrollIntoViewIfNeeded();
-            await page.mouse.move(4, 80);
-            await calendar.screenshot({ path: `${out}eventcalendar-operations-${mode}.png`, animations: "disabled" });
-            console.log(`eventcalendar-operations-${mode}.png`);
+            await select();
+            // the divider's arrow keys move it in steps of 2 %: the panel takes about a third
+            await calendar.locator(".udec-divider").focus();
+            await page.keyboard.press("ArrowLeft", { delay: 20 });
+            for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+            await page.evaluate(() => document.activeElement.blur());
+            await shot(`eventcalendar-operations-${mode}`);
         }
-        const views = calendar.locator(".udec-views");
-        await views.getByRole("button", { name: "Month", exact: true }).click();
         for (const mode of ["light", "dark"]) {
+            await page.reload();
+            await expect(calendar.locator(".udec-event").first()).toBeVisible();
             await setTheme(page, mode);
-            await expect(views.getByRole("button", { name: "Month", exact: true })).toHaveAttribute("aria-pressed", "true");
-            await expect(calendar.locator(".udec-panel-title")).toContainText("Patch window");
-            await page.mouse.move(4, 80);
-            await calendar.screenshot({ path: `${out}eventcalendar-month-${mode}.png`, animations: "disabled" });
-            console.log(`eventcalendar-month-${mode}.png`);
+            // the job of the current week, selected on the timeline; the month keeps the selection
+            await select();
+            await calendar.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
+            await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
+            await page.evaluate(() => document.activeElement.blur());
+            await shot(`eventcalendar-month-${mode}`);
         }
     } finally {
         await page.close();

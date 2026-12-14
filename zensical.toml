@@ -9,7 +9,7 @@ repo_name = "eizedev/powershell-universal-components"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed · Not affiliated with Devolutions"
 extra_css = ["assets/site.css", "assets/examples.css"]
-extra_javascript = ["assets/charts/charts.js"]
+extra_javascript = ["assets/charts/charts.js", "assets/image-zoom.js"]
 # the build tooling of the site lives in docs/site/; only its generated snippets are included
 exclude_docs = """
 site/

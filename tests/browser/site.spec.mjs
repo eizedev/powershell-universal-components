@@ -445,7 +445,7 @@ test("every example on every page renders and draws values, without errors", asy
 test("Event calendar: a click opens the panel and shows the $EventData of -OnEventClick; the calendar follows the switch", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"]');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"]');
     const patch = example.locator(".udec-event", { hasText: "Patch window Ring 0" });
     await patch.click();
     await expect(example.locator(".udec-panel")).toContainText("Team Windows");
@@ -493,13 +493,61 @@ test("Event calendar and Perspective keep their styles when the site switches pa
     expect(errors).toEqual([]);
 });
 
+test("a content image opens alone in a dialog; the button, Escape, a click beside it and back close it, also after an in-site switch", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    // the theme hides one image of each light and dark pair, and its link with it
+    const links = page.locator("article a.image-zoom");
+    const shown = page.locator("article a.image-zoom:visible");
+    expect(await links.count()).toBe(4);
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-light$/);
+    const dialog = page.locator("dialog.image-zoom");
+    const big = dialog.locator("img");
+    await page.evaluate(() => (document.querySelector("article h1").dataset.kept = "yes"));
+    // by keyboard: Enter opens, the focus is on Close, Escape closes and the focus returns
+    await shown.first().focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("alt", await shown.first().locator("img").getAttribute("alt"));
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    const box = await big.boundingBox();
+    expect(box.width).toBeGreaterThan(1300);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(shown.first()).toBeFocused();
+    // a click beside the image, the Close button, and the browser's back, which keeps the page
+    await shown.first().click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+    await shown.last().click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await shown.first().click();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    expect(new URL(page.url()).pathname).toBe("/eventcalendar/");
+    expect(await page.evaluate(() => document.querySelector("article h1").dataset.kept)).toBe("yes");
+    // the dark theme shows the dark image; after an in-site switch away and back the images open again
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-dark$/);
+    await switchPage(page, "eventcalendar/data/");
+    await switchPage(page, "eventcalendar/");
+    await expect(shown).toHaveCount(2);
+    await shown.first().click();
+    await expect(dialog).toBeVisible();
+    await expect(big).toHaveAttribute("src", /eventcalendar-month-dark\.png$/);
+    await page.keyboard.press("Escape");
+    expect(errors).toEqual([]);
+});
+
 test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await openPage(page, "/eventcalendar/");
         // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
         await page.addStyleTag({ content: ".md-top { display: none !important; }" });
-        const calendar = '[data-example="a-week-of-maintenance-windows"] .udec';
+        const calendar = '[data-example="which-maintenance-windows-overlap-this-week"] .udec';
         await page.locator(`${calendar} .udec-event`).first().click();
         for (const mode of ["light", "dark"]) {
             if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
@@ -515,11 +563,11 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
 
 test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-search input").focus();
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     const names = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
         names.push(await page.evaluate(() => { const e = document.activeElement; return e.getAttribute("aria-label") || e.innerText.trim() || e.tagName; }));
         await page.keyboard.press(tab);
     }
@@ -528,7 +576,7 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
     const week = await title.innerText();
     // Today is off while the shown week holds today (the site's pages show the current week)
     await expect(example.getByRole("button", { name: "Today" })).toBeDisabled();
-    expect(names).toEqual(["INPUT", "Patch window", "Backup", "Export", "Enlarge", "Full screen", "Previous week", "Next week", "Timeline", "Week", "Month", "List"]);
+    expect(names).toEqual(["INPUT", "Patch window", "Maintenance", "Backup", "Export", "Enlarge", "Full screen", "Previous week", "Next week", "Timeline", "Week", "Month", "List"]);
     // the views: the active one pressed; back and Today move the period and return to it
     await view("Month").click();
     await expect(view("Month")).toHaveAttribute("aria-pressed", "true");
@@ -582,7 +630,7 @@ test("Event calendar: no view draws an event without visible text", async ({ pag
 
 test("Event calendar: the event the panel shows is marked in every view, as aria-current, until the panel is cleared", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).first().click();
     for (const name of ["Week", "Month", "List", "Timeline"]) {
         await example.locator(".udec-views").getByRole("button", { name, exact: true }).click();
@@ -601,7 +649,7 @@ test("Event calendar: the event the panel shows is marked in every view, as aria
 
 test("Event calendar: a list row brought into view, by Tab or a script, scrolls clear of the sticky day head", async ({ page, browserName }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
     const row = example.locator(".udec-event").nth(3);
     // the row's top under the day head; scrollIntoView is what focusing it does in Chromium and WebKit
@@ -616,7 +664,7 @@ test("Event calendar: a list row brought into view, by Tab or a script, scrolls 
 
 test("Event calendar: a run history is one Tab stop; the arrow keys, Home and End move its tip", async ({ page }) => {
     await openPage(page, "/eventcalendar/panel/");
-    const example = page.locator('[data-example="a-detail-panel-built-from-data"] .udec');
+    const example = page.locator('[data-example="what-does-a-backup-job-cover-and-how-long-did-its-last-runs-take"] .udec');
     await example.locator(".udec-event", { hasText: "Backup databases" }).first().click();
     const runs = example.locator(".udec-history-run");
     await expect(runs).toHaveCount(5);
@@ -641,7 +689,7 @@ test("Event calendar: a run history is one Tab stop; the arrow keys, Home and En
 
 test("Event calendar: a search or type filter that hides every event says so in a status line", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const status = example.getByRole("status").first();
     await expect(status).toHaveText("");
     await example.locator(".udec-search input").fill("no such event anywhere");
@@ -658,7 +706,7 @@ test("Event calendar: a search or type filter that hides every event says so in 
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
 test("Event calendar: EventCalendar puts the module's theme classes and its size variables where the module uses them", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const common = [".udec-ec", ".udec-ec-toolbar", ".udec-ec-main", ".udec-event", ".udec-ec-event-body"];
     const kinds = {
         Timeline: ["timeline", ".udec-ec-header", ".udec-ec-sidebar", ".udec-ec-now", ".udec-ec-expander .udec-ec-button", ".udec-ec-today"],
@@ -690,7 +738,7 @@ test("Event calendar: EventCalendar puts the module's theme classes and its size
 
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
-    const example = page.locator('[data-example="a-week-of-maintenance-windows"] .udec');
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     const divider = example.getByRole("separator");
     // its value is the panel's share, the pane it controls
     const share = async () => Number(await divider.getAttribute("aria-valuenow"));

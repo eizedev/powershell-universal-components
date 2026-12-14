@@ -26,6 +26,14 @@ I check every change against these three roles.
 | A UI framework next to PSU's | the components use the React that PSU provides and follow PSU's light and dark theme |
 | A product of Devolutions | an independent, MIT-licensed project |
 
+## What every view answers
+
+Every chart, live example, screenshot and demo page answers one question a reader has,
+or shows one problem solved. Its title or caption names that question. First the
+question, then the data, then the form: when a view cannot show its answer at first
+sight, change the form (another view, fewer rows, a selected item), not only its size.
+A screenshot never shows an empty or default state.
+
 ## What a change delivers
 
 A change makes the product better for at least one of the three roles and keeps the

@@ -194,8 +194,12 @@ async function edgeProblems(page, ring, tolerance) {
                 misses.push("outside the window");
                 continue;
             }
-            const got = png.pixel(px, py);
-            if (Math.max(...got.map((c, i) => Math.abs(c - ring.colour[i]))) > tolerance) misses.push(`rgb(${got})`);
+            // a box on a half pixel (a wrapped row of 22.5 px) has its ring snapped to whole pixels: the
+            // pixel next to the point, across the edge, may hold the ring instead
+            const across = edge === "top" || edge === "bottom" ? [[0, 0], [0, -1], [0, 1]] : [[0, 0], [-1, 0], [1, 0]];
+            const near = across.map(([dx, dy]) => [px + dx, py + dy]).filter(([qx, qy]) => qx >= 0 && qy >= 0 && qx < png.width && qy < png.height);
+            const off = (q) => Math.max(...png.pixel(...q).map((c, i) => Math.abs(c - ring.colour[i])));
+            if (near.every((q) => off(q) > tolerance)) misses.push(`rgb(${png.pixel(px, py)})`);
         }
         if (misses.length * 2 > shown.length) {
             out.push(`${ring.name}: the ring's ${edge} edge is ${misses.join(", ")} instead of rgb(${ring.colour})`);
