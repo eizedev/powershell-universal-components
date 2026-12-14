@@ -633,14 +633,18 @@ test("Event calendar: Tab follows the toolbar's visual order, a view and Today w
 
 test("Event calendar: no toolbar button is narrower than its content, from 1024 to 2560 pixels, with the panel open and closed", async ({ page }) => {
     const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
-    // the buttons that cut their texts in WebKit: each smaller than what it holds, or past its row's end
+    // the buttons that cut their texts in WebKit: each smaller than what it holds, or past its row's
+    // end; a visible label wider than its box (a compact row's labels are visually hidden)
     const cut = () => example.evaluate((root) => [...root.querySelectorAll(".udec-bar")].flatMap((bar) => {
         const end = bar.getBoundingClientRect().right;
+        const label = (b) => b.querySelector(".udec-label");
+        const clipped = (l) => l && getComputedStyle(l).position !== "absolute" && l.scrollWidth > l.clientWidth;
         return [...bar.querySelectorAll("button")]
-            .filter((b) => b.checkVisibility() && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > end + 1))
+            .filter((b) => b.checkVisibility() && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > end + 1 || clipped(label(b))))
             .map((b) => b.getAttribute("aria-label") || b.innerText.trim());
     }));
-    for (const width of [1024, 1280, 1700, 1920, 2560]) {
+    // 1440: WebKit and Firefox cut the views there without the fix; 1700 and above: the rows show texts
+    for (const width of [1024, 1440, 1700, 1920, 2560]) {
         await page.setViewportSize({ width, height: 900 });
         await openPage(page, "/eventcalendar/");
         expect(await cut(), `${width}px, panel open`).toEqual([]);
