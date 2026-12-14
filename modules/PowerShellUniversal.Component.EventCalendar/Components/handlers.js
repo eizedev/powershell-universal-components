@@ -57,12 +57,17 @@ export function createHandlers(latest) {
             latest.current.range(info.view.type, wallClock(info.start), wallClock(info.end));
             // the toolbar's title and Today follow a range the calendar chose itself (useNavigation.js)
             latest.current.syncNav?.();
-            // the new range opens where something happens: now with the events it already has (a view
-            // switch draws no new events, so eventAllUpdated does not come), again once new ones are drawn
-            newRange = true;
-            if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
-        }
+            open();
+        },
+        // a view switch over the same dates sets no new range, and draws no new events
+        viewDidMount: () => open()
     };
+    // a new range or view opens where something happens: now with the events it already has, again
+    // once new ones are drawn (eventAllUpdated)
+    function open() {
+        newRange = true;
+        if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
+    }
 }
 
 export const SELECTED = "udec-selected";
