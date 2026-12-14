@@ -428,6 +428,9 @@
 .udec .udec-event .udec-subtitle { color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: inherit; }
 /* the list: rows on the background with EventCalendar's tag in the type colour; today marked on its
    day's header only, a whole block in the today colour reads as a selection */
+/* the days before and after the month: in the muted colour (4.5:1, a test checks it) instead of
+   EventCalendar's 30 % opacity, which leaves their numbers at about 2:1 */
+.udec .udec-ec-other-month .udec-ec-day-head time { opacity: 1; color: var(--udec-muted); }
 .udec .udec-view-list { --ec-today-bg-color: var(--udec-background); }
 /* rows and day heads share one inset */
 .udec .udec-view-list .udec-ec-day-head { padding: var(--udec-space-2) var(--udec-space-4); background: var(--udec-surface); }

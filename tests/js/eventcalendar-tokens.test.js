@@ -134,6 +134,11 @@ for (const dark of [false, true]) {
 }
 
 for (const dark of [false, true]) {
+    test(`${dark ? "dark" : "light"}: muted text, as the days outside the month show their numbers, reaches 4.5:1 on the background`, () => {
+        const v = defaults(dark);
+        const background = rgba(v.background);
+        assert.ok(contrast(over(rgba(v.muted), background), background) >= 4.5);
+    });
     test(`${dark ? "dark" : "light"}: the selected view's text reaches 4.5:1 on its accent fill`, () => {
         const v = defaults(dark);
         assert.ok(contrast(rgba(v["on-accent"]), rgba(v.accent)) >= 4.5);

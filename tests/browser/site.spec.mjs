@@ -614,7 +614,12 @@ test("Event calendar: EventCalendar puts the module's theme classes and its size
         if (kind === "day-grid") {
             // the days before and after the month, where the month view shows any
             const spills = await example.locator(".udec-calendar").evaluate((el) => el.calendar.getView().activeStart < el.calendar.getView().currentStart);
-            if (spills) await expect(example.locator(".udec-ec-other-month").first()).toBeAttached();
+            if (spills) {
+                // their numbers in the muted colour, not EventCalendar's 30 % opacity
+                const day = example.locator(".udec-ec-other-month .udec-ec-day-head time").first();
+                await expect(day).toHaveCSS("opacity", "1");
+                expect(await day.evaluate((t) => getComputedStyle(t).color)).toBe(await example.evaluate((r) => { const p = document.createElement("span"); p.style.color = "var(--udec-muted)"; r.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }));
+            }
         }
         if (kind === "timeline" || kind === "time-grid") {
             const sizes = await example.locator(".udec-ec-main").evaluate((el) => ["--ec-header-height", "--ec-sidebar-width"].map((v) => el.style.getPropertyValue(v)));

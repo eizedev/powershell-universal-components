@@ -37,7 +37,7 @@ For every calendar of an app, in its stylesheet:
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
 | `--psu-calendar-text` | `--psu-chart-text` | text |
-| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text |
+| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
