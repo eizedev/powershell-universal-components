@@ -253,6 +253,17 @@ test("full screen is offered only where the browser has the API", async () => {
     assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
 });
 
+test("the run history is one Tab stop: the arrows move to a neighbour, Home and End to the ends", async () => {
+    const { runForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
+    assert.equal(runForKey("ArrowLeft", 3, 5), 2);
+    assert.equal(runForKey("ArrowRight", 3, 5), 4);
+    assert.equal(runForKey("ArrowRight", 4, 5), 4);
+    assert.equal(runForKey("ArrowLeft", 0, 5), 0);
+    assert.equal(runForKey("Home", 3, 5), 0);
+    assert.equal(runForKey("End", 1, 5), 4);
+    assert.equal(runForKey("Tab", 1, 5), null);
+});
+
 test("the labels of the frame, the panel and the run history have English defaults", () => {
     const labels = labelsOf(null);
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);

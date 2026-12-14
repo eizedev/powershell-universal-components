@@ -28,7 +28,8 @@ The run history answers how long the last runs took against the plan, and which 
 block after that question: the name is the chart's title. Over the bars it shows the average and the
 plan, and a legend for the states (ok, over plan, failed). A run over `-Planned` times `-SlowFactor` is
 over plan. Each state has a fill of its own, so it does not rest on colour alone. Hovering or focusing
-a bar with Tab shows its date, value and state. The dates thin out to what fits, and the chart takes
+a bar shows its date, value and state. The bars are one Tab stop, on the newest run; the arrow keys,
+Home and End move between them. The dates thin out to what fits, and the chart takes
 the panel's width, the whole width when the panel sits below the calendar.
 
 The divider between calendar and panel moves with the mouse or, focused, with the arrow keys in steps
