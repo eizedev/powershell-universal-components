@@ -34,9 +34,10 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 ## This site
 
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
-[eizedev/brand](https://github.com/eizedev/brand). The examples are the single source in
-`docs/site/examples.ps1`: `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport` or `New-UDPerspective`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+[eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
+`docs/site/examples.ps1` or, for the event calendar, in `docs/site/examples-eventcalendar.ps1`, whose dates
+follow the day of the build. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar` or `New-UDPerspective`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -48,8 +49,7 @@ npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
 The design's stylesheet comes from eizedev/brand (`docs/assets/site.css`, not committed): copy it from
-there for a local build. A new example goes into `examples.ps1` (the event calendar's into `examples-eventcalendar.ps1`) and is included on the page it belongs
-to; the build fails for an example that no page includes.
+there for a local build. A new example goes into one of these two files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
 `robots.txt` with the sitemap's address from `site_url`.

@@ -1,6 +1,7 @@
 <#
     Examples of the event calendar pages (docs/eventcalendar/), in the format of examples.ps1: Build-Site.ps1
-    runs each block with the real New-UDEventCalendar. The dates are fixed, so every build draws the same week.
+    runs each block with the real New-UDEventCalendar. The dates follow the day of the build, so "this week",
+    "this month" and "today" stay true.
 #>
 
 @(
@@ -14,7 +15,9 @@
                 [pscustomobject]@{ Id = 'network'; Title = 'Core network'; Group = 'Maintenance' }
                 [pscustomobject]@{ Id = 'backup'; Title = 'Backup jobs'; Group = 'Backup' }
             )
-            $monday = [datetime]'2026-12-14'
+            # Monday of this week, without a time zone: the same clock times for every reader
+            $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+            $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
             $windows = @(
                 [pscustomobject]@{ Id = 'p0'; Title = 'Patch window Ring 0'; Start = $monday.AddHours(18); End = $monday.AddHours(22); Row = 'ring0'; Kind = 'patch'; Owner = 'Team Windows' }
                 [pscustomobject]@{ Id = 'p1'; Title = 'Patch window Ring 1'; Start = $monday.AddHours(22); End = $monday.AddHours(26); Row = 'ring1'; Kind = 'patch'; Owner = 'Team Windows' }
@@ -29,20 +32,22 @@
         }
     }
     @{ Section = 'EventCalendar'; Title = 'Who is away or on call this month?'; Text = 'Vacations and on-call duty are all-day events. -AllDay names the column that marks them. End is the day after the last day.'; Code = {
+            # the first of this month, without a time zone
+            $first = [datetime]::SpecifyKind((Get-Date -Day 1).Date, 'Unspecified')
             $absences = @(
-                [pscustomobject]@{ Id = 1; Title = 'Vacation Anna'; Start = '2026-12-07'; End = '2026-12-12'; AllDay = $true; Type = 'vacation' }
-                [pscustomobject]@{ Id = 2; Title = 'On call Ben'; Start = '2026-11-30'; End = '2026-12-07'; AllDay = $true; Type = 'oncall' }
-                [pscustomobject]@{ Id = 3; Title = 'On call Carla'; Start = '2026-12-07'; End = '2026-12-14'; AllDay = $true; Type = 'oncall' }
-                [pscustomobject]@{ Id = 4; Title = 'On call Ben'; Start = '2026-12-14'; End = '2026-12-21'; AllDay = $true; Type = 'oncall' }
-                [pscustomobject]@{ Id = 5; Title = 'Training Ben'; Start = '2026-12-02'; End = '2026-12-04'; AllDay = $true; Type = 'training' }
-                [pscustomobject]@{ Id = 6; Title = 'Vacation Dana'; Start = '2026-12-21'; End = '2027-01-02'; AllDay = $true; Type = 'vacation' }
-                [pscustomobject]@{ Id = 7; Title = 'On call Carla'; Start = '2026-12-21'; End = '2026-12-28'; AllDay = $true; Type = 'oncall' }
-                [pscustomobject]@{ Id = 8; Title = 'Team meeting'; Start = '2026-12-01T10:00'; End = '2026-12-01T11:00'; Type = 'meeting' }
-                [pscustomobject]@{ Id = 9; Title = 'Team meeting'; Start = '2026-12-15T10:00'; End = '2026-12-15T11:00'; Type = 'meeting' }
-                [pscustomobject]@{ Id = 10; Title = 'Year review'; Start = '2026-12-17T14:00'; End = '2026-12-17T16:00'; Type = 'meeting' }
+                [pscustomobject]@{ Id = 1; Title = 'Vacation Anna'; Start = $first.AddDays(6); End = $first.AddDays(11); AllDay = $true; Type = 'vacation' }
+                [pscustomobject]@{ Id = 2; Title = 'On call Ben'; Start = $first.AddDays(-1); End = $first.AddDays(6); AllDay = $true; Type = 'oncall' }
+                [pscustomobject]@{ Id = 3; Title = 'On call Carla'; Start = $first.AddDays(6); End = $first.AddDays(13); AllDay = $true; Type = 'oncall' }
+                [pscustomobject]@{ Id = 4; Title = 'On call Ben'; Start = $first.AddDays(13); End = $first.AddDays(20); AllDay = $true; Type = 'oncall' }
+                [pscustomobject]@{ Id = 5; Title = 'Training Ben'; Start = $first.AddDays(1); End = $first.AddDays(3); AllDay = $true; Type = 'training' }
+                [pscustomobject]@{ Id = 6; Title = 'Vacation Dana'; Start = $first.AddDays(20); End = $first.AddDays(32); AllDay = $true; Type = 'vacation' }
+                [pscustomobject]@{ Id = 7; Title = 'On call Carla'; Start = $first.AddDays(20); End = $first.AddDays(27); AllDay = $true; Type = 'oncall' }
+                [pscustomobject]@{ Id = 8; Title = 'Team meeting'; Start = $first.AddHours(10); End = $first.AddHours(11); Type = 'meeting' }
+                [pscustomobject]@{ Id = 9; Title = 'Team meeting'; Start = $first.AddDays(14).AddHours(10); End = $first.AddDays(14).AddHours(11); Type = 'meeting' }
+                [pscustomobject]@{ Id = 10; Title = 'Year review'; Start = $first.AddDays(16).AddHours(14); End = $first.AddDays(16).AddHours(16); Type = 'meeting' }
             )
             # taller than the default 640 px, so a day shows two bars and a meeting
-            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData -AllDay AllDay) -View DayGridMonth -Date '2026-12-01' -Locale en-GB -Height 740px -NoPanel `
+            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData -AllDay AllDay) -View DayGridMonth -Date $first -Locale en-GB -Height 740px -NoPanel `
                 -Types ([ordered]@{ vacation = 'Vacation'; oncall = 'On call'; training = 'Training'; meeting = 'Meeting' })
         }
     }
@@ -54,7 +59,9 @@
                 [pscustomobject]@{ Id = 'bk4'; Title = 'Backup databases'; Day = 3; Hour = 19; Machines = 'SRV-SQL01', 'SRV-SQL02'; Runs = 95, 88, 140, 91, 87 }
                 [pscustomobject]@{ Id = 'bk5'; Title = 'Backup file servers'; Day = 4; Hour = 18; Machines = 'SRV-FS01', 'SRV-FS02'; Runs = 58, 66, 70, 64, 62 }
             )
-            $monday = [datetime]'2026-12-14'
+            # Monday of this week, without a time zone: the same clock times for every reader
+            $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+            $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
             $events = $jobs | Select-Object Id, Title, Machines, Runs, @{ n = 'Start'; e = { $monday.AddDays($_.Day).AddHours($_.Hour) } },
                 @{ n = 'End'; e = { $monday.AddDays($_.Day).AddHours($_.Hour + 1.5) } }, @{ n = 'Type'; e = { 'backup' } } |
                 ConvertTo-UDEventCalendarData -Details {
@@ -67,13 +74,14 @@
                         Runs     = New-UDEventCalendarHistory -Runs $_.Runs -Planned 90 -Unit min
                     }
                 }
-            New-UDEventCalendar -Events $events -View TimeGridWeek -Date '2026-12-14' -Locale en-GB -ScrollTime '15:00' `
+            New-UDEventCalendar -Events $events -View TimeGridWeek -Date $monday -Locale en-GB -ScrollTime '15:00' `
                 -Actions ([ordered]@{ open = 'Open in PSU' }) -OnAction { Show-UDToast -Message $EventData.action }
         }
     }
     @{ Section = 'EventCalendar'; Title = 'Which room is free when today?'; Text = 'Drag a booking to another time or room, pull its end, or select a free range to book it. On this page the calendar shows the $EventData the script would get.'; Code = {
             $rooms = 'Atlas', 'Boreal', 'Cirrus', 'Delta', 'Echo', 'Fjord' | ForEach-Object { [pscustomobject]@{ Id = $_; Title = $_ } }
-            $day = [datetime]'2026-12-14'
+            # today, without a time zone
+            $day = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
             $bookings = @(
                 [pscustomobject]@{ Id = 'b1'; Title = 'Ops meeting'; Start = $day.AddHours(8.5); End = $day.AddHours(9.5); Room = 'Atlas' }
                 [pscustomobject]@{ Id = 'b2'; Title = 'Change board'; Start = $day.AddHours(10); End = $day.AddHours(11.5); Room = 'Atlas' }
@@ -86,7 +94,7 @@
             )
             # six rooms need less than the default 640 px
             New-UDEventCalendar -Id 'rooms' -Events ($bookings | ConvertTo-UDEventCalendarData -Resource Room) -Resources $rooms -View ResourceTimelineDay `
-                -Date '2026-12-14' -Locale en-GB -ScrollTime '08:00' -Height 420px -NoPanel -OnChange {
+                -Date $day -Locale en-GB -ScrollTime '08:00' -Height 420px -NoPanel -OnChange {
                     Show-UDToast -Message "$($EventData.title): $($EventData.start)"
                 } -OnCreate {
                     Show-UDToast -Message "New booking in $($EventData.resourceId) at $($EventData.start)"
@@ -96,13 +104,16 @@
         }
     }
     @{ Section = 'EventCalendar'; Title = 'How does a calendar take my app''s colours?'; Text = 'Two type colours and smaller corners, set with -Style for this calendar only.'; Code = {
+            # Monday of this week, without a time zone: the same clock times for every reader
+            $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+            $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
             $events = @(
-                [pscustomobject]@{ Id = 1; Title = 'Release 4.2'; Start = [datetime]'2026-12-14T10:00'; End = [datetime]'2026-12-14T12:00'; Type = 'release' }
-                [pscustomobject]@{ Id = 2; Title = 'Release 4.2.1'; Start = [datetime]'2026-12-16T14:00'; End = [datetime]'2026-12-16T15:30'; Type = 'release' }
-                [pscustomobject]@{ Id = 3; Title = 'Code freeze'; Start = [datetime]'2026-12-17T08:00'; End = [datetime]'2026-12-17T18:00'; Type = 'freeze' }
-                [pscustomobject]@{ Id = 4; Title = 'Code freeze'; Start = [datetime]'2026-12-18T08:00'; End = [datetime]'2026-12-18T18:00'; Type = 'freeze' }
+                [pscustomobject]@{ Id = 1; Title = 'Release 4.2'; Start = $monday.AddHours(10); End = $monday.AddHours(12); Type = 'release' }
+                [pscustomobject]@{ Id = 2; Title = 'Release 4.2.1'; Start = $monday.AddDays(2).AddHours(14); End = $monday.AddDays(2).AddHours(15.5); Type = 'release' }
+                [pscustomobject]@{ Id = 3; Title = 'Code freeze'; Start = $monday.AddDays(3).AddHours(8); End = $monday.AddDays(3).AddHours(18); Type = 'freeze' }
+                [pscustomobject]@{ Id = 4; Title = 'Code freeze'; Start = $monday.AddDays(4).AddHours(8); End = $monday.AddDays(4).AddHours(18); Type = 'freeze' }
             ) | ConvertTo-UDEventCalendarData
-            New-UDEventCalendar -Events $events -View TimeGridWeek -Date '2026-12-14' -Locale en-GB -ScrollTime '08:00' -NoPanel `
+            New-UDEventCalendar -Events $events -View TimeGridWeek -Date $monday -Locale en-GB -ScrollTime '08:00' -NoPanel `
                 -Types ([ordered]@{ release = 'Release'; freeze = 'Code freeze' }) `
                 -Style @{ '--psu-calendar-type-1' = '#7b1fa2'; '--psu-calendar-type-2' = '#00838f'; '--psu-calendar-radius' = '2px' }
         }

@@ -40,7 +40,7 @@ The same calendar from SQL, with the details a click shows:
 ```powershell
 $rings = @(
     [pscustomobject]@{ Id = 'ring0'; Title = 'Ring 0 - Pilot'; Group = 'Patching' }
-    [pscustomobject]@{ Id = 'ring1'; Title = 'Ring 1 - Broad'; Group = 'Patching' }
+    [pscustomobject]@{ Id = 'ring1'; Title = 'Ring 1 - Servers'; Group = 'Patching' }
     [pscustomobject]@{ Id = 'backup'; Title = 'Backup jobs'; Group = 'Backup' }
 )
 $events = Invoke-Sqlcmd -Query 'SELECT * FROM MaintenanceWindows' |

@@ -74,6 +74,14 @@ New-UDPivotReport -Id 'tickets' -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Ticke
 With thousands of rows, give it a placeholder that shows the report's frame while the server builds the
 data: [Pivot: loading and performance](pivot/data.md#loading-and-performance).
 
+Or as planned work on a calendar, one row per maintenance window:
+
+```powershell
+$events = Invoke-Sqlcmd -Query 'SELECT * FROM MaintenanceWindows' |
+    ConvertTo-UDEventCalendarData -Id WindowId -Title Name -Start Begins -End Ends
+New-UDEventCalendar -Events $events -View TimeGridWeek
+```
+
 Or as a table readers rearrange themselves:
 
 ```powershell
