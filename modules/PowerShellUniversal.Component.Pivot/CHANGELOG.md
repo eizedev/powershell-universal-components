@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-16
+
 ### Added
 
 - New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone`
