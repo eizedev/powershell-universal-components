@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
 ### Added
 
 - The ticket showcase has a page Loading: 15,000 tickets with the app's own loading indicator in place
@@ -13,6 +15,7 @@ All notable changes to PowerShellUniversal.Component.Pivot.Demo. Format:
 ### Changed
 
 - The PowerShell Gallery links the module's docs page ([#200](https://github.com/eizedev/powershell-universal-components/issues/200)).
+- Requires PowerShellUniversal.Component.Pivot 0.18.0, for `-LoadingIndicator` on the page Loading.
 
 ## [0.8.0] - 2026-12-02
 

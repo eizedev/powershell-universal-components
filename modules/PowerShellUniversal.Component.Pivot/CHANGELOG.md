@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15
+
 ### Added
 
 - `-LoadingIndicator` shows the app's own loading indicator, such as `{ New-UDProgress -Circular }`,
