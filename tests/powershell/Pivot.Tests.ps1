@@ -40,7 +40,7 @@ Describe 'New-UDPivotReport' {
         $c.drillDown | Should -BeTrue
         $c.addressBar | Should -BeTrue
         (New-UDPivotReport -Id 'p2' -Data $rows -NoAddressBar).addressBar | Should -BeFalse
-        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData') {
+        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData', 'loadingIndicator') {
             $c.ContainsKey($key) | Should -BeFalse -Because "$key was not passed"
         }
     }

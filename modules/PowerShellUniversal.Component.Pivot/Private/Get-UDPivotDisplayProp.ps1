@@ -2,7 +2,7 @@ function Get-UDPivotDisplayProp {
     <#
     .SYNOPSIS
         The props of New-UDPivotReport for how the report looks: tips, info buttons, panels, label,
-        height, texts, class and style.
+        height, loading indicator, texts, class and style.
     .PARAMETER Bound
         New-UDPivotReport's $PSBoundParameters.
     .EXAMPLE
@@ -26,6 +26,7 @@ function Get-UDPivotDisplayProp {
     }
     if ($Bound['Label']) { $props['label'] = $Bound['Label'] }
     if ($Bound['Height']) { $props['height'] = ConvertTo-UDPivotHeight -Height $Bound['Height'] }
+    if ($Bound['LoadingIndicator']) { $props['loadingIndicator'] = Get-UDPivotLoadingIndicator -ScriptBlock $Bound['LoadingIndicator'] }
     foreach ($name in 'Labels', 'ClassName', 'Style') {
         if ($Bound[$name]) { $props[$name.Substring(0, 1).ToLowerInvariant() + $name.Substring(1)] = $Bound[$name] }
     }

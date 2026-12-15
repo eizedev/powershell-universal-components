@@ -48,6 +48,15 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
+### In the next release { #next }
+
+- **Pivot: a `-FileName` that ends with the extension of the format exported gets it once.**
+  `-FileName 'sales.csv'` downloads `sales.csv` from CSV, not `sales.csv.csv`; from Excel it stays
+  `sales.csv.xlsx` ([pivotkit#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+    - Who is affected: an app that passes `-FileName` with a format's extension and relies on the
+      doubled name.
+    - What to do: pass the name without the extension, as `-FileName` asks.
+
 ### ECharts 0.5 { #echarts }
 
 - **The legend name of a `-Trend Linear` line follows `-Locale`**, or the browser's language without

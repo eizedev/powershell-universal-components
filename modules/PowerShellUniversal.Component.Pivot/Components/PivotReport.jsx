@@ -11,6 +11,7 @@ import { useStoredView } from "./useStoredView";
 import { useLoadedFile } from "./useLoadedFile";
 import { useTemplateEndpoints } from "./useTemplateEndpoints";
 import { useReportOptions } from "./useReportOptions";
+import { useLoadingIndicator } from "./useLoadingIndicator";
 import AdminPanel from "./AdminPanel";
 import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
 
@@ -59,6 +60,7 @@ export default function PsuPivotReport(props) {
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
     const { shownTemplates, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
     const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
+    const loadingIndicator = useLoadingIndicator(props.loadingIndicator, props.render);
 
     // ---- clicks ----------------------------------------------------------------------------------
     const viewRef = useLatest(view);
@@ -130,6 +132,8 @@ export default function PsuPivotReport(props) {
                 timeZone={props.timeZone || "UTC"}
                 theme={themeOf(props.theme)}
                 height={heightOf(props.height, narrow)}
+                // -LoadingIndicator; undefined keeps pivotkit's skeleton
+                loadingIndicator={loadingIndicator}
                 fileName={props.fileName || "pivot"}
             />
             {props.admin ? <AdminPanel admin={props.admin} view={view} rows={rows} locale={props.locale} timeZone={props.timeZone || "UTC"} /> : null}
