@@ -7,8 +7,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
-- New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone`
-  follow `-Locale` until set ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+- New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone`:
+  the hint of the note shown when a result fails to show, when it offers only Undo, only Start over,
+  or neither. They follow `-Locale` until set; if your `-Labels` override `resultFailedHint` or give a
+  language of your own, set the three new keys too
+  ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
 
 ### Changed
 
@@ -16,8 +19,10 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   ([#502](https://github.com/eizedev/powershell-universal-components/issues/502)); the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.18.1/packages/pivotkit-react/CHANGELOG.md)
   has every change.
-- A greyed-out entry in Export or the chart types has `aria-disabled="true"`, not `disabled`: an app's
-  own style or test finds it by that ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- A greyed-out entry in Export or the chart types has `aria-disabled="true"` and the class
+  `pk-disabled`, not `disabled`. An app's own style or test that finds it by `disabled` or `:disabled`
+  uses `[aria-disabled="true"]` or `.pk-disabled` instead; Playwright's `toBeDisabled()` covers both
+  ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 
 ### Fixed
 
