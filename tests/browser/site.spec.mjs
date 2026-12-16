@@ -1171,7 +1171,19 @@ test("tooltip after Restore in the toolbox: grouped bars list every series again
         return { x: box.left + r.x + r.width / 2, y: box.top + r.y + r.height / 2 };
     }, title);
     const stack = await button("Stack");
+    // Restore only once the stacked bars are drawn: a Restore while ECharts still draws them (WebKit
+    // in a full run) leaves them stacked
+    await example.evaluate((el) => {
+        const chart = [...el.querySelectorAll("div")].find((n) => n.echarts).echarts;
+        el.dataset.stackDrawn = "";
+        chart.on("finished", function drawn() {
+            if (!chart.getOption().series[0].stack) return;
+            el.dataset.stackDrawn = "yes";
+            chart.off("finished", drawn);
+        });
+    });
     await page.mouse.click(stack.x, stack.y);
+    await expect(example).toHaveAttribute("data-stack-drawn", "yes");
     const restore = await button("Restore");
     await page.mouse.click(restore.x, restore.y);
     await expect.poll(() => example.evaluate((el) => [...el.querySelectorAll("div")].find((n) => n.echarts).echarts.getOption().series[0].stack || "")).toBe("");
