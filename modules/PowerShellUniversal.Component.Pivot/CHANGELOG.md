@@ -5,6 +5,29 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver`, `resultFailedHintNone`:
+  set them if you override `resultFailedHint` ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+
+### Changed
+
+- Bundles pivotkit-react 0.18.1
+  ([#502](https://github.com/eizedev/powershell-universal-components/issues/502)); the
+  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.18.1/packages/pivotkit-react/CHANGELOG.md)
+  has every change.
+- Greyed-out entries in Export and chart types have `aria-disabled="true"` and `pk-disabled`, not
+  `disabled`; `toBeDisabled()` covers both ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+
+### Fixed
+
+- The note of a result that fails to show offers Start over only where it does something
+  ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+- A greyed-out entry in Export or the chart types keeps the keyboard focus, so the arrow keys and a
+  screen reader reach its reason ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- In **Views**, a saved view's sheet stands on a line under its name instead of squeezing a long name
+  ([pivotkit#1466](https://github.com/eizedev/pivotkit/issues/1466)).
+
 ## [0.18.0] - 2026-12-15
 
 ### Added

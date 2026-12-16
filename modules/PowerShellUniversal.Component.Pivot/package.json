@@ -9,7 +9,7 @@
   "dependencies": {
     "echarts": "6.1.0",
     "pivotkit-core": "0.15.1",
-    "pivotkit-react": "0.18.0",
+    "pivotkit-react": "0.18.1",
     "pivotkit-report": "0.11.2",
     "pivotkit-xlsx": "0.12.1",
     "universal-dashboard": "1.1.2"
