@@ -9,8 +9,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
-- New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone`
-  follow `-Locale` until set ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+- New `-Labels` keys `resultFailedHintUndo`, `resultFailedHintStartOver`, `resultFailedHintNone`:
+  set them if you override `resultFailedHint` ([pivotkit#1450](https://github.com/eizedev/pivotkit/issues/1450)).
 
 ### Changed
 
@@ -18,8 +18,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   ([#502](https://github.com/eizedev/powershell-universal-components/issues/502)); the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.18.1/packages/pivotkit-react/CHANGELOG.md)
   has every change.
-- A greyed-out entry in Export or the chart types has `aria-disabled="true"`, not `disabled`: an app's
-  own style or test finds it by that ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- Greyed-out entries in Export and chart types have `aria-disabled="true"` and `pk-disabled`, not
+  `disabled`; `toBeDisabled()` covers both ([pivotkit#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 
 ### Fixed
 
