@@ -46,7 +46,8 @@ const SHOTS = [
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
-// without the label and the accent frame that mark it as live on the page: the plain frame of examples.css
+// without the label and the accent frame that mark it as live on the page: the plain frame of .psu-example
+// in docs/assets/examples.css (keep the two values the same)
 const SHOT_LAYOUT = `.md-sidebar, .psu-example-label { display: none !important; }
 .psu-example-label + .psu-example { border: 1px solid var(--md-default-fg-color--lightest) !important; border-radius: 0.2rem !important; }
 .md-grid, .md-main__inner, .md-content { max-width: none !important; }
