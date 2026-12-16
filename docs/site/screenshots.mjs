@@ -1,8 +1,8 @@
 // Screenshots for the documentation, in the light and the dark theme. The files land in docs/assets/
 // (the ECharts showcase app's in assets/) and are committed; look at them before committing.
 //
-// The live examples of the README and the start page: each one is the whole window at 1440 x 900 on the built site,
-// with the example drawn by the module's own component. Build and serve the site first (docs/development/), then:
+// The live examples of the README and the start page: each one is the component alone, cut out of the built site,
+// drawn by the module's own component. Build and serve the site first (docs/development/), then:
 //
 //   node docs/site/screenshots.mjs [http://127.0.0.1:8765]
 //
@@ -45,39 +45,25 @@ const SHOTS = [
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
-// contents, so the pivot report is wide enough (1,024 pixels) for its tab Both; no scrollbar, and no
-// repository box with star and fork counts that would date the shot
-const SHOT_LAYOUT = `.md-sidebar, .md-header__source { display: none !important; }
+// contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
+// without the label and the accent frame that mark it as live on the page: the plain frame of examples.css
+const SHOT_LAYOUT = `.md-sidebar, .psu-example-label { display: none !important; }
+.psu-example-label + .psu-example { border: 1px solid var(--md-default-fg-color--lightest) !important; border-radius: 0.2rem !important; }
 .md-grid, .md-main__inner, .md-content { max-width: none !important; }
-.md-content { margin: 0 !important; }
-html { scrollbar-width: none; }`;
+.md-content { margin: 0 !important; }`;
 
-// The example's heading at the top below the sticky header; an example too tall for that (the pivot
-// report) sits in the middle of the window below the header.
-function scrollToExample(example) {
-    const header = document.querySelector(".md-header").getBoundingClientRect().bottom;
-    let heading = example.previousElementSibling;
-    while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
-    if (!heading) return;
-    const box = example.getBoundingClientRect();
-    const toHeading = heading.getBoundingClientRect().top - header - 32;
-    if (box.bottom - toHeading <= window.innerHeight - 16) window.scrollBy(0, toHeading);
-    else window.scrollBy(0, box.top + box.height / 2 - (header + (window.innerHeight - header) / 2));
-}
-
+// Each shot is the component alone, cut out of the page: no header, heading, text or code of the site.
 async function siteShots(browser) {
     for (const scheme of ["light", "dark"]) {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: scheme, deviceScaleFactor: 1 });
+        const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
         for (const [path, id, name, kind] of SHOTS) {
             await page.goto(base + path);
             const example = page.locator(`[data-example="${id}"]`);
             await example.locator(DRAWN[kind]).first().waitFor();
             await page.addStyleTag({ content: SHOT_LAYOUT });
-            await page.waitForTimeout(1500);
-            await example.evaluate(scrollToExample);
             // let fonts, the new width and the charts' entry animation settle
             await page.waitForTimeout(2500);
-            await page.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });
+            await example.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });
             console.log(`${name}-${scheme}.png`);
         }
         await page.close();
