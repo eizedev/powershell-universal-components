@@ -168,7 +168,7 @@ jobs:
       - name: Examples, reference and the charts script
         shell: pwsh
         run: ./docs/site/Build-Site.ps1
-      - uses: eizedev/brand/docs-site@8d8d554bf72868842330a40a61e843ec631edcf5 # v1.0.0
+      - uses: eizedev/brand/docs-site@ae6d0e280d55fa03b45730217870275ab27d3fd5 # v1.2.0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site

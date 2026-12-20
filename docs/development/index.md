@@ -48,8 +48,9 @@ uv run --with-requirements <brand>/docs-site/requirements.txt zensical build   #
 npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
-The design's stylesheet comes from eizedev/brand (`docs/assets/site.css`, not committed): copy it from
-there for a local build. A new example goes into one of these two files and is included on the page it belongs to; the build fails for an example that no page includes.
+The design's stylesheet and the footer come from eizedev/brand (`docs/assets/site.css` and
+`overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
+A new example goes into one of these two files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
 `robots.txt` with the sitemap's address from `site_url`.
