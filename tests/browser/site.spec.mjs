@@ -917,7 +917,15 @@ test("Event calendar: an event comes back when the -OnDelete script fails, and t
     const remove = example.getByRole("button", { name: "Delete" });
     const finish = await giveOnDelete(example);
     await patch.click();
-    const drawn = await patch.evaluate((e) => ({ box: [e.offsetLeft, e.offsetWidth], classes: e.className }));
+    // where it is drawn and all the calendar knows of it: dates, resources, type, details, search text
+    const whole = () => patch.evaluate((e) => {
+        const box = e.getBoundingClientRect();
+        const frame = e.closest(".udec-calendar");
+        const event = frame.calendar.getEvents().filter((x) => x.title === "Patch window Ring 0");
+        return { left: Math.round(e.offsetLeft), width: e.offsetWidth, top: Math.round(box.top - frame.getBoundingClientRect().top), classes: e.className, event: JSON.stringify(event) };
+    });
+    const before = await whole();
+    expect(JSON.parse(before.event)[0].resourceIds).toHaveLength(1);
     await remove.click();
     await expect(patch).toHaveCount(0);
     await expect(notice).toHaveCount(0);
@@ -927,7 +935,7 @@ test("Event calendar: an event comes back when the -OnDelete script fails, and t
     await expect(title).toHaveText("Patch window Ring 0");
     await expect(example.locator(".udec-panel")).toContainText("Team Windows");
     await expect(notice).toContainText("Patch window Ring 0");
-    await expect.poll(() => patch.evaluate((e) => ({ box: [e.offsetLeft, e.offsetWidth], classes: e.className }))).toEqual(drawn);
+    await expect.poll(whole).toEqual(before);
     // tried again, with another event opened before the script fails: that one stays open
     await remove.click();
     await expect(patch).toHaveCount(0);
