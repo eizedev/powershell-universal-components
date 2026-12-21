@@ -250,6 +250,13 @@ test("the time of a chip in the week: the start alone only where the chip starts
         assert.deepEqual(texts(at(4, 23, 30), at(5, 0), "23:30\u201300:00", "de-DE"), ["23:30\u201300:00", "23:30"]);
         assert.deepEqual(texts(at(4, 12), at(5, 0, 15), "12:00 \u2013 12:15 AM", "en-US"), ["12:00 \u2013 12:15 AM"]);
         assert.deepEqual(texts(at(4, 3, 30), at(4, 4), "02:30\u201303:00", "de-DE"), ["02:30\u201303:00"]);
+        // languages with other digits or separators: the skipped hour is found there as well
+        for (const locale of ["ar-EG", "fa-IR", "fr-CA"]) {
+            const time = (date) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
+            const range = `${time(at(4, 9))} \u2013 ${time(at(4, 10))}`;
+            assert.equal(texts(at(4, 9), at(4, 10), range, locale).length, 2, locale);
+            assert.equal(texts(at(4, 8), at(4, 10), range, locale).length, 1, locale);
+        }
     } finally {
         delete globalThis.document;
     }

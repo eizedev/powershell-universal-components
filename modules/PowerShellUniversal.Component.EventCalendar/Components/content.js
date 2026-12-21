@@ -29,8 +29,10 @@ const TIME = "ec-event-time udec-event-time";
 function startOf(range, { start, end }, locale) {
     const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
     const text = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(start);
-    const clock = (time) => time.match(/\d+\D\d+/)?.[0].replace(/^0/, "");
-    return (!end || end <= midnight) && clock(range) === clock(text) ? text : "";
+    // "09:00" and "9:00" are the same clock; digits and separators differ by language ("9 h 00", Arabic digits)
+    const clock = (time) => time.match(/\p{Nd}+\P{Nd}+\p{Nd}+/u)?.[0].replace(/^[0\u0660\u06f0]/, "");
+    const begins = clock(range);
+    return (!end || end <= midnight) && begins && begins === clock(text) ? text : "";
 }
 
 // the time of a chip in the views of hours: the range, and the start for a chip of one line
