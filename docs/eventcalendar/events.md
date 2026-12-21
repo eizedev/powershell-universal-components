@@ -23,9 +23,8 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
 `-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
 change at once and reports it to the handler. Saving it is your script's job. To
-refuse a delete, let the `-OnDelete` script fail with `throw`: the event comes back to its place, and
-a line over the calendar says that it could not be deleted. A command that stops with
-`-ErrorAction Stop` counts as a failure too; `Write-Error` alone does not, and the event stays out.
+refuse a delete, let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`: the event comes
+back to its place, and a line over the calendar says that it could not be deleted.
 
 ### Which room is free when today?
 
@@ -95,8 +94,11 @@ New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
 Prefer `-Details` where it is enough. Its blocks need no round trip to the server, and search and
 export include them. Use `-DetailContent` for what they cannot show.
 
-When the script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails, its error goes to the app's
-log. The calendar shows a message instead:
+## When a script fails
+
+The script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails when it throws, or when a command
+stops it with `-ErrorAction Stop`. `Write-Error` alone does not count. The error goes to the app's
+log, and the calendar shows a message instead:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
 - over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
