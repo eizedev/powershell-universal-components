@@ -7,13 +7,12 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Changed
 
-- EventCalendar 5.24.2: an event a reader holds on a touch screen stays selected, with a handle at its end to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+- EventCalendar 5.24.2: an event held on a touch screen stays selected, shows in the panel and has a handle at its end to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 
 ### Fixed
 
 - Every view shows an event without an end that starts at the first shown hour, such as midnight ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 - `-OnChange` no longer runs when a reader holds or drops an event where it was ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
-- After a move or resize on a touch screen the panel shows that event, so Delete removes the outlined one ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 
 ## [0.1.0] - 2026-12-14
 

@@ -28,7 +28,8 @@ or you send them with `Set-UDEventCalendarData` ([#475](https://github.com/eized
 
 On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
 event stays held until the reader touches something else; until then a swipe that starts on it moves
-it. After a move or resize the panel shows that event.
+it. The panel shows the event that was held, also after moving or resizing it. A pen works like a
+finger.
 
 ### Which room is free when today?
 
