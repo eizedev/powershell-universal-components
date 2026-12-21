@@ -9,6 +9,7 @@ import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellU
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
+import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
 
@@ -400,4 +401,32 @@ test("a run history without a plan has none: null, missing or empty is not a pla
 test("a run history without runs is left out, like an empty list", () => {
     const blocks = normalizeBlocks([{ label: "Runs", kind: "history", runs: [] }, { label: "Bad", kind: "history", runs: [{ value: "x" }] }, { label: "Owner", kind: "text", value: "A" }]);
     assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
+});
+
+test("a drop reports -OnChange only when the event changed; after a touch the panel follows the event, after a mouse only its own", () => {
+    const at = (hour, resource = "atlas") => ({ id: "b2", title: "Change board", start: new Date(2026, 11, 14, hour), end: new Date(2026, 11, 14, hour + 1), allDay: false, resourceIds: [resource] });
+    const run = (kind, event, oldEvent, pointerType, selectedId = null) => {
+        const sent = [];
+        const selected = [];
+        const latest = { current: { props: { onChange: (data) => sent.push(data) }, selectedId, select: (e) => selected.push(e.id) } };
+        createHandlers(latest)[kind]({ event, oldEvent, jsEvent: { pointerType } });
+        return { sent, selected };
+    };
+    const held = run("eventDrop", at(10), at(10), "touch", "b1");
+    assert.deepEqual(held, { sent: [], selected: ["b2"] });
+    assert.deepEqual(run("eventResize", at(10), at(10), "touch").sent, []);
+    assert.deepEqual(run("eventDrop", at(10), at(10), "mouse", "b1"), { sent: [], selected: [] });
+
+    const moved = run("eventDrop", at(12), at(10), "touch", "b1");
+    assert.deepEqual(moved.selected, ["b2"]);
+    assert.equal(moved.sent.length, 1);
+    assert.equal(moved.sent[0].kind, "move");
+    assert.equal(moved.sent[0].start, "2026-12-14T12:00:00");
+    assert.equal(moved.sent[0].oldStart, "2026-12-14T10:00:00");
+    assert.equal(run("eventDrop", at(10, "boreal"), at(10), "mouse").sent.length, 1);
+    assert.equal(run("eventDrop", { ...at(10), allDay: true }, at(10), "mouse").sent.length, 1);
+    assert.equal(run("eventResize", { ...at(10), end: new Date(2026, 11, 14, 13) }, at(10), "mouse").sent[0].kind, "resize");
+
+    assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b1").selected, []);
+    assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b2").selected, ["b2"]);
 });

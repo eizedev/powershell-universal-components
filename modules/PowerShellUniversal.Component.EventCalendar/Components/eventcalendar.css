@@ -396,7 +396,7 @@
     --ec-now-indicator-color: var(--udec-now);
     --ec-popup-bg-color: var(--udec-background);
     --ec-event-text-color: var(--udec-text);
-    /* the outline and handles of an event held on a touch screen */
+    /* the outline and handle of an event held on a touch screen */
     --ec-selected-color: var(--udec-text);
     height: 100%;
 }

@@ -44,7 +44,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-surface` | | headers and group rows |
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
-| `--psu-calendar-text` | `--psu-chart-text` | text, the outline of an event held on a touch screen |
+| `--psu-calendar-text` | `--psu-chart-text` | text, the outline and handle of an event held on a touch screen |
 | `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |

@@ -21,11 +21,14 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 ## Editing reports, the script saves
 
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
-`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. On a touch screen a reader
-holds an event first; it then has an outline and can be moved and resized. The calendar shows the
+`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
 change at once and reports it to the handler. Saving it is your script's job. When the
 `-OnDelete` script fails, the event stays removed from the view until the events are loaded again,
 or you send them with `Set-UDEventCalendarData` ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
+
+On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
+event stays held until the reader touches something else; until then a swipe that starts on it moves
+it. After a move or resize the panel shows that event.
 
 ### Which room is free when today?
 
