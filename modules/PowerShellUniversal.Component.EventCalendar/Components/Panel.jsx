@@ -22,7 +22,7 @@ function when(event, locale) {
     return [start, end].filter(Boolean).join(" – ") + (minutes > 0 ? ` · ${minutes} min` : "");
 }
 
-function Details({ event, type, labels, locale, actions, canDelete, detail, render, onAction, onDelete }) {
+function Details({ event, type, labels, locale, actions, canDelete, detail, render, onAction, onDelete, deleteFailed }) {
     const x = event.extendedProps || {};
     return (
         <>
@@ -36,6 +36,7 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <Blocks key={event.id} blocks={x.details || []} labels={labels} onAction={onAction} />
             {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
             {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
+            {deleteFailed && <p className="udec-notice" role="status">{deleteFailed}</p>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">
                 {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}><Icon name={a.icon} />{a.text || a.name}</button>)}
                 {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
@@ -45,7 +46,7 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
 }
 
 export default function Panel(props) {
-    const { event, notice, labels, collapsed, onCollapse, onClose } = props;
+    const { event, notice, deleteFailed, labels, collapsed, onCollapse, onClose } = props;
     // one toggle in both states, at the same place in the head: React keeps the element, so the focus
     // stays on it and its aria-expanded changes where a screen reader is
     return (
@@ -58,7 +59,7 @@ export default function Panel(props) {
             </div>
             {!collapsed && (
                 <div className={event ? "udec-panel-body" : "udec-panel-body udec-panel-empty"} aria-live="polite">
-                    {event ? <Details {...props} /> : <p>{notice || labels.empty}</p>}
+                    {event ? <Details {...props} /> : <p className={deleteFailed ? "udec-notice" : undefined}>{deleteFailed || notice || labels.empty}</p>}
                 </div>
             )}
         </aside>

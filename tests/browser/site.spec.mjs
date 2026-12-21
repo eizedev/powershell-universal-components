@@ -890,6 +890,72 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
 
+// -OnDelete's script as PSU answers for it, given to the drawn component: the page passes setState back
+// as props, as PSU does (charts.jsx WithState). `finish(failed)` answers the call.
+async function giveOnDelete(example) {
+    await example.evaluate((root) => {
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        window.sendEvents = (without) => fiber.memoizedProps.setState({ events: fiber.memoizedProps.events.filter((e) => e.title !== without) });
+        fiber.memoizedProps.setState({
+            onDelete: (data) => new Promise((resolve) => {
+                window.deleteCall = { data, finish: (failed) => resolve(failed ? '[{"errorRecords":[{"location":""}],"type":"error","refreshInterval":0}]' : "[]") };
+            })
+        });
+    });
+    return (failed) => example.evaluate((_, failed) => window.deleteCall.finish(failed), failed);
+}
+
+test("Event calendar: an event comes back when the -OnDelete script fails, and the panel says so", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const patch = example.locator(".udec-event", { hasText: "Patch window Ring 0" });
+    const other = example.locator(".udec-event", { hasText: "Patch window Ring 1" });
+    const title = example.locator(".udec-panel-title");
+    const notice = example.locator(".udec-panel .udec-notice");
+    const remove = example.getByRole("button", { name: "Delete" });
+    const finish = await giveOnDelete(example);
+    await patch.click();
+    const drawn = await patch.evaluate((e) => ({ box: [e.offsetLeft, e.offsetWidth], classes: e.className }));
+    await remove.click();
+    await expect(patch).toHaveCount(0);
+    await expect(notice).toHaveCount(0);
+    // the script failed: the event is back where it was, selected, with the message
+    await finish(true);
+    await expect(patch).toHaveCount(1);
+    await expect(title).toHaveText("Patch window Ring 0");
+    await expect(example.locator(".udec-panel")).toContainText("Team Windows");
+    await expect(notice).toContainText("Patch window Ring 0");
+    await expect.poll(() => patch.evaluate((e) => ({ box: [e.offsetLeft, e.offsetWidth], classes: e.className }))).toEqual(drawn);
+    // tried again, with another event opened before the script fails: that one stays open
+    await remove.click();
+    await expect(patch).toHaveCount(0);
+    await other.click();
+    await expect(notice).toHaveCount(0);
+    await finish(true);
+    await expect(patch).toHaveCount(1);
+    await expect(title).toHaveText("Patch window Ring 1");
+    await expect(notice).toContainText("Patch window Ring 0");
+    // and a script that ran: the event stays gone, without a message
+    await patch.click();
+    await expect(notice).toHaveCount(0);
+    await remove.click();
+    await finish(false);
+    await expect(example.locator(".udec-panel-empty")).toBeVisible();
+    await expect(patch).toHaveCount(0);
+    await expect(notice).toHaveCount(0);
+    // new events from PowerShell before the script fails (Set-UDEventCalendarData) win: what they leave out stays out
+    await other.click();
+    await remove.click();
+    await page.evaluate(() => window.sendEvents("Patch window Ring 1"));
+    await expect(patch).toHaveCount(1);
+    await finish(true);
+    await expect(notice).toContainText("Patch window Ring 1");
+    await expect(other).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test("the charts follow the site's light/dark switch", async ({ page }) => {
     await openPage(page, "/echarts/");
     const before = await page.evaluate(() => document.documentElement.dataset.theme);

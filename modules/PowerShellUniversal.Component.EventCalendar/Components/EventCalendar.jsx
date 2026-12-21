@@ -127,8 +127,8 @@ export default function EventCalendar(props) {
     })), [props.id, latest]);
 
     const divider = props.panel !== false && !frame.collapsed;
-    const { onExport, onAction, onDelete, toggle, formats } = useCommands({
-        props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles
+    const { onExport, onAction, onDelete, deleteFailed, clearDeleteFailed, toggle, formats } = useCommands({
+        latest, props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles
     });
     const measure = () => {
         const share = panelShare(root.current, host.current);
@@ -156,7 +156,7 @@ export default function EventCalendar(props) {
                     <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected}
                         type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={notice} labels={labels} locale={props.locale}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
-                        detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} onClose={() => { setSelected(null); setNotice(null); }} />
+                        detail={detail} render={props.render} onAction={onAction} onDelete={onDelete} deleteFailed={deleteFailed} onClose={() => { setSelected(null); setNotice(null); clearDeleteFailed(); }} />
                 )}
             </div>
         </div>

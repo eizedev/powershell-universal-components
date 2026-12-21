@@ -341,6 +341,14 @@ test("a failed endpoint is told from an answer: PSU's error record, as text or p
     for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
 });
 
+test("a called endpoint failed when its script or the request failed, not when it answered or returned nothing", async () => {
+    const { endpointFailed } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
+    assert.equal(await endpointFailed(Promise.resolve(JSON.stringify(record))), true);
+    assert.equal(await endpointFailed(Promise.reject(new Error("offline"))), true);
+    for (const answer of [undefined, Promise.resolve(""), Promise.resolve([]), Promise.resolve('[{"id":"1"}]')]) assert.equal(await endpointFailed(answer), false);
+});
+
 test("the help of -Labels names every label key except the view names", async () => {
     const { readFileSync } = await import("node:fs");
     const { VIEWS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");

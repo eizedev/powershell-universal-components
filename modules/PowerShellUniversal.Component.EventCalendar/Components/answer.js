@@ -1,5 +1,5 @@
 /*
- * What a -LoadEvents or -DetailContent endpoint answered, as PSU hands it to the browser.
+ * What a -LoadEvents, -DetailContent or -OnDelete endpoint answered, as PSU hands it to the browser.
  */
 
 /**
@@ -15,6 +15,11 @@ export function answerRows(answer) {
 export function isError(parsed) {
     const first = Array.isArray(parsed) ? parsed[0] : parsed;
     return Boolean(first && typeof first === "object" && first.type === "error" && "errorRecords" in first);
+}
+
+/** Whether a called endpoint failed: its script (PSU's error record) or the request itself. */
+export function endpointFailed(call) {
+    return Promise.resolve(call).then((answer) => isError(parseAnswer(answer)), () => true);
 }
 
 /** What an endpoint returned: PSU hands it over as JSON text, an object or nothing. */
