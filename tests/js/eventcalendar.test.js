@@ -227,12 +227,37 @@ test("an event's content: the title first, time only for timed events, text node
     // the few DOM calls content.js makes, without a browser
     globalThis.document = { createElement: () => ({ className: "", textContent: "", title: "" }) };
     try {
-        const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" });
+        const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00", view: { type: "dayGridMonth" } });
         assert.deepEqual(timed.domNodes.map((n) => n.textContent), ["<b>Patch</b>", "20:00", "Team"]);
         assert.equal(eventTip({ event: { title: "Patch", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" }), "20:00 · Patch · Team");
         assert.equal(eventTip({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" }), "On call");
-        const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" });
+        const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00", view: { type: "timeGridWeek" } });
         assert.deepEqual(allDay.domNodes.map((n) => n.textContent), ["On call"]);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test("the time of a chip in the week: the start alone only where the chip starts at the event's start", () => {
+    const element = () => ({ className: "", textContent: "", children: [], append(c) { this.children.push(c); }, get lastChild() { return this.children.at(-1); }, setAttribute() {} });
+    globalThis.document = { createElement: element };
+    const texts = (start, end, timeText, locale) => eventContent({ event: { title: "Job", allDay: false, start, end, extendedProps: {} }, timeText, view: { type: "timeGridWeek" } }, locale)
+        .domNodes[1].children.map((c) => c.textContent);
+    const at = (day, hour, minute = 0) => new Date(2027, 0, day, hour, minute);
+    try {
+        assert.deepEqual(texts(at(4, 9), at(4, 9, 30), "09:00\u201309:30", "en-GB"), ["09:00\u201309:30", "9:00"]);
+        assert.deepEqual(texts(at(4, 10), at(4, 12), "10:00\u202fAM \u2013 12:00\u202fPM", "en-US"), ["10:00 AM \u2013 12:00 PM", "10:00 AM"]);
+        // up to midnight, the part after midnight, and an hour the browser's clock skipped
+        assert.deepEqual(texts(at(4, 23, 30), at(5, 0), "23:30\u201300:00", "de-DE"), ["23:30\u201300:00", "23:30"]);
+        assert.deepEqual(texts(at(4, 12), at(5, 0, 15), "12:00 \u2013 12:15 AM", "en-US"), ["12:00 \u2013 12:15 AM"]);
+        assert.deepEqual(texts(at(4, 3, 30), at(4, 4), "02:30\u201303:00", "de-DE"), ["02:30\u201303:00"]);
+        // languages with other digits or separators: the skipped hour is found there as well
+        for (const locale of ["ar-EG", "fa-IR", "fr-CA"]) {
+            const time = (date) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
+            const range = `${time(at(4, 9))} \u2013 ${time(at(4, 10))}`;
+            assert.equal(texts(at(4, 9), at(4, 10), range, locale).length, 2, locale);
+            assert.equal(texts(at(4, 8), at(4, 10), range, locale).length, 1, locale);
+        }
     } finally {
         delete globalThis.document;
     }

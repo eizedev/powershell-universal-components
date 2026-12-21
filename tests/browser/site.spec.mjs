@@ -905,6 +905,91 @@ test("Event calendar: EventCalendar puts the module's theme classes and its size
     }
 });
 
+// a chip is as high as its event is long: what does not fit is left out line by line, never cut in half,
+// and a time that does not fit in width is not cut either
+test("Event calendar: events in the week show whole lines, the title first, and never half a time", async ({ page }) => {
+    // wide enough for a range such as "18:00 – 19:00" on one line in every browser
+    await page.setViewportSize({ width: 1800, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Week", exact: true }).click();
+    await expect(example.locator(".udec-ec.udec-view-time-grid")).toHaveCount(1);
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const first = el.calendar.getView().currentStart;
+        const at = (day, minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + day, 18, minutes);
+        const event = (id, day, minutes, title = "Job") => ({
+            id, title, start: at(day, 0), end: at(day, minutes), classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle: "Team" }
+        });
+        el.calendar.setOption("events", [
+            event("quarter", 0, 15), event("half", 1, 30), event("hour", 2, 60), event("two", 3, 180),
+            event("long", 4, 60, "A title that needs far more lines than an hour has room for"),
+            ...["a", "b", "c", "d"].map((id) => event(id, 5, 120, "Firewall"))
+        ]);
+    });
+    await expect(example.locator(".udec-event")).toHaveCount(9);
+    const chips = await example.locator(".udec-event").evaluateAll((events) => events.map((el) => {
+        const body = el.querySelector(".udec-ec-event-body");
+        const box = body.getBoundingClientRect();
+        const lines = box.height / parseFloat(getComputedStyle(body).lineHeight);
+        // a part is shown when it starts inside the body's box, and out of sight otherwise
+        const shown = [...body.children].filter((c) => {
+            const r = c.getBoundingClientRect();
+            return r.width > 1 && r.top < box.bottom - 1 && r.left < box.right - 1;
+        });
+        const time = shown.find((c) => c.matches(".udec-event-time"));
+        return {
+            text: shown.map((c) => (c === time ? "time" : c.textContent)).join("|"),
+            time: time ? [...time.children].filter((c) => c.getBoundingClientRect().width > 1).map((c) => c.textContent).join("|") : "",
+            timeCut: Boolean(time) && (time.scrollWidth > time.clientWidth || time.getBoundingClientRect().right > box.right + 1),
+            wholeLines: Math.abs(lines - Math.round(lines)) < 0.05 && box.bottom <= el.getBoundingClientRect().bottom + 0.5,
+            titleLines: Math.round(body.firstElementChild.getBoundingClientRect().height / parseFloat(getComputedStyle(body).lineHeight)),
+            sizes: new Set([...body.children].map((c) => getComputedStyle(c).fontSize)).size
+        };
+    }));
+    for (const chip of chips) expect({ ...chip, first: /^(Job|A title|Firewall)/.test(chip.text) }, JSON.stringify(chip)).toMatchObject({ timeCut: false, wholeLines: true, sizes: 1, first: true });
+    const [quarter, half, hour, two, long, ...beside] = chips;
+    // one line: the start beside the title, not the range
+    for (const chip of [quarter, half]) {
+        expect(chip.text).toMatch(/^Job\|time/);
+        expect(chip.time).toMatch(/^\d{1,2}:00(\s[AP]M)?$/);
+    }
+    expect(hour.text).toBe("Job|time");
+    expect(two.text).toBe("Job|time|Team");
+    expect(long.text).toMatch(/^A title that/);
+    // four side by side: one line each, not a column of letters
+    for (const chip of beside) expect(chip.titleLines, JSON.stringify(chip)).toBe(1);
+    // what a chip leaves out stays in its accessible name
+    await expect(example.getByRole("button", { name: /^Firewall 18:00\s?\u2013\s?20:00 Team$/ })).toHaveCount(4);
+    await expect(example.getByRole("button", { name: /^Job 18:00\s?\u2013\s?18:15 Team$/ })).toHaveCount(1);
+});
+
+test("Event calendar: an event over midnight shows no start of the day before; a long event's lines pass behind its title", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Week", exact: true }).click();
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const first = el.calendar.getView().currentStart;
+        const at = (day, hour, minutes = 0) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + day, hour, minutes);
+        const event = (id, title, start, end) => ({ id, title, start, end, classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle: "Team" } });
+        el.calendar.setOption("events", [event("night", "Night", at(1, 23), at(2, 0, 15)), event("late", "Late", at(4, 23, 30), at(5, 0)), event("day", "Day", at(3, 1), at(3, 22))]);
+    });
+    // the part after midnight starts at 0:00, not at the event's 23:00
+    await expect(example.locator(".udec-event", { hasText: "Night" })).toHaveCount(2);
+    for (const text of await example.locator(".udec-event", { hasText: "Night" }).last().locator(".udec-event-time").allTextContents()) expect(text).not.toContain("23:00");
+    // an event that ends at midnight lies within its day
+    await expect(example.locator(".udec-event", { hasText: "Late" }).locator(".udec-event-start")).toHaveText("23:30");
+    // scrolled until the title sticks under the header and covers the subtitle
+    const long = example.locator(".udec-event", { hasText: "Day" });
+    const covered = await long.evaluate((el) => {
+        const [title, subtitle] = [".udec-event-title", ".udec-subtitle"].map((s) => el.querySelector(s));
+        const scroller = el.closest(".udec-ec-main");
+        for (scroller.scrollTop = 0; title.getBoundingClientRect().top < subtitle.getBoundingClientRect().top - 2; scroller.scrollTop += 2) if (scroller.scrollTop > 900) return "never";
+        const r = title.getBoundingClientRect();
+        return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
+    });
+    expect(covered).toBe(true);
+});
+
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
