@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { moveTo, shareOf, SPLIT, splitForKey, splitLimits } from "./split.js";
+import { clampSplit, moveTo, shareOf, SPLIT, splitForKey, splitLimits } from "./split.js";
 
 /** The layout as drawn, in pixels, with the panel's share in percent; null while the divider is not shown. */
 function layoutOf(bar) {
@@ -65,8 +65,9 @@ export default function Divider({ labels, split, onSplit, panelId }) {
             onSplit(moveTo(share, layout, first));
         }
     };
-    const now = drawn?.share ?? SPLIT.min;
     const limits = drawn ? splitLimits(drawn, split?.first ?? drawn.panel) : SPLIT;
+    // a move is announced with it, not a frame later when the new layout has been read
+    const now = split ? clampSplit(split.share, limits) : drawn?.share ?? SPLIT.min;
     const panel = Math.round(now);
     // a width token wider than the calendar allows is outside the limits until the first move
     return (
