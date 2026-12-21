@@ -24,7 +24,8 @@ Each kind of editing is on when you give its handler: `-OnChange` for moving and
 `-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
 change at once and reports it to the handler. Saving it is your script's job. To
 refuse a delete, let the `-OnDelete` script fail with `throw`: the event comes back to its place, and
-a line over the calendar says that it could not be deleted.
+a line over the calendar says that it could not be deleted. A command that stops with
+`-ErrorAction Stop` counts as a failure too; `Write-Error` alone does not, and the event stays out.
 
 ### Which room is free when today?
 
