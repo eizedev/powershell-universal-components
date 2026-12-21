@@ -270,10 +270,11 @@ test("the labels of the frame, the panel and the run history have English defaul
 });
 
 test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
-    const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
+    const { SPLIT, clampSplit, splitForKey, splitLimits } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
-    assert.equal(clampSplit(62.4), 62);
+    // not rounded: on a wide frame a whole percent is a jump of many pixels
+    assert.equal(clampSplit(62.4), 62.4);
     assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
     assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
     assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
@@ -281,6 +282,14 @@ test("the divider: the calendar's share stays between its limits; arrows step, H
     assert.equal(splitForKey("Home", 60), SPLIT.max);
     assert.equal(splitForKey("End", 60), SPLIT.min);
     assert.equal(splitForKey("a", 60), null);
+    // the limits include the panel's first width, when it is less than 20 % or more than 60 % of the frame
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 340), { min: 40, max: 80 });
+    const wide = splitLimits({ width: 3400, divider: 0 }, 340);
+    assert.deepEqual(wide, { min: 40, max: 90 });
+    assert.equal(splitForKey("Home", 60, wide), 90);
+    const narrow = splitLimits({ width: 1000, divider: 0 }, 700);
+    assert.deepEqual(narrow, { min: 30, max: 80 });
+    assert.equal(splitForKey("End", 60, narrow), 30);
 });
 
 test("the timeline opens at the current time, else at the first event, past the resource column", async () => {

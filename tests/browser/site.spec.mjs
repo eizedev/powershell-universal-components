@@ -890,6 +890,44 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
 
+test("Event calendar: the first move of the divider starts at the panel's width, and the divider gets back to it", async ({ page }) => {
+    // enlarged on a wide window, the panel's 340 px are less than 20 % of the width
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const divider = example.getByRole("separator");
+    const panelWidth = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width);
+    const near = (width) => expect.poll(async () => Math.abs(await panelWidth() - width)).toBeLessThan(1.5);
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const first = await panelWidth();
+    expect(first / 3000).toBeLessThan(0.2);
+    // from the divider's edge, not its middle: it does not jump to the pointer either
+    const box = await divider.boundingBox();
+    const x = box.x + 1;
+    const y = box.y + 40;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 5, y);
+    await near(first + 5);
+    await page.mouse.move(x - 400, y, { steps: 4 });
+    await near(first + 400);
+    await page.mouse.move(x + 200, y, { steps: 4 });
+    await near(first);
+    await page.mouse.up();
+    // the keys: a step of 2 %, and Home is the first width
+    await divider.focus();
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.keyboard.press("Home");
+    await near(first);
+    expect(await divider.getAttribute("aria-valuenow")).toBe(await divider.getAttribute("aria-valuemin"));
+    // in a smaller window the panel keeps its least share instead of shrinking with the width
+    await page.setViewportSize({ width: 1200, height: 900 });
+    const least = await panelWidth();
+    expect(least / 1200).toBeGreaterThan(0.19);
+    await expect(divider).toHaveAttribute("aria-valuenow", "20");
+});
+
 test("the charts follow the site's light/dark switch", async ({ page }) => {
     await openPage(page, "/echarts/");
     const before = await page.evaluate(() => document.documentElement.dataset.theme);

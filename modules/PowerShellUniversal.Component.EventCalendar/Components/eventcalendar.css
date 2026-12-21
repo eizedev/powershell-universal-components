@@ -453,8 +453,15 @@
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
-/* the reader moved the divider: the calendar takes its share, the panel the rest */
-.udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
+/* the reader moved the divider: the calendar takes its share, the panel the rest, also after a resize
+   within the limits of split.js, which include the panel's first width */
+.udec .udec-body[data-split] {
+    grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) clamp(
+        min(100% - var(--udec-split-max) - var(--udec-divider-width), var(--udec-panel-width)),
+        100% - var(--udec-split) - var(--udec-divider-width),
+        max(100% - var(--udec-split-min) - var(--udec-divider-width), var(--udec-panel-width))
+    );
+}
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
