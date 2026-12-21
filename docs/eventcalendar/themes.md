@@ -81,7 +81,7 @@ their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
 
 | Property | Used for |
 | --- | --- |
-| `--psu-calendar-font-size` (falls back to `--psu-chart-font-size`) | text |
+| `--psu-calendar-font-size` (falls back to `--psu-chart-font-size`) | text, and the titles in the list |
 | `--psu-calendar-font-size-small` | labels, the panel's fields |
 | `--psu-calendar-font-size-event` (falls back to `--psu-calendar-font-size-small`) | an event's title, time and subtitle |
 | `--psu-calendar-font-size-title` | the date range and the panel's title |

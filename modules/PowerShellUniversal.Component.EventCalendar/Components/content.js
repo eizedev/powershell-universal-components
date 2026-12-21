@@ -1,3 +1,5 @@
+import { VIEW_KINDS } from "./theme.js";
+
 /*
  * An event's content in the grid: title, time and subtitle as DOM text nodes (EventCalendar's
  * { domNodes } content), never HTML, so a title from a REST source cannot carry markup. The title comes
@@ -20,14 +22,25 @@ const timeOf = (event, timeText) => (timeText && !event.allDay ? timeText : "");
 const TITLE = "ec-event-title udec-event-title";
 const TIME = "ec-event-time udec-event-time";
 
+// a range breaks only after its dash: "9:00 AM – / 6:00 PM", never "6:00 / PM"
+const unbroken = (time) => time.replace(/(?<![\u2013-]\s*)\s/g, "\u00a0");
+
+// whether the event lies within one day (its end may be that day's midnight): the part of a longer event
+// on its second day does not start at the event's start
+function withinOneDay({ start, end }) {
+    const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+    return !end || end <= midnight;
+}
+
 // the time of a chip in the views of hours: the range, and the start for a chip of one line
 function rangeAndStart(range, event, locale) {
+    if (!withinOneDay(event)) return line(TIME, unbroken(range));
     const node = line(TIME, "");
     const start = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(event.start);
     for (const [name, text] of [["udec-event-range", range], ["udec-event-start", start]]) {
         const span = document.createElement("span");
         span.className = name;
-        span.textContent = text;
+        span.textContent = unbroken(text);
         node.append(span);
     }
     node.lastChild.setAttribute("aria-hidden", "true");
@@ -41,7 +54,7 @@ function rangeAndStart(range, event, locale) {
 export function eventContent({ event, timeText, view }, locale) {
     const nodes = [line(TITLE, event.title)];
     const time = timeOf(event, timeText);
-    if (time) nodes.push(view.type.startsWith("timeGrid") ? rangeAndStart(time, event, locale) : line(TIME, time));
+    if (time) nodes.push(VIEW_KINDS[view.type] === "time-grid" ? rangeAndStart(time, event, locale) : line(TIME, time));
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
     if (subtitle) nodes.push(line(`${TITLE} udec-subtitle`, subtitle));
     return { domNodes: nodes };

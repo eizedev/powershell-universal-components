@@ -435,21 +435,24 @@
     padding-block: calc(2 * var(--udec-line-width));
     .udec-ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: max(1lh, round(down, 100%, 1lh)); overflow: clip; }
     .udec-ec-event-body > * { flex: none; width: 100%; max-height: 100%; margin: 0; white-space: normal; overflow-wrap: break-word; }
-    /* only the title stays in sight while a long event scrolls: EventCalendar makes both sticky */
+    /* only the title stays in sight while a long event scrolls (EventCalendar makes the subtitle sticky
+       too); the lines below pass behind it */
+    .udec-event-title { z-index: 1; background: var(--ec-event-bg-color); }
     .udec-subtitle { position: static; }
     .udec-event-start { display: none; }
-    /* room for one line: the start stands beside the title where it fits whole; the full time stays in
-       the accessible name */
+    /* room for one line: the start stands beside the title where it fits whole; the range is out of sight
+       but stays in the accessible name */
     @container (height < 2lh) {
         .udec-ec-event-body { flex-direction: row; }
         .udec-ec-event-body > * { width: auto; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
         .udec-event-start { display: inline; }
-        .udec-event-range { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+        .udec-event-range { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
-    /* too narrow for a word (several events side by side): one line of the title instead of single letters */
+    /* too narrow for a word (several events side by side): one line of the title instead of single
+       letters; the rest stays in the accessible name */
     @container (width < 4em) {
         .udec-ec-event-body > * { white-space: nowrap; text-overflow: ellipsis; }
-        .udec-event-time, .udec-subtitle { display: none; }
+        .udec-event-time, .udec-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
 }
 /* the event the panel shows: a ring in the text colour inside the chip, so the selection is a shape and
