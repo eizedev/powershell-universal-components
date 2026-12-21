@@ -70,7 +70,8 @@ An event is a chip in a calm tint of its type colour. The type filter's swatches
   larger.
 - In the week and day views a chip shows the lines that fit whole. With room for one line, the start
   stands beside the title if it fits. An event of a few minutes is one line high.
-- Where several events share a column, a narrow chip shows only the start of its title.
+- A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
+  time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
 - With more than twelve types, the colours repeat.
 

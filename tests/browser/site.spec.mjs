@@ -913,12 +913,12 @@ test("Event calendar: an event over midnight shows no start of the day before; a
     for (const text of await example.locator(".udec-event", { hasText: "Night" }).last().locator(".udec-event-time").allTextContents()) expect(text).not.toContain("23:00");
     // an event that ends at midnight lies within its day
     await expect(example.locator(".udec-event", { hasText: "Late" }).locator(".udec-event-start")).toHaveText("23:30");
-    // scrolled until the title sticks under the header and covers the time
+    // scrolled until the title sticks under the header and covers the subtitle
     const long = example.locator(".udec-event", { hasText: "Day" });
     const covered = await long.evaluate((el) => {
-        const [title, time] = [".udec-event-title", ".udec-event-time"].map((s) => el.querySelector(s));
+        const [title, subtitle] = [".udec-event-title", ".udec-subtitle"].map((s) => el.querySelector(s));
         const scroller = el.closest(".udec-ec-main");
-        for (scroller.scrollTop = 0; title.getBoundingClientRect().top < time.getBoundingClientRect().top - 2; scroller.scrollTop += 2) if (scroller.scrollTop > 900) return "never";
+        for (scroller.scrollTop = 0; title.getBoundingClientRect().top < subtitle.getBoundingClientRect().top - 2; scroller.scrollTop += 2) if (scroller.scrollTop > 900) return "never";
         const r = title.getBoundingClientRect();
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });

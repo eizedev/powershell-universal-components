@@ -22,28 +22,29 @@ const timeOf = (event, timeText) => (timeText && !event.allDay ? timeText : "");
 const TITLE = "ec-event-title udec-event-title";
 const TIME = "ec-event-time udec-event-time";
 
-// a range breaks only after its dash: "9:00 AM – / 6:00 PM", never "6:00 / PM"
-const unbroken = (time) => time.replace(/(?<![\u2013-]\s*)\s/g, "\u00a0");
-
-// whether the event lies within one day (its end may be that day's midnight): the part of a longer event
-// on its second day does not start at the event's start
-function withinOneDay({ start, end }) {
+/**
+ * The start for a chip of one line; empty where it is not the time the chip starts at: in the part of an
+ * event after midnight, and for an hour the browser's clock skips but the calendar's time zone has.
+ */
+function startOf(range, { start, end }, locale) {
     const midnight = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
-    return !end || end <= midnight;
+    const text = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(start);
+    const clock = (time) => time.match(/\d+\D\d+/)?.[0].replace(/^0/, "");
+    return (!end || end <= midnight) && clock(range) === clock(text) ? text : "";
 }
 
 // the time of a chip in the views of hours: the range, and the start for a chip of one line
 function rangeAndStart(range, event, locale) {
-    if (!withinOneDay(event)) return line(TIME, unbroken(range));
     const node = line(TIME, "");
-    const start = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(event.start);
-    for (const [name, text] of [["udec-event-range", range], ["udec-event-start", start]]) {
+    const start = startOf(range, event, locale);
+    for (const [name, text] of start ? [["udec-event-range", range], ["udec-event-start", start]] : [["", range]]) {
         const span = document.createElement("span");
         span.className = name;
-        span.textContent = unbroken(text);
+        // Intl joins "10:00" and "AM" with a space that does not break; a narrow chip needs the break
+        span.textContent = text.replaceAll("\u202f", " ");
         node.append(span);
     }
-    node.lastChild.setAttribute("aria-hidden", "true");
+    if (start) node.lastChild.setAttribute("aria-hidden", "true");
     return node;
 }
 
