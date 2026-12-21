@@ -58,17 +58,17 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
     }
 
     It 'takes the licence of a package that ships none from build/licenses/, with its source' {
-        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '5.23.0'; license = 'MIT' }; 'lib-c' = @{ version = '1.0.0'; license = 'ISC' } }
+        $folder = & $script:packageFolder @{ '@event-calendar/core' = @{ version = '5.24.2'; license = 'MIT' }; 'lib-c' = @{ version = '1.0.0'; license = 'ISC' } }
         foreach ($name in '@event-calendar/core', 'lib-c') {
             $dir = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' $name) -Force
             @{ name = $name; license = 'MIT'; author = 'someone' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'package.json')
         }
         $text = (& $script:notice -Path $folder) -join "`n"
-        $text | Should -Match 'Source: https://github\.com/vkurko/calendar/blob/v5\.23\.0/LICENSE'
+        $text | Should -Match 'Source: https://github\.com/vkurko/calendar/blob/v5\.24\.2/LICENSE'
         $text | Should -Match 'Copyright \(c\) 2021 vkurko'
         # without an override, the licence the package.json names
         $text | Should -Match 'The package ships no licence file\. License: MIT; author: someone\.'
-        $text | Should -Not -Match 'Version: 5\.23\.0'
+        $text | Should -Not -Match 'Version: 5\.24\.2'
     }
 
     It 'stops when the licence in build/licenses/ is for another version than the locked one' {

@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- EventCalendar 5.24.2: an event a reader holds on a touch screen stays selected, with handles to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+
+### Fixed
+
+- Every view shows an event without an end that starts at the first shown hour, such as midnight ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

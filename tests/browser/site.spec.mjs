@@ -805,6 +805,27 @@ test("Event calendar: a search or type filter that hides every event says so in 
     await expect(status).toHaveText(/\(\d+ hidden\)/);
 });
 
+test("Event calendar: every view draws an event without an end that starts at the first shown hour", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const calendar = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec-calendar');
+    const event = calendar.locator(".udec-event", { hasText: "Certificate expires" });
+    // midnight of the shown week's first day: the hours start at 00:00
+    const day = await calendar.evaluateHandle((el) => {
+        const start = el.calendar.getView().currentStart;
+        el.calendar.addEvent({ id: "no-end", title: "Certificate expires", start, resourceIds: ["ring0"], classNames: ["udec-event"] });
+        return start;
+    });
+    for (const view of ["timeGridWeek", "timeGridDay", "resourceTimelineWeek", "resourceTimelineDay", "dayGridMonth", "listWeek"]) {
+        await calendar.evaluate((el, [name, date]) => {
+            el.calendar.setOption("view", name);
+            el.calendar.setOption("date", date);
+        }, [view, day]);
+        await expect(event, view).toHaveCount(1);
+        await event.scrollIntoViewIfNeeded();
+        await expect(event, view).toBeInViewport();
+    }
+});
+
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
 // module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
