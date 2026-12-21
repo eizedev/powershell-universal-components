@@ -7,7 +7,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Fixed
 
-- An event comes back when the `-OnDelete` script fails, and the panel says so ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
+- An event comes back when the `-OnDelete` script fails, and a line over the calendar says so ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
 
 ## [0.1.0] - 2026-12-14
 

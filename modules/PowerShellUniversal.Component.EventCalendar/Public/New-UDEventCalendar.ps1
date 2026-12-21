@@ -97,7 +97,7 @@ function New-UDEventCalendar {
         (Set-UDEventCalendarData).
     .PARAMETER OnDelete
         Adds Delete to the panel; runs after the event was removed from the view. $EventData: the event.
-        When the script fails, the event comes back and the panel says so.
+        When the script fails (throw), the event comes back and a line over the calendar says so.
     .PARAMETER OnAction
         Runs on an action link (New-UDEventCalendarLink -Action) or an -Actions button. $EventData: action
         (the name), event (the selected event), timeZone.

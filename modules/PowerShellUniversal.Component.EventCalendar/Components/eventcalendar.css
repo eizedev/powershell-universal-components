@@ -563,7 +563,7 @@
 .udec .udec-table th, .udec .udec-table td { padding: var(--udec-space-1) var(--udec-space-2); border-bottom: var(--udec-line-width) solid var(--udec-border); text-align: start; }
 .udec .udec-table th { color: var(--udec-muted); font-weight: var(--udec-weight-strong); }
 .udec .udec-detail-content { margin-top: var(--udec-space-3); }
-/* a message over the calendar (a failed -LoadEvents) or in the panel (a failed -DetailContent or -OnDelete) */
+/* a message over the calendar (a failed -LoadEvents) or in the panel (a failed -DetailContent) */
 .udec .udec-status, .udec .udec-notice { margin: 0; color: var(--udec-text); font-size: var(--udec-font-size-small); }
 .udec .udec-status { padding: var(--udec-space-2) var(--udec-space-4); border-bottom: var(--udec-line-width) solid var(--udec-border); background: var(--udec-surface); }
 .udec .udec-status:empty { padding: 0; border: 0; }

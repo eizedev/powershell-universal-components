@@ -22,8 +22,9 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
 `-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
-change at once and reports it to the handler. Saving it is your script's job. When the
-`-OnDelete` script fails, the event comes back, and the panel says that it could not be deleted.
+change at once and reports it to the handler. Saving it is your script's job. To
+refuse a delete, let the `-OnDelete` script fail with `throw`: the event comes back to its place, and
+a line over the calendar says that it could not be deleted.
 
 ### Which room is free when today?
 
@@ -97,9 +98,9 @@ When the script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails, its err
 log. The calendar shows a message instead:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
-- in the panel: "The details could not be loaded." (label `detailFailed`);
-- in the panel after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
-  `{title}` stands for the event's title).
+- over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
+  `{title}` stands for the event's title);
+- in the panel: "The details could not be loaded." (label `detailFailed`).
 
 ## Security
 

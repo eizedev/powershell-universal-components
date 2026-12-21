@@ -31,6 +31,7 @@ export function createHandlers(latest) {
     return {
         eventClick: ({ event }) => {
             latest.current.select(event);
+            latest.current.forgetDelete?.();
             // a collapsed panel opens with the event (the divider keeps its place, EventCalendar.jsx)
             if (latest.current.frame.collapsed) latest.current.frame.setCollapsed(false);
             latest.current.reveal?.();
@@ -89,7 +90,7 @@ export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
         eventContent,
-        // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
+        // the event the panel shows: a class EventCalendar keeps on every chunk of it (useSelection.js
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
         eventDidMount: (info) => {

@@ -17,7 +17,7 @@ export function isError(parsed) {
     return Boolean(first && typeof first === "object" && first.type === "error" && "errorRecords" in first);
 }
 
-/** Whether a called endpoint failed: its script (PSU's error record) or the request itself. */
+/** Whether the script of a called endpoint failed (PSU's error record); a rejected call counts as failed. */
 export function endpointFailed(call) {
     return Promise.resolve(call).then((answer) => isError(parseAnswer(answer)), () => true);
 }
