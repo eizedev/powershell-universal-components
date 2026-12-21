@@ -4,6 +4,7 @@ import { scrollTimeline } from "./timelineScroll.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
+import { localeOf } from "./options.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -88,7 +89,7 @@ export function markSelected(el) {
 export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
-        eventContent,
+        eventContent: (info) => eventContent(info, localeOf(latest.current.props.locale)),
         // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),

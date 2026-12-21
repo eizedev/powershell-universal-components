@@ -226,11 +226,11 @@ test("an event's content: the title first, time only for timed events, text node
     // the few DOM calls content.js makes, without a browser
     globalThis.document = { createElement: () => ({ className: "", textContent: "", title: "" }) };
     try {
-        const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" });
+        const timed = eventContent({ event: { title: "<b>Patch</b>", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00", view: { type: "dayGridMonth" } });
         assert.deepEqual(timed.domNodes.map((n) => n.textContent), ["<b>Patch</b>", "20:00", "Team"]);
         assert.equal(eventTip({ event: { title: "Patch", allDay: false, extendedProps: { subtitle: "Team" } }, timeText: "20:00" }), "20:00 · Patch · Team");
         assert.equal(eventTip({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" }), "On call");
-        const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00" });
+        const allDay = eventContent({ event: { title: "On call", allDay: true, extendedProps: {} }, timeText: "0:00", view: { type: "timeGridWeek" } });
         assert.deepEqual(allDay.domNodes.map((n) => n.textContent), ["On call"]);
     } finally {
         delete globalThis.document;

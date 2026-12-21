@@ -66,9 +66,11 @@ To set every calendar of an app, put the properties into its stylesheet:
 
 An event is a chip in a calm tint of its type colour. The type filter's swatches are the legend.
 
-- The title comes first, then the time, then the subtitle, in one text size. What does not fit is
-  left out as a whole line. In a chip with room for one line, the time stands beside the title.
-- An event of a few minutes is drawn one line high in the week and day views.
+- The title comes first, then the time, then the subtitle, in one text size. The list shows the title
+  larger.
+- In the week and day views a chip shows the lines that fit whole. With room for one line, the start
+  stands beside the title if it fits. An event of a few minutes is one line high.
+- Where several events share a column, a narrow chip shows only the start of its title.
 - The tooltip and the accessible name keep the whole text.
 - With more than twelve types, the colours repeat.
 
@@ -80,7 +82,8 @@ their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
 | Property | Used for |
 | --- | --- |
 | `--psu-calendar-font-size` (falls back to `--psu-chart-font-size`) | text |
-| `--psu-calendar-font-size-small` | the events' texts, labels, the panel's fields |
+| `--psu-calendar-font-size-small` | labels, the panel's fields |
+| `--psu-calendar-font-size-event` (falls back to `--psu-calendar-font-size-small`) | an event's title, time and subtitle |
 | `--psu-calendar-font-size-title` | the date range and the panel's title |
 | `--psu-calendar-weight-strong` | titles and labels |
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |
