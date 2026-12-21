@@ -5,6 +5,11 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- Short events in the week and day views show whole lines, the title first, instead of lines cut in half. Very short ones are drawn one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
+- An event's title, time and subtitle have one size and stand on one line. They follow `--psu-calendar-font-size-small` ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

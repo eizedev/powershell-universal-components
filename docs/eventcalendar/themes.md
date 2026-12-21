@@ -66,8 +66,9 @@ To set every calendar of an app, put the properties into its stylesheet:
 
 An event is a chip in a calm tint of its type colour. The type filter's swatches are the legend.
 
-- The title comes first. Where a chip is short, the time gives way. A chip too narrow to show the
-  start of its title shows only its tint.
+- The title comes first, then the time, then the subtitle, in one text size. What does not fit is
+  left out as a whole line. In a chip with room for one line, the time stands beside the title.
+- An event of a few minutes is drawn one line high in the week and day views.
 - The tooltip and the accessible name keep the whole text.
 - With more than twelve types, the colours repeat.
 
@@ -79,7 +80,7 @@ their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
 | Property | Used for |
 | --- | --- |
 | `--psu-calendar-font-size` (falls back to `--psu-chart-font-size`) | text |
-| `--psu-calendar-font-size-small` | times, labels, the panel's fields |
+| `--psu-calendar-font-size-small` | the events' texts, labels, the panel's fields |
 | `--psu-calendar-font-size-title` | the date range and the panel's title |
 | `--psu-calendar-weight-strong` | titles and labels |
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |

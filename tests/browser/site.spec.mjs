@@ -840,6 +840,54 @@ test("Event calendar: EventCalendar puts the module's theme classes and its size
     }
 });
 
+// a chip is as high as its event is long: what does not fit is left out line by line, never cut in half
+test("Event calendar: short events in the week show whole lines, the title first, in one text size", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Week", exact: true }).click();
+    await expect(example.locator(".udec-ec.udec-view-time-grid")).toHaveCount(1);
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const first = el.calendar.getView().currentStart;
+        const at = (day, hour, minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + day, hour, minutes);
+        const event = (id, title, day, minutes) => ({
+            id, title, start: at(day, 18, 0), end: at(day, 18, minutes), classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle: "Team" }
+        });
+        el.calendar.setOption("events", [
+            event("quarter", "Job", 0, 15), event("half", "Job", 1, 30), event("hour", "Job", 2, 60), event("two", "Job", 3, 120),
+            event("long", "A title that needs far more lines than an hour has room for", 4, 60)
+        ]);
+    });
+    await expect(example.locator(".udec-event")).toHaveCount(5);
+    const chips = await example.locator(".udec-event").evaluateAll((events) => events.map((el) => {
+        const body = el.querySelector(".udec-ec-event-body");
+        const box = body.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(body).lineHeight);
+        // a part is shown when it starts inside the body's box, and out of sight otherwise
+        const shown = [...body.children].filter((c) => {
+            const r = c.getBoundingClientRect();
+            return r.top < box.bottom - 1 && r.left < box.right - 1;
+        });
+        return {
+            title: el.querySelector(".udec-event-title").textContent,
+            shown: shown.map((c) => (c.matches(".udec-subtitle") ? "subtitle" : c.matches(".udec-event-time") ? "time" : "title")),
+            // whole lines: the body's height is a multiple of the line, and it stands inside the chip
+            rest: Math.abs(box.height / lineHeight - Math.round(box.height / lineHeight)),
+            inside: box.bottom <= el.getBoundingClientRect().bottom + 0.5,
+            sizes: [...new Set([...body.children].map((c) => getComputedStyle(c).fontSize))].length
+        };
+    }));
+    for (const chip of chips) {
+        expect(chip.shown[0], JSON.stringify(chip)).toBe("title");
+        expect(chip.rest, JSON.stringify(chip)).toBeLessThan(0.05);
+        expect(chip.inside, JSON.stringify(chip)).toBe(true);
+        expect(chip.sizes, JSON.stringify(chip)).toBe(1);
+    }
+    const [, , hour, two, long] = chips;
+    expect(hour.shown).toEqual(["title", "time"]);
+    expect(two.shown).toEqual(["title", "time", "subtitle"]);
+    expect(long.shown).toEqual(["title"]);
+});
+
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');

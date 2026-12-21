@@ -412,6 +412,8 @@
     padding: var(--udec-space-1) var(--udec-space-2);
     border-radius: var(--udec-radius-small);
     box-shadow: none;
+    /* one size for the title, the time and the subtitle, so they share a line height and a baseline */
+    font-size: var(--udec-font-size-small);
 }
 /* one line (timeline, month, all-day): the title first; the time and the subtitle wrap to a second
    line that the chip does not show when the title leaves them no room, so no "23:..." fragments */
@@ -423,12 +425,23 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* week and day of hours: the chip is as high as the event is long and shows whole lines only, the title
+   first; a line that does not fit wraps into a column out of sight. EventCalendar sets the least height
+   inline, so only !important keeps a very short event one line high */
+.udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) { container-type: size; min-block-size: calc(1lh + 4 * var(--udec-line-width)) !important; padding-block: calc(2 * var(--udec-line-width)); }
+.udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) .udec-ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: max(1lh, round(down, 100%, 1lh)); overflow: clip; }
+.udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) .udec-ec-event-body > * { flex: none; width: 100%; max-height: 100%; margin: 0; overflow-wrap: anywhere; }
+/* room for one line: the time stands beside the title where it fits whole, as in the month */
+@container (height < 2lh) {
+    .udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) .udec-ec-event-body { flex-direction: row; }
+    .udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) .udec-ec-event-body > * { width: auto; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
+}
 /* the event the panel shows: a ring in the text colour inside the chip, so the selection is a shape and
    not only a colour; a focused event draws the focus outline over it */
 .udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected); }
 .udec .udec-event .udec-event-time { color: var(--udec-muted); }
 .udec .udec-event .udec-event-title { font-weight: var(--udec-weight-strong); }
-.udec .udec-event .udec-subtitle { color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: inherit; }
+.udec .udec-event .udec-subtitle { color: var(--udec-muted); font-weight: inherit; }
 /* the list: rows on the background with EventCalendar's tag in the type colour; today marked on its
    day's header only, a whole block in the today colour reads as a selection */
 /* the days before and after the month: in the muted colour (4.5:1, a test checks it) instead of
