@@ -7,7 +7,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Fixed
 
-- The detail panel no longer jumps on the first move of the divider, and the divider gets back to the panel's first width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
+- The divider starts at the panel's width and gets back to it, also on right-to-left pages ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
+- Once the divider was moved, the calendar keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
 
 ## [0.1.0] - 2026-12-14
 

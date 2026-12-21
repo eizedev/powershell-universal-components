@@ -278,13 +278,19 @@ test("the divider: the panel's share stays between its limits; arrows step, Home
     assert.equal(splitForKey("ArrowLeft", 40), 40 + SPLIT.step);
     assert.equal(splitForKey("ArrowRight", 40), 40 - SPLIT.step);
     assert.equal(splitForKey("ArrowRight", SPLIT.min), SPLIT.min);
+    assert.equal(splitForKey("ArrowLeft", SPLIT.max), SPLIT.max);
     assert.equal(SPLIT.step, 2);
     assert.equal(splitForKey("Home", 40), SPLIT.min);
     assert.equal(splitForKey("End", 40), SPLIT.max);
     assert.equal(splitForKey("a", 40), null);
     // on a right-to-left page the panel is on the left: the arrows still point where the divider goes
-    assert.equal(splitForKey("ArrowLeft", 40, SPLIT, true), 38);
-    assert.equal(splitForKey("ArrowRight", 40, SPLIT, true), 42);
+    assert.equal(splitForKey("ArrowLeft", 40, SPLIT, { rtl: true }), 38);
+    assert.equal(splitForKey("ArrowRight", 40, SPLIT, { rtl: true }), 42);
+    // a step over the first width stops there, a step from it goes on; Home still goes to the limit
+    assert.equal(splitForKey("ArrowLeft", 24, SPLIT, { first: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowRight", 26, SPLIT, { first: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowLeft", 24.3, SPLIT, { first: 24.3 }), 26.3);
+    assert.equal(splitForKey("Home", 40, SPLIT, { first: 24.3 }), SPLIT.min);
     // the limits include the panel's first width, when it is less than 20 % or more than 60 % of the frame
     assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 340), { min: 20, max: 60 });
     assert.deepEqual(splitLimits({ width: 3400, divider: 0 }, 340), { min: 10, max: 60 });
@@ -296,6 +302,8 @@ test("the divider: the panel's share stays between its limits; arrows step, Home
     assert.deepEqual(moveTo(30, frame, 340), { share: 30, first: 340 });
     assert.equal(moveTo(5, frame, 340), null);
     assert.equal(moveTo(10.01, frame, 340), null);
+    assert.equal(moveTo(10.1, frame, 340, 4), null);
+    assert.deepEqual(moveTo(10.2, frame, 340, 4), { share: 10.2, first: 340 });
 });
 
 test("the timeline opens at the current time, else at the first event, past the resource column", async () => {

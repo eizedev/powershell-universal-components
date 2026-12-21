@@ -37,23 +37,30 @@ export function clampSplit(share, limits = SPLIT) {
  * @param {number} share
  * @param {{ width: number, divider: number }} frame
  * @param {number} first
+ * @param {number} snap how near to the first width counts as there, in pixels
  * @returns {{ share: number, first: number } | null}
  */
-export function moveTo(share, frame, first) {
+export function moveTo(share, frame, first, snap = 1) {
     const to = clampSplit(share, splitLimits(frame, first));
-    return Math.abs((to / 100) * frame.width - first) < 1 ? null : { share: to, first };
+    return Math.abs((to / 100) * frame.width - first) < snap ? null : { share: to, first };
 }
 
 /**
- * The share a key moves the divider to, or null for a key the divider does not take.
+ * The share a key moves the divider to, or null for a key the divider does not take. A step over the
+ * panel's first width stops there.
  * @param {string} key KeyboardEvent.key
  * @param {number} share the share now
  * @param {{ min: number, max: number }} limits
- * @param {boolean} rtl the panel is on the left (a right-to-left page)
+ * @param {{ rtl?: boolean, first?: number }} [layout] rtl: the panel is on the left (a right-to-left
+ *   page); first: the share of the panel's first width
  */
-export function splitForKey(key, share, limits = SPLIT, rtl = false) {
+export function splitForKey(key, share, limits = SPLIT, { rtl = false, first } = {}) {
     // the arrows move the divider where they point; Home: the least panel, End: the widest
     const left = rtl ? -SPLIT.step : SPLIT.step;
-    const next = key === "ArrowLeft" ? share + left : key === "ArrowRight" ? share - left : key === "Home" ? limits.min : key === "End" ? limits.max : null;
-    return next === null ? null : clampSplit(next, limits);
+    if (key === "Home") return limits.min;
+    if (key === "End") return limits.max;
+    if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
+    const next = key === "ArrowLeft" ? share + left : share - left;
+    const over = (share - first) * (next - first) < 0;
+    return clampSplit(over ? first : next, limits);
 }

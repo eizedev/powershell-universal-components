@@ -986,12 +986,56 @@ for (const { name, token, dir, width } of [
     });
 }
 
+test("Event calendar: after a resize the divider gets back to the width a relative token gives now, by a drag and by the arrow keys", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "30%"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const divider = example.getByRole("separator");
+    const body = example.locator(".udec-body");
+    const share = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100);
+    await divider.focus();
+    await page.keyboard.press("End");
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await expect.poll(share).toBeCloseTo(60, 0);
+    // the token's width at the size before the resize is nothing special now
+    const drag = async (to) => {
+        const box = await divider.boundingBox();
+        const frame = await body.boundingBox();
+        await page.mouse.move(box.x + 1, box.y + 40);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 1 - (to - await share()) / 100 * frame.width, box.y + 40, { steps: 4 });
+        await page.mouse.up();
+    };
+    await drag(22);
+    await expect.poll(share).toBeCloseTo(22, 0);
+    await expect(body).toHaveAttribute("data-split");
+    // a drag to a few pixels beside the token's width lands on it
+    await drag(30.1);
+    await expect(body).not.toHaveAttribute("data-split");
+    await expect.poll(share).toBeCloseTo(30, 1);
+    // from the least width the steps would pass it: 20, 22 ... 28, 30 at 30 %, so use an odd one
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "24.7%"));
+    await page.keyboard.press("Home");
+    await expect.poll(share).toBeCloseTo(20, 1);
+    for (const step of [22, 24, 24.7]) {
+        await page.keyboard.press("ArrowLeft");
+        await expect.poll(share).toBeCloseTo(step, 1);
+    }
+    await expect(body).not.toHaveAttribute("data-split");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(share).toBeCloseTo(26.7, 1);
+});
+
 test("Event calendar: a panel token wider than the frame leaves the calendar 20 % once the divider moves", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 900 });
     await openPage(page, "/eventcalendar/");
     const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
     await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "1500px"));
     await example.getByRole("button", { name: "Enlarge" }).click();
+    // announced as the whole width, not more
+    await expect(example.getByRole("separator")).toHaveAttribute("aria-valuenow", "100");
     await example.getByRole("separator").focus();
     await page.keyboard.press("End");
     const share = () => example.locator(".udec-main").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width);

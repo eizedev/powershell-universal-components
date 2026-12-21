@@ -11,12 +11,35 @@ function layoutOf(bar) {
     return { width, divider, panel, share: shareOf(panel, width), rtl: getComputedStyle(body).direction === "rtl" };
 }
 
+/**
+ * The width in pixels the panel's token gives it now. A token can depend on the frame (a percentage,
+ * 1fr) or the content (auto), so a moved panel's is read from an unseen copy of the row without the move.
+ */
+function firstWidth(bar, split) {
+    const body = bar.parentElement;
+    const panel = bar.nextElementSibling;
+    if (!split) return panel.getBoundingClientRect().width;
+    const copy = body.cloneNode(false);
+    copy.removeAttribute("data-split");
+    copy.inert = true;
+    Object.assign(copy.style, { position: "absolute", visibility: "hidden", width: `${body.getBoundingClientRect().width}px` });
+    const panelCopy = panel.cloneNode(true);
+    copy.append(bar.previousElementSibling.cloneNode(false), bar.cloneNode(false), panelCopy);
+    body.after(copy);
+    const { width } = panelCopy.getBoundingClientRect();
+    copy.remove();
+    return width;
+}
+
+// how near to its first width a drag puts the panel there, in pixels
+const SNAP = 4;
+
 /*
  * The divider between the calendar and the detail panel, as pivotkit-react 0.17.0 has it between
  * table and chart (src/side-by-side.jsx, MIT): a separator (WAI-ARIA window splitter) that a drag
  * moves, and with the focus on it the arrow keys in steps, Home and End to the limits. `split` is null
  * while the panel has the width of its token, else the panel's `share` in percent and `first`, its
- * width in pixels before the first move (split.js). Its value is the share of the panel it controls
+ * width in pixels without the move, as of the last one (split.js). Its value is the share of the panel it controls
  * (`panelId`).
  */
 export default function Divider({ labels, split, onSplit, panelId }) {
@@ -31,6 +54,11 @@ export default function Divider({ labels, split, onSplit, panelId }) {
         observer.observe(el.nextElementSibling);
         return () => observer.disconnect();
     }, []);
+    // back at the first width the drawn layout gives the announced value: known now, read a frame later
+    const move = (to, layout, first) => {
+        if (!to) setDrawn({ ...layout, panel: first, share: shareOf(first, layout.width) });
+        onSplit(to);
+    };
     const onPointerDown = (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -38,36 +66,36 @@ export default function Divider({ labels, split, onSplit, panelId }) {
         const start = layoutOf(bar);
         if (!start) return;
         bar.setPointerCapture(e.pointerId);
-        const first = split?.first ?? start.panel;
+        const first = firstWidth(bar, split);
         // from the point the reader took the divider at, so it does not jump to the pointer
-        const move = (m) => {
+        const drag = (m) => {
             const layout = layoutOf(bar);
             if (!layout) return;
             const wider = start.rtl ? m.clientX - e.clientX : e.clientX - m.clientX;
-            onSplit(moveTo(start.share + shareOf(wider, layout.width), layout, first));
+            move(moveTo(start.share + shareOf(wider, layout.width), layout, first, SNAP), layout, first);
         };
         const up = () => {
-            bar.removeEventListener("pointermove", move);
+            bar.removeEventListener("pointermove", drag);
             bar.removeEventListener("pointerup", up);
             bar.removeEventListener("pointercancel", up);
         };
-        bar.addEventListener("pointermove", move);
+        bar.addEventListener("pointermove", drag);
         bar.addEventListener("pointerup", up);
         bar.addEventListener("pointercancel", up);
     };
     const onKeyDown = (e) => {
         const layout = layoutOf(e.currentTarget);
         if (!layout) return;
-        const first = split?.first ?? layout.panel;
-        const share = splitForKey(e.key, layout.share, splitLimits(layout, first), layout.rtl);
+        const first = firstWidth(e.currentTarget, split);
+        const share = splitForKey(e.key, layout.share, splitLimits(layout, first), { rtl: layout.rtl, first: shareOf(first, layout.width) });
         if (share !== null) {
             e.preventDefault();
-            onSplit(moveTo(share, layout, first));
+            move(moveTo(share, layout, first), layout, first);
         }
     };
     const limits = drawn ? splitLimits(drawn, split?.first ?? drawn.panel) : SPLIT;
     // a move is announced with it, not a frame later when the new layout has been read
-    const now = split ? clampSplit(split.share, limits) : drawn?.share ?? SPLIT.min;
+    const now = split ? clampSplit(split.share, limits) : Math.min(100, drawn?.share ?? SPLIT.min);
     const panel = Math.round(now);
     // a width token wider than the calendar allows is outside the limits until the first move
     return (
