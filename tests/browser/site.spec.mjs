@@ -921,11 +921,81 @@ test("Event calendar: the first move of the divider starts at the panel's width,
     await page.keyboard.press("Home");
     await near(first);
     expect(await divider.getAttribute("aria-valuenow")).toBe(await divider.getAttribute("aria-valuemin"));
-    // in a smaller window the panel keeps its least share instead of shrinking with the width
+    // back at the first width the panel follows its token again, also in a smaller window
     await page.setViewportSize({ width: 1200, height: 900 });
-    const least = await panelWidth();
-    expect(least / 1200).toBeGreaterThan(0.19);
+    await near(first);
+    // a panel that stays moved keeps its least share when the window gets smaller
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await expect.poll(async () => await panelWidth() / await example.locator(".udec-body").evaluate((e) => e.getBoundingClientRect().width)).toBeCloseTo(0.2, 2);
     await expect(divider).toHaveAttribute("aria-valuenow", "20");
+});
+
+// the panel's width token as an app may set it, and a right-to-left page; each in the enlarged calendar
+for (const { name, token, dir, width } of [
+    { name: "a token over 60 % of the frame", token: "900px", width: 1300 },
+    { name: "a token that is a track size", token: "minmax(300px, 25%)", width: 1400 },
+    { name: "a flexible token", token: "1fr", width: 1400 },
+    { name: "a right-to-left page", dir: "rtl", width: 1400 }
+]) {
+    test(`Event calendar: the divider starts at the panel's width and gets back to it: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+        await example.evaluate((e, { token, dir }) => {
+            if (token) e.style.setProperty("--psu-calendar-panel-width", token);
+            if (dir) e.dir = dir;
+        }, { token, dir });
+        await example.getByRole("button", { name: "Enlarge" }).click();
+        const divider = example.getByRole("separator");
+        const widthOf = (part) => example.locator(part).evaluate((e) => e.getBoundingClientRect().width);
+        const near = (px) => expect.poll(async () => Math.abs(await widthOf(".udec-panel") - px)).toBeLessThan(1.5);
+        const announced = async () => expect.poll(async () => Number(await divider.getAttribute("aria-valuenow"))).toBe(Math.round(await widthOf(".udec-panel") / await widthOf(".udec-body") * 100));
+        const first = await widthOf(".udec-panel");
+        await announced();
+        // towards the calendar: right on a right-to-left page, where the panel is on the left. The wide
+        // panel is at its limit, so it goes the other way
+        const box = await divider.boundingBox();
+        const y = box.y + 40;
+        const change = first / await widthOf(".udec-body") > 0.6 ? -50 : 50;
+        const dx = dir === "rtl" ? change : -change;
+        await page.mouse.move(box.x + 2, y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 2 + dx / 10, y);
+        await near(first + change / 10);
+        await page.mouse.move(box.x + 2 + dx, y);
+        await near(first + change);
+        await announced();
+        // still beside the calendar, which fills the rest
+        expect(await widthOf(".udec-main") + await widthOf(".udec-divider") + await widthOf(".udec-panel")).toBeCloseTo(await widthOf(".udec-body"), 0);
+        await page.mouse.move(box.x + 2, y);
+        await near(first);
+        await page.mouse.up();
+        await expect(example.locator(".udec-body")).not.toHaveAttribute("data-split");
+        // an arrow key moves the divider where it points
+        const x = async () => (await divider.boundingBox()).x;
+        const from = await x();
+        await divider.focus();
+        await page.keyboard.press("ArrowRight");
+        await expect.poll(x).toBeGreaterThan(from + 5);
+        await page.keyboard.press("ArrowLeft");
+        await near(first);
+        await announced();
+    });
+}
+
+test("Event calendar: a panel token wider than the frame leaves the calendar 20 % once the divider moves", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "1500px"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    await example.getByRole("separator").focus();
+    await page.keyboard.press("End");
+    const share = () => example.locator(".udec-main").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width);
+    await expect.poll(share).toBeCloseTo(0.2, 2);
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {

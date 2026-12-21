@@ -453,13 +453,14 @@
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
-/* the reader moved the divider: the calendar takes its share, the panel the rest, also after a resize
-   within the limits of split.js, which include the panel's first width */
+/* the reader moved the divider: the panel takes its share, the calendar the rest, also after a resize
+   within the limits of split.js splitLimits. The first width comes measured, in pixels: the width token
+   can be any track size (minmax(), 1fr), which clamp() does not take */
 .udec .udec-body[data-split] {
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) clamp(
-        min(100% - var(--udec-split-max) - var(--udec-divider-width), var(--udec-panel-width)),
-        100% - var(--udec-split) - var(--udec-divider-width),
-        max(100% - var(--udec-split-min) - var(--udec-divider-width), var(--udec-panel-width))
+        min(var(--udec-split-min), var(--udec-split-first)),
+        var(--udec-split),
+        min(100% - var(--udec-split-calendar) - var(--udec-divider-width), max(var(--udec-split-max), var(--udec-split-first)))
     );
 }
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }

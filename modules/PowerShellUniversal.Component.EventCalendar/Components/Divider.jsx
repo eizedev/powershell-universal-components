@@ -1,41 +1,36 @@
 import React, { useEffect, useRef, useState } from "react";
-import { clampSplit, SPLIT, splitForKey, splitLimits } from "./split.js";
+import { moveTo, shareOf, SPLIT, splitForKey, splitLimits } from "./split.js";
 
-/** The layout as drawn, in pixels, with the calendar's share in percent; null while the divider is not shown. */
+/** The layout as drawn, in pixels, with the panel's share in percent; null while the divider is not shown. */
 function layoutOf(bar) {
-    const body = bar?.parentElement?.getBoundingClientRect();
-    const divider = bar?.getBoundingClientRect();
-    if (!body?.width || !divider.width) return null;
-    return { width: body.width, divider: divider.width, panel: body.right - divider.right, share: ((divider.left - body.left) / body.width) * 100 };
-}
-
-/** Where the divider stands and how far it goes in a layout. */
-function position(split, layout) {
-    if (!layout) return { now: split?.share ?? SPLIT.max, limits: SPLIT };
-    const limits = splitLimits(layout, split?.first ?? layout.panel);
-    return { now: split ? clampSplit(split.share, limits) : layout.share, limits };
+    const body = bar?.parentElement;
+    const width = body?.getBoundingClientRect().width;
+    const divider = bar?.getBoundingClientRect().width;
+    if (!width || !divider) return null;
+    const panel = bar.nextElementSibling.getBoundingClientRect().width;
+    return { width, divider, panel, share: shareOf(panel, width), rtl: getComputedStyle(body).direction === "rtl" };
 }
 
 /*
  * The divider between the calendar and the detail panel, as pivotkit-react 0.17.0 has it between
  * table and chart (src/side-by-side.jsx, MIT): a separator (WAI-ARIA window splitter) that a drag
  * moves, and with the focus on it the arrow keys in steps, Home and End to the limits. `split` is null
- * before the first move, then the calendar's `share` in percent and `first`, the panel's width in
- * pixels before that move, which the limits include (split.js). Its value is the share of the panel it
- * controls (`panelId`).
+ * while the panel has the width of its token, else the panel's `share` in percent and `first`, its
+ * width in pixels before the first move (split.js). Its value is the share of the panel it controls
+ * (`panelId`).
  */
 export default function Divider({ labels, split, onSplit, panelId }) {
     const bar = useRef(null);
-    // the layout as drawn, read again when the frame's size changes
+    // the layout as drawn, read again when the frame or the panel changes its size
     const [drawn, setDrawn] = useState(null);
     useEffect(() => {
-        const body = bar.current?.parentElement;
-        if (!body || typeof ResizeObserver !== "function") return undefined;
-        const observer = new ResizeObserver(() => setDrawn(layoutOf(bar.current)));
-        observer.observe(body);
+        const el = bar.current;
+        if (!el || typeof ResizeObserver !== "function") return undefined;
+        const observer = new ResizeObserver(() => setDrawn(layoutOf(el)));
+        observer.observe(el.parentElement);
+        observer.observe(el.nextElementSibling);
         return () => observer.disconnect();
     }, []);
-    const { now, limits } = position(split, drawn);
     const onPointerDown = (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -47,7 +42,9 @@ export default function Divider({ labels, split, onSplit, panelId }) {
         // from the point the reader took the divider at, so it does not jump to the pointer
         const move = (m) => {
             const layout = layoutOf(bar);
-            if (layout) onSplit({ share: clampSplit(start.share + ((m.clientX - e.clientX) / layout.width) * 100, splitLimits(layout, first)), first });
+            if (!layout) return;
+            const wider = start.rtl ? m.clientX - e.clientX : e.clientX - m.clientX;
+            onSplit(moveTo(start.share + shareOf(wider, layout.width), layout, first));
         };
         const up = () => {
             bar.removeEventListener("pointermove", move);
@@ -61,18 +58,21 @@ export default function Divider({ labels, split, onSplit, panelId }) {
     const onKeyDown = (e) => {
         const layout = layoutOf(e.currentTarget);
         if (!layout) return;
-        const at = position(split, layout);
-        const share = splitForKey(e.key, at.now, at.limits);
+        const first = split?.first ?? layout.panel;
+        const share = splitForKey(e.key, layout.share, splitLimits(layout, first), layout.rtl);
         if (share !== null) {
             e.preventDefault();
-            onSplit({ share, first: split?.first ?? layout.panel });
+            onSplit(moveTo(share, layout, first));
         }
     };
-    const calendar = Math.round(now);
+    const now = drawn?.share ?? SPLIT.min;
+    const limits = drawn ? splitLimits(drawn, split?.first ?? drawn.panel) : SPLIT;
+    const panel = Math.round(now);
+    // a width token wider than the calendar allows is outside the limits until the first move
     return (
         <div ref={bar} className="udec-divider" role="separator" aria-orientation="vertical" aria-label={labels.divider}
-            aria-controls={panelId} aria-valuemin={100 - Math.round(limits.max)} aria-valuemax={100 - Math.round(limits.min)} aria-valuenow={100 - calendar}
-            aria-valuetext={labels.dividerValue.replace("{calendar}", calendar).replace("{panel}", 100 - calendar)}
+            aria-controls={panelId} aria-valuemin={Math.round(limits.min)} aria-valuemax={Math.round(Math.max(limits.max, now))} aria-valuenow={panel}
+            aria-valuetext={labels.dividerValue.replace("{calendar}", 100 - panel).replace("{panel}", panel)}
             tabIndex={0} onPointerDown={onPointerDown} onKeyDown={onKeyDown} />
     );
 }
