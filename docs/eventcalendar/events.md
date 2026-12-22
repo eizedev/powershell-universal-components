@@ -121,9 +121,10 @@ log, and the calendar shows a message instead:
 ## Security
 
 - Every event goes to the browser with all its details, also those a reader never opens. Leave out
-  what readers must not see. `ConvertTo-UDEventCalendarData` sends the columns of its
-  parameters, such as `Title` and `Subtitle`, and what `-Details` returns. Rows that `-LoadEvents`
-  returns without it go to the browser with every property.
+  what readers must not see. `ConvertTo-UDEventCalendarData` sends the columns its
+  parameters name and what `-Details` returns. A parameter you leave out takes the column with its own
+  name, such as `Subtitle`. Rows that `-LoadEvents` returns without it go to the browser with every
+  property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
   `New-UDEventCalendarLink` refuses anything else.
 - `$EventData` comes from the browser. Treat it like user input:

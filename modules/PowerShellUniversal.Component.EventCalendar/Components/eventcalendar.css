@@ -428,11 +428,14 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
-/* a long event scrolled sideways keeps its whole line in sight beside the row names. EventCalendar makes
-   only the title and the subtitle sticky, which then lie over the time */
+/* a long event scrolled sideways keeps in sight beside the row names what fits its chip: the whole line,
+   else the title with the time (content.js puts them together), else the title. Each is as wide as its
+   text, or as the chip when something wrapped out of sight; only a narrower one has room to stick */
 .udec .udec-view-timeline .udec-event {
-    .udec-ec-event-body { position: sticky; inset-inline-start: calc(var(--ec-sidebar-width, 0) + var(--udec-space-1)); inline-size: fit-content; max-inline-size: 100%; }
-    .udec-event-title { position: static; }
+    :is(.udec-ec-event-body, .udec-event-line, .udec-event-title) { position: sticky; inset-inline-start: calc(var(--ec-sidebar-width, 0px) + var(--udec-space-1)); }
+    :is(.udec-ec-event-body, .udec-event-line) { inline-size: fit-content; max-inline-size: 100%; }
+    .udec-event-line { display: flex; flex-wrap: wrap; column-gap: var(--udec-space-1); height: 1lh; overflow: clip; }
+    .udec-subtitle { position: static; }
 }
 /* the room a short event's chip takes past its end (spacers.js) */
 .udec .udec-spacer { visibility: hidden; pointer-events: none; }
