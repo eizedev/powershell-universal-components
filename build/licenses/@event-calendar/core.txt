@@ -1,5 +1,5 @@
-Version: 5.23.0
-Source: https://github.com/vkurko/calendar/blob/v5.23.0/LICENSE
+Version: 5.24.2
+Source: https://github.com/vkurko/calendar/blob/v5.24.2/LICENSE
 
 MIT License
 

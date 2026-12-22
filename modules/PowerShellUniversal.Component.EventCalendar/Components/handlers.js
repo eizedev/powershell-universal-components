@@ -1,6 +1,7 @@
 import { eventPayload, inView, passes, wallClock } from "./events.js";
 import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
+import { isSpacer, syncSpacers } from "./spacers.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
@@ -20,19 +21,29 @@ export function createHandlers(latest) {
         if (typeof handler === "function") handler(data);
     };
     const zone = () => timeZoneOf(latest.current.props.timeZone);
+    // the reader's own choice of an event also takes the message of a delete away (useDelete.js)
+    const choose = (event) => {
+        latest.current.select(event);
+        latest.current.forgetDelete?.();
+    };
     const changed = (kind, info) => {
+        // the event held on a touch screen is outlined as selected: the panel follows it, so that Delete
+        // means the same event
+        const touched = Boolean(info.jsEvent?.pointerType) && info.jsEvent.pointerType !== "mouse";
+        if (touched) choose(info.event);
+        else if (info.event.id === latest.current.selectedId) latest.current.select(info.event);
+        // EventCalendar also reports an event that was held or dropped where it was
+        if (samePlace(info.event, info.oldEvent)) return;
         const data = { kind, ...eventPayload(info.event), timeZone: zone(), oldStart: wallClock(info.oldEvent && info.oldEvent.start), oldEnd: wallClock(info.oldEvent && info.oldEvent.end) };
         if (info.newResource) {
             data.resourceId = String(info.newResource.id);
             data.oldResourceId = info.oldResource ? String(info.oldResource.id) : null;
         }
         call("onChange", data);
-        if (info.event.id === latest.current.selectedId) latest.current.select(info.event);
     };
     return {
         eventClick: ({ event }) => {
-            latest.current.select(event);
-            latest.current.forgetDelete?.();
+            choose(event);
             // a collapsed panel opens with the event (the divider keeps its place, EventCalendar.jsx)
             if (latest.current.frame.collapsed) latest.current.frame.setCollapsed(false);
             latest.current.reveal?.();
@@ -50,6 +61,7 @@ export function createHandlers(latest) {
             const id = latest.current.selectedId;
             if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
             latest.current.syncStatus?.();
+            makeRoom();
             // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
             if (newRange && !latest.current.props.scrollTime) {
                 newRange = false;
@@ -65,12 +77,27 @@ export function createHandlers(latest) {
         // a view switch over the same dates sets no new range, and draws no new events
         viewDidMount: () => open()
     };
+    // a short event covers no other one (spacers.js); new events, another range or view need it anew
+    function makeRoom() {
+        const { calendar, host } = latest.current;
+        if (calendar.current && host.current) syncSpacers(calendar.current, host.current, inView(calendar.current));
+    }
     // a new range or view opens where something happens: now with the events it already has, again
     // once new ones are drawn (eventAllUpdated)
     function open() {
         newRange = true;
+        requestAnimationFrame(makeRoom);
         if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
     }
+}
+
+/** Whether a drag or resize left the event's times, all-day state and resources as they were. */
+function samePlace(event, oldEvent) {
+    const place = (e) => {
+        const { start, end, allDay, resourceIds } = eventPayload(e);
+        return JSON.stringify([start, end, allDay, [...resourceIds].sort()]);
+    };
+    return Boolean(oldEvent) && place(event) === place(oldEvent);
 }
 
 export const SELECTED = "udec-selected";
@@ -90,11 +117,12 @@ export function markSelected(el) {
 export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
-        eventContent: (info) => eventContent(info, localeOf(latest.current.props.locale)),
+        eventContent: (info) => isSpacer(info.event) ? "" : eventContent(info, localeOf(latest.current.props.locale)),
         // the event the panel shows: a class EventCalendar keeps on every chunk of it (useSelection.js
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
         eventDidMount: (info) => {
+            if (isSpacer(info.event)) return;
             info.el.title = eventTip(info);
             markSelected(info.el);
         },

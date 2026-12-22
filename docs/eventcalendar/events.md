@@ -24,6 +24,11 @@ Each kind of editing is on when you give its handler: `-OnChange` for moving and
 `-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
 change at once and reports it to the handler. Saving it is your script's job.
 
+On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
+event stays held until the reader touches something else; until then a swipe that starts on it moves
+it. The panel shows the event that was held, also after moving or resizing it. A pen works like a
+finger.
+
 When your script refuses a change, the calendar has to go back to what is saved:
 
 - **Delete:** let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`. The event comes

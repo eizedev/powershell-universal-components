@@ -18,7 +18,7 @@ import { useNavigation } from "./useNavigation.js";
 import { useStatus } from "./useStatus.js";
 import Panel from "./Panel";
 import Divider from "./Divider";
-import { clampSplit } from "./split.js";
+import { shareOf, SPLIT } from "./split.js";
 
 /*
  * New-UDEventCalendar: EventCalendar (vkurko/calendar) with a toolbar (search, type filter, export)
@@ -32,8 +32,8 @@ export default function EventCalendar(props) {
     const [hidden, setHidden] = useState(() => new Set());
     const calendar = useRef(null);
     const { selected, selectedId, select: setSelected, resume: resumeSelection } = useSelection(calendar, host);
-    // the calendar's share of the width once the reader moved the divider (Divider.jsx); null: the
-    // panel keeps its width token. Kept while the panel is collapsed, so expanding restores it.
+    // where the divider stands while the reader has moved it (Divider.jsx); null: the panel has the
+    // width of its token. Kept while the panel is collapsed, so expanding restores it.
     const [split, setSplit] = useState(null);
     const range = useRef({ view: null, start: null, end: null });
     // the rows of the mount, and those Set-UDEventCalendarData sent before a remount (events.js currentRows)
@@ -77,7 +77,7 @@ export default function EventCalendar(props) {
         frame.setEnlarged(state.enlarged === true);
         frame.setCollapsed(state.collapsed === true);
         deletion.resume(state.deletion);
-        setSplit(typeof state.split === "number" ? state.split : null);
+        setSplit(state.split ?? null);
     };
     const attach = (ec) => {
         calendar.current = ec;
@@ -121,11 +121,10 @@ export default function EventCalendar(props) {
     const { onExport, onAction, toggle, formats } = useCommands({
         props, calendar, needle, hidden, setHidden, selected, types, resourceTitles
     });
-    const measure = () => {
-        const share = panelShare(root.current, host.current);
-        return share === null ? null : clampSplit(100 - share);
-    };
-    const splitStyle = divider && split !== null ? { "--udec-split": `${split}%` } : undefined;
+    const splitStyle = divider && split !== null ? {
+        "--udec-split": `${split.share}%`, "--udec-split-token": `${split.tokenWidth}px`,
+        "--udec-split-min": `${SPLIT.min}%`, "--udec-split-max": `${SPLIT.max}%`, "--udec-split-calendar": `${SPLIT.calendar}%`
+    } : undefined;
 
     return (
         <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")}
@@ -142,7 +141,7 @@ export default function EventCalendar(props) {
                     <p className="udec-status" role="status">{status.message}</p>
                     <div className="udec-calendar" ref={host} />
                 </div>
-                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} measure={measure} />}
+                {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} />}
                 {props.panel !== false && (
                     <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected}
                         type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={deletion.notice} labels={labels} locale={props.locale}
@@ -154,10 +153,6 @@ export default function EventCalendar(props) {
     );
 }
 
-/**
- * The panel's share of the width in percent while it stands beside the calendar, else null
- * (collapsed, below the calendar in a narrow container, or no panel).
- */
 /**
  * What the calendar's callbacks (handlers.js) read through the returned ref on each call: this
  * render's values and the functions that change the component's state.
@@ -177,11 +172,15 @@ function useCallbackContext({ root, setSelected, syncNav, status, deletion, ...v
     });
 }
 
+/**
+ * The panel's share of the width in percent while it stands beside the calendar, else null
+ * (collapsed, below the calendar in a narrow container, or no panel).
+ */
 function panelShare(root, host) {
     const panel = root?.querySelector(".udec-body > .udec-panel:not(.udec-panel-collapsed)");
     const body = panel?.parentElement.getBoundingClientRect();
     if (!panel || !host || !body.width || panel.getBoundingClientRect().top >= host.getBoundingClientRect().bottom - 1) return null;
-    return Math.round((panel.getBoundingClientRect().width / body.width) * 100);
+    return Math.round(shareOf(panel.getBoundingClientRect().width, body.width));
 }
 
 /**

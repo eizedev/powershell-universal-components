@@ -44,7 +44,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-surface` | | headers and group rows |
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
-| `--psu-calendar-text` | `--psu-chart-text` | text |
+| `--psu-calendar-text` | `--psu-chart-text` | text, the outline and handle of an event held on a touch screen |
 | `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
@@ -122,7 +122,7 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 | `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
-| `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title |
+| `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title; a length, not a percentage |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
@@ -134,9 +134,12 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`).
 
-- The panel sits beside it, behind a divider the reader drags. The calendar keeps 40 to 80 % of the
-  width. With the divider focused, the arrow keys move it; Home gives the panel its least width, End
-  its most.
+- The panel sits beside it, behind a divider. Readers can make the panel 20 to 60 % of the width. Its
+  starting width (`--psu-calendar-panel-width`) is always allowed too, even outside that range. Once
+  the divider has been moved, the calendar keeps at least 20 %.
+- A moved panel keeps its share when the window changes. A panel at its starting width follows
+  `--psu-calendar-panel-width`.
+- With the divider focused, the arrow keys move it. Home gives the panel its least width, End its most.
 - The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
   width. A click on an event, or Enter, opens the panel again with that event, and the divider goes
   back to where it was.

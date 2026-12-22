@@ -9,6 +9,8 @@ import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellU
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
+import { isSpacer, spacersFor } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/spacers.js";
+import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
 
@@ -262,6 +264,26 @@ test("the time of a chip in the week: the start alone only where the chip starts
     }
 });
 
+test("a short event gets a spacer only where its chip would cover a later event in its row", () => {
+    const at = (hour, minute = 0) => new Date(2027, 0, 4, hour, minute);
+    const event = (n, start, end, resourceIds = ["a"], more = {}) => ({ id: "same", layoutGroup: String(n), start, end, resourceIds, extendedProps: { type: "Patch", search: "x" }, ...more });
+    const size = { least: 60 * 60, slack: 5 * 60, from: at(0) };
+    const spans = (events, s = size) => spacersFor(events, s).map((e) => [e.layoutGroup, e.start.getHours() * 60 + e.start.getMinutes(), e.end.getHours() * 60 + e.end.getMinutes()]);
+    const short = event(0, at(9), at(9, 10));
+    assert.deepEqual(spans([event(1, at(9, 10), at(12)), short]), [["0", 550, 600]]);
+    // not beside: another row, far enough away, already overlapping in time (EventCalendar stacks those), or alone
+    for (const other of [event(1, at(9, 10), at(12), ["b"]), event(1, at(9, 56), at(12)), event(1, at(9, 5), at(12))]) assert.deepEqual(spans([short, other]), []);
+    assert.deepEqual(spans([short]), []);
+    // one of two rows is enough; an event without a length; one that began before the shown range
+    assert.equal(spans([event(0, at(9), at(9, 10), ["a", "b"]), event(1, at(9, 30), at(12), ["b"])]).length, 1);
+    assert.deepEqual(spans([event(0, at(9), at(9)), event(1, at(9), at(12))]), [["0", 540, 600]]);
+    assert.deepEqual(spans([event(1, at(9), at(12)), event(0, at(9), at(9)), event(2, at(9), at(9))]).map(([n]) => n), ["0", "2"]);
+    assert.deepEqual(spans([event(0, at(1), at(9, 10)), event(1, at(9, 10), at(12))], { ...size, from: at(9) }), [["0", 550, 600]]);
+    const [spacer] = spacersFor([short, event(1, at(9, 10), at(12))], size);
+    assert.ok(isSpacer(spacer) && !isSpacer(short));
+    assert.equal(spacer.extendedProps, short.extendedProps);
+});
+
 test("the run history's date labels thin out to what fits and always show the newest run", async () => {
     const { labelStep, labelShown } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
     assert.equal(labelStep(10, 1000, 40, 8), 1);
@@ -294,18 +316,41 @@ test("the labels of the frame, the panel and the run history have English defaul
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
 
-test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
-    const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
+test("the divider: the panel's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
+    const { SPLIT, SPLIT_KEYS, clampSplit, moveTo, splitForKey, splitLimits } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
-    assert.equal(clampSplit(62.4), 62);
-    assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
+    // not rounded: on a wide frame a whole percent is a jump of many pixels
+    assert.equal(clampSplit(37.6), 37.6);
+    assert.equal(splitForKey("ArrowLeft", 40), 40 + SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", 40), 40 - SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", SPLIT.min), SPLIT.min);
+    assert.equal(splitForKey("ArrowLeft", SPLIT.max), SPLIT.max);
     assert.equal(SPLIT.step, 2);
-    assert.equal(splitForKey("Home", 60), SPLIT.max);
-    assert.equal(splitForKey("End", 60), SPLIT.min);
-    assert.equal(splitForKey("a", 60), null);
+    assert.equal(splitForKey("Home", 40), SPLIT.min);
+    assert.equal(splitForKey("End", 40), SPLIT.max);
+    assert.deepEqual([...SPLIT_KEYS], ["ArrowLeft", "ArrowRight", "Home", "End"]);
+    // on a right-to-left page the panel is on the left: the arrows still point where the divider goes
+    assert.equal(splitForKey("ArrowLeft", 40, SPLIT, { rtl: true }), 38);
+    assert.equal(splitForKey("ArrowRight", 40, SPLIT, { rtl: true }), 42);
+    // a step over the width of the token stops there, a step from it goes on; Home still goes to the limit
+    assert.equal(splitForKey("ArrowLeft", 24, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowRight", 26, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowLeft", 24.3, SPLIT, { tokenShare: 24.3 }), 26.3);
+    assert.equal(splitForKey("Home", 40, SPLIT, { tokenShare: 24.3 }), SPLIT.min);
+    // the limits include the width of the panel's token, when it is less than 20 % or more than 60 % of the frame
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 340), { min: 20, max: 60 });
+    assert.deepEqual(splitLimits({ width: 3400, divider: 0 }, 340), { min: 10, max: 60 });
+    assert.deepEqual(splitLimits({ width: 1000, divider: 0 }, 700), { min: 20, max: 70 });
+    // but the calendar keeps 20 %
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 1500), { min: 20, max: 79 });
+    // back at the width of the token the moved state ends
+    const frame = { width: 3400, divider: 0 };
+    assert.deepEqual(moveTo(30, frame, 340), { share: 30, tokenWidth: 340 });
+    assert.equal(moveTo(5, frame, 340), null);
+    assert.equal(moveTo(10.01, frame, 340), null);
+    assert.equal(moveTo(10.1, frame, 340, 4), null);
+    assert.deepEqual(moveTo(10.2, frame, 340, 4), { share: 10.2, tokenWidth: 340 });
 });
 
 test("the timeline opens at the current time, else at the first event, past the resource column", async () => {
@@ -433,4 +478,46 @@ test("a run history without a plan has none: null, missing or empty is not a pla
 test("a run history without runs is left out, like an empty list", () => {
     const blocks = normalizeBlocks([{ label: "Runs", kind: "history", runs: [] }, { label: "Bad", kind: "history", runs: [{ value: "x" }] }, { label: "Owner", kind: "text", value: "A" }]);
     assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
+});
+
+test("choosing an event, by a click or by holding it on a touch screen, takes the message of a failed delete away", () => {
+    const event = { id: "b2", title: "Change board", start: new Date(2026, 11, 14, 10), end: new Date(2026, 11, 14, 11), allDay: false, resourceIds: [] };
+    const forgets = (kind, pointerType) => {
+        let count = 0;
+        const latest = { current: { props: {}, selectedId: "b2", frame: {}, select: () => {}, forgetDelete: () => { count += 1; } } };
+        createHandlers(latest)[kind]({ event, oldEvent: event, jsEvent: { pointerType } });
+        return count;
+    };
+    assert.equal(forgets("eventClick", "mouse"), 1);
+    assert.equal(forgets("eventDrop", "touch"), 1);
+    // the panel shows the same event as before
+    assert.equal(forgets("eventDrop", "mouse"), 0);
+});
+
+test("a drop reports -OnChange only when the event changed; after a touch the panel follows the event, after a mouse only its own", () => {
+    const at = (hour, resource = "atlas") => ({ id: "b2", title: "Change board", start: new Date(2026, 11, 14, hour), end: new Date(2026, 11, 14, hour + 1), allDay: false, resourceIds: [resource] });
+    const run = (kind, event, oldEvent, pointerType, selectedId = null) => {
+        const sent = [];
+        const selected = [];
+        const latest = { current: { props: { onChange: (data) => sent.push(data) }, selectedId, select: (e) => selected.push(e.id) } };
+        createHandlers(latest)[kind]({ event, oldEvent, jsEvent: { pointerType } });
+        return { sent, selected };
+    };
+    const held = run("eventDrop", at(10), at(10), "touch", "b1");
+    assert.deepEqual(held, { sent: [], selected: ["b2"] });
+    assert.deepEqual(run("eventResize", at(10), at(10), "touch").sent, []);
+    assert.deepEqual(run("eventDrop", at(10), at(10), "mouse", "b1"), { sent: [], selected: [] });
+
+    const moved = run("eventDrop", at(12), at(10), "touch", "b1");
+    assert.deepEqual(moved.selected, ["b2"]);
+    assert.equal(moved.sent.length, 1);
+    assert.equal(moved.sent[0].kind, "move");
+    assert.equal(moved.sent[0].start, "2026-12-14T12:00:00");
+    assert.equal(moved.sent[0].oldStart, "2026-12-14T10:00:00");
+    assert.equal(run("eventDrop", at(10, "boreal"), at(10), "mouse").sent.length, 1);
+    assert.equal(run("eventDrop", { ...at(10), allDay: true }, at(10), "mouse").sent.length, 1);
+    assert.equal(run("eventResize", { ...at(10), end: new Date(2026, 11, 14, 13) }, at(10), "mouse").sent[0].kind, "resize");
+
+    assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b1").selected, []);
+    assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b2").selected, ["b2"]);
 });

@@ -627,8 +627,9 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await openPage(page, "/eventcalendar/");
-        // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
-        await page.addStyleTag({ content: ".md-top { display: none !important; }" });
+        // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's. The
+        // line of the current time crosses an event only at some hours of the day
+        await page.addStyleTag({ content: ".md-top, .udec-ec-now { display: none !important; }" });
         const calendar = '[data-example="which-maintenance-windows-overlap-this-week"] .udec';
         await page.locator(`${calendar} .udec-event`).first().click();
         for (const mode of ["light", "dark"]) {
@@ -805,6 +806,71 @@ test("Event calendar: a search or type filter that hides every event says so in 
     await expect(status).toHaveText(/\(\d+ hidden\)/);
 });
 
+test("Event calendar: every view draws an event without an end that starts at the first shown hour", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const calendar = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec-calendar');
+    const event = calendar.locator(".udec-event", { hasText: "Certificate expires" });
+    // midnight of the shown week's first day: the hours start at 00:00
+    const day = await calendar.evaluateHandle((el) => {
+        const start = el.calendar.getView().currentStart;
+        el.calendar.addEvent({ id: "no-end", title: "Certificate expires", start, resourceIds: ["ring0"], classNames: ["udec-event"] });
+        return start;
+    });
+    for (const view of ["timeGridWeek", "timeGridDay", "resourceTimelineWeek", "resourceTimelineDay", "dayGridMonth", "listWeek"]) {
+        await calendar.evaluate((el, [name, date]) => {
+            el.calendar.setOption("view", name);
+            el.calendar.setOption("date", date);
+        }, [view, day]);
+        await expect(event, view).toHaveCount(1);
+        await event.scrollIntoViewIfNeeded();
+        await expect(event, view).toBeInViewport();
+    }
+});
+
+test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true });
+
+    test("Event calendar: a held event becomes the selected one; a move reports -OnChange, holding alone does not", async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "only Chromium's protocol can hold and move a finger");
+        await openPage(page, "/eventcalendar/events/");
+        const example = page.locator('[data-example="which-room-is-free-when-today"]');
+        const event = (title) => example.locator(".udec-event:not(.ec-preview)", { hasText: title });
+        const selected = example.locator(".udec-event.udec-selected");
+        const held = example.locator(".udec-event.ec-selected");
+        const touch = await page.context().newCDPSession(page);
+        // holds an event longer than EventCalendar's delay, then moves the finger by dx and lifts it
+        const hold = async (title, dx) => {
+            const box = await event(title).boundingBox();
+            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+            await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+            // while the finger is down EventCalendar draws the event twice: in its old place and under the finger
+            await expect(held.first()).toContainText(title);
+            for (let step = 1; dx && step <= 4; step++) {
+                await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * step) / 4, y }] });
+            }
+            await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        };
+        await event("Interview").scrollIntoViewIfNeeded();
+        await event("Interview").tap();
+        await expect(selected).toContainText("Interview");
+
+        await hold("Planning", 0);
+        await expect(selected).toHaveCount(1);
+        await expect(selected).toContainText("Planning");
+        await expect(page.locator(".psu-event")).toHaveCount(0);
+
+        const hour = await example.locator(".udec").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--udec-slot-width")));
+        await hold("Change board", hour);
+        await expect(selected).toHaveCount(1);
+        await expect(selected).toContainText("Change board");
+        await expect(held).toContainText("Change board");
+        const report = page.locator(".psu-event pre");
+        await expect(report).toContainText('"kind": "move"');
+        await expect(report).toContainText(/"start": "[^"]+T11:00:00"/);
+        await expect(report).toContainText(/"oldStart": "[^"]+T10:00:00"/);
+    });
+});
+
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
 // module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
@@ -923,6 +989,86 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });
     expect(covered).toBe(true);
+});
+
+test("Event calendar: in the timeline a short event covers no other one, and its spacer is counted, exported and reached nowhere", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const calendar = example.locator(".udec-calendar");
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    await calendar.evaluate((el) => {
+        const ec = el.calendar;
+        const first = ec.getView().currentStart;
+        const at = (minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate(), 9, minutes);
+        const [{ children, id }] = ec.getOption("resources");
+        const event = (n, title, start, end) => ({ id: title, layoutGroup: n, title, start: at(start), end: at(end), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: title.toLowerCase() } });
+        el.updates = 0;
+        const updated = ec.getOption("eventAllUpdated");
+        ec.setOption("eventAllUpdated", (info) => { el.updates++; updated(info); });
+        ec.setOption("events", [event("0", "Restart", 0, 5), event("1", "Check", 5, 10), event("2", "Backup", 10, 400), event("3", "Report", 700, 705)]);
+    });
+    const chips = example.locator(".udec-event");
+    await expect(chips).toHaveCount(4);
+    // pairs of chips drawn over each other, and the lines they stand on
+    const drawn = () => chips.evaluateAll((els) => {
+        const boxes = els.map((e) => ({ title: e.querySelector(".udec-event-title").textContent, box: e.getBoundingClientRect() }));
+        const over = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.box.left < b.box.right - 3 && b.box.left < a.box.right - 3 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1).map((b) => `${a.title}+${b.title}`));
+        return { over, lines: new Set(boxes.map((b) => Math.round(b.box.top))).size };
+    });
+    await expect.poll(drawn).toEqual({ over: [], lines: 3 });
+    // the calendar settles: a spacer that stays does not make it draw again and again
+    const updates = await calendar.evaluate((el) => new Promise((done) => { setTimeout(() => done(el.updates), 500); }));
+    expect(updates).toBeLessThan(6);
+    await expect(example.locator(".udec-spacer").first()).toBeHidden();
+    // moved away, the short event needs no room
+    await calendar.evaluate((el) => {
+        const event = el.calendar.getEventById("Check");
+        const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, d.getHours(), d.getMinutes());
+        el.calendar.updateEvent({ ...event, start: day(event.start), end: day(event.end) });
+    });
+    await expect.poll(drawn).toEqual({ over: [], lines: 2 });
+    // the count of hidden events names the reader's events only
+    await example.getByRole("searchbox").fill("nothing like this");
+    await expect(example.locator(".udec-status")).toContainText("4");
+    await example.getByRole("searchbox").fill("");
+    // events before the shown range take no room in it; two without a length at one time stand apart
+    await calendar.evaluate((el) => {
+        const ec = el.calendar;
+        const first = ec.getView().currentStart;
+        const at = (day, minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + day, 9, minutes);
+        const [{ children, id }] = ec.getOption("resources");
+        const event = (n, title, start, end) => ({ id: title, layoutGroup: String(n), title, start, end, resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: "" } });
+        const old = Array.from({ length: 30 }, (_, i) => event(i, `Old ${i}`, at(-1 - i, 0), at(-1 - i, 5)));
+        ec.setOption("events", [...old, event(30, "Long", at(0, 0), at(0, 300)), event(31, "Note", at(0, 0), at(0, 0)), event(32, "Mark", at(0, 0), at(0, 0)), event(33, "Next", at(1, 0), at(1, 60))]);
+    });
+    await expect(chips).toHaveCount(4);
+    await expect.poll(drawn).toEqual({ over: [], lines: 3 });
+    // other views have no spacers
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
+    await expect(example.locator(".udec-spacer")).toHaveCount(0);
+    await expect(chips).toHaveCount(4);
+});
+
+test.describe("in a time zone with daylight-saving time", () => {
+    test.use({ timezoneId: "Europe/Berlin" });
+    test("Event calendar: a short event beside the repeated hour does not make the timeline draw without end", async ({ page }) => {
+        await openPage(page, "/eventcalendar/");
+        const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+        await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+        const updates = await example.locator(".udec-calendar").evaluate((el) => new Promise((done) => {
+            const ec = el.calendar;
+            const [{ children, id }] = ec.getOption("resources");
+            const event = (n, start, end) => ({ id: n, layoutGroup: n, title: n, start: `2027-10-31T${start}`, end: `2027-10-31T${end}`, resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event"], extendedProps: { type: "", subtitle: "", search: "" } });
+            ec.setOption("date", "2027-10-31");
+            ec.setOption("events", [event("0", "01:40", "01:50"), event("1", "01:50", "05:00")]);
+            let count = 0;
+            const updated = ec.getOption("eventAllUpdated");
+            ec.setOption("eventAllUpdated", (info) => { count++; updated(info); });
+            setTimeout(() => done(count), 1000);
+        }));
+        await expect(example.locator(".udec-spacer")).toHaveCount(1);
+        expect(updates).toBeLessThan(6);
+    });
 });
 
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
@@ -1160,6 +1306,39 @@ test("Event calendar: rows PowerShell sends while -OnDelete runs win over the ev
     await expect(title).toHaveCount(0);
 });
 
+test("Event calendar: in the timeline a deleted short event takes its spacer away, and gets it back when the script fails", async ({ page }) => {
+    const { example, event, status, remove, finish, send } = await openWithDelete(page);
+    const calendar = example.locator(".udec-calendar");
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    // three events after each other in one row, the first two shorter than their chips
+    await send(`[["Restart", "09:00", "09:05"], ["Check", "09:05", "09:10"], ["Backup", "09:10", "15:00"]].map(([title, from, to]) => {
+        const day = events[0].start.slice(0, 10);
+        return { ...events[0], id: title, title, start: day + "T" + from + ":00", end: day + "T" + to + ":00" };
+    })`);
+    const listed = () => calendar.evaluate((e) => e.calendar.getEvents().map((x) => (x.id.startsWith("udec-spacer:") ? "spacer" : x.id)).join(" "));
+    // the lines the chips stand on: one that covers no other needs none of its own
+    const lines = () => example.locator(".udec-event").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    await event("Restart").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await expect.poll(lines).toBe(2);
+    // the first delete still runs when the second fails: only the second is back
+    await event("Check").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Backup");
+    await finish("Check", true);
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await finish("Restart", true);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    // the message and the count name the reader's events only
+    await expect(status).toHaveText('"Check" could not be deleted. "Restart" could not be deleted.');
+    await example.getByRole("searchbox").fill("nothing like this");
+    await expect(status).toContainText("3");
+});
+
 test("Event calendar: a remount while -OnDelete runs, as PSU does on a theme switch, keeps the message", async ({ page }) => {
     const { example, event, status, remove, finish } = await openWithDelete(page);
     const name = "Patch window Ring 0";
@@ -1174,6 +1353,232 @@ test("Event calendar: a remount while -OnDelete runs, as PSU does on a theme swi
     // and a remount after the failure
     await page.evaluate(() => window.deletes.remount());
     await expect(status).toContainText(name);
+});
+
+test("Event calendar: the first move of the divider starts at the panel's width, and the divider gets back to it", async ({ page }) => {
+    // enlarged on a wide window, the panel's 340 px are less than 20 % of the width
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const divider = example.getByRole("separator");
+    const panelWidth = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width);
+    const near = (width) => expect.poll(async () => Math.abs(await panelWidth() - width)).toBeLessThan(1.5);
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const first = await panelWidth();
+    expect(first / 3000).toBeLessThan(0.2);
+    // from the divider's edge, not its middle: it does not jump to the pointer either
+    const box = await divider.boundingBox();
+    const x = box.x + 1;
+    const y = box.y + 40;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 5, y);
+    await near(first + 5);
+    await page.mouse.move(x - 400, y, { steps: 4 });
+    await near(first + 400);
+    await page.mouse.move(x + 200, y, { steps: 4 });
+    await near(first);
+    await page.mouse.up();
+    // the keys: a step of 2 %, and Home is the first width
+    await divider.focus();
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.keyboard.press("Home");
+    await near(first);
+    expect(await divider.getAttribute("aria-valuenow")).toBe(await divider.getAttribute("aria-valuemin"));
+    // back at the first width the panel follows its token again, also in a smaller window
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await near(first);
+    // a panel that stays moved keeps its least share when the window gets smaller
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await expect.poll(async () => await panelWidth() / await example.locator(".udec-body").evaluate((e) => e.getBoundingClientRect().width)).toBeCloseTo(0.2, 2);
+    await expect(divider).toHaveAttribute("aria-valuenow", "20");
+});
+
+// the panel's width token as an app may set it, and a right-to-left page; each in the enlarged calendar
+for (const { name, token, dir, width } of [
+    { name: "a token over 60 % of the frame", token: "900px", width: 1300 },
+    { name: "a token that is a track size", token: "minmax(300px, 25%)", width: 1400 },
+    { name: "a flexible token", token: "1fr", width: 1400 },
+    { name: "a right-to-left page", dir: "rtl", width: 1400 }
+]) {
+    test(`Event calendar: the divider starts at the panel's width and gets back to it: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+        await example.evaluate((e, { token, dir }) => {
+            if (token) e.style.setProperty("--psu-calendar-panel-width", token);
+            if (dir) e.dir = dir;
+        }, { token, dir });
+        await example.getByRole("button", { name: "Enlarge" }).click();
+        const divider = example.getByRole("separator");
+        const widthOf = (part) => example.locator(part).evaluate((e) => e.getBoundingClientRect().width);
+        const near = (px) => expect.poll(async () => Math.abs(await widthOf(".udec-panel") - px)).toBeLessThan(1.5);
+        const announced = async () => expect.poll(async () => Number(await divider.getAttribute("aria-valuenow"))).toBe(Math.round(await widthOf(".udec-panel") / await widthOf(".udec-body") * 100));
+        const first = await widthOf(".udec-panel");
+        await announced();
+        // towards the calendar: right on a right-to-left page, where the panel is on the left. The wide
+        // panel is at its limit, so it goes the other way
+        const box = await divider.boundingBox();
+        const y = box.y + 40;
+        const change = first / await widthOf(".udec-body") > 0.6 ? -50 : 50;
+        const dx = dir === "rtl" ? change : -change;
+        await page.mouse.move(box.x + 2, y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 2 + dx / 10, y);
+        await near(first + change / 10);
+        await page.mouse.move(box.x + 2 + dx, y);
+        await near(first + change);
+        await announced();
+        // still beside the calendar, which fills the rest
+        expect(await widthOf(".udec-main") + await widthOf(".udec-divider") + await widthOf(".udec-panel")).toBeCloseTo(await widthOf(".udec-body"), 0);
+        await page.mouse.move(box.x + 2, y);
+        await near(first);
+        await page.mouse.up();
+        await expect(example.locator(".udec-body")).not.toHaveAttribute("data-split");
+        // an arrow key moves the divider where it points
+        const x = async () => (await divider.boundingBox()).x;
+        const from = await x();
+        await divider.focus();
+        await page.keyboard.press("ArrowRight");
+        await expect.poll(x).toBeGreaterThan(from + 5);
+        await page.keyboard.press("ArrowLeft");
+        await near(first);
+        await announced();
+    });
+}
+
+test("Event calendar: after a resize the divider gets back to the width a relative token gives now, by a drag and by the arrow keys", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "30%"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const divider = example.getByRole("separator");
+    const body = example.locator(".udec-body");
+    const share = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100);
+    await divider.focus();
+    await page.keyboard.press("End");
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await expect.poll(share).toBeCloseTo(60, 0);
+    // the limits follow the token's width: 70 % of a frame that was half as wide
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "70%"));
+    await page.setViewportSize({ width: 1900, height: 900 });
+    await expect(divider).toHaveAttribute("aria-valuemax", "70");
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "30%"));
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await expect(divider).toHaveAttribute("aria-valuemax", "60");
+    // the token's width at the size before the resize is nothing special now
+    const drag = async (to) => {
+        const box = await divider.boundingBox();
+        const frame = await body.boundingBox();
+        await page.mouse.move(box.x + 1, box.y + 40);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 1 - (to - await share()) / 100 * frame.width, box.y + 40, { steps: 4 });
+        await page.mouse.up();
+    };
+    await drag(22);
+    await expect.poll(share).toBeCloseTo(22, 0);
+    await expect(body).toHaveAttribute("data-split");
+    // a drag to a few pixels beside the token's width lands on it
+    await drag(30.1);
+    await expect(body).not.toHaveAttribute("data-split");
+    await expect.poll(share).toBeCloseTo(30, 1);
+    // from the least width the steps would pass it: 20, 22 ... 28, 30 at 30 %, so use an odd one
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "24.7%"));
+    await page.keyboard.press("Home");
+    await expect.poll(share).toBeCloseTo(20, 1);
+    for (const step of [22, 24, 24.7]) {
+        await page.keyboard.press("ArrowLeft");
+        await expect.poll(share).toBeCloseTo(step, 1);
+    }
+    await expect(body).not.toHaveAttribute("data-split");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(share).toBeCloseTo(26.7, 1);
+});
+
+test("Event calendar: moving the divider leaves the panel's content and what is scrolled as they are, and other keys do nothing", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).click();
+    // a form and a frame as -DetailContent can return them, long enough to scroll
+    await example.locator(".udec-panel-body").evaluate((e) => {
+        const content = document.createElement("div");
+        content.innerHTML = '<input type="radio" name="when" value="a"><input type="radio" name="when" value="b"><iframe srcdoc="x"></iframe><div style="height: 1500px"></div>' + "Long text that wraps. ".repeat(80);
+        window.loads = 0;
+        content.querySelector("iframe").addEventListener("load", () => { window.loads += 1; });
+        e.append(content);
+        window.added = 0;
+        new MutationObserver((records) => { window.added += records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === 1).length; }).observe(e.closest(".udec"), { childList: true, subtree: true });
+    });
+    const divider = example.getByRole("separator");
+    await expect.poll(() => page.evaluate(() => window.loads)).toBe(1);
+    // a token as wide as the frame allows, and the calendar scrolled to its end: measuring the token's
+    // width gives the calendar another width for a moment
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "300px"));
+    await divider.focus();
+    await page.keyboard.press("End");
+    await example.locator('input[value="b"]').check();
+    const state = () => example.evaluate((e) => {
+        const [panel, calendar] = [e.querySelector(".udec-panel-body"), e.querySelector(".udec-ec-main")];
+        return { radio: e.querySelector("input[name=when]:checked")?.value, panel: Math.round(panel.scrollTop), calendar: Math.round(calendar.scrollLeft), loads: window.loads, added: window.added };
+    });
+    await example.evaluate((e) => {
+        e.querySelector(".udec-panel-body").scrollTop = 1e6;
+        e.querySelector(".udec-ec-main").scrollLeft = 1e6;
+        window.added = 0;
+    });
+    await divider.focus();
+    const before = await state();
+    expect(before.panel).toBeGreaterThan(100);
+    expect(before.calendar).toBeGreaterThan(100);
+    // End at the end: measured, but nothing moves
+    await page.keyboard.press("End");
+    expect(await state()).toEqual(before);
+    // the same for a press on the divider that moves by nothing
+    const box = await divider.boundingBox();
+    const y = Math.max(box.y, 0) + 40;
+    await page.mouse.move(box.x + 1, y);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await state()).toEqual(before);
+    // a step and a drag that do move: the content stays the same, and the calendar's place too, which has more room to scroll
+    await example.evaluate((e) => { e.querySelector(".udec-panel-body").scrollTop = 200; e.querySelector(".udec-ec-main").scrollLeft = 300; });
+    await page.keyboard.press("ArrowRight");
+    await page.mouse.move(box.x + 30, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, y, { steps: 3 });
+    await page.mouse.up();
+    expect(await state()).toMatchObject({ radio: "b", panel: 200, calendar: 300, loads: 1, added: 0 });
+    // a key the divider does not take measures nothing
+    const touched = await example.locator(".udec-body").evaluate(async (e) => {
+        let count = 0;
+        const observer = new MutationObserver((records) => { count += records.length; });
+        observer.observe(e, { attributes: true, attributeFilter: ["data-split"] });
+        e.querySelector("[role=separator]").dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
+        await new Promise((done) => setTimeout(done, 50));
+        observer.disconnect();
+        return count;
+    });
+    expect(touched).toBe(0);
+});
+
+test("Event calendar: a panel token wider than the frame leaves the calendar 20 % once the divider moves", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "1500px"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    // announced as the whole width, not more
+    await expect(example.getByRole("separator")).toHaveAttribute("aria-valuenow", "100");
+    await example.getByRole("separator").focus();
+    await page.keyboard.press("End");
+    const share = () => example.locator(".udec-main").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width);
+    await expect.poll(share).toBeCloseTo(0.2, 2);
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {

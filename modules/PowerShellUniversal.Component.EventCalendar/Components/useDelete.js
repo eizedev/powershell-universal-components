@@ -3,6 +3,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import { endpointFailed } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
 import { eventPayload, overlaps } from "./events.js";
+import { isSpacer } from "./spacers.js";
 
 /*
  * Delete in the panel: the event leaves the calendar at once, then -OnDelete runs. When its script
@@ -49,7 +50,7 @@ export function useDelete({ props, rows, calendar, root, selected, setSelected, 
         if (!ec) return;
         // while an earlier delete is pending the calendar misses its event: the order from before it holds
         const earlier = [...pending.current].find((entry) => entry.rows === rows && entry.order.includes(selected.id));
-        const order = earlier?.order ?? ec.getEvents().map((e) => e.id);
+        const order = earlier?.order ?? ec.getEvents().filter((e) => !isSpacer(e)).map((e) => e.id);
         ec.removeEventById(selected.id);
         setSelected(null);
         setDeleted(selected.id);
@@ -92,14 +93,16 @@ export function useDelete({ props, rows, calendar, root, selected, setSelected, 
     };
 }
 
-/** Adds an event at its place in `order`: EventCalendar adds at the end, so those that stand after it follow again. */
+/**
+ * Adds an event at its place in `order`: EventCalendar adds at the end, so those that stand after it follow
+ * again. The spacers only go: they stand at the end, and handlers.js makeRoom adds those needed now.
+ */
 function putBack(ec, event, order) {
+    const after = new Set(order.slice(order.indexOf(event.id) + 1));
+    const moved = ec.getEvents().filter((e) => after.has(e.id) || isSpacer(e));
+    // the last first: each removal moves what follows it in the calendar's list
+    for (const next of [...moved].reverse()) ec.removeEventById(next.id);
     const back = ec.addEvent(event);
-    for (const id of order.slice(order.indexOf(event.id) + 1)) {
-        const next = ec.getEventById(id);
-        if (!next) continue;
-        ec.removeEventById(id);
-        ec.addEvent(next);
-    }
+    for (const next of moved) if (!isSpacer(next)) ec.addEvent(next);
     return back;
 }

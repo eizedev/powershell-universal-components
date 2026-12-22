@@ -397,6 +397,8 @@
     --ec-now-indicator-color: var(--udec-now);
     --ec-popup-bg-color: var(--udec-background);
     --ec-event-text-color: var(--udec-text);
+    /* the outline and handle of an event held on a touch screen */
+    --ec-selected-color: var(--udec-text);
     height: 100%;
 }
 /* the module's own toolbar navigates: EventCalendar's stays empty */
@@ -426,6 +428,8 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* the room a short event's chip takes past its end (spacers.js) */
+.udec .udec-spacer { visibility: hidden; pointer-events: none; }
 /* week and day of hours: the chip is as high as the event is long and shows whole lines only, the title
    first; a line that does not fit wraps into a column out of sight */
 .udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) {
@@ -485,8 +489,16 @@
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
-/* the reader moved the divider: the calendar takes its share, the panel the rest */
-.udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
+/* the reader moved the divider: the panel takes its share, the calendar the rest, also after a resize
+   within the limits of split.js splitLimits. The width of the token comes measured, in pixels: the token
+   can be any track size (minmax(), 1fr), which clamp() does not take */
+.udec .udec-body[data-split] {
+    grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) clamp(
+        min(var(--udec-split-min), var(--udec-split-token)),
+        var(--udec-split),
+        min(100% - var(--udec-split-calendar) - var(--udec-divider-width), max(var(--udec-split-max), var(--udec-split-token)))
+    );
+}
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
