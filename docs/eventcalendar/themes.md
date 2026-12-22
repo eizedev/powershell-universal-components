@@ -134,9 +134,12 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`).
 
-- The panel sits beside it, behind a divider the reader drags. The calendar keeps 40 to 80 % of the
-  width. With the divider focused, the arrow keys move it; Home gives the panel its least width, End
-  its most.
+- The panel sits beside it, behind a divider. Readers can make the panel 20 to 60 % of the width. Its
+  starting width (`--psu-calendar-panel-width`) is always allowed too, even outside that range. Once
+  the divider has been moved, the calendar keeps at least 20 %.
+- A moved panel keeps its share when the window changes. A panel at its starting width follows
+  `--psu-calendar-panel-width`.
+- With the divider focused, the arrow keys move it. Home gives the panel its least width, End its most.
 - The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
   width. A click on an event, or Enter, opens the panel again with that event, and the divider goes
   back to where it was.

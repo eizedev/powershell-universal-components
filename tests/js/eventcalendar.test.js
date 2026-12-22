@@ -316,18 +316,41 @@ test("the labels of the frame, the panel and the run history have English defaul
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
 
-test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
-    const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
+test("the divider: the panel's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
+    const { SPLIT, SPLIT_KEYS, clampSplit, moveTo, splitForKey, splitLimits } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
-    assert.equal(clampSplit(62.4), 62);
-    assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
+    // not rounded: on a wide frame a whole percent is a jump of many pixels
+    assert.equal(clampSplit(37.6), 37.6);
+    assert.equal(splitForKey("ArrowLeft", 40), 40 + SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", 40), 40 - SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", SPLIT.min), SPLIT.min);
+    assert.equal(splitForKey("ArrowLeft", SPLIT.max), SPLIT.max);
     assert.equal(SPLIT.step, 2);
-    assert.equal(splitForKey("Home", 60), SPLIT.max);
-    assert.equal(splitForKey("End", 60), SPLIT.min);
-    assert.equal(splitForKey("a", 60), null);
+    assert.equal(splitForKey("Home", 40), SPLIT.min);
+    assert.equal(splitForKey("End", 40), SPLIT.max);
+    assert.deepEqual([...SPLIT_KEYS], ["ArrowLeft", "ArrowRight", "Home", "End"]);
+    // on a right-to-left page the panel is on the left: the arrows still point where the divider goes
+    assert.equal(splitForKey("ArrowLeft", 40, SPLIT, { rtl: true }), 38);
+    assert.equal(splitForKey("ArrowRight", 40, SPLIT, { rtl: true }), 42);
+    // a step over the width of the token stops there, a step from it goes on; Home still goes to the limit
+    assert.equal(splitForKey("ArrowLeft", 24, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowRight", 26, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowLeft", 24.3, SPLIT, { tokenShare: 24.3 }), 26.3);
+    assert.equal(splitForKey("Home", 40, SPLIT, { tokenShare: 24.3 }), SPLIT.min);
+    // the limits include the width of the panel's token, when it is less than 20 % or more than 60 % of the frame
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 340), { min: 20, max: 60 });
+    assert.deepEqual(splitLimits({ width: 3400, divider: 0 }, 340), { min: 10, max: 60 });
+    assert.deepEqual(splitLimits({ width: 1000, divider: 0 }, 700), { min: 20, max: 70 });
+    // but the calendar keeps 20 %
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 1500), { min: 20, max: 79 });
+    // back at the width of the token the moved state ends
+    const frame = { width: 3400, divider: 0 };
+    assert.deepEqual(moveTo(30, frame, 340), { share: 30, tokenWidth: 340 });
+    assert.equal(moveTo(5, frame, 340), null);
+    assert.equal(moveTo(10.01, frame, 340), null);
+    assert.equal(moveTo(10.1, frame, 340, 4), null);
+    assert.deepEqual(moveTo(10.2, frame, 340, 4), { share: 10.2, tokenWidth: 340 });
 });
 
 test("the timeline opens at the current time, else at the first event, past the resource column", async () => {

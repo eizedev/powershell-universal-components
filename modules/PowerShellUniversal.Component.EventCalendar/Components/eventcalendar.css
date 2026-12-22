@@ -489,8 +489,16 @@
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
-/* the reader moved the divider: the calendar takes its share, the panel the rest */
-.udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
+/* the reader moved the divider: the panel takes its share, the calendar the rest, also after a resize
+   within the limits of split.js splitLimits. The width of the token comes measured, in pixels: the token
+   can be any track size (minmax(), 1fr), which clamp() does not take */
+.udec .udec-body[data-split] {
+    grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) clamp(
+        min(var(--udec-split-min), var(--udec-split-token)),
+        var(--udec-split),
+        min(100% - var(--udec-split-calendar) - var(--udec-divider-width), max(var(--udec-split-max), var(--udec-split-token)))
+    );
+}
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
