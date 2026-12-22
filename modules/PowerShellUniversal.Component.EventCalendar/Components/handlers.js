@@ -66,9 +66,10 @@ export function createHandlers(latest) {
         // a view switch over the same dates sets no new range, and draws no new events
         viewDidMount: () => open()
     };
+    // a short event covers no other one (spacers.js); new events, another range or view need it anew
     function makeRoom() {
         const { calendar, host } = latest.current;
-        if (calendar.current && host.current) syncSpacers(calendar.current, host.current);
+        if (calendar.current && host.current) syncSpacers(calendar.current, host.current, inView(calendar.current));
     }
     // a new range or view opens where something happens: now with the events it already has, again
     // once new ones are drawn (eventAllUpdated)

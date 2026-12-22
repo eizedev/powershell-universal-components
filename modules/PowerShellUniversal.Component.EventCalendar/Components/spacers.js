@@ -16,44 +16,57 @@ export const isSpacer = (event) => event.id.startsWith(PREFIX);
 
 const shareRow = (a, b) => a.resourceIds.some((id) => b.resourceIds.includes(id));
 
+// counted on the clock, not in elapsed time: EventCalendar keeps the clock's time, so in the hour a
+// daylight-saving change repeats a moment would come back as another one
+const later = (d, seconds) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds() + seconds);
+
 /**
  * The spacers the events need: one for each event whose chip would cover the start of a later one.
- * @param {object[]} events EventCalendar's events, without spacers
- * @param {{ least: number, slack: number, from: Date }} size the time in ms that a chip of the least
- *   width covers, the time it may overlap, and the first moment shown
+ * @param {object[]} events the events of the shown range (events.js inView)
+ * @param {{ least: number, slack: number, from: Date }} size the seconds that a chip of the least width
+ *   covers, the seconds it may overlap, and the first moment shown
  */
 export function spacersFor(events, { least, slack, from }) {
     const sorted = [...events].sort((a, b) => a.start - b.start);
     return sorted.flatMap((event, i) => {
         // an event that began before the shown range is drawn from its first moment
-        const until = Math.max(event.start, from) + least;
-        if (until - slack <= event.end) return [];
-        for (let j = i + 1; j < sorted.length && sorted[j].start < until - slack; j++) {
-            if (sorted[j].start < event.end || !shareRow(event, sorted[j])) continue;
-            const { end: start, resourceIds, layoutGroup, extendedProps } = event;
-            // with the event's own type and search text, so a filter hides both (events.js passes)
-            return [{ id: PREFIX + layoutGroup, start, end: new Date(until), allDay: false, editable: false, resourceIds, layoutGroup, extendedProps, classNames: ["udec-spacer"] }];
-        }
-        return [];
+        const drawn = event.start < from ? from : event.start;
+        const covers = later(drawn, least - slack);
+        if (covers <= event.end) return [];
+        const follower = () => {
+            for (let j = i + 1; j < sorted.length && sorted[j].start < covers; j++) {
+                if (sorted[j].start >= event.end && shareRow(event, sorted[j])) return true;
+            }
+            return false;
+        };
+        // EventCalendar never stacks an event without a length, whatever is at its time
+        if (event.end > event.start && !follower()) return [];
+        const { end: start, resourceIds, layoutGroup, extendedProps } = event;
+        // with the event's own type and search text, so a filter hides both (events.js passes)
+        return [{ id: PREFIX + layoutGroup, start, end: later(drawn, least), allDay: false, editable: false, resourceIds, layoutGroup, extendedProps, classNames: ["udec-spacer"] }];
     });
 }
 
-/** Gives the timeline the spacers its events need now, and takes the others away, also in other views. */
-export function syncSpacers(ec, host) {
-    const all = ec.getEvents();
+/**
+ * Gives the timeline the spacers its events need now, and takes the others away, also in other views.
+ * @param {object} ec the calendar
+ * @param {HTMLElement} host its element
+ * @param {object[]} events the events of the shown range (events.js inView)
+ */
+export function syncSpacers(ec, host, events) {
     const chip = VIEW_KINDS[ec.getView().type] === "timeline" && host.querySelector(".udec-view-timeline .udec-event");
     const wanted = new Map();
     if (chip) {
         // in whole seconds, as EventCalendar keeps its times
-        const time = (pixels) => Math.round((pixels / ec.getOption("slotWidth")) * ec.getOption("slotDuration").seconds) * 1000;
-        const size = { least: time(parseFloat(getComputedStyle(chip).minInlineSize)), slack: time(TOLERANCE), from: ec.getView().activeStart };
-        for (const spacer of spacersFor(all.filter((e) => !isSpacer(e)), size)) wanted.set(spacer.id, spacer);
+        const seconds = (pixels) => Math.round((pixels / ec.getOption("slotWidth")) * ec.getOption("slotDuration").seconds);
+        const size = { least: seconds(parseFloat(getComputedStyle(chip).minInlineSize)), slack: seconds(TOLERANCE), from: ec.getView().activeStart };
+        for (const spacer of spacersFor(events, size)) wanted.set(spacer.id, spacer);
     }
-    const place = (e) => JSON.stringify([e.start, e.end, e.resourceIds, e.extendedProps.type, e.extendedProps.search]);
-    for (const old of all.filter(isSpacer)) {
+    const signature = (e) => JSON.stringify([e.start, e.end, e.resourceIds, e.extendedProps.type, e.extendedProps.search]);
+    for (const old of ec.getEvents().filter(isSpacer)) {
         const now = wanted.get(old.id);
         // an unchanged one stays: each change makes EventCalendar draw and report again (eventAllUpdated)
-        if (now && place(now) === place(old)) wanted.delete(old.id);
+        if (now && signature(now) === signature(old)) wanted.delete(old.id);
         else ec.removeEventById(old.id);
     }
     wanted.forEach((spacer) => ec.addEvent(spacer));
