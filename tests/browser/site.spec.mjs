@@ -1012,40 +1012,40 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });
     expect(covered).toBe(true);
-    // sideways in the timeline what fits stays in view beside the row names, no text over another: the
-    // whole line, the title with the time, or the title alone
+    // sideways in the timeline the title and the time stay side by side beside the row names, up to the
+    // event's end, and the subtitle passes behind them
     await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
-    const [slot, width] = await example.locator(".udec-calendar").evaluate((el) => [el.calendar.getOption("slotDuration").seconds, el.calendar.getOption("slotWidth")]);
-    const cases = [["line", 900, 60, "Day", "Team"], ["title and time", 300, 60, "Day", "A team with a name far too long for this event"], ["title", 0, 15, "A title that leaves no room", "Team"]];
-    for (const [shown, wide, by, title, subtitle] of cases) {
-        const show = (pixels) => example.locator(".udec-calendar").evaluate((el, [minutes, title, subtitle]) => {
+    for (const subtitle of ["Team", "A team with a name far too long for this event"]) {
+        await example.locator(".udec-calendar").evaluate((el, subtitle) => {
             const ec = el.calendar;
             const first = ec.getView().currentStart;
             const at = (minute) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + 3, 0, minute);
+            const minutes = (300 / ec.getOption("slotWidth")) * (ec.getOption("slotDuration").seconds / 60);
             const [{ children, id }] = ec.getOption("resources");
-            ec.setOption("events", [{ id: "long", title, start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
-        }, [(pixels / width) * (slot / 60), title, subtitle]);
-        const chip = example.locator(".udec-event", { hasText: title });
-        await show(wide || 900);
-        await expect(chip).toHaveCount(1);
-        // the chip's padding and a little more than the title: less than the time needs
-        if (!wide) await show(32 + await chip.locator(".udec-event-title").first().evaluate((e) => e.getBoundingClientRect().width));
-        const scrolled = (by) => chip.evaluate((el, by) => {
+            ec.setOption("events", [{ id: "long", title: "Day", start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
+        }, subtitle);
+        await expect(long.locator(".udec-subtitle")).toHaveText(subtitle);
+        const scrolled = (by) => long.evaluate((el, by) => {
             const main = el.closest(".udec-ec-main");
             const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
             main.scrollLeft += el.getBoundingClientRect().left - names + by;
-            const body = el.querySelector(".udec-ec-event-body").getBoundingClientRect();
-            const boxes = [".udec-event-title", ".udec-event-time", ".udec-subtitle"].map((s) => el.querySelector(s).getBoundingClientRect()).filter((r) => r.top < body.bottom - 2);
-            return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(boxes[0].left - names), gaps: boxes.slice(1).map((r, i) => Math.round(r.left - boxes[i].right)) };
+            const [title, time] = [".udec-event-title", ".udec-event-time"].map((s) => el.querySelector(s));
+            const [a, b] = [title, time].map((e) => e.getBoundingClientRect());
+            const y = a.top + a.height / 2;
+            const seen = (x) => document.elementFromPoint(x, y);
+            return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(a.left - names), gap: Math.round(b.left - a.right), row: Math.round(b.top - a.top),
+                onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null };
         }, by);
-        const before = await scrolled(-50);
-        const after = await scrolled(by);
-        expect(before.gaps, shown).toHaveLength(["title", "title and time", "line"].indexOf(shown));
-        for (const gap of before.gaps) expect(gap, shown).toBeGreaterThan(1);
-        expect(after.chip, shown).toBeLessThan(5 - by);
-        expect(after.title, shown).toBeGreaterThanOrEqual(0);
-        expect(after.title, shown).toBeLessThan(12);
-        expect(after.gaps, shown).toEqual(before.gaps);
+        const { gap, row } = await scrolled(-50);
+        expect(gap).toBeGreaterThan(1);
+        // 220 leaves 80 pixels of the event: little more than the line needs
+        for (const by of [30, 60, 120, 220]) {
+            const at = await scrolled(by);
+            expect(at.chip, `${by}`).toBeLessThan(5 - by);
+            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false });
+            expect(at.title, `${by}`).toBeGreaterThanOrEqual(0);
+            expect(at.title, `${by}`).toBeLessThan(12);
+        }
     }
 });
 
