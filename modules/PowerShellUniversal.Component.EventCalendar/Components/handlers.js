@@ -1,6 +1,7 @@
 import { eventPayload, inView, passes, wallClock } from "./events.js";
 import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
+import { isSpacer, syncSpacers } from "./spacers.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
@@ -54,6 +55,7 @@ export function createHandlers(latest) {
             const id = latest.current.selectedId;
             if (id) latest.current.select(latest.current.calendar.current?.getEventById(id) ?? null);
             latest.current.syncStatus?.();
+            makeRoom();
             // -ScrollTime keeps its job: where the app set one, EventCalendar scrolls there
             if (newRange && !latest.current.props.scrollTime) {
                 newRange = false;
@@ -69,10 +71,16 @@ export function createHandlers(latest) {
         // a view switch over the same dates sets no new range, and draws no new events
         viewDidMount: () => open()
     };
+    // a short event covers no other one (spacers.js); new events, another range or view need it anew
+    function makeRoom() {
+        const { calendar, host } = latest.current;
+        if (calendar.current && host.current) syncSpacers(calendar.current, host.current, inView(calendar.current));
+    }
     // a new range or view opens where something happens: now with the events it already has, again
     // once new ones are drawn (eventAllUpdated)
     function open() {
         newRange = true;
+        requestAnimationFrame(makeRoom);
         if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
     }
 }
@@ -103,11 +111,12 @@ export function markSelected(el) {
 export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
-        eventContent: (info) => eventContent(info, localeOf(latest.current.props.locale)),
+        eventContent: (info) => isSpacer(info.event) ? "" : eventContent(info, localeOf(latest.current.props.locale)),
         // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
         eventDidMount: (info) => {
+            if (isSpacer(info.event)) return;
             info.el.title = eventTip(info);
             markSelected(info.el);
         },
