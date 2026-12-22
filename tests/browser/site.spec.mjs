@@ -1136,6 +1136,61 @@ test("Event calendar: in the timeline a short event covers no other one, and its
     await expect(chips).toHaveCount(4);
 });
 
+test("Event calendar: a full day of the month shows two or three events above its link, also in a low and in a narrow calendar", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
+    const frame = (style) => example.evaluate((el, s) => Object.entries(s).forEach(([k, v]) => el.style.setProperty(k, v)), style);
+    const show = (date, count) => example.locator(".udec-calendar").evaluate((el, [day, n]) => {
+        const event = (_, i) => ({ id: `e${i}`, title: `Backup ${i}`, start: `${day}T08:${String(i).padStart(2, "0")}`, end: `${day}T09:30`, resourceIds: [], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: "" } });
+        el.calendar.setOption("date", day);
+        el.calendar.setOption("events", Array.from({ length: n }, event));
+    }, [date, count]);
+    // the events drawn whole between the day's number and its link
+    const drawn = (date) => example.evaluate((el, day) => {
+        const cell = el.querySelector(`time[datetime="${day}"]`).closest(".udec-ec-day");
+        const top = cell.querySelector(".udec-ec-day-head").getBoundingClientRect().bottom;
+        const bottom = cell.querySelector(".udec-ec-day-foot").getBoundingClientRect().top;
+        return [...el.querySelectorAll(".udec-event")].filter((e) => getComputedStyle(e).visibility !== "hidden").map((e) => e.getBoundingClientRect())
+            .filter((r) => r.top >= top - 1 && r.bottom <= bottom + 1).length;
+    }, date);
+    const main = example.locator(".udec-ec-main");
+    const scrolls = () => main.evaluate((e) => e.scrollHeight - e.clientHeight > 1);
+    const more = (n) => example.getByRole("button", { name: `+${n} more`, exact: true });
+
+    // the font size of a PSU app; this page's is larger
+    await frame({ "--psu-calendar-height": "680px", "--psu-calendar-font-size": "14px" });
+    await show("2026-12-09", 25);
+    await expect.poll(() => drawn("2026-12-09"), "five weeks").toBe(3);
+    await expect(more(22)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await more(22).click();
+    await expect(example.getByRole("dialog").locator(".udec-event")).toHaveCount(25);
+    await page.keyboard.press("Escape");
+
+    await show("2026-08-12", 25);
+    await expect.poll(() => drawn("2026-08-12"), "six weeks").toBe(2);
+    await expect(more(23)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await show("2026-08-12", 3);
+    await expect.poll(() => drawn("2026-08-12"), "three events need no link").toBe(3);
+
+    await frame({ "--psu-calendar-height": "360px" });
+    await show("2026-08-12", 25);
+    await expect.poll(() => drawn("2026-08-12"), "a low calendar").toBe(2);
+    expect(await scrolls()).toBe(true);
+    const last = example.locator('time[datetime="2026-08-31"]');
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+
+    await frame({ "--psu-calendar-height": "680px", width: "340px" });
+    await expect.poll(() => drawn("2026-08-12"), "a narrow calendar").toBe(2);
+    // the word is out of sight, the name keeps it
+    await expect(more(23)).toHaveText("+23 more");
+    expect(await more(23).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    expect(await more(23).locator(".udec-more-word").evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
 test.describe("in a time zone with daylight-saving time", () => {
     test.use({ timezoneId: "Europe/Berlin" });
     test("Event calendar: a short event beside the repeated hour does not make the timeline draw without end", async ({ page }) => {

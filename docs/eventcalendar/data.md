@@ -61,6 +61,8 @@ The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `Tim
   current time or to the first event of the range. The week and the day start an hour earlier.
 - `-SlotDuration` sets the step of the time axis. The default is three hours on the week's timeline
   and one hour on the day's.
+- `-Height` sets how many events a day of the month shows: three at the default height, two in a month of
+  six weeks. *+3 more* opens the whole day. A low calendar scrolls, so a day always has room for two.
 - `-Locale` sets the date and time format. `-Labels` sets the words of the calendar's own controls.
 
 ## Types

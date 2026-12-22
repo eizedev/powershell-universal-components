@@ -45,6 +45,9 @@ const WEEK_SLOT = "03:00";
 const DAY_SLOT = "01:00";
 const HOURS = { hour: "2-digit", minute: "2-digit" };
 
+/** The month's "+n more"; the word is an element of its own, so a narrow calendar can show only the number. */
+export const moreLink = ({ num }) => ({ html: `+${Number(num)}<span class="udec-more-word"> more</span>` });
+
 /**
  * The options that follow from props; recomputed on every render and applied by key when they change.
  * @param {object} p the props
@@ -62,7 +65,9 @@ export function calendarOptions(p, labels, resources) {
         editable: Boolean(p.onChange),
         selectable: Boolean(p.onCreate),
         nowIndicator: true,
+        // the month: as many events per day as fit, the others behind "+n more" (eventcalendar.css, the month)
         dayMaxEvents: true,
+        moreLinkContent: moreLink,
         height: "100%",
         allDaySlot: p.allDaySlot !== false,
         firstDay: Number.isInteger(p.firstDay) ? p.firstDay : 1,
