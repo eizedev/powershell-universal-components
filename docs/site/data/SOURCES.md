@@ -57,7 +57,8 @@ Fetched on 2026-11-08 (`Update-Data.ps1` writes this date), unchanged.
   longitudes of Berlin, London, Madrid, New York, Tokyo and Sydney in one call, `start_date=2024-01-01`,
   `end_date=2025-12-31`, `daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,sunshine_duration`
   and `timezone=auto`; the answer is an array with one object per city, in that order.
-- Changes made (the licence asks to indicate them): the examples map the daily means to rows. The app:
+- Changes made (the licence asks to indicate them): the examples map the daily means to rows, and
+  the page shows the credit under each of them. The app:
   one row per city and day; sunshine converted from seconds to hours (one decimal); added city,
   country, continent, the meteorological season (swapped south of the equator) and "Rain day" (1 for
   at least 1 mm of rain). The file here is unchanged.

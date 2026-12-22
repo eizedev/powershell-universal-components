@@ -81,8 +81,8 @@ plain errors before anything runs.
 `-ErrorVariable` holds the error record once, the same one `catch` gets. With `-ErrorVariable +name`
 the entries you had before stay in front of it. An error of `Invoke-UDPivotReport`, `Get-UDPivotSource`
 or `New-UDPivotUserToken` stops the call with every `-ErrorAction`, also `SilentlyContinue`: handle it
-with `try` and `catch`. `New-UDPivotReport -Uri` writes a warning and shows the problem in the report;
-it stops only with `-ErrorAction Stop`.
+with `try` and `catch`. `New-UDPivotReport -Uri` stops only with `-ErrorAction Stop`
+([rows from a server](server-rows.md#when-the-server-gives-no-rows)).
 
 ```powershell
 try { Invoke-UDPivotReport -Engine Rest -Uri $uri -Token $Secret:PivotkitToken -Data $rows -View $view -OutFile $file }

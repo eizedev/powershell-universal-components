@@ -9,7 +9,7 @@ come with it.
 
 ```powershell
 $rings = 'Ring 0', 'Ring 1', 'Ring 2'   # the names in the column Ring
-$events = Get-PatchWindow | ConvertTo-UDEventCalendarData -Title Name -Start Begins -End Ends -Resource Ring -Type Kind
+$events = Get-PatchWindow | ConvertTo-UDEventCalendarData -Id WindowId -Title Name -Start Begins -End Ends -Resource Ring -Type Kind
 New-UDEventCalendar -Events $events -Resources $rings -View ResourceTimelineWeek -Search -TypeFilter -Export Csv, Ics
 ```
 
