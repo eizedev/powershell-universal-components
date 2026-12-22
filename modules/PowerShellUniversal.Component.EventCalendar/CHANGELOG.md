@@ -17,7 +17,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 ### Fixed
 
 - Short events in the week and day views show whole lines, the title first, instead of lines cut in half, and are at least one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
-- In the timeline, the time of a long event no longer prints over its title while it scrolls. Both stay in view side by side ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
+- In the timeline, the time of a long event no longer prints over its title while it scrolls. The title stays in view, with the time beside it ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, a short event no longer covers the one that follows: that one moves a line down ([#468](https://github.com/eizedev/powershell-universal-components/issues/468)).
 - An event's title, time and subtitle have one size and one baseline. With the default theme, titles grow from about 12 to 13 px ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 - An event with room for one line in the week and day views shows its start beside the title if it fits ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).

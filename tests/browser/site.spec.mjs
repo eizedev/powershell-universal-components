@@ -1047,6 +1047,18 @@ test("Event calendar: an event over midnight shows no start of the day before; a
             expect(at.title, `${by}`).toBeLessThan(12);
         }
     }
+    // an all-day event has no time, and its title stays too
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, allDay: true }]);
+    });
+    await expect(long.locator(".udec-event-time")).toHaveCount(0);
+    expect(await long.evaluate((el) => {
+        const main = el.closest(".udec-ec-main");
+        const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
+        main.scrollLeft += el.getBoundingClientRect().left - names + 200;
+        return Math.round(el.querySelector(".udec-event-title").getBoundingClientRect().left - names);
+    })).toBe(4);
 });
 
 test("Event calendar: in the timeline a short event covers no other one, and its spacer is counted, exported and reached nowhere", async ({ page }) => {
