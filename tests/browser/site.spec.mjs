@@ -642,6 +642,13 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
             expect(checked).toBeGreaterThan(8);
         }
     }
+    // the month's links sit flush in its scrolling box
+    const { frame, show } = await openMonth(page);
+    await page.addStyleTag({ content: ".md-top { display: none !important; }" });
+    await frame({ "--psu-calendar-height": "680px" });
+    await show(["2026-08-03", "2026-08-31"], 25);
+    const month = await focusRingProblems(page, '[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    expect(month.problems, "month").toEqual([]);
 });
 
 test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
@@ -1013,7 +1020,7 @@ test("Event calendar: an event over midnight shows no start of the day before; a
     });
     expect(covered).toBe(true);
     // sideways in the timeline the title and the time stay side by side beside the row names, up to the
-    // event's end, and the subtitle passes behind them
+    // event's end; the subtitle stays with them while there is room for it, then goes as a whole
     await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
     for (const subtitle of ["Team", "A team with a name far too long for this event"]) {
         await example.locator(".udec-calendar").evaluate((el, subtitle) => {
@@ -1025,28 +1032,45 @@ test("Event calendar: an event over midnight shows no start of the day before; a
             ec.setOption("events", [{ id: "long", title: "Day", start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
         }, subtitle);
         await expect(long.locator(".udec-subtitle")).toHaveText(subtitle);
-        const scrolled = (by) => long.evaluate((el, by) => {
+        const scrolled = (by) => long.evaluate(async (el, by) => {
             const main = el.closest(".udec-ec-main");
             const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
             main.scrollLeft += el.getBoundingClientRect().left - names + by;
-            const [title, time] = [".udec-event-title", ".udec-event-time"].map((s) => el.querySelector(s));
-            const [a, b] = [title, time].map((e) => e.getBoundingClientRect());
+            // the scroll event, and with it the subtitle, comes with the next frame
+            await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+            const [title, time, subtitle] = [".udec-event-title", ".udec-event-time", ".udec-subtitle"].map((s) => el.querySelector(s));
+            const [a, b, c] = [title, time, subtitle].map((e) => e.getBoundingClientRect());
             const y = a.top + a.height / 2;
             const seen = (x) => document.elementFromPoint(x, y);
             return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(a.left - names), gap: Math.round(b.left - a.right), row: Math.round(b.top - a.top),
-                onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null };
+                onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null,
+                subtitle: getComputedStyle(subtitle).opacity === "1" && c.left >= b.right && seen(c.left + 2) === subtitle && seen(c.right - 2) === subtitle,
+                gone: getComputedStyle(subtitle).opacity === "0" };
         }, by);
-        const { gap, row } = await scrolled(-50);
+        const { gap, row, subtitle: fits } = await scrolled(-50);
         expect(gap).toBeGreaterThan(1);
+        expect(fits).toBe(subtitle === "Team");
         // 220 leaves 80 pixels of the event: little more than the line needs
         for (const by of [30, 60, 120, 220]) {
             const at = await scrolled(by);
             expect(at.chip, `${by}`).toBeLessThan(5 - by);
-            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false });
+            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false, subtitle: fits && by < 220, gone: !fits || by >= 220 });
             expect(at.title, `${by}`).toBeGreaterThanOrEqual(0);
             expect(at.title, `${by}`).toBeLessThan(12);
         }
     }
+    // texts wider than a narrow timeline: the subtitle would never show whole there, so it goes too
+    const shown = () => long.locator(".udec-subtitle").evaluate((el) => getComputedStyle(el).opacity);
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, end: new Date(event.start.getTime() + 20 * 3600000), extendedProps: { subtitle: "A team with a name far too long for this event" } }]);
+    });
+    await expect.poll(shown).toBe("1");
+    const resize = (width) => example.locator(".udec-calendar").evaluate((el, width) => { Object.assign(el.style, { width, flex: width && "none" }); }, width);
+    await resize("360px");
+    await expect.poll(shown).toBe("0");
+    await resize("");
+    await expect.poll(shown).toBe("1");
     // an all-day event has no time, and its title stays too
     await example.locator(".udec-calendar").evaluate((el) => {
         const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
@@ -1117,6 +1141,99 @@ test("Event calendar: in the timeline a short event covers no other one, and its
     await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
     await expect(example.locator(".udec-spacer")).toHaveCount(0);
     await expect(chips).toHaveCount(4);
+});
+
+// the month of the first example, with `count` events on each of `days` and the font size of a PSU app
+async function openMonth(page) {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
+    const frame = (style) => example.evaluate((el, s) => Object.entries(s).forEach(([k, v]) => el.style.setProperty(k, v)), style);
+    await frame({ "--psu-calendar-font-size": "14px" });
+    const show = (days, count) => example.locator(".udec-calendar").evaluate((el, [dates, n]) => {
+        const event = (day, i) => ({ id: `${day}-${i}`, title: `Backup ${i}`, start: `${day}T08:${String(i).padStart(2, "0")}`, end: `${day}T09:30`, resourceIds: [], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: "" } });
+        el.calendar.setOption("date", dates[0]);
+        el.calendar.setOption("events", dates.flatMap((day) => Array.from({ length: n }, (_, i) => event(day, i))));
+    }, [days, count]);
+    const more = (n) => example.getByRole("button", { name: `+${n} more`, exact: true });
+    const scrolls = () => example.locator(".udec-ec-main").evaluate((e) => e.scrollHeight - e.clientHeight > 1);
+    // the events drawn whole between the day's number and its link
+    const drawn = (date) => example.evaluate((el, day) => {
+        const cell = el.querySelector(`time[datetime="${day}"]`).closest(".udec-ec-day");
+        const top = cell.querySelector(".udec-ec-day-head").getBoundingClientRect().bottom;
+        const bottom = cell.querySelector(".udec-ec-day-foot").getBoundingClientRect().top;
+        return [...el.querySelectorAll(".udec-event")].filter((e) => getComputedStyle(e).visibility !== "hidden").map((e) => e.getBoundingClientRect())
+            .filter((r) => r.top >= top - 1 && r.bottom <= bottom + 1).length;
+    }, date);
+    return { example, frame, show, more, scrolls, drawn };
+}
+
+test("Event calendar: a full day of the month shows three events above its link, two in a month of six weeks and in a narrow calendar", async ({ page }) => {
+    const { example, frame, show, more, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "680px" });
+    await show(["2026-12-09"], 25);
+    await expect.poll(() => drawn("2026-12-09"), "five weeks").toBe(3);
+    await expect(more(22)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await more(22).click();
+    await expect(example.getByRole("dialog").locator(".udec-event")).toHaveCount(25);
+    await page.keyboard.press("Escape");
+
+    await show(["2026-08-12"], 25);
+    await expect.poll(() => drawn("2026-08-12"), "six weeks").toBe(2);
+    await expect(more(23)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await show(["2026-08-12"], 3);
+    await expect.poll(() => drawn("2026-08-12"), "three events need no link").toBe(3);
+
+    await show(["2026-08-12"], 25);
+    await frame({ width: "340px" });
+    await expect.poll(() => drawn("2026-08-12"), "a narrow calendar").toBe(2);
+    // the word is out of sight, the name keeps it
+    await expect(more(23)).toHaveText("+23 more");
+    const word = more(23).locator(".udec-more-word");
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    // the calendar is narrow beside a wide panel, in a frame that is not
+    await frame({ width: "780px", "--psu-calendar-panel-width": "380px" });
+    await expect.poll(() => example.locator(".udec-calendar").evaluate((e) => e.clientWidth)).toBeLessThan(420);
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
+test("Event calendar: a height that follows the content (-Height auto) shows the whole month", async ({ page }) => {
+    const { example, frame, show, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "auto" });
+    await show(["2026-08-12"], 25);
+    await expect.poll(() => drawn("2026-08-12")).toBeGreaterThanOrEqual(2);
+    expect(await scrolls()).toBe(false);
+    await expect(example.locator('time[datetime="2026-08-31"]')).toBeVisible();
+});
+
+test("Event calendar: a low month scrolls and keeps two events a day; the day's list and what the keyboard reaches stay in sight", async ({ page, browserName }) => {
+    const { example, frame, show, more, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "360px" });
+    await show(["2026-08-12", "2026-08-31"], 25);
+    await expect.poll(() => drawn("2026-08-12")).toBe(2);
+    expect(await scrolls()).toBe(true);
+    const inSight = (locator) => locator.evaluate((e) => {
+        const main = e.closest(".udec-ec-main");
+        const r = e.getBoundingClientRect();
+        return r.top >= main.querySelector(".udec-ec-header").getBoundingClientRect().bottom - 1 && r.bottom <= main.getBoundingClientRect().bottom + 1;
+    });
+    // the first and the last week: the list opens above and below what is in sight
+    for (const link of [more(23).first(), more(23).last()]) {
+        await link.click();
+        await expect.poll(() => inSight(example.getByRole("dialog"))).toBe(true);
+        const last = example.getByRole("dialog").locator(".udec-event").last();
+        await last.scrollIntoViewIfNeeded();
+        expect(await inSight(last), "the list scrolls to its last event").toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(example.getByRole("dialog")).toHaveCount(0);
+    }
+    // back from the last link to the one above; Firefox leaves out the scroll padding when it moves the focus
+    await more(23).last().focus();
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
+    await expect(more(23).first()).toBeFocused();
+    if (browserName !== "firefox") expect(await inSight(more(23).first())).toBe(true);
 });
 
 test.describe("in a time zone with daylight-saving time", () => {

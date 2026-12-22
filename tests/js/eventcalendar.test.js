@@ -533,3 +533,13 @@ test("a drop reports -OnChange only when the event changed; after a touch the pa
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b1").selected, []);
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b2").selected, ["b2"]);
 });
+
+test("a timeline subtitle shows only whole: beside the title and the time, and within the timeline's width", async () => {
+    const { hasRoom } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/subtitles.js");
+    const box = (left, right) => ({ left, right });
+    assert.equal(hasRoom(box(60.4, 90), box(0, 61), 300), true, "edge to edge, rounded");
+    assert.equal(hasRoom(box(40, 70), box(0, 61), 300), false, "partly under the time");
+    assert.equal(hasRoom(box(61, 400), box(0, 61), 300), false, "wider than the timeline");
+    assert.equal(hasRoom(box(200, 239), box(239, 300), 300), true, "right to left");
+    assert.equal(hasRoom(box(230, 270), box(239, 300), 300), false, "right to left, partly under the time");
+});

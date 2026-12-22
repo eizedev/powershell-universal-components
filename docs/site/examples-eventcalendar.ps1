@@ -46,8 +46,7 @@
                 [pscustomobject]@{ Id = 9; Title = 'Team meeting'; Start = $first.AddDays(14).AddHours(10); End = $first.AddDays(14).AddHours(11); Type = 'meeting' }
                 [pscustomobject]@{ Id = 10; Title = 'Year review'; Start = $first.AddDays(16).AddHours(14); End = $first.AddDays(16).AddHours(16); Type = 'meeting' }
             )
-            # taller than the default 640 px, so a day shows two bars and a meeting
-            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData -AllDay AllDay) -View DayGridMonth -Date $first -Locale en-GB -Height 740px -NoPanel `
+            New-UDEventCalendar -Events ($absences | ConvertTo-UDEventCalendarData -AllDay AllDay) -View DayGridMonth -Date $first -Locale en-GB -NoPanel `
                 -Types ([ordered]@{ vacation = 'Vacation'; oncall = 'On call'; training = 'Training'; meeting = 'Meeting' })
         }
     }
@@ -92,7 +91,7 @@
                 [pscustomobject]@{ Id = 'b7'; Title = 'Retro'; Start = $day.AddHours(12.5); End = $day.AddHours(13.5); Room = 'Echo' }
                 [pscustomobject]@{ Id = 'b8'; Title = 'Planning'; Start = $day.AddHours(9.5); End = $day.AddHours(11); Room = 'Fjord' }
             )
-            # six rooms need less than the default 640 px
+            # six rooms need less than the default 680 px
             New-UDEventCalendar -Id 'rooms' -Events ($bookings | ConvertTo-UDEventCalendarData -Resource Room) -Resources $rooms -View ResourceTimelineDay `
                 -Date $day -Locale en-GB -ScrollTime '08:00' -Height 420px -NoPanel -OnChange {
                     Show-UDToast -Message "$($EventData.title): $($EventData.start)"

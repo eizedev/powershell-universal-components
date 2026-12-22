@@ -59,6 +59,8 @@ down, so the row gets taller.
   current time or to the first event of the range. The week and the day start an hour earlier.
 - `-SlotDuration` sets the step of the time axis. The default is three hours on the week's timeline
   and one hour on the day's.
+- `-Height`: a taller calendar shows more events per day in the month. The default height has room for
+  three, or for two in a month of six weeks and on a phone. A lower calendar scrolls, so two always fit.
 - `-Locale` sets the formats, such as `de-DE`. The default is the browser's. `-DateLocale` overrides it
   for the dates, times and names of weekdays and months on screen, `-NumberLocale` for the list
   separator of the CSV export. The texts stay English. `-Labels` changes those of the controls.

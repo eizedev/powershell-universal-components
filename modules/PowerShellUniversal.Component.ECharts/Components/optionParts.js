@@ -183,6 +183,31 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
+// where the toolbox starts below a title, and how far down its icons reach from its start (measured with
+// ECharts 6.1: a margin of 20 px and icons of 15 px), in px
+const TOOLBOX_BELOW_TITLE = 34;
+export const TOOLBOX_MARGIN = 20;
+const TOOLBOX_END = TOOLBOX_MARGIN + 15;
+// the room for a label that stands on the plot's top edge: a reference line's, the top bar's value
+export const EDGE_LABEL = 18;
+
+/*
+ * Where a plot starts, in px: at its own place, `titled` or `untitled`, but never under the toolbox's
+ * icons (#409). above: the room between the icons and the plot, for what the chart draws there; a small
+ * gap where it draws nothing. `bareTop` is the top without the toolbox: a tiny chart shows none
+ * (responsive.js). ECharts ignores that key.
+ */
+export function plotTop(props, { titled = 60, untitled = 20, above = 9 } = {}) {
+    const bareTop = props.title ? Math.max(titled, props.subtitle ? 80 : 0) : untitled;
+    const icons = (props.title ? TOOLBOX_BELOW_TITLE : 0) + TOOLBOX_END + above;
+    return { top: props.toolbox === false ? bareTop : Math.max(bareTop, icons), bareTop };
+}
+
+// the place of a plot (plotTop) that many px lower
+export function lowered(place, by) {
+    return { ...place, top: place.top + by, bareTop: place.bareTop + by };
+}
+
 // the room right of the plot for an axis name at the end of the x axis: the gap before the name and
 // about 7 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
 // layout.js capEndName); 0 without a name
@@ -208,16 +233,21 @@ export function withEndName(grid, name, lying = false) {
 /*
  * topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row.
  * toolboxAxis: a value axis whose top end lies at the right, where the toolbox sits (the right axis of
- * -SecondaryY, the pareto share axis): below a title the toolbox reaches into the plot's top edge, so
- * one row more keeps the axis' top label and its name clear of it (#388).
+ * -SecondaryY, the pareto share axis): its top label and its name need a row below the toolbox (#388).
  */
 export function gridOf(props, legend, { topAxis = false, toolboxAxis = false } = {}) {
+    const topWith = (toolbox) => {
+        // the rows of names stand above the plot, below the title or the legend
+        const rows = NAME_ROW * ((props.yTitle || props.secondaryTitle ? 1 : 0) + (topAxis ? 1 : 0) + (toolboxAxis && props.title && toolbox !== false ? 1 : 0));
+        const untitled = legend.show && legend.top !== undefined ? 56 : toolbox === false ? 24 : TOOLBOX_END + EDGE_LABEL;
+        return plotTop({ ...props, toolbox }, { titled: (props.subtitle ? 80 : 60) + rows, untitled: untitled + rows, above: EDGE_LABEL }).top;
+    };
+    // pins (-MarkPoint) reach 46 px above their point
+    const inPlot = (props.dataLabels ? 16 : 0) + (props.markPoint ? 30 : 0);
     return {
         left: 12,
         right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
-        // axis names sit above the axes: one more row so they stay clear of the toolbox
-        // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (toolboxAxis && props.title && props.toolbox !== false ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
+        ...lowered({ top: topWith(props.toolbox), bareTop: topWith(false) }, inPlot),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
@@ -311,7 +341,7 @@ export function toolboxOf(props, cartesian, ctx = {}) {
     if (exportIcons && exportIcons.onFullscreen) {
         feature.myFullscreen = { show: true, title: (ctx.texts ?? textsFor()).fullScreen, icon: exportIcons.fullscreen, onclick: exportIcons.onFullscreen };
     }
-    return { show: true, right: 8, top: props.title ? 34 : 0, feature };
+    return { show: true, right: 8, top: props.title ? TOOLBOX_BELOW_TITLE : 0, feature };
 }
 
 /*

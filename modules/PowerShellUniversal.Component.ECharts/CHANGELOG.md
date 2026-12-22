@@ -10,6 +10,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - The CSV and XLSX export is built from the repository's shared exporter; the exported files stay the same ([#439](https://github.com/eizedev/powershell-universal-components/issues/439)).
 - The hand-over of a chart's view and rows across PSU's remount comes from the repository's shared code; it works as before ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 
+### Fixed
+
+- The toolbox no longer lies over the plot or its labels: plots start up to 27 px lower with one, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
+
 ## [0.5.0] - 2026-12-12
 
 ### Added

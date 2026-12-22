@@ -1,6 +1,6 @@
 import { blend, textOn as contrastingText, lighten } from "./contrast.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
-import { END_NAME_GAP, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
+import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
 
 /*
@@ -117,9 +117,9 @@ export function plotBands(option, width) {
         const shown = Object.values(tb.feature || {}).filter((f) => f && f.show !== false).length;
         const y = typeof tb.top === "number" ? tb.top : 0;
         // measured (ECharts 6.1): 5 icons of 15 px with gaps of 10 take 133 px, of 13 px with gaps of
-        // 6 take 108 px, ending 15 px left of `right`; the icons run 15 px below `top`
+        // 6 take 108 px, ending 15 px left of `right`; the icons start TOOLBOX_MARGIN px below `top`
         const w = shown * (size + gap) + 13;
-        toolbox = { x: width - (tb.right ?? 8) - 15 - w, y, w: w + 15, h: 20 + size + 5 };
+        toolbox = { x: width - (tb.right ?? 8) - 15 - w, y, w: w + 15, h: TOOLBOX_MARGIN + size + 5 };
     }
     return { top, bottom, toolbox };
 }
