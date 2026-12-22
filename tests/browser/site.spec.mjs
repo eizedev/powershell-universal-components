@@ -1191,6 +1191,31 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
 });
 
+test("Event calendar: -DateLocale sets the dates of the views and the panel, -NumberLocale the CSV separator", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const set = (change) => example.evaluate((root, change) => {
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        fiber.memoizedProps.setState(change);
+    }, change);
+    const header = async () => {
+        await example.locator(".udec-export").getByRole("button").first().click();
+        const download = page.waitForEvent("download");
+        await page.getByRole("menuitem", { name: /CSV/i }).click();
+        return Buffer.concat(await (await (await download).createReadStream()).toArray()).toString("utf8").split("\r\n")[0];
+    };
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
+    await example.locator(".udec-event").first().click();
+    await set({ locale: "en-US", dateLocale: "de-DE" });
+    await expect(example.locator(".udec-ec-main")).toContainText("Montag");
+    await expect(example.locator(".udec-when").first()).toContainText(/\d{2}\.\d{2}\./);
+    expect(await header()).toContain("Id,Title,Start");
+    await set({ locale: "en-US", dateLocale: undefined, numberLocale: "de-DE" });
+    await expect(example.locator(".udec-ec-main")).toContainText("Monday");
+    expect(await header()).toContain("Id;Title;Start");
+});
+
 // opens the calendar with an -OnDelete whose script answers when the test says so: `finish(id, failed)`
 // answers as PSU does. The page passes setState back as props, as PSU does (charts.jsx WithState):
 // `send(change)` is Set-UDEventCalendarData with the changed rows, `remount` a mount with the same props.

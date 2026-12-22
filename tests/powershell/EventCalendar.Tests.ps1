@@ -25,7 +25,7 @@ Describe 'New-UDEventCalendar' {
     }
     It 'sends only the optional parameters that were given, view names as the browser reads them' {
         $c = New-UDEventCalendar -Events @()
-        foreach ($key in 'view', 'views', 'date', 'locale', 'timeZone', 'slotDuration', 'scrollTime', 'labels', 'height', 'onChange') { $c.ContainsKey($key) | Should -BeFalse -Because $key }
+        foreach ($key in 'view', 'views', 'date', 'locale', 'dateLocale', 'numberLocale', 'timeZone', 'slotDuration', 'scrollTime', 'labels', 'height', 'onChange') { $c.ContainsKey($key) | Should -BeFalse -Because $key }
         $c = New-UDEventCalendar -Events @() -View ResourceTimelineWeek -Views TimeGridWeek, ListMonth -Date '2026-12-14' -SlotDuration '01:00' -ScrollTime '07:30' -TimeZone 'Europe/Berlin' -FirstDay Sunday -Export Json, Ics -NoPanel
         $c.view | Should -Be 'resourceTimelineWeek'
         (ToJson $c.views) | Should -Be '["timeGridWeek","listMonth"]'
@@ -36,6 +36,10 @@ Describe 'New-UDEventCalendar' {
         $c.firstDay | Should -Be 0
         (ToJson $c.export) | Should -Be '["json","ics"]'
         $c.panel | Should -BeFalse
+    }
+    It 'sends the locale of dates and of numbers beside -Locale' {
+        $c = New-UDEventCalendar -Events @() -Locale 'en-US' -DateLocale 'en-GB' -NumberLocale 'de-DE'
+        $c.locale, $c.dateLocale, $c.numberLocale | Should -Be 'en-US', 'en-GB', 'de-DE'
     }
     It 'refuses a time zone that is not local, an offset or a zone name, and takes names without a slash' {
         { New-UDEventCalendar -Events @() -TimeZone 'not a zone' } | Should -Throw '*is not a time zone: give local, UTC*'
