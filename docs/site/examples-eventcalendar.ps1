@@ -98,8 +98,6 @@
                     Show-UDToast -Message "$($EventData.title): $($EventData.start)"
                 } -OnCreate {
                     Show-UDToast -Message "New booking in $($EventData.resourceId) at $($EventData.start)"
-                } -OnDelete {
-                    Show-UDToast -Message "Deleted $($EventData.id)"
                 }
         }
     }

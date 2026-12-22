@@ -1012,6 +1012,29 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });
     expect(covered).toBe(true);
+    // the same sideways in the timeline: the title sticks beside the row names and covers the time
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const ec = el.calendar;
+        const [{ children, id }] = ec.getOption("resources");
+        ec.setOption("events", ec.getEvents().filter((e) => e.id === "day").map((e) => ({ ...e, resourceIds: [children?.[0]?.id ?? id] })));
+    });
+    await expect(long.locator(".udec-event-time")).toBeAttached();
+    const beside = await long.evaluate((el) => {
+        const [title, time] = [".udec-event-title", ".udec-event-time"].map((s) => el.querySelector(s));
+        const scroller = el.closest(".udec-ec-main");
+        const left = (e) => e.getBoundingClientRect().left;
+        scroller.scrollLeft += left(el) - left(scroller) - 300;
+        const last = scroller.scrollWidth;
+        while (left(title) < left(time) - 2) {
+            const before = scroller.scrollLeft;
+            scroller.scrollLeft += 2;
+            if (scroller.scrollLeft === before || scroller.scrollLeft > last) return "never";
+        }
+        const r = title.getBoundingClientRect();
+        return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
+    });
+    expect(beside).toBe(true);
 });
 
 test("Event calendar: in the timeline a short event covers no other one, and its spacer is counted, exported and reached nowhere", async ({ page }) => {

@@ -428,6 +428,12 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* only the title stays in sight while a long event scrolls (EventCalendar makes the subtitle sticky too);
+   the time and the subtitle pass behind it */
+.udec :is(.udec-view-timeline, .udec-view-time-grid) .udec-event {
+    .udec-event-title:not(.udec-subtitle) { z-index: 1; background: var(--ec-event-bg-color); }
+    .udec-subtitle { position: static; }
+}
 /* the room a short event's chip takes past its end (spacers.js) */
 .udec .udec-spacer { visibility: hidden; pointer-events: none; }
 /* week and day of hours: the chip is as high as the event is long and shows whole lines only, the title
@@ -439,10 +445,6 @@
     padding-block: calc(2 * var(--udec-line-width));
     .udec-ec-event-body { flex-wrap: wrap; align-content: flex-start; column-gap: var(--udec-space-1); height: max(1lh, round(down, 100%, 1lh)); overflow: clip; }
     .udec-ec-event-body > * { flex: none; width: 100%; max-height: 100%; margin: 0; white-space: normal; overflow-wrap: normal; text-overflow: ellipsis; }
-    /* only the title stays in sight while a long event scrolls (EventCalendar makes the subtitle sticky
-       too); the lines below pass behind it */
-    .udec-event-title:not(.udec-subtitle) { z-index: 1; background: var(--ec-event-bg-color); }
-    .udec-subtitle { position: static; }
     .udec-event-start { display: none; }
     /* room for one line: the start stands beside the title where it fits whole; the range is out of sight
        but stays in the accessible name */

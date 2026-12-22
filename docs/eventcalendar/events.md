@@ -21,7 +21,7 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 ## Editing reports, the script saves
 
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
-`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
+`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button in the detail panel. The calendar shows the
 change at once and reports it to the handler. Saving it is your script's job.
 
 On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
@@ -120,11 +120,14 @@ log, and the calendar shows a message instead:
 ## Security
 
 - Every event goes to the browser with all its details, also those a reader never opens. Leave out
-  what readers must not see.
+  what readers must not see. `ConvertTo-UDEventCalendarData` sends only the columns you name. Rows that
+  `-LoadEvents` returns without it go to the browser with every property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
   `New-UDEventCalendarLink` refuses anything else.
 - `$EventData` comes from the browser. Treat it like user input:
-  - check in the script that the reader may change the event before you save it;
+  - the reader chooses every value in it, ids included. Check that they may see the event before
+    `-OnEventClick`, `-OnAction` or `-DetailContent` shows more of it;
+  - check that they may change the event before you save it;
   - `action` can be any text, not only the actions you declared, so compare it with them;
   - pass `start` and `end` of `-LoadEvents` to a query as parameters.
 - The browser builds exports from the events the reader sees. Nothing goes to the server.
