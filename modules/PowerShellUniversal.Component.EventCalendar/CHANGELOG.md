@@ -12,6 +12,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 ### Changed
 
 - Once the divider has been moved, the calendar keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
+- EventCalendar 5.24.2: an event held on a touch screen stays selected, shows in the panel and has a handle at its end to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 
 ### Fixed
 
@@ -20,6 +21,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - An event with room for one line in the week and day views shows its start beside the title if it fits ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the week and day views, the texts of a long event no longer print over its title while it scrolls ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - The detail panel no longer jumps when the divider is first moved, and can be dragged back to its starting width, also on right-to-left pages ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
+- Every view shows an event without an end that starts at the first shown hour, such as midnight ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+- `-OnChange` no longer runs when a reader holds or drops an event where it was ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 
 ## [0.1.0] - 2026-12-14
 

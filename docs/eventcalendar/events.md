@@ -26,6 +26,11 @@ change at once and reports it to the handler. Saving it is your script's job. Wh
 `-OnDelete` script fails, the event stays removed from the view until the events are loaded again,
 or you send them with `Set-UDEventCalendarData` ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
 
+On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
+event stays held until the reader touches something else; until then a swipe that starts on it moves
+it. The panel shows the event that was held, also after moving or resizing it. A pen works like a
+finger.
+
 ### Which room is free when today?
 
 --8<-- "examples/which-room-is-free-when-today.md"
