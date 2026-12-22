@@ -63,7 +63,8 @@ export function syncSpacers(ec, host, events) {
         for (const spacer of spacersFor(events, size)) wanted.set(spacer.id, spacer);
     }
     const signature = (e) => JSON.stringify([e.start, e.end, e.resourceIds, e.extendedProps.type, e.extendedProps.search]);
-    for (const old of ec.getEvents().filter(isSpacer)) {
+    // the last first: they stand at the end of the calendar's list, and each removal moves what follows it
+    for (const old of ec.getEvents().filter(isSpacer).reverse()) {
         const now = wanted.get(old.id);
         // an unchanged one stays: each change makes EventCalendar draw and report again (eventAllUpdated)
         if (now && signature(now) === signature(old)) wanted.delete(old.id);
