@@ -510,7 +510,7 @@
     .udec-event { padding-block: var(--udec-month-pad); line-height: var(--udec-month-line); }
     .udec-ec-day > .udec-ec-day-head { padding-block: var(--udec-month-pad); line-height: var(--udec-month-head); }
     .udec-ec-day-foot { padding: 0; font-size: var(--udec-font-size-small); line-height: var(--udec-month-link); }
-    .udec-ec-day-foot a { display: block; padding-inline: var(--udec-space-2); overflow: hidden; white-space: nowrap; }
+    .udec-ec-day-foot a { display: block; padding-inline: var(--udec-space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .udec-ec-day-foot a:hover { text-decoration: underline; }
     /* EventCalendar keeps the events behind the link in place, unseen: they add nothing to scroll to */
     :not(.udec-ec-popup) > .udec-ec-events { max-block-size: 100%; overflow: clip; }

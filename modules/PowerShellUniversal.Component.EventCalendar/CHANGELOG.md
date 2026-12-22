@@ -17,7 +17,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Fixed
 
-- A full day of the month shows as many events as fit, not only one; a low calendar scrolls to keep room for two, a narrow one shows *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- A day of the month shows as many events as fit, three at the default height; a low calendar scrolls to keep room for two, a narrow one shows *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
 - Short events in the week and day views show whole lines, the title first, instead of lines cut in half, and are at least one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, the texts of a long event no longer print over each other while it scrolls. They stay in view, the title and the time the longest ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, a short event no longer covers the one that follows: that one moves a line down ([#468](https://github.com/eizedev/powershell-universal-components/issues/468)).
