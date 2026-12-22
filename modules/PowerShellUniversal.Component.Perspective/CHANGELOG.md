@@ -26,6 +26,7 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 - New `columnNames` with the same rows reach the viewer at once.
 - In dark mode, the chart picker no longer turns white under the mouse.
 - The viewer frees a half-built table when new rows hold a value the table refuses.
+- `-Filter` accepts the expression columns of `-Config`; a number expression takes number values ([#569](https://github.com/eizedev/powershell-universal-components/issues/569)).
 
 ## [0.1.0] - 2026-11-06
 

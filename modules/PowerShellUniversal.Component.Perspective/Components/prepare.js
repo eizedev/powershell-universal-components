@@ -80,18 +80,19 @@ export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
         config.aggregates = Object.fromEntries(Object.entries(props.aggregates).map(([k, v]) => [mapColumns(k, keys, "-Aggregates", problems, expressions)[0], String(v)]).filter(([k]) => k !== undefined));
     }
     if (props.filter) {
-        // "Column == value" / "Column > 5": column, operator, value
+        // "Column == value" / "Column > 5": column, operator, value; expression columns filter like data columns
+        const names = [...keys, ...expressions];
         config.filter = (Array.isArray(props.filter) ? props.filter : [props.filter]).map((f) => {
-            const parsed = leadingColumn(String(f).trim(), keys);
+            const parsed = leadingColumn(String(f).trim(), names);
             const op = parsed && OPERATORS.find((o) => parsed.rest.toLowerCase().startsWith(o) && (/^[=!<>]/.test(o) || parsed.rest.length === o.length || /\s/.test(parsed.rest[o.length])));
-            if (!parsed || !op || !keys.includes(parsed.column)) {
-                problems.push(`-Filter "${f}": expected "<column> <operator> <value>" with a column of the data`);
+            if (!parsed || !op || !names.includes(parsed.column)) {
+                problems.push(`-Filter "${f}": expected "<column> <operator> <value>" with a column of the data or an expression of -Config`);
                 return null;
             }
             try {
                 return [parsed.column, op, filterValue(parsed.rest.slice(op.length), op, schema[parsed.column])];
             } catch (e) {
-                problems.push(`-Filter "${f}": ${e.message} (column ${parsed.column} is ${schema[parsed.column]})`);
+                problems.push(`-Filter "${f}": ${e.message} (column ${parsed.column} is ${schema[parsed.column] ?? "text"})`);
                 return null;
             }
         }).filter(Boolean);

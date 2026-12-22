@@ -34,6 +34,22 @@ async function filledTable(worker, schema, rows) {
     }
 }
 
+// the types of -Config's expression columns as the viewer computes them (a filter value takes its type
+// from here). A throwaway view computes them; an expression that fails here is reported by restore()
+async function expressionTypes(table, config) {
+    const expressions = config && config.expressions;
+    if (!expressions || typeof expressions !== "object") return {};
+    let view = null;
+    try {
+        view = await table.view({ expressions });
+        return await view.schema();
+    } catch {
+        return {};
+    } finally {
+        if (view) await view.delete().catch(() => {});
+    }
+}
+
 /*
  * Pro Dark inverts the plugin selector on hover (white background, dark text), which flashes white
  * in a dark app. The rule lives in the viewer's shadow root, so the override goes there: the hover
@@ -134,7 +150,8 @@ export default function Perspective(props) {
                         // first load, or other columns: the reader's layout may name columns that are
                         // gone, so the view starts again from the parameters
                         const problems = [];
-                        await viewerRef.current.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, prepared.schema, problems));
+                        const types = { ...(await expressionTypes(table, latest.current.config)), ...prepared.schema };
+                        await viewerRef.current.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
                         if (problems.length && !cancelled) setError(problems.join("; "));
                     }
                 } finally {
