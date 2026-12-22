@@ -1013,7 +1013,7 @@ test("Event calendar: an event over midnight shows no start of the day before; a
     });
     expect(covered).toBe(true);
     // sideways in the timeline the title and the time stay side by side beside the row names, up to the
-    // event's end; the subtitle stays with them while the event has room for it, then passes behind them
+    // event's end; the subtitle stays with them while there is room for it, then goes as a whole
     await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
     for (const subtitle of ["Team", "A team with a name far too long for this event"]) {
         await example.locator(".udec-calendar").evaluate((el, subtitle) => {
@@ -1025,17 +1025,20 @@ test("Event calendar: an event over midnight shows no start of the day before; a
             ec.setOption("events", [{ id: "long", title: "Day", start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
         }, subtitle);
         await expect(long.locator(".udec-subtitle")).toHaveText(subtitle);
-        const scrolled = (by) => long.evaluate((el, by) => {
+        const scrolled = (by) => long.evaluate(async (el, by) => {
             const main = el.closest(".udec-ec-main");
             const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
             main.scrollLeft += el.getBoundingClientRect().left - names + by;
+            // the scroll event, and with it the subtitle, comes with the next frame
+            await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
             const [title, time, subtitle] = [".udec-event-title", ".udec-event-time", ".udec-subtitle"].map((s) => el.querySelector(s));
             const [a, b, c] = [title, time, subtitle].map((e) => e.getBoundingClientRect());
             const y = a.top + a.height / 2;
             const seen = (x) => document.elementFromPoint(x, y);
             return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(a.left - names), gap: Math.round(b.left - a.right), row: Math.round(b.top - a.top),
                 onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null,
-                subtitle: c.left >= b.right && seen(c.left + 2) === subtitle && seen(c.right - 2) === subtitle };
+                subtitle: getComputedStyle(subtitle).opacity === "1" && c.left >= b.right && seen(c.left + 2) === subtitle && seen(c.right - 2) === subtitle,
+                gone: getComputedStyle(subtitle).opacity === "0" };
         }, by);
         const { gap, row, subtitle: fits } = await scrolled(-50);
         expect(gap).toBeGreaterThan(1);
@@ -1044,11 +1047,25 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         for (const by of [30, 60, 120, 220]) {
             const at = await scrolled(by);
             expect(at.chip, `${by}`).toBeLessThan(5 - by);
-            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false, subtitle: fits && by < 220 });
+            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false, subtitle: fits && by < 220, gone: !fits || by >= 220 });
             expect(at.title, `${by}`).toBeGreaterThanOrEqual(0);
             expect(at.title, `${by}`).toBeLessThan(12);
         }
     }
+    // texts wider than a narrow timeline: the subtitle would never show whole there, so it goes too
+    const shown = () => long.locator(".udec-subtitle").evaluate((el) => getComputedStyle(el).opacity);
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, end: new Date(event.start.getTime() + 20 * 3600000), extendedProps: { subtitle: "A team with a name far too long for this event" } }]);
+    });
+    await expect.poll(shown).toBe("1");
+    const main = example.locator(".udec-ec-main");
+    await main.evaluate((el) => { el.parentElement.style.width = "360px"; el.style.width = "360px"; });
+    await main.evaluate((el) => { el.scrollLeft += 5; });
+    await expect.poll(shown).toBe("0");
+    await main.evaluate((el) => { el.parentElement.style.width = ""; el.style.width = ""; });
+    await main.evaluate((el) => { el.scrollLeft += 5; });
+    await expect.poll(shown).toBe("1");
     // an all-day event has no time, and its title stays too
     await example.locator(".udec-calendar").evaluate((el) => {
         const [event] = el.calendar.getEvents().filter((e) => e.id === "long");

@@ -429,22 +429,24 @@
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
 /* the texts of a long event stay in sight beside the row names while it scrolls sideways (content.js).
-   Near the event's end, where they no longer fit, the subtitle passes behind the title and the time, which
-   stay on: they are sticky within the texts. EventCalendar makes the title and the subtitle sticky each,
-   which then lie over the time */
+   Near the event's end the title and the time stay longest: they are sticky within the texts. The subtitle
+   goes there as a whole (subtitles.js) */
 .udec .udec-view-timeline .udec-event {
     .udec-event-texts, .udec-event-line {
         display: flex; flex-wrap: wrap; column-gap: var(--udec-space-1); height: 1lh; max-inline-size: 100%;
         position: sticky; inset-inline-start: var(--ec-sidebar-width, 0px);
     }
-    /* sideways the line's background may reach past the texts */
+    /* clipped only up and down: sideways the line's padding stays visible, and the inset leaves room for it */
     .udec-event-texts { overflow-y: clip; inset-inline-start: calc(var(--ec-sidebar-width, 0px) + var(--udec-space-1)); }
     .udec-event-line {
         overflow: clip; z-index: 1; background: var(--ec-event-bg-color);
         /* covers the gaps beside the line too, without moving it */
         box-sizing: content-box; padding-inline: var(--udec-space-1); margin-inline: calc(-1 * var(--udec-space-1));
     }
+    /* EventCalendar makes the title and the subtitle sticky each, which then lie over the time */
     .udec-event-title { position: static; }
+    /* unseen, but still in the event's accessible name */
+    .udec-no-room { opacity: 0; }
 }
 /* the room a short event's chip takes past its end (spacers.js) */
 .udec .udec-spacer { visibility: hidden; pointer-events: none; }

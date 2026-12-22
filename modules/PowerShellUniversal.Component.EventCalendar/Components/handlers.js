@@ -2,6 +2,7 @@ import { eventPayload, inView, passes, wallClock } from "./events.js";
 import { eventContent, eventTip } from "./content.js";
 import { scrollTimeline } from "./timelineScroll.js";
 import { isSpacer, syncSpacers } from "./spacers.js";
+import { fitSubtitles } from "./subtitles.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
@@ -74,10 +75,13 @@ export function createHandlers(latest) {
         // a view switch over the same dates sets no new range, and draws no new events
         viewDidMount: () => open()
     };
-    // a short event covers no other one (spacers.js); new events, another range or view need it anew
+    // a short event covers no other one (spacers.js), and a subtitle shows whole or not at all
+    // (subtitles.js); new events, another range or view need it anew
     function makeRoom() {
         const { calendar, host } = latest.current;
-        if (calendar.current && host.current) syncSpacers(calendar.current, host.current, inView(calendar.current));
+        if (!calendar.current || !host.current) return;
+        syncSpacers(calendar.current, host.current, inView(calendar.current));
+        fitSubtitles(host.current);
     }
     // a new range or view opens where something happens: now with the events it already has, again
     // once new ones are drawn (eventAllUpdated)

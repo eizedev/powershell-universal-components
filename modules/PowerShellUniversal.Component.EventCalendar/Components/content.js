@@ -67,7 +67,7 @@ export function eventContent({ event, timeText, view }, locale) {
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
     const subtitles = subtitle ? [line(`${TITLE} udec-subtitle`, subtitle)] : [];
     // in the timeline all three stay in sight while a long event scrolls, the title and the time longest
-    // (eventcalendar.css)
+    // (eventcalendar.css, subtitles.js)
     if (VIEW_KINDS[view.type] === "timeline") {
         return { domNodes: [row("udec-event-texts", [row("udec-event-line", nodes), ...subtitles])] };
     }
