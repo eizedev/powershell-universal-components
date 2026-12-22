@@ -25,8 +25,8 @@ export function createHandlers(latest) {
         // the event held on a touch screen is outlined as selected: the panel follows it, so that Delete
         // means the same event
         const touched = Boolean(info.jsEvent?.pointerType) && info.jsEvent.pointerType !== "mouse";
-        // the message of a failed delete stays: without its line the grid would move under the finger,
-        // and the click that follows would open another event
+        // a hold leaves the message of a failed delete to the click that follows the release: without its
+        // line the grid would move under the finger, and that click would open another event
         if (touched || info.event.id === latest.current.selectedId) latest.current.select(info.event);
         // EventCalendar also reports an event that was held or dropped where it was
         if (samePlace(info.event, info.oldEvent)) return;
