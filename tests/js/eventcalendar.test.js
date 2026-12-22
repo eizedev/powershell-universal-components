@@ -9,6 +9,7 @@ import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellU
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
+import { isSpacer, spacersFor } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/spacers.js";
 import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
@@ -261,6 +262,26 @@ test("the time of a chip in the week: the start alone only where the chip starts
     } finally {
         delete globalThis.document;
     }
+});
+
+test("a short event gets a spacer only where its chip would cover a later event in its row", () => {
+    const at = (hour, minute = 0) => new Date(2027, 0, 4, hour, minute);
+    const event = (n, start, end, resourceIds = ["a"], more = {}) => ({ id: "same", layoutGroup: String(n), start, end, resourceIds, extendedProps: { type: "Patch", search: "x" }, ...more });
+    const size = { least: 60 * 60, slack: 5 * 60, from: at(0) };
+    const spans = (events, s = size) => spacersFor(events, s).map((e) => [e.layoutGroup, e.start.getHours() * 60 + e.start.getMinutes(), e.end.getHours() * 60 + e.end.getMinutes()]);
+    const short = event(0, at(9), at(9, 10));
+    assert.deepEqual(spans([event(1, at(9, 10), at(12)), short]), [["0", 550, 600]]);
+    // not beside: another row, far enough away, already overlapping in time (EventCalendar stacks those), or alone
+    for (const other of [event(1, at(9, 10), at(12), ["b"]), event(1, at(9, 56), at(12)), event(1, at(9, 5), at(12))]) assert.deepEqual(spans([short, other]), []);
+    assert.deepEqual(spans([short]), []);
+    // one of two rows is enough; an event without a length; one that began before the shown range
+    assert.equal(spans([event(0, at(9), at(9, 10), ["a", "b"]), event(1, at(9, 30), at(12), ["b"])]).length, 1);
+    assert.deepEqual(spans([event(0, at(9), at(9)), event(1, at(9), at(12))]), [["0", 540, 600]]);
+    assert.deepEqual(spans([event(1, at(9), at(12)), event(0, at(9), at(9)), event(2, at(9), at(9))]).map(([n]) => n), ["0", "2"]);
+    assert.deepEqual(spans([event(0, at(1), at(9, 10)), event(1, at(9, 10), at(12))], { ...size, from: at(9) }), [["0", 550, 600]]);
+    const [spacer] = spacersFor([short, event(1, at(9, 10), at(12))], size);
+    assert.ok(isSpacer(spacer) && !isSpacer(short));
+    assert.equal(spacer.extendedProps, short.extendedProps);
 });
 
 test("the run history's date labels thin out to what fits and always show the newest run", async () => {

@@ -428,6 +428,8 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* the room a short event's chip takes past its end (spacers.js) */
+.udec .udec-spacer { visibility: hidden; pointer-events: none; }
 /* week and day of hours: the chip is as high as the event is long and shows whole lines only, the title
    first; a line that does not fit wraps into a column out of sight */
 .udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) {

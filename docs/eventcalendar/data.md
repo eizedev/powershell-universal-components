@@ -47,6 +47,8 @@ The end of an all-day event is the day after its last day, as in iCalendar. A on
 `-Resources` are the rows of the resource timeline. Pass objects with `Id`, `Title` and `Group`, a
 DataTable, or plain names. Rows with the same `Group` show under one group row, which readers can fold.
 An event belongs to the rows its `-Resource` column names: one id or several.
+A short event is drawn wide enough to show the start of its title. An event it would cover moves a line
+down, so the row gets taller.
 
 The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `TimeGridWeek`,
 `DayGridMonth`, `ListWeek` and `ListMonth`.
