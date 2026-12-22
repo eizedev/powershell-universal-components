@@ -77,7 +77,8 @@ function New-UDEventCalendar {
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height
-        Height of the calendar, e.g. 680px (default, theme token --psu-calendar-height) or 70vh.
+        Height of the calendar, e.g. 680px (default, theme token --psu-calendar-height) or 70vh. A taller
+        calendar shows more events per day in the month.
     .PARAMETER ClassName
         CSS class of the outer element.
     .PARAMETER Style

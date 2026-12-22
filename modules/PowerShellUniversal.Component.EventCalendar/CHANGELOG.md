@@ -12,12 +12,12 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 ### Changed
 
 - The default height is 680 px instead of 640 px. `-Height` or `--psu-calendar-height` sets another one ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
-- In the month, a full day shows three events at the default height, two in a month of six weeks, and never fewer than two: a low calendar scrolls ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
 - Once the divider has been moved, the calendar keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
 - EventCalendar 5.24.2: an event held on a touch screen stays selected, shows in the panel and has a handle at its end to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 
 ### Fixed
 
+- A full day of the month shows as many events as fit, not only one; a low calendar scrolls to keep room for two, a narrow one shows *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
 - Short events in the week and day views show whole lines, the title first, instead of lines cut in half, and are at least one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, the texts of a long event no longer print over each other while it scrolls. They stay in view, the title and the time the longest ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, a short event no longer covers the one that follows: that one moves a line down ([#468](https://github.com/eizedev/powershell-universal-components/issues/468)).

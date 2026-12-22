@@ -15,6 +15,7 @@ export const THEME_HOOKS = Object.freeze({
     events: "udec-ec-events",
     popup: "udec-ec-popup",
     header: "udec-ec-header",
+    colHead: "udec-ec-col-head",
     sidebar: "udec-ec-sidebar",
     button: "udec-ec-button",
     expander: "udec-ec-expander",
