@@ -806,6 +806,71 @@ test("Event calendar: a search or type filter that hides every event says so in 
     await expect(status).toHaveText(/\(\d+ hidden\)/);
 });
 
+test("Event calendar: every view draws an event without an end that starts at the first shown hour", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const calendar = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec-calendar');
+    const event = calendar.locator(".udec-event", { hasText: "Certificate expires" });
+    // midnight of the shown week's first day: the hours start at 00:00
+    const day = await calendar.evaluateHandle((el) => {
+        const start = el.calendar.getView().currentStart;
+        el.calendar.addEvent({ id: "no-end", title: "Certificate expires", start, resourceIds: ["ring0"], classNames: ["udec-event"] });
+        return start;
+    });
+    for (const view of ["timeGridWeek", "timeGridDay", "resourceTimelineWeek", "resourceTimelineDay", "dayGridMonth", "listWeek"]) {
+        await calendar.evaluate((el, [name, date]) => {
+            el.calendar.setOption("view", name);
+            el.calendar.setOption("date", date);
+        }, [view, day]);
+        await expect(event, view).toHaveCount(1);
+        await event.scrollIntoViewIfNeeded();
+        await expect(event, view).toBeInViewport();
+    }
+});
+
+test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true });
+
+    test("Event calendar: a held event becomes the selected one; a move reports -OnChange, holding alone does not", async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "only Chromium's protocol can hold and move a finger");
+        await openPage(page, "/eventcalendar/events/");
+        const example = page.locator('[data-example="which-room-is-free-when-today"]');
+        const event = (title) => example.locator(".udec-event:not(.ec-preview)", { hasText: title });
+        const selected = example.locator(".udec-event.udec-selected");
+        const held = example.locator(".udec-event.ec-selected");
+        const touch = await page.context().newCDPSession(page);
+        // holds an event longer than EventCalendar's delay, then moves the finger by dx and lifts it
+        const hold = async (title, dx) => {
+            const box = await event(title).boundingBox();
+            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+            await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+            // while the finger is down EventCalendar draws the event twice: in its old place and under the finger
+            await expect(held.first()).toContainText(title);
+            for (let step = 1; dx && step <= 4; step++) {
+                await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * step) / 4, y }] });
+            }
+            await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        };
+        await event("Interview").scrollIntoViewIfNeeded();
+        await event("Interview").tap();
+        await expect(selected).toContainText("Interview");
+
+        await hold("Planning", 0);
+        await expect(selected).toHaveCount(1);
+        await expect(selected).toContainText("Planning");
+        await expect(page.locator(".psu-event")).toHaveCount(0);
+
+        const hour = await example.locator(".udec").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--udec-slot-width")));
+        await hold("Change board", hour);
+        await expect(selected).toHaveCount(1);
+        await expect(selected).toContainText("Change board");
+        await expect(held).toContainText("Change board");
+        const report = page.locator(".psu-event pre");
+        await expect(report).toContainText('"kind": "move"');
+        await expect(report).toContainText(/"start": "[^"]+T11:00:00"/);
+        await expect(report).toContainText(/"oldStart": "[^"]+T10:00:00"/);
+    });
+});
+
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
 // module adds through EventCalendar's theme option (theme.js) is on an element in each kind of view, and
 // EventCalendar still sets the size variables the stylesheet uses for the scroll padding
