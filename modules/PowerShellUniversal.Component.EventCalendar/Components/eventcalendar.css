@@ -428,15 +428,21 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
-/* the title and the time of a long event stay in sight beside the row names while it scrolls sideways, as
-   one line (content.js); the subtitle passes behind it. EventCalendar makes the title and the subtitle
-   sticky each, which then lie over the time */
+/* the texts of a long event stay in sight beside the row names while it scrolls sideways (content.js).
+   Near the event's end, where they no longer fit, the subtitle passes behind the title and the time, which
+   stay on: they are sticky within the texts. EventCalendar makes the title and the subtitle sticky each,
+   which then lie over the time */
 .udec .udec-view-timeline .udec-event {
+    .udec-event-texts, .udec-event-line {
+        display: flex; flex-wrap: wrap; column-gap: var(--udec-space-1); height: 1lh; max-inline-size: 100%;
+        position: sticky; inset-inline-start: var(--ec-sidebar-width, 0px);
+    }
+    /* sideways the line's background may reach past the texts */
+    .udec-event-texts { overflow-y: clip; inset-inline-start: calc(var(--ec-sidebar-width, 0px) + var(--udec-space-1)); }
     .udec-event-line {
-        display: flex; flex-wrap: wrap; column-gap: var(--udec-space-1); height: 1lh; overflow: clip;
-        position: sticky; z-index: 1; inset-inline-start: var(--ec-sidebar-width, 0px); background: var(--ec-event-bg-color);
+        overflow: clip; z-index: 1; background: var(--ec-event-bg-color);
         /* covers the gaps beside the line too, without moving it */
-        box-sizing: content-box; max-inline-size: 100%; padding-inline: var(--udec-space-1); margin-inline: calc(-1 * var(--udec-space-1));
+        box-sizing: content-box; padding-inline: var(--udec-space-1); margin-inline: calc(-1 * var(--udec-space-1));
     }
     .udec-event-title { position: static; }
 }
