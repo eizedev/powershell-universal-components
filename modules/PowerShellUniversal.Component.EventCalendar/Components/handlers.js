@@ -21,13 +21,18 @@ export function createHandlers(latest) {
     };
     const zone = () => timeZoneOf(latest.current.props.timeZone);
     const changed = (kind, info) => {
+        // the event held on a touch screen is outlined as selected: the panel follows it, so that Delete
+        // means the same event
+        const touched = Boolean(info.jsEvent?.pointerType) && info.jsEvent.pointerType !== "mouse";
+        if (touched || info.event.id === latest.current.selectedId) latest.current.select(info.event);
+        // EventCalendar also reports an event that was held or dropped where it was
+        if (samePlace(info.event, info.oldEvent)) return;
         const data = { kind, ...eventPayload(info.event), timeZone: zone(), oldStart: wallClock(info.oldEvent && info.oldEvent.start), oldEnd: wallClock(info.oldEvent && info.oldEvent.end) };
         if (info.newResource) {
             data.resourceId = String(info.newResource.id);
             data.oldResourceId = info.oldResource ? String(info.oldResource.id) : null;
         }
         call("onChange", data);
-        if (info.event.id === latest.current.selectedId) latest.current.select(info.event);
     };
     return {
         eventClick: ({ event }) => {
@@ -70,6 +75,15 @@ export function createHandlers(latest) {
         newRange = true;
         if (!latest.current.props.scrollTime) requestAnimationFrame(() => openWhereSomethingHappens(latest));
     }
+}
+
+/** Whether a drag or resize left the event's times, all-day state and resources as they were. */
+function samePlace(event, oldEvent) {
+    const place = (e) => {
+        const { start, end, allDay, resourceIds } = eventPayload(e);
+        return JSON.stringify([start, end, allDay, [...resourceIds].sort()]);
+    };
+    return Boolean(oldEvent) && place(event) === place(oldEvent);
 }
 
 export const SELECTED = "udec-selected";
