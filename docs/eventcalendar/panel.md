@@ -69,7 +69,7 @@ includes events scrolled out of sight. The browser builds the file.
 
 - JSON keeps the structure: subtitle, resource ids and titles, and the detail blocks.
 - CSV and XLSX have one row per event, with the detail texts in one column. CSV uses the list
-  separator of `-Locale`.
+  separator of `-NumberLocale`, or of `-Locale` without it.
 - ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
 
 Next: [Events and updates](events.md).

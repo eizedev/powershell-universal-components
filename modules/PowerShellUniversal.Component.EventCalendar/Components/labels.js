@@ -1,6 +1,6 @@
 /*
  * The words of the calendar's own controls. -Labels replaces any of them; the rest keep English.
- * EventCalendar's own texts (dates, weekdays) follow -Locale; its buttons take these.
+ * EventCalendar's own texts (dates, weekdays) follow -DateLocale; its buttons take these, its other texts stay English.
  */
 export const DEFAULT_LABELS = Object.freeze({
     today: "Today",

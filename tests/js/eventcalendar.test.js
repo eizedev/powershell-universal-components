@@ -404,6 +404,16 @@ test("a malformed -Locale falls back to the browser's language instead of stoppi
     assert.equal("locale" in calendarOptions({ locale: "not a tag" }, {}, []), false);
 });
 
+test("-DateLocale and -NumberLocale each win over -Locale, which stands in for one not set or malformed", async () => {
+    const { localesOf } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
+    assert.deepEqual(localesOf({ locale: "de-DE" }), { dates: "de-DE", numbers: "de-DE" });
+    assert.deepEqual(localesOf({ locale: "de-DE", dateLocale: "en-GB" }), { dates: "en-GB", numbers: "de-DE" });
+    assert.deepEqual(localesOf({ locale: "en-US", numberLocale: "de-DE" }), { dates: "en-US", numbers: "de-DE" });
+    assert.deepEqual(localesOf({ locale: "en-US", dateLocale: "not a tag" }), { dates: "en-US", numbers: "en-US" });
+    assert.deepEqual(localesOf({ dateLocale: "en-GB" }), { dates: "en-GB", numbers: undefined });
+    assert.equal(calendarOptions({ locale: "de-DE", dateLocale: "en-GB" }, {}, []).locale, "en-GB");
+});
+
 test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
     const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];

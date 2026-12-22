@@ -4,7 +4,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import { labelsOf } from "./labels.js";
 import { typeList, typeOf } from "./types.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
-import { calendarOptions, viewList } from "./options.js";
+import { calendarOptions, localesOf, viewList } from "./options.js";
 import { timeZoneOf } from "./dates.js";
 import { createCallbacks } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
@@ -144,7 +144,7 @@ export default function EventCalendar(props) {
                 {divider && <Divider labels={labels} split={split} onSplit={setSplit} panelId={`${props.id}-panel`} />}
                 {props.panel !== false && (
                     <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} event={selected}
-                        type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={deletion.notice} labels={labels} locale={props.locale}
+                        type={selected ? typeOf(types, selected.extendedProps?.type) : null} notice={deletion.notice} labels={labels} locale={localesOf(props).dates}
                         actions={Array.isArray(props.actions) ? props.actions.filter((a) => a && a.name) : []} canDelete={typeof props.onDelete === "function"}
                         detail={detail} render={props.render} onAction={onAction} onDelete={deletion.onDelete} onClose={() => { setSelected(null); deletion.forget(); }} />
                 )}

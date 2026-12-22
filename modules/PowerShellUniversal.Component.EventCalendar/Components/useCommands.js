@@ -1,7 +1,7 @@
 import { inView, passes, eventPayload } from "./events.js";
 import { typeOf } from "./types.js";
 import { EXPORT_FORMATS, exportEvents } from "./exportEvents.js";
-import { localeOf } from "./options.js";
+import { localesOf } from "./options.js";
 import { timeZoneOf } from "./dates.js";
 
 /*
@@ -12,7 +12,7 @@ export function useCommands({ props, calendar, needle, hidden, setHidden, select
     const visible = () => inView(calendar.current).filter((e) => passes(e, needle, hidden));
     const onExport = (format) => exportEvents(format, visible(), {
         fileName: props.exportFileName,
-        locale: localeOf(props.locale),
+        locale: localesOf(props).numbers,
         timeZone: timeZoneOf(props.timeZone),
         resourceTitle: (id) => resourceTitles.get(id) ?? id,
         typeLabel: (name) => typeOf(types, name)?.label ?? name ?? ""

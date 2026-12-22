@@ -1,7 +1,6 @@
 import React from "react";
 import Blocks from "./Blocks";
 import Icon from "./Icon";
-import { localeOf } from "./options.js";
 
 /*
  * The detail panel beside the calendar (below it in a narrow container): a head in the toolbar band
@@ -12,7 +11,7 @@ import { localeOf } from "./options.js";
 function when(event, locale) {
     const options = event.allDay ? { dateStyle: "full" } : { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
     // EventCalendar's Dates carry the calendar's wall-clock time in their local fields (events.js)
-    const format = new Intl.DateTimeFormat(localeOf(locale), options);
+    const format = new Intl.DateTimeFormat(locale, options);
     const start = format.format(event.start);
     // an all-day event ends at the start of the day after it (EventCalendar's exclusive end): show its last day
     const last = event.end ? new Date(event.end) : null;

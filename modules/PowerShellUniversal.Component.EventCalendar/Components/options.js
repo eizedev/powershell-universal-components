@@ -40,6 +40,17 @@ export function localeOf(value) {
     }
 }
 
+/**
+ * The language tags of the dates and of the numbers: -DateLocale and -NumberLocale, each -Locale when it
+ * is not set or the browser does not accept it.
+ * @param {object} p the props
+ * @returns {{ dates: string | undefined, numbers: string | undefined }}
+ */
+export function localesOf(p) {
+    const base = localeOf(p.locale);
+    return { dates: localeOf(p.dateLocale) ?? base, numbers: localeOf(p.numberLocale) ?? base };
+}
+
 // a week of hours does not fit a screen: the week steps in three hours, the day in one
 const WEEK_SLOT = "03:00";
 const DAY_SLOT = "01:00";
@@ -77,8 +88,8 @@ export function calendarOptions(p, labels, resources) {
         },
         noEventsContent: labels.noEvents
     };
-    const locale = localeOf(p.locale);
-    if (locale) options.locale = locale;
+    const { dates } = localesOf(p);
+    if (dates) options.locale = dates;
     if (p.timeZone) options.timeZone = timeZoneOf(p.timeZone);
     if (p.date) options.date = String(p.date);
     if (p.scrollTime) options.scrollTime = duration(p.scrollTime);

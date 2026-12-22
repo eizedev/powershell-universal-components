@@ -7,6 +7,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Added
 
+- `-DateLocale` and `-NumberLocale` set the formats of dates and of the CSV export apart from `-Locale` ([#498](https://github.com/eizedev/powershell-universal-components/issues/498)).
 - `--psu-calendar-font-size-event` sets the text size of the events. Its default is `--psu-calendar-font-size-small` ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 
 ### Changed

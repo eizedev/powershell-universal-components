@@ -50,12 +50,10 @@ An event belongs to the rows its `-Resource` column names: one id or several.
 A short event is drawn wide enough to show the start of its title. An event it would cover moves a line
 down, so the row gets taller.
 
-The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `TimeGridWeek`,
-`DayGridMonth`, `ListWeek` and `ListMonth`.
-
 - `-View` sets the view the calendar starts with.
-- `-Views` sets the view buttons above the calendar. Without it, the calendar offers the timeline
-  (when there are resources), week, month and list.
+- `-Views` sets the view buttons above the calendar: `ResourceTimelineDay`, `ResourceTimelineWeek`,
+  `TimeGridDay`, `TimeGridWeek`, `DayGridMonth`, `ListWeek` and `ListMonth`. Without it, the calendar
+  offers the timeline (when there are resources), week, month and list.
 - `-Date` and `-FirstDay` set the first period shown.
 - `-ScrollTime` sets the time the timeline, week and day scroll to. Without it, they scroll to the
   current time or to the first event of the range. The week and the day start an hour earlier.
@@ -63,7 +61,9 @@ The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `Tim
   and one hour on the day's.
 - `-Height`: a taller calendar shows more events per day in the month. The default height has room for
   three, or for two in a month of six weeks and on a phone. A lower calendar scrolls, so two always fit.
-- `-Locale` sets the date and time format. `-Labels` sets the words of the calendar's own controls.
+- `-Locale` sets the formats, such as `de-DE`. The default is the browser's. `-DateLocale` overrides it
+  for the dates, times and names of weekdays and months on screen, `-NumberLocale` for the list
+  separator of the CSV export. The texts stay English. `-Labels` changes those of the controls.
 
 ## Types
 

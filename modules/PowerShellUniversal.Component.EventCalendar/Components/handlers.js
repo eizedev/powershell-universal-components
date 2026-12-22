@@ -6,7 +6,7 @@ import { fitSubtitles } from "./subtitles.js";
 import { clockIn, openTime } from "./navigation.js";
 import { answerRows, isError, parseAnswer } from "./answer.js";
 import { timeZoneOf } from "./dates.js";
-import { localeOf } from "./options.js";
+import { localesOf } from "./options.js";
 
 /*
  * EventCalendar's callbacks, created once per mount. They read the latest props and state through
@@ -118,7 +118,7 @@ export function markSelected(el) {
 export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
-        eventContent: (info) => isSpacer(info.event) ? "" : eventContent(info, localeOf(latest.current.props.locale)),
+        eventContent: (info) => isSpacer(info.event) ? "" : eventContent(info, localesOf(latest.current.props).dates),
         // the event the panel shows: a class EventCalendar keeps on every chunk of it (useSelection.js
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),

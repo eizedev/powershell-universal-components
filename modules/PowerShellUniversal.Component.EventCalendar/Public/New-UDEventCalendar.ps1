@@ -36,7 +36,14 @@ function New-UDEventCalendar {
     .PARAMETER Date
         The date to show first. Default: today.
     .PARAMETER Locale
-        Language and formats of dates and weekdays, e.g. de-DE. Default: the browser's, also for a tag
+        The formats of dates, times and names of weekdays and months on screen, and of the CSV export, e.g. de-DE. Default: the browser's, also for a tag the
+        browser does not accept.
+    .PARAMETER DateLocale
+        The formats of dates, times and names of weekdays and months on screen, e.g. en-GB. Default: -Locale,
+        also for a tag the browser does not accept.
+    .PARAMETER NumberLocale
+        The number format whose list separator the CSV export uses: a semicolon where the decimal mark is a
+        comma, e.g. de-DE, else a comma. Default: -Locale, also for a tag
         the browser does not accept.
     .PARAMETER TimeZone
         The time zone the calendar shows: a zone name the browser knows (Europe/Berlin, CET, GMT), UTC, an
@@ -125,6 +132,8 @@ function New-UDEventCalendar {
         [ValidateSet('ResourceTimelineDay', 'ResourceTimelineWeek', 'TimeGridDay', 'TimeGridWeek', 'DayGridMonth', 'ListWeek', 'ListMonth')][string[]]$Views,
         [datetime]$Date,
         [string]$Locale,
+        [string]$DateLocale,
+        [string]$NumberLocale,
         [ValidatePattern('^(local|[+-]\d{2}:\d{2}|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*)$', ErrorMessage = '-TimeZone "{0}" is not a time zone: give local, UTC, an offset such as +02:00 or a zone name such as Europe/Berlin.')][string]$TimeZone,
         [System.DayOfWeek]$FirstDay = 'Monday',
         [timespan]$SlotDuration,
@@ -172,7 +181,7 @@ function New-UDEventCalendar {
     if ($PSBoundParameters.ContainsKey('Date')) { $component.date = $Date.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture) }
     if ($PSBoundParameters.ContainsKey('SlotDuration')) { $component.slotDuration = $SlotDuration.TotalMinutes }
     if ($PSBoundParameters.ContainsKey('ScrollTime')) { $component.scrollTime = $ScrollTime.TotalMinutes }
-    foreach ($name in 'Locale', 'TimeZone', 'ExportFileName', 'Labels', 'Height', 'ClassName', 'Style') {
+    foreach ($name in 'Locale', 'DateLocale', 'NumberLocale', 'TimeZone', 'ExportFileName', 'Labels', 'Height', 'ClassName', 'Style') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-UDEventCalendarPropName $name)] = $PSBoundParameters[$name] }
     }
     $endpoints = Register-UDEventCalendarEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
