@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, trusted } from "./html.js";
-import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder, firstColor } from "./optionParts.js";
+import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, titledTop, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder, firstColor } from "./optionParts.js";
 
 // pie, donut and funnel, heatmaps and calendars, boxplot, strip, histogram and waterfall (buildOption.js)
 
@@ -62,7 +62,7 @@ export function heatmap(props, rows, keys, ctx) {
         title: titleOf(props),
         tooltip: { position: "top", confine: true, formatter: (p) => html`${xs[p.value[0]]} · ${ys[p.value[1]]}<br/><b>${fmt ? fmt(p.value[2]) : p.value[2]}</b>` },
         // room below the axis labels for the colour scale and its end values
-        grid: { left: 12, right: 24, top: props.title ? 60 : props.toolbox === false ? 20 : 44, bottom: 84, containLabel: true },
+        grid: { left: 12, right: 24, top: props.title ? titledTop(props) : props.toolbox === false ? 20 : 44, bottom: 84, containLabel: true },
         // every column labelled; long names wrap within the column instead of being dropped
         // up to 12 columns every one is labelled (long names wrap); with more (24 hours) ECharts thins them out
         xAxis: { type: "category", data: xs, splitArea: { show: true }, axisLabel: xs.length <= 12 ? { interval: 0, hideOverlap: false, overflow: "break", width: Math.max(48, Math.floor(900 / Math.max(1, xs.length))) } : { hideOverlap: true } },
@@ -83,7 +83,7 @@ export function calendar(props, rows, keys, ctx) {
     const years = unique(days.map((d) => d.slice(0, 4)));
     const calendars = years.map((y, i) => {
         const inYear = days.filter((d) => d.startsWith(y));
-        return { range: [inYear[0], inYear[inYear.length - 1]], top: (props.title ? 80 : 56) + i * 170, left: 50, right: 20, cellSize: ["auto", 16], yearLabel: { show: years.length > 1 } };
+        return { range: [inYear[0], inYear[inYear.length - 1]], top: (props.title ? titledTop(props) + 6 : 60) + i * 170, left: 50, right: 20, cellSize: ["auto", 16], yearLabel: { show: years.length > 1 } };
     });
     return {
         title: titleOf(props),
@@ -118,7 +118,7 @@ export function boxplot(props, rows, keys, ctx) {
                 : html`${groups[p.value[horizontal ? 1 : 0]]}: ${f(p.value[horizontal ? 0 : 1])}`)
         },
         // below the toolbox (top right), as gridOf() places the cartesian charts
-        grid: { left: 12, right: 24, top: props.title ? 60 : props.toolbox === false ? 20 : 44, bottom: 20, containLabel: true },
+        grid: { left: 12, right: 24, top: props.title ? titledTop(props) : props.toolbox === false ? 20 : 44, bottom: 20, containLabel: true },
         xAxis: horizontal ? val : cat,
         yAxis: horizontal ? cat : val,
         dataZoom: dataZoomOf({ zoom: props.zoom ?? "none" }, horizontal),
@@ -237,7 +237,7 @@ export function histogram(props, rows, keys, ctx) {
     return {
         title: titleOf(props),
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
-        grid: { left: 12, right: 24, top: props.title ? 70 : 50, bottom: 20, containLabel: true },
+        grid: { left: 12, right: 24, top: props.title ? titledTop(props) : 50, bottom: 20, containLabel: true },
         xAxis: { type: "category", data: counts.map((_, i) => label(i)), name: props.xTitle || displayName(vKey, props.y), nameLocation: "middle", nameGap: 28, axisLabel: { hideOverlap: true } },
         yAxis: { type: "value", name: props.yTitle || ctx.texts.count, minInterval: 1 },
         toolbox: toolboxOf(props, false, ctx),

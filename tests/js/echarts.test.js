@@ -1686,3 +1686,24 @@ test("-MarkArea leaves the series colours as they are, also with -Facet (#350)",
     };
     assert.deepEqual(fills({ markArea: [{ from: "1", to: "1", name: "Estimated" }] }), fills({}));
 });
+
+test("below a title every plot starts under the toolbox's icons, with room for a label on its edge", async () => {
+    const { plotBands } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+    const { eventsForHeight } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
+    const data = ["a", "b"].map((team, i) => ({ team, other: "x", at: `2026-01-0${i + 1}`, end: `2026-01-0${i + 2}`, n: i + 1, m: 2, low: 0, high: 5 }));
+    const charts = {
+        bar: { x: "team", y: ["n"] }, line: { x: "at", y: ["n"] }, scatter: { x: "n", y: ["m"] }, boxplot: { x: "team", y: ["n"] }, histogram: { x: "n" },
+        heatmap: { x: "team", y: ["other"], value: "n" }, pareto: { x: "team", y: ["n"] }, matrix: { x: "team", y: ["other"], value: "n" }, tree: { path: ["team", "other"], y: ["n"] },
+        calendar: { x: "at", y: ["n"] }, themeriver: { x: "at", y: ["n"], groupBy: "team" }, candlestick: { x: "at", open: "n", close: "m", low: "low", high: "high" },
+        events: { x: "at", y: ["team"], eventStyle: "Lanes" }
+    };
+    const topOf = (option) => Math.min(...(option.matrix ? ["matrix"] : ["grid", "calendar", "singleAxis", "series"]).flatMap((key) => [option[key] ?? []].flat()).map((part) => part.top).filter((top) => typeof top === "number"));
+    for (const [chartType, props] of Object.entries(charts)) {
+        for (const title of ["Tickets", undefined]) {
+            const option = eventsForHeight(buildOption({ chartType, data, title, ...props }, { locale: "en-US", exportIcons }), 400);
+            const { toolbox } = plotBands(option, 900);
+            // plotBands counts the icons' end and a gap of 5 px
+            assert.ok(topOf(option) >= toolbox.y + toolbox.h - 5, `${chartType}, title ${title}: plot at ${topOf(option)}, toolbox ends at ${toolbox.y + toolbox.h - 5}`);
+        }
+    }
+});

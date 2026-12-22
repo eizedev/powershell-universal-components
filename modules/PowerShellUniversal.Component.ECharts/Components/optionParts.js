@@ -183,6 +183,18 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
+// the toolbox: where it starts below a title, how far down its icons reach from there (measured), and
+// the room for a label that stands on the plot's top edge, such as a reference line's; in px
+const TOOLBOX_BELOW_TITLE = 34;
+const TOOLBOX_END = 35;
+const EDGE_LABEL = 18;
+const BELOW_TITLE = 60;
+
+// where a plot starts in a chart with a title: below the title and, with a toolbox, below its icons (#409)
+export function titledTop(props) {
+    return props.toolbox === false ? BELOW_TITLE : TOOLBOX_BELOW_TITLE + TOOLBOX_END + EDGE_LABEL;
+}
+
 // the room right of the plot for an axis name at the end of the x axis: the gap before the name and
 // about 7 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
 // layout.js capEndName); 0 without a name
@@ -208,16 +220,18 @@ export function withEndName(grid, name, lying = false) {
 /*
  * topAxis: a value axis along the top (the secondary axis of horizontal bars) whose labels need a row.
  * toolboxAxis: a value axis whose top end lies at the right, where the toolbox sits (the right axis of
- * -SecondaryY, the pareto share axis): below a title the toolbox reaches into the plot's top edge, so
- * one row more keeps the axis' top label and its name clear of it (#388).
+ * -SecondaryY, the pareto share axis): its top label and its name need a row below the toolbox (#388).
  */
 export function gridOf(props, legend, { topAxis = false, toolboxAxis = false } = {}) {
+    const toolboxRow = Boolean(props.title) && props.toolbox !== false;
+    const nameRows = (props.yTitle || props.secondaryTitle ? 1 : 0) + (topAxis ? 1 : 0) + (toolboxAxis && toolboxRow ? 1 : 0);
+    const base = props.title ? (props.subtitle ? 80 : BELOW_TITLE) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : TOOLBOX_END + EDGE_LABEL;
     return {
         left: 12,
         right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
         // axis names sit above the axes: one more row so they stay clear of the toolbox
         // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: (props.title ? (props.subtitle ? 80 : 60) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : 48) + (props.dataLabels ? 16 : 0) + (props.yTitle || props.secondaryTitle ? NAME_ROW : 0) + (topAxis ? NAME_ROW : 0) + (toolboxAxis && props.title && props.toolbox !== false ? NAME_ROW : 0) + (props.markPoint ? 30 : 0),
+        top: Math.max(base + nameRows * NAME_ROW, toolboxRow ? titledTop(props) : 0) + (props.dataLabels ? 16 : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };
@@ -311,7 +325,7 @@ export function toolboxOf(props, cartesian, ctx = {}) {
     if (exportIcons && exportIcons.onFullscreen) {
         feature.myFullscreen = { show: true, title: (ctx.texts ?? textsFor()).fullScreen, icon: exportIcons.fullscreen, onclick: exportIcons.onFullscreen };
     }
-    return { show: true, right: 8, top: props.title ? 34 : 0, feature };
+    return { show: true, right: 8, top: props.title ? TOOLBOX_BELOW_TITLE : 0, feature };
 }
 
 /*

@@ -220,10 +220,11 @@ test("pareto: the toolbox has no line, bar or stack switch, and stays clear of t
     const o = pareto({ data: causes, toolbox: true });
     assert.equal(o.toolbox.feature.magicType, undefined);
     assert.ok(o.toolbox.feature.saveAsImage);
-    // the line ends at the top right, where the toolbox sits below a title: one row more than a bar chart
+    // the line ends at the top right, where the toolbox sits below a title: as every plot, it starts below it
     const titled = { data: causes, title: "Tickets" };
     const bar = buildOption({ chartType: "bar", x: "Cause", y: ["Tickets"], ...titled }, {});
-    assert.equal(pareto(titled).grid.top, bar.grid.top + NAME_ROW);
+    assert.equal(pareto(titled).grid.top, bar.grid.top);
+    assert.ok(pareto(titled).grid.top >= pareto({ ...titled, toolbox: false }).grid.top + NAME_ROW);
     assert.equal(pareto({ data: causes }).grid.top, buildOption({ chartType: "bar", data: causes, x: "Cause", y: ["Tickets"] }, {}).grid.top);
 });
 
