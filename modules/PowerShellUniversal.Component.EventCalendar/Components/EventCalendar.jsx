@@ -131,7 +131,7 @@ export default function EventCalendar(props) {
         props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles
     });
     const splitStyle = divider && split !== null ? {
-        "--udec-split": `${split.share}%`, "--udec-split-first": `${split.first}px`,
+        "--udec-split": `${split.share}%`, "--udec-split-token": `${split.tokenWidth}px`,
         "--udec-split-min": `${SPLIT.min}%`, "--udec-split-max": `${SPLIT.max}%`, "--udec-split-calendar": `${SPLIT.calendar}%`
     } : undefined;
 

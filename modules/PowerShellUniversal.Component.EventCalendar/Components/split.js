@@ -14,16 +14,16 @@ export function shareOf(panel, width) {
 }
 
 /**
- * The limits of the panel's share in a frame. They include the width the panel has before the first
- * move (its width token), so a reader can go back to it, as far as the calendar keeps its least share.
- * eventcalendar.css holds a moved panel to the same limits when the frame resizes.
+ * The limits of the panel's share in a frame. They include the width its token gives, so a reader can go
+ * back to it, as far as the calendar keeps its least share. eventcalendar.css holds a moved panel to the
+ * same limits.
  * @param {{ width: number, divider: number }} frame the frame's and the divider's width in pixels
- * @param {number} first the panel's width before the first move in pixels
+ * @param {number} tokenWidth the width the panel's token gives it, in pixels
  * @returns {{ min: number, max: number }}
  */
-export function splitLimits({ width, divider }, first) {
-    const atFirst = shareOf(first, width);
-    return { min: Math.min(SPLIT.min, atFirst), max: Math.min(100 - SPLIT.calendar - shareOf(divider, width), Math.max(SPLIT.max, atFirst)) };
+export function splitLimits({ width, divider }, tokenWidth) {
+    const tokenShare = shareOf(tokenWidth, width);
+    return { min: Math.min(SPLIT.min, tokenShare), max: Math.min(100 - SPLIT.calendar - shareOf(divider, width), Math.max(SPLIT.max, tokenShare)) };
 }
 
 /** @param {number} share @param {{ min: number, max: number }} limits @returns {number} share within the limits */
@@ -32,35 +32,36 @@ export function clampSplit(share, limits = SPLIT) {
 }
 
 /**
- * Where a move to a share puts the divider: `share` within the limits and `first`, or null when that is
- * the panel's first width again, so the panel follows its width token as before the first move.
+ * Where a move to a share puts the divider: `share` within the limits and `tokenWidth`, or null at the
+ * width of the token, which the panel then follows as before the first move.
  * @param {number} share
  * @param {{ width: number, divider: number }} frame
- * @param {number} first
- * @param {number} snap how near to the first width counts as there, in pixels
- * @returns {{ share: number, first: number } | null}
+ * @param {number} tokenWidth
+ * @param {number} snap how near to the token's width counts as there, in pixels
+ * @returns {{ share: number, tokenWidth: number } | null}
  */
-export function moveTo(share, frame, first, snap = 1) {
-    const to = clampSplit(share, splitLimits(frame, first));
-    return Math.abs((to / 100) * frame.width - first) < snap ? null : { share: to, first };
+export function moveTo(share, frame, tokenWidth, snap = 1) {
+    const to = clampSplit(share, splitLimits(frame, tokenWidth));
+    return Math.abs((to / 100) * frame.width - tokenWidth) < snap ? null : { share: to, tokenWidth };
 }
 
+/** The keys the divider takes. */
+export const SPLIT_KEYS = Object.freeze(["ArrowLeft", "ArrowRight", "Home", "End"]);
+
 /**
- * The share a key moves the divider to, or null for a key the divider does not take. A step over the
- * panel's first width stops there.
+ * The share one of SPLIT_KEYS moves the divider to. An arrow step over the token's width stops there.
  * @param {string} key KeyboardEvent.key
  * @param {number} share the share now
  * @param {{ min: number, max: number }} limits
- * @param {{ rtl?: boolean, first?: number }} [layout] rtl: the panel is on the left (a right-to-left
- *   page); first: the share of the panel's first width
+ * @param {{ rtl?: boolean, tokenShare?: number }} [layout] rtl: the panel is on the left (a
+ *   right-to-left page); tokenShare: the share the panel's token gives it
  */
-export function splitForKey(key, share, limits = SPLIT, { rtl = false, first } = {}) {
-    // the arrows move the divider where they point; Home: the least panel, End: the widest
-    const left = rtl ? -SPLIT.step : SPLIT.step;
+export function splitForKey(key, share, limits = SPLIT, { rtl = false, tokenShare } = {}) {
     if (key === "Home") return limits.min;
     if (key === "End") return limits.max;
-    if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
-    const next = key === "ArrowLeft" ? share + left : share - left;
-    const over = (share - first) * (next - first) < 0;
-    return clampSplit(over ? first : next, limits);
+    // the arrows move the divider where they point: to the left the panel gets wider, on a
+    // right-to-left page narrower
+    const next = (key === "ArrowLeft") === rtl ? share - SPLIT.step : share + SPLIT.step;
+    const over = (share - tokenShare) * (next - tokenShare) < 0;
+    return clampSplit(over ? tokenShare : next, limits);
 }
