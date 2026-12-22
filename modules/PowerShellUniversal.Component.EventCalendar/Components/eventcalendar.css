@@ -12,8 +12,9 @@
  *                        psu.css where both have one.
  * The resolved values are --udec-* on the component's root; the rules use only those. EventCalendar
  * itself is styled through its documented --ec-* properties and the udec-ec-* and udec-view-* classes
- * the module adds through its `theme` option (theme.js). The one exception: the scroll padding reads
- * two size variables EventCalendar sets on its main element (below). The tokens are documented in docs/eventcalendar/themes.md
+ * the module adds through its `theme` option (theme.js). Two exceptions, each marked below: the scroll
+ * padding reads two size variables EventCalendar sets on its main element, and the month sets its row
+ * height. The tokens are documented in docs/eventcalendar/themes.md
  * (tests/js/eventcalendar-tokens.test.js keeps both in step).
  *
  * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
@@ -262,8 +263,8 @@
 .udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run):focus-visible { position: relative; z-index: var(--udec-focus-layer); }
 /* the search field's label rises, not the field (a flex item), so the magnifier stays above it */
 .udec .udec-search:focus-within { z-index: var(--udec-focus-layer); }
-/* events keep EventCalendar's own position (absolute in the time grid) */
 .udec .udec-ec-day-foot a:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
+/* events keep EventCalendar's own position (absolute in the time grid) */
 .udec .udec-event:focus-visible { z-index: var(--udec-focus-layer); outline-offset: calc(-1 * var(--udec-focus-width)); }
 /* Firefox lets Tab reach EventCalendar's scrolling box: the same ring as the controls */
 .udec .udec-ec-main:focus-visible { position: relative; z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
@@ -496,12 +497,16 @@
     --udec-month-link: calc(var(--udec-font-size-small) * 1.3);
     --udec-month-pad: calc(var(--udec-space-1) / 2);
     --udec-month-header: calc(var(--udec-month-head) + var(--udec-space-3) + var(--udec-line-width));
-    --ec-row-height: minmax(calc(var(--udec-month-head) + 2 * var(--udec-month-pad) + 2 * (var(--udec-month-line) + 2 * var(--udec-month-pad) + var(--udec-line-width)) + var(--udec-month-link) + var(--udec-line-width)), 1fr);
+    --udec-month-event: calc(var(--udec-month-line) + 2 * var(--udec-month-pad) + var(--udec-line-width));
+    --udec-month-least: calc(var(--udec-month-head) + 2 * var(--udec-month-pad) + 2 * var(--udec-month-event) + var(--udec-month-link) + var(--udec-line-width));
+    /* not in EventCalendar's documented list; a browser test fails when an update drops it */
+    --ec-row-height: minmax(var(--udec-month-least), 1fr);
     overflow: auto;
     /* what Tab reaches, and a day's list, scroll clear of the sticky weekdays */
     scroll-padding-top: var(--udec-month-header);
     .udec-ec-header .udec-ec-col-head { padding-block: calc(var(--udec-space-3) / 2); line-height: var(--udec-month-head); }
-    .udec-ec-popup { max-block-size: calc(100cqh - var(--udec-month-header)); }
+    /* the height in sight, from dayPopup.js */
+    .udec-ec-popup { max-block-size: calc(var(--udec-month-in-sight, 100%) - var(--udec-month-header)); }
     .udec-event { padding-block: var(--udec-month-pad); line-height: var(--udec-month-line); }
     .udec-ec-day > .udec-ec-day-head { padding-block: var(--udec-month-pad); line-height: var(--udec-month-head); }
     .udec-ec-day-foot { padding: 0; font-size: var(--udec-font-size-small); line-height: var(--udec-month-link); }
@@ -548,7 +553,7 @@
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
 .udec .udec-main { display: flex; flex-direction: column; height: var(--udec-height); min-width: 0; }
-.udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; container-type: size; }
+.udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; container: udec-calendar / inline-size; }
 
 /* the divider (Divider.jsx, after pivotkit's): the panel's border line, an accent line while pointed
    at, dragged or focused, and a grip in the middle that says it can be dragged */
@@ -583,7 +588,10 @@
 /* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
 @container udec (max-width: 30em) {
     .udec .udec-search { flex-basis: 100%; max-width: none; }
-    /* a day has no room for "+3 more"; the word stays in the link's accessible name */
+}
+/* a narrow calendar, also beside a wide panel: a day has no room for "+12 more"; the word stays in the
+   link's accessible name */
+@container udec-calendar (max-width: 34em) {
     .udec .udec-more-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 

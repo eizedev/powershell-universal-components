@@ -1191,7 +1191,21 @@ test("Event calendar: a full day of the month shows three events above its link,
     await expect.poll(() => drawn("2026-08-12"), "a narrow calendar").toBe(2);
     // the word is out of sight, the name keeps it
     await expect(more(23)).toHaveText("+23 more");
-    expect(await more(23).locator(".udec-more-word").evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    const word = more(23).locator(".udec-more-word");
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    // the calendar is narrow beside a wide panel, in a frame that is not
+    await frame({ width: "780px", "--psu-calendar-panel-width": "380px" });
+    await expect.poll(() => example.locator(".udec-calendar").evaluate((e) => e.clientWidth)).toBeLessThan(420);
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
+test("Event calendar: a height that follows the content (-Height auto) shows the whole month", async ({ page }) => {
+    const { example, frame, show, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "auto" });
+    await show(["2026-08-12"], 25);
+    await expect.poll(() => drawn("2026-08-12")).toBeGreaterThanOrEqual(2);
+    expect(await scrolls()).toBe(false);
+    await expect(example.locator('time[datetime="2026-08-31"]')).toBeVisible();
 });
 
 test("Event calendar: a low month scrolls and keeps two events a day; the day's list and what the keyboard reaches stay in sight", async ({ page, browserName }) => {
@@ -1209,6 +1223,9 @@ test("Event calendar: a low month scrolls and keeps two events a day; the day's 
     for (const link of [more(23).first(), more(23).last()]) {
         await link.click();
         await expect.poll(() => inSight(example.getByRole("dialog"))).toBe(true);
+        const last = example.getByRole("dialog").locator(".udec-event").last();
+        await last.scrollIntoViewIfNeeded();
+        expect(await inSight(last), "the list scrolls to its last event").toBe(true);
         await page.keyboard.press("Escape");
         await expect(example.getByRole("dialog")).toHaveCount(0);
     }
