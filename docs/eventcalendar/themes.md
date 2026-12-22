@@ -71,6 +71,7 @@ An event is a chip in a calm tint of its type colour. The type filter's swatches
 - In the week and day views a chip shows the lines that fit whole. With room for one line, the start
   stands beside the title if it fits and the event ends the same day. An event of a few minutes is
   one line high.
+- In the timeline the texts stay in view on a sideways scroll, the subtitle only while it fits whole.
 - A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
   time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
