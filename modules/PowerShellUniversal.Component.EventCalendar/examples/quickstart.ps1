@@ -31,7 +31,7 @@ New-UDApp -Title 'Maintenance' -Content {
     $calendar = @{
         Events = $events; Resources = $rings; View = 'ResourceTimelineWeek'
         Types  = [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
-        Search = $true; TypeFilter = $true; Export = 'Csv', 'Ics'; Height = '520px'
+        Search = $true; TypeFilter = $true; Export = 'Csv', 'Ics'
     }
     New-UDEventCalendar @calendar -OnEventClick {
         Show-UDToast -Message "$($EventData.title): $($EventData.start)"
