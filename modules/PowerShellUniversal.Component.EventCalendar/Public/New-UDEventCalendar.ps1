@@ -36,13 +36,15 @@ function New-UDEventCalendar {
     .PARAMETER Date
         The date to show first. Default: today.
     .PARAMETER Locale
-        The formats of dates and times and of the CSV export, e.g. de-DE. Default: the browser's, also for a tag the
+        The formats of dates, times and names of weekdays and months on screen, and of the CSV export, e.g. de-DE. Default: the browser's, also for a tag the
         browser does not accept.
     .PARAMETER DateLocale
-        The formats of dates and times and the names of months and weekdays, e.g. en-GB. Default: -Locale.
+        The formats of dates, times and names of weekdays and months on screen, e.g. en-GB. Default: -Locale,
+        also for a tag the browser does not accept.
     .PARAMETER NumberLocale
         The number format whose list separator the CSV export uses: a semicolon where the decimal mark is a
-        comma, e.g. de-DE, else a comma. Default: -Locale.
+        comma, e.g. de-DE, else a comma. Default: -Locale, also for a tag
+        the browser does not accept.
     .PARAMETER TimeZone
         The time zone the calendar shows: a zone name the browser knows (Europe/Berlin, CET, GMT), UTC, an
         offset (+02:00) or local (the browser's, default). A name the browser does not know, such as a

@@ -1211,6 +1211,11 @@ test("Event calendar: -DateLocale sets the dates of the views and the panel, -Nu
     await expect(example.locator(".udec-ec-main")).toContainText("Montag");
     await expect(example.locator(".udec-when").first()).toContainText(/\d{2}\.\d{2}\./);
     expect(await header()).toContain("Id,Title,Start");
+    // the title over the calendar, and the start an event shows, 24 hours instead of AM and PM
+    await example.locator(".udec-views").getByRole("button", { name: "Week", exact: true }).click();
+    await expect(example.locator(".udec-title")).toHaveText(/^\d{1,2}\./);
+    await expect(example.locator(".udec-event-start").first()).toHaveText(/^\d{1,2}:\d{2}$/);
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
     await set({ locale: "en-US", dateLocale: undefined, numberLocale: "de-DE" });
     await expect(example.locator(".udec-ec-main")).toContainText("Monday");
     expect(await header()).toContain("Id;Title;Start");
