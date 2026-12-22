@@ -32,12 +32,19 @@ export function fitSubtitles(host) {
 /** Keeps the subtitles fitted while `host` scrolls or changes its size. Returns the clean-up. */
 export function watchSubtitles(host) {
     const fit = () => fitSubtitles(host);
+    let left = null;
+    // up and down nothing changes sides
+    const scrolled = ({ target }) => {
+        if (target.scrollLeft === left) return;
+        left = target.scrollLeft;
+        fit();
+    };
     // the scroll box comes and goes with the view, and its scroll event does not bubble
-    host.addEventListener("scroll", fit, { capture: true, passive: true });
+    host.addEventListener("scroll", scrolled, { capture: true, passive: true });
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     observer?.observe(host);
     return () => {
-        host.removeEventListener("scroll", fit, { capture: true });
+        host.removeEventListener("scroll", scrolled, { capture: true });
         observer?.disconnect();
     };
 }

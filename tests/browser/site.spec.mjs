@@ -1059,12 +1059,10 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         el.calendar.setOption("events", [{ ...event, end: new Date(event.start.getTime() + 20 * 3600000), extendedProps: { subtitle: "A team with a name far too long for this event" } }]);
     });
     await expect.poll(shown).toBe("1");
-    const main = example.locator(".udec-ec-main");
-    await main.evaluate((el) => { el.parentElement.style.width = "360px"; el.style.width = "360px"; });
-    await main.evaluate((el) => { el.scrollLeft += 5; });
+    const resize = (width) => example.locator(".udec-calendar").evaluate((el, width) => { Object.assign(el.style, { width, flex: width && "none" }); }, width);
+    await resize("360px");
     await expect.poll(shown).toBe("0");
-    await main.evaluate((el) => { el.parentElement.style.width = ""; el.style.width = ""; });
-    await main.evaluate((el) => { el.scrollLeft += 5; });
+    await resize("");
     await expect.poll(shown).toBe("1");
     // an all-day event has no time, and its title stays too
     await example.locator(".udec-calendar").evaluate((el) => {
