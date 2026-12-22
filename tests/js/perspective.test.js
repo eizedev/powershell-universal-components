@@ -73,16 +73,32 @@ test("viewerConfig: wrong value types, unknown names and malformed sorts are rep
     assert.equal(problems.length, 8);
 });
 
-test("viewerConfig: -Filter accepts expression columns, typed as the viewer reports them", () => {
+test("-Filter takes expression columns of -Config, with values of the type the table gives them", async () => {
     const keys = ["Hours", "Team"];
-    const config = { expressions: { double: '"Hours" * 2', label: '"Team" + "!"', untyped: '"Team"' } };
-    // the schema as the viewer reports it: an expression's type comes from the view, not the data
-    const schema = { Hours: "float", Team: "string", double: "float", label: "string" };
+    const schema = { Hours: "float", Team: "string" };
+    // answers like Perspective's Table.validate_expressions: types for the valid ones, errors for the others
+    const table = { validate_expressions: async () => ({ expression_schema: { double: "float", label: "string" }, errors: { broken: {} } }) };
+    const props = {
+        filter: ["double > 7", "Double <= 7.5", "label == 007", "broken == 1", "double == abc"],
+        config: { expressions: { double: '"Hours" * 2', label: 'upper("Team")', broken: '"Nope" + 1' } }
+    };
+    const types = await mod.columnTypes(table, props, schema);
+    assert.deepEqual(types, { Hours: "float", Team: "string", double: "float", label: "string" });
     const problems = [];
-    const c = mod.viewerConfig({ filter: ["double > 7", "Double <= 7.5", "label == Network!", "untyped == 007", "double == abc"], config }, keys, "light", schema, problems);
-    assert.deepEqual(c.filter, [["double", ">", 7], ["double", "<=", 7.5], ["label", "==", "Network!"], ["untyped", "==", "007"]], "numbers reach the viewer as numbers, a type-less expression filters as text");
+    const c = mod.viewerConfig(props, keys, "light", types, problems);
+    assert.deepEqual(c.filter, [["double", ">", 7], ["double", "<=", 7.5], ["label", "==", "007"], ["broken", "==", "1"]]);
     assert.equal(problems.length, 1);
-    assert.match(problems[0], /^-Filter "double == abc": "abc" is not a number/);
+    assert.match(problems[0], /^-Filter "double == abc": "abc" is not a number \(column double is float\)/);
+});
+
+test("columnTypes: the data's types win, and the table is asked only for a filter with expressions", async () => {
+    const schema = { Hours: "integer" };
+    const expressions = { Hours: "'text'" };
+    const table = { validate_expressions: async () => ({ expression_schema: { Hours: "string" }, errors: {} }) };
+    assert.deepEqual(await mod.columnTypes(table, { filter: "Hours > 1", config: { expressions } }, schema), schema);
+    // no table: asking it would throw
+    assert.equal(await mod.columnTypes(null, { config: { expressions } }, schema), schema);
+    assert.equal(await mod.columnTypes(null, { filter: "Hours > 1", config: { plugin: "Y Bar" } }, schema), schema);
 });
 
 test("toolbar labels: -Labels replaces single labels, keys without regard to case", () => {

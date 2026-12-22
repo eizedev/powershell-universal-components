@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
 import { useLatest } from "../../../shared/js/useLatest";
-import { THEMES, viewerConfig, prepareRows, toolbarLabels, switchTarget, isChartPlugin, TABLE_PLUGIN } from "./prepare";
+import { THEMES, viewerConfig, columnTypes, prepareRows, toolbarLabels, switchTarget, isChartPlugin, TABLE_PLUGIN } from "./prepare";
 
 /*
  * <perspective-viewer> with the rows New-UDPerspective sends: a datagrid, pivot and chart that users
@@ -34,22 +34,6 @@ async function filledTable(worker, schema, rows) {
     }
 }
 
-// the types of -Config's expression columns as the viewer computes them (a filter value takes its type
-// from here). A throwaway view computes them; an expression that fails here is reported by restore()
-async function expressionTypes(table, config) {
-    const expressions = config && config.expressions;
-    if (!expressions || typeof expressions !== "object") return {};
-    let view = null;
-    try {
-        view = await table.view({ expressions });
-        return await view.schema();
-    } catch {
-        return {};
-    } finally {
-        if (view) await view.delete().catch(() => {});
-    }
-}
-
 /*
  * Pro Dark inverts the plugin selector on hover (white background, dark text), which flashes white
  * in a dark app. The rule lives in the viewer's shadow root, so the override goes there: the hover
@@ -72,6 +56,18 @@ function softenPluginHover(viewer) {
         hoverSheet.replaceSync(HOVER_FIX);
     }
     if (!root.adoptedStyleSheets.includes(hoverSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hoverSheet];
+}
+
+// a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
+// that are gone, so the view starts again from the parameters. Returns the entries it left out.
+async function showTable(viewer, table, prepared, latest, modeRef) {
+    await viewer.load(table);
+    // the viewer has its shadow root (and Perspective's styles) once it is defined
+    softenPluginHover(viewer);
+    const types = await columnTypes(table, latest.current, prepared.schema);
+    const problems = [];
+    await viewer.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
+    return problems;
 }
 
 // colours of the toolbar per mode (MUI's defaults, as PSU's own buttons use them)
@@ -144,14 +140,7 @@ export default function Perspective(props) {
                 tableRef.current = { table, schemaKey };
                 try {
                     if (viewerRef.current) {
-                        await viewerRef.current.load(table);
-                        // the viewer has its shadow root (and Perspective's styles) once it is defined
-                        softenPluginHover(viewerRef.current);
-                        // first load, or other columns: the reader's layout may name columns that are
-                        // gone, so the view starts again from the parameters
-                        const problems = [];
-                        const types = { ...(await expressionTypes(table, latest.current.config)), ...prepared.schema };
-                        await viewerRef.current.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
+                        const problems = await showTable(viewerRef.current, table, prepared, latest, modeRef);
                         if (problems.length && !cancelled) setError(problems.join("; "));
                     }
                 } finally {

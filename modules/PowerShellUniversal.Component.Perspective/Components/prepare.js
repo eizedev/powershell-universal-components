@@ -52,8 +52,23 @@ function filterValue(raw, operator, type) {
     return typed(raw);
 }
 
+// the expression columns that -Config defines: name -> expression
+function expressionsOf(props) {
+    const expressions = props.config && props.config.expressions;
+    return expressions && typeof expressions === "object" ? expressions : {};
+}
+
+// column -> type for the values of -Filter: the data's columns, and the expression columns as the table
+// types them. An expression it refuses gets no type; the viewer reports it.
+export async function columnTypes(table, props, schema) {
+    const expressions = expressionsOf(props);
+    if (!props.filter || !Object.keys(expressions).length) return schema;
+    const { expression_schema: types } = await table.validate_expressions(expressions);
+    return { ...types, ...schema };
+}
+
 // the viewer configuration from the simple parameters; -Config (the full Perspective config) wins.
-// `schema` (column -> type) types filter values; unparsable entries are reported in `problems`.
+// `schema` (columnTypes) types filter values; unparsable entries are reported in `problems`.
 export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
     const config = {
         plugin: props.plugin || "Datagrid",
@@ -61,7 +76,7 @@ export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
         settings: Boolean(props.settings)
     };
     // expression columns defined in -Config are valid names too
-    const expressions = props.config && props.config.expressions && typeof props.config.expressions === "object" ? Object.keys(props.config.expressions) : [];
+    const expressions = Object.keys(expressionsOf(props));
     if (props.columns) config.columns = mapColumns(props.columns, keys, "-Columns", problems, expressions);
     if (props.groupBy) config.group_by = mapColumns(props.groupBy, keys, "-GroupBy", problems, expressions);
     if (props.splitBy) config.split_by = mapColumns(props.splitBy, keys, "-SplitBy", problems, expressions);
@@ -92,7 +107,7 @@ export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
             try {
                 return [parsed.column, op, filterValue(parsed.rest.slice(op.length), op, schema[parsed.column])];
             } catch (e) {
-                problems.push(`-Filter "${f}": ${e.message} (column ${parsed.column} is ${schema[parsed.column] ?? "text"})`);
+                problems.push(`-Filter "${f}": ${e.message} (column ${parsed.column} is ${schema[parsed.column]})`);
                 return null;
             }
         }).filter(Boolean);
