@@ -281,6 +281,8 @@ test("a short event gets a spacer only where its chip would cover a later event 
     assert.deepEqual(spans([event(0, at(1), at(9, 10)), event(1, at(9, 10), at(12))], { ...size, from: at(9) }), [["0", 550, 600]]);
     const [spacer] = spacersFor([short, event(1, at(9, 10), at(12))], size);
     assert.ok(isSpacer(spacer) && !isSpacer(short));
+    // a row from any source is an event, whatever its id is
+    assert.ok(!isSpacer({ ...short, id: "udec-spacer:0" }));
     assert.equal(spacer.extendedProps, short.extendedProps);
 });
 

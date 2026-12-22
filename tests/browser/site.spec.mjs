@@ -1012,6 +1012,53 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });
     expect(covered).toBe(true);
+    // sideways in the timeline the title and the time stay side by side beside the row names, up to the
+    // event's end, and the subtitle passes behind them
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    for (const subtitle of ["Team", "A team with a name far too long for this event"]) {
+        await example.locator(".udec-calendar").evaluate((el, subtitle) => {
+            const ec = el.calendar;
+            const first = ec.getView().currentStart;
+            const at = (minute) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + 3, 0, minute);
+            const minutes = (300 / ec.getOption("slotWidth")) * (ec.getOption("slotDuration").seconds / 60);
+            const [{ children, id }] = ec.getOption("resources");
+            ec.setOption("events", [{ id: "long", title: "Day", start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
+        }, subtitle);
+        await expect(long.locator(".udec-subtitle")).toHaveText(subtitle);
+        const scrolled = (by) => long.evaluate((el, by) => {
+            const main = el.closest(".udec-ec-main");
+            const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
+            main.scrollLeft += el.getBoundingClientRect().left - names + by;
+            const [title, time] = [".udec-event-title", ".udec-event-time"].map((s) => el.querySelector(s));
+            const [a, b] = [title, time].map((e) => e.getBoundingClientRect());
+            const y = a.top + a.height / 2;
+            const seen = (x) => document.elementFromPoint(x, y);
+            return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(a.left - names), gap: Math.round(b.left - a.right), row: Math.round(b.top - a.top),
+                onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null };
+        }, by);
+        const { gap, row } = await scrolled(-50);
+        expect(gap).toBeGreaterThan(1);
+        // 220 leaves 80 pixels of the event: little more than the line needs
+        for (const by of [30, 60, 120, 220]) {
+            const at = await scrolled(by);
+            expect(at.chip, `${by}`).toBeLessThan(5 - by);
+            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false });
+            expect(at.title, `${by}`).toBeGreaterThanOrEqual(0);
+            expect(at.title, `${by}`).toBeLessThan(12);
+        }
+    }
+    // an all-day event has no time, and its title stays too
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, allDay: true }]);
+    });
+    await expect(long.locator(".udec-event-time")).toHaveCount(0);
+    expect(await long.evaluate((el) => {
+        const main = el.closest(".udec-ec-main");
+        const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
+        main.scrollLeft += el.getBoundingClientRect().left - names + 200;
+        return Math.round(el.querySelector(".udec-event-title").getBoundingClientRect().left - names);
+    })).toBe(4);
 });
 
 test("Event calendar: in the timeline a short event covers no other one, and its spacer is counted, exported and reached nowhere", async ({ page }) => {

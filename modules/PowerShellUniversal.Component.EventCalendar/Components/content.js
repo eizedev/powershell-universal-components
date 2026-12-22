@@ -58,6 +58,12 @@ export function eventContent({ event, timeText, view }, locale) {
     const nodes = [line(TITLE, event.title)];
     const time = timeOf(event, timeText);
     if (time) nodes.push(VIEW_KINDS[view.type] === "time-grid" ? rangeAndStart(time, event, locale) : line(TIME, time));
+    // in the timeline they stay in sight as one line while a long event scrolls (eventcalendar.css)
+    if (VIEW_KINDS[view.type] === "timeline") {
+        const sticky = line("udec-event-line", "");
+        sticky.append(...nodes.splice(0));
+        nodes.push(sticky);
+    }
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
     if (subtitle) nodes.push(line(`${TITLE} udec-subtitle`, subtitle));
     return { domNodes: nodes };

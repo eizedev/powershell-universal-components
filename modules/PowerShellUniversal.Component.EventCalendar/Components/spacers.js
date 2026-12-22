@@ -8,7 +8,8 @@ import { VIEW_KINDS } from "./theme.js";
  * keeps free of other events: the follower moves one line down. The event itself keeps its times
  * everywhere, and whatever counts or exports events leaves the spacers out (events.js inView).
  */
-const PREFIX = "udec-spacer:";
+// with a part no data can know: a row whose id looked like a spacer's would not be shown
+const PREFIX = `udec-spacer:${Math.random().toString(36).slice(2)}:`;
 // a chip may reach this far into the next one, in pixels: its rounded corner, no text
 const TOLERANCE = 3;
 
