@@ -7,8 +7,8 @@ import { eventPayload, overlaps } from "./events.js";
 /*
  * Delete in the panel: the event leaves the calendar at once, then -OnDelete runs. When its script
  * fails, the event goes back to its place and the status line over the grid names it (EventCalendar.jsx),
- * until the reader selects or deletes an event or PowerShell sends new events. `rows` are the rows
- * PowerShell sent last: newer ones show what is stored, so they win over an event put back.
+ * until the reader selects or deletes an event or PowerShell sends new events or a reload. `rows` are
+ * the rows PowerShell sent last: newer ones show what is stored, so they win over an event put back.
  */
 export function useDelete({ props, rows, calendar, root, selected, setSelected, labels }) {
     // the id of the event the panel says "Deleted." about

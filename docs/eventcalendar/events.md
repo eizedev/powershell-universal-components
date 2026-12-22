@@ -26,14 +26,12 @@ change at once and reports it to the handler. Saving it is your script's job.
 
 When your script refuses a change, the calendar has to go back to what is saved:
 
-- a delete: let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`. The event comes back
-  to its place, and a line over the calendar says that it could not be deleted;
-- a move or a resize: send the stored state with `Set-UDEventCalendarData`, as below. An event your
-  script created in `-OnCreate` shows the same way.
-
-### Which room is free when today?
-
---8<-- "examples/which-room-is-free-when-today.md"
+- **Delete:** let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`. The event comes
+  back to its place, and a line over the calendar says that it could not be deleted.
+- **Move or resize:** send the stored state with `Set-UDEventCalendarData`. `throw` in `-OnChange`
+  does not undo the change. A calendar with `-LoadEvents` takes `-Reload` instead of `-Events`.
+- **Create:** do nothing, because the calendar added nothing. To show an event your script saved, send
+  the stored state in the same way.
 
 This script saves a move, or sends the stored state back when the room is taken:
 
@@ -45,6 +43,10 @@ This script saves a move, or sends the stored state back when the room is taken:
     }
 }
 ```
+
+### Which room is free when today?
+
+--8<-- "examples/which-room-is-free-when-today.md"
 
 ## The reader's state: Get-UDElement
 
@@ -107,7 +109,7 @@ log, and the calendar shows a message instead:
 - over the grid: "The events could not be loaded." (label `loadFailed`);
 - over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
   `{title}` stands for the event's title). It goes away when the reader selects, closes or deletes an
-  event, or when `Set-UDEventCalendarData` sends new ones;
+  event, or when `Set-UDEventCalendarData` sends new ones or runs with `-Reload`;
 - in the panel: "The details could not be loaded." (label `detailFailed`).
 
 ## Security
