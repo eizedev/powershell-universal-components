@@ -905,6 +905,11 @@ async function openWithDelete(page) {
         const outer = fiber.return.memoizedProps;
         window.deletes = {
             finish: (id, fails) => calls[id](fails ? failed : "[]"),
+            // -LoadEvents, used from a mount on; `loadFails` makes its script fail
+            load: () => {
+                setState({ loadEvents: async () => window.deletes.loadFails ? failed : JSON.stringify(events) });
+                window.deletes.remount();
+            },
             send: (change) => setState({ events: new Function("events", `return ${change}`)(events) }),
             remount: () => {
                 const { Component } = outer;
@@ -951,9 +956,11 @@ test("Event calendar: an event comes back to its place when the -OnDelete script
     await expect(example.locator(".udec-panel")).toContainText("Team Windows");
     await expect.poll(box).toEqual(before.box);
     expect(await events()).toBe(before.events);
-    // the focus is where it was: the next try needs no way back
-    await expect(remove).toBeFocused();
-    await page.keyboard.press("Enter");
+    // the focus is back in the panel, on the title: a Space to scroll does not delete the event again
+    await expect(title).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(event(first)).toHaveCount(1);
+    await remove.click();
     await expect(event(first)).toHaveCount(0);
     await expect(status).toBeEmpty();
     // another event opened before the script fails stays open; its selection takes "Deleted." away
@@ -990,6 +997,38 @@ test("Event calendar: two deletes that fail are both named, both events are back
     await expect(status).toContainText(second);
     await expect(title).toHaveText(second);
     expect(await events()).toBe(before);
+    // the later event deleted first, and its script fails first
+    await remove.click();
+    await event(first).click();
+    await remove.click();
+    await finish("p1", true);
+    await finish("p0", true);
+    await expect(status).toContainText(second);
+    await expect(title).toHaveText(first);
+    expect(await events()).toBe(before);
+});
+
+test("Event calendar: a failed delete does not hide that a search matches nothing or that the events could not be loaded", async ({ page }) => {
+    const { example, event, status, remove, finish } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toContainText(name);
+    const search = example.getByRole("searchbox");
+    await search.fill("no such event");
+    await expect(status).toHaveText(/^No events match.*Patch window Ring 0.*deleted\.$/);
+    await search.fill("");
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    // with -LoadEvents, in a range whose load fails
+    await page.evaluate(() => window.deletes.load());
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    await page.evaluate(() => { window.deletes.loadFails = true; });
+    await example.getByRole("button", { name: /^Next/ }).click();
+    await expect(status).toHaveText(/^The events could not be loaded\..*Patch window Ring 0.*deleted\.$/);
 });
 
 test("Event calendar: a failed delete shows with the panel collapsed, and at phone width with long details", async ({ page }) => {

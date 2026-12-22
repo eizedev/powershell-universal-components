@@ -7,25 +7,25 @@ import { eventPayload, overlaps } from "./events.js";
 /*
  * Delete in the panel: the event leaves the calendar at once, then -OnDelete runs. When its script
  * fails, the event goes back to its place and the status line over the grid names it (EventCalendar.jsx),
- * until the reader selects or deletes an event or PowerShell sends new events. `sent` are the rows as
- * PowerShell sent them last: newer rows show what is stored, so they win over an event put back.
+ * until the reader selects or deletes an event or PowerShell sends new events. `rows` are the rows
+ * PowerShell sent last: newer ones show what is stored, so they win over an event put back.
  */
-export function useDelete({ props, sent, calendar, root, selected, setSelected, labels }) {
+export function useDelete({ props, rows, calendar, root, selected, setSelected, labels }) {
     // the id of the event the panel says "Deleted." about
     const [deleted, setDeleted] = useState(null);
     const [failures, setFailures] = useState([]);
     // the event selected again after a failure: a new object each time, for the effect below
     const [returned, setReturned] = useState(null);
     const pending = useRef(new Set());
-    const latest = useLatest({ sent, reload: props.reload, deleted, selected });
+    const latest = useLatest({ rows, reload: props.reload, deleted, selected });
 
-    const undo = ({ event, after, sent: before, reload }) => {
+    const undo = ({ event, order, rows: before, reload }) => {
         const ec = calendar.current;
         const now = latest.current;
-        const back = ec.getEventById(event.id) ?? (now.sent === before ? putBack(ec, event, after) : null);
+        const back = ec.getEventById(event.id) ?? (now.rows === before ? putBack(ec, event, order) : null);
         // newer rows without the event: it is deleted
         if (!back) return;
-        setFailures((list) => [...list, { title: event.title, sent: now.sent, reload: now.reload }]);
+        setFailures((list) => [...list, { title: event.title, rows: now.rows, reload: now.reload }]);
         // a -Reload from the script may have been answered before it failed: ask for what is stored now
         if (now.reload !== reload) ec.refetchEvents();
         if (now.deleted !== event.id || now.selected) return;
@@ -47,22 +47,24 @@ export function useDelete({ props, sent, calendar, root, selected, setSelected, 
     const onDelete = () => {
         const ec = calendar.current;
         if (!ec) return;
-        const ids = ec.getEvents().map((e) => e.id);
-        const after = ids.slice(ids.indexOf(selected.id) + 1);
+        // while an earlier delete is pending the calendar misses its event: the order from before it holds
+        const earlier = [...pending.current].find((entry) => entry.rows === rows && entry.order.includes(selected.id));
+        const order = earlier?.order ?? ec.getEvents().map((e) => e.id);
         ec.removeEventById(selected.id);
         setSelected(null);
         setDeleted(selected.id);
         setFailures([]);
         const failed = endpointFailed(props.onDelete({ ...eventPayload(selected), timeZone: timeZoneOf(props.timeZone) }));
-        watch({ event: selected, after, sent, reload: props.reload, failed });
+        watch({ event: selected, order, rows, reload: props.reload, failed });
     };
-    // the reader is where they pressed Delete: the button that went away gets the focus again, and the
-    // message comes into view where the panel is below the calendar
+    // the reader is where they pressed Delete, and the button took the focus with it: the event's title
+    // gets it, not the button, where a key pressed to scroll would delete again. The message comes into
+    // view where the panel is below the calendar
     useEffect(() => {
         const frame = returned && root.current;
         if (!frame) return;
         const { activeElement, body } = frame.ownerDocument;
-        if (!activeElement || activeElement === body) frame.querySelector(".udec-button-danger")?.focus({ preventScroll: true });
+        if (!activeElement || activeElement === body) frame.querySelector(".udec-panel-title")?.focus({ preventScroll: true });
         const status = frame.querySelector(".udec-status");
         const { top, bottom } = status.getBoundingClientRect();
         if (top < 0 || bottom > frame.ownerDocument.defaultView.innerHeight) status.scrollIntoView({ block: "center" });
@@ -71,7 +73,7 @@ export function useDelete({ props, sent, calendar, root, selected, setSelected, 
     return {
         onDelete,
         notice: deleted ? labels.deleted : null,
-        failed: failures.filter((f) => f.sent === sent && f.reload === props.reload)
+        failed: failures.filter((f) => f.rows === rows && f.reload === props.reload)
             .map((f) => labels.deleteFailed.replace("{title}", () => f.title)).join(" "),
         /** The reader selected or closed an event. */
         forget: () => {
@@ -90,10 +92,10 @@ export function useDelete({ props, sent, calendar, root, selected, setSelected, 
     };
 }
 
-/** Adds an event at its old place: EventCalendar adds at the end, so those that stood after it follow again. */
-function putBack(ec, event, after) {
+/** Adds an event at its place in `order`: EventCalendar adds at the end, so those that stand after it follow again. */
+function putBack(ec, event, order) {
     const back = ec.addEvent(event);
-    for (const id of after) {
+    for (const id of order.slice(order.indexOf(event.id) + 1)) {
         const next = ec.getEventById(id);
         if (!next) continue;
         ec.removeEventById(id);

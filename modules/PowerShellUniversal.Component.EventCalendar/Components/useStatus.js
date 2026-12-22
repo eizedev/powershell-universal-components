@@ -15,6 +15,8 @@ export function useStatus(calendar, needle, hidden, labels, deleteFailed) {
         const n = hiddenByFilter(inView(calendar.current), needle, hidden);
         setCount((now) => (now === n ? now : n));
     };
-    const message = deleteFailed || (loadFailed ? labels.loadFailed : count ? labels.noMatch.replace("{count}", String(count)) : "");
+    const view = loadFailed ? labels.loadFailed : count ? labels.noMatch.replace("{count}", String(count)) : "";
+    // what the grid shows comes first, a failed delete does not hide it
+    const message = [view, deleteFailed].filter(Boolean).join(" ");
     return { message, sync, setLoadFailed };
 }

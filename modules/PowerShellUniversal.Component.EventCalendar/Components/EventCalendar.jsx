@@ -58,7 +58,7 @@ export default function EventCalendar(props) {
         deletion: () => deletion
     });
     const { nav, sync: syncNav, go } = useNavigation(calendar, timeZoneOf(props.timeZone));
-    const deletion = useDelete({ props, sent: rows.events, calendar, root, selected, setSelected, labels });
+    const deletion = useDelete({ props, rows: rows.events, calendar, root, selected, setSelected, labels });
     const status = useStatus(calendar, needle, hidden, labels, deletion.failed);
     // created once: they read the latest props through `latest`
     const callbacks = useMemo(() => createCallbacks(latest, {
