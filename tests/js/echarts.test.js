@@ -1688,8 +1688,9 @@ test("-MarkArea leaves the series colours as they are, also with -Facet (#350)",
 });
 
 /*
- * Every type with a toolbox, drawn by the module's ECharts: nothing lies under the icons (#409). The
- * extra charts draw above their plot: a value on the top bar, a reference line's label, axis names.
+ * The types with a grid, a calendar, a matrix, a tree or a block of their own, drawn by the module's
+ * ECharts: nothing lies under the icons (#409). Some draw above their plot: a value on the top bar, a
+ * reference line's label. The round types are placed by fitPlot, which has tests of its own.
  */
 test("no plot, axis label or value lies under the toolbox's icons, with and without a title (#409)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
     const echarts = await import(echartsUrl);
@@ -1763,7 +1764,13 @@ test("without a toolbox a plot keeps its place below the title, also in a tiny c
     assert.equal(buildOption({ chartType: "calendar", data, x: "day", y: ["n"], title: "Tickets", subtitle: "Last week", toolbox: false }, {}).calendar[0].top, 80);
     const tiny = (props) => { const base = buildOption(props, {}); return optionForWidth(base, responsive(base, props), 300); };
     assert.equal(tiny(bar).toolbox.show, false);
-    assert.equal(tiny(bar).grid.top, 60);
+    // every part a tiny chart draws starts where it does without a toolbox
+    const names = { title: "Tickets", yTitle: "Count", xTitle: "Team", secondaryTitle: "Share" };
+    const charts = [bar, { ...bar, y: ["n", "n"], secondaryY: ["n"], ...names }, { ...bar, chartType: "pareto", horizontal: true, ...names }, { ...bar, chartType: "histogram", x: "n" }, { ...bar, chartType: "waterfall" },
+        { ...bar, chartType: "heatmap", y: ["day"], value: "n" }, { ...bar, chartType: "matrix", y: ["day"], value: "n" }, { ...bar, chartType: "calendar", x: "day" }, { ...bar, chartType: "bump", x: "day", groupBy: "team" },
+        { ...bar, chartType: "candlestick", open: "n", close: "n", low: "n", high: "n", volume: "n" }, { ...bar, chartType: "tree", path: ["team", "day"] }];
+    const tops = (option) => ["grid", "matrix", "calendar", "series"].flatMap((key) => [option[key] ?? []].flat()).map((part) => part.top);
+    for (const chart of charts) assert.deepEqual(tops(tiny(chart)), tops(tiny({ ...chart, toolbox: false })), chart.chartType);
     // the app's own top wins
     assert.equal(tiny({ ...bar, options: { grid: { top: 90 } } }).grid.top, 90);
 });

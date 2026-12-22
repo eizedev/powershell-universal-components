@@ -20,7 +20,7 @@ export function candlestick(props, rows, keys, ctx) {
     const legend = legendOf({ ...props, legend: props.legend || "top" }, Boolean(volumeKey));
     const compact = formatter("compact", ctx.locale);
     const grids = volumeKey
-        ? [{ left: 12, right: 24, top: plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, top: "74%", height: "12%", containLabel: true }]
+        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, top: "74%", height: "12%", containLabel: true }]
         : [gridOf(props, legend)];
     const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true }, boundaryGap: true }));
     const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
