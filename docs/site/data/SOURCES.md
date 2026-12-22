@@ -51,15 +51,17 @@ Fetched on 2026-11-08 (`Update-Data.ps1` writes this date), unchanged.
 
 ## Open-Meteo
 
-- Used by the showcase app of PowerShellUniversal.Component.Pivot.Demo (page Weather), not by the site.
+- Used by the weather examples in `../examples.ps1` and by the showcase app of
+  PowerShellUniversal.Component.Pivot.Demo (pages Weather and Report as a file).
 - Request (`Addresses.psd1`): `https://archive-api.open-meteo.com/v1/archive` with the latitudes and
   longitudes of Berlin, London, Madrid, New York, Tokyo and Sydney in one call, `start_date=2024-01-01`,
   `end_date=2025-12-31`, `daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,sunshine_duration`
   and `timezone=auto`; the answer is an array with one object per city, in that order.
-- Changes made by the app (the licence asks to indicate them): one row per city and day; sunshine
-  converted from seconds to hours (one decimal); added city, country, continent, the meteorological
-  season (swapped south of the equator) and "Rain day" (1 for at least 1 mm of rain). The file here is
-  unchanged.
+- Changes made (the licence asks to indicate them); the file here is unchanged:
+    - The examples map the daily means to rows. The site shows the credit under each of them.
+    - The app has one row per city and day, with sunshine converted from seconds to hours (one decimal).
+      It adds city, country, continent, the meteorological season (swapped south of the equator) and
+      "Rain day" (1 for at least 1 mm of rain).
 - [Terms](https://open-meteo.com/en/terms), read on 2026-11-08 (the page shows no date of its own).
   For the free API they say: "You may only use the free API services for non-commercial purposes."
   "Non-commercial use is defined as elaborated by creative commons." Examples of non-commercial use

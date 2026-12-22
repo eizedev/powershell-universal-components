@@ -12,7 +12,7 @@ iPhone Safari).
 
 | Parameter | Effect |
 | --- | --- |
-| `-Zoom Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none |
+| `-Zoom Auto \| Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none; `Auto` (default): wheel/drag, plus a slider where there is much to scroll, such as a time axis or more than 60 categories. Not every chart type zooms |
 | `-ZoomAxis X \| Y \| Both` | zoom along the data (X) or the value axis (Y); with Both, Shift + wheel zooms Y |
 | `-Brush` | select a range with the mouse (toolbox button) |
 | `-Group <name>` | charts with the same group share tooltip, zoom and legend |
