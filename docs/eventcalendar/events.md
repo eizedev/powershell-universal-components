@@ -97,6 +97,7 @@ the event in `$EventData`:
 ```powershell
 New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
     $window = $EventData.id    # the button's own $EventData is the click, not the event
+    if (-not (Test-WindowAccess -Window $window)) { return }    # your own check, see Security
     New-UDTable -Id "vms-$window" -Data (Get-PatchStatus -Window $window)
     New-UDButton -Text 'Open log' -OnClick { Show-UDModal -Content { New-UDTypography -Text (Get-PatchLog $window) } }
 }
@@ -120,8 +121,9 @@ log, and the calendar shows a message instead:
 ## Security
 
 - Every event goes to the browser with all its details, also those a reader never opens. Leave out
-  what readers must not see. `ConvertTo-UDEventCalendarData` sends only the columns you name. Rows that
-  `-LoadEvents` returns without it go to the browser with every property.
+  what readers must not see. `ConvertTo-UDEventCalendarData` sends the columns of its
+  parameters, such as `Title` and `Subtitle`, and what `-Details` returns. Rows that `-LoadEvents`
+  returns without it go to the browser with every property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
   `New-UDEventCalendarLink` refuses anything else.
 - `$EventData` comes from the browser. Treat it like user input:
