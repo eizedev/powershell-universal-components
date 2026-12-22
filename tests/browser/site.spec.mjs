@@ -869,6 +869,29 @@ test.describe("on a touch screen", () => {
         await expect(report).toContainText(/"start": "[^"]+T11:00:00"/);
         await expect(report).toContainText(/"oldStart": "[^"]+T10:00:00"/);
     });
+
+    test("Event calendar: holding an event while the message of a failed delete stands selects that event", async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "only Chromium's protocol can hold a finger");
+        const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+        await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+        // -OnChange switches holding on; six events at the same time stand under each other in one row
+        await example.evaluate(() => window.deletes.editable());
+        await send(`["A", "B", "C", "D", "E", "F"].map((id) => ({ ...events[0], id, title: "Job " + id }))`);
+        await event("Job A").tap();
+        await remove.tap();
+        await finish("A", true);
+        await expect(status).toContainText("Job A");
+        await event("Job D").scrollIntoViewIfNeeded();
+        const box = await event("Job D").boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+        await expect(example.locator(".udec-event.ec-selected").first()).toContainText("Job D");
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect(title).toHaveText("Job D");
+        // also after a click the browser sends for the touch
+        await page.evaluate(() => new Promise((done) => { setTimeout(done, 400); }));
+        await expect(title).toHaveText("Job D");
+    });
 });
 
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
@@ -1119,6 +1142,245 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await example.locator(".udec-event", { hasText: "Patch window Ring 1" }).focus();
     await page.keyboard.press("Enter");
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
+});
+
+// opens the calendar with an -OnDelete whose script answers when the test says so: `finish(id, failed)`
+// answers as PSU does. The page passes setState back as props, as PSU does (charts.jsx WithState):
+// `send(change)` is Set-UDEventCalendarData with the changed rows, `remount` a mount with the same props.
+async function openWithDelete(page) {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((root) => {
+        const calls = {};
+        const failed = '[{"errorRecords":[{"location":""}],"type":"error","refreshInterval":0}]';
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        const { setState, events } = fiber.memoizedProps;
+        const outer = fiber.return.memoizedProps;
+        window.deletes = {
+            finish: (id, fails) => calls[id](fails ? failed : "[]"),
+            // -OnChange, which switches moving on
+            editable: () => {
+                setState({ onChange: () => {} });
+                window.deletes.remount();
+            },
+            // -LoadEvents, used from a mount on; `loadFails` makes its script fail
+            load: () => {
+                setState({ loadEvents: async () => window.deletes.loadFails ? failed : JSON.stringify(events) });
+                window.deletes.remount();
+            },
+            send: (change) => setState({ events: new Function("events", `return ${change}`)(events) }),
+            remount: () => {
+                const { Component } = outer;
+                outer.Component = (props) => Component(props);
+                setState({});
+            }
+        };
+        setState({ onDelete: ({ id }) => new Promise((resolve) => { calls[id] = resolve; }) });
+    });
+    const event = (name) => example.locator(".udec-event", { hasText: name });
+    return {
+        example,
+        event,
+        status: example.locator(".udec-status"),
+        title: example.locator(".udec-panel-title"),
+        remove: example.getByRole("button", { name: "Delete" }),
+        finish: (id, fails) => page.evaluate(([id, fails]) => window.deletes.finish(id, fails), [id, fails]),
+        send: (change) => page.evaluate((change) => window.deletes.send(change), change),
+        // all the calendar knows, in its order: what the grid draws and an export writes
+        events: () => example.locator(".udec-calendar").evaluate((e) => JSON.stringify(e.calendar.getEvents()))
+    };
+}
+
+test("Event calendar: an event comes back to its place when the -OnDelete script fails, and the status line names it", async ({ page }) => {
+    const errors = collectErrors(page);
+    const { example, event, status, title, remove, finish, events } = await openWithDelete(page);
+    const [first, second] = ["Patch window Ring 0", "Patch window Ring 1"];
+    await event(first).click();
+    // in the grid, which the status line moves down
+    const box = () => event(first).evaluate((e) => {
+        const grid = e.closest(".udec-calendar").getBoundingClientRect();
+        const { left, top, width } = e.getBoundingClientRect();
+        return [left - grid.left, top - grid.top, width].map(Math.round).concat(e.className);
+    });
+    await expect(event(first)).toHaveClass(/udec-selected/);
+    const before = { box: await box(), events: await events() };
+    await remove.click();
+    await expect(event(first)).toHaveCount(0);
+    await expect(example.locator(".udec-panel")).toContainText("Deleted.");
+    await finish("p0", true);
+    await expect(status).toContainText(first);
+    await expect(status).toBeInViewport();
+    await expect(title).toHaveText(first);
+    await expect(example.locator(".udec-panel")).toContainText("Team Windows");
+    await expect.poll(box).toEqual(before.box);
+    expect(await events()).toBe(before.events);
+    // the focus is back in the panel, on the title: a Space to scroll does not delete the event again
+    await expect(title).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(event(first)).toHaveCount(1);
+    await remove.click();
+    await expect(event(first)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    // another event opened before the script fails stays open; its selection takes "Deleted." away
+    await event(second).click();
+    await finish("p0", true);
+    await expect(event(first)).toHaveCount(1);
+    await expect(status).toContainText(first);
+    await expect(title).toHaveText(second);
+    // the next selection clears the line; a script that ran leaves the event out, without a message
+    await event(first).click();
+    await expect(status).toBeEmpty();
+    await remove.click();
+    await finish("p0", false);
+    await expect(event(first)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    await expect(example.locator(".udec-panel")).toContainText("Deleted.");
+    expect(errors).toEqual([]);
+});
+
+test("Event calendar: two deletes that fail are both named, both events are back in their order", async ({ page }) => {
+    const { event, status, title, remove, finish, events } = await openWithDelete(page);
+    const [first, second] = ["Patch window Ring 0", "Patch window Ring 1"];
+    const before = await events();
+    await event(first).click();
+    await remove.click();
+    await event(second).click();
+    await remove.click();
+    // the one the panel does not speak of comes back without a selection
+    await finish("p0", true);
+    await expect(status).toContainText(first);
+    await expect(title).toHaveCount(0);
+    await finish("p1", true);
+    await expect(status).toContainText(first);
+    await expect(status).toContainText(second);
+    await expect(title).toHaveText(second);
+    expect(await events()).toBe(before);
+    // the later event deleted first, and its script fails first
+    await remove.click();
+    await event(first).click();
+    await remove.click();
+    await finish("p1", true);
+    await finish("p0", true);
+    await expect(status).toContainText(second);
+    await expect(title).toHaveText(first);
+    expect(await events()).toBe(before);
+});
+
+test("Event calendar: a failed delete does not hide that a search matches nothing or that the events could not be loaded", async ({ page }) => {
+    const { example, event, status, remove, finish } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toContainText(name);
+    const search = example.getByRole("searchbox");
+    await search.fill("no such event");
+    await expect(status).toHaveText(/^No events match.*Patch window Ring 0.*deleted\.$/);
+    await search.fill("");
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    // with -LoadEvents, in a range whose load fails
+    await page.evaluate(() => window.deletes.load());
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    await page.evaluate(() => { window.deletes.loadFails = true; });
+    await example.getByRole("button", { name: /^Next/ }).click();
+    await expect(status).toHaveText(/^The events could not be loaded\..*Patch window Ring 0.*deleted\.$/);
+});
+
+test("Event calendar: a failed delete shows with the panel collapsed, and at phone width with long details", async ({ page }) => {
+    const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await finish("p0", true);
+    await expect(status).toContainText(name);
+    await expect(status).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 700 });
+    await send('events.map((e) => ({ ...e, details: [{ label: "Plan", kind: "list", items: Array.from({ length: 80 }, (_, i) => `Step ${i}`) }] }))');
+    await expect(status).toBeEmpty();
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(title).toHaveText(name);
+    await expect(status).toContainText(name);
+    await expect(status).toBeInViewport();
+});
+
+test("Event calendar: rows PowerShell sends while -OnDelete runs win over the event put back", async ({ page }) => {
+    const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    const panel = example.locator(".udec-panel");
+    // refused without an error: the stored rows bring the event back, and "Deleted." goes
+    await event(name).click();
+    await remove.click();
+    await expect(panel).toContainText("Deleted.");
+    await send("[...events]");
+    await expect(event(name)).toHaveCount(1);
+    await expect(panel).not.toContainText("Deleted.");
+    await finish("p0", false);
+    await expect(event(name)).toHaveCount(1);
+    // the rows leave it out, then the script fails at something else: it is deleted
+    await event(name).click();
+    await remove.click();
+    await send('events.filter((e) => e.id !== "p0")');
+    await finish("p0", true);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(event(name)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    await expect(title).toHaveCount(0);
+});
+
+test("Event calendar: in the timeline a deleted short event takes its spacer away, and gets it back when the script fails", async ({ page }) => {
+    const { example, event, status, remove, finish, send } = await openWithDelete(page);
+    const calendar = example.locator(".udec-calendar");
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    // three events after each other in one row, the first two shorter than their chips
+    await send(`[["Restart", "09:00", "09:05"], ["Check", "09:05", "09:10"], ["Backup", "09:10", "15:00"]].map(([title, from, to]) => {
+        const day = events[0].start.slice(0, 10);
+        return { ...events[0], id: title, title, start: day + "T" + from + ":00", end: day + "T" + to + ":00" };
+    })`);
+    const listed = () => calendar.evaluate((e) => e.calendar.getEvents().map((x) => (x.id.startsWith("udec-spacer:") ? "spacer" : x.id)).join(" "));
+    // the lines the chips stand on: one that covers no other needs none of its own
+    const lines = () => example.locator(".udec-event").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    await event("Restart").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await expect.poll(lines).toBe(2);
+    // the first delete still runs when the second fails: only the second is back
+    await event("Check").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Backup");
+    await finish("Check", true);
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await finish("Restart", true);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    // the message and the count name the reader's events only
+    await expect(status).toHaveText('"Check" could not be deleted. "Restart" could not be deleted.');
+    await example.getByRole("searchbox").fill("nothing like this");
+    await expect(status).toContainText("3");
+});
+
+test("Event calendar: a remount while -OnDelete runs, as PSU does on a theme switch, keeps the message", async ({ page }) => {
+    const { example, event, status, remove, finish } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    const old = await example.elementHandle();
+    await page.evaluate(() => window.deletes.remount());
+    await page.waitForFunction((el) => !el.isConnected, old);
+    await finish("p0", true);
+    await expect(event(name)).toHaveCount(1);
+    await expect(status).toContainText(name);
+    // and a remount after the failure
+    await page.evaluate(() => window.deletes.remount());
+    await expect(status).toContainText(name);
 });
 
 test("Event calendar: the first move of the divider starts at the panel's width, and the divider gets back to it", async ({ page }) => {

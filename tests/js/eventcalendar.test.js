@@ -411,6 +411,14 @@ test("a failed endpoint is told from an answer: PSU's error record, as text or p
     for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
 });
 
+test("a called endpoint failed when its script or the request failed, not when it answered or returned nothing", async () => {
+    const { endpointFailed } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
+    assert.equal(await endpointFailed(Promise.resolve(JSON.stringify(record))), true);
+    assert.equal(await endpointFailed(Promise.reject(new Error("offline"))), true);
+    for (const answer of [undefined, Promise.resolve(""), Promise.resolve([]), Promise.resolve('[{"id":"1"}]')]) assert.equal(await endpointFailed(answer), false);
+});
+
 test("the help of -Labels names every label key except the view names", async () => {
     const { readFileSync } = await import("node:fs");
     const { VIEWS } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js");
@@ -470,6 +478,20 @@ test("a run history without a plan has none: null, missing or empty is not a pla
 test("a run history without runs is left out, like an empty list", () => {
     const blocks = normalizeBlocks([{ label: "Runs", kind: "history", runs: [] }, { label: "Bad", kind: "history", runs: [{ value: "x" }] }, { label: "Owner", kind: "text", value: "A" }]);
     assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
+});
+
+test("a click on an event takes the message of a failed delete away; holding it on a touch screen or moving it does not", () => {
+    const event = { id: "b2", title: "Change board", start: new Date(2026, 11, 14, 10), end: new Date(2026, 11, 14, 11), allDay: false, resourceIds: [] };
+    const forgets = (kind, pointerType) => {
+        let count = 0;
+        const latest = { current: { props: {}, selectedId: "b2", frame: {}, select: () => {}, forgetDelete: () => { count += 1; } } };
+        createHandlers(latest)[kind]({ event, oldEvent: event, jsEvent: { pointerType } });
+        return count;
+    };
+    assert.equal(forgets("eventClick", "mouse"), 1);
+    // the grid would move up under the finger
+    assert.equal(forgets("eventDrop", "touch"), 0);
+    assert.equal(forgets("eventDrop", "mouse"), 0);
 });
 
 test("a drop reports -OnChange only when the event changed; after a touch the panel follows the event, after a mouse only its own", () => {

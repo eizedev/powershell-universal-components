@@ -22,21 +22,23 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
 `-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
-change at once and reports it to the handler. Saving it is your script's job. When the
-`-OnDelete` script fails, the event stays removed from the view until the events are loaded again,
-or you send them with `Set-UDEventCalendarData` ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
+change at once and reports it to the handler. Saving it is your script's job.
 
 On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
 event stays held until the reader touches something else; until then a swipe that starts on it moves
 it. The panel shows the event that was held, also after moving or resizing it. A pen works like a
 finger.
 
-### Which room is free when today?
+When your script refuses a change, the calendar has to go back to what is saved:
 
---8<-- "examples/which-room-is-free-when-today.md"
+- **Delete:** let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`. The event comes
+  back to its place, and a line over the calendar says that it could not be deleted.
+- **Move or resize:** send the stored state with `Set-UDEventCalendarData`. `throw` in `-OnChange`
+  does not undo the change. A calendar with `-LoadEvents` takes `-Reload` instead of `-Events`.
+- **Create:** do nothing, because the calendar added nothing. To show an event your script saved, send
+  the stored state in the same way.
 
-When your script refuses a change, or creates an event, it sends the stored state back. The
-calendar then shows what is saved:
+This script saves a move, or sends the stored state back when the room is taken:
 
 ```powershell
 -OnChange {
@@ -46,6 +48,10 @@ calendar then shows what is saved:
     }
 }
 ```
+
+### Which room is free when today?
+
+--8<-- "examples/which-room-is-free-when-today.md"
 
 ## The reader's state: Get-UDElement
 
@@ -99,10 +105,16 @@ New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
 Prefer `-Details` where it is enough. Its blocks need no round trip to the server, and search and
 export include them. Use `-DetailContent` for what they cannot show.
 
-When the script of `-LoadEvents` or `-DetailContent` fails, its error goes to the app's log. The
-calendar shows a message instead:
+## When a script fails
+
+The script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails when it throws, or when a command
+stops it with `-ErrorAction Stop`. `Write-Error` alone does not count. The error goes to the app's
+log, and the calendar shows a message instead:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
+- over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
+  `{title}` stands for the event's title). It goes away when the reader clicks, closes or deletes an
+  event, or when `Set-UDEventCalendarData` sends new ones or runs with `-Reload`;
 - in the panel: "The details could not be loaded." (label `detailFailed`).
 
 ## Security

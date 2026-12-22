@@ -28,7 +28,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
         <>
             <div className="udec-panel-top">
                 {type && <span className={`udec-tag udec-type-${type.slot}`}>{type.label}</span>}
-                <h3 className="udec-panel-title">{event.title}</h3>
+                {/* takes the focus when the event is back after a failed delete (useDelete.js) */}
+                <h3 className="udec-panel-title" tabIndex={-1}>{event.title}</h3>
             </div>
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}

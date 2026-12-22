@@ -254,7 +254,7 @@
    reads the ring's pixels (tests/browser/focus-ring.mjs). */
 /* the search field stands apart from :is(), whose specificity would else be that of `.udec-search
    input` for every control and win over the events' rule below */
-.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event):focus-visible,
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event, .udec-panel-title):focus-visible,
 .udec .udec-search input:focus-visible {
     outline: var(--udec-focus-width) solid var(--udec-accent);
     outline-offset: var(--udec-line-width);

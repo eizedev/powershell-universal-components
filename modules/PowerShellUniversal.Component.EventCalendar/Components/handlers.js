@@ -25,6 +25,8 @@ export function createHandlers(latest) {
         // the event held on a touch screen is outlined as selected: the panel follows it, so that Delete
         // means the same event
         const touched = Boolean(info.jsEvent?.pointerType) && info.jsEvent.pointerType !== "mouse";
+        // a hold leaves the message of a failed delete to the click that follows the release: without its
+        // line the grid would move under the finger, and that click would open another event
         if (touched || info.event.id === latest.current.selectedId) latest.current.select(info.event);
         // EventCalendar also reports an event that was held or dropped where it was
         if (samePlace(info.event, info.oldEvent)) return;
@@ -38,6 +40,7 @@ export function createHandlers(latest) {
     return {
         eventClick: ({ event }) => {
             latest.current.select(event);
+            latest.current.forgetDelete?.();
             // a collapsed panel opens with the event (the divider keeps its place, EventCalendar.jsx)
             if (latest.current.frame.collapsed) latest.current.frame.setCollapsed(false);
             latest.current.reveal?.();
@@ -112,7 +115,7 @@ export function createCallbacks(latest, { loadEvents, events, convert }) {
     return {
         ...createHandlers(latest),
         eventContent: (info) => isSpacer(info.event) ? "" : eventContent(info, localeOf(latest.current.props.locale)),
-        // the event the panel shows: a class EventCalendar keeps on every chunk of it (EventCalendar.jsx
+        // the event the panel shows: a class EventCalendar keeps on every chunk of it (useSelection.js
         // sets a new function when the selection changes, so EventCalendar asks again)
         eventClassNames: ({ event }) => (event.id === latest.current.selectedId ? [SELECTED] : []),
         eventDidMount: (info) => {

@@ -23,6 +23,7 @@ export const DEFAULT_LABELS = Object.freeze({
     details: "Details",
     empty: "Select an event to see its details.",
     deleted: "Deleted.",
+    deleteFailed: "\"{title}\" could not be deleted.",
     delete: "Delete",
     close: "Close",
     collapse: "Hide details",

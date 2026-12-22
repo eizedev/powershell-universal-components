@@ -71,8 +71,8 @@ function New-UDEventCalendar {
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), views, search, searchPlaceholder,
-        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close,
-        collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
+        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, deleteFailed,
+        delete, close, collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
         noMatch, loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
@@ -97,6 +97,7 @@ function New-UDEventCalendar {
         (Set-UDEventCalendarData).
     .PARAMETER OnDelete
         Adds Delete to the panel; runs after the event was removed from the view. $EventData: the event.
+        When the script fails (throw), the event comes back and a line over the calendar says so.
     .PARAMETER OnAction
         Runs on an action link (New-UDEventCalendarLink -Action) or an -Actions button. $EventData: action
         (the name), event (the selected event), timeZone.
