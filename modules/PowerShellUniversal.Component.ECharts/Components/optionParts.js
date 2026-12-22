@@ -183,16 +183,21 @@ export function legendOf(props, hasSeriesNames) {
 // the height of one row of axis names above the plot
 export const NAME_ROW = 24;
 
-// the toolbox: where it starts below a title, how far down its icons reach from there (measured), and
-// the room for a label that stands on the plot's top edge, such as a reference line's; in px
+// where the toolbox starts below a title, and how far down its icons reach from its start (measured with
+// ECharts 6.1: a margin of 20 px and icons of 15 px), in px
 const TOOLBOX_BELOW_TITLE = 34;
-const TOOLBOX_END = 35;
-const EDGE_LABEL = 18;
-const BELOW_TITLE = 60;
+export const TOOLBOX_MARGIN = 20;
+const TOOLBOX_END = TOOLBOX_MARGIN + 15;
+// the room for a label that stands on the plot's top edge: a reference line's, the top bar's value
+export const EDGE_LABEL = 18;
 
-// where a plot starts in a chart with a title: below the title and, with a toolbox, below its icons (#409)
-export function titledTop(props) {
-    return props.toolbox === false ? BELOW_TITLE : TOOLBOX_BELOW_TITLE + TOOLBOX_END + EDGE_LABEL;
+/*
+ * Where a plot starts, in px: at its own place, `titled` or `untitled`, but never under the toolbox's
+ * icons (#409). above: the room between the icons and the plot, for what the chart draws there.
+ */
+export function plotTop(props, { titled = 60, untitled = 20, above = 9 } = {}) {
+    const own = props.title ? Math.max(titled, props.subtitle ? 80 : 0) : untitled;
+    return props.toolbox === false ? own : Math.max(own, (props.title ? TOOLBOX_BELOW_TITLE : 0) + TOOLBOX_END + above);
 }
 
 // the room right of the plot for an axis name at the end of the x axis: the gap before the name and
@@ -223,15 +228,15 @@ export function withEndName(grid, name, lying = false) {
  * -SecondaryY, the pareto share axis): its top label and its name need a row below the toolbox (#388).
  */
 export function gridOf(props, legend, { topAxis = false, toolboxAxis = false } = {}) {
-    const toolboxRow = Boolean(props.title) && props.toolbox !== false;
-    const nameRows = (props.yTitle || props.secondaryTitle ? 1 : 0) + (topAxis ? 1 : 0) + (toolboxAxis && toolboxRow ? 1 : 0);
-    const base = props.title ? (props.subtitle ? 80 : BELOW_TITLE) : legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : TOOLBOX_END + EDGE_LABEL;
+    // the rows of names stand above the plot, below the title or the legend
+    const rows = NAME_ROW * ((props.yTitle || props.secondaryTitle ? 1 : 0) + (topAxis ? 1 : 0) + (toolboxAxis && props.title && props.toolbox !== false ? 1 : 0));
+    const untitled = legend.show && legend.top !== undefined ? 56 : props.toolbox === false ? 24 : TOOLBOX_END + EDGE_LABEL;
+    const place = { titled: (props.subtitle ? 80 : 60) + rows, untitled: untitled + rows, above: EDGE_LABEL };
     return {
         left: 12,
         right: String(props.zoomAxis || "x").toLowerCase() !== "x" && zoomMode(props).slider ? 40 : 24,
-        // axis names sit above the axes: one more row so they stay clear of the toolbox
-        // below title and toolbox: axis names sit above the plot, pins (-MarkPoint) reach 46 px above their point
-        top: Math.max(base + nameRows * NAME_ROW, toolboxRow ? titledTop(props) : 0) + (props.dataLabels ? 16 : 0) + (props.markPoint ? 30 : 0),
+        // pins (-MarkPoint) reach 46 px above their point
+        top: plotTop(props, place) + (props.dataLabels ? 16 : 0) + (props.markPoint ? 30 : 0),
         bottom: (legend.show && legend.bottom !== undefined ? 30 : 8) + (zoomMode(props).slider ? 34 : 0),
         containLabel: true
     };

@@ -1687,23 +1687,83 @@ test("-MarkArea leaves the series colours as they are, also with -Facet (#350)",
     assert.deepEqual(fills({ markArea: [{ from: "1", to: "1", name: "Estimated" }] }), fills({}));
 });
 
-test("below a title every plot starts under the toolbox's icons, with room for a label on its edge", async () => {
-    const { plotBands } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
+/*
+ * Every type with a toolbox, drawn by the module's ECharts: nothing lies under the icons (#409). The
+ * extra charts draw above their plot: a value on the top bar, a reference line's label, axis names.
+ */
+test("no plot, axis label or value lies under the toolbox's icons, with and without a title (#409)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const { eventsForHeight } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/events.js");
-    const data = ["a", "b"].map((team, i) => ({ team, other: "x", at: `2026-01-0${i + 1}`, end: `2026-01-0${i + 2}`, n: i + 1, m: 2, low: 0, high: 5 }));
-    const charts = {
-        bar: { x: "team", y: ["n"] }, line: { x: "at", y: ["n"] }, scatter: { x: "n", y: ["m"] }, boxplot: { x: "team", y: ["n"] }, histogram: { x: "n" },
-        heatmap: { x: "team", y: ["other"], value: "n" }, pareto: { x: "team", y: ["n"] }, matrix: { x: "team", y: ["other"], value: "n" }, tree: { path: ["team", "other"], y: ["n"] },
-        calendar: { x: "at", y: ["n"] }, themeriver: { x: "at", y: ["n"], groupBy: "team" }, candlestick: { x: "at", open: "n", close: "m", low: "low", high: "high" },
-        events: { x: "at", y: ["team"], eventStyle: "Lanes" }
+    const { SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    // icons that ECharts can draw and measure
+    const square = "path://M0 0h10v10h-10z";
+    const icons = { csv: square, xlsx: square, fullscreen: square, onCsv() {}, onXlsx() {}, onFullscreen() {} };
+    // the highest values stand on the right, below the icons
+    const data = Array.from({ length: 12 }, (_, i) => ({ team: `T${i}`, group: `G${i % 3}`, at: new Date(Date.UTC(2026, 0, 1 + 25 * i)).toISOString().slice(0, 10), end: new Date(Date.UTC(2026, 0, 20 + 25 * i)).toISOString().slice(0, 10), n: 10 * (i + 1), m: 5 * i, low: i, high: 10 * i + 20, volume: 100 * i }));
+    const xy = { x: "team", y: ["n"] };
+    const line = { markLine: [{ value: 118, name: "Limit" }] };
+    const prices = { x: "at", open: "n", close: "m", low: "low", high: "high", ...line };
+    const charts = [
+        ["bar", xy], ["bar", { ...xy, dataLabels: true }], ["bar", { ...xy, ...line }], ["line", { x: "at", y: ["n"], ...line }], ["scatter", { x: "n", y: ["m"] }],
+        ["pareto", xy], ["waterfall", xy], ["histogram", { x: "n" }], ["boxplot", { x: "group", y: ["n"] }], ["strip", { x: "group", y: ["n"] }],
+        ["heatmap", { x: "team", y: ["group"], value: "n" }], ["matrix", { x: "team", y: ["group"], value: "n" }], ["calendar", { x: "at", y: ["n"] }],
+        ["candlestick", prices], ["candlestick", { ...prices, volume: "volume" }], ["gantt", { x: "at", end: "end", y: ["team"] }], ["bump", { x: "at", y: ["n"], groupBy: "group" }],
+        ["themeriver", { x: "at", y: ["n"], groupBy: "group" }], ["events", { x: "at", y: ["team"], eventStyle: "Lanes" }], ["events", { x: "at", y: ["team"], eventStyle: "Grid" }],
+        ["tree", { path: ["group", "team"], y: ["n"] }], ["treemap", { path: ["group", "team"], y: ["n"] }], ["funnel", xy], ["pie", xy]
+    ];
+    const box = (el) => { const r = el.getBoundingRect().clone(); const t = el.getComputedTransform(); if (t) r.applyTransform(t); return r; };
+    // what is seen of an element: its box within the clips of its own and of the groups around it
+    const seen = (el) => {
+        const r = box(el);
+        let [x0, y0, x1, y1] = [r.x, r.y, r.x + r.width, r.y + r.height];
+        for (let at = el; at; at = at.parent) {
+            const clip = at.getClipPath() && box(at.getClipPath());
+            if (clip) [x0, y0, x1, y1] = [Math.max(x0, clip.x), Math.max(y0, clip.y), Math.min(x1, clip.x + clip.width), Math.min(y1, clip.y + clip.height)];
+        }
+        return { x0, y0, x1, y1 };
     };
-    const topOf = (option) => Math.min(...(option.matrix ? ["matrix"] : ["grid", "calendar", "singleAxis", "series"]).flatMap((key) => [option[key] ?? []].flat()).map((part) => part.top).filter((top) => typeof top === "number"));
-    for (const [chartType, props] of Object.entries(charts)) {
-        for (const title of ["Tickets", undefined]) {
-            const option = eventsForHeight(buildOption({ chartType, data, title, ...props }, { locale: "en-US", exportIcons }), 400);
-            const { toolbox } = plotBands(option, 900);
-            // plotBands counts the icons' end and a gap of 5 px
-            assert.ok(topOf(option) >= toolbox.y + toolbox.h - 5, `${chartType}, title ${title}: plot at ${topOf(option)}, toolbox ends at ${toolbox.y + toolbox.h - 5}`);
+    const covered = (chart) => {
+        const { group } = chart.getViewOfComponentModel(chart.getModel().getComponent("toolbox"));
+        const drawn = [];
+        group.traverse((el) => { if (el.type === "path" && !el.invisible) drawn.push(box(el)); });
+        const [left, top] = ["x", "y"].map((side) => Math.min(...drawn.map((r) => r[side])));
+        const [right, bottom] = [["x", "width"], ["y", "height"]].map(([side, size]) => Math.max(...drawn.map((r) => r[side] + r[size])));
+        assert.ok(bottom - top > 10 && right - left > 100, `the toolbox is drawn: ${left}, ${top} to ${right}, ${bottom}`);
+        const inToolbox = (el) => { for (let at = el; at; at = at.parent) if (at === group) return true; return false; };
+        return chart.getZr().storage.getDisplayList(true)
+            .filter((el) => !inToolbox(el) && !el.invisible && !el.ignore)
+            .map((el) => ({ el, at: seen(el) }))
+            .filter(({ at }) => at.x0 <= at.x1 && at.y0 <= at.y1 && at.x0 < right && at.x1 > left && at.y0 < bottom - 0.5 && at.y1 > top + 0.5)
+            .map(({ el, at }) => `${el.type} ${el.style?.text ?? ""} at ${Math.round(at.y0)}`);
+    };
+    for (const [chartType, extra] of charts) {
+        for (const width of [480, 900]) {
+            for (const titles of [{ title: "Tickets" }, { title: "Tickets", subtitle: "Last week" }, {}]) {
+                const props = { chartType, data, ...titles, ...extra };
+                const size = { width, height: 400 };
+                const chart = echarts.init(null, null, { renderer: "svg", ssr: true, ...size });
+                try {
+                    const base = eventsForHeight(buildOption(props, { locale: "en-US", exportIcons: icons }), size.height);
+                    chart.setOption({ ...fitPlot(optionForWidth(base, responsive(base, props, { locale: "en-US" }), width), size, undefined, SIZES), animation: false });
+                    assert.deepEqual(covered(chart), [], `${chartType} ${JSON.stringify({ ...titles, ...extra })} at ${width} px`);
+                } finally {
+                    chart.dispose();
+                }
+            }
         }
     }
+});
+
+test("without a toolbox a plot keeps its place below the title, also in a tiny chart, which shows none (#409)", () => {
+    const data = [{ team: "a", day: "2026-01-02", n: 1 }, { team: "b", day: "2026-02-03", n: 2 }];
+    const bar = { chartType: "bar", data, x: "team", y: ["n"], title: "Tickets" };
+    const top = (props) => buildOption({ ...props, toolbox: false }, {}).grid.top;
+    assert.deepEqual([top(bar), top({ ...bar, subtitle: "Last week" }), top({ ...bar, title: undefined })], [60, 80, 24]);
+    assert.equal(buildOption({ chartType: "calendar", data, x: "day", y: ["n"], title: "Tickets", subtitle: "Last week", toolbox: false }, {}).calendar[0].top, 80);
+    const tiny = (props) => { const base = buildOption(props, {}); return optionForWidth(base, responsive(base, props), 300); };
+    assert.equal(tiny(bar).toolbox.show, false);
+    assert.equal(tiny(bar).grid.top, 60);
+    // the app's own top wins
+    assert.equal(tiny({ ...bar, options: { grid: { top: 90 } } }).grid.top, 90);
 });

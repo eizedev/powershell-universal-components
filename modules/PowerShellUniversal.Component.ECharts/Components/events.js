@@ -1,7 +1,7 @@
 import { resolveColumn } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, trusted } from "./html.js";
-import { num, unique, displayName, titleOf, titledTop, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf, naturalOrder, toMs } from "./optionParts.js";
+import { num, unique, displayName, titleOf, plotTop, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 
 /*
@@ -109,8 +109,8 @@ export function eventsForHeight(option, height) {
     if (!l.forced && !(height / l.lanes.length >= LANE_PX)) return grid;
     const legendBottom = grid.legend && grid.legend.show && grid.legend.bottom !== undefined;
     // bands of title and toolbox on top; time labels, zoom slider and legend below
-    const toolbox = Boolean(grid.toolbox) && grid.toolbox.show !== false;
-    const top = grid.title && grid.title.text ? titledTop({ toolbox }) : toolbox ? 44 : 16;
+    const { text: title, subtext: subtitle } = grid.title ?? {};
+    const top = plotTop({ title, subtitle, toolbox: Boolean(grid.toolbox) && grid.toolbox.show !== false }, { untitled: 16 });
     const bottom = 28 + (l.zoom.slider ? 34 : 0) + (legendBottom ? 30 : 0);
     const laneHeight = Math.max(12, (height - top - bottom) / l.lanes.length);
     // the lane names left of the lines: about 7 px per character, at most NAME_PX

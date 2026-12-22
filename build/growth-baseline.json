@@ -3,13 +3,13 @@
         "pages": {
             "README.md": [128]
         },
-        "totalLines": 6834
+        "totalLines": 6969
     },
     "javascript": {
         "complexity": {
             "Function 'cartesian'": [39],
             "Function 'formatter'": [26],
-            "Function 'histogram'": [27],
+            "Function 'histogram'": [26],
             "Function 'responsive'": [32],
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },

@@ -12,8 +12,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
-- The toolbox no longer lies over the plot, its axis labels or a reference line's label. Below a title most plots start up to
-  27 px lower than before ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
+- The toolbox no longer lies over the plot or its labels. With one, plots start up to 27 px lower ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
 
 ## [0.5.0] - 2026-12-12
 

@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, titledTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
+import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, plotTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { textOn } from "./contrast.js";
 
@@ -193,7 +193,7 @@ export function matrixChart(props, rows, keys, ctx) {
         tooltip: { trigger: "axis", confine: true, axisPointer: { type: "line" } },
         toolbox: toolboxOf(props, false, ctx),
         matrix: {
-            top: props.title ? titledTop(props) : 40,
+            top: plotTop(props, { untitled: 40 }),
             left: 8,
             right: 8,
             bottom: 8,
@@ -319,7 +319,7 @@ export function treeDiagram(props, rows, keys, ctx) {
             data,
             layout: radial ? "radial" : "orthogonal",
             orient: radial ? undefined : orient,
-            top: props.title ? titledTop(props) : props.toolbox === false ? 24 : 44,
+            top: plotTop(props, { untitled: 24 }),
             bottom: 24,
             left: radial ? undefined : vertical ? 24 : 110,
             right: radial ? undefined : vertical ? 24 : 160,
@@ -427,7 +427,7 @@ export function themeRiver(props, rows, keys, ctx) {
         legend: { ...legend, data: names },
         tooltip: { trigger: "axis", confine: true, axisPointer: { type: "line" }, valueFormatter: fmt || undefined },
         toolbox: toolboxOf(props, false, ctx),
-        singleAxis: { type: riverTime ? "time" : "category", axisLabel: riverTime ? timeAxisLabel(ctx.locale) : undefined, top: props.title ? titledTop(props) : 40, bottom: legend.show && legend.bottom !== undefined ? 60 : 30, axisPointer: { animation: true, label: { show: true } }, splitLine: { show: true, lineStyle: { type: "dashed", opacity: 0.3 } } },
+        singleAxis: { type: riverTime ? "time" : "category", axisLabel: riverTime ? timeAxisLabel(ctx.locale) : undefined, top: plotTop(props, { titled: 70, untitled: 40 }), bottom: legend.show && legend.bottom !== undefined ? 60 : 30, axisPointer: { animation: true, label: { show: true } }, splitLine: { show: true, lineStyle: { type: "dashed", opacity: 0.3 } } },
         series: [{
             type: "themeRiver",
             emphasis: { focus: "series" },
