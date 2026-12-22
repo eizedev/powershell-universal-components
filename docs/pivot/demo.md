@@ -43,8 +43,9 @@ on those pages fetches the same addresses from the APIs instead; `New-UDPivotSho
 starts with it switched on. The offline snapshot is the default: the switch calls Open-Meteo's free API, whose terms allow non-commercial use only, so a company that uses the demo internally keeps the snapshot or uses an Open-Meteo API key (`Data/SOURCES.md`).
 
 The **Language** switch shows the reports in English or German (`-Locale de-DE` starts in German).
-The pages of the ticket showcase do not follow it: they start in English, and a switch on the **Tickets**
-page sets the language of **Tickets** and **Help**. The switches are kept per session.
+The pages of the ticket showcase do not follow it: they start in English, apart from one German card on
+the page Layouts, and a switch on the page Tickets sets the language of Tickets and Help. The switches
+are kept per session.
 
 ## Your own data
 
@@ -113,9 +114,9 @@ Other apps with a file template store without `-Path` use the same folder; check
 
 ## Open a view from pivotkit
 
-A page opens views from pivotkit links when its report keeps the view in the address. **Your data**,
-**Report as a file** and the card *view not in the address bar* on **Layouts** do not (`-NoAddressBar`). The Weather page's report
-has the `-Id` `weather`: a pivotkit-server source with the id `weather`, `"link": "https://<your PSU>/<app base
+A page opens views from pivotkit links when its report keeps the view in the address. The pages Your
+data and Report as a file and one card on the page Layouts do not (`-NoAddressBar`). The Weather page's
+report has the `-Id` `weather`: a pivotkit-server source with the id `weather`, `"link": "https://<your PSU>/<app base
 URL>/weather"` and `"linkKey": "weather"` makes `create_link` return links that open on that page,
 over the app's rows. The view's fields must be columns of those rows
 ([Links from pivotkit](links.md#links-from-pivotkit-create_link)).

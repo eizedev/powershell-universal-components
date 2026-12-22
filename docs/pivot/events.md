@@ -110,7 +110,7 @@ The module itself makes these requests, all from the PSU server, never from the 
 - `New-UDPivotReport -Uri -Source`: `POST /sources/records` of pivotkit-server on every render, and
   `GET /sources` first when the page has a query string
   ([rows from a server](server-rows.md)). With a view's name in `-View`, then
-  `GET /sources/{id}/views/{name}`, whose answer is kept for 10 minutes ([a view of the server](links.md#start-with-a-view-of-the-server)).
+  `GET /sources/{id}/views/{name}` ([a view of the server](links.md#start-with-a-view-of-the-server)).
 - `-Credential` with `-TokenUri`: the OAuth token endpoint, before the request to pivotkit-server.
 - The demo module's **Live data** switch: the public APIs of endoflife.date and Open-Meteo. It is off
   by default ([the demo](demo.md#public-data-offline-or-live)).
