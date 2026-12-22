@@ -21,17 +21,13 @@ export function createHandlers(latest) {
         if (typeof handler === "function") handler(data);
     };
     const zone = () => timeZoneOf(latest.current.props.timeZone);
-    // the reader's own choice of an event also takes the message of a delete away (useDelete.js)
-    const choose = (event) => {
-        latest.current.select(event);
-        latest.current.forgetDelete?.();
-    };
     const changed = (kind, info) => {
         // the event held on a touch screen is outlined as selected: the panel follows it, so that Delete
         // means the same event
         const touched = Boolean(info.jsEvent?.pointerType) && info.jsEvent.pointerType !== "mouse";
-        if (touched) choose(info.event);
-        else if (info.event.id === latest.current.selectedId) latest.current.select(info.event);
+        // the message of a failed delete stays: without its line the grid would move under the finger,
+        // and the click that follows would open another event
+        if (touched || info.event.id === latest.current.selectedId) latest.current.select(info.event);
         // EventCalendar also reports an event that was held or dropped where it was
         if (samePlace(info.event, info.oldEvent)) return;
         const data = { kind, ...eventPayload(info.event), timeZone: zone(), oldStart: wallClock(info.oldEvent && info.oldEvent.start), oldEnd: wallClock(info.oldEvent && info.oldEvent.end) };
@@ -43,7 +39,8 @@ export function createHandlers(latest) {
     };
     return {
         eventClick: ({ event }) => {
-            choose(event);
+            latest.current.select(event);
+            latest.current.forgetDelete?.();
             // a collapsed panel opens with the event (the divider keeps its place, EventCalendar.jsx)
             if (latest.current.frame.collapsed) latest.current.frame.setCollapsed(false);
             latest.current.reveal?.();

@@ -869,6 +869,29 @@ test.describe("on a touch screen", () => {
         await expect(report).toContainText(/"start": "[^"]+T11:00:00"/);
         await expect(report).toContainText(/"oldStart": "[^"]+T10:00:00"/);
     });
+
+    test("Event calendar: holding an event while the message of a failed delete stands selects that event", async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "only Chromium's protocol can hold a finger");
+        const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+        await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+        // -OnChange switches holding on; six events at the same time stand under each other in one row
+        await example.evaluate(() => window.deletes.editable());
+        await send(`["A", "B", "C", "D", "E", "F"].map((id) => ({ ...events[0], id, title: "Job " + id }))`);
+        await event("Job A").tap();
+        await remove.tap();
+        await finish("A", true);
+        await expect(status).toContainText("Job A");
+        await event("Job D").scrollIntoViewIfNeeded();
+        const box = await event("Job D").boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+        await expect(example.locator(".udec-event.ec-selected").first()).toContainText("Job D");
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect(title).toHaveText("Job D");
+        // also after a click the browser sends for the touch
+        await page.evaluate(() => new Promise((done) => { setTimeout(done, 400); }));
+        await expect(title).toHaveText("Job D");
+    });
 });
 
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
@@ -1136,6 +1159,11 @@ async function openWithDelete(page) {
         const outer = fiber.return.memoizedProps;
         window.deletes = {
             finish: (id, fails) => calls[id](fails ? failed : "[]"),
+            // -OnChange, which switches moving on
+            editable: () => {
+                setState({ onChange: () => {} });
+                window.deletes.remount();
+            },
             // -LoadEvents, used from a mount on; `loadFails` makes its script fail
             load: () => {
                 setState({ loadEvents: async () => window.deletes.loadFails ? failed : JSON.stringify(events) });

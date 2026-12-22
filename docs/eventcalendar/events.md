@@ -113,7 +113,7 @@ log, and the calendar shows a message instead:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
 - over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
-  `{title}` stands for the event's title). It goes away when the reader selects, closes or deletes an
+  `{title}` stands for the event's title). It goes away when the reader clicks, closes or deletes an
   event, or when `Set-UDEventCalendarData` sends new ones or runs with `-Reload`;
 - in the panel: "The details could not be loaded." (label `detailFailed`).
 

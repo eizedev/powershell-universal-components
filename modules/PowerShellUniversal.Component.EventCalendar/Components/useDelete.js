@@ -8,7 +8,7 @@ import { isSpacer } from "./spacers.js";
 /*
  * Delete in the panel: the event leaves the calendar at once, then -OnDelete runs. When its script
  * fails, the event goes back to its place and the status line over the grid names it (EventCalendar.jsx),
- * until the reader selects or deletes an event or PowerShell sends new events or a reload. `rows` are
+ * until the reader clicks or deletes an event or PowerShell sends new events or a reload. `rows` are
  * the rows PowerShell sent last: newer ones show what is stored, so they win over an event put back.
  */
 export function useDelete({ props, rows, calendar, root, selected, setSelected, labels }) {
@@ -76,7 +76,7 @@ export function useDelete({ props, rows, calendar, root, selected, setSelected, 
         notice: deleted ? labels.deleted : null,
         failed: failures.filter((f) => f.rows === rows && f.reload === props.reload)
             .map((f) => labels.deleteFailed.replace("{title}", () => f.title)).join(" "),
-        /** The reader selected or closed an event. */
+        /** The reader clicked or closed an event. */
         forget: () => {
             setDeleted(null);
             setFailures([]);

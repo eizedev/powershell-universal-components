@@ -480,7 +480,7 @@ test("a run history without runs is left out, like an empty list", () => {
     assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
 });
 
-test("choosing an event, by a click or by holding it on a touch screen, takes the message of a failed delete away", () => {
+test("a click on an event takes the message of a failed delete away; holding it on a touch screen or moving it does not", () => {
     const event = { id: "b2", title: "Change board", start: new Date(2026, 11, 14, 10), end: new Date(2026, 11, 14, 11), allDay: false, resourceIds: [] };
     const forgets = (kind, pointerType) => {
         let count = 0;
@@ -489,8 +489,8 @@ test("choosing an event, by a click or by holding it on a touch screen, takes th
         return count;
     };
     assert.equal(forgets("eventClick", "mouse"), 1);
-    assert.equal(forgets("eventDrop", "touch"), 1);
-    // the panel shows the same event as before
+    // the grid would move up under the finger
+    assert.equal(forgets("eventDrop", "touch"), 0);
     assert.equal(forgets("eventDrop", "mouse"), 0);
 });
 
