@@ -104,7 +104,7 @@ function New-UDPivotShowcase {
         Start with live data from the public APIs instead of the shipped snapshots (needs internet
         access from the PSU server).
     .PARAMETER Locale
-        The language the report starts in: en-GB (default) or de-DE.
+        The language the reports start in: en-GB (default) or de-DE. The ticket pages start in English.
     .PARAMETER ServerUri
         The page "Rows from a server": the REST address of a pivotkit-server (0.4.0 or later),
         https://reports.example.com/api/v1. Needs -ServerSource and PSU's OpenID Connect sign-in with
