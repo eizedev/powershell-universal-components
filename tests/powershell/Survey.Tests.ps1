@@ -110,6 +110,8 @@ Describe 'Conditions' {
         @{ Condition = { $Context.m -eq 'x' } }, @{ Condition = { $Context.c -ne 'x' } }, @{ Condition = { 'x' -eq $Context.m } }, @{ Condition = { $Context.m -gt 1 } }
         @{ Condition = { ($Context.m) -ge 1 } }, @{ Condition = { $Context.m -lt 1 } }, @{ Condition = { $Context.m -le 1 } }, @{ Condition = { $Context.a -eq $Context.m } }
         @{ Condition = { $Context.a -eq '' -and $Context.m -eq 'x' } }
+        @{ Condition = "({m}) = 'x'" }, @{ Condition = "'x' = (({m}))" }, @{ Condition = "!({m} = 'x')" }, @{ Condition = "{m} notequal 'x'" }, @{ Condition = "{m} Equal 'x'" }
+        @{ Condition = "'x' equal {m}" }, @{ Condition = '{m} greaterorequal 1' }, @{ Condition = '{m} lessorequal 1' }, @{ Condition = '1 less {m}' }, @{ Condition = '{m} greater 1' }
     ) {
         $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
         { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*several values*-contains*'
@@ -122,6 +124,8 @@ Describe 'Conditions' {
         @{ Condition = { $Context.m -contains 'x' } }, @{ Condition = { $Context.m -eq $null } }, @{ Condition = { $Context.m -ne '' } }, @{ Condition = { $Context.m } }
         @{ Condition = { $Context.m -contains 'x' -and $Context.a -eq 'x' } }, @{ Condition = { $Context.a -eq 'x' -or $Context.m -contains 'y' } }
         @{ Condition = "{m} = ['x']" }, @{ Condition = "{m} = {c}" }, @{ Condition = "{m[0]} = 'x'" }, @{ Condition = '{m.length} > 1' }, @{ Condition = "{m} = ''" }
+        @{ Condition = 'count({m}) > 1' }, @{ Condition = '1 less count( {m} )' }, @{ Condition = 'sum({m}) = 2' }, @{ Condition = '{a} = {m} + 1' }, @{ Condition = '2 * {m} = 4' }
+        @{ Condition = '({a} > 1) = ({m} notempty)' }, @{ Condition = '{m} notequal {c}' }
     ) {
         $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
         New-UDSurvey -Content $content | Should -Not -BeNullOrEmpty
