@@ -46,7 +46,7 @@ How it works: [Fields that depend on each other](dependencies.md) and [Events an
 
 **Server order** has one entry per server, which the reader adds and removes. PSU's
 [`New-UDForm -Schema`](https://docs.devolutions.net/powershell-universal/apps/components/inputs/form#arrays)
-can repeat entries too. On this page, each entry also follows its own answers:
+can repeat entries too. This page adds:
 
 - The list of sizes comes from PowerShell for the environment of that server.
 - Only a server for Production asks for a maintenance window.
@@ -80,7 +80,8 @@ names what is wrong, so no answer goes unchecked.
 table and a ranking. The list of services comes from PowerShell: [A form as JSON](schema.md).
 
 The page reads the file when it opens, so a changed text or choice needs no restart. A new question also needs
-its check in `Incident.Data.ps1`. Until it has one, the page stops with an error that names the question.
+its check in `Incident.Data.ps1`. Until it has one, the page stops with an error that names the question. A new
+rule for a known question, such as `isRequired`, needs its check there too: the page does not notice a missing one.
 
 ## Before you copy it
 
@@ -108,3 +109,13 @@ For a page in your own app, take:
 - for the order also `Server.Data.ps1`, for the other two forms `onboarding-form.csv` or `incident-form.json`
 
 Leave out what is marked "only for the showcase": it shows the source below the form.
+
+Keep the files together in one folder. Each page file returns a page and finds its data next to itself, so load
+it from your app's script instead of pasting it:
+
+```powershell
+# the four layout values stand here, above New-UDApp
+New-UDApp -Title 'Requests' -Pages @(
+    . '<folder>/Server.ps1'
+)
+```

@@ -241,6 +241,18 @@ Describe 'Survey demo module' {
             $form.Replace($Before, "{ `"type`": `"text`", `"name`": `"cause`", `"isRequired`": true }, $Before") | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
             { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw "incident-form.json: the checks do not know the question $Name.*"
         }
+        It 'takes a text and a panel in the definition, and still finds a question inside the panel' {
+            Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
+            $form = Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw | ConvertFrom-Json
+            $page = $form.pages[0]
+            $page.elements = @(@{ type = 'html'; name = 'note'; html = 'Answer all.' }, @{ type = 'panel'; name = 'box'; elements = $page.elements })
+            $form | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            . (Join-Path $TestDrive 'Incident.Data.ps1')
+            $severe, $highest | Should -Be 4, 5
+            $page.elements[1].elements += @{ type = 'text'; name = 'cause' }
+            $form | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw '*do not know the question cause.*'
+        }
         It 'reads a limit of 0 as a limit, and compares the choices of the definition as texts' {
             Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
             (Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw) -replace '"minRowCount": 1', '"minRowCount": 0' -replace '\["Monitoring".+?\]', '[1, { "value": 2, "text": "Two" }]' -replace '\["An earlier.+?\]', '[1, 2]' |
