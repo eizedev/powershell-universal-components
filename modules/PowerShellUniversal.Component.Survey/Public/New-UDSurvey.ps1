@@ -28,7 +28,8 @@ function New-UDSurvey {
     .PARAMETER Context
         Answers to start with, by field name: a hashtable, an object, a row or the JSON of a saved draft.
         Only what the form uses goes to the browser: its fields, its computed values, and names its
-        texts and conditions read. A name that a condition of the form reads can be seen there.
+        texts and conditions read. A name that a condition of the form reads can be seen there. Take braces
+        out of a label, help text or HTML made from data: {name} in it reads that answer.
     .PARAMETER ActiveStep
         The name of the step to start on.
     .PARAMETER ClearDependent
@@ -53,16 +54,17 @@ function New-UDSurvey {
     .PARAMETER Style
         CSS styles of the outer element.
     .PARAMETER OnValidateStep
-        Runs on Next, and before Finish for the last step and for each one it has not accepted with the
-        answers as they are now, such as those of a restored draft. $EventData: Context, CurrentStep. Return
-        nothing when all is well, or New-UDSurveyError; PSU's New-UDValidationResult works here too.
+        Runs on Next, and before Finish for each step it has not accepted yet with the answers up to there,
+        such as the last one and those of a restored draft. $EventData: Context, CurrentStep. Return
+        nothing when all is well, or New-UDSurveyError; PSU's New-UDValidationResult works too.
     .PARAMETER OnStepChange
         Runs after every change of step, Back included: save a draft here. $EventData: Context,
         CurrentStep, PreviousStep.
     .PARAMETER OnFinish
-        Runs once all steps are valid. $EventData: Context. Return nothing, New-UDSurveyError (the form
-        stays), or PSU components that replace the form; other output is ignored. An error that ends the
-        script keeps the form filled. A command that only writes its error does not end it: set
+        Runs once all steps are valid, also when a trigger or a time limit of a definition ends the form.
+        $EventData: Context. Return nothing, New-UDSurveyError or New-UDValidationResult (the form stays),
+        or PSU components that replace the form; other output is ignored. An error that ends the script
+        keeps the form filled. A command that only writes its error does not end it: set
         $ErrorActionPreference = 'Stop' first. PSU shows the reader the text of an error in a script;
         New-PSUApp -DisableErrorToast turns that off.
     .EXAMPLE

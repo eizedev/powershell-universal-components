@@ -149,7 +149,7 @@ const TWO_STEPS = { pages: [{ name: "one", elements: [{ type: "text", name: "nam
 test("-OnValidateStep keeps the reader on the step and shows its errors", { skip }, async () => {
     const answers = [
         [{ type: "ud-survey-error", field: "NAME", message: "Taken" }],
-        { valid: false, validationError: "Not today" },
+        { validationError: "Not today", disablePrevious: false, activeStep: -1, valid: false, context: null },
         { type: "error", errorRecords: [{}] },
         null
     ];
@@ -267,7 +267,7 @@ test("an answer check that breaks says so, and Next works again", { skip }, asyn
     assert.deepEqual([form.busy.at(-1), form.survey.isNavigationBlocked, form.focused.at(-1)], [null, false, "message"]);
 });
 
-test("Finish asks -OnValidateStep for every step whose answers it has not accepted", { skip }, async () => {
+test("Finish asks -OnValidateStep for every step it has not accepted with the answers up to there", { skip }, async () => {
     const three = { pages: [...TWO_STEPS.pages, { name: "three", elements: [{ type: "text", name: "note" }] }] };
     const scripts = { onValidateStep: ({ CurrentStep, Context }) => (CurrentStep === "one" && Context.name === "bad" ? { type: "ud-survey-error", field: "name", message: "No" } : null), onFinish: () => null };
     const checked = (form) => form.called("onValidateStep").map((c) => c.CurrentStep);
@@ -278,9 +278,11 @@ test("Finish asks -OnValidateStep for every step whose answers it has not accept
     const walked = await formOf(three, { scripts });
     walked.field("name").value = "x";
     await walked.next();
+    walked.field("size").value = "2";
     await walked.next();
+    walked.field("note").value = "n";
     await walked.finish();
-    assert.deepEqual(checked(walked), ["one", "two", "three"], "steps one and two were accepted with the same answers");
+    assert.deepEqual(checked(walked), ["one", "two", "three"], "filled from the first step to the last, each is checked once");
     assert.equal(walked.called("onFinish").length, 1);
 
     // step two may be right or wrong by an answer of step one
@@ -291,6 +293,45 @@ test("Finish asks -OnValidateStep for every step whose answers it has not accept
     changed.set({ context: { name: "y" } });
     await changed.finish();
     assert.deepEqual(checked(changed), ["one", "two", "three"]);
+    const later = await formOf(three, { scripts, context: { name: "x" } });
+    await later.next();
+    await later.next();
+    later.calls.length = 0;
+    later.set({ context: { size: "3" } });
+    await later.finish();
+    assert.deepEqual(checked(later), ["two", "three"], "step one comes before what changed");
+});
+
+test("a trigger or a time limit ends the form only through the checks of Finish", { skip }, async () => {
+    const pages = [{ name: "one", elements: [{ type: "text", name: "name" }] }, { name: "two", elements: [{ type: "text", name: "size", isRequired: true }] }, { name: "three", elements: [{ type: "text", name: "note" }] }];
+    const triggered = { pages, triggers: [{ type: "complete", expression: "{name} = 'stop'" }] };
+    const scripts = { onValidateStep: ({ CurrentStep, Context }) => (CurrentStep === "two" && Context.size === "bad" ? { type: "ud-survey-error", field: "size", message: "No" } : null), onFinish: () => null };
+    const ended = (form) => [form.step(), form.called("onFinish").length];
+    const open = await formOf(triggered, { scripts, context: { name: "stop" } });
+    await open.next();
+    assert.deepEqual([ended(open), open.focused.at(-1), open.survey.state], [["two", 0], "size", "running"], "a later step has an empty required field");
+    const wrong = await formOf(triggered, { scripts, context: { name: "stop", size: "bad" } });
+    await wrong.next();
+    assert.deepEqual([ended(wrong), wrong.field("size").errors.map((e) => e.text)], [["two", 0], ["No"]]);
+    const right = await formOf(triggered, { scripts, context: { name: "stop", size: "1" } });
+    await right.next();
+    assert.deepEqual([ended(right), right.survey.state], [["one", 1], "completed"], "the end comes in place of the next step");
+    assert.deepEqual(right.called("onValidateStep").map((c) => c.CurrentStep), ["one", "two", "three"]);
+    const past = await formOf(triggered, { scripts, context: { name: "go", size: "1" } });
+    await past.next();
+    assert.deepEqual(ended(past), ["two", 0]);
+
+    for (const [size, state, count] of [["", "running", 0], ["1", "completed", 1]]) {
+        const timed = await formOf({ pages, timeLimit: 2 }, { scripts, context: { size } });
+        const { survey } = timed;
+        for (let second = 1; second < 5; second += 1) {
+            survey.timeSpent = second;
+            survey.doTimer(survey.currentPage);
+            await settle(5);
+        }
+        assert.deepEqual([survey.state, timed.called("onFinish").length], [state, count]);
+        assert.equal(timed.busy.filter((kind) => kind === "finish").length, 1, "the time ends once, then the reader may still correct");
+    }
 });
 
 test("the button that was pressed is the busy one, until the form goes on", { skip }, async () => {
@@ -346,10 +387,33 @@ test("a remount while -OnValidateStep runs: asked once, with the answers, and th
     assert.deepEqual([finish.asked.map(([step]) => step), finish.again.called("onFinish").length], [["one", "two"], 1]);
 });
 
-test("-OnFinish: an object with a valid of its own is no error, New-UDSurveyError is", { skip }, async () => {
+test("a remount after -OnValidateStep accepted, while Next waits for a list of the next step: not asked again", { skip }, async () => {
+    const pages = [TWO_STEPS.pages[0], { name: "two", elements: [list("hosts", { hideIfChoicesEmpty: true })] }, { name: "three", elements: [{ type: "text", name: "note" }] }];
+    const scripts = { onValidateStep: () => null, hosts: async () => { await settle(60); return '["a"]'; } };
+    const options = { scripts, sources: [source("hosts", "hosts", ["name"])] };
+    const first = await formOf({ pages }, options);
+    first.field("name").value = "x";
+    first.survey.nextPage();
+    await settle(20);
+    assert.deepEqual([first.called("onValidateStep").length, first.step()], [1, "one"], "accepted, and still waiting");
+    const again = await formOf({ pages }, { ...options, kept: first.keep() });
+    first.dispose();
+    again.resume();
+    await settle(150);
+    assert.deepEqual([again.called("onValidateStep").length, again.step()], [0, "two"]);
+    again.survey.prevPage();
+    await again.next();
+    assert.equal(again.called("onValidateStep").length, 1, "a new way asks anew");
+});
+
+test("-OnFinish: New-UDValidationResult keeps the form, an object with a valid of its own does not", { skip }, async () => {
     const form = await formOf(TWO_STEPS, { scripts: { onFinish: () => [{ id: 1, valid: false }, { valid: false, validationError: "x" }] }, context: { name: "x" }, activeStep: "two" });
     await form.finish();
     assert.deepEqual([form.said, form.called("onFinish").length], [[{ components: null }], 1]);
+    const full = { validationError: "Server full", disablePrevious: false, activeStep: -1, valid: false, context: null };
+    const refused = await formOf(TWO_STEPS, { scripts: { onFinish: () => [full] }, context: { name: "x" }, activeStep: "two" });
+    await refused.finish();
+    assert.deepEqual([refused.said, refused.survey.state], [["Server full"], "running"]);
 });
 
 test("without -OnFinish the end does not claim that something was sent", { skip }, async () => {

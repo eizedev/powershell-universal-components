@@ -53,6 +53,9 @@ export function visibleAnswers(survey, options = {}) {
 /** The answers of the entry of a repeating group a question stands in: $EventData.Item. */
 export const entryAnswers = (panel) => plain(collect(panel.questions, {}));
 
+/** The answers of the visible fields up to and including one step. */
+export const answersUpTo = (survey, page) => plain(collect(survey.pages.slice(0, survey.pages.indexOf(page) + 1).flatMap((p) => p.questions), {}));
+
 /** The steps the reader sees, in order. */
 export const visibleSteps = (survey) => survey.pages.filter((page) => page.isVisible);
 

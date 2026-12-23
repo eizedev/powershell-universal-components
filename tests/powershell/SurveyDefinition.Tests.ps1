@@ -47,11 +47,37 @@ Describe 'New-UDSurvey -Definition' {
     }
     It 'reads no name from braces around a long text, and refuses one in a condition' {
         $long = 'a.' * 20000
-        (New-UDSurvey -Definition @{ title = "{$long}"; elements = @(@{ type = 'text'; name = 'a' }) } -Context @{ a = 1 }).context | Should -Be '{"a":1}'
+        # each limit alone: more than 10 short parts, and more than 200 characters in two
+        $parts, $wide = ('p.' * 11 + 'p'), "$('w' * 120).$('w' * 120)"
+        $context = @{ a = 1; p = @{ p = 1 }; ('w' * 120) = @{ ('w' * 120) = 1 } }
+        foreach ($name in $long, $parts, $wide) { (New-UDSurvey -Definition @{ title = "{$name}"; elements = @(@{ type = 'text'; name = 'a' }) } -Context $context).context | Should -Be '{"a":1}' }
+        $many = -join (1..1001).ForEach({ "{n$_}" })
+        { New-UDSurvey -Definition @{ title = $many; elements = @(@{ type = 'text'; name = 'a' }) } } | Should -Throw -ErrorId 'UDSurvey.Definition*'
         foreach ($condition in "{$long} = 1", "{$('a.' * 11)} = 1", "{$('a' * 201)} = 1", ("{a} = 1$(' or {a} = 1' * 2000)")) {
             { New-UDSurvey -Definition @{ elements = @(@{ type = 'text'; name = 'a'; visibleIf = $condition }) } } | Should -Throw -ErrorId 'UDSurvey.Definition*'
         }
         { New-UDSurveyField -Name a -Pattern ('a' * 5001) } | Should -Throw -ErrorId 'UDSurvey.Pattern*'
+    }
+    It 'takes an address only as text, or one per language where SurveyJS translates it' {
+        $places = @{
+            'logo'                               = { @{ logo = $args[0]; elements = @(@{ type = 'text'; name = 'a' }) } }
+            'backgroundImage'                    = { @{ backgroundImage = $args[0]; elements = @(@{ type = 'text'; name = 'a' }) } }
+            'elements[0].imageLink'              = { @{ elements = @(@{ type = 'image'; name = 'a'; imageLink = $args[0] }) } }
+            'elements[0].choices[0].imageLink'   = { @{ elements = @(@{ type = 'imagepicker'; name = 'a'; choices = @(@{ value = 1; imageLink = $args[0] }) }) } }
+            'elements[0].backgroundImage'        = { @{ elements = @(@{ type = 'signaturepad'; name = 'a'; backgroundImage = $args[0] }) } }
+            'elements[0].columns[0].imageLink'   = { @{ elements = @(@{ type = 'matrixdynamic'; name = 'a'; columns = @(@{ name = 'c'; cellType = 'image'; imageLink = $args[0] }) }) } }
+            'elements[0].choicesByUrl.url'       = { @{ elements = @(@{ type = 'dropdown'; name = 'a'; choicesByUrl = @{ url = $args[0] } }) } }
+        }
+        foreach ($place in $places.Keys) {
+            $isTranslated = $place -match '(logo|imageLink)$'
+            New-UDSurvey -Definition (& $places[$place] '/a.png') | Should -Not -BeNullOrEmpty
+            if ($isTranslated) { New-UDSurvey -Definition (& $places[$place] @{ default = '/a.png'; de = '/b.png' }) | Should -Not -BeNullOrEmpty }
+            $wrong = @(, @('/a.png')), @{ default = @('/a.png') }, 5
+            foreach ($value in $wrong + $(if (-not $isTranslated) { @{ default = '/a.png' } })) {
+                $problem = { New-UDSurvey -Definition (& $places[$place] $value) } | Should -Throw -ErrorId 'UDSurvey.Definition*' -PassThru -Because $place
+                $problem.Exception.Message.Contains("${place}: takes an address as text") | Should -BeTrue -Because $problem.Exception.Message
+            }
+        }
     }
     It 'refuses a file upload as the cell of a matrix' {
         foreach ($matrix in @{ columns = @(@{ name = 'c'; cellType = 'file' }) }, @{ cellType = 'file'; columns = @(@{ name = 'c' }) }) {
@@ -96,7 +122,7 @@ Describe 'New-UDSurvey -Context' {
                 @{ type = 'matrixdropdown'; name = 'grid'; rows = @('r1'); columns = @(@{ name = 'c1' }) }
                 @{ type = 'matrixdynamic'; name = 'list'; columns = @(@{ name = 'c2' }) }
                 @{ type = 'multipletext'; name = 'many'; items = @(@{ name = 'i1' }) }
-                @{ type = 'matrix'; name = 'plain'; rows = @('r1'); columns = @('x') }
+                @{ type = 'matrix'; name = 'plain'; rows = @('r1|Row one'); columns = @('x') }
             )
         }
         $all = [ordered]@{
@@ -116,12 +142,22 @@ Describe 'New-UDSurvey -Context' {
         $field = { New-UDSurveyField -Name owner -Label 'Owner, {greeting}' }
         (New-UDSurvey -Content $field -Context @{ owner = @{ name = 'n'; secret = 1 }; other = 1; greeting = 'Hi' }).context | Should -Be '{"greeting":"Hi"}'
         { New-UDSurvey -Content $field -Context '{"owner":1,}{' } | Should -Throw -ErrorId 'UDSurvey.Context*'
+        { New-UDSurvey -Content $field -Context '{"g":[{"b":1,"b":2}]}' } | Should -Throw -ErrorId 'UDSurvey.Context*'
         { New-UDSurvey -Content $field -Context '[1]' } | Should -Throw -ErrorId 'UDSurvey.Context*'
         { New-UDSurvey -Content $field -Context '{"owner":"\ud800"}' } | Should -Throw -ErrorId 'UDSurvey.Context*'
         { New-UDSurvey -Definition '{"title":"\ud800","elements":[{"type":"text","name":"a"}]}' } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
         $nested = @{ tags = @(1, @(2, @{ secret = 1 }), , @(, @{ secret = 1 })); plain = @{ R1 = 'x'; secret = 1 } }
         (New-UDSurvey -Definition $definition -Context $nested -WarningAction SilentlyContinue).context | Should -Not -Match 'secret'
         (New-UDSurvey -Definition $definition -Context $nested -WarningAction SilentlyContinue).context | Should -Match '"R1":"x"'
+    }
+    It 'takes no text of an option for a name the form reads, but labels, help texts, HTML and conditions' {
+        $context = @{ s = 1; o = 1; l = 1; h = 1; t = 1; v = 1 }
+        $sent = New-UDSurvey -Context $context -Content {
+            New-UDSurveyField -Name a -Type Radio -Label '{l}' -HelperText '{h}' -Options 'Server {s}', '{o}'
+        }
+        $sent.context | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.Keys | Sort-Object } | Should -Be 'h', 'l'
+        $sent = New-UDSurvey -WarningAction SilentlyContinue -Context $context -Definition @{ elements = @(@{ type = 'html'; name = 'i'; html = '{t}' }; @{ type = 'radiogroup'; name = 'a'; choices = @('{s}', @{ value = 1; text = @{ default = '{o}' }; visibleIf = '{v} = 1' }) }) }
+        $sent.context | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.Keys | Sort-Object } | Should -Be 't', 'v'
     }
     It 'takes a row of any table, and of an object only the parts the form uses' {
         $table = [System.Data.DataTable]::new()
@@ -134,7 +170,13 @@ Describe 'New-UDSurvey -Context' {
         (New-UDSurvey -Content { New-UDSurveyField -Name Name } -Context $file).context | Should -Be (@{ Name = $file.Name } | ConvertTo-Json -Compress)
         $loop = @{}
         $loop.owner = $loop
-        foreach ($wrong in $loop, @{ owner = $file }) { { New-UDSurvey -Content $field -Context $wrong } | Should -Throw -ErrorId 'UDSurvey.Context*' }
+        $deep = 1
+        foreach ($level in 1..30) { $deep = @{ a = $deep } }
+        # its threads have a property that can only be written
+        $broken = Get-Process -Id $PID
+        $full = , 1 * 19000
+        (New-UDSurvey -Content { New-UDSurveyField -Name owner -Type MultiSelect -Options 1 } -Context @{ owner = $full }).context.Length | Should -BeGreaterThan 19000
+        foreach ($wrong in $loop, @{ owner = $file }, @{ owner = $deep }, @{ owner = $full + $full }, @{ owner = $broken }) { { New-UDSurvey -Content $field -Context $wrong } | Should -Throw -ErrorId 'UDSurvey.Context*' }
         { New-UDSurveyField -Name a -Value $loop } | Should -Throw -ErrorId 'UDSurvey.Value*'
     }
 }

@@ -72,6 +72,9 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     return {
         survey,
         lists,
+        // for what SurveyJS draws (guardedReact.js)
+        isAllowed,
+        isImageAllowed,
         labels,
         notices,
         general,

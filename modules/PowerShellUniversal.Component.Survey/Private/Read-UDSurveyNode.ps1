@@ -55,6 +55,8 @@ function Read-UDSurveyNode {
             continue
         }
         $holds = $keys[$key]
+        $problem = Get-UDSurveyAddressProblem -Key $key -Value $Node[$key]
+        if ($problem) { $Result.Problems.Add(('{0}: {1}.' -f $keyPath, $problem)); continue }
         if ($holds -eq '?') {
             $text = [string]$Node[$key]
             if ([string]::IsNullOrWhiteSpace($text)) { continue }

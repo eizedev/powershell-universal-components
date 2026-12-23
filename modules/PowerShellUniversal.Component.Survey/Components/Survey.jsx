@@ -7,9 +7,10 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import { answerCommands } from "./commands.js";
 import { createFocus } from "./focus.js";
 import { createForm } from "./form.js";
+import { FormContext } from "./formContext.js";
 import { fill } from "./labels.js";
 import { statusId } from "./model.js";
-import QuestionStatus, { FormContext } from "./QuestionStatus";
+import QuestionStatus from "./QuestionStatus";
 import { currentStep, visibleSteps } from "./snapshot.js";
 import { numericFontSize, surveyTheme } from "./theme.js";
 

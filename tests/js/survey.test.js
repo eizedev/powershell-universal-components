@@ -33,9 +33,10 @@ test("images: the address rule, pictures inside the definition, never an address
 test("answers: errors of both kinds, components, failed scripts, and nothing else", async () => {
     const field = { type: "ud-survey-error", field: "name", message: "Taken" };
     assert.deepEqual(errorsIn([field, null, "text"]), [{ field: "name", message: "Taken" }]);
-    assert.deepEqual(errorsIn({ valid: false, validationError: "No", activeStep: -1 }, { validation: true }), [{ field: "", message: "No" }]);
-    assert.deepEqual(errorsIn({ valid: false, validationError: "No" }), [], "only a check of a step takes New-UDValidationResult");
-    assert.deepEqual(errorsIn([{ valid: true, validationError: "" }, { valid: false }], { validation: true }), []);
+    // New-UDValidationResult as PSU 2026.2 and 2026.3 send it; without -ValidationError it brings a message of its own
+    const result = { validationError: "No", disablePrevious: false, activeStep: -1, valid: false, context: null };
+    assert.deepEqual(errorsIn(result), [{ field: "", message: "No" }]);
+    assert.deepEqual(errorsIn([{ ...result, valid: true }, { valid: false }, { valid: false, validationError: "No" }, { ...result, rows: 1 }]), [], "an object of the script's own");
     assert.deepEqual(errorsIn(null), []);
     assert.equal(componentsIn(["text", 5, { rows: 1 }, field]), null);
     assert.deepEqual(componentsIn([[{ type: "mu-typography", isPlugin: true }], "x"]), [{ type: "mu-typography", isPlugin: true }]);

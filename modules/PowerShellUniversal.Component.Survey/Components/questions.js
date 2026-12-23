@@ -60,7 +60,8 @@ Serializer.overrideClassCreator("signaturepad", () => new SafeSignature(""));
 /*
  * Choices from a web address load through the form (urlLists.js), which checks the address. A field that
  * is not part of a form yet, such as the pattern of a matrix column, has none: it waits. SurveyJS asks
- * again once the field is in its form. Its own two ways to send stay closed.
+ * again once the field is in its form. Its own two ways to send
+ * stay closed: a backstop that nothing reaches while the form is its provider, so no test does either.
  */
 const { run } = ChoicesRestful.prototype;
 ChoicesRestful.prototype.run = function runInForm(textProcessor) {
