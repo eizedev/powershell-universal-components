@@ -20,14 +20,14 @@ body:
     id: module
     attributes:
       label: Module
-      multiple: true
+      description: A showcase app belongs to its module.
       options:
         - ECharts
         - Pivot
         - EventCalendar
         - Perspective
-        - A demo module
-        - Other
+        - Survey
+        - Several or the site
   - type: input
     id: versions
     attributes:

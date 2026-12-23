@@ -1,0 +1,60 @@
+{
+  "pages": [
+    {
+      "name": "impact",
+      "title": "Impact",
+      "elements": [
+        { "type": "dropdown", "name": "service", "title": "Which service was affected?", "isRequired": true },
+        {
+          "type": "rating",
+          "name": "severity",
+          "title": "How severe was it?",
+          "isRequired": true,
+          "rateMax": 5,
+          "minRateDescription": "Hardly noticed",
+          "maxRateDescription": "Work stopped"
+        },
+        {
+          "type": "comment",
+          "name": "customers",
+          "title": "Which customers noticed it, and how were they told?",
+          "visibleIf": "{severity} >= 4",
+          "isRequired": true
+        }
+      ]
+    },
+    {
+      "name": "timeline",
+      "title": "Timeline",
+      "elements": [
+        {
+          "type": "matrixdynamic",
+          "name": "timeline",
+          "title": "What happened when?",
+          "rowCount": 1,
+          "minRowCount": 1,
+          "maxRowCount": 10,
+          "addRowText": "Add an entry",
+          "columns": [
+            { "name": "time", "title": "Time", "cellType": "text", "inputType": "time", "isRequired": true },
+            { "name": "event", "title": "Event", "cellType": "text", "isRequired": true },
+            { "name": "source", "title": "Noticed by", "cellType": "dropdown", "choices": ["Monitoring", "Customer", "Team"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lessons",
+      "title": "Lessons",
+      "elements": [
+        {
+          "type": "ranking",
+          "name": "prevention",
+          "title": "What would have helped most? Best first.",
+          "choices": ["An earlier alert", "A tested rollback", "A second pair of eyes", "Better documentation"]
+        },
+        { "type": "comment", "name": "action", "title": "What do we change?", "isRequired": true }
+      ]
+    }
+  ]
+}

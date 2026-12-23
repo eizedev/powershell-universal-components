@@ -69,7 +69,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo"]
+        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +95,9 @@ jobs:
       - name: EventCalendar still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.EventCalendar'
         run: node build/test-without-skips.js tests/js/eventcalendar-upstream.test.js
+      - name: Survey form and the showcase's conditions on the module's survey-core, and what the module takes from it (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Survey'
+        run: node build/test-without-skips.js tests/js/survey-form.test.js tests/js/survey-answers.test.js tests/js/survey-addresses.test.js tests/js/survey-upstream.test.js tests/js/survey-demo-rows.test.js
       # needs the module's packages, which only this job installs; selects the Describe "Build-Module.ps1
       # with the pivot module" of tests/powershell/Build-Module.Tests.ps1 by name: pivotkit-core's schema
       # files of the bundle's version, pivotkit-react's tip ids
@@ -193,6 +196,12 @@ jobs:
         with:
           name: site
           path: site/
+      # tests/browser/survey.spec.mjs opens the module's own bundle
+      - name: Survey bundle
+        working-directory: modules/PowerShellUniversal.Component.Survey
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm run build
       - name: Browser tests
         run: |
           npm ci --no-audit --no-fund --ignore-scripts

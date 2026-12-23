@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar and a Perspective datagrid to click, filter and rearrange."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid and a form to click, filter and fill in."
 hide:
   - toc
 ---
@@ -59,3 +59,14 @@ them yourself.
 [The code and how it works](perspective/view.md#temperature-per-city) · [Perspective overview](perspective/index.md)
 
 --8<-- "examples/more-perspective.md"
+
+## Survey
+
+Which cluster can take the new machine? Choose `vc-prod`, and the next step asks for the datacenter. Choose `vc-lab`,
+which has none, and that step is gone.
+
+<div class="psu-example" data-example="which-cluster-can-take-the-new-machine"></div>
+
+[The code and how it works](survey/dependencies.md) · [Survey overview](survey/index.md)
+
+--8<-- "examples/more-survey.md"

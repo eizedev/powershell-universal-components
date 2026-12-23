@@ -35,9 +35,9 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
 [eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
-`docs/site/examples.ps1` or, for the event calendar, in `docs/site/examples-eventcalendar.ps1`, whose dates
-follow the day of the build. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport`, `New-UDEventCalendar` or `New-UDPerspective`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+`docs/site/examples.ps1`, for the event calendar in `docs/site/examples-eventcalendar.ps1`, whose dates
+follow the day of the build, and for the survey in `docs/site/examples-survey.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective` or `New-UDSurvey`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -48,9 +48,11 @@ uv run --with-requirements <brand>/docs-site/requirements.txt zensical build   #
 npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
+The survey form has browser tests of its own, `tests/browser/survey.spec.mjs`. Build its module first, or they are skipped.
+
 The design's stylesheet and the footer come from eizedev/brand (`docs/assets/site.css` and
 `overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
-A new example goes into one of these two files and is included on the page it belongs to; the build fails for an example that no page includes.
+A new example goes into one of these files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
 `robots.txt` with the sitemap's address from `site_url`.
@@ -69,11 +71,13 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The pivot showcase app | Runs the pivot examples of `examples.ps1` and reads the snapshots in `docs/site/data/` (`Addresses.psd1` holds the exact address of a snapshot whose address has a query string); `Build.psd1` of the demo module copies both into it, so a change of an example or a snapshot reaches the app with its next release. |
 | What PSU provides | Stubs in `Build-Site.ps1`: the `[Endpoint]` type, `New-UDDynamic` (draws its `-Content`), a signed-in reader with the role `Administrator` (`$User`, `$Roles`) and `$Repository`. |
 | The pivot report on a page | Drawn into a shadow root of its placeholder, with the module's stylesheets inside it, so the page's typography stays outside. |
+| The lists of a survey form | No server runs `-LoadOptions` here: the build runs each list script once for every answer it can get (`Get-SurveyListAnswer.ps1`), and the page picks the list of the reader's answer. The answers a list depends on must come from fields with options. |
 | Images on a page | `docs/assets/image-zoom.js` (no dependency, its styles inside) makes each content image a link to its file that opens the image alone in a `<dialog>`: Escape, the close button, a click beside it and back close it. |
-| The screenshots of the README and the start page (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, density 2), light and dark, into `docs/assets/`. |
+| The screenshots of the README and the start page (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`, `survey-machine-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, density 2), light and dark, into `docs/assets/`. |
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
 | The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The event calendar screenshots (`eventcalendar-month-*`, `eventcalendar-operations-*`) | `PSU_EVENTCALENDAR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEventCalendarShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The survey showcase screenshots (`survey-showcase-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -82,6 +86,7 @@ $env:PSU_URL = '<app url>'; npm run test:browser -- tests/browser/psu.spec   # t
 $env:PSU_PIVOT_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot.spec   # the pivot showcase app
 $env:PSU_PIVOT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-demo.spec   # New-UDPivotShowcase
 $env:PSU_EVENTCALENDAR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-eventcalendar-demo.spec   # New-UDEventCalendarShowcase
+$env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-survey-demo.spec   # New-UDSurveyShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 

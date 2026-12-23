@@ -6,9 +6,9 @@ description: "PowerShellUniversal.Component.ECharts.Demo - the showcase app of t
 # ECharts showcase app
 
 `PowerShellUniversal.Component.ECharts.Demo` is the showcase app of the [ECharts module](echarts/index.md)
-as a module: install it and an app needs one line. The pivot module has one of its own, the
-[pivot showcase app](pivot/demo.md), and so does the event calendar, the
-[event calendar showcase app](eventcalendar/demo.md); the Perspective module has example apps in its
+as a module: install it and an app needs one line. There is also a [pivot](pivot/demo.md), an
+[event calendar](eventcalendar/demo.md) and a [survey](survey/demo.md) showcase app;
+the Perspective module has example apps in its
 [folder](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Perspective/examples).
 
 ```powershell
