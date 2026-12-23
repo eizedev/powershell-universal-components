@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'Showcase app for PowerShellUniversal.Component.Survey (docs: https://powershell-universal-components.eize.dev/survey/demo/): a server request whose steps follow the answers, a form from a table and a form from a JSON file, all with invented data.'
+    Description       = 'Showcase app for PowerShellUniversal.Component.Survey (docs: https://powershell-universal-components.eize.dev/survey/demo/): a server request whose steps follow the answers, several servers in one request, a form from a table and a form from a JSON file, all with invented data.'
     PowerShellVersion = '7.4'
     RequiredModules   = @(@{ ModuleName = 'PowerShellUniversal.Component.Survey'; ModuleVersion = '0.1.0' })
     FunctionsToExport = @('New-UDSurveyShowcase')

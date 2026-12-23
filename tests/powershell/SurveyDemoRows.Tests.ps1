@@ -25,7 +25,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     It 'asks, requires and keeps a new row with a condition, without another line of code' {
         # Step,Name,Label,Type,Options,Required,When,Pattern,PatternMessage,HelperText,SameLine
         Use-Row 'Person,manager,Manager,Text,,true,Contract=External,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "{contract} anyof ['External']"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "{#contract} anyof ['External']"
         foreach ($pair in @{ contract = 'External'; company = 'Example Ltd'; until = '2027-12-31' }.GetEnumerator()) { $script:person[$pair.Key] = $pair.Value }
         Send-Answer Onboarding onFinish $script:person | Should -Be 'manager: Manager is missing.'
         $script:person.manager = 'Sam'
@@ -33,7 +33,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     }
     It 'hides a row whose own condition depends on a hidden one, in the form and in the check' {
         Use-Row 'Access,sponsor,Sponsor,Radio,IT|HR,true,admin=true,,,,', 'Access,ticket,Ticket,Text,,true,sponsor=IT,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} anyof [true] and {sponsor} anyof ['IT']"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} anyof [true] and {#sponsor} anyof ['IT']"
         $script:person.sponsor = 'IT'
         (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
         $script:person.admin = $true
@@ -48,6 +48,39 @@ Describe 'Survey demo module: the rows of the onboarding form' {
         }
         $script:person.cost = 'CC1234'
         (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+    }
+    It 'reads a pattern as the browser does: \d is 0 to 9' {
+        Use-Row 'Access,cost,Cost centre,Text,,true,,^CC\d{4}$,,,'
+        $script:person.cost = 'CC' + -join (0x0661..0x0664 | ForEach-Object { [char]$_ })
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'cost: Cost centre has the wrong form.'
+        $script:person.cost = 'CC1234'
+        (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+    }
+    It 'asks for the field of a condition on numbers, with spaces in the cell: <When>' -ForEach @(@{ When = 'seats= 1' }, @{ When = ' seats = 1 | 2 ' }, @{ When = 'seats=2|1' }) {
+        Use-Row 'Access,seats,Seats,Radio,0|1|2,true,,,,,', "Access,why,Why,Text,,true,$When,,,,"
+        # the texts of the options, as the server compares them
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'why').visibleIf | Should -Match "^\{#seats\} anyof \['[12]'(, '[12]')?\]$"
+        $script:person.seats = 1
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'why: Why is missing.'
+        $script:person.why = 'because'
+        ((Send-Answer Onboarding onFinish $script:person)[-1] | ConvertFrom-Json).why | Should -Be 'because'
+        $script:person.seats = 0
+        (Send-Answer Onboarding onFinish $script:person)[-1] | Should -Not -Match 'because'
+    }
+    It 'tells options apart that are the same number' {
+        # that the browser does so too: tests/js/survey-demo-rows.test.js
+        Use-Row 'Access,release,Release,Radio,3.1|3.10,true,,,,,', 'Access,why,Why,Text,,true,release=3.1,,,,'
+        $script:person.release = '3.10'
+        (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+        $script:person.release = '3.1'
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'why: Why is missing.'
+    }
+    It 'refuses <Value> for a list of numbers' -ForEach @(@{ Value = '01' }, @{ Value = '1.0' }, @{ Value = @(1, '01') }, @{ Value = @(1, 1) }, @{ Value = @(1, '') }, @{ Value = @(1, $null) }, @{ Value = @(, @(1, 2)) }) {
+        Use-Row 'Access,days,Days,MultiSelect,1|2|3,,,,,,'
+        $script:person.days = $Value
+        Send-Answer Onboarding onFinish $script:person | Should -BeLike 'days: *'
+        $script:person.days = @(1, 3)
+        ((Send-Answer Onboarding onFinish $script:person)[-1] | ConvertFrom-Json).days | Should -Be 1, 3
     }
     It 'wants a required switch on' {
         Use-Row 'Access,rules,I know the rules,Switch,,true,,,,,'
@@ -91,6 +124,10 @@ Describe 'Survey demo module: the rows of the onboarding form' {
         @{ Row = 'Access,x,X,Text,,true,admin,,,,'; Because = 'x: the condition*' }
         @{ Row = 'Access,x,X,Text,,true,x=1,,,,'; Because = 'x: the condition*' }
         @{ Row = 'Access,x,X,Text,,true,applications=CRM,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Workplace,x,X,Text,,true,monitors=01,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Workplace,x,X,Text,,true,monitors=1.0,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Workplace,x,X,Text,,true,monitors=1|02,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Workplace,x,X,Text,,true,monitors=1 2,,,,'; Because = 'x: the condition*' }
         # refused by New-UDSurveyField
         @{ Row = 'Access,x y,X,Text,,true,,,,,'; Because = '*x y*' }
         @{ Row = 'Access,x,X,Select,,true,,,,,'; Because = 'x: -Type Select needs -Options*' }

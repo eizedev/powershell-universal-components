@@ -12,7 +12,8 @@ function ConvertTo-FormField {
         Select, Radio, ButtonGroup or MultiSelect.
 
         When is the condition: contract=External or place=Home|Both, with the name of an earlier row that
-        offers one choice or is a switch (admin=true). The form and Test-FormAnswer both follow it.
+        offers one choice or is a switch (admin=true). The form and Test-FormAnswer both follow it, and both
+        compare texts: 3.1 is not 3.10.
 
         A row with anything else stops the page, here or in New-UDSurveyField. Without that, the form would
         show a field whose answer nobody checks. An empty cell and the NULL of a database count as not given.
@@ -43,7 +44,7 @@ function ConvertTo-FormField {
         if ($field.Options) {
             $field.Options = @($field.Options -split '\|' | ForEach-Object Trim | Where-Object { $_ } | Select-Object -Unique)
             # only whole numbers: the answer is a number too. A code such as 007 stays a text
-            if (-not ($field.Options -notmatch '^(0|[1-9]\d{0,8})$')) { $field.Options = [int[]]$field.Options }
+            if (-not ($field.Options -notmatch '^(0|[1-9][0-9]{0,8})$')) { $field.Options = [int[]]$field.Options }
         }
         if ($field.When) {
             $field.When = ConvertTo-FieldCondition -Row $field -Earlier $earlier
@@ -58,19 +59,20 @@ function ConvertTo-FieldCondition {
     <# .SYNOPSIS Reads the cell When: the earlier field, the values that show this one, and the Expression for the browser. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Row, [Parameter(Mandatory)][System.Collections.IDictionary]$Earlier)
-    $name, $values = $Row.When -split '=', 2
+    $name, $values = $Row.When -split '=', 2 | ForEach-Object Trim
     $other = $Earlier[$name]
     $offered = switch ($other.Type) {
         'Switch' { 'true', 'false' }
-        { $_ -in 'Select', 'Radio', 'ButtonGroup' } { $other.Options }
+        # as texts: compared with a number, 01 would be 1
+        { $_ -in 'Select', 'Radio', 'ButtonGroup' } { $other.Options | ForEach-Object { "$_" } }
     }
-    $wanted = @($values -split '\|')
+    $wanted = @($values -split '\|' | ForEach-Object Trim)
     # a quote would end the text in the expression
     if (@($wanted | Where-Object { $_ -cnotin $offered -or $_ -match "['\\]" }).Count) {
         throw "$($Row.Name): the condition '$($Row.When)' has to be like contract=External or place=Home|Both, with an earlier choice or switch and its values."
     }
-    $list = $other.Type -eq 'Switch' ? $wanted : ($wanted | ForEach-Object { "'$_'" })
-    $expression = "{$($other.Name)} anyof [$($list -join ', ')]"
+    # {#name} is the answer as a text: {name} would take 3.1 and 3.10 for the same number
+    $expression = $other.Type -eq 'Switch' ? "{$($other.Name)} anyof [$($wanted -join ', ')]" : "{#$($other.Name)} anyof ['$($wanted -join "', '")']"
     # a field that depends on a hidden one is hidden too
     if ($other.VisibleIf) { $expression = "$($other.VisibleIf) and $expression" }
     [pscustomobject]@{ Name = $other.Name; Values = $wanted; Expression = $expression }
@@ -91,17 +93,16 @@ function Test-FormAnswer {
         if ($one.When -and "$($values[$one.When.Name])" -notin $one.When.Values) { continue }
         $answer = $Answers.($one.Name)
         $value = $problem = $null
-        if ($one.Type -eq 'MultiSelect') {
-            $given = @($answer | ForEach-Object { ConvertTo-AnswerText $_ } | Where-Object { $_ })
+        $wrong = Get-AnswerProblem -Answer $answer -Kind (@{ MultiSelect = 'List'; Switch = 'Switch' }[$one.Type] ?? 'One')
+        if ($wrong) {
+            $problem = $wrong
+        } elseif ($one.Type -eq 'MultiSelect') {
+            $given = @($answer | ForEach-Object { ConvertTo-AnswerText $_ })
             $value = $given ? @($one.Options | Where-Object { "$_" -cin $given }) : $null
-            if (@($given | Where-Object { $_ -cnotin $one.Options })) { $problem = 'Choose from the list.' }
-        } elseif ($answer -is [System.Collections.IList] -and $answer.Count) {
-            $problem = "$($one.Label) takes one answer."
+            if ($given.Count -ne @($value | Where-Object { $null -ne $_ }).Count) { $problem = 'Choose from the list.' }
         } elseif ($one.Type -eq 'Switch') {
-            $text = ConvertTo-AnswerText $answer
-            $value = $text -eq 'true'
-            if ($text -and $text -notin 'true', 'false') { $problem = 'Switch it on or off.' }
-            elseif ($one.Required -and -not $value) { $problem = "Switch on: $($one.Label)." }
+            $value = (ConvertTo-AnswerText $answer) -eq 'true'
+            if ($one.Required -and -not $value) { $problem = "Switch on: $($one.Label)." }
         } elseif ($one.Type -eq 'Date') {
             $value = ConvertTo-AnswerDate $answer
             if ($value -is [string]) { $problem = 'Enter a date.' }
@@ -111,8 +112,8 @@ function Test-FormAnswer {
             if ($text -and $null -eq $value) { $problem = 'Choose from the list.' }
         } else {
             $value = ConvertTo-AnswerText $answer
-            # as in the browser, a pattern tells upper case from lower case
-            if ($value -and $one.Pattern -and $value -cnotmatch $one.Pattern) { $problem = $one.PatternMessage ? $one.PatternMessage : "$($one.Label) has the wrong form." }
+            # ECMAScript: \d and \w mean the same as in the browser. \s does not: there it is also a non-breaking space
+            if ($value -and $one.Pattern -and -not [regex]::IsMatch($value, $one.Pattern, 'ECMAScript')) { $problem = $one.PatternMessage ? $one.PatternMessage : "$($one.Label) has the wrong form." }
         }
         if (-not $problem -and $one.Required -and $null -eq $value) { $problem = "$($one.Label) is missing." }
         $values[$one.Name] = $value

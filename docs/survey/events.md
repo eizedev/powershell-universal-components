@@ -51,7 +51,7 @@ New-UDSurvey -Content {
 ```
 
 - Without `-Field`, the message stands above the step.
-- A field in a repeating entry is `disks[0].size`. The first entry is 0.
+- A field in a repeating entry is `servers[0].name`. The first entry is 0.
 - Before the form is sent, `-OnValidateStep` runs for the last step, and again for a step only when an answer in it
   or in a step before it has changed. After a restored draft it runs for every step. So let it check, not save.
 - Write a check into the script itself, or into a function in a file the script loads. Do not keep it as a script block

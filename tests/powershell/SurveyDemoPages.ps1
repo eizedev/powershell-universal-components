@@ -17,7 +17,8 @@ $script:survey = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniv
 if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
 function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
 function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-function global:New-UDElement { param($Tag, $Attributes, $Content) & $Content }
+# as PSU's own command, it writes into the attributes it gets
+function global:New-UDElement { param($Tag, $Attributes, $Content) if ($Attributes) { $Attributes['className'] = '' }; & $Content }
 function global:New-UDAlert { param($Severity, $Text) "$($Severity): $Text" }
 foreach ($name in 'New-UDTypography', 'New-UDButton') { Set-Item -Path "function:global:$name" -Value { } }
 
@@ -34,7 +35,7 @@ function script:Send-Answer {
 }
 function global:New-UDSelectOption { param($Name, $Value) [pscustomobject]@{ name = $Name; value = $Value } }
 # a list script is wrapped in the module's scope, which sees the app's tables only when they are global
-foreach ($table in 'clusters', 'images', 'datastores') { Set-Variable -Scope Global -Name $table -Value (Get-Variable -Name $table -ValueOnly) }
+foreach ($table in 'clusters', 'images', 'datastores', 'serverSizes') { Set-Variable -Scope Global -Name $table -Value (Get-Variable -Name $table -ValueOnly) }
 # the values a field's list offers for these answers; $Item is the entry of a repeating group
 function script:Get-ListValue {
     param($Form, $Field, $Answers, $Item)
@@ -49,12 +50,21 @@ function script:Get-ServerAnswer {
         disks = @(@{ size = 60; datastore = 'lab-hdd-01' })
     }
 }
+function script:Get-OrderAnswer {
+    @{
+        owner   = 'team@example.com'
+        servers = @(
+            @{ name = 'srv-app07'; environment = 'Test'; size = 'Small' }
+            @{ name = 'srv-app08'; environment = 'Production'; size = 'Extra large'; window = 'Sunday morning' }
+        )
+    }
+}
 function script:Get-PersonAnswer {
     @{ name = 'Robin Example'; start = '2027-02-01'; contract = 'Employee'; place = 'Office'; laptop = 'MacBook Pro'; applications = @('CRM', 'Wiki') }
 }
 
 function script:Remove-SurveyDemoStub {
     foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDElement', 'New-UDAlert', 'New-UDTypography', 'New-UDButton', 'New-UDSelectOption') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
-    Remove-Variable -Scope Global -Name clusters, images, datastores -ErrorAction Ignore
+    Remove-Variable -Scope Global -Name clusters, images, datastores, serverSizes -ErrorAction Ignore
     Remove-PSDrive -Name Session -ErrorAction Ignore
 }

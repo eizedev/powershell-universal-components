@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 # Pester tests for PowerShellUniversal.Component.Survey.Demo outside PSU: its manifest, its build and its
-# pages (SurveyDemoPages.ps1). Other rows of the onboarding form: SurveyDemoRows.Tests.ps1.
+# pages (SurveyDemoPages.ps1). The page "Server order": SurveyDemoOrder.Tests.ps1. Other rows of the onboarding
+# form: SurveyDemoRows.Tests.ps1.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'PSU hands $EventData to a handler; here the test does')]
 param()
 
@@ -29,7 +30,7 @@ Describe 'Survey demo module' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.Survey.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
         $readme | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Survey\.Demo/Apps/Showcase\.ps1\)'
-        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'Answers.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
+        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Order.ps1', 'Order.Data.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'Answers.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
@@ -38,7 +39,7 @@ Describe 'Survey demo module' {
 
         It 'is the app the module function returns, with one form per page' {
             $module = Import-Module (Join-Path $script:demo 'PowerShellUniversal.Component.Survey.Demo.psm1') -Force -PassThru
-            try { (New-UDSurveyShowcase).Pages.Name | Should -Be 'Server', 'Onboarding', 'Incident review' } finally { Remove-Module $module }
+            try { (New-UDSurveyShowcase).Pages.Name | Should -Be 'Server', 'Server order', 'Onboarding', 'Incident review' } finally { Remove-Module $module }
             foreach ($page in $script:app.Pages) { $script:forms[$page.Name] | Should -HaveCount 1 -Because $page.Name }
         }
         It 'takes a complete server request and shows the checked answers with their types' {
@@ -79,6 +80,19 @@ Describe 'Survey demo module' {
             }
             @{ Field = 'owner'; Value = @('team@example.com', 'more'); Because = 'a list' }
             @{ Field = 'name'; Value = @('srv-app07', 'srv-app08'); Because = 'a list' }
+            @{ Field = 'name'; Value = @('srv-app07'); Because = 'a list of one' }
+            @{ Field = 'owner'; Value = @{ is = 'team@example.com' }; Because = 'an object' }
+            @{ Field = 'backup'; Value = 'perhaps'; Because = 'neither on nor off' }
+            @{ Field = 'backup'; Value = @($true, $true); Because = 'a list' }
+            foreach ($junk in $null, '', 0, @()) { @{ Field = 'disks'; Value = @(@{ size = 60; datastore = 'lab-hdd-01' }, $junk); Because = "a list with '$junk'" } }
+            @{ Field = 'disks'; Value = @(@{ size = 60; datastore = @('lab-hdd-01', 'more') }); Because = 'a list in an entry' }
+            @{ Field = 'disks'; Value = @{ size = 60; datastore = 'lab-hdd-01' }; Because = 'one disk without a list' }
+            @{ Field = 'disks'; Value = @(@{ size = 60; datastore = 'LAB-HDD-01' }); Because = 'spelt otherwise' }
+            @{ Field = 'backup'; Value = @{}; Because = 'an empty object' }
+            @{ Field = 'neededBy'; Value = @{}; Because = 'an empty object' }
+            foreach ($other in @{ environment = 'test' }, @{ vcenter = 'VC-LAB' }, @{ image = 'debian 13' }, @{ cluster = 'lab-01' }) {
+                foreach ($field in $other.Keys) { @{ Field = $field; Value = $other[$field]; Because = "spelt '$($other[$field])'" } }
+            }
         ) {
             $answers = Get-ServerAnswer
             $answers[$Field] = $Value
@@ -87,6 +101,15 @@ Describe 'Survey demo module' {
             $shown = @(Send-Answer Server onFinish $answers)
             $shown | Should -Not -BeLike 'success:*'
             @($shown | Where-Object { $_ -match "^$at(\[|:)" }) | Should -HaveCount 1
+        }
+        It 'refuses an answer that is an object at every field, before any other check: <Form>' -ForEach @(@{ Form = 'Server' }, @{ Form = 'Server order' }, @{ Form = 'Onboarding' }, @{ Form = 'Incident review' }) {
+            foreach ($field in ($script:forms[$Form].definition | ConvertFrom-Json).pages.elements) {
+                # what the fields with a condition wait for
+                $answers = @{ contract = 'External'; place = 'Home'; admin = $true }
+                $answers[$field.name] = $field.type -in 'paneldynamic', 'matrixdynamic' ? @(@{ size = @{ a = 1 }; event = @{ a = 1 } }) : @{}
+                $shown = @(Send-Answer $Form onFinish $answers)
+                @($shown | Where-Object { $_ -match "^$($field.name): This field takes (one answer|a list of choices)" }) | Should -HaveCount 1 -Because $field.name
+            }
         }
         It 'adds up the disks on one datastore, and takes one to four of a sensible size' {
             $answers = Get-ServerAnswer
@@ -191,6 +214,11 @@ Describe 'Survey demo module' {
             }
         }
 
+        It 'keeps the layout that all readers share out of the hands of New-UDElement, on the pages and in a result' {
+            Send-Answer 'Incident review' onFinish @{ service = 'Mail'; severity = 2; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
+            foreach ($layout in $column, $question, $below, $codeBlock) { $layout.Keys | Should -Not -Contain className }
+        }
+
         It 'gives the answers of an incident review their types, and leaves out what was not asked' {
             $answers = @{ service = 'Mail'; severity = 2; customers = 'All, by mail.'; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
             $review = (Send-Answer 'Incident review' onFinish $answers)[-1] | ConvertFrom-Json
@@ -204,6 +232,28 @@ Describe 'Survey demo module' {
             Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') | Where-Object { $_ -notmatch $Limit } | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
             { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw 'incident-form.json: the checks*'
         }
+        It 'stops at a definition with a <What> that the checks do not know, and names it' -ForEach @(
+            @{ What = 'question'; Before = '{ "type": "comment", "name": "action"'; Name = 'cause' }
+            @{ What = 'column'; Before = '{ "name": "event"'; Name = 'timeline.cause' }
+        ) {
+            Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
+            $form = Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw
+            $form.Replace($Before, "{ `"type`": `"text`", `"name`": `"cause`", `"isRequired`": true }, $Before") | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw "incident-form.json: the checks do not know the question $Name.*"
+        }
+        It 'reads a limit of 0 as a limit, and compares the choices of the definition as texts' {
+            Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
+            (Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw) -replace '"minRowCount": 1', '"minRowCount": 0' -replace '\["Monitoring".+?\]', '[1, { "value": 2, "text": "Two" }]' -replace '\["An earlier.+?\]', '[1, 2]' |
+                Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            . (Join-Path $TestDrive 'Incident.Data.ps1')
+            $review = [pscustomobject]@{ service = 'Mail'; severity = 1; action = 'Test it.'; prevention = @(2, 1) }
+            Get-ReviewError (ConvertTo-IncidentReview $review) | Should -BeNullOrEmpty
+            $review | Add-Member timeline @([pscustomobject]@{ time = '09:10'; event = 'Alert'; source = 2 })
+            Get-ReviewError (ConvertTo-IncidentReview $review) | Should -BeNullOrEmpty
+            $review.prevention = @('01')
+            $review.timeline[0].source = '01'
+            (Get-ReviewError (ConvertTo-IncidentReview $review)).field | Should -Be 'timeline', 'prevention'
+        }
         It 'refuses an incident review with <Field> as <Value>' -ForEach @(
             @{ Field = 'service'; Value = 'Payroll' }
             @{ Field = 'service'; Value = @() }
@@ -216,6 +266,15 @@ Describe 'Survey demo module' {
             @{ Field = 'timeline'; Value = @(@{ time = 'noon'; event = 'Alert' }) }
             @{ Field = 'timeline'; Value = @(@{ time = '09:10'; event = 'Alert'; source = 'Nobody' }) }
             @{ Field = 'prevention'; Value = @('More coffee') }
+            @{ Field = 'prevention'; Value = @('A tested rollback', '') }
+            @{ Field = 'prevention'; Value = 'A tested rollback' }
+            @{ Field = 'service'; Value = 'mail' }
+            @{ Field = 'timeline'; Value = @{ time = '09:10'; event = 'Alert' } }
+            @{ Field = 'prevention'; Value = @('A tested rollback', 'A tested rollback') }
+            @{ Field = 'customers'; Value = @('a', 'b') }
+            @{ Field = 'action'; Value = @('x', 'y') }
+            @{ Field = 'timeline'; Value = @(@{ time = '09:10'; event = 'Alert' }, $null) }
+            @{ Field = 'timeline'; Value = @(@{ time = '09:10'; event = @('Alert', 'more') }) }
         ) {
             $answers = @{ service = 'Mail'; severity = 4; customers = 'All, by mail.'; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }); prevention = @('A tested rollback') }
             (Send-Answer 'Incident review' onFinish $answers)[0] | Should -Be 'success: The review of Mail is complete.'

@@ -98,15 +98,43 @@
             }
         }
     }
-    @{ Section = 'Survey'; Title = 'Which disks does the server get?'; Text = 'Add a disk. Each entry has its own fields, and the label of the disk is only asked for data disks.'; Code = {
-            New-UDSurvey -Content {
-                New-UDSurveyGroup -Name disks -Label 'Disks' -Repeat -Minimum 1 -Maximum 4 -EntryTitle 'Disk {panelIndex}' -AddText 'Add a disk' -Content {
-                    New-UDSurveyField -Name use -Type ButtonGroup -Label 'Used for' -Options 'System', 'Data' -Value 'System'
-                    New-UDSurveyField -Name size -Type Number -Label 'Size in GB' -Minimum 10 -Maximum 2000 -Value 100 -SameLine
-                    New-UDSurveyField -Name label -Label 'Label' -Required -VisibleIf { $Item.use -eq 'Data' }
+    @{ Section = 'Survey'; Title = 'How do I order several servers in one request?'; Text = 'Press Add a server: each server has its own fields, and only a Production server asks for a change number. Review shows them all.'; Code = {
+            $sizes = 'Small', 'Medium', 'Large'
+            $environments = 'Test', 'Production'
+            # for the browser and PowerShell; (?!\n) because $ in PowerShell also matches before a line break at the end
+            $namePattern = '^[a-z][a-z0-9-]{1,14}$(?!\n)'
+            $changePattern = '^CHG[0-9]{7}$(?!\n)'
+
+            New-UDSurvey -Review -FinishText 'Order' -Content {
+                New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat -Minimum 1 -Maximum 10 -EntryTitle 'Server {panelIndex}' -AddText 'Add a server' -Content {
+                    New-UDSurveyField -Name name -Label 'Name' -Placeholder 'web01' -Required -Pattern $namePattern -PatternMessage '2 to 15 small letters, digits or -, a letter first.'
+                    New-UDSurveyField -Name size -Type ButtonGroup -Label 'Size' -Required -Options $sizes -Value 'Small'
+                    New-UDSurveyField -Name environment -Type ButtonGroup -Label 'Environment' -Required -Options $environments -Value 'Test' -SameLine
+                    New-UDSurveyField -Name change -Label 'Change number' -Required -Pattern $changePattern -PatternMessage 'CHG and seven digits.' -VisibleIf { $Item.environment -eq 'Production' }
                 }
             } -OnFinish {
-                Show-UDToast -Message "$(@($EventData.Context.disks).Count) disks"
+                $ErrorActionPreference = 'Stop'
+                # a forged request skips the checks of the form, so they stand here again
+                $answers = @($EventData.Context.servers)
+                if ($answers.Count -notin 1..10) { return New-UDSurveyError -Field servers -Message 'Order 1 to 10 servers.' }
+                $servers = @()
+                foreach ($answer in $answers) {
+                    [string]$name = $answer.name
+                    [string]$size = $answer.size
+                    [string]$environment = $answer.environment
+                    [string]$change = $environment -eq 'Production' ? $answer.change : ''
+                    $entry = "servers[$($servers.Count)]"
+                    if ($name -cnotmatch $namePattern) { return New-UDSurveyError -Field "$entry.name" -Message 'Enter a valid name.' }
+                    if ($name -in $servers.Name) { return New-UDSurveyError -Field "$entry.name" -Message 'Another server has this name.' }
+                    if ($size -cnotin $sizes) { return New-UDSurveyError -Field "$entry.size" -Message 'Choose a size.' }
+                    if ($environment -cnotin $environments) { return New-UDSurveyError -Field "$entry.environment" -Message 'Choose an environment.' }
+                    if ($environment -eq 'Production' -and $change -cnotmatch $changePattern) { return New-UDSurveyError -Field "$entry.change" -Message 'Enter a change number.' }
+                    $servers += [pscustomobject]@{ Name = $name; Size = $size; Environment = $environment; Change = $change }
+                }
+                foreach ($server in $servers) {
+                    # your own command goes here, once per server
+                    New-UDAlert -Severity success -Text "$($server.Name): $($server.Size), $($server.Environment) $($server.Change)"
+                }
             }
         }
     }

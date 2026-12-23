@@ -19,9 +19,15 @@ test("a condition on a switch counts an untouched switch as off", { skip }, asyn
     assert.equal(on.field("more").isVisible, true);
 });
 
-test("a condition on a choice counts its texts and its numbers", { skip }, async () => {
-    for (const [choices, list, yes, no] of [[["Office", "Home", "Both"], "'Home', 'Both'", "Both", "Office"], [[0, 1, 2], "'1', '2'", 2, 0]]) {
-        const form = await shown({ type: "radiogroup", name: "place", choices }, `{place} anyof [${list}]`);
+test("a condition on a choice compares its texts, also those that are the same number", { skip }, async () => {
+    for (const [choices, list, yes, no] of [
+        [["Office", "Home", "Both"], "'Home', 'Both'", "Both", "Office"],
+        [[0, 1, 2], "'1', '2'", 2, 0],
+        [[0, 1, 2], "'0'", 0, 1],
+        [["3.1", "3.10"], "'3.1'", "3.1", "3.10"],
+        [["007", "7"], "'007'", "007", "7"]
+    ]) {
+        const form = await shown({ type: "radiogroup", name: "place", choices }, `{#place} anyof [${list}]`);
         assert.equal(form.field("more").isVisible, false);
         form.survey.setValue("place", yes);
         assert.equal(form.field("more").isVisible, true);

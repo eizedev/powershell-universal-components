@@ -23,7 +23,7 @@ I check every change against these three roles.
 | Not | Instead |
 | --- | --- |
 | A chart, pivot, calendar, grid or form engine of their own | Apache ECharts, pivotkit, EventCalendar, Perspective and SurveyJS draw. The modules connect them to PSU |
-| A replacement for PSU's own forms | `New-UDForm` and `New-UDStepper` stay the choice for a form whose fields are always the same ([when they are enough](docs/survey/index.md#when-psus-own-form-is-enough)) |
+| A replacement for PSU's own forms | `New-UDForm` and `New-UDStepper` stay the choice for a form whose fields are always the same and that takes one entry ([when they are enough](docs/survey/index.md#next-to-psus-own-form)) |
 | Access control for data | remove the rows and columns a reader must not see before `-Data` |
 | A UI framework next to PSU's | the components use the React that PSU provides and follow PSU's light and dark theme |
 | A product of Devolutions | an independent, MIT-licensed project |

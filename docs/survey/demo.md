@@ -1,6 +1,6 @@
 ---
 title: Survey showcase app
-description: "PowerShellUniversal.Component.Survey.Demo - the showcase app of the survey module: a server request with dependent lists and steps, a form from table rows and a form from a JSON file."
+description: "PowerShellUniversal.Component.Survey.Demo - the showcase app of the survey module: a server request with dependent lists and steps, several servers in one request, a form from table rows and a form from a JSON file."
 ---
 
 # Survey showcase app
@@ -20,7 +20,8 @@ App content (admin console > Apps > create, or a script):
 New-UDSurveyShowcase
 ```
 
-Each of the three pages answers one question.
+Each of the four pages answers one question. Whether you need the module for your form at all:
+[Next to PSU's own form](index.md#next-to-psus-own-form).
 
 ## How does a step show only when it applies?
 
@@ -41,6 +42,21 @@ Each of the three pages answers one question.
 
 How it works: [Fields that depend on each other](dependencies.md) and [Events and drafts](events.md).
 
+## How do I order several servers in one request?
+
+**Server order** has one entry per server, which the reader adds and removes. PSU's
+[`New-UDForm -Schema`](https://docs.devolutions.net/powershell-universal/apps/components/inputs/form#arrays)
+can repeat entries too. On this page, each entry also follows its own answers:
+
+- The list of sizes comes from PowerShell for the environment of that server.
+- Only a server for Production asks for a maintenance window.
+- Two servers with the same name are refused, and the message stands at the second one.
+- A review shows all servers before the reader sends them.
+
+`-OnFinish` checks every server again and shows one request per server. Below the form, the page shows the
+lines of an entry and the check of the names. How it works:
+[Groups and repeating entries](fields.md#groups-and-repeating-entries).
+
 ## Can a form come from a table?
 
 ![Onboarding page in the light theme: External is chosen and the fields company and contract end show, and below the form stands the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-light.png#only-light)
@@ -52,8 +68,8 @@ query work the same way: [A form from a table](fields.md#a-form-from-a-table).
 
 A condition is a cell such as `contract=External` or `place=Home|Both`. `Onboarding.Data.ps1` makes two
 things of it: `-VisibleIf` for the browser and the check on the server. It reads the types and columns this
-form needs, not all of `New-UDSurveyField`. Any other row stops the page with an error that names it, so no
-answer goes unchecked.
+form needs, not all of `New-UDSurveyField`. Anything else in the file stops the page with an error that
+names what is wrong, so no answer goes unchecked.
 
 ## Can a form come from a JSON file?
 
@@ -63,18 +79,32 @@ answer goes unchecked.
 **Incident review** is a SurveyJS definition. It uses question types that have no command: a rating, a
 table and a ranking. The list of services comes from PowerShell: [A form as JSON](schema.md).
 
+The page reads the file when it opens, so a changed text or choice needs no restart. A new question also needs
+its check in `Incident.Data.ps1`. Until it has one, the page stops with an error that names the question.
+
 ## Before you copy it
 
 - All data is invented. A finished form shows the checked answers and sends them nowhere.
-- A reader can send other answers than the form offers, also a list for a text field. Each `-OnFinish`
-  first gives every answer its type, then checks it: a switch is true or false, a number a number, and an
-  empty answer `$null`. An answer that does not fit is refused, not changed: 9.5 GB does not become 10. Keep both in your own app.
+- A reader can send other answers than the form offers, so each `-OnFinish` takes three steps. Keep all of
+  them in your own app:
+    1. Refuse an answer of the wrong kind, such as a list for a text field or `perhaps` for a switch.
+    2. Give every answer its type: a switch is true or false, a number a number, no answer `$null`.
+    3. Check the values. 9.5 GB is refused here, it does not become 10.
 - The checks are functions in a file per page, and each script that checks loads that file first. PSU hands a script
   only the variables it names itself. Do not keep a check as a script block in a variable: with several
   readers at the same time its result gets lost, and wrong answers pass.
 - The draft stays in the server's memory for the reader's session (`$Session`) and ends with it. The
   app writes nothing to disk and has no sign-in.
 
+### Copy a page
+
 The source of the app is in
-[Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps),
-one file per page and one with its data and checks; copy parts of it into your own apps.
+[Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps).
+For a page in your own app, take:
+
+- the file of the page, such as `Server.ps1`, and the one with its data and checks, such as `Server.Data.ps1`
+- `Answers.ps1`, which all checks use
+- the layout values at the top of `Showcase.ps1`: `$column`, `$question`, `$below` and `$codeBlock`
+- for the order also `Server.Data.ps1`, for the other two forms `onboarding-form.csv` or `incident-form.json`
+
+Leave out what is marked "only for the showcase": it shows the source below the form.

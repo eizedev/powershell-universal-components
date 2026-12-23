@@ -1,6 +1,6 @@
 ---
 title: A form module next to PSU's own form
-description: The survey module is for forms whose fields depend on each other, New-UDForm stays the choice for the rest. It builds on the SurveyJS Form Library, and every form is a SurveyJS definition.
+description: The survey module is for forms whose fields depend on each other or that take several entries, New-UDForm stays the choice for the rest. It builds on the SurveyJS Form Library, and every form is a SurveyJS definition.
 status: accepted
 date: 2026-12-23
 ---
@@ -26,7 +26,7 @@ stands beside something PSU has, so it needs a clear border.
 
 Chosen option: the SurveyJS Form Library with commands that write its JSON (#585).
 
-- The module is for fields, lists and steps that depend on each other. The docs say when PSU's own form is enough.
+- The module is for fields, lists and steps that depend on each other, and for several entries in one request. The docs say when PSU's own form is enough.
 - Every form is a SurveyJS definition with SurveyJS's own keys only. The library is wrapped, not patched. Its paid
   products are not part of the module.
 - What a definition may do is a decision of its own: [0014](0014-a-survey-definition-runs-no-code.md).

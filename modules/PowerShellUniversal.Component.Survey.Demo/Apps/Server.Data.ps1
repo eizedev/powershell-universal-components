@@ -44,17 +44,31 @@ $diskCount = @{ Minimum = 1; Maximum = 4 }
 $diskRange = @{ Minimum = 10; Maximum = 4000 }
 $backupDays = 7, 30, 90
 $nameRule = @{ Pattern = '^srv-[a-z0-9]{3,11}$'; PatternMessage = 'Write srv- and then 3 to 11 lowercase letters or digits.' }
+$emailRule = @{ Pattern = '^[^@\s]+@[^@\s]+$'; PatternMessage = 'Enter an email address.' }
 $changeRule = @{ Pattern = '^CHG[0-9]{7}$'; PatternMessage = 'Write CHG and seven digits.' }
 # names that exist already, as a CMDB would know them
 $takenNames = 'srv-web01', 'srv-sql01'
 #endregion
+
+function Get-RequestKindError {
+    <# .SYNOPSIS Which answers are not of the kind their field asks for. A new field needs a line here, or any answer to it gets through. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Answers)
+    Get-KindError -Answers $Answers -Kind ([ordered]@{
+            environment = 'One'; change = 'One'; owner = 'One'; neededBy = 'One'
+            vcenter = 'One'; image = 'One'; datacenter = 'One'; cluster = 'One'
+            name = 'One'; cpu = 'One'; memory = 'One'; backup = 'Switch'; keep = 'One'
+            disks = @{ size = 'One'; datastore = 'One' }
+        })
+}
 
 function ConvertTo-ServerRequest {
     <#
     .SYNOPSIS
         Gives each answer of the request the type it must have.
     .DESCRIPTION
-        An answer that is empty, or that the form does not ask for, is $null.
+        An answer that is empty, or that the form does not ask for, is $null. Get-RequestKindError comes first: here,
+        a wrong answer to a switch would become off.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
@@ -75,7 +89,7 @@ function ConvertTo-ServerRequest {
         backup      = $backup
         keep        = $backup ? (ConvertTo-AnswerNumber $Answers.keep) : $null
         disks       = @(foreach ($disk in $Answers.disks) {
-                if ($disk) { [pscustomobject]@{ size = ConvertTo-AnswerNumber $disk.size; datastore = ConvertTo-AnswerText $disk.datastore } }
+                [pscustomobject]@{ size = ConvertTo-AnswerNumber $disk.size; datastore = ConvertTo-AnswerText $disk.datastore }
             })
     }
 }
@@ -84,9 +98,9 @@ function Get-PurposeError {
     <# .SYNOPSIS What is wrong with the first step. The form's conditions run in the browser, so they are repeated here. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Request)
-    if ($Request.environment -notin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
+    if ($Request.environment -cnotin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
     if ($Request.environment -eq 'Production' -and $Request.change -cnotmatch $changeRule.Pattern) { New-UDSurveyError -Field change -Message $changeRule.PatternMessage }
-    if ($Request.owner -notmatch '^[^@\s]+@[^@\s]+$') { New-UDSurveyError -Field owner -Message 'Enter an email address.' }
+    if ($Request.owner -notmatch $emailRule.Pattern) { New-UDSurveyError -Field owner -Message $emailRule.PatternMessage }
     if ($Request.neededBy -and ($Request.neededBy -isnot [datetime] -or $Request.neededBy -lt (Get-Date).Date)) {
         New-UDSurveyError -Field neededBy -Message 'Choose today or a later day.'
     }
@@ -96,11 +110,11 @@ function Get-PlaceError {
     <# .SYNOPSIS What is wrong with the vCenter, the datacenter, the cluster and the operating system together. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Request)
-    if ($Request.vcenter -notin $vcenters.Name) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter from the list.' }
+    if ($Request.vcenter -cnotin $vcenters.Name) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter from the list.' }
     $offered = $images | Where-Object VCenter -EQ $Request.vcenter
-    if ($Request.image -notin $offered.Name) { New-UDSurveyError -Field image -Message 'Choose an operating system from the list.' }
-    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -eq [string]$Request.datacenter }
-    if ($Request.cluster -notin $place.Name) { New-UDSurveyError -Field cluster -Message 'Choose a cluster from the list.' }
+    if ($Request.image -cnotin $offered.Name) { New-UDSurveyError -Field image -Message 'Choose an operating system from the list.' }
+    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -ceq [string]$Request.datacenter }
+    if ($Request.cluster -cnotin $place.Name) { New-UDSurveyError -Field cluster -Message 'Choose a cluster from the list.' }
 }
 
 function Get-MachineError {
@@ -127,7 +141,7 @@ function Get-DiskError {
     $used = @{}
     for ($index = 0; $index -lt $Request.disks.Count; $index++) {
         $disk = $Request.disks[$index]
-        $store = $stores | Where-Object Name -EQ $disk.datastore
+        $store = $stores | Where-Object Name -CEQ $disk.datastore
         if ($disk.size -lt $diskRange.Minimum -or $disk.size -gt $diskRange.Maximum) {
             New-UDSurveyError -Field "disks[$index].size" -Message "A disk has $($diskRange.Minimum) to $($diskRange.Maximum) GB, as a whole number."
         } elseif (-not $store) {

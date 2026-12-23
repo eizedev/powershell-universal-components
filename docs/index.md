@@ -126,8 +126,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 ## Survey
 
-`New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). A
-list loads from PowerShell once the answers it needs are there, and a field or a step that does not apply stays out.
+`New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One
+request can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Survey

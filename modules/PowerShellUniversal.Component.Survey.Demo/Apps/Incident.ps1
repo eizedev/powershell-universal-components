@@ -4,27 +4,31 @@
 $incidentData = Join-Path $PSScriptRoot 'Incident.Data.ps1'
 
 New-UDPage -Name 'Incident review' -Url '/incident' -Content {
-    # read when the page opens: a changed definition needs no restart of the app
+    # read when the page opens: a changed text or choice needs no restart of the app. A question that the checks
+    # do not know stops the page
     . $incidentData
-    New-UDElement -Tag div -Attributes $column -Content {
+    New-UDElement -Tag div -Attributes $column.Clone() -Content {
         New-UDTypography -Variant h5 -Text 'Review an incident'
-        New-UDElement -Tag p -Attributes $question -Content {
+        New-UDElement -Tag p -Attributes $question.Clone() -Content {
             New-UDElement -Tag strong -Content { 'Can a form come from a JSON file?' }
             ' The file is a SurveyJS definition, shown below the form. It can use question types that have no command, such as a rating, a table and a ranking. The list of services comes from PowerShell.'
         }
         New-UDSurvey -Id 'incident' -FinishText 'Save review' -Definition $incidentForm -LoadOptions @{ service = { $services } } -OnFinish {
             $ErrorActionPreference = 'Stop'
             . $incidentData
+            $wrong = @(Get-ReviewKindError $EventData.Context)
+            if ($wrong) { return $wrong }
             $review = ConvertTo-IncidentReview $EventData.Context
             $problems = @(Get-ReviewError $review)
             if ($problems) { return $problems }
             New-UDAlert -Severity success -Text "The review of $($review.service) is complete."
             New-UDElement -Tag p -Content { 'These are the checked answers. The showcase sends them nowhere.' }
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $review | ConvertTo-Json -Depth 5 }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $review | ConvertTo-Json -Depth 5 }
         }
-        New-UDElement -Tag div -Attributes $below -Content {
+        # only for the showcase, leave it out of a copy
+        New-UDElement -Tag div -Attributes $below.Clone() -Content {
             New-UDTypography -Variant h6 -Text 'The definition behind this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $incidentForm }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $incidentForm }
         }
     }
 }

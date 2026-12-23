@@ -66,7 +66,7 @@ goes to PSU's log only.
 **What the script can use.** It sees the variables of the app and of the page, and the functions of the app.
 Define such a function at the top of the app's own script, above `New-UDApp`. A list script does not see a function you
 define inside the page, or the variable of a loop around the field. An app that a module brings, like the showcase app,
-cannot use this way: PSU does not hand its functions on.
+cannot do it this way: PSU does not hand its functions on.
 
 ## Which answers stay
 
