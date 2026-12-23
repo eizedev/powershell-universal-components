@@ -528,3 +528,34 @@ test("the ids of a form's elements are valid in a selector for every -Id, and di
     }
     assert.equal(prefixes.size, ids.length);
 });
+
+test("a table gives the scripts what the reader sees: no hidden cell, column, detail field or row", { skip }, async () => {
+    const shown = (name, visibleIf, more) => ({ name, visibleIf, ...more });
+    const text = (name, visibleIf) => ({ type: "text", name, visibleIf });
+    const table = {
+        name: "table", rowCount: 2, detailPanelMode: "underRow",
+        columns: [shown("kind"), shown("secret", "{row.kind} = 'a'"), shown("site", "{who} = 'x'"), shown("never", undefined, { visible: false })].map((column) => ({ cellType: "text", ...column })),
+        detailElements: [text("note"), text("why", "{row.kind} = 'a'"), { type: "paneldynamic", name: "group", templateElements: [text("one"), text("two", "{panel.one} = 'a'")] }]
+    };
+    const given = (kind) => ({ kind, SECRET: "s", site: "s", never: "n", note: "1", why: "2", group: [{ one: "b", two: "h" }], id: 7 });
+    const always = { site: undefined, note: "1", group: [{ one: "b" }], id: 7 };
+    const plain = (value) => JSON.parse(JSON.stringify(value));
+    const a = plain({ kind: "a", why: "2", ...always });
+    const b = plain({ kind: "b", ...always });
+    const fields = (more) => ({ elements: [{ type: "text", name: "who" }, { ...table, ...more }] });
+
+    const dynamic = await formOf(fields({ type: "matrixdynamic" }), { context: { table: [{ ...given("a"), SECRET: undefined, secret: "s" }, given("b")] } });
+    const cell = (row, name) => dynamic.field("table").allRows[row].cells.find((one) => one.column.name === name).question;
+    assert.deepEqual(dynamic.answers().table, [{ ...a, secret: "s" }, b]);
+    cell(0, "kind").value = "b";
+    assert.deepEqual(dynamic.answers().table, [b, b], "typed while shown, then hidden");
+    cell(0, "kind").value = "a";
+    dynamic.field("who").value = "x";
+    assert.deepEqual(dynamic.answers().table, [{ ...a, secret: "s", site: "s" }, { ...b, site: "s" }], "shown again with its value, as a field");
+
+    const rows = ["r1", { value: "r2", visibleIf: "{who} = 'x'" }];
+    const fixed = await formOf(fields({ type: "matrixdropdown", rows }), { context: { table: { r1: given("b"), r2: given("a"), r9: given("a") } } });
+    assert.deepEqual(fixed.answers().table, { r1: b });
+    fixed.field("who").value = "x";
+    assert.deepEqual(fixed.answers().table, { r1: { ...b, site: "s" }, r2: { ...a, site: "s" } });
+});

@@ -1,5 +1,3 @@
-import { pictureOnly } from "./address.js";
-
 /*
  * The answers as the scripts get them: those of the visible fields only, by the names the author gave.
  */
@@ -7,33 +5,32 @@ import { pictureOnly } from "./address.js";
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const isEmpty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
-/** The fields in a row of a table: its columns, and what stands under the row. */
-const rowFields = (table) => [...table.columns.map((column) => column.templateQuestion), ...(table.detailPanel?.questions ?? [])];
-
-/**
- * An answer that SurveyJS keeps as data, not in fields: that of a table and of all it holds. Each signature in it
- * follows the rule of the signature pad.
- */
-function withPictures(question, value, options) {
-    if (question.getType() === "signaturepad") return options.signatures ? pictureOnly(value) : undefined;
-    if (!value || typeof value !== "object") return value;
-    const isTable = ["matrixdynamic", "matrixdropdown"].includes(question.getType());
-    if (!isTable && question.getType() !== "paneldynamic") return value;
-    const fields = new Map((isTable ? rowFields(question) : question.template.questions).map((field) => [field.getValueName().toLowerCase(), field]));
-    const entry = (record) => record && typeof record === "object"
-        ? Object.fromEntries(Object.entries(record).map(([name, one]) => [name, fields.has(name.toLowerCase()) ? withPictures(fields.get(name.toLowerCase()), one, options) : one]))
-        : record;
-    return question.getType() === "matrixdropdown" ? Object.fromEntries(Object.entries(value).map(([row, record]) => [row, entry(record)])) : [value].flat().map(entry);
+/** The answers of a row: its visible cells and detail fields, and what `record` holds that is no field of the table. */
+function rowAnswers(table, row, record, options) {
+    const given = Object.entries(record ?? {});
+    const isGiven = (field) => given.some(([name]) => name.toLowerCase() === field.getValueName().toLowerCase());
+    // SurveyJS makes the detail fields when the reader opens them; what is given for them already follows their conditions
+    if (row.hasPanel && table.detailPanel.questions.some(isGiven)) row.ensureDetailPanel();
+    const fields = [...row.cells.map((cell) => cell.question), ...(row.detailPanel?.questions ?? [])];
+    const names = new Set(fields.flatMap((field) => [field.getValueName(), `${field.getValueName()}-Comment`]).map((name) => name.toLowerCase()));
+    return { ...Object.fromEntries(given.filter(([name]) => !names.has(name.toLowerCase()))), ...collect(fields, options) };
 }
 
 /** The value of one visible question, or undefined. */
 function valueOf(question, options) {
-    if (question.getType() === "paneldynamic") {
-        const entries = question.panels.map((panel) => collect(panel.questions, options));
-        return entries.length ? entries : undefined;
+    const { value } = question;
+    switch (question.getType()) {
+        case "signaturepad":
+            return options.signatures ? value : undefined;
+        case "paneldynamic":
+            return question.panels.length ? question.panels.map((panel) => collect(panel.questions, options)) : undefined;
+        case "matrixdynamic":
+            return isEmpty(value) ? undefined : question.allRows.slice(0, value.length).map((row, index) => rowAnswers(question, row, value[index], options));
+        case "matrixdropdown":
+            return isEmpty(value) ? undefined : Object.fromEntries(question.allRows.filter((row) => row.isVisible && Object.hasOwn(value, row.rowName)).map((row) => [row.rowName, rowAnswers(question, row, value[row.rowName], options)]));
+        default:
+            return isEmpty(value) ? undefined : value;
     }
-    const value = withPictures(question, question.value, options);
-    return isEmpty(value) ? undefined : value;
 }
 
 function collect(questions, options) {
