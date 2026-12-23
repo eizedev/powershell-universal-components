@@ -80,6 +80,10 @@ Then, depending on what you changed:
 - Prefer a small own wrapper over a wrapper package.
 - Never bundle React, ReactDOM or `UniversalDashboard`: PSU provides them ([AGENTS.md](AGENTS.md#rules-that-matter-here)).
 
+## Triage
+
+Maintainers give each new issue the label of the module its form names, and a milestone.
+
 ## Adding a module
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse
@@ -87,6 +91,8 @@ Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type
 
 - a README, a CHANGELOG, an example app and tests
 - an entry in the build matrix of `.github/workflows/ci.yml` (`tests/js/ci.test.js` checks it)
+- a label with the module's name, and the module as a choice in the issue forms and discussion
+  templates (`tests/js/issue-forms.test.js` checks the choice)
 - its pages in `nav` and in one `llmstxt` section of `zensical.toml`
 - a link on the docs start page and in the root README
 

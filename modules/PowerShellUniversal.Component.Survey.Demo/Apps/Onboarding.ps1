@@ -1,0 +1,44 @@
+# The page "Onboarding" of the showcase app: a form whose fields are the rows of a table.
+
+# One row per field: Step, Name, Label, Type, Options (separated by |), Required, VisibleIf, Pattern, ...
+$onboardingFile = Join-Path $PSScriptRoot 'onboarding-form.csv'
+
+# the checks; each script that uses them loads this file, see Showcase.ps1
+$onboardingData = Join-Path $PSScriptRoot 'Onboarding.Data.ps1'
+
+New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
+    # read when the page opens: a new row is a new field, without a restart of the app
+    . $onboardingData
+    $fields = @(ConvertTo-FormField (Import-Csv -LiteralPath $onboardingFile))
+    New-UDElement -Tag div -Attributes $column -Content {
+        New-UDTypography -Variant h5 -Text 'Announce a new colleague'
+        New-UDElement -Tag p -Attributes $question -Content {
+            New-UDElement -Tag strong -Content { 'Can a form come from a table?' }
+            ' Each field is a row with its step, its type and its condition: choose External, and the two rows with that condition show. The rows are in the CSV file below; those of a SQL query work the same way.'
+        }
+        New-UDSurvey -Id 'onboarding' -FinishText 'Announce' -Content {
+            # not Group-Object, which sorts the steps by name
+            foreach ($step in $fields.Step | Select-Object -Unique) {
+                New-UDSurveyStep -Label $step -Content {
+                    $fields | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step -Property * | New-UDSurveyField
+                }
+            }
+        } -OnFinish {
+            $ErrorActionPreference = 'Stop'
+            . $onboardingData
+            $fields = @(ConvertTo-FormField (Import-Csv -LiteralPath $onboardingFile))
+            $checked = @(Test-FormAnswer -Field $fields -Answers $EventData.Context)
+            $problems = @(foreach ($entry in $checked) { if ($entry.Problem) { New-UDSurveyError -Field $entry.Name -Message $entry.Problem } })
+            if ($problems) { return $problems }
+            $person = [ordered]@{}
+            foreach ($entry in $checked) { $person[$entry.Name] = $entry.Value }
+            New-UDAlert -Severity success -Text "$($person.name) is announced."
+            New-UDElement -Tag p -Content { 'These are the checked answers. The showcase sends them nowhere.' }
+            New-UDElement -Tag pre -Attributes $codeBlock -Content { $person | ConvertTo-Json -Depth 5 }
+        }
+        New-UDElement -Tag div -Attributes $below -Content {
+            New-UDTypography -Variant h6 -Text 'The rows behind this form' -GutterBottom
+            New-UDElement -Tag pre -Attributes $codeBlock -Content { Get-Content -LiteralPath $onboardingFile -Raw }
+        }
+    }
+}

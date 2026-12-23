@@ -22,27 +22,48 @@
 // showcase app of PowerShellUniversal.Component.EventCalendar.Demo on a PSU instance. Only those are taken then:
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
+//
+// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*): set PSU_SURVEY_DEMO_URL to the
+// app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
+//
+//   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
 import { waitForCharts } from "../../tests/browser/echarts-page.mjs";
+import { externalPerson, labChosen, severeIncident } from "../../tests/browser/survey-showcase.mjs";
 
 const out = fileURLToPath(new URL("../assets/", import.meta.url));
 // the root's assets/: the showcase app's screenshots, which Build-Site.ps1 copies into the site
 const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
+const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
 // what shows that an example has drawn: the pivot report's table, a chart's canvas, Perspective's grid
-const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer" };
-// page, example id, file name (without -light/-dark) and kind of component
+const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question" };
+// the form a reader has filled in up to its last step: vc-prod, Hamburg, its only cluster and a name
+async function fillMachine(example) {
+    const press = (name) => example.getByRole("button", { name, exact: true }).click();
+    await example.getByText("vc-prod", { exact: true }).click();
+    await press("Next");
+    await example.getByText("Hamburg", { exact: true }).click();
+    await press("Next");
+    await example.locator(".sd-dropdown").click();
+    await example.getByRole("option", { name: "HAM-A" }).click();
+    const name = example.getByRole("textbox", { name: "Name" });
+    await name.fill("web01");
+    await name.blur();
+}
+// page, example id, file name (without -light/-dark), kind of component and what a reader does before the shot
 const SHOTS = [
     ["/echarts/lines-and-time/", "temperature-of-six-cities", "echarts-weather", "echarts"],
     ["/perspective/view/", "temperature-per-city", "perspective-weather", "perspective"],
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
+    ["/survey/dependencies/", "which-cluster-can-take-the-new-machine", "survey-machine", "survey", fillMachine],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
@@ -57,11 +78,12 @@ const SHOT_LAYOUT = `.md-sidebar, .psu-example-label { display: none !important;
 async function siteShots(browser) {
     for (const scheme of ["light", "dark"]) {
         const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
-        for (const [path, id, name, kind] of SHOTS) {
+        for (const [path, id, name, kind, prepare] of SHOTS) {
             await page.goto(base + path);
             const example = page.locator(`[data-example="${id}"]`);
             await example.locator(DRAWN[kind]).first().waitFor();
             await page.addStyleTag({ content: SHOT_LAYOUT });
+            await prepare?.(example);
             // let fonts, the new width and the charts' entry animation settle
             await page.waitForTimeout(2500);
             await example.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });
@@ -280,12 +302,46 @@ async function calendarDemoShots(browser) {
     }
 }
 
+// ---- the survey showcase app on PSU ------------------------------------------------------------------
+// page, file name (without -light/-dark) and what the reader has filled in; PSU's theme switch keeps the answers
+const SURVEY_SHOTS = [
+    ["server", "survey-showcase-server", labChosen],
+    ["onboarding", "survey-showcase-onboarding", externalPerson],
+    ["incident", "survey-showcase-incident", severeIncident],
+];
+
+async function surveyDemoShots(browser) {
+    for (const [path, name, fill] of SURVEY_SHOTS) {
+        // high enough for the form and the lines behind it
+        const page = await browser.newPage({ viewport: { width: 1280, height: 1120 }, locale: "en-US" });
+        try {
+            await page.goto(`${surveyDemo}/${path}`);
+            const form = page.locator(".udsv");
+            await expect(form.locator(".sd-root-modern")).toBeVisible({ timeout: 30000 });
+            await fill(form);
+            for (const mode of ["light", "dark"]) {
+                await setTheme(page, mode);
+                await expect(form.locator(".sd-root-modern")).toBeVisible();
+                await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+                await page.mouse.move(4, 80);
+                // lists that load again after the switch
+                await page.waitForTimeout(1500);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
     if (calendarDemo) await calendarDemoShots(browser);
-    if (!demo && !echartsDemo && !calendarDemo) await siteShots(browser);
+    if (surveyDemo) await surveyDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

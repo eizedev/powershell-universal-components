@@ -6,7 +6,7 @@
     script that draws the charts. Zensical then builds the site from docs/ (zensical build).
 .DESCRIPTION
     Runs every example in examples*.ps1 outside PSU with the real New-UDEChart, New-UDPerspective,
-    New-UDPivotReport or New-UDEventCalendar. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
+    New-UDPivotReport, New-UDEventCalendar or New-UDSurvey. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
     its -Content), a signed-in reader ($User, $Roles) and the app's $Repository. Invoke-RestMethod
     answers from the snapshots in data/ (see data/SOURCES.md), so the build needs no network and the
     examples still show the real call. It writes, all of it generated and not committed:
@@ -17,7 +17,7 @@
     - docs/site/generated/reference/<command>.md: the parameters of every exported command, from the
       comment-based help; included by the reference pages.
     - docs/assets/charts/: charts.js (webpack, the modules' own React components), its lazy
-      Perspective, pivot and event calendar chunks and examples.json (the props of every example).
+      Perspective, pivot, event calendar and survey chunks and examples.json (the props of every example).
     - docs/assets/images/: the screenshots from assets/ that the pages show, the icon the site uses
       as logo and favicon, and the social preview its Open Graph tags name (overrides/main.html).
     - docs/robots.txt: allows every page and names the sitemap, from site_url in zensical.toml.
@@ -48,6 +48,8 @@ $moduleNames = @(Get-ChildItem -LiteralPath $modulesDir -Directory | Sort-Object
 
 # PSU's endpoint type, as in the Pester tests: event script blocks become a marker the page replaces
 . (Join-Path $repo 'build' 'Add-EndpointType.ps1')
+. (Join-Path $site 'Get-SurveyListAnswer.ps1')
+. (Join-Path $site 'Format-HelpText.ps1')
 # a public API in an example: the snapshot of that address in data/ (data/<host>/<path>, or the file
 # data/Addresses.psd1 names for an address with a query string), returned as Invoke-RestMethod returns
 # JSON (an array is one object in the pipeline, as there)
@@ -95,11 +97,12 @@ function Get-HeadingAnchor([string]$Text) {
     (($Text -replace '[^\w\s-]', '').Trim().ToLowerInvariant() -replace '[-\s]+', '-')
 }
 
-# the code as written in examples.ps1, without the indentation of the file
+# the code as written in examples.ps1, without the indentation of the file; a here-string's lines start
+# further left than the code and stay as they are
 function Format-ExampleCode([scriptblock]$Code) {
     $lines = $Code.ToString().TrimEnd().Trim("`r", "`n") -split '\r?\n'
-    $indent = ($lines | Where-Object { $_.Trim() } | ForEach-Object { $_.Length - $_.TrimStart().Length } | Measure-Object -Minimum).Minimum
-    ($lines | ForEach-Object { if ($_.Length -ge $indent) { $_.Substring($indent) } else { $_.TrimStart() } }) -join "`n"
+    $indent = [regex]::Match($lines[0], '^ *').Value
+    ($lines | ForEach-Object { $_ -replace "^$indent" }) -join "`n"
 }
 
 # hashtable -> plain data for JSON; endpoints become "__event__"
@@ -141,25 +144,6 @@ function Format-Cell([string]$Text) {
     (($Text -replace '\r?\n+', ' ') -replace '\|', '\|').Trim()
 }
 
-# help text -> Markdown: parameter names and values as code, URLs as links, a blank line before a list
-# that follows a paragraph line (comment-based help writes "...they use:" directly above "- line, ...")
-function Format-HelpText([string]$Text) {
-    $out = [System.Collections.Generic.List[string]]::new()
-    $previous = ''
-    foreach ($line in ($Text -split '\r?\n')) {
-        if ($line -match '^\s*- ' -and $previous.Trim() -and $previous -notmatch '^\s*- |^\s{2,}\S') { $out.Add('') }
-        # -Name (a parameter) as code; not inside words like Invoke-RestMethod or ranges like 0-100
-        $line = $line -replace '(?<![\w`/-])(-[A-Z][A-Za-z]*)\b', '`$1`'
-        # PowerShell's escape for a new line, as code (a lone backtick would start a code span)
-        $line = $line -replace '(?<![\w`])`n\b', '`` `n ``'
-        $line = $line -replace '(?<![<(\w])(https?://[^\s)]+[^\s).,;])', '<$1>'
-        $line = $line -replace '\((https?://[^\s)]+)\)', '(<$1>)'
-        $out.Add($line)
-        $previous = $line
-    }
-    $out -join "`n"
-}
-
 function Write-Generated([string]$Path, [string]$Content) {
     New-Item -ItemType Directory -Path (Split-Path $Path) -Force | Out-Null
     Set-Content -LiteralPath $Path -Value $Content -Encoding utf8NoBOM
@@ -172,12 +156,18 @@ $examples = [ordered]@{}
 foreach ($example in (Get-ChildItem -Path $site -Filter 'examples*.ps1' | Sort-Object Name | ForEach-Object { & $_.FullName })) {
     $id = Get-Slug $example.Title
     if ($examples.Contains($id)) { throw "Two examples are titled '$($example.Title)'." }
-    $props = & $example.Code
-    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-eventcalendar' { 'eventcalendar' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
+    $props, $answers = & {
+        $component = . $example.Code
+        $component
+        # here the variables of the example still exist, which its list scripts use
+        if ($component.type -eq 'ud-survey') { Get-SurveyListAnswer -Component $component }
+    }
+    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-eventcalendar' { 'eventcalendar' } 'ud-survey' { 'survey' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
     foreach ($key in 'assetId', 'isPlugin', 'type') { $props.Remove($key) }
     # a fixed id per example, so the page is the same on every build
     $props['id'] = "example-$id"
     $examples[$id] = [ordered]@{ title = $example.Title; component = $component; props = ConvertTo-SiteValue $props }
+    if ($answers) { $examples[$id].answers = $answers }
     $text = if ($example.Text) { "$(Format-ExampleText $example.Text)`n`n" } else { '' }
     $code = Format-ExampleCode $example.Code
     $snippet = "$text<div class=`"psu-example`" data-example=`"$id`"></div>`n`n``````powershell`n$code`n```````n"
@@ -200,7 +190,7 @@ if ($twice) { throw "Examples included more than once: $($twice -join ', ')" }
 # navigation and of each page (examples/more-<module>.md); examples under one heading share its entry
 $navOrder = (Select-String -LiteralPath (Join-Path $repo 'zensical.toml') -Pattern '=\s*"([^"]+\.md)"').Matches | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
 $listed = @{}
-$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @() }
+$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @(); survey = @() }
 foreach ($page in $navOrder) {
     $heading = $null
     foreach ($line in Get-Content -LiteralPath (Join-Path $docs $page)) {
@@ -254,6 +244,9 @@ try {
         # EventCalendar the same way, from the event calendar module's node_modules
         npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.EventCalendar')
         if ($LASTEXITCODE -ne 0) { throw ('npm ci (EventCalendar) failed ({0})' -f $LASTEXITCODE) }
+        # SurveyJS the same way, from the survey module's node_modules
+        npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.Survey')
+        if ($LASTEXITCODE -ne 0) { throw ('npm ci (Survey) failed ({0})' -f $LASTEXITCODE) }
     }
     $env:SITE_OUT = $charts
     npx webpack --config webpack.config.cjs

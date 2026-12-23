@@ -1,0 +1,1326 @@
+{
+ "version": "3.4.0",
+ "functions": [
+  "age",
+  "avg",
+  "avgInArray",
+  "count",
+  "countInArray",
+  "currentDate",
+  "currentYear",
+  "dateAdd",
+  "dateDiff",
+  "day",
+  "diffDays",
+  "displayValue",
+  "getComment",
+  "getDate",
+  "getYear",
+  "hasValue",
+  "iif",
+  "isContainerReady",
+  "isDisplayMode",
+  "max",
+  "maxInArray",
+  "min",
+  "minInArray",
+  "month",
+  "propertyValue",
+  "round",
+  "substring",
+  "sum",
+  "sumInArray",
+  "today",
+  "trunc",
+  "weekday",
+  "year"
+ ],
+ "elements": [
+  "boolean",
+  "buttongroup",
+  "checkbox",
+  "comment",
+  "dropdown",
+  "expression",
+  "file",
+  "filter",
+  "html",
+  "image",
+  "imagemap",
+  "imagepicker",
+  "matrix",
+  "matrixdropdown",
+  "matrixdynamic",
+  "multipletext",
+  "panel",
+  "paneldynamic",
+  "radiogroup",
+  "ranking",
+  "rating",
+  "signaturepad",
+  "slider",
+  "tagbox",
+  "text"
+ ],
+ "types": {
+  "answercountvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {
+    "minCount": "",
+    "maxCount": ""
+   }
+  },
+  "boolean": {
+   "parent": "question",
+   "keys": {
+    "showCommentArea": "",
+    "label": "",
+    "labelTrue": "",
+    "labelFalse": "",
+    "valueTrue": "",
+    "valueFalse": "",
+    "requireTrue": "",
+    "requireTrueErrorText": "",
+    "swapOrder": "",
+    "displayMode": "",
+    "renderAs": "",
+    "useTitleAsLabel": ""
+   }
+  },
+  "buttongroup": {
+   "parent": "checkboxbase",
+   "keys": {
+    "allowClear": "",
+    "choices": "=buttongroupitemvalue"
+   }
+  },
+  "buttongroupitemvalue": {
+   "parent": "choiceitem",
+   "keys": {
+    "showCaption": "",
+    "iconName": "",
+    "iconSize": ""
+   }
+  },
+  "calculatedvalue": {
+   "keys": {
+    "name": "",
+    "expression": "?",
+    "includeIntoResult": "",
+    "calculateOnComplete": ""
+   }
+  },
+  "checkbox": {
+   "parent": "checkboxbase",
+   "keys": {
+    "showSelectAllItem": "",
+    "hasSelectAll": "",
+    "separateSpecialChoices": "",
+    "maxSelectedChoices": "",
+    "minSelectedChoices": "",
+    "selectAllText": "",
+    "valuePropertyName": "",
+    "itemComponent": "",
+    "choices": "=checkboxitem"
+   }
+  },
+  "checkboxbase": {
+   "parent": "selectbase",
+   "keys": {
+    "colCount": "",
+    "choiceShortcutsEnabled": ""
+   }
+  },
+  "checkboxitem": {
+   "parent": "choiceitem",
+   "keys": {
+    "isExclusive": ""
+   }
+  },
+  "choiceitem": {
+   "parent": "itemvalue",
+   "keys": {
+    "showCommentArea": "",
+    "isCommentRequired": "",
+    "commentPlaceholder": "",
+    "elements": "*question/"
+   }
+  },
+  "choicesbyurl": {
+   "keys": {
+    "url": "",
+    "path": "",
+    "valueName": "",
+    "titleName": "",
+    "imageLinkName": "",
+    "allowEmptyResponse": "",
+    "attachData": "",
+    "attachOriginalItems": ""
+   }
+  },
+  "comment": {
+   "parent": "textbase",
+   "keys": {
+    "maxLength": "",
+    "cols": "",
+    "rows": "",
+    "placeholder": "",
+    "placeHolder": "",
+    "textUpdateMode": "",
+    "autoGrow": "",
+    "allowResize": "",
+    "acceptCarriageReturn": ""
+   }
+  },
+  "completetrigger": {
+   "parent": "surveytrigger",
+   "keys": {}
+  },
+  "copyvaluetrigger": {
+   "parent": "surveytrigger",
+   "keys": {
+    "fromName": "",
+    "setToName": "",
+    "copyDisplayValue": ""
+   }
+  },
+  "cover": {
+   "keys": {
+    "height": "",
+    "mobileHeight": "",
+    "inheritWidthFrom": "",
+    "textAreaWidth": "",
+    "textGlowEnabled": "",
+    "overlapEnabled": "",
+    "backgroundImage": "",
+    "backgroundImageOpacity": "",
+    "backgroundImageFit": "",
+    "logoPositionX": "",
+    "logoPositionY": "",
+    "titlePositionX": "",
+    "titlePositionY": "",
+    "descriptionPositionX": "",
+    "descriptionPositionY": ""
+   }
+  },
+  "currencymask": {
+   "parent": "numericmask",
+   "keys": {
+    "currencySymbol": "",
+    "currencyPattern": "",
+    "prefix": "",
+    "suffix": ""
+   }
+  },
+  "datetimemask": {
+   "parent": "patternmask",
+   "keys": {
+    "patternPreset": "",
+    "min": "",
+    "max": ""
+   }
+  },
+  "dropdown": {
+   "parent": "selectbase",
+   "keys": {
+    "placeholder": "",
+    "optionsCaption": "",
+    "allowClear": "",
+    "showOptionsCaption": "",
+    "choicesMin": "",
+    "choicesMax": "",
+    "choicesStep": "",
+    "autocomplete": "",
+    "autoComplete": "",
+    "textWrapEnabled": "",
+    "renderAs": "",
+    "searchEnabled": "",
+    "allowCustomChoices": "",
+    "createCustomChoiceText": "",
+    "searchMode": "",
+    "choicesLazyLoadEnabled": "",
+    "choicesLazyLoadPageSize": "",
+    "inputFieldComponent": "",
+    "itemComponent": ""
+   }
+  },
+  "emailvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {}
+  },
+  "empty": {
+   "parent": "question",
+   "keys": {}
+  },
+  "expression": {
+   "parent": "question",
+   "keys": {
+    "expression": "?",
+    "format": "",
+    "displayStyle": "",
+    "currency": "",
+    "maximumFractionDigits": "",
+    "minimumFractionDigits": "",
+    "useGrouping": "",
+    "precision": "",
+    "allowClear": "",
+    "enableIf": "",
+    "isRequired": "",
+    "readOnly": "",
+    "requiredErrorText": "",
+    "resetValueIf": "",
+    "setValueIf": "",
+    "setValueExpression": "",
+    "defaultValueExpression": "",
+    "defaultValue": "",
+    "correctAnswer": "",
+    "requiredIf": ""
+   }
+  },
+  "expressionitem": {
+   "keys": {
+    "expression": "?"
+   }
+  },
+  "expressionvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {
+    "expression": "?"
+   }
+  },
+  "file": {
+   "parent": "question",
+   "keys": {
+    "allowClear": "",
+    "showCommentArea": "",
+    "showPreview": "",
+    "allowMultiple": "",
+    "allowImagesPreview": "",
+    "imageHeight": "",
+    "imageWidth": "",
+    "acceptedCategories": "",
+    "acceptedTypes": "",
+    "storeDataAsText": "",
+    "waitForUpload": "",
+    "maxSize": "",
+    "maxFiles": "",
+    "defaultValue": "",
+    "correctAnswer": "",
+    "validators": "",
+    "confirmDelete": "",
+    "sourceType": "",
+    "fileOrPhotoPlaceholder": "",
+    "photoPlaceholder": "",
+    "filePlaceholder": "",
+    "allowCameraAccess": "",
+    "cameraFacingMode": ""
+   }
+  },
+  "filter": {
+   "parent": "nonvalue",
+   "keys": {
+    "title": "",
+    "readOnly": "",
+    "enableIf": "",
+    "readOnlyMode": "",
+    "showNumber": "",
+    "descriptionLocation": "",
+    "errorLocation": "",
+    "defaultValueExpression": "",
+    "resetValueIf": "",
+    "setValueIf": "",
+    "setValueExpression": "",
+    "defaultDisplayValue": "",
+    "targetQuestion": "",
+    "fields": "=filterfield",
+    "presets": "=filterpreset",
+    "defaultPreset": "",
+    "showPresets": "",
+    "allowAddPresets": "",
+    "allowEditPresets": "",
+    "allowDeletePresets": "",
+    "showSearchBar": "",
+    "searchFields": "",
+    "searchPlaceholder": "",
+    "showQuickFilters": "",
+    "showAllFiltersButton": ""
+   }
+  },
+  "filterfield": {
+   "keys": {
+    "name": "",
+    "title": "",
+    "valueName": "",
+    "valueType": "",
+    "fieldType": "",
+    "operators": "",
+    "showInQuickFilters": ""
+   }
+  },
+  "filterpreset": {
+   "keys": {
+    "name": "",
+    "title": "",
+    "expression": "",
+    "allowEdit": "",
+    "allowDelete": "",
+    "allowCopy": ""
+   }
+  },
+  "flowpanel": {
+   "parent": "panel",
+   "keys": {
+    "content": ""
+   }
+  },
+  "html": {
+   "parent": "nonvalue",
+   "keys": {
+    "html": "",
+    "showNumber": "",
+    "state": "",
+    "titleLocation": "",
+    "descriptionLocation": "",
+    "errorLocation": "",
+    "indent": "",
+    "width": ""
+   }
+  },
+  "htmlconditionitem": {
+   "parent": "expressionitem",
+   "keys": {
+    "html": ""
+   }
+  },
+  "image": {
+   "parent": "nonvalue",
+   "keys": {
+    "imageLink": "",
+    "altText": "",
+    "text": "",
+    "contentMode": "",
+    "imageFit": "",
+    "imageHeight": "",
+    "imageWidth": ""
+   }
+  },
+  "imageitemvalue": {
+   "parent": "itemvalue",
+   "keys": {
+    "imageLink": ""
+   }
+  },
+  "imagemap": {
+   "parent": "question",
+   "keys": {
+    "imageLink": "",
+    "areas": "=imagemaparea",
+    "multiSelect": "",
+    "valuePropertyName": "",
+    "shape": "",
+    "idleFillColor": "",
+    "idleStrokeColor": "",
+    "idleStrokeWidth": "",
+    "hoverFillColor": "",
+    "hoverStrokeColor": "",
+    "hoverStrokeWidth": "",
+    "selectedFillColor": "",
+    "selectedStrokeColor": "",
+    "selectedStrokeWidth": "",
+    "maxSelectedAreas": "",
+    "minSelectedAreas": ""
+   }
+  },
+  "imagemaparea": {
+   "parent": "itemvalue",
+   "keys": {
+    "value": "",
+    "shape": "",
+    "coords": "",
+    "idleFillColor": "",
+    "idleStrokeColor": "",
+    "idleStrokeWidth": "",
+    "hoverFillColor": "",
+    "hoverStrokeColor": "",
+    "hoverStrokeWidth": "",
+    "selectedFillColor": "",
+    "selectedStrokeColor": "",
+    "selectedStrokeWidth": ""
+   }
+  },
+  "imagepicker": {
+   "parent": "checkboxbase",
+   "keys": {
+    "showOtherItem": "",
+    "hasOther": "",
+    "otherText": "",
+    "showNoneItem": "",
+    "hasNone": "",
+    "showRefuseItem": "",
+    "showDontKnowItem": "",
+    "noneText": "",
+    "placeholder": "",
+    "otherErrorText": "",
+    "storeOthersAsComment": "",
+    "contentMode": "",
+    "imageFit": "",
+    "imageHeight": "",
+    "imageWidth": "",
+    "minImageWidth": "",
+    "minImageHeight": "",
+    "maxImageWidth": "",
+    "maxImageHeight": "",
+    "showLabel": "",
+    "colCount": "",
+    "multiSelect": "",
+    "choices": "=imageitemvalue"
+   }
+  },
+  "itemvalue": {
+   "keys": {
+    "value": "",
+    "text": "",
+    "visibleIf": "?",
+    "enableIf": "?",
+    "randomize": "",
+    "randomizeCategory": ""
+   }
+  },
+  "masksettings": {
+   "keys": {
+    "saveMaskedValue": "",
+    "allowNegativeValues": "",
+    "decimalSeparator": "",
+    "thousandsSeparator": "",
+    "precision": "",
+    "showTrailingZeros": "",
+    "min": "",
+    "max": "",
+    "pattern": ""
+   }
+  },
+  "matrix": {
+   "parent": "question",
+   "keys": {
+    "showCommentArea": "",
+    "columnsVisibleIf": "?",
+    "rowsVisibleIf": "?",
+    "columnMinWidth": "",
+    "showHeader": "",
+    "verticalAlign": "",
+    "alternateRows": "",
+    "displayMode": "",
+    "rowTitleWidth": "",
+    "columns": "=matrixcolumn",
+    "rows": "=itemvalue",
+    "cells": "",
+    "rowOrder": "",
+    "rowsOrder": "",
+    "eachRowRequired": "",
+    "isAllRowRequired": "",
+    "eachRowUnique": "",
+    "hideIfRowsEmpty": "",
+    "cellComponent": "",
+    "cellType": ""
+   }
+  },
+  "matrixcolumn": {
+   "parent": "itemvalue",
+   "keys": {
+    "isExclusive": ""
+   }
+  },
+  "matrixdropdown": {
+   "parent": "matrixdropdownbase",
+   "keys": {
+    "rows": "=itemvalue",
+    "rowTitleWidth": "",
+    "totalText": "",
+    "hideIfRowsEmpty": "",
+    "rowOrder": "",
+    "sortCriteria": "=sortcriterion",
+    "allowSort": "",
+    "maxSortLevel": "",
+    "showSortBar": "",
+    "showSortMenu": ""
+   }
+  },
+  "matrixdropdownbase": {
+   "parent": "question",
+   "keys": {
+    "showCommentArea": "",
+    "hasComment": "",
+    "columnsVisibleIf": "?",
+    "rowsVisibleIf": "?",
+    "columnMinWidth": "",
+    "showHeader": "",
+    "verticalAlign": "",
+    "alternateRows": "",
+    "displayMode": "",
+    "columns": "=matrixdropdowncolumn",
+    "columnLayout": "",
+    "columnsLocation": "",
+    "transposeData": "",
+    "detailElements": "*question/",
+    "detailPanelMode": "",
+    "cellErrorLocation": "",
+    "detailErrorLocation": "",
+    "horizontalScroll": "",
+    "choices": "=itemvalue",
+    "placeholder": "",
+    "optionsCaption": "",
+    "keyDuplicationError": "",
+    "singleInputTitleTemplate": "",
+    "cellType": "",
+    "columnColCount": "",
+    "allowAdaptiveActions": "",
+    "pageSize": "",
+    "sortCriteria": "=sortcriterion",
+    "filterExpression": "",
+    "allowSort": "",
+    "maxSortLevel": "",
+    "showSortBar": "",
+    "showSortMenu": ""
+   }
+  },
+  "matrixdropdowncolumn": {
+   "keys": {
+    "name": "",
+    "title": "",
+    "cellHint": "",
+    "cellType": "",
+    "colCount": "",
+    "isRequired": "",
+    "isUnique": "",
+    "requiredErrorText": "",
+    "readOnly": "",
+    "minWidth": "",
+    "width": "",
+    "visible": "",
+    "visibleIf": "?",
+    "enableIf": "?",
+    "requiredIf": "?",
+    "resetValueIf": "?",
+    "setValueIf": "?",
+    "setValueExpression": "?",
+    "showInMultipleColumns": "",
+    "validators": "*surveyvalidator/validator",
+    "totalType": "",
+    "totalExpression": "?",
+    "totalFormat": "",
+    "totalDisplayStyle": "",
+    "totalAlignment": "",
+    "totalCurrency": "",
+    "totalMaximumFractionDigits": "",
+    "totalMinimumFractionDigits": "",
+    "renderAs": "",
+    "allowSort": "",
+    "defaultDisplayValue": ""
+   }
+  },
+  "matrixdynamic": {
+   "parent": "matrixdropdownbase",
+   "keys": {
+    "allowClear": "",
+    "allowAddRows": "",
+    "allowRemoveRows": "",
+    "rowCount": "",
+    "rowCountExpression": "?",
+    "minRowCount": "",
+    "maxRowCount": "",
+    "keyName": "",
+    "defaultRowValue": "",
+    "copyDefaultValueFromLastEntry": "",
+    "defaultValueFromLastRow": "",
+    "confirmDelete": "",
+    "confirmDeleteText": "",
+    "addRowButtonLocation": "",
+    "addRowLocation": "",
+    "addRowText": "",
+    "removeRowText": "",
+    "hideColumnsIfEmpty": "",
+    "noRowsText": "",
+    "emptyRowsText": "",
+    "detailPanelShowOnAdding": "",
+    "allowRowReorder": "",
+    "allowRowsDragAndDrop": ""
+   }
+  },
+  "multipletext": {
+   "parent": "question",
+   "keys": {
+    "items": "=multipletextitem",
+    "inputSize": "",
+    "itemSize": "",
+    "colCount": "",
+    "itemErrorLocation": "",
+    "itemTitleWidth": ""
+   }
+  },
+  "multipletextitem": {
+   "keys": {
+    "name": "",
+    "isRequired": "",
+    "placeholder": "",
+    "placeHolder": "",
+    "inputType": "",
+    "maskType": "",
+    "maskSettings": "=masksettings",
+    "inputTextAlignment": "",
+    "title": "",
+    "maxLength": "",
+    "inputSize": "",
+    "size": "",
+    "requiredErrorText": "",
+    "defaultValueExpression": "?",
+    "minValueExpression": "?",
+    "maxValueExpression": "?",
+    "validators": "*surveyvalidator/validator"
+   }
+  },
+  "nonvalue": {
+   "parent": "question",
+   "keys": {
+    "allowClear": "",
+    "title": "",
+    "description": "",
+    "valueName": "",
+    "enableIf": "",
+    "defaultValue": "",
+    "correctAnswer": "",
+    "clearIfInvisible": "",
+    "isRequired": "",
+    "requiredErrorText": "",
+    "readOnly": "",
+    "requiredIf": "",
+    "validators": "",
+    "titleLocation": "",
+    "showTitle": "",
+    "showCommentArea": "",
+    "useDisplayValuesInDynamicTexts": "",
+    "useDisplayValuesInTitle": ""
+   }
+  },
+  "numericmask": {
+   "parent": "masksettings",
+   "keys": {
+    "allowNegativeValues": "",
+    "decimalSeparator": "",
+    "thousandsSeparator": "",
+    "precision": "",
+    "showTrailingZeros": "",
+    "min": "",
+    "max": ""
+   }
+  },
+  "numericvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {
+    "minValue": "",
+    "maxValue": ""
+   }
+  },
+  "page": {
+   "parent": "panel",
+   "keys": {
+    "showNavigationButtons": "",
+    "navigationButtonsVisibility": "",
+    "timeLimit": "",
+    "maxTimeToFinish": "",
+    "navigationTitle": "",
+    "navigationDescription": "",
+    "title": "",
+    "description": "",
+    "state": "",
+    "isRequired": "",
+    "startWithNewLine": "",
+    "width": "",
+    "minWidth": "",
+    "maxWidth": "",
+    "colSpan": "",
+    "effectiveColSpan": "",
+    "innerIndent": "",
+    "indent": "",
+    "page": "",
+    "showNumber": "",
+    "showQuestionNumbers": "",
+    "allowAdaptiveActions": "",
+    "requiredErrorText": ""
+   }
+  },
+  "panel": {
+   "parent": "panelbase",
+   "keys": {
+    "state": "",
+    "isRequired": "",
+    "requiredErrorText": "",
+    "startWithNewLine": "",
+    "width": "",
+    "minWidth": "",
+    "maxWidth": "",
+    "colSpan": "",
+    "effectiveColSpan": "",
+    "innerIndent": "",
+    "indent": "",
+    "page": "",
+    "showNumber": "",
+    "showQuestionNumbers": "",
+    "questionStartIndex": "",
+    "allowAdaptiveActions": ""
+   }
+  },
+  "panelbase": {
+   "keys": {
+    "name": "",
+    "elements": "*question/",
+    "questions": "*question/",
+    "visible": "",
+    "readOnly": "",
+    "readOnlyMode": "",
+    "visibleIf": "?",
+    "enableIf": "?",
+    "requiredIf": "?",
+    "questionTitleWidth": "",
+    "questionTitleLocation": "",
+    "gridLayoutColumns": "=panellayoutcolumn",
+    "title": "",
+    "description": "",
+    "questionOrder": "",
+    "questionsOrder": "",
+    "questionErrorLocation": ""
+   }
+  },
+  "paneldynamic": {
+   "parent": "question",
+   "keys": {
+    "allowClear": "",
+    "showCommentArea": "",
+    "templateElements": "*question/",
+    "questions": "*question/",
+    "templateTitle": "",
+    "templateTitlePlaceholder": "",
+    "templateTabTitle": "",
+    "tabTitlePlaceholder": "",
+    "templateDescription": "",
+    "noEntriesText": "",
+    "allowAddPanel": "",
+    "allowRemovePanel": "",
+    "newPanelPosition": "",
+    "panelCount": "",
+    "panelCountExpression": "?",
+    "minPanelCount": "",
+    "maxPanelCount": "",
+    "defaultPanelValue": "",
+    "copyDefaultValueFromLastEntry": "",
+    "defaultValueFromLastPanel": "",
+    "panelsState": "",
+    "keyName": "",
+    "keyDuplicationError": "",
+    "confirmDelete": "",
+    "confirmDeleteText": "",
+    "addPanelText": "",
+    "panelAddText": "",
+    "removePanelText": "",
+    "panelRemoveText": "",
+    "prevPanelText": "",
+    "panelPrevText": "",
+    "nextPanelText": "",
+    "panelNextText": "",
+    "showQuestionNumbers": "",
+    "questionStartIndex": "",
+    "renderMode": "",
+    "pageSize": "",
+    "sortCriteria": "=sortcriterion",
+    "filterExpression": "",
+    "allowSort": "",
+    "maxSortLevel": "",
+    "displayMode": "",
+    "showProgressBar": "",
+    "showRangeInProgress": "",
+    "progressBarLocation": "",
+    "tabAlign": "",
+    "templateQuestionTitleLocation": "",
+    "templateTitleLocation": "",
+    "templateQuestionTitleWidth": "",
+    "templateErrorLocation": "",
+    "templateVisibleIf": "?",
+    "removePanelButtonLocation": "",
+    "panelRemoveButtonLocation": ""
+   }
+  },
+  "panellayoutcolumn": {
+   "keys": {
+    "effectiveWidth": "",
+    "width": "",
+    "questionTitleWidth": ""
+   }
+  },
+  "patternmask": {
+   "parent": "masksettings",
+   "keys": {
+    "pattern": ""
+   }
+  },
+  "question": {
+   "keys": {
+    "name": "",
+    "state": "",
+    "visible": "",
+    "useDisplayValuesInDynamicTexts": "",
+    "useDisplayValuesInTitle": "",
+    "visibleIf": "?",
+    "width": "",
+    "minWidth": "",
+    "maxWidth": "",
+    "colSpan": "",
+    "effectiveColSpan": "",
+    "startWithNewLine": "",
+    "indent": "",
+    "page": "",
+    "title": "",
+    "titleLocation": "",
+    "showTitle": "",
+    "description": "",
+    "descriptionLocation": "",
+    "showNumber": "",
+    "hideNumber": "",
+    "valueName": "",
+    "enableIf": "?",
+    "resetValueIf": "?",
+    "setValueIf": "?",
+    "setValueExpression": "?",
+    "defaultValue": "",
+    "defaultValueExpression": "?",
+    "correctAnswer": "",
+    "clearIfInvisible": "",
+    "isRequired": "",
+    "requiredIf": "?",
+    "requiredErrorText": "",
+    "errorLocation": "",
+    "readOnly": "",
+    "readOnlyMode": "",
+    "validators": "*surveyvalidator/validator",
+    "bindings": "",
+    "renderAs": "",
+    "showCommentArea": "",
+    "hasComment": "",
+    "commentText": "",
+    "commentPlaceholder": "",
+    "commentPlaceHolder": "",
+    "defaultDisplayValue": "",
+    "randomize": "",
+    "randomizeCategory": "",
+    "showKeyboardHints": "",
+    "allowClear": ""
+   }
+  },
+  "radiogroup": {
+   "parent": "checkboxbase",
+   "keys": {
+    "allowClear": "",
+    "showClearButton": "",
+    "separateSpecialChoices": "",
+    "itemComponent": ""
+   }
+  },
+  "ranking": {
+   "parent": "checkbox",
+   "keys": {
+    "showOtherItem": "",
+    "otherText": "",
+    "otherErrorText": "",
+    "storeOthersAsComment": "",
+    "showNoneItem": "",
+    "showRefuseItem": "",
+    "showDontKnowItem": "",
+    "noneText": "",
+    "showSelectAllItem": "",
+    "selectAllText": "",
+    "colCount": "",
+    "separateSpecialChoices": "",
+    "longTap": "",
+    "selectToRankEnabled": "",
+    "selectToRankSwapAreas": "",
+    "selectToRankAreasLayout": "",
+    "selectToRankEmptyRankedAreaText": "",
+    "selectToRankEmptyUnrankedAreaText": "",
+    "maxSelectedChoices": "",
+    "minSelectedChoices": "",
+    "itemComponent": ""
+   }
+  },
+  "rating": {
+   "parent": "question",
+   "keys": {
+    "showCommentArea": "",
+    "rateType": "",
+    "rateDisplayMode": "",
+    "scaleColorMode": "",
+    "rateColorMode": "",
+    "autoGenerate": "",
+    "rateCount": "",
+    "rateValues": "=ratingitem",
+    "rateMin": "",
+    "rateMax": "",
+    "rateStep": "",
+    "minRateDescription": "",
+    "mininumRateDescription": "",
+    "maxRateDescription": "",
+    "maximumRateDescription": "",
+    "displayRateDescriptionsAsExtremeItems": "",
+    "rateDescriptionLocation": "",
+    "displayMode": "",
+    "itemComponent": ""
+   }
+  },
+  "ratingitem": {
+   "parent": "itemvalue",
+   "keys": {}
+  },
+  "regexvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {
+    "regex": "",
+    "caseInsensitive": "",
+    "insensitive": ""
+   }
+  },
+  "regionalformat": {
+   "keys": {
+    "locale": "",
+    "datePattern": "",
+    "timePattern": "",
+    "decimalSeparator": "",
+    "thousandsSeparator": "",
+    "currencySymbol": "",
+    "currencyPattern": ""
+   }
+  },
+  "responsiveimagesize": {
+   "keys": {}
+  },
+  "runexpressiontrigger": {
+   "parent": "surveytrigger",
+   "keys": {
+    "setToName": "",
+    "runExpression": "?"
+   }
+  },
+  "selectbase": {
+   "parent": "question",
+   "keys": {
+    "showCommentArea": "",
+    "hasComment": "",
+    "choicesFromQuestion": "",
+    "choices": "=choiceitem",
+    "choicesFromQuestionMode": "",
+    "choiceValuesFromQuestion": "",
+    "choiceTextsFromQuestion": "",
+    "choicesOrder": "",
+    "choicesByUrl": "=choicesbyurl",
+    "hideIfChoicesEmpty": "",
+    "choicesVisibleIf": "?",
+    "choicesEnableIf": "?",
+    "defaultValue": "",
+    "correctAnswer": "",
+    "separateSpecialChoices": "",
+    "showOtherItem": "",
+    "hasOther": "",
+    "showNoneItem": "",
+    "hasNone": "",
+    "showRefuseItem": "",
+    "showDontKnowItem": "",
+    "otherPlaceholder": "",
+    "otherPlaceHolder": "",
+    "noneText": "",
+    "refuseText": "",
+    "dontKnowText": "",
+    "otherText": "",
+    "otherErrorText": "",
+    "storeOthersAsComment": ""
+   }
+  },
+  "setvaluetrigger": {
+   "parent": "surveytrigger",
+   "keys": {
+    "setToName": "",
+    "setValue": "",
+    "isVariable": ""
+   }
+  },
+  "signaturepad": {
+   "parent": "question",
+   "keys": {
+    "signatureWidth": "",
+    "signatureHeight": "",
+    "signatureAutoScaleEnabled": "",
+    "penMinWidth": "",
+    "penMaxWidth": "",
+    "height": "",
+    "allowClear": "",
+    "showPlaceholder": "",
+    "placeholder": "",
+    "placeholderReadOnly": "",
+    "backgroundImage": "",
+    "penColor": "",
+    "backgroundColor": "",
+    "dataFormat": "",
+    "defaultValue": "",
+    "correctAnswer": "",
+    "storeDataAsText": "",
+    "waitForUpload": ""
+   }
+  },
+  "skiptrigger": {
+   "parent": "surveytrigger",
+   "keys": {
+    "gotoName": ""
+   }
+  },
+  "slider": {
+   "parent": "question",
+   "keys": {
+    "sliderType": "",
+    "autoGenerate": "",
+    "min": "",
+    "max": "",
+    "step": "",
+    "minValueExpression": "?",
+    "maxValueExpression": "?",
+    "minRangeLength": "",
+    "maxRangeLength": "",
+    "customLabels": "=sliderlabel",
+    "showLabels": "",
+    "tooltipVisibility": "",
+    "labelFormat": "",
+    "tooltipFormat": "",
+    "allowDragRange": "",
+    "allowSwap": "",
+    "labelCount": "",
+    "allowClear": ""
+   }
+  },
+  "sliderlabel": {
+   "parent": "itemvalue",
+   "keys": {
+    "value": "",
+    "visibleIf": "",
+    "enableIf": "",
+    "showValue": ""
+   }
+  },
+  "sortcriterion": {
+   "keys": {
+    "field": "",
+    "direction": ""
+   }
+  },
+  "survey": {
+   "keys": {
+    "locale": "",
+    "regionalFormat": "=regionalformat",
+    "title": "",
+    "description": "",
+    "logo": "",
+    "logoWidth": "",
+    "logoHeight": "",
+    "logoFit": "",
+    "logoPosition": "",
+    "autoFocusFirstQuestion": "",
+    "focusFirstQuestionAutomatic": "",
+    "autoFocusFirstError": "",
+    "focusOnFirstError": "",
+    "completedHtml": "",
+    "completedBeforeHtml": "",
+    "completedHtmlOnCondition": "=htmlconditionitem",
+    "loadingHtml": "",
+    "pages": "=page",
+    "elements": "*question/",
+    "questions": "*question/",
+    "triggers": "*surveytrigger/trigger",
+    "calculatedValues": "=calculatedvalue",
+    "sjsVersion": "",
+    "$schema": "",
+    "surveyId": "",
+    "surveyPostId": "",
+    "surveyShowDataSaving": "",
+    "cookieName": "",
+    "partialSendEnabled": "",
+    "sendResultOnPageNext": "",
+    "showNavigationButtons": "",
+    "navigationButtonsLocation": "",
+    "showPrevButton": "",
+    "showTitle": "",
+    "showPageTitles": "",
+    "showCompletePage": "",
+    "showCompletedPage": "",
+    "navigateToUrl": "",
+    "navigateToUrlOnCondition": "=urlconditionitem",
+    "questionOrder": "",
+    "questionsOrder": "",
+    "matrixDragHandleArea": "",
+    "showPageNumbers": "",
+    "showQuestionNumbers": "",
+    "questionTitleLocation": "",
+    "questionDescriptionLocation": "",
+    "questionErrorLocation": "",
+    "showProgressBar": "",
+    "progressBarLocation": "",
+    "progressBarType": "",
+    "progressBarShowNavigationText": "",
+    "progressBarShowPageTitles": "",
+    "progressBarShowPageNumbers": "",
+    "progressBarNavigationTextLocation": "",
+    "progressBarInheritWidthFrom": "",
+    "showTOC": "",
+    "tocLocation": "",
+    "tocItemComponent": "",
+    "readOnly": "",
+    "readOnlyMode": "",
+    "mode": "",
+    "storeOthersAsComment": "",
+    "maxTextLength": "",
+    "maxCommentLength": "",
+    "maxOthersLength": "",
+    "autoAdvanceEnabled": "",
+    "goNextPageAutomatic": "",
+    "autoAdvanceAllowComplete": "",
+    "allowCompleteSurveyAutomatic": "",
+    "choiceShortcutsEnabled": "",
+    "showKeyboardHints": "",
+    "clearInvisibleValues": "",
+    "checkErrorsMode": "",
+    "validateVisitedEmptyFields": "",
+    "textUpdateMode": "",
+    "autoGrowComment": "",
+    "allowResizeComment": "",
+    "commentAreaRows": "",
+    "startSurveyText": "",
+    "pagePrevText": "",
+    "pageNextText": "",
+    "completeText": "",
+    "previewText": "",
+    "editText": "",
+    "showPreviewInNavigation": "",
+    "previewNavigationTitle": "",
+    "requiredMark": "",
+    "requiredText": "",
+    "questionStartIndex": "",
+    "questionTitlePattern": "",
+    "questionTitleTemplate": "",
+    "firstPageIsStartPage": "",
+    "firstPageIsStarted": "",
+    "isSinglePage": "",
+    "questionsOnPageMode": "",
+    "showPreviewBeforeComplete": "",
+    "previewMode": "",
+    "showTimer": "",
+    "timeLimit": "",
+    "maxTimeToFinish": "",
+    "timeLimitPerPage": "",
+    "maxTimeToFinishPage": "",
+    "timerLocation": "",
+    "timerInfoMode": "",
+    "showTimerPanelMode": "",
+    "showTimerPanel": "",
+    "widthMode": "",
+    "gridLayoutEnabled": "",
+    "width": "",
+    "fitToContainer": "",
+    "headerView": "",
+    "backgroundImage": "",
+    "backgroundImageFit": "",
+    "backgroundImageAttachment": "",
+    "backgroundOpacity": "",
+    "showBrandInfo": ""
+   }
+  },
+  "surveytrigger": {
+   "parent": "trigger",
+   "keys": {
+    "name": ""
+   }
+  },
+  "surveyvalidator": {
+   "keys": {
+    "text": "",
+    "notificationType": ""
+   }
+  },
+  "tagbox": {
+   "parent": "checkbox",
+   "keys": {
+    "placeholder": "",
+    "allowClear": "",
+    "searchEnabled": "",
+    "allowCustomChoices": "",
+    "createCustomChoiceText": "",
+    "textWrapEnabled": "",
+    "choicesLazyLoadEnabled": "",
+    "choicesLazyLoadPageSize": "",
+    "hideSelectedItems": "",
+    "closeOnSelect": "",
+    "itemComponent": "",
+    "searchMode": ""
+   }
+  },
+  "text": {
+   "parent": "textbase",
+   "keys": {
+    "inputType": "",
+    "inputSize": "",
+    "size": "",
+    "textUpdateMode": "",
+    "autocomplete": "",
+    "autoComplete": "",
+    "min": "",
+    "max": "",
+    "minValueExpression": "?",
+    "maxValueExpression": "?",
+    "minErrorText": "",
+    "maxErrorText": "",
+    "stepErrorText": "",
+    "inputTextAlignment": "",
+    "maskType": "",
+    "maskSettings": "=masksettings",
+    "step": "",
+    "maxLength": "",
+    "placeholder": "",
+    "placeHolder": "",
+    "dataList": ""
+   }
+  },
+  "textbase": {
+   "parent": "question",
+   "keys": {}
+  },
+  "textvalidator": {
+   "parent": "surveyvalidator",
+   "keys": {
+    "minLength": "",
+    "maxLength": "",
+    "allowDigits": ""
+   }
+  },
+  "trigger": {
+   "keys": {
+    "operator": "",
+    "value": "",
+    "expression": "?"
+   }
+  },
+  "urlconditionitem": {
+   "parent": "expressionitem",
+   "keys": {
+    "url": ""
+   }
+  },
+  "visibletrigger": {
+   "parent": "surveytrigger",
+   "keys": {
+    "pages": "",
+    "questions": ""
+   }
+  }
+ }
+}

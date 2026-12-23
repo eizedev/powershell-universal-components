@@ -1,9 +1,10 @@
 # What the modules are (and are not)
 
-The modules add charts, a datagrid, a pivot report builder and an event calendar to PowerShell Universal
-(PSU) apps.
+The modules add charts, a datagrid, a pivot report builder, an event calendar and forms to PowerShell
+Universal (PSU) apps.
 Each is a PowerShell module you install on its own. You pass the data as it comes, from SQL, REST
-or any PowerShell command, and the component draws it in the browser. This page says who the
+or any PowerShell command, and the component draws it in the browser. A form works the other way: a
+reader fills it in, and your script gets the answers. This page says who the
 modules are for, what they are not, and what a change delivers. The [README](README.md) lists the
 modules.
 
@@ -13,15 +14,16 @@ I check every change against these three roles.
 
 | Role | Wants | Success means |
 | --- | --- | --- |
-| Reader | to understand the data in an app: a chart, a grid, a pivot report or a calendar | it reads at once, in light and dark mode, on a wide screen, and on a phone |
-| App author or PSU admin | to put data into an app and run it on their PSU server | one command with the data as it comes, no JavaScript |
+| Reader | to understand the data in an app: a chart, a grid, a pivot report or a calendar; to fill in a form that asks only what applies | it reads at once, in light and dark mode, on a wide screen, and on a phone |
+| App author or PSU admin | to put data into an app, or to ask for it, and run it on their PSU server | one command with the data as it comes, or with the fields of a form, no JavaScript |
 | Developer | to build on the modules: themes, template stores, reports from scripts, a change to a module | stable commands and formats, clear errors, docs that describe how it works now |
 
 ## What they are not
 
 | Not | Instead |
 | --- | --- |
-| A chart, pivot, calendar or grid engine of their own | Apache ECharts, pivotkit, EventCalendar and Perspective draw. The modules connect them to PSU |
+| A chart, pivot, calendar, grid or form engine of their own | Apache ECharts, pivotkit, EventCalendar, Perspective and SurveyJS draw. The modules connect them to PSU |
+| A replacement for PSU's own forms | `New-UDForm` and `New-UDStepper` stay the choice for a form whose fields are always the same ([when they are enough](docs/survey/index.md#when-psus-own-form-is-enough)) |
 | Access control for data | remove the rows and columns a reader must not see before `-Data` |
 | A UI framework next to PSU's | the components use the React that PSU provides and follow PSU's light and dark theme |
 | A product of Devolutions | an independent, MIT-licensed project |

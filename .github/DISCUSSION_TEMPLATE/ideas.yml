@@ -3,6 +3,19 @@ body:
     attributes:
       value: |
         Share an idea for the modules. Ideas that take shape become issues.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: A showcase app belongs to its module.
+      options:
+        - ECharts
+        - Pivot
+        - EventCalendar
+        - Perspective
+        - Survey
+        - A new module
+        - Several or the site
   - type: textarea
     id: need
     attributes:

@@ -42,6 +42,10 @@ function examplesState(page) {
             const events = el.querySelectorAll(".udec .udec-event").length;
             return events ? { id, calendar: true, events } : { id, pending: true };
         }
+        // the survey form: drawn once its first field is there
+        if (el.querySelector(".udsv")) {
+            return el.querySelector(".udsv .sd-question") ? { id, survey: true } : { id, pending: true };
+        }
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
             return { id, error: el.querySelector(".psu-example-error") ? el.textContent : null, pending: true };
@@ -108,7 +112,7 @@ async function saveView(report, name) {
 }
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -125,9 +129,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(4);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(4);
+    expect(count).toBe(5);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(5);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -501,7 +505,7 @@ test("every example on every page renders and draws values, without errors", asy
         await openPage(page, path);
         for (const e of await examplesState(page)) {
             shown.add(e.id);
-            if (e.perspective || e.placeholder || e.calendar) continue;
+            if (e.perspective || e.placeholder || e.calendar || e.survey) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -516,7 +520,8 @@ test("every example on every page renders and draws values, without errors", asy
             }
             expect(Math.abs(e.width - e.canvasWidth), `${e.id} canvas follows its container`).toBeLessThanOrEqual(2);
         }
-        await expect(page.locator(".psu-example [role=alert], .psu-example-error")).toHaveCount(0);
+        // the survey form keeps an empty message box ready, so a screen reader announces its first message
+        await expect(page.locator(".psu-example [role=alert]:not(.udsv-sr:empty), .psu-example-error")).toHaveCount(0);
     }
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
@@ -540,6 +545,68 @@ test("Event calendar: a click opens the panel and shows the $EventData of -OnEve
     expect(errors).toEqual([]);
 });
 
+test("Survey: the vCenter example leaves out the datacenter step where there is none, and shows the $EventData of -OnFinish", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/survey/dependencies/");
+    const form = page.locator('[data-example="which-cluster-can-take-the-new-machine"]');
+    const steps = form.locator(".sd-progress-buttons__page-title");
+    const press = (name) => form.getByRole("button", { name, exact: true }).click();
+    await expect(steps).toHaveText(["vCenter", "Datacenter", "Machine"]);
+    await form.getByText("vc-lab", { exact: true }).click();
+    await press("Next");
+    await expect(steps).toHaveText(["vCenter", "Machine"]);
+    await expect(form.getByRole("textbox", { name: "Name" })).toBeVisible();
+    await press("Back");
+    await form.getByText("vc-prod", { exact: true }).click();
+    await press("Next");
+    await form.getByText("Hamburg", { exact: true }).click();
+    await press("Next");
+    await form.locator(".sd-dropdown").click();
+    // the list for vc-prod and Hamburg, not the one of vc-lab
+    await expect(form.getByRole("option")).toHaveText(["HAM-A"]);
+    await form.getByRole("option", { name: "HAM-A" }).click();
+    await form.getByRole("textbox", { name: "Name" }).fill("web01");
+    await press("Create machine");
+    await expect(page.locator(".psu-event")).toContainText("-OnFinish");
+    expect(JSON.parse(await page.locator(".psu-event pre").textContent())).toEqual({ Context: { vcenter: "vc-prod", datacenter: "Hamburg", cluster: "HAM-A", name: "web01" } });
+    expect(errors).toEqual([]);
+});
+
+test("Survey: the site's typography stays out of the form, and only pages with a form load its script", async ({ page }) => {
+    const scripts = [];
+    page.on("request", (request) => scripts.push(new URL(request.url()).pathname.split("/").pop()));
+    await openPage(page, "/echarts/");
+    expect(scripts).toContain("charts.js");
+    expect(scripts).not.toContain("survey.js");
+    await openPage(page, "/survey/dependencies/");
+    expect(scripts).toContain("survey.js");
+    // the progress bar is one row, not an indented list
+    const tops = await page.locator(".sd-progress-buttons__button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(tops.length).toBe(3);
+    expect(new Set(tops).size).toBe(1);
+    // the arrow of a select is an icon, not a picture of the page
+    await openPage(page, "/survey/schema/");
+    const arrow = await page.locator(".udsv .sd-editor-chevron-button svg").first().boundingBox();
+    expect(arrow.height).toBeLessThanOrEqual(24);
+    // an opened list belongs to the form: what -Style and -ClassName set there reaches it
+    const form = page.locator(".udsv").first();
+    await form.evaluate((el) => el.style.setProperty("--psu-survey-accent", "rgb(1, 2, 3)"));
+    await form.locator(".sd-dropdown").first().click();
+    const option = form.getByRole("option").first();
+    await expect(option).toBeVisible();
+    expect(await option.evaluate((el) => getComputedStyle(el).getPropertyValue("--udsv-accent"))).toContain("1, 2, 3");
+});
+
+test("Reference: a placeholder of the help, such as <Name>, is text and no HTML tag", async ({ page }) => {
+    for (const path of pages.filter((p) => p.endsWith("/reference/"))) {
+        await page.goto(path);
+        const tags = await page.locator("article *").evaluateAll((all) => all.filter((el) => el instanceof HTMLUnknownElement).map((el) => el.outerHTML.slice(0, 80)));
+        expect(tags, path).toEqual([]);
+    }
+    await page.goto("/survey/reference/");
+    await expect(page.locator("article")).toContainText("$EventData.Context.<Name>");
+});
+
 // Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
 // script added to <head>; the components' chunks are loaded only once
 async function switchPage(page, href) {
@@ -551,7 +618,7 @@ async function switchPage(page, href) {
     return examplesRendered(page);
 }
 
-test("Event calendar and Perspective keep their styles when the site switches pages without a reload", async ({ page }) => {
+test("Event calendar, Perspective and Survey keep their styles when the site switches pages without a reload", async ({ page }) => {
     const errors = collectErrors(page);
     // the library's sheet makes .ec a flex box; the module's sheet gives .udec its tokens
     const calendarsStyled = () => page.evaluate(() => [...document.querySelectorAll(".udec")].map((u) => {
@@ -567,6 +634,9 @@ test("Event calendar and Perspective keep their styles when the site switches pa
         expect(styled.length).toBeGreaterThan(0);
         expect(styled).not.toContain(false);
     }
+    await openPage(page, "/survey/");
+    await switchPage(page, "survey/fields/");
+    expect(await page.locator(".udsv").first().evaluate((form) => getComputedStyle(form).getPropertyValue("--udsv-accent").trim())).not.toBe("");
     // Perspective's themes name the viewer's theme in a property of their own
     await openPage(page, "/perspective/");
     await switchPage(page, "perspective/view/");

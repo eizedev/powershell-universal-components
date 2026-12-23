@@ -1,0 +1,22 @@
+function Test-UDSurveyAddress {
+    <#
+    .SYNOPSIS
+        Whether a text is a web address -AllowedUrl can take: http or https with a host, nothing after ? or #.
+    .PARAMETER Address
+        The address.
+    .EXAMPLE
+        Test-UDSurveyAddress 'https://cmdb.example.com/api/'
+    .OUTPUTS
+        System.Boolean: $true, or an error that says what is wrong.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([Parameter(Mandatory, Position = 0)][string]$Address)
+
+    $uri = $null
+    if (-not [uri]::TryCreate($Address, 'Absolute', [ref]$uri) -or $uri.Scheme -notin 'http', 'https' -or $uri.Query -or $uri.Fragment -or $uri.UserInfo) {
+        # not the user name and password an address may hold
+        throw ('"{0}" is no address -AllowedUrl can take. Give the beginning of the allowed addresses, e.g. https://cmdb.example.com/api/.' -f ($Address -replace '^(.*?//)?.*@', '$1***@'))
+    }
+    $true
+}
