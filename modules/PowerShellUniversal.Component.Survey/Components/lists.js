@@ -32,7 +32,7 @@ function syncEntries(survey, sources, entries) {
             const question = (panel ?? survey).getQuestionByName(source.field);
             if (!question) continue;
             current.add(question);
-            if (!entries.has(question)) entries.set(question, { source, panel, state: "waiting", key: null, turn: 0, count: 0, choices: null, held: undefined });
+            if (!entries.has(question)) entries.set(question, { source, panel, state: "waiting", key: null, turn: 0, count: 0, choices: null, held: undefined, own: [...question.choices] });
         }
     }
     for (const question of entries.keys()) if (!current.has(question)) entries.delete(question);
@@ -57,7 +57,7 @@ function createWaiters() {
  * @param {{ sources: object[], clearDependent: boolean, endpoint: (prop: string) => Function, urls: { stateOf: (question: object) => object | null }, onChange: () => void }} options
  */
 export function createLists(survey, { sources, clearDependent, endpoint, urls, onChange }) {
-    /** @type {Map<object, { source: object, panel: object | null, state: string, key: string | null, turn: number, count: number, choices: object[] | null, held: unknown }>} `held` is an answer that waits for the list */
+    /** @type {Map<object, { source: object, panel: object | null, state: string, key: string | null, turn: number, count: number, choices: object[] | null, held: unknown, own: object[] }>} `held` is an answer that waits for the list, `own` the field's options without it */
     const entries = new Map();
     let handed = {};
     let scheduled = false;
@@ -108,6 +108,8 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         const open = needs.find((n) => n.wait === "answer") ?? needs.find((n) => n.wait);
         if (open) {
             if (entry.state === "waiting") return isHeld;
+            // the options belonged to what was chosen in the parent
+            if (open.wait === "answer") question.choices = entry.own;
             // while a parent's own list loads again, the key stays: the same answer needs no new request
             Object.assign(entry, { state: "waiting", key: open.wait === "answer" ? null : entry.key, turn: entry.turn + 1 });
             return true;

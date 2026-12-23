@@ -195,6 +195,25 @@ test("a given value waits for the list of a script, also where the field has opt
     }
 });
 
+test("a list whose parent is emptied offers its old options no more, only the field's own", { skip }, async () => {
+    for (const own of [undefined, ["z"]]) {
+        const form = await formOf(plain({ elements: [{ type: "dropdown", name: "parent" }, { type: "dropdown", name: "child", choices: own }] }), {
+            sources: [source("parent", "parents"), source("child", "children", ["parent"])],
+            scripts: { parents: () => ["a", "b"], children: ({ Context }) => [`${Context.parent}1`] }
+        });
+        const offered = () => form.field("child").choices.map((choice) => choice.value);
+        for (const chosen of ["a", "b"]) {
+            await settle();
+            form.field("parent").value = chosen;
+            await settle(5);
+            assert.deepEqual(offered(), [`${chosen}1`]);
+            form.field("parent").clearValue();
+            await settle(5);
+            assert.deepEqual(offered(), own ?? []);
+        }
+    }
+});
+
 /** A field "child" whose list depends on "parent", alone, with options of its own, or in a repeating group. */
 const DEPENDENT = {
     "a list": {}, "a list and options of its own": { choices: ["z"] }, "several answers": { type: "checkbox" }
