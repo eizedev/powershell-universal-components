@@ -4,7 +4,9 @@ function Register-UDSurveyEndpoint {
         Registers New-UDSurvey's scripts with PSU and returns their props.
     .DESCRIPTION
         One registration per endpoint: endpoints registered under the same id replace each other, and
-        the component's own id is taken by PSU, so each gets the id <survey id>-<prop>.
+        the component's own id is taken by PSU, so each gets the id <survey id>-<prop>. PSU's page calls
+        an endpoint by an address that ends with its id and leaves characters such as # as they are, so a
+        character that is no letter, digit, dot or hyphen becomes its code.
 
         A list script is wrapped: an error it writes stops it (a failed list shows Retry instead of an
         empty list), only value and label leave the server, and the answer is JSON text, because PSU
@@ -33,11 +35,12 @@ function Register-UDSurveyEndpoint {
         [Parameter(Mandatory)][System.Management.Automation.PSCmdlet]$Cmdlet
     )
     $props = @{}
+    $endpointId = [regex]::Replace($Id, '[^A-Za-z0-9.-]', { param($match) '_{0:x}_' -f [int][char]$match.Value })
     foreach ($name in 'OnValidateStep', 'OnStepChange', 'OnFinish') {
         $endpoint = $Bound[$name]
         if (-not $endpoint) { continue }
         $prop = 'o' + $name.Substring(1)
-        $null = $endpoint.Register("$Id-$prop", $Cmdlet)
+        $null = $endpoint.Register("$endpointId-$prop", $Cmdlet)
         $props[$prop] = $endpoint
     }
     $quote = { param($text) "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($text) + "'" }
@@ -65,7 +68,7 @@ catch {
     '{"type":"error","errorRecords":[]}'
 }
 "@)
-        $null = $endpoint.Register("$Id-$prop", $Cmdlet)
+        $null = $endpoint.Register("$endpointId-$prop", $Cmdlet)
         $props[$prop] = $endpoint
         [ordered]@{ field = $entry.Field; group = $entry.Group; prop = $prop; dependsOn = $entry.DependsOn; itemDependsOn = $entry.ItemDependsOn }
     }

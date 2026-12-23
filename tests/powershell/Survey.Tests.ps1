@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 # Pester tests for PowerShellUniversal.Component.Survey outside PSU: PSU's [Endpoint] type and
-# Set-UDElement are replaced by stubs. What a definition may hold: SurveyDefinition.Tests.ps1. The browser
-# side: tests/js/survey*.test.js.
+# Set-UDElement are replaced by stubs. What a definition may hold: SurveyDefinition.Tests.ps1. How a form's
+# scripts reach PSU: SurveyScripts.Tests.ps1. The browser side: tests/js/survey*.test.js.
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
@@ -24,66 +24,6 @@ Describe 'New-UDSurvey' {
         $element.name | Should -BeExactly 'Host'
         $element.isRequired | Should -BeTrue
     }
-    It 'registers the event scripts and one script per list, with what each list depends on' {
-        $s = New-UDSurvey -Id v -OnFinish { 1 } -OnValidateStep { 2 } -Content {
-            New-UDSurveyStep -Label 'vCenter' -Content { New-UDSurveyField -Name vcenter -Type Select -Options a, b }
-            New-UDSurveyStep -Label 'Cluster' -Content {
-                New-UDSurveyField -Name cluster -Type Select -LoadOptions { Get-Cluster $EventData.Context.VCENTER }
-                New-UDSurveyGroup -Name disks -Repeat -Content {
-                    New-UDSurveyField -Name kind
-                    New-UDSurveyField -Name store -Type Select -LoadOptions { Get-Store $EventData.Item.kind $EventData.Context['cluster'] }
-                }
-            }
-        }
-        $s.onFinish.RegisteredId | Should -Be 'v-onFinish'
-        $s.onValidateStep.RegisteredId | Should -Be 'v-onValidateStep'
-        $s.ContainsKey('onStepChange') | Should -BeFalse
-        $lists = @($s.lists | ConvertFrom-Json)
-        $cluster = $lists | Where-Object field -EQ 'cluster'
-        $cluster.dependsOn | Should -Be 'vcenter'
-        $s[$cluster.prop].RegisteredId | Should -Be "v-$($cluster.prop)"
-        $store = $lists | Where-Object field -EQ 'store'
-        $store.group | Should -Be 'disks'
-        $store.dependsOn | Should -Be 'cluster'
-        $store.itemDependsOn | Should -Be 'kind'
-    }
-    It 'answers a list script with JSON text: rows, plain values, dates and nothing' {
-        $s = New-UDSurvey -Id v -Content {
-            New-UDSurveyField -Name a -Type Select -ValueProperty Id -LabelProperty Name -LoadOptions { [pscustomobject]@{ Id = 1; Name = 'One' }; [pscustomobject]@{ Id = 2; Name = 'Two' } }
-            New-UDSurveyField -Name b -Type Select -LoadOptions { }
-            New-UDSurveyField -Name c -Type Select -LoadOptions { 'x' }
-            New-UDSurveyField -Name d -Type Select -LoadOptions { Write-Error 'gone' }
-            New-UDSurveyField -Name e -Type Select -LoadOptions { 'x', 'constructor' }
-            New-UDSurveyField -Name f -Type Select -ValueProperty Id -LabelProperty Name -LoadOptions { [pscustomobject]@{ Id = 'prototype|a'; Name = 'P' }; [pscustomobject]@{ Id = 2; Name = 'prototype' } }
-        }
-        $answer = @{}
-        foreach ($list in $s.lists | ConvertFrom-Json) { $answer[$list.field] = $s[$list.prop].ScriptBlock }
-        & $answer.a | Should -Be '[{"value":1,"text":"One"},{"value":2,"text":"Two"}]'
-        & $answer.b | Should -Be '[]'
-        & $answer.c | Should -Be '["x"]'
-        { & $answer.d } | Should -Throw 'gone'
-        & $answer.e | Should -Be '["x"]' -Because 'one row does not take the list with it, also without a log'
-        function Write-PSULog { param($Message, $Level, $Feature) $logged.Add("$Level $Feature $Message") }
-        $logged = [Collections.Generic.List[string]]::new()
-        & $answer.d | Should -Be '{"type":"error","errorRecords":[]}' -Because 'the reader gets no text of the server'
-        $logged | Should -Be 'Error App New-UDSurvey v, list of d: gone'
-        $logged.Clear()
-        & $answer.f | Should -Be '[{"value":2,"text":"prototype"}]'
-        $logged | Should -Be 'Warning App New-UDSurvey v, list of f: leaves out 1 options with the value __proto__, constructor or prototype'
-        $logged.Clear()
-        $null = & $answer.a
-        $logged | Should -BeNullOrEmpty
-    }
-    It 'gives a list script $EventData as one object, also where PSU hands it over in a collection' {
-        $s = New-UDSurvey -Id v -Content {
-            New-UDSurveyGroup -Name disks -Repeat -Content {
-                New-UDSurveyField -Name size -Type Number
-                New-UDSurveyField -Name store -Type Select -LoadOptions { "size $($EventData.Item.size)" }
-            }
-        }
-        $data = '{"Context":{},"Item":{"size":2000}}' | ConvertFrom-Json
-        foreach ($EventData in $data, [System.Collections.ObjectModel.Collection[psobject]]@($data)) { & $s.loadOptions0.ScriptBlock | Should -Be '["size 2000"]' }
-    }
     It 'takes a definition as JSON with its lists and answers' {
         $json = '{"pages":[{"name":"p","elements":[{"type":"text","name":"a"},{"type":"dropdown","name":"b"}]}]}'
         $s = New-UDSurvey -Definition $json -Context @{ a = 'x' } -ActiveStep p -LoadOptions @{ b = @{ Script = { Get-It }; DependsOn = 'a' } }
@@ -102,10 +42,6 @@ Describe 'New-UDSurvey' {
             $problem = { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -PassThru
             $problem.Exception.Message | Should -Not -Match 'hid'
         }
-    }
-    It 'keeps quotes of names out of the code of a list script' {
-        $s = New-UDSurvey -Id "it's" -Content { New-UDSurveyField -Name a -Type Select -ValueProperty "x'y" -LabelProperty "l$([char]0x2019)m" -LoadOptions { [pscustomobject]@{ "x'y" = 1; "l$([char]0x2019)m" = 'One' } } }
-        & $s.loadOptions0.ScriptBlock | Should -Be '[{"value":1,"text":"One"}]'
     }
     It 'takes the labels of labels.js and no other' {
         $file = Join-Path $PSScriptRoot '..' '..' 'modules' 'PowerShellUniversal.Component.Survey' 'Components' 'labels.js'

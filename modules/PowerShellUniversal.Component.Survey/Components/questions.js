@@ -1,6 +1,7 @@
-import { ChoicesRestful, QuestionButtonGroupModel, QuestionHtmlModel, QuestionImageModel, QuestionSignaturePadModel, Serializer } from "survey-core";
+import { ChoicesRestful, QuestionButtonGroupModel, QuestionHtmlModel, QuestionImageModel, QuestionRichTextModel, QuestionSignaturePadModel, RichText, Serializer } from "survey-core";
 import { isYouTubeNoCookie } from "./address.js";
 import { HIDE_EMPTY } from "./definition.js";
+import { safeRichText } from "./html.js";
 
 /*
  * SurveyJS's own classes where a rule of the module has to hold for every field, however deep it stands.
@@ -65,6 +66,15 @@ class SafeSignature extends QuestionSignaturePadModel {
     }
 }
 Serializer.overrideClassCreator("signaturepad", () => new SafeSignature(""));
+
+/** The rich text, whose value is HTML: cleaned wherever it comes from, then written as SurveyJS's editor writes it. */
+class SafeRichText extends QuestionRichTextModel {
+    setQuestionValue(value, ...rest) {
+        const html = value && safeRichText(value, this.survey?.isLinkAllowed ?? (() => false));
+        super.setQuestionValue(html && RichText.sanitizeHtml(html, { inline: !this.acceptCarriageReturn }), ...rest);
+    }
+}
+Serializer.overrideClassCreator("richtext", () => new SafeRichText(""));
 
 /*
  * Choices from a web address load through the form (urlLists.js), which checks the address. A field that

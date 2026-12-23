@@ -1,5 +1,5 @@
 {
- "version": "3.4.0",
+ "version": "3.5.0",
  "functions": [
   "age",
   "avg",
@@ -57,6 +57,7 @@
   "radiogroup",
   "ranking",
   "rating",
+  "richtext",
   "signaturepad",
   "slider",
   "tagbox",
@@ -998,6 +999,12 @@
   },
   "responsiveimagesize": {
    "keys": {}
+  },
+  "richtext": {
+   "parent": "comment",
+   "keys": {
+    "toolbarVisibility": ""
+   }
   },
   "runexpressiontrigger": {
    "parent": "surveytrigger",
