@@ -31,7 +31,7 @@ import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
 import { waitForCharts } from "../../tests/browser/echarts-page.mjs";
-import { externalPerson, labStorage, severeIncident } from "../../tests/browser/survey-showcase.mjs";
+import { externalPerson, labChosen, severeIncident } from "../../tests/browser/survey-showcase.mjs";
 
 const out = fileURLToPath(new URL("../assets/", import.meta.url));
 // the root's assets/: the showcase app's screenshots, which Build-Site.ps1 copies into the site
@@ -290,14 +290,15 @@ async function calendarDemoShots(browser) {
 // ---- the survey showcase app on PSU ------------------------------------------------------------------
 // page, file name (without -light/-dark) and what the reader has filled in; PSU's theme switch keeps the answers
 const SURVEY_SHOTS = [
-    ["server", "survey-showcase-server", labStorage],
+    ["server", "survey-showcase-server", labChosen],
     ["onboarding", "survey-showcase-onboarding", externalPerson],
     ["incident", "survey-showcase-incident", severeIncident],
 ];
 
 async function surveyDemoShots(browser) {
     for (const [path, name, fill] of SURVEY_SHOTS) {
-        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
+        // high enough for the form and the lines behind it
+        const page = await browser.newPage({ viewport: { width: 1280, height: 1120 }, locale: "en-US" });
         try {
             await page.goto(`${surveyDemo}/${path}`);
             const form = page.locator(".udsv");

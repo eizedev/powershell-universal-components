@@ -4,7 +4,7 @@
 // skipped in CI.
 import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
-import { answer, choose, externalPerson, next, onDisks, purpose, severeIncident } from "./survey-showcase.mjs";
+import { answer, choose, externalPerson, next, onDisks, purpose, reviewIncident } from "./survey-showcase.mjs";
 
 const base = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const FORM = ".udsv";
@@ -108,6 +108,41 @@ test.describe("survey demo showcase on PSU", () => {
         await expect(form.getByRole("textbox", { name: "Owner" })).toHaveValue("");
     });
 
+    test("Server: the draft keeps the disks once the review has opened", async ({ page }) => {
+        const form = await open(page, "server");
+        await onDisks(form);
+        await answer(form, "Size (GB)", "300");
+        await choose(form, "Datastore", /^be-gen-hdd-01/);
+        await form.getByRole("button", { name: "Review", exact: true }).click();
+        await expect(form.getByRole("button", { name: "Request server" })).toBeVisible();
+        await page.reload();
+        await expect(form.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true", { timeout: 30000 });
+        await expect(form.getByRole("spinbutton", { name: "Size (GB)" })).toHaveValue("300");
+        await expect(form.locator("[data-name=datastore]")).toContainText("be-gen-hdd-01");
+    });
+
+    test("Incident review: answers that a reader changed on their way are refused, also from many readers at once", async ({ page }) => {
+        const form = await open(page, "incident");
+        // takes the finish request out of the browser, to send it again with other answers
+        const taken = new Promise((resolve) => page.route(/incident-onFinish/, async (route) => {
+            resolve(route.request());
+            await route.abort();
+        }));
+        await reviewIncident(form);
+        const request = await taken;
+        // with the headers of PSU's own page, without those the browser sets
+        const headers = Object.fromEntries(Object.entries(await request.allHeaders()).filter(([name]) => !name.startsWith(":") && name !== "content-length"));
+        const body = JSON.parse(request.postData());
+        // an empty list where the form has a text field: -match and -in alone would let it through
+        Object.assign(body.Context, { service: "Nowhere", action: [] });
+        const send = () => page.request.post(request.url(), { headers, data: JSON.stringify(body) });
+        for (let round = 0; round < 3; round++) {
+            for (const response of await Promise.all(Array.from({ length: 8 }, send))) {
+                expect((await response.json()).map((error) => error.field)).toEqual(["service", "action"]);
+            }
+        }
+    });
+
     test("Server: the keyboard alone reaches the second step", async ({ page }) => {
         const form = await open(page, "server");
         await form.getByRole("radio", { name: "Test" }).focus();
@@ -145,14 +180,7 @@ test.describe("survey demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         const form = await open(page, "incident");
         await expect(form.getByRole("textbox", { name: /^Which customers/ })).toHaveCount(0);
-        await severeIncident(form);
-        await next(form);
-        const cells = form.getByRole("table").getByRole("textbox");
-        for (const [index, value] of ["09:10", "Alert", "09:40", "Rollback"].entries()) await cells.nth(index).fill(value);
-        await next(form);
-        await expect(form.getByText("A tested rollback")).toBeVisible();
-        await form.getByRole("textbox", { name: "What do we change?" }).fill("Test the rollback every month.");
-        await form.getByRole("button", { name: "Save review" }).click();
+        await reviewIncident(form);
         await expect(page.getByText("The review of Webshop is complete.")).toBeVisible({ timeout: 15000 });
         const received = JSON.parse(await page.locator(`${FORM} pre`).innerText());
         expect(received.severity).toBe(4);

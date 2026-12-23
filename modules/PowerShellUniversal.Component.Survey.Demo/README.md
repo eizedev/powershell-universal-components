@@ -7,6 +7,8 @@ as a module: install it and an app needs one line.
 Install-PSResource -Name PowerShellUniversal.Component.Survey.Demo   # installs the survey module too
 ```
 
+To update, see [Update](https://powershell-universal-components.eize.dev/getting-started/#update).
+
 In the PowerShell Gallery: [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo).
 
 App content (admin console > Apps > create, or a script):
@@ -20,6 +22,7 @@ a draft that survives a reload), a form whose fields are the rows of a CSV file,
 SurveyJS definition in a JSON file. All data is invented. The draft stays in the server's memory for
 the reader's session; the app writes nothing to disk, sends nothing and has no sign-in.
 
-The source of the app is [Apps/Showcase.ps1](Apps/Showcase.ps1); copy parts of it into your own apps.
+The app starts in [Apps/Showcase.ps1](Apps/Showcase.ps1). Each page has a file of its own, and one with its
+data and checks; copy parts of them into your own apps.
 
 Documentation: [Showcase app](https://powershell-universal-components.eize.dev/survey/demo/).
