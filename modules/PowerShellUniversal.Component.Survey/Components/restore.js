@@ -28,10 +28,30 @@ function entriesFor(group, value) {
     return entries;
 }
 
+/** An object whose keys are the names of parts, such as the rows of a table, by the names the form uses. */
+function byNames(names, value, read) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    const own = new Map(names.map((name) => [String(name).toLowerCase(), String(name)]));
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [own.get(key.toLowerCase()) ?? key, read(one)]));
+}
+
+/** One row of a table; what is no field there, such as the id of a record, stays. */
+const rowFor = (table, row) => answersFor([...table.columns.map((column) => column.templateQuestion), ...table.detailPanel.questions], row, { others: true });
+
+/** How the types whose value has named parts take it. */
+const PARTS = {
+    matrixdynamic: (table, value) => [value].flat().map((row) => rowFor(table, row)),
+    matrixdropdown: (table, value) => byNames(table.rows.map((row) => row.value), value, (row) => rowFor(table, row)),
+    matrix: (grid, value) => byNames(grid.rows.map((row) => row.value), value, (chosen) => chosen),
+    multipletext: (question, value) => answersFor(question.items.map((item) => item.editor), value, { others: true })
+};
+
 function valueFor(question, value) {
     if (value === null && isSwitch(question)) return question.getValueFalse();
     if (question.getType() === "paneldynamic" && (value || question.minPanelCount > 0)) return entriesFor(question, value);
     if (value === null || value === undefined) return value;
+    const read = PARTS[question.getType()];
+    if (read) return read(question, value);
     const length = question.getType() === "text" && DATE_LENGTH[question.inputType];
     // a date column of SQL arrives as 2026-12-24T00:00:00, which a date field does not show
     if (length && typeof value === "string") return length === 16 && value.length === 10 ? `${value}T00:00` : value.slice(0, length);
@@ -39,13 +59,15 @@ function valueFor(question, value) {
     return isList && !Array.isArray(value) ? [value] : value;
 }
 
-function answersFor(questions, given) {
+/** What is given for some fields, by their names; `others` keeps what is no field. */
+function answersFor(questions, given, { others = false } = {}) {
     const answers = {};
     if (!given || typeof given !== "object") return answers;
     const byName = new Map(questions.map((q) => [q.getValueName().toLowerCase(), q]));
     for (const [key, value] of Object.entries(given)) {
         const isComment = key.endsWith("-Comment");
         const question = byName.get((isComment ? key.slice(0, -8) : key).toLowerCase());
+        if (!question && others) answers[key] = value;
         if (!question) continue;
         answers[question.getValueName() + (isComment ? "-Comment" : "")] = isComment ? value : valueFor(question, value);
     }

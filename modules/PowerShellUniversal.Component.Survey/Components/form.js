@@ -57,6 +57,8 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
                 for (const choice of options.choices) if (choice.imageLink && !isImageAllowed(choice.imageLink)) choice.imageLink = "";
             });
             editBesideTitle(model);
+            // SurveyJS does not run the condition of a panel under a row when it makes that panel
+            model.onMatrixDetailPanelVisibleChanged.add((_, { visible }) => visible && model.runConditions());
             model.onElementWrapperComponentName.add((_, options) => {
                 if (options.wrapperName === "content-component") options.componentName = "udsv-question";
             });
