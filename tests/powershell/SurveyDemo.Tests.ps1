@@ -85,6 +85,13 @@ Describe 'Survey demo module' {
             @{ Field = 'backup'; Value = @($true, $true); Because = 'a list' }
             foreach ($junk in $null, '', 0, @()) { @{ Field = 'disks'; Value = @(@{ size = 60; datastore = 'lab-hdd-01' }, $junk); Because = "a list with '$junk'" } }
             @{ Field = 'disks'; Value = @(@{ size = 60; datastore = @('lab-hdd-01', 'more') }); Because = 'a list in an entry' }
+            @{ Field = 'disks'; Value = @{ size = 60; datastore = 'lab-hdd-01' }; Because = 'one disk without a list' }
+            @{ Field = 'disks'; Value = @(@{ size = 60; datastore = 'LAB-HDD-01' }); Because = 'spelt otherwise' }
+            @{ Field = 'backup'; Value = @{}; Because = 'an empty object' }
+            @{ Field = 'neededBy'; Value = @{}; Because = 'an empty object' }
+            foreach ($other in @{ environment = 'test' }, @{ vcenter = 'VC-LAB' }, @{ image = 'debian 13' }, @{ cluster = 'lab-01' }) {
+                foreach ($field in $other.Keys) { @{ Field = $field; Value = $other[$field]; Because = "spelt '$($other[$field])'" } }
+            }
         ) {
             $answers = Get-ServerAnswer
             $answers[$Field] = $Value
@@ -98,9 +105,9 @@ Describe 'Survey demo module' {
             foreach ($field in ($script:forms[$Form].definition | ConvertFrom-Json).pages.elements) {
                 # what the fields with a condition wait for
                 $answers = @{ contract = 'External'; place = 'Home'; admin = $true }
-                $answers[$field.name] = $field.type -in 'paneldynamic', 'matrixdynamic' ? @(@{ size = @{ a = 1 }; event = @{ a = 1 } }) : @{ a = 1 }
+                $answers[$field.name] = $field.type -in 'paneldynamic', 'matrixdynamic' ? @(@{ size = @{ a = 1 }; event = @{ a = 1 } }) : @{}
                 $shown = @(Send-Answer $Form onFinish $answers)
-                @($shown | Where-Object { $_ -match "^$($field.name): (This field takes one answer|Choose each entry once)" }) | Should -HaveCount 1 -Because $field.name
+                @($shown | Where-Object { $_ -match "^$($field.name): This field takes (one answer|a list of choices)" }) | Should -HaveCount 1 -Because $field.name
             }
         }
         It 'adds up the disks on one datastore, and takes one to four of a sensible size' {
@@ -221,13 +228,15 @@ Describe 'Survey demo module' {
         }
         It 'reads a limit of 0 as a limit, and compares the choices of the definition as texts' {
             Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
-            (Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw) -replace '"minRowCount": 1', '"minRowCount": 0' -replace '\["Monitoring".+?\]', '[1, 2]' -replace '\["An earlier.+?\]', '[1, 2]' |
+            (Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw) -replace '"minRowCount": 1', '"minRowCount": 0' -replace '\["Monitoring".+?\]', '[1, { "value": 2, "text": "Two" }]' -replace '\["An earlier.+?\]', '[1, 2]' |
                 Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
             . (Join-Path $TestDrive 'Incident.Data.ps1')
             $review = [pscustomobject]@{ service = 'Mail'; severity = 1; action = 'Test it.'; prevention = @(2, 1) }
             Get-ReviewError (ConvertTo-IncidentReview $review) | Should -BeNullOrEmpty
+            $review | Add-Member timeline @([pscustomobject]@{ time = '09:10'; event = 'Alert'; source = 2 })
+            Get-ReviewError (ConvertTo-IncidentReview $review) | Should -BeNullOrEmpty
             $review.prevention = @('01')
-            $review | Add-Member timeline @([pscustomobject]@{ time = '09:10'; event = 'Alert'; source = '01' })
+            $review.timeline[0].source = '01'
             (Get-ReviewError (ConvertTo-IncidentReview $review)).field | Should -Be 'timeline', 'prevention'
         }
         It 'refuses an incident review with <Field> as <Value>' -ForEach @(
@@ -243,6 +252,9 @@ Describe 'Survey demo module' {
             @{ Field = 'timeline'; Value = @(@{ time = '09:10'; event = 'Alert'; source = 'Nobody' }) }
             @{ Field = 'prevention'; Value = @('More coffee') }
             @{ Field = 'prevention'; Value = @('A tested rollback', '') }
+            @{ Field = 'prevention'; Value = 'A tested rollback' }
+            @{ Field = 'service'; Value = 'mail' }
+            @{ Field = 'timeline'; Value = @{ time = '09:10'; event = 'Alert' } }
             @{ Field = 'prevention'; Value = @('A tested rollback', 'A tested rollback') }
             @{ Field = 'customers'; Value = @('a', 'b') }
             @{ Field = 'action'; Value = @('x', 'y') }

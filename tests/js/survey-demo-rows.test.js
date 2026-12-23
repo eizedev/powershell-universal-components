@@ -23,6 +23,7 @@ test("a condition on a choice compares its texts, also those that are the same n
     for (const [choices, list, yes, no] of [
         [["Office", "Home", "Both"], "'Home', 'Both'", "Both", "Office"],
         [[0, 1, 2], "'1', '2'", 2, 0],
+        [[0, 1, 2], "'0'", 0, 1],
         [["3.1", "3.10"], "'3.1'", "3.1", "3.10"],
         [["007", "7"], "'007'", "007", "7"]
     ]) {

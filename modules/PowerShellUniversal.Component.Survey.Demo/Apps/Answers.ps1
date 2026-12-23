@@ -1,20 +1,23 @@
 # What the checks of all pages share. An answer comes from the reader's browser and can be anything, also a list
-# where the form has a text field. Get-AnswerProblem refuses what is not of the field's kind; after that,
-# ConvertTo-Answer... gives an answer its type. An empty answer is $null, also an empty list, which -match and
-# -in would let through.
+# where the form has a text field. So a check takes three steps: Get-KindError refuses what is not of the field's
+# kind, ConvertTo-Answer... gives each answer its type, and then the page compares the values.
+# No answer is $null, also for an empty list, which -match and -in would let through.
 
 function Get-AnswerProblem {
     <#
     .SYNOPSIS
-        Why the answer is not of the kind the field asks for, or nothing. An empty answer is of every kind.
+        Why the answer is not of the kind the field asks for, or nothing. No answer is fine for every kind.
     .DESCRIPTION
         The kind is One for a single text, number or date, Switch, or List for several choices. For a table or a
         repeating group it is a hashtable with the kind of each field in a row.
     #>
     [CmdletBinding()]
     param([AllowNull()][object]$Answer, [object]$Kind = 'One')
-    if ($Answer -isnot [System.Collections.IList] -and -not (ConvertTo-AnswerText $Answer)) { return }
+    if ($null -eq $Answer) { return }
+    $isList = $Answer -is [System.Collections.IList]
+
     if ($Kind -is [System.Collections.IDictionary]) {
+        if (-not $isList) { return 'This field takes a list of entries.' }
         foreach ($row in $Answer) {
             if ($null -eq $row -or $row -is [string] -or $row -is [ValueType] -or $row -is [System.Collections.IList]) { return 'Fill in each entry.' }
             foreach ($name in $Kind.Keys) {
@@ -22,16 +25,23 @@ function Get-AnswerProblem {
                 if ($problem) { return $problem }
             }
         }
-    } elseif ($Kind -eq 'List') {
-        $entries = @($Answer)
-        $texts = foreach ($entry in $entries) { if (-not (Get-AnswerProblem -Answer $entry)) { ConvertTo-AnswerText $entry } }
-        # fewer texts than entries: one is empty, no single text, or there twice
-        if (@($texts | Where-Object { $_ } | Select-Object -Unique).Count -ne $entries.Count) { 'Choose each entry once, from the list.' }
-    } elseif ($Answer -is [System.Collections.IList] ? $Answer.Count : ($Answer -isnot [string] -and $Answer -isnot [ValueType])) {
-        'This field takes one answer.'
-    } elseif ($Kind -eq 'Switch' -and (ConvertTo-AnswerText $Answer) -notin $null, 'true', 'false') {
-        'Switch it on or off.'
+        return
     }
+
+    if ($Kind -eq 'List') {
+        if (-not $isList) { return 'This field takes a list of choices.' }
+        $seen = @()
+        foreach ($entry in $Answer) {
+            $text = ConvertTo-AnswerText $entry
+            if (-not $text -or $text -cin $seen -or (Get-AnswerProblem -Answer $entry)) { return 'Choose each entry once, from the list.' }
+            $seen += $text
+        }
+        return
+    }
+
+    if ($isList -and $Answer.Count -eq 0) { return }
+    if ($Answer -isnot [string] -and $Answer -isnot [ValueType]) { return 'This field takes one answer.' }
+    if ($Kind -eq 'Switch' -and (ConvertTo-AnswerText $Answer) -notin $null, 'true', 'false') { return 'Switch it on or off.' }
 }
 
 function Get-KindError {

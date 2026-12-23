@@ -5,8 +5,8 @@
     Incident.ps1: a SurveyJS definition from incident-form.json, with a list from PowerShell.
 
     The answers come from the reader's browser, and a reader can send other ones than the form would. So
-    every -OnFinish does the same two things: it gives each answer the type it must have, then it checks
-    it. Nothing leaves the app: the draft lives in $Session, in the server's memory for the reader's
+    every -OnFinish takes the same three steps: it refuses an answer of the wrong kind, such as a list for a
+    text field, gives each answer its type, and checks the values. Nothing leaves the app: the draft lives in $Session, in the server's memory for the reader's
     session, and a finished form shows the checked answers.
 
     Use it through the module (an app's content is then: New-UDSurveyShowcase), or copy this folder
@@ -25,7 +25,7 @@ $codeBlock = @{ style = @{ margin = '0'; padding = '16px'; maxHeight = '420px'; 
 #endregion
 
 # The data of a page and its checks stand in a file of their own, <page>.Data.ps1. A script such as -OnFinish
-# loads it again: PSU hands a script only the variables it names itself, and no functions of an app that
+# loads it again, and with it Answers.ps1, which the pages share: PSU hands a script only the variables it names itself, and no functions of an app that
 # runs from a module. Never keep a check as a script block in a variable: several readers at the same time
 # share it, its result gets lost, and the form takes what the check would have refused.
 # $ErrorActionPreference = 'Stop' in these scripts: a check that fails must not let the answers through.

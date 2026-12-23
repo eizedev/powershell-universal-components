@@ -112,7 +112,7 @@ function Test-FormAnswer {
             if ($text -and $null -eq $value) { $problem = 'Choose from the list.' }
         } else {
             $value = ConvertTo-AnswerText $answer
-            # ECMAScript, as in the browser: \d is 0 to 9, not a digit of any script; upper case is not lower case
+            # ECMAScript: \d and \w mean the same as in the browser. \s does not: there it is also a non-breaking space
             if ($value -and $one.Pattern -and -not [regex]::IsMatch($value, $one.Pattern, 'ECMAScript')) { $problem = $one.PatternMessage ? $one.PatternMessage : "$($one.Label) has the wrong form." }
         }
         if (-not $problem -and $one.Required -and $null -eq $value) { $problem = "$($one.Label) is missing." }

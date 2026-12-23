@@ -23,6 +23,6 @@ SurveyJS definition in a JSON file. All data is invented. The draft stays in the
 the reader's session; the app writes nothing to disk, sends nothing and has no sign-in.
 
 The app starts in [Apps/Showcase.ps1](Apps/Showcase.ps1). Each page has a file of its own, and one with its
-data and checks; copy parts of them into your own apps.
+data and checks. All pages share `Answers.ps1`: take it along when you copy parts into your own apps.
 
 Documentation: [Showcase app](https://powershell-universal-components.eize.dev/survey/demo/).

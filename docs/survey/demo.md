@@ -67,10 +67,11 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 ## Before you copy it
 
 - All data is invented. A finished form shows the checked answers and sends them nowhere.
-- A reader can send other answers than the form offers, also a list for a text field. Each `-OnFinish`
-  takes two steps. First it gives every answer its type: a switch is true or false, a number a number, and
-  an empty answer `$null`. Then it checks the values. Keep both steps in your own app. An answer that does
-  not fit is refused in either step, not changed: 9.5 GB does not become 10.
+- A reader can send other answers than the form offers, so each `-OnFinish` takes three steps. Keep all of
+  them in your own app:
+    1. Refuse an answer of the wrong kind, such as a list for a text field or `perhaps` for a switch.
+    2. Give every answer its type: a switch is true or false, a number a number, no answer `$null`.
+    3. Check the values. 9.5 GB is refused here, it does not become 10.
 - The checks are functions in a file per page, and each script that checks loads that file first. PSU hands a script
   only the variables it names itself. Do not keep a check as a script block in a variable: with several
   readers at the same time its result gets lost, and wrong answers pass.
@@ -79,4 +80,5 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 
 The source of the app is in
 [Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps),
-one file per page and one with its data and checks; copy parts of it into your own apps.
+one file per page and one with its data and checks. All pages share `Answers.ps1`: take it along when you
+copy parts into your own apps.

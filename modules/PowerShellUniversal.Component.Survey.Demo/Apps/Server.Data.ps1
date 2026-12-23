@@ -50,7 +50,7 @@ $takenNames = 'srv-web01', 'srv-sql01'
 #endregion
 
 function Get-RequestKindError {
-    <# .SYNOPSIS Which answers are not of the kind their field asks for. Every field of the form is here. #>
+    <# .SYNOPSIS Which answers are not of the kind their field asks for. A new field needs a line here, or any answer to it gets through. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
     Get-KindError -Answers $Answers -Kind ([ordered]@{
@@ -97,7 +97,7 @@ function Get-PurposeError {
     <# .SYNOPSIS What is wrong with the first step. The form's conditions run in the browser, so they are repeated here. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Request)
-    if ($Request.environment -notin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
+    if ($Request.environment -cnotin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
     if ($Request.environment -eq 'Production' -and $Request.change -cnotmatch $changeRule.Pattern) { New-UDSurveyError -Field change -Message $changeRule.PatternMessage }
     if ($Request.owner -notmatch '^[^@\s]+@[^@\s]+$') { New-UDSurveyError -Field owner -Message 'Enter an email address.' }
     if ($Request.neededBy -and ($Request.neededBy -isnot [datetime] -or $Request.neededBy -lt (Get-Date).Date)) {
@@ -109,11 +109,11 @@ function Get-PlaceError {
     <# .SYNOPSIS What is wrong with the vCenter, the datacenter, the cluster and the operating system together. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Request)
-    if ($Request.vcenter -notin $vcenters.Name) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter from the list.' }
+    if ($Request.vcenter -cnotin $vcenters.Name) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter from the list.' }
     $offered = $images | Where-Object VCenter -EQ $Request.vcenter
-    if ($Request.image -notin $offered.Name) { New-UDSurveyError -Field image -Message 'Choose an operating system from the list.' }
-    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -eq [string]$Request.datacenter }
-    if ($Request.cluster -notin $place.Name) { New-UDSurveyError -Field cluster -Message 'Choose a cluster from the list.' }
+    if ($Request.image -cnotin $offered.Name) { New-UDSurveyError -Field image -Message 'Choose an operating system from the list.' }
+    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -ceq [string]$Request.datacenter }
+    if ($Request.cluster -cnotin $place.Name) { New-UDSurveyError -Field cluster -Message 'Choose a cluster from the list.' }
 }
 
 function Get-MachineError {
@@ -140,7 +140,7 @@ function Get-DiskError {
     $used = @{}
     for ($index = 0; $index -lt $Request.disks.Count; $index++) {
         $disk = $Request.disks[$index]
-        $store = $stores | Where-Object Name -EQ $disk.datastore
+        $store = $stores | Where-Object Name -CEQ $disk.datastore
         if ($disk.size -lt $diskRange.Minimum -or $disk.size -gt $diskRange.Maximum) {
             New-UDSurveyError -Field "disks[$index].size" -Message "A disk has $($diskRange.Minimum) to $($diskRange.Maximum) GB, as a whole number."
         } elseif (-not $store) {

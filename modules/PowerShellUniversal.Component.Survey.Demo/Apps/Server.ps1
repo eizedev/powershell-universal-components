@@ -16,7 +16,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
         New-UDTypography -Variant h5 -Text 'Request a server'
         New-UDElement -Tag p -Attributes $question -Content {
             New-UDElement -Tag strong -Content { 'How does a step show only when it applies?' }
-            ' The Datacenter step has one field. Its list comes from PowerShell, and an empty list hides the step. Choose Berlin, then the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
+            ' The Datacenter step has one field. Its list comes from PowerShell, and an empty list hides the step. Fill in the first step, then choose Berlin and after it the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
         }
         $draft = $Session:SurveyShowcaseDraft
         $start = if ($draft) { @{ Context = $draft.Answers; ActiveStep = $draft.Step } } else { @{} }
