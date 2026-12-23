@@ -148,6 +148,24 @@ test("the review: every step with Edit beside its title, empty answers short", a
     await expect(field(page, "a")).toBeEditable();
 });
 
+test("a button group is a radio group with the field's label", async ({ page }) => {
+    await openForm(page, { elements: [{ type: "buttongroup", name: "env", title: "Environment", choices: ["test", "prod"] }] });
+    await expect(page.getByRole("radiogroup", { name: "Environment" }).getByRole("radio")).toHaveCount(2);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("the focus ring of the first and last step in the progress bar is not cut off", async ({ page }) => {
+    await openForm(page, twoSteps);
+    const steps = page.locator("#form .sd-progress-buttons__button");
+    for (const step of [steps.first(), steps.last()]) {
+        const room = await step.evaluate((node) => {
+            const [box, clip] = [node, node.closest(".sd-progress-buttons__list-container")].map((n) => n.getBoundingClientRect());
+            return Math.min(box.left - clip.left, clip.right - box.right);
+        });
+        expect(room).toBeGreaterThanOrEqual(4);
+    }
+});
+
 test("an app's font size without a unit counts as pixels, as in the charts", async ({ page }) => {
     await openForm(page, { elements: [text("a")] }, { css: ":root { --psu-chart-font-size: 20; }" });
     await expect(field(page, "a")).toHaveCSS("font-size", "20px");

@@ -65,6 +65,16 @@ Describe 'New-UDSurvey' {
         & $answer.d | Should -Be '{"type":"error","errorRecords":[]}' -Because 'the reader gets no text of the server'
         $logged | Should -Be 'Error App New-UDSurvey v, list of d: gone'
     }
+    It 'gives a list script $EventData as one object, also where PSU hands it over in a collection' {
+        $s = New-UDSurvey -Id v -Content {
+            New-UDSurveyGroup -Name disks -Repeat -Content {
+                New-UDSurveyField -Name size -Type Number
+                New-UDSurveyField -Name store -Type Select -LoadOptions { "size $($EventData.Item.size)" }
+            }
+        }
+        $data = '{"Context":{},"Item":{"size":2000}}' | ConvertFrom-Json
+        foreach ($EventData in $data, [System.Collections.ObjectModel.Collection[psobject]]@($data)) { & $s.loadOptions0.ScriptBlock | Should -Be '["size 2000"]' }
+    }
     It 'takes a definition as JSON with its lists and answers' {
         $json = '{"pages":[{"name":"p","elements":[{"type":"text","name":"a"},{"type":"dropdown","name":"b"}]}]}'
         $s = New-UDSurvey -Definition $json -Context @{ a = 'x' } -ActiveStep p -LoadOptions @{ b = @{ Script = { Get-It }; DependsOn = 'a' } }
