@@ -84,8 +84,12 @@ test.describe("survey demo showcase on PSU", () => {
         const form = await open(page, "server");
         await onDisks(form);
         await answer(form, "Size (GB)", "2000");
-        await form.getByRole("combobox", { name: "Datastore" }).click({ force: true });
-        await expect(page.getByRole("option")).toHaveText([/^be-gen-hdd-01/]);
+        // the new size loads the list again, which closes an open list: open it as `choose` does
+        const offered = page.getByRole("option");
+        await expect(async () => {
+            if (!(await offered.first().isVisible())) await form.getByRole("combobox", { name: "Datastore" }).click({ force: true });
+            await expect(offered).toHaveText([/^be-gen-hdd-01/], { timeout: 1000 });
+        }).toPass({ timeout: 15000 });
     });
 
     test("Server: the draft survives a reload, and can be discarded", async ({ page }) => {
