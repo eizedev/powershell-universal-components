@@ -22,16 +22,23 @@
 // showcase app of PowerShellUniversal.Component.EventCalendar.Demo on a PSU instance. Only those are taken then:
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
+//
+// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*): set PSU_SURVEY_DEMO_URL to the
+// app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
+//
+//   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
 import { waitForCharts } from "../../tests/browser/echarts-page.mjs";
+import { externalPerson, labStorage, severeIncident } from "../../tests/browser/survey-showcase.mjs";
 
 const out = fileURLToPath(new URL("../assets/", import.meta.url));
 // the root's assets/: the showcase app's screenshots, which Build-Site.ps1 copies into the site
 const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
+const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -280,12 +287,45 @@ async function calendarDemoShots(browser) {
     }
 }
 
+// ---- the survey showcase app on PSU ------------------------------------------------------------------
+// page, file name (without -light/-dark) and what the reader has filled in; PSU's theme switch keeps the answers
+const SURVEY_SHOTS = [
+    ["server", "survey-showcase-server", labStorage],
+    ["onboarding", "survey-showcase-onboarding", externalPerson],
+    ["incident", "survey-showcase-incident", severeIncident],
+];
+
+async function surveyDemoShots(browser) {
+    for (const [path, name, fill] of SURVEY_SHOTS) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
+        try {
+            await page.goto(`${surveyDemo}/${path}`);
+            const form = page.locator(".udsv");
+            await expect(form.locator(".sd-root-modern")).toBeVisible({ timeout: 30000 });
+            await fill(form);
+            for (const mode of ["light", "dark"]) {
+                await setTheme(page, mode);
+                await expect(form.locator(".sd-root-modern")).toBeVisible();
+                await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+                await page.mouse.move(4, 80);
+                // lists that load again after the switch
+                await page.waitForTimeout(1500);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
     if (calendarDemo) await calendarDemoShots(browser);
-    if (!demo && !echartsDemo && !calendarDemo) await siteShots(browser);
+    if (surveyDemo) await surveyDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

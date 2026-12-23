@@ -1,0 +1,13 @@
+Step,Name,Label,Type,Options,Required,VisibleIf,Pattern,PatternMessage,HelperText,SameLine
+Person,name,Full name,Text,,true,,,,,
+Person,start,First day,Date,,true,,,,,true
+Person,contract,Contract,ButtonGroup,Employee|External,true,,,,,
+Person,company,Company,Text,,true,{contract} = 'External',,,,
+Person,until,Contract ends,Date,,true,{contract} = 'External',,,,true
+Workplace,place,Place of work,Radio,Office|Home|Both,true,,,,,
+Workplace,laptop,Laptop,Select,Windows 14 inch|Windows 16 inch|MacBook Pro,true,,,,,
+Workplace,monitors,Monitors at home,ButtonGroup,0|1|2,true,"{place} anyof ['Home', 'Both']",,,,true
+Access,applications,Applications,MultiSelect,CRM|ERP|Monitoring|Ticket system|Wiki,true,,,,,
+Access,mobile,Mobile number,Text,,,,"^\+[0-9 ]{8,18}$",Start with + and the country code.,"For the second factor, such as +49 30 1234567.",
+Access,admin,Admin account,Switch,,,,,,,
+Access,reason,Why an admin account?,Multiline,,true,{admin} = true,,,,
