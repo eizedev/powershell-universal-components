@@ -64,9 +64,10 @@ function New-UDSurvey {
     .PARAMETER OnFinish
         Runs once all steps are valid, also when a trigger or a time limit of a definition ends the form.
         $EventData: Context. Return nothing, New-UDSurveyError or New-UDValidationResult (the form stays),
-        or PSU components that replace the form. Every hashtable in the output is shown as a component,
-        also one read from data; text, numbers and other objects are ignored. An error that ends the
-        script keeps the form filled. A command that only writes its error does not end it: set
+        or PSU components that replace the form. Every hashtable in the output goes to the browser, also
+        one read from data, and is shown when it looks like a component; text, numbers and other data
+        stay on the server. An error that ends the script keeps the form filled. A command that only
+        writes its error does not end it: set
         $ErrorActionPreference = 'Stop' first. PSU shows the reader the text of an error in a script;
         New-PSUApp -DisableErrorToast turns that off.
     .EXAMPLE

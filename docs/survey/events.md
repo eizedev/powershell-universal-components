@@ -66,10 +66,10 @@ New-UDSurvey -Content {
 | `New-UDSurveyError`, or PSU's `New-UDValidationResult` | the message; the form stays filled |
 | PSU components, such as `New-UDAlert` | these components in place of the form |
 
-A component is a hashtable. So the page shows every hashtable in the output as a component, also one that comes from
-data, for example from `ConvertFrom-Json -AsHashtable`. Text, numbers and other objects are ignored. Give data to a
-command, such as the `-Text` of `New-UDAlert`, and leave none of it in the output of the script: put it into a variable,
-or write `$null =` before the command.
+A component is a hashtable. So every hashtable in the output goes to the browser, also one that comes from data, for
+example from `ConvertFrom-Json -AsHashtable`, and the page shows it when it looks like a component. Text, numbers and
+other data stay on the server. Give data to a command, such as the `-Text` of `New-UDAlert`, and leave none of it in the
+output of the script: put it into a variable, or write `$null =` before the command.
 
 ## When a script fails
 
