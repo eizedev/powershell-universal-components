@@ -13,9 +13,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   the file at another separator ([what is guarded](https://pivotkit.eize.dev/security/#exports)).
     - Who is affected: 0.18.1 and earlier, where the data holds text from strangers, and a program that
       reads this file: in a file with `,` it now finds `Meet;'=2+3`.
-    - What to do: update, and for `Invoke-UDPivotReport` also pivotkit-cli to 0.12.0 and pivotkit-server to
-      0.13.0. For a program, take **CSV, unchanged**, which has no guard, and from
-      `Invoke-UDPivotReport` `-Format json`.
+    - What to do: update, and the pivotkit-cli or pivotkit-server your app uses to 0.12.0 or 0.13.0.
+      For a program, take **CSV, unchanged**, which has no guard, and from `Invoke-UDPivotReport`
+      `-Format json`.
 - A small crafted Excel file is refused with an error; it could block the reader's browser tab or use up its
   memory ([limits](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
     - Who is affected: 0.4.0 to 0.18.1 with `-AllowImport`, when a reader loads such a file. The PSU server
@@ -26,9 +26,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - Who is affected: 0.18.1 and earlier. A view, also one from a link, could use up the memory of the
       reader's browser, and with `Invoke-UDPivotReport` that of the PSU server or the pivotkit-server.
       No data is disclosed or changed.
-    - What to do: update, and for `Invoke-UDPivotReport` also pivotkit-cli to 0.12.0 and pivotkit-server to
-      0.13.0. Until then set `-NoAddressBar` and open views only from people you trust. Where a report of
-      yours is refused, take a field off.
+    - What to do: update, and the pivotkit-cli or pivotkit-server your app uses to 0.12.0 or 0.13.0.
+      Until then set `-NoAddressBar` and open views only from people you trust. Where a report of yours is
+      refused, take a field off.
 
 ### Added
 
@@ -91,7 +91,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   without a saved result.
 - A workbook's negative durations and dates after 9999 load as empty cells, counted in the preview's note
   `ERROR_CELLS`.
-- Content of a workbook for some versions of Excel only is left out, with the new note `CELLS_LEFT_OUT`.
+- Content of a workbook for some versions of Excel only is left out, with the new note
+  `CELLS_LEFT_OUT` where a cell lacks some.
 - `Invoke-UDPivotReport -Template` with pivotkit-cli 0.12.0: set brand colours for the dark chart too, and
   some unusual templates are refused ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
 - The note on a file over a limit tells the reader to ask the people who run the application.
@@ -112,7 +113,6 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - The Excel export keeps a text such as `id_x0041_b`, which Excel showed as `idAb`
   ([pivotkit#1558](https://github.com/eizedev/pivotkit/issues/1558)).
 - **Back to original data** brings back the view from before, also after more than three loads in a row.
-- Copies and downloads of a loaded file's drill-down keep to `-ImportLimit`.
 - A screen reader hears the sheet's name on Delete and Publish of a saved view
   ([pivotkit#1472](https://github.com/eizedev/pivotkit/issues/1472)).
 

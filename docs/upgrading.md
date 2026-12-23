@@ -50,8 +50,8 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
 
 ### Pivot 0.19 { #pivot }
 
-This release **has security fixes**: update. Also update what your reports use beside it: pivotkit-cli to
-0.12.0, pivotkit-server to 0.13.0.
+This release **has security fixes**: update. If your app uses pivotkit-cli or
+pivotkit-server, update it too, to 0.12.0 or 0.13.0.
 
 - **Pivot: readers can also export each CSV unchanged.** Export, Source data and the drill-down offer "CSV for
   Excel" and "CSV, unchanged", without the `'` before a text that a spreadsheet could run as a formula.

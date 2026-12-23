@@ -178,7 +178,8 @@ function New-UDPivotReport {
     .PARAMETER ChartOptions
         Plain JSON merged over the chart's Apache ECharts option (a hashtable or JSON text, at most 64 KB),
         e.g. @{ legend = @{ top = 0 }; grid = @{ left = 80 } }; it wins over the view's chart settings.
-        pivotkit leaves out options that are markup or addresses (formatter strings, rich, link, image).
+        pivotkit leaves out options that are markup or addresses (formatter strings, rich, link, image),
+        and colours, fonts, cursor and tooltip settings that are not plain CSS.
     .PARAMETER Tips
         The tips above the result: On (default), Off (none, and no switch in More), or the ids of the
         tips allowed (showAs, colSubtotals, chartOverTime, pieSlices, stackedTotal, pieColumns, chartDates, chartTrend, chartSeries,

@@ -55,7 +55,9 @@ descriptions (`Get-UDPivotSqlColumnDescription`) or from a JSON Schema or an Ope
 `-ChartOptions` is plain JSON merged over the chart's Apache ECharts option, for what the reader
 cannot set in Chart settings: `-ChartOptions @{ legend = @{ top = 0 }; grid = @{ left = 80 } }`.
 It wins over the view's chart settings. pivotkit leaves out options that are markup or addresses
-(`formatter` strings, `rich`, `link`, `image`) with a warning in the browser's console; at most 64 KB.
+(`formatter` strings, `rich`, `link`, `image`) and colours, fonts, `cursor` and tooltip settings that are
+not plain CSS, with a warning in the browser's console
+([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)); at most 64 KB.
 
 ## Loading and performance
 
