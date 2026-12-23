@@ -57,7 +57,9 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     It 'asks a field for a switch that is off, in the form and in the check' {
         # that the browser counts an untouched switch as off: tests/js/survey-demo-rows.test.js
         Use-Row 'Access,why,Why none,Text,,true,admin=false,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'why').visibleIf | Should -Be '{admin} anyof [false]'
+        $elements = (Get-Definition).pages.elements
+        ($elements | Where-Object name -EQ 'why').visibleIf | Should -Be '{admin} anyof [false]'
+        ($elements | Where-Object name -EQ 'admin').defaultValue | Should -BeExactly $false
         $script:person.admin = $false
         Send-Answer Onboarding onFinish $script:person | Should -Be 'why: Why none is missing.'
         $script:person.admin = $true

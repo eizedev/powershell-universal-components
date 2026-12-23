@@ -7,11 +7,13 @@ import { formOf, skip } from "./survey-form-setup.js";
 const shown = (when, visibleIf) => formOf({ pages: [{ name: "one", elements: [when, { type: "text", name: "more", visibleIf }] }] });
 
 test("a condition on a switch counts an untouched switch as off", { skip }, async () => {
-    const off = await shown({ type: "boolean", name: "admin" }, "{admin} anyof [false]");
+    // as New-UDSurveyField writes a switch
+    const untouched = { type: "boolean", name: "admin", defaultValue: false };
+    const off = await shown(untouched, "{admin} anyof [false]");
     assert.equal(off.field("more").isVisible, true);
     off.survey.setValue("admin", true);
     assert.equal(off.field("more").isVisible, false);
-    const on = await shown({ type: "boolean", name: "admin" }, "{admin} anyof [true]");
+    const on = await shown(untouched, "{admin} anyof [true]");
     assert.equal(on.field("more").isVisible, false);
     on.survey.setValue("admin", true);
     assert.equal(on.field("more").isVisible, true);
