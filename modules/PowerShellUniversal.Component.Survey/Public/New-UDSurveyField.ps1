@@ -94,7 +94,10 @@ function New-UDSurveyField {
         [Parameter(ValueFromPipelineByPropertyName)][switch]$SameLine
     )
     process {
-        Assert-UDSurveyFieldParameter -Bound $PSBoundParameters -Type $Type
+        # for a pipeline row without a column, $PSBoundParameters still holds the previous row's value; the variable does not
+        $given = @{}
+        foreach ($parameter in $PSBoundParameters.Keys) { $given[$parameter] = $ExecutionContext.SessionState.PSVariable.GetValue($parameter) }
+        Assert-UDSurveyFieldParameter -Bound $given -Type $Type
         # SurveyJS type and, for a text field, the browser's input type
         $question, $inputType = @{
             Text = 'text', $null; Multiline = 'comment', $null; Number = 'text', 'number'; Email = 'text', 'email'; Date = 'text', 'date'; DateTime = 'text', 'datetime-local'
