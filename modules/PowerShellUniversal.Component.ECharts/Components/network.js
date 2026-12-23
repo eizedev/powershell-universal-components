@@ -1,7 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
-import { num, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, plotTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
+import { num, scalar, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, plotTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { textOn } from "./contrast.js";
 
@@ -169,7 +169,7 @@ export function matrixChart(props, rows, keys, ctx) {
             yAxis.push(cellType === "bar"
                 ? { gridIndex: i, type: "value", show: false, min: Math.min(0, lo), max: hi }
                 : { gridIndex: i, type: "value", show: false, min: lo - pad, max: hi + pad });
-            const data = cell.map(({ r, rowIndex }) => ({ value: [r[xKey], num(r[vKey])], rowIndex }));
+            const data = cell.map(({ r, rowIndex }) => ({ value: [scalar(r[xKey]), num(r[vKey])], rowIndex }));
             const last = data[data.length - 1].value[1];
             series.push({
                 type: cellType === "bar" ? "bar" : "line",
@@ -432,7 +432,7 @@ export function themeRiver(props, rows, keys, ctx) {
             type: "themeRiver",
             emphasis: { focus: "series" },
             label: { show: false },
-            data: rows.map((r) => [r[xKey], num(r[yKey]) ?? 0, String(r[groupKey] ?? "")])
+            data: rows.map((r) => [scalar(r[xKey]), num(r[yKey]) ?? 0, String(r[groupKey] ?? "")])
         }]
     };
 }

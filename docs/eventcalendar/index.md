@@ -49,7 +49,7 @@ $rings = @(
 $events = Invoke-Sqlcmd -Query 'SELECT * FROM MaintenanceWindows' |
     ConvertTo-UDEventCalendarData -Id WindowId -Title Name -Start Begins -End Ends -Resource Ring -Type Kind -Details {
         [ordered]@{
-            Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$($_.Change)"
+            Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$([uri]::EscapeDataString($_.Change))"
             Owner    = $_.Owner
             Machines = $_.Servers -split ',' | ForEach-Object { New-UDEventCalendarLink -Text $_ -Action "machine:$_" }
         }

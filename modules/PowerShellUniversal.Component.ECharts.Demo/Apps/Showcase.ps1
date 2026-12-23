@@ -1464,9 +1464,10 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDSelectOption -Name '10.000' -Value '10000'
             New-UDSelectOption -Name '100.000' -Value '100000'
             New-UDSelectOption -Name '300.000' -Value '300000'
-        } -OnChange { $Session:BenchSize = [int]$EventData; Sync-UDElement -Id 'bench' }
+        } -OnChange { $Session:BenchSize = [string]$EventData; Sync-UDElement -Id 'bench' }
         New-UDDynamic -Id 'bench' -Content {
-            $n = if ($Session:BenchSize) { $Session:BenchSize } else { 10000 }
+            # the size comes from the browser: only those on offer, a larger one would fill the server's memory
+            $n = if ($Session:BenchSize -in '100000', '300000') { [int]$Session:BenchSize } else { 10000 }
             $watch = [System.Diagnostics.Stopwatch]::StartNew()
             $t0 = [datetime]'2026-01-01'
             $points = [System.Collections.Generic.List[object]]::new($n)

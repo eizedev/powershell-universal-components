@@ -14,7 +14,8 @@ function ConvertTo-UDEventCalendarData {
         (New-UDEventCalendarLink), a small table (New-UDEventCalendarTable) or run history bars
         (New-UDEventCalendarHistory). Only data goes to the browser, never markup or code. A value the
         panel cannot show (a hashtable, a script block, an object without text of its own, text beside
-        links under one key) is left out with a warning. The search of the calendar covers the title,
+        links under one key) is left out with a warning; a link the panel would not open shows as text,
+        also with a warning. The search of the calendar covers the title,
         the subtitle, the type's label and every text of the details.
 
         Rows without an id or a start are left out with a warning, and so are rows whose start is neither
@@ -44,7 +45,7 @@ function ConvertTo-UDEventCalendarData {
     .EXAMPLE
         $events = Invoke-Sqlcmd -Query 'SELECT * FROM PatchWindows' | ConvertTo-UDEventCalendarData -Title Name -Start Begins -End Ends -Resource Ring -Type { 'patch' } -Details {
             [ordered]@{
-                Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$($_.Change)"
+                Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$([uri]::EscapeDataString($_.Change))"
                 Owner    = $_.Owner
                 Machines = $_.Servers -split ',' | ForEach-Object { New-UDEventCalendarLink -Text $_ -Action "machine:$_" }
             }
@@ -85,6 +86,7 @@ function ConvertTo-UDEventCalendarData {
         $badStart = 0
         $badEnd = 0
         $unshown = [System.Collections.Generic.SortedSet[string]]::new()
+        $unlinked = [System.Collections.Generic.SortedSet[string]]::new()
         $events = foreach ($row in $rows) {
             $eventId = Get-UDEventCalendarField -Row $row -Map $Id
             $eventStart = Get-UDEventCalendarField -Row $row -Map $Start
@@ -105,7 +107,7 @@ function ConvertTo-UDEventCalendarData {
                 subtitle    = [string](Get-UDEventCalendarField -Row $row -Map $Subtitle)
                 details     = @()
             }
-            if ($Details) { $item.details = ConvertTo-UDEventCalendarBlock -Details (ForEach-Object -InputObject $row -Process $Details) -Unshown $unshown }
+            if ($Details) { $item.details = ConvertTo-UDEventCalendarBlock -Details (ForEach-Object -InputObject $row -Process $Details) -Unshown $unshown -Unlinked $unlinked }
             [pscustomobject]$item
         }
         if ($skipped) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} row(s) without an id or a start left out.' -f $skipped) }
@@ -113,6 +115,9 @@ function ConvertTo-UDEventCalendarData {
         if ($badEnd) { Write-Warning ('ConvertTo-UDEventCalendarData: {0} end(s) dropped that are neither a date nor ISO 8601 text; those events keep their start.' -f $badEnd) }
         if ($unshown.Count) {
             Write-Warning ('ConvertTo-UDEventCalendarData: -Details values left out that the panel cannot show (a hashtable, a script block, an object without text of its own, or text beside links), under: {0}. Give text, numbers or dates, or New-UDEventCalendarLink, -Table or -History; text beside links needs a key of its own.' -f ($unshown -join ', '))
+        }
+        if ($unlinked.Count) {
+            Write-Warning ('ConvertTo-UDEventCalendarData: links in -Details shown as text, because their target is not one the panel opens, under: {0}. Give an app path such as /ops/changes/1, an http(s) address or mailto:, without control characters, or an -Action.' -f ($unlinked -join ', '))
         }
         , @($events)
     }

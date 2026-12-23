@@ -437,6 +437,14 @@ test("sankey links and candlestick with volume", () => {
     assert.deepEqual(c.series[0].data[0].value, [1, 2, 0.5, 3]);
 });
 
+test("candlestick writes an object on the x axis as text, so it is no style that loads an image", () => {
+    const styled = { value: "Mon", textStyle: { backgroundColor: { image: "https://example.com/x.png" } } };
+    const price = { open: 1, close: 2, low: 0.5, high: 3 };
+    const o = buildOption({ chartType: "candlestick", data: [styled, "Tue", 3, null].map((date) => ({ date, ...price, volume: 1 })), x: "date" }, {});
+    assert.equal(o.xAxis.length, 2);
+    for (const axis of o.xAxis) assert.deepEqual(axis.data, ["[object Object]", "Tue", 3, null]);
+});
+
 test("large data uses plain arrays and sampling", () => {
     const rows = Array.from({ length: LARGE + 1 }, (_, i) => ({ t: i, v: i }));
     const o = buildOption({ chartType: "line", data: rows, x: "t", y: ["v"], xAxisType: "value" }, {});

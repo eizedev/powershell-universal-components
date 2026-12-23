@@ -1,6 +1,7 @@
 // Tests for shared/js: column matching, the answer to Get-UDElement and the CSV and XLSX export. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { strFromU8, unzipSync } from "fflate";
 import { camelCase, resolveColumn, columnsOf } from "../../shared/js/columns.js";
 import { toCsv, csvSeparator, exportColumns, toXlsxBytes, excelDate } from "../../shared/js/exporter.js";
 
@@ -207,6 +208,39 @@ test("XLSX is a zip with typed cells", () => {
     assert.ok(bytes.length > 500);
 });
 
+const sheetFiles = (...args) => Object.fromEntries(Object.entries(unzipSync(toXlsxBytes(...args))).map(([name, bytes]) => [name, strFromU8(bytes)]));
+
+test("a workbook without a column has no empty list of column widths, which its format forbids", () => {
+    assert.doesNotMatch(sheetFiles([], null)["xl/worksheets/sheet1.xml"], /<cols>/);
+    assert.match(sheetFiles([{ a: 1 }], null)["xl/worksheets/sheet1.xml"], /<cols><col /);
+});
+
+test("XLSX: text from the data stays text, whatever it holds", () => {
+    const hostile = '</t><f>1+1</f>&"';
+    const files = sheetFiles([{ [hostile]: hostile, n: Infinity }], [hostile, { field: "n", type: "number" }, { field: "m", title: hostile }], hostile);
+    const sheet = files["xl/worksheets/sheet1.xml"];
+    assert.doesNotMatch(sheet, /<f>/);
+    assert.equal(sheet.split("&lt;/t&gt;&lt;f&gt;1+1&lt;/f&gt;&amp;&quot;").length, 3, "a title and a cell");
+    assert.doesNotMatch(sheet, /<v>Infinity/);
+    assert.match(files["xl/workbook.xml"], /<sheet name="&lt; t&gt;&lt;f&gt;1\+1&lt; f&gt;&amp;&quot;"/);
+});
+
+test("XLSX: characters XML refuses are left out, and a text ends at Excel's limit", () => {
+    const cell = (text) => /<row r="2">.*?<t xml:space="preserve">([^<]*)</s.exec(sheetFiles([{ t: text }], ["t"])["xl/worksheets/sheet1.xml"])[1];
+    assert.equal(cell("a\u0000\u0007\u001f\ufffe\uffff\ud83db\ude00c\u202e\u200fd \u{1f600}\te\nf"), "abcd \u{1f600}\te\nf");
+    for (const code of [0x61c, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) assert.equal(cell(`a${String.fromCharCode(code)}b`), "ab", code.toString(16));
+    assert.equal(cell("x".repeat(40_000)).length, 32_767);
+    assert.equal(cell("x".repeat(32_766) + "\u{1f600}").length, 32_766, "no half of a pair at the end");
+    assert.equal(cell("_x202E_ _x003d_ _x12_ a_b"), "_x005F_x202E_ _x005F_x003d_ _x12_ a_b", "no code Excel reads as a character");
+});
+
+test("XLSX: the sheet gets a name Excel takes", () => {
+    const name = (given) => /<sheet name="([^"]*)"/.exec(sheetFiles([{ t: 1 }], ["t"], given)["xl/workbook.xml"])[1];
+    assert.deepEqual(["\u0007", "''", "'Tickets'", "history", "a/b:c", "x".repeat(40), `${"x".repeat(30)}'s`].map(name), ["Data", "Data", "Tickets", "history 1", "a b c", "x".repeat(31), "x".repeat(30)]);
+    // what the file must not hold is gone before the rules look at the name
+    assert.deepEqual(["Tickets'\u200e", "\u200e'Tickets", "History\u0007", "His\u200ftory", `${"x".repeat(29)}'\u{1f600}`, "///"].map(name), ["Tickets", "Tickets", "History 1", "History 1", "x".repeat(29), "Data"]);
+});
+
 test("excelDate: a date without time is that calendar day in every time zone", () => {
     // 2026-11-03 is Excel serial 46329, whatever TZ the test runs in
     assert.equal(excelDate("2026-11-03"), 46329);
@@ -217,7 +251,7 @@ test("csv: empty numbers stay empty, formula triggers incl. CR are prefixed", ()
     const csv = toCsv([{ n: "", t: "\r=1+1" }], [{ field: "n", type: "number" }, { field: "t", type: "text" }], "en-US");
     const line = csv.split("\r\n")[1];
     assert.ok(line.startsWith(","), "empty number cell, not 0");
-    assert.ok(line.includes("'\r=1+1"), "carriage return before = is prefixed");
+    assert.ok(line.includes("'\r'=1+1"), "a carriage return and the = after it are prefixed: it can start a line");
 });
 
 test("CSV without a formatter writes a column's format as plain text", () => {

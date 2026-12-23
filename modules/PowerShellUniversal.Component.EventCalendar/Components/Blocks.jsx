@@ -12,7 +12,7 @@ function Links({ items, onAction }) {
             {items.map((item, i) => {
                 if (item.action) return <button key={i} type="button" className="udec-chip" onClick={() => onAction(item.action)}>{item.text}</button>;
                 if (item.url) return <a key={i} className="udec-chip" href={item.url} {...(item.url.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })}>{item.text}</a>;
-                return <span key={i} className="udec-chip udec-chip-plain">{item.text}</span>;
+                return <span key={i} className="udec-chip-plain">{item.text}</span>;
             })}
         </div>
     );

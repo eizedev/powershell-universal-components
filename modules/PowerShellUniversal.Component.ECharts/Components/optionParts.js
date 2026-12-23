@@ -29,6 +29,12 @@ export function num(value) {
     return isNaN(n) ? null : n;
 }
 
+// A value from the data for an axis. ECharts reads an object there as options, such as a label's style
+// with an image the browser would request, so an object or a list becomes text.
+export function scalar(value) {
+    return value !== null && typeof value === "object" ? String(value) : value;
+}
+
 export function isDateLike(value) {
     return typeof value === "string" && ISO_DATE.test(value);
 }

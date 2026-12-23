@@ -1,7 +1,7 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
+import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 
 // candlestick, gauge, radar, polar and radial bars, and bump charts (buildOption.js)
 
@@ -15,7 +15,7 @@ export function candlestick(props, rows, keys, ctx) {
     const low = g("low", "low");
     const high = g("high", "high");
     const volumeKey = resolveColumn(props.volume ?? "volume", keys);
-    const xs = rows.map((r) => r[xKey]);
+    const xs = rows.map((r) => scalar(r[xKey]));
     const fmt = valueFormatter(props, ctx.locale);
     const legend = legendOf({ ...props, legend: props.legend || "top" }, Boolean(volumeKey));
     const compact = formatter("compact", ctx.locale);

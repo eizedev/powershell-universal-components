@@ -27,6 +27,16 @@ Describe 'Demo module' {
         [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $demo 'Apps' 'Showcase.ps1'), [ref]$null, [ref]$errors) | Out-Null
         $errors | Should -BeNullOrEmpty
     }
+    It 'takes only the numbers of points the Benchmark page offers' {
+        $app = Get-Content -LiteralPath (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.ECharts.Demo' 'Apps' 'Showcase.ps1') -Raw
+        $line = [regex]::Match($app, '(?m)^\s*\$n = if \(\$Session:BenchSize.*$').Value -replace '\$Session:BenchSize', '$size'
+        $line | Should -Not -BeNullOrEmpty
+        foreach ($case in @{ size = '2000000000'; points = 10000 }, @{ size = '100000'; points = 100000 }, @{ size = '100000 5'; points = 10000 }, @{ size = $null; points = 10000 }) {
+            $size = $case.size
+            . ([scriptblock]::Create($line))
+            $n | Should -Be $case.points -Because "$size"
+        }
+    }
     It 'is built with links that work outside the repository' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.ECharts.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
