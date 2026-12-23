@@ -283,7 +283,9 @@ test("the message at a field goes when the reader fills it in after a refused Fi
 
 // PSU also runs where there is no internet: the form brings everything it needs
 test("a form without addresses of its own asks no server for anything: every type of field, filled in and reviewed", async ({ page }) => {
-    const { elements: types } = JSON.parse(readFileSync(new URL("../../modules/PowerShellUniversal.Component.Survey/definition-keys.json", import.meta.url), "utf8"));
+    const { elements } = JSON.parse(readFileSync(new URL("../../modules/PowerShellUniversal.Component.Survey/definition-keys.json", import.meta.url), "utf8"));
+    // New-UDSurvey refuses the rich text field
+    const types = elements.filter((type) => type !== "richtext");
     const parts = {
         html: { html: "<b>Text</b>" }, expression: { expression: "1 + 1" }, multipletext: { items: [{ name: "one" }] }, paneldynamic: { panelCount: 1, templateElements: [text("inner")] }, panel: { elements: [text("inside")] },
         matrix: { columns: ["a"], rows: ["r"] }, matrixdropdown: { columns: [{ name: "c" }], rows: ["r"], choices: [1] }, matrixdynamic: { columns: [{ name: "c" }], choices: [1] }, image: {}, imagemap: { areas: [] }
@@ -302,13 +304,11 @@ test("a form without addresses of its own asks no server for anything: every typ
     await page.mouse.move(box.x + 90, box.y + 60, { steps: 5 });
     await page.mouse.up();
     await choose(page, "dropdown", "y");
-    await page.locator("[data-name=richtext] [contenteditable]").click();
-    await page.keyboard.type("note");
     await button(page, "Review").click();
     await expect(page.getByRole("button", { name: /^Edit/ }).first()).toBeVisible();
     await button(page, "Finish").click();
     await expect.poll(() => calls.length).toBe(1);
-    expect(calls[0].data.Context).toMatchObject({ dropdown: "y", richtext: "note", signaturepad: expect.stringMatching(/^data:image\//) });
+    expect(calls[0].data.Context).toMatchObject({ dropdown: "y", signaturepad: expect.stringMatching(/^data:image\//) });
     expect(asked).toEqual([]);
 });
 

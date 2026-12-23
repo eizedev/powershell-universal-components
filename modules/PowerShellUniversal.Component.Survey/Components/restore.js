@@ -80,5 +80,4 @@ export function takeTyping(survey, control) {
     if (question.commentId === control.id) question.comment = control.value;
     else if (question.getType() === "text") question.inputValue = control.value;
     else if (question.getType() === "comment") question.value = control.value;
-    else if (question.getType() === "richtext") question.value = control.innerHTML;
 }

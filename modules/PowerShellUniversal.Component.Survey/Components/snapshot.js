@@ -1,3 +1,5 @@
+import { pictureOnly } from "./address.js";
+
 /*
  * The answers as the scripts get them: those of the visible fields only, by the names the author gave.
  */
@@ -5,14 +7,33 @@
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const isEmpty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
+/** The fields in a row of a table: its columns, and what stands under the row. */
+const rowFields = (table) => [...table.columns.map((column) => column.templateQuestion), ...(table.detailPanel?.questions ?? [])];
+
+/**
+ * An answer that SurveyJS keeps as data, not in fields: that of a table and of all it holds. Each signature in it
+ * follows the rule of the signature pad.
+ */
+function withPictures(question, value, options) {
+    if (question.getType() === "signaturepad") return options.signatures ? pictureOnly(value) : undefined;
+    if (!value || typeof value !== "object") return value;
+    const isTable = ["matrixdynamic", "matrixdropdown"].includes(question.getType());
+    if (!isTable && question.getType() !== "paneldynamic") return value;
+    const fields = new Map((isTable ? rowFields(question) : question.template.questions).map((field) => [field.getValueName().toLowerCase(), field]));
+    const entry = (record) => record && typeof record === "object"
+        ? Object.fromEntries(Object.entries(record).map(([name, one]) => [name, fields.has(name.toLowerCase()) ? withPictures(fields.get(name.toLowerCase()), one, options) : one]))
+        : record;
+    return question.getType() === "matrixdropdown" ? Object.fromEntries(Object.entries(value).map(([row, record]) => [row, entry(record)])) : [value].flat().map(entry);
+}
+
 /** The value of one visible question, or undefined. */
 function valueOf(question, options) {
-    if (question.getType() === "signaturepad" && !options.signatures) return undefined;
     if (question.getType() === "paneldynamic") {
         const entries = question.panels.map((panel) => collect(panel.questions, options));
         return entries.length ? entries : undefined;
     }
-    return isEmpty(question.value) ? undefined : question.value;
+    const value = withPictures(question, question.value, options);
+    return isEmpty(value) ? undefined : value;
 }
 
 function collect(questions, options) {

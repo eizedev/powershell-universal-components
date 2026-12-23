@@ -37,9 +37,11 @@ function Read-UDSurveyNode {
     $keys = Get-UDSurveyClassKey -Class $Class
     if ($Class -eq 'matrixdropdowncolumn') {
         $cell = $Node['cellType'] -and $Node['cellType'] -ne 'default' ? [string]$Node['cellType'] : $CellType
-        if ($cell -eq 'file') { $Result.Problems.Add("${Path}: files cannot be uploaded with this module yet.") }
         if ($Script:DefinitionKeys.elements -ccontains $cell) { $keys = $keys.Clone(); foreach ($pair in (Get-UDSurveyClassKey -Class $cell).GetEnumerator()) { $keys[$pair.Key] = $pair.Value } }
     }
+    # what SurveyJS has and this module does not; a matrix or a column names the type of its cells
+    $missing = @{ file = 'files cannot be uploaded with this module yet'; richtext = 'the rich text field does not work with this module yet; use the type "comment"' }
+    if ($missing[[string]$Node['cellType']]) { $Result.Problems.Add(('{0}: {1}.' -f $Path, $missing[[string]$Node['cellType']])) }
     if ($Class -eq 'page') { $Result.Steps.Add([string]$Node['name']) }
     if ($Script:DefinitionKeys.elements -ccontains $Class -and $Node['name']) {
         $Result.Elements.Add([pscustomobject]@{ Name = [string]$Node['name']; Type = $Class; Group = $Group; Path = $Path; HasChoices = $keys.ContainsKey('choicesByUrl'); IsField = ($Class -notin 'panel', 'html', 'image') })
@@ -89,7 +91,7 @@ function Read-UDSurveyNode {
                 }
                 $childClass = Get-UDSurveyChildClass -Node $child -Holds $holds
                 if (-not $childClass) { $Result.Problems.Add(('{0}: SurveyJS knows no type "{1}" here.' -f $childPath, $child['type'])); continue }
-                if ($childClass -eq 'file') { $Result.Problems.Add("${childPath}: files cannot be uploaded with this module yet."); continue }
+                if ($missing[$childClass]) { $Result.Problems.Add(('{0}: {1}.' -f $childPath, $missing[$childClass])); continue }
                 Read-UDSurveyNode -Node $child -Class $childClass -Path $childPath -Result $Result -Group $below -Place $answers -CellType ($Node['cellType'] ? [string]$Node['cellType'] : 'dropdown')
             }
         }

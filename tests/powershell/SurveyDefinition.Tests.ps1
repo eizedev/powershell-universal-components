@@ -121,10 +121,22 @@ Describe 'New-UDSurvey -Definition' {
         "$warnings" | Should -Match 'elements\[0\]\.inputFieldComponent'
         "$warnings" | Should -Not -Match 'elements\[1\]'
     }
-    It 'refuses a file upload as the cell of a matrix' {
-        foreach ($matrix in @{ columns = @(@{ name = 'c'; cellType = 'file' }) }, @{ cellType = 'file'; columns = @(@{ name = 'c' }) }) {
-            { New-UDSurvey -Definition @{ elements = @(@{ type = 'matrixdynamic'; name = 'm' } + $matrix) } } | Should -Throw '*files cannot be uploaded*'
+    It 'refuses a <Type> field, which the module does not have yet, wherever it stands' -ForEach @(
+        @{ Type = 'file'; Message = 'files cannot be uploaded*' }, @{ Type = 'richtext'; Message = 'the rich text field does not work*' }
+    ) {
+        $field = @{ type = $Type; name = 'f' }
+        $places = [ordered]@{
+            'elements[0]'                      = $field
+            'elements[0].elements[0]'          = @{ type = 'panel'; name = 'p'; elements = @($field) }
+            'elements[0].templateElements[0]'  = @{ type = 'paneldynamic'; name = 'g'; templateElements = @($field) }
+            'elements[0].detailElements[0]'    = @{ type = 'matrixdynamic'; name = 'm'; detailPanelMode = 'underRow'; detailElements = @($field) }
+            'elements[0].columns[0]'           = @{ type = 'matrixdynamic'; name = 'm'; columns = @(@{ name = 'c'; cellType = $Type }) }
+            'elements[0]: '                    = @{ type = 'matrixdropdown'; name = 'm'; rows = @('r'); cellType = $Type; columns = @('c') }
         }
+        foreach ($place in $places.GetEnumerator()) {
+            { New-UDSurvey -Definition @{ elements = @($place.Value) } } | Should -Throw ('*{0}*{1}' -f [WildcardPattern]::Escape($place.Key), $Message)
+        }
+        { New-UDSurvey -Definition @{ pages = @(@{ name = 'one'; elements = @($field) }) } } | Should -Throw ('*pages`[0`].elements`[0`]: {0}' -f $Message)
     }
     It 'warns about names in the conditions of a definition that nothing has' {
         $form = { param($condition) @{ elements = @(@{ type = 'text'; name = 'site' }, @{ type = 'text'; name = 'b'; visibleIf = $condition }) } }

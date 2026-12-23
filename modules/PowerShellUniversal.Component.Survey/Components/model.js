@@ -20,8 +20,6 @@ export class FormModel extends Model {
     #isTimeUp = false;
     /** The html element whose text is being worked out (questions.js). */
     htmlOwner = null;
-    /** Where a link in a rich text may lead (questions.js). */
-    isLinkAllowed = () => false;
 
     setGate(gate) {
         this.#gate = gate;
