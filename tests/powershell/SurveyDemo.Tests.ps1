@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 # Pester tests for PowerShellUniversal.Component.Survey.Demo outside PSU: its manifest, its build and its
-# pages (SurveyDemoPages.ps1). Other rows of the onboarding form: SurveyDemoRows.Tests.ps1.
+# pages (SurveyDemoPages.ps1). The page "Server order": SurveyDemoOrder.Tests.ps1. Other rows of the onboarding
+# form: SurveyDemoRows.Tests.ps1.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'PSU hands $EventData to a handler; here the test does')]
 param()
 
@@ -29,7 +30,7 @@ Describe 'Survey demo module' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.Survey.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
         $readme | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Survey\.Demo/Apps/Showcase\.ps1\)'
-        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'Answers.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
+        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Order.ps1', 'Order.Data.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'Answers.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
@@ -38,7 +39,7 @@ Describe 'Survey demo module' {
 
         It 'is the app the module function returns, with one form per page' {
             $module = Import-Module (Join-Path $script:demo 'PowerShellUniversal.Component.Survey.Demo.psm1') -Force -PassThru
-            try { (New-UDSurveyShowcase).Pages.Name | Should -Be 'Server', 'Onboarding', 'Incident review' } finally { Remove-Module $module }
+            try { (New-UDSurveyShowcase).Pages.Name | Should -Be 'Server', 'Server order', 'Onboarding', 'Incident review' } finally { Remove-Module $module }
             foreach ($page in $script:app.Pages) { $script:forms[$page.Name] | Should -HaveCount 1 -Because $page.Name }
         }
         It 'takes a complete server request and shows the checked answers with their types' {
@@ -101,7 +102,7 @@ Describe 'Survey demo module' {
             $shown | Should -Not -BeLike 'success:*'
             @($shown | Where-Object { $_ -match "^$at(\[|:)" }) | Should -HaveCount 1
         }
-        It 'refuses an answer that is an object at every field, before any other check: <Form>' -ForEach @(@{ Form = 'Server' }, @{ Form = 'Onboarding' }, @{ Form = 'Incident review' }) {
+        It 'refuses an answer that is an object at every field, before any other check: <Form>' -ForEach @(@{ Form = 'Server' }, @{ Form = 'Server order' }, @{ Form = 'Onboarding' }, @{ Form = 'Incident review' }) {
             foreach ($field in ($script:forms[$Form].definition | ConvertFrom-Json).pages.elements) {
                 # what the fields with a condition wait for
                 $answers = @{ contract = 'External'; place = 'Home'; admin = $true }

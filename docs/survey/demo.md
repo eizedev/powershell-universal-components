@@ -1,6 +1,6 @@
 ---
 title: Survey showcase app
-description: "PowerShellUniversal.Component.Survey.Demo - the showcase app of the survey module: a server request with dependent lists and steps, a form from table rows and a form from a JSON file."
+description: "PowerShellUniversal.Component.Survey.Demo - the showcase app of the survey module: a server request with dependent lists and steps, several servers in one request, a form from table rows and a form from a JSON file."
 ---
 
 # Survey showcase app
@@ -20,7 +20,7 @@ App content (admin console > Apps > create, or a script):
 New-UDSurveyShowcase
 ```
 
-Each of the three pages answers one question. Whether you need the module for your form at all:
+Each of the four pages answers one question. Whether you need the module for your form at all:
 [When PSU's own form is enough](index.md#when-psus-own-form-is-enough).
 
 ## How does a step show only when it applies?
@@ -41,6 +41,21 @@ Each of the three pages answers one question. Whether you need the module for yo
   saved before that.
 
 How it works: [Fields that depend on each other](dependencies.md) and [Events and drafts](events.md).
+
+## How do I order several servers in one request?
+
+**Server order** has one entry per server, which the reader adds and removes. PSU's
+[`New-UDForm -Schema`](https://docs.devolutions.net/powershell-universal/apps/components/inputs/form#arrays)
+can repeat entries too. On this page, each entry also follows its own answers:
+
+- The list of sizes comes from PowerShell for the environment of that server.
+- Only a server for Production asks for a maintenance window.
+- Two servers with the same name are refused, and the message stands at the second one.
+- A review shows all servers before the reader sends them.
+
+`-OnFinish` checks every server again and shows one request per server. Below the form, the page shows the
+lines of an entry and the check of the names. How it works:
+[Groups and repeating entries](fields.md#groups-and-repeating-entries).
 
 ## Can a form come from a table?
 
@@ -81,4 +96,4 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 The source of the app is in
 [Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps),
 one file per page and one with its data and checks. All pages share `Answers.ps1`: take it along when you
-copy parts into your own apps.
+copy parts into your own apps. The order also uses the rule for names and the environments in `Server.Data.ps1`.

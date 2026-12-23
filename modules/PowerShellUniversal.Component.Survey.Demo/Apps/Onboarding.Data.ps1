@@ -71,8 +71,8 @@ function ConvertTo-FieldCondition {
     if (@($wanted | Where-Object { $_ -cnotin $offered -or $_ -match "['\\]" }).Count) {
         throw "$($Row.Name): the condition '$($Row.When)' has to be like contract=External or place=Home|Both, with an earlier choice or switch and its values."
     }
-    # substring from 0 is the whole answer as a text: {name} alone would take 3.1 and 3.10 for the same number
-    $expression = $other.Type -eq 'Switch' ? "{$($other.Name)} anyof [$($wanted -join ', ')]" : "substring({$($other.Name)}, 0) anyof ['$($wanted -join "', '")']"
+    # {#name} is the answer as a text: {name} would take 3.1 and 3.10 for the same number
+    $expression = $other.Type -eq 'Switch' ? "{$($other.Name)} anyof [$($wanted -join ', ')]" : "{#$($other.Name)} anyof ['$($wanted -join "', '")']"
     # a field that depends on a hidden one is hidden too
     if ($other.VisibleIf) { $expression = "$($other.VisibleIf) and $expression" }
     [pscustomobject]@{ Name = $other.Name; Values = $wanted; Expression = $expression }

@@ -4,7 +4,7 @@
 // skipped in CI.
 import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
-import { answer, choose, externalPerson, next, onDisks, purpose, reviewIncident } from "./survey-showcase.mjs";
+import { answer, choose, externalPerson, inServer, next, onDisks, orderServer, purpose, reviewIncident, twoServers } from "./survey-showcase.mjs";
 
 const base = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const FORM = ".udsv";
@@ -166,6 +166,55 @@ test.describe("survey demo showcase on PSU", () => {
         await expect(form).toBeFocused();
     });
 
+    test("Server order: each server has its own sizes and conditions, and can be removed", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "order");
+        await twoServers(form);
+        const window = (index) => inServer(form, index).getByRole("combobox", { name: "Maintenance window" });
+        await expect(window(0)).toHaveCount(0);
+        await expect(window(1)).toHaveCount(1);
+        // another environment has no such size and no window
+        await inServer(form, 1).getByText("Test", { exact: true }).click();
+        await expect(window(1)).toHaveCount(0);
+        await expect(inServer(form, 1).locator("[data-name=size]")).not.toContainText("Extra large");
+        await expect(inServer(form, 0).locator("[data-name=size]")).toContainText("Small");
+        await form.getByRole("button", { name: "Add a server" }).click();
+        await expect(inServer(form, 2)).toBeVisible();
+        await inServer(form, 0).getByRole("button", { name: "Remove" }).click();
+        await expect(inServer(form, 2)).toHaveCount(0);
+        await expect(inServer(form, 0).getByRole("textbox", { name: "Server name" })).toHaveValue("srv-app08");
+        expect(errors).toEqual([]);
+    });
+
+    test("Server order: a name used twice comes back at the second server; the review and one request per server", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "order");
+        await twoServers(form, { second: "srv-app07" });
+        const review = form.getByRole("button", { name: "Review", exact: true });
+        await review.click();
+        await expect(inServer(form, 1)).toContainText("Server 1 has the same name.");
+        await expect(inServer(form, 0)).not.toContainText("the same name");
+        await answer(inServer(form, 1), "Server name", "srv-app08");
+        await review.click();
+        const send = form.getByRole("button", { name: "Order servers" });
+        await expect(send).toBeVisible();
+        for (const [index, name] of ["srv-app07", "srv-app08"].entries()) await expect(inServer(form, index).getByRole("textbox", { name: "Server name" })).toHaveValue(name);
+        await expect(inServer(form, 1)).toContainText("Sunday morning");
+        // back from the review, with the answers kept
+        await form.getByRole("button", { name: "Edit" }).click();
+        await expect(inServer(form, 1).getByRole("textbox", { name: "Server name" })).toHaveValue("srv-app08");
+        await orderServer(form, 0, { name: "srv-app09", environment: "Staging", size: /^Large/ });
+        await review.click();
+        await send.click();
+        await expect(page.getByText("Requested for team@example.com: srv-app09, srv-app08.")).toBeVisible({ timeout: 15000 });
+        const requests = (await page.locator(`${FORM} pre`).allInnerTexts()).map((text) => JSON.parse(text));
+        expect(requests).toEqual([
+            { owner: "team@example.com", name: "srv-app09", environment: "Staging", size: "Large", window: null },
+            { owner: "team@example.com", name: "srv-app08", environment: "Production", size: "Extra large", window: "Sunday morning" }
+        ]);
+        expect(errors).toEqual([]);
+    });
+
     test("Onboarding: the steps and conditions of the rows hold, and PowerShell gets the answers", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         const form = await open(page, "onboarding");
@@ -201,7 +250,7 @@ test.describe("survey demo showcase on PSU", () => {
     for (const width of [1440, 390]) {
         test(`Every page at ${width} pixels, light and dark: the form follows the theme, nothing is wider than the window`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
-            for (const path of ["server", "onboarding", "incident"]) {
+            for (const path of ["server", "order", "onboarding", "incident"]) {
                 const form = await open(page, path);
                 const text = [];
                 for (const mode of ["light", "dark"]) {

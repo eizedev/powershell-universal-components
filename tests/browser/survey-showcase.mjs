@@ -49,6 +49,26 @@ export async function labChosen(form) {
     await choose(form, "Operating system", "Debian 13");
 }
 
+/** The field with this label in one entry of the server order; the first entry is 0. */
+export const inServer = (form, index) => form.locator("[data-name=servers] .sd-paneldynamic__panel-wrapper").nth(index);
+
+/** Fills in one server of the order; `window` only for Production. */
+export async function orderServer(form, index, { name, environment, size, window }) {
+    const server = inServer(form, index);
+    await answer(server, "Server name", name);
+    await server.getByText(environment, { exact: true }).click();
+    await choose(server, "Size", size);
+    if (window) await choose(server, "Maintenance window", window);
+}
+
+/** A server order with two servers, one of them for Production. */
+export async function twoServers(form, { second = "srv-app08" } = {}) {
+    await answer(form, "Owner of all servers", "team@example.com");
+    await orderServer(form, 0, { name: "srv-app07", environment: "Test", size: /^Small/ });
+    await form.getByRole("button", { name: "Add a server" }).click();
+    await orderServer(form, 1, { name: second, environment: "Production", size: /^Extra large/, window: "Sunday morning" });
+}
+
 /** The first step of the onboarding form for an external colleague, whose two fields show only then. */
 export async function externalPerson(form) {
     await answer(form, "Full name", "Robin Example");

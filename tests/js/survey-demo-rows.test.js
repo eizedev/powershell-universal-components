@@ -27,7 +27,7 @@ test("a condition on a choice compares its texts, also those that are the same n
         [["3.1", "3.10"], "'3.1'", "3.1", "3.10"],
         [["007", "7"], "'007'", "007", "7"]
     ]) {
-        const form = await shown({ type: "radiogroup", name: "place", choices }, `substring({place}, 0) anyof [${list}]`);
+        const form = await shown({ type: "radiogroup", name: "place", choices }, `{#place} anyof [${list}]`);
         assert.equal(form.field("more").isVisible, false);
         form.survey.setValue("place", yes);
         assert.equal(form.field("more").isVisible, true);

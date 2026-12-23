@@ -1,6 +1,7 @@
 <#
-    Showcase app for PowerShellUniversal.Component.Survey: three forms with invented data, one file each.
+    Showcase app for PowerShellUniversal.Component.Survey: four forms with invented data, one file each.
     Server.ps1: a request whose lists and steps follow the answers, with a draft that survives a reload.
+    Order.ps1: several servers in one request, an entry for each.
     Onboarding.ps1: a form whose fields are the rows of onboarding-form.csv.
     Incident.ps1: a SurveyJS definition from incident-form.json, with a list from PowerShell.
 
@@ -22,6 +23,15 @@ $question = @{ style = @{ margin = '8px 0 24px'; lineHeight = '1.5' } }
 # what a page shows below its form
 $below = @{ style = @{ marginTop = '32px' } }
 $codeBlock = @{ style = @{ margin = '0'; padding = '16px'; maxHeight = '420px'; overflow = 'auto'; fontSize = '13px'; border = '1px solid rgba(128, 128, 128, 0.4)'; borderRadius = '8px' }; tabIndex = 0 }
+
+function Get-SourceLine {
+    <# .SYNOPSIS The lines of a page's file between "#region <Region>" and "#endregion", which the page shows below its form. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$File, [Parameter(Mandatory)][string]$Region)
+    $source = Get-Content -LiteralPath (Join-Path $PSScriptRoot $File) -Raw
+    $found = [regex]::Match($source, "(?s)#region $Region\r?\n(?<indent> *)(?<lines>.+?)\r?\n *#endregion")
+    $found.Groups['lines'].Value -replace "(?m)^$($found.Groups['indent'].Value)"
+}
 #endregion
 
 # The data of a page and its checks stand in a file of their own, <page>.Data.ps1. A script such as -OnFinish
@@ -31,6 +41,7 @@ $codeBlock = @{ style = @{ margin = '0'; padding = '16px'; maxHeight = '420px'; 
 # $ErrorActionPreference = 'Stop' in these scripts: a check that fails must not let the answers through.
 New-UDApp -Title 'Survey for PowerShell Universal' -Pages @(
     . (Join-Path $PSScriptRoot 'Server.ps1')
+    . (Join-Path $PSScriptRoot 'Order.ps1')
     . (Join-Path $PSScriptRoot 'Onboarding.ps1')
     . (Join-Path $PSScriptRoot 'Incident.ps1')
 )

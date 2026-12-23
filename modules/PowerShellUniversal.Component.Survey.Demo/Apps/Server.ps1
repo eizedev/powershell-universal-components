@@ -7,9 +7,8 @@ $serverData = Join-Path $PSScriptRoot 'Server.Data.ps1'
 # cannot start on another
 $serverSteps = 'purpose', 'vcenter', 'datacenter', 'machine', 'storage'
 
-# only for the showcase, leave it out of a copy: the page shows its own lines between the two markers of the
-# datacenter step below
-$datacenterStep = [regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Server.ps1') -Raw), '(?s)#region The datacenter step\r?\n(.+?)\r?\n *#endregion').Groups[1].Value -replace '(?m)^ {12}'
+# only for the showcase, leave it out of a copy: the page shows its own lines
+$datacenterStep = Get-SourceLine -File 'Server.ps1' -Region 'The datacenter step'
 
 New-UDPage -Name 'Server' -Url '/server' -Content {
     New-UDElement -Tag div -Attributes $column -Content {

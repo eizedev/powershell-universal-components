@@ -25,7 +25,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     It 'asks, requires and keeps a new row with a condition, without another line of code' {
         # Step,Name,Label,Type,Options,Required,When,Pattern,PatternMessage,HelperText,SameLine
         Use-Row 'Person,manager,Manager,Text,,true,Contract=External,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "substring({contract}, 0) anyof ['External']"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "{#contract} anyof ['External']"
         foreach ($pair in @{ contract = 'External'; company = 'Example Ltd'; until = '2027-12-31' }.GetEnumerator()) { $script:person[$pair.Key] = $pair.Value }
         Send-Answer Onboarding onFinish $script:person | Should -Be 'manager: Manager is missing.'
         $script:person.manager = 'Sam'
@@ -33,7 +33,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     }
     It 'hides a row whose own condition depends on a hidden one, in the form and in the check' {
         Use-Row 'Access,sponsor,Sponsor,Radio,IT|HR,true,admin=true,,,,', 'Access,ticket,Ticket,Text,,true,sponsor=IT,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} anyof [true] and substring({sponsor}, 0) anyof ['IT']"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} anyof [true] and {#sponsor} anyof ['IT']"
         $script:person.sponsor = 'IT'
         (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
         $script:person.admin = $true
@@ -59,7 +59,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     It 'asks for the field of a condition on numbers, with spaces in the cell: <When>' -ForEach @(@{ When = 'seats= 1' }, @{ When = ' seats = 1 | 2 ' }, @{ When = 'seats=2|1' }) {
         Use-Row 'Access,seats,Seats,Radio,0|1|2,true,,,,,', "Access,why,Why,Text,,true,$When,,,,"
         # the texts of the options, as the server compares them
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'why').visibleIf | Should -Match "^substring\(\{seats\}, 0\) anyof \['[12]'(, '[12]')?\]$"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'why').visibleIf | Should -Match "^\{#seats\} anyof \['[12]'(, '[12]')?\]$"
         $script:person.seats = 1
         Send-Answer Onboarding onFinish $script:person | Should -Be 'why: Why is missing.'
         $script:person.why = 'because'
