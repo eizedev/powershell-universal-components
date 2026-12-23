@@ -39,6 +39,7 @@ function Register-UDSurveyEndpoint {
     foreach ($name in 'OnValidateStep', 'OnStepChange', 'OnFinish') {
         $endpoint = $Bound[$name]
         if (-not $endpoint) { continue }
+        if ($name -eq 'OnFinish') { $endpoint = ConvertTo-UDSurveyFinishEndpoint -Endpoint $endpoint }
         $prop = 'o' + $name.Substring(1)
         $null = $endpoint.Register("$endpointId-$prop", $Cmdlet)
         $props[$prop] = $endpoint

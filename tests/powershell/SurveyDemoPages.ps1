@@ -17,9 +17,9 @@ $script:survey = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniv
 if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
 function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
 function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-# as PSU's own command, it writes into the attributes it gets
-function global:New-UDElement { param($Tag, $Attributes, $Content) if ($Attributes) { $Attributes['className'] = '' }; & $Content }
-function global:New-UDAlert { param($Severity, $Text) "$($Severity): $Text" }
+# as PSU's own commands they return hashtables; New-UDElement writes into the attributes it gets
+function global:New-UDElement { param($Tag, $Attributes, $Content) if ($Attributes) { $Attributes['className'] = '' }; & $Content | ForEach-Object { $_ -is [string] ? @{ type = 'element'; text = $_ } : $_ } }
+function global:New-UDAlert { param($Severity, $Text) @{ type = 'mu-alert'; text = "$($Severity): $Text" } }
 foreach ($name in 'New-UDTypography', 'New-UDButton') { Set-Item -Path "function:global:$name" -Value { } }
 foreach ($name in 'New-UDExpansionPanelGroup', 'New-UDExpansionPanel') { Set-Item -Path "function:global:$name" -Value { param($Title, $Children) & $Children } }
 function global:New-UDSyntaxHighlighter { param($Code, $Language) @{ code = $Code; language = $Language } }
@@ -37,7 +37,8 @@ foreach ($page in $script:app.Pages) {
 function script:Send-Answer {
     param($Form, $Handler, $Answers, $CurrentStep)
     $global:EventData = [pscustomobject]@{ Context = $Answers | ConvertTo-Json -Depth 5 | ConvertFrom-Json; CurrentStep = $CurrentStep }
-    & $script:forms[$Form].$Handler.ScriptBlock | ForEach-Object { $_ -is [string] ? $_ : "$($_.field): $($_.message)" }
+    # made again here, as PSU does from its text: a script the module wraps would only see the module's variables
+    & ([scriptblock]::Create($script:forms[$Form].$Handler.ScriptBlock.ToString())) | ForEach-Object { $_.text ?? "$($_.field): $($_.message)" }
 }
 function global:New-UDSelectOption { param($Name, $Value) [pscustomobject]@{ name = $Name; value = $Value } }
 # a list script is wrapped in the module's scope, which sees the app's tables only when they are global

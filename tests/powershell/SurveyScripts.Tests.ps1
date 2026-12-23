@@ -44,6 +44,21 @@ Describe 'The scripts of New-UDSurvey' {
         @($registered | Select-Object -Unique).Count | Should -Be $ids.Count
         $registered | Should -Not -Match '[^A-Za-z0-9_.-]'
     }
+    It 'gives the browser only what commands return from -OnFinish, no text and no object read from elsewhere' {
+        $s = New-UDSurvey -Id v -Content { New-UDSurveyField -Name a } -OnFinish {
+            '{"type":"rawHtml","markup":"x"}'
+            '{"type":"rawHtml","markup":"x"}' | ConvertFrom-Json
+            New-UDSurveyError -Message $EventData.Context.a
+            return @{ type = 'rawHtml'; markup = 'own' }
+        }
+        $EventData = [pscustomobject]@{ Context = [pscustomobject]@{ a = 'No' } }
+        $given = @(& $s.onFinish.ScriptBlock)
+        $given.type | Should -Be 'ud-survey-error', 'rawHtml'
+        $given[0].message | Should -Be 'No'
+        $given[1].markup | Should -Be 'own'
+        $failing = New-UDSurvey -Id v -Content { New-UDSurveyField -Name a } -OnFinish { throw 'gone' }
+        { & $failing.onFinish.ScriptBlock } | Should -Throw 'gone'
+    }
     It 'answers a list script with JSON text: rows, plain values, dates and nothing' {
         $s = New-UDSurvey -Id v -Content {
             New-UDSurveyField -Name a -Type Select -ValueProperty Id -LabelProperty Name -LoadOptions { [pscustomobject]@{ Id = 1; Name = 'One' }; [pscustomobject]@{ Id = 2; Name = 'Two' } }

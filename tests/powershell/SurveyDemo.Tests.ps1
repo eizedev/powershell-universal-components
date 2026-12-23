@@ -161,7 +161,7 @@ Describe 'Survey demo module' {
             . $form.onValidateStep.ScriptBlock
             $Session:SurveyShowcaseDraft.Step | Should -Be 'storage'
             ($Session:SurveyShowcaseDraft.Answers | ConvertFrom-Json).disks | Should -HaveCount 1
-            $null = . $form.onFinish.ScriptBlock
+            $null = . ([scriptblock]::Create($form.onFinish.ScriptBlock.ToString()))
             $Session:SurveyShowcaseDraft | Should -BeNullOrEmpty
         }
 

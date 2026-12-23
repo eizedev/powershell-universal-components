@@ -4,5 +4,7 @@ public class Endpoint {
     public System.Management.Automation.ScriptBlock ScriptBlock;
     public string RegisteredId;
     public Endpoint(System.Management.Automation.ScriptBlock scriptBlock) { ScriptBlock = scriptBlock; }
+    public object[] ArgumentList;
+    public string GetScriptBlock() { return ScriptBlock == null ? null : ScriptBlock.ToString(); }
     public void Register(string id, object cmdlet) { RegisteredId = id; }
 }
