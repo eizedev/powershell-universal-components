@@ -100,13 +100,13 @@ The limits and their reasons are in that file. Each guard is a CI step:
 
 The offenders over a limit are in `build/growth-baseline.json`. A new or grown one fails. A smaller one
 fails until `node build/growth.js --update` lowers the baseline in the same pull request. A raised
-baseline needs its reason in the pull request's whole-change check.
+baseline needs its reason in the pull request's Summary.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise the docs total in
 `build/growth-baseline.json` (with `node build/growth.js --update --accept-growth`) by up to 2 % over
-its value on main itself, after measuring, and names the raise with its measurement in the
-whole-change check. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
+its value on main itself, after measuring, and names the raise with its measurement in its
+Summary. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
 Any other raised entry, or a larger raise, waits for a maintainer's decision.
 
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
@@ -205,8 +205,15 @@ pivot module before pivotkit merges it:
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
   maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
   `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
-- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
-  design decision on an issue is written as a comment there; a lasting one becomes a decision record.
+- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
+- Maintainers' issues and pull requests (also those their agents open) each have one text: the
+  description, kept current. It says the problem, how to reproduce it, the cause, the decision with
+  its reason, and the solution. "Worth knowing" adds a wrong turn when it spares the next person
+  time. No work logs, review rounds or lists of files read or changed. Maintainers comment only to
+  talk with other people.
+- Someone else's issue or pull request keeps its text: cause, decision and solution go into one
+  reply, kept current. Contributors only fill in the template.
+- A lasting design decision becomes a decision record.
 
 ## Do not
 
