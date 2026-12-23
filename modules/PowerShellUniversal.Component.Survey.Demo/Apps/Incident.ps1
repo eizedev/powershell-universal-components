@@ -26,10 +26,13 @@ New-UDPage -Name 'Incident review' -Url '/incident' -Content {
             New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $review | ConvertTo-Json -Depth 5 }
         }
         # only for the showcase, leave it out of a copy
-        New-UDExpansionPanelGroup -Children {
-            New-UDExpansionPanel -Title 'Code of this example' -Children {
-                New-UDTypography -Text 'The definition behind this form, incident-form.json.'
-                New-UDSyntaxHighlighter -Code $incidentForm.TrimEnd() -Language json
+        # without the space the panel touches the form's button
+        New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '24px' } } -Content {
+            New-UDExpansionPanelGroup -Children {
+                New-UDExpansionPanel -Title 'Code of this example' -Children {
+                    New-UDTypography -Text 'The definition behind this form, incident-form.json.'
+                    New-UDSyntaxHighlighter -Code $incidentForm.TrimEnd() -Language json
+                }
             }
         }
     }

@@ -41,10 +41,13 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
             New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $person | ConvertTo-Json -Depth 5 }
         }
         # only for the showcase, leave it out of a copy
-        New-UDExpansionPanelGroup -Children {
-            New-UDExpansionPanel -Title 'Code of this example' -Children {
-                New-UDTypography -Text 'The rows behind this form, onboarding-form.csv.'
-                New-UDSyntaxHighlighter -Code (Get-Content -LiteralPath $onboardingFile -Raw).TrimEnd() -Language csv
+        # without the space the panel touches the form's button
+        New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '24px' } } -Content {
+            New-UDExpansionPanelGroup -Children {
+                New-UDExpansionPanel -Title 'Code of this example' -Children {
+                    New-UDTypography -Text 'The rows behind this form, onboarding-form.csv.'
+                    New-UDSyntaxHighlighter -Code (Get-Content -LiteralPath $onboardingFile -Raw).TrimEnd() -Language csv
+                }
             }
         }
     }
