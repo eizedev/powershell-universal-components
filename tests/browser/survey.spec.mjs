@@ -52,15 +52,18 @@ const pictures = (address) => {
         ]
     };
 };
+/** What a page does within 15 seconds: one that hangs fails with the name of the step, not only the test. */
+const step = (name, run) => test.step(name, run, { timeout: 15000 });
 /** Opens the form with its lists of pictures and gives every address it asked for besides those lists. */
 const loadedBy = async (page, address, props = {}) => {
-    const { asked } = await openForm(page, pictures(address), {
+    const { asked } = await step("open the form", () => openForm(page, pictures(address), {
         props, scripts: { pics: () => JSON.stringify([{ value: 1, imageLink: address }]) }, lists: [{ field: "scripted", group: "", prop: "pics", dependsOn: [], itemDependsOn: [] }],
         files: { "/pictures": ["application/json", JSON.stringify([{ value: 1, imageLink: address }])] }
-    });
+    }));
     await wait(400);
-    await page.getByRole("button", { name: "Show Details" }).click();
+    await step("show the details of a row", () => page.getByRole("button", { name: "Show Details" }).click());
     await wait(300);
+    await step("the page still answers", () => page.evaluate(() => new Promise((done) => requestAnimationFrame(done))));
     return asked;
 };
 
@@ -76,10 +79,13 @@ for (const [name, address] of Object.entries({
     });
 }
 
-test("pictures, videos and frames load from the app's own server, and from another one with -AllowedUrl", async ({ page, context }) => {
+test("pictures and videos load from the app's own server", async ({ page }) => {
     expect(new Set(await loadedBy(page, "/own.png"))).toEqual(new Set(["https://psu.example.com/own.png"]));
-    const second = await context.newPage();
-    expect(new Set(await loadedBy(second, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }))).toContain("https://www.youtube.com/embed/abc123");
+});
+
+test("frames and videos load from another server with -AllowedUrl", async ({ page }) => {
+    expect(new Set(await loadedBy(page, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }))).toContain("https://www.youtube.com/embed/abc123");
+    await expect(page.locator("#form iframe[src]")).not.toHaveCount(0);
 });
 
 test("colours and sizes load nothing", async ({ page }) => {
