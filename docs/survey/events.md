@@ -58,7 +58,7 @@ New-UDSurvey -Content {
 - Write a check into the script itself, or into a function in a file the script loads. Do not keep it as a script block
   in a variable: when several readers send at the same time, its result can get lost, and the form reports success.
 
-`-OnFinish` returns one of three things. Any other output is ignored.
+`-OnFinish` returns one of three things:
 
 | It returns | The reader sees |
 | --- | --- |
@@ -66,8 +66,10 @@ New-UDSurvey -Content {
 | `New-UDSurveyError`, or PSU's `New-UDValidationResult` | the message; the form stays filled |
 | PSU components, such as `New-UDAlert` | these components in place of the form |
 
-The page shows these components as they are. So give data to a command, such as the `-Text` of `New-UDAlert`, and
-leave none of it in the output of the script.
+A component is a hashtable. So the page shows every hashtable in the output as a component, also one that comes from
+data, for example from `ConvertFrom-Json -AsHashtable`. Text, numbers and other objects are ignored. Give data to a
+command, such as the `-Text` of `New-UDAlert`, and leave none of it in the output of the script: put it into a variable,
+or write `$null =` before the command.
 
 ## When a script fails
 
@@ -126,7 +128,7 @@ as well. `$User` is empty in an app without sign-in, and all readers would share
 - Names match in any case, and so do options, except those of a list that a script or an address loads. An option
   the field does not show is cleared, so `-Required` asks for it.
 - A `Switch` takes `$true` and `$false`, also as text or as 1 and 0. Any other value leaves it as it is.
-- The lists of the form load again. An answer the list no longer offers is dropped.
+- The lists of the form load again: [Which answers stay](dependencies.md#which-answers-stay).
 - When a step of that name is gone from the form, `-ActiveStep` is an error. Check it first if your forms change.
 
 ## Change a form from outside
