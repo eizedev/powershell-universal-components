@@ -4,8 +4,9 @@ import { showErrors } from "./fieldErrors.js";
 import { currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
 /*
- * The way through the form: Next, Review, Finish and a click in the progress bar go on once checks.js has
- * no objection. Finish then runs -OnFinish, once. Both go on in the new form when PSU remounts the component meanwhile.
+ * The way through the form: Next, Review, Finish (also by a trigger or a time limit) and a click in the
+ * progress bar go on once checks.js has no objection. Finish then runs -OnFinish, once. Both go on in the
+ * new form when PSU remounts the component meanwhile.
  */
 
 /**
@@ -63,6 +64,7 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
         // a remount took all of this to a new form
         if (survey.isDisposed) return;
         going = null;
+        checks.end();
         survey.setIsNavigationBlocked(false);
         ui.busy(null);
         if (open) go();

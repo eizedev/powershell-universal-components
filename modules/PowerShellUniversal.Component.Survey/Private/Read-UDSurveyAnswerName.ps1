@@ -33,8 +33,9 @@ function Read-UDSurveyAnswerName {
     # the entries of a list whose values are objects
     if ($Node['valuePropertyName']) { Add-UDSurveyAnswerName -Names $Names -Place $below -Name $Node['valuePropertyName'] }
     if ($Class -eq 'matrix') {
+        # 'r1|Row one' is a value and its text
         foreach ($row in $Node['rows']) {
-            $value = [string]($row -is [System.Collections.IDictionary] ? $row['value'] : $row)
+            $value = [string]($row -is [System.Collections.IDictionary] ? $row['value'] : ($row -split '\|')[0])
             if ($value) { Add-UDSurveyAnswerName -Names $Names -Place $below -Name $value }
         }
     }

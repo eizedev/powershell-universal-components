@@ -1,6 +1,7 @@
 /*
  * The author's definition made ready for SurveyJS: pictures from addresses the form may not use are taken
- * out, what the definition leaves open gets the module's default. Works on the parsed JSON, free of the DOM.
+ * out, so that the form can name them; guardedReact.js checks what is loaded in the end. What the
+ * definition leaves open gets the module's default. Works on the parsed JSON, free of the DOM.
  */
 
 const IMAGE_KEYS = new Set(["logo", "backgroundImage", "imageLink"]);
@@ -8,13 +9,17 @@ const CHOICE_TYPES = new Set(["dropdown", "tagbox"]);
 /** Stands in for hideIfChoicesEmpty at fields with a list: a list that loads is not empty yet (lists.js). */
 export const HIDE_EMPTY = "udsvHideWhenEmpty";
 
-/** The first text in an image key: the address, or the address of any language. */
-const addressesOf = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).filter((v) => typeof v === "string") : []);
+/** What an image key holds: an address, or one per language where SurveyJS translates it; null for anything else. */
+function addressesOf(key, value) {
+    if (typeof value === "string") return [value];
+    if (key === "backgroundImage" || !value || typeof value !== "object" || Array.isArray(value)) return null;
+    return Object.values(value).every((address) => typeof address === "string") ? Object.values(value) : null;
+}
 
 /** SurveyJS writes a background's address into CSS url() without quotes: what would end it there is encoded. */
 const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
 
-/** The address an image element loads: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
+/** The address the browser gets: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
 function playerAddress(address) {
     if (!/^(https?:\/\/)?((www\.|m\.)?youtube\.com|youtu\.be)\//i.test(address) || /embed/i.test(address)) return address;
     return `https://www.youtube.com/embed/${address.split(/[=/]/).at(-1)}`;
@@ -23,13 +28,15 @@ function playerAddress(address) {
 function removeBlockedImages(node, isImageAllowed, blocked) {
     for (const key of Object.keys(node)) {
         if (!IMAGE_KEYS.has(key)) continue;
-        const bad = addressesOf(node[key]).map(node.type === "image" ? playerAddress : (address) => address).find((address) => address && !isImageAllowed(address));
+        const addresses = addressesOf(key, node[key]);
+        const bad = addresses ? addresses.map(playerAddress).find((address) => address && !isImageAllowed(address)) : JSON.stringify(node[key]);
         if (bad === undefined) {
             if (key === "backgroundImage") node[key] = asCssAddress(node[key]);
             continue;
         }
+        const value = node[key];
         delete node[key];
-        blocked.push({ field: typeof node.name === "string" && node.type ? node.name : "", address: bad });
+        if (value !== null) blocked.push({ field: typeof node.name === "string" && node.type ? node.name : "", address: bad });
     }
 }
 

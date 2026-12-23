@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formOf, requests, settle, skip } from "./survey-form-setup.js";
 
+const module = new URL("../../modules/PowerShellUniversal.Component.Survey/", import.meta.url);
+
 const from = (url, name) => ({ url: `${url}/${name}?q={typed}`, allowEmptyResponse: true });
 const column = (name, cellType, url) => ({ name, cellType, choicesByUrl: from(url, name) });
 const field = (type, name, url) => ({ type, name, choicesByUrl: from(url, name) });
@@ -94,4 +96,45 @@ test("pictures a list from a web address names follow the rule too", { skip }, a
     const form = await formOf({ elements: [{ type: "imagepicker", name: "pick", choicesByUrl: { url: "/lists/pictures" } }] }, { answer });
     await settle(20);
     assert.deepEqual(form.field("pick").visibleChoices.map((c) => [c.value, c.imageLink ?? ""]), [["own", "/own.png"], ["other", ""]]);
+    const shaped = await formOf({ elements: [{ type: "imagepicker", name: "pick", choicesByUrl: { url: "/lists/pictures" } }] }, { answer: () => JSON.stringify([{ value: 1, imageLink: { default: "https://other.example/x.png" } }]) });
+    await settle(20);
+    assert.deepEqual(shaped.field("pick").visibleChoices.map((c) => [c.value, c.imageLink ?? ""]), [[1, ""]]);
+});
+
+test("in the definition an address is a text, or for a logo or picture one per language; anything else is left out and named", { skip }, async () => {
+    const other = "https://other.example/x.png";
+    for (const wrong of [[other], [[other]], { default: [other] }, { default: { default: other } }, ["/own.png"], 5]) {
+        const form = await formOf({ logo: wrong, backgroundImage: wrong, elements: [{ type: "image", name: "pic", imageLink: wrong }, { type: "imagepicker", name: "pick", choices: [{ value: 1, imageLink: wrong }] }, { type: "signaturepad", name: "sign", backgroundImage: wrong }] });
+        const { survey, notices, general, field: find } = form;
+        assert.deepEqual([survey.locLogo.renderedHtml || "", survey.backgroundImage || "", find("pic").imageLink || "", find("pick").choices[0].imageLink || "", find("sign").backgroundImage || ""], ["", "", "", "", ""], JSON.stringify(wrong));
+        assert.deepEqual([[...notices.keys()], general.length], [["pic", "sign"], 3]);
+    }
+    const translated = await formOf({ logo: { default: "/a.png", de: "/b.png" }, backgroundImage: { default: "/a.png" }, elements: [{ type: "text", name: "a" }] });
+    assert.deepEqual([translated.survey.locLogo.renderedHtml, translated.survey.backgroundImage || ""], ["/a.png", ""], "SurveyJS does not translate a background");
+});
+
+test("whatever SurveyJS draws loads only what the form may load", { skip }, async () => {
+    const [{ createElement }, { FormContext }, { addressRule, imageRule }, React, server] = await Promise.all([
+        import(new URL("Components/guardedReact.js", module)), import(new URL("Components/formContext.js", module)), import(new URL("Components/address.js", module)),
+        import(new URL("node_modules/react/index.js", module)), import(new URL("node_modules/react-dom/server.js", module))
+    ]);
+    const isAllowed = addressRule(["https://cdn.example/"], "https://psu.example.com/app");
+    const form = { isAllowed, isImageAllowed: imageRule(isAllowed) };
+    const drawn = (element, props, value = form) => server.default.renderToStaticMarkup(React.default.createElement(FormContext.Provider, { value }, createElement(element, props)));
+    const other = "https://other.example/x";
+    const blocked = [
+        ["img", { src: other }], ["img", { src: [other] }], ["img", { src: { toString: () => other } }], ["img", { srcSet: `${other} 2x` }], ["img", { srcSet: "/own.png 2x" }], ["img", { src: "//other.example/x" }],
+        ["video", { src: other }], ["video", { poster: other }], ["source", { src: other }], ["iframe", { src: other }], ["iframe", { src: "data:image/svg+xml,<svg/>" }], ["iframe", { srcDoc: "<img>" }],
+        ["embed", { src: other }], ["object", { data: other }], ["image", { href: other }], ["image", { xlinkHref: other }], ["input", { type: "image", src: other }],
+        ["div", { style: { backgroundImage: `url(${other})` } }], ["div", { style: { backgroundImage: `url("${other}")` } }], ["div", { style: { backgroundImage: `url(/own.png),url(${other})` } }],
+        ["div", { style: { background: `u\\72l(${other})` } }], ["div", { style: { "--own": `image-set("${other}" 1x)` } }]
+    ];
+    for (const [element, props] of blocked) assert.doesNotMatch(drawn(element, { ...props, id: "i" }), /other\.example|own\.png|data:|srcdoc/i, JSON.stringify([element, props]));
+    assert.equal(drawn("img", { src: "/own.png", alt: "a" }), '<img src="/own.png" alt="a"/>');
+    assert.match(drawn("iframe", { src: "https://cdn.example/film" }), /cdn\.example/);
+    assert.match(drawn("img", { src: "data:image/png;base64,AAAA" }), /data:image/);
+    assert.match(drawn("div", { style: { backgroundImage: "url(/own.png)", color: "red" } }), /url\(\/own\.png\);color:red/);
+    assert.match(drawn("use", { xlinkHref: "#icon" }), /#icon/);
+    assert.match(drawn("a", { href: other }), /other\.example/, "a link loads nothing by itself");
+    assert.doesNotMatch(drawn("img", { src: "/own.png" }, null), /own/, "outside a form nothing is allowed");
 });
