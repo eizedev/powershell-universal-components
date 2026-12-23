@@ -128,8 +128,9 @@ function answersFor(questions, given, { table } = {}) {
 export function fittingAnswers(survey, context, { isChecked = false } = {}) {
     const questions = survey.getAllQuestions(false, false, false);
     const answers = answersFor(questions, context);
-    for (const name of computedNames(survey)) if (context && Object.hasOwn(context, name)) answers[name] ??= context[name];
-    const taken = new Set([...Object.keys(answers), ...questions.map((q) => q.getValueName())].map((name) => name.toLowerCase()));
+    const fields = questions.map((q) => q.getValueName());
+    for (const name of computedNames(survey)) if (context && Object.hasOwn(context, name) && !fields.includes(name)) answers[name] = context[name];
+    const taken = new Set([...Object.keys(answers), ...fields].map((name) => name.toLowerCase()));
     for (const [name, value] of Object.entries(context && typeof context === "object" ? context : {})) {
         if (!taken.has(name.toLowerCase()) && (isChecked || Object.hasOwn(survey.data, name))) answers[name] = value;
     }

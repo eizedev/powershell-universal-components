@@ -98,6 +98,7 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
         // script that still runs
         keep(focused) {
             takeTyping(survey, focused);
+            lists.release();
             return { ...navigation.keep(), data: survey.data, step: currentStep(survey)?.name, review: survey.isShowingPreview, lists: lists.keep() };
         }
     };

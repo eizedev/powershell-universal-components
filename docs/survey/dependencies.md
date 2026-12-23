@@ -70,7 +70,9 @@ cannot do it this way: PSU does not hand its functions on.
 
 ## Which answers stay
 
-When a list changes, an answer that the new list still offers stays. Two parameters change that:
+When a list changes, an answer that the new list still offers stays, and any other is dropped. An answer from
+`-Context`, `Set-UDSurvey` or `-Value` whose list waits for another field counts only once that field is answered. Two
+parameters clear more:
 
 | Parameter | What it does |
 | --- | --- |

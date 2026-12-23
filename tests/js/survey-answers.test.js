@@ -175,6 +175,9 @@ test("a switch and a yes/no question take their own two values, true and false, 
     await check({ own: "yes" }, { off: false, on: true, own: "Yes" });
     await check({ own: "NO" }, { off: false, on: true, own: "No" });
     for (const given of ["maybe", "", "No", 2, [true], { a: 1 }]) await check({ off: given, on: given, Off: given }, { off: false, on: true }, `given ${JSON.stringify(given)}`);
+    // a definition may write into a switch itself; what is given is read the same way
+    const computed = { ...definition, calculatedValues: [{ name: "on", expression: "{on}", includeIntoResult: true }], triggers: [{ type: "setvalue", setToName: "off", setValue: true, expression: "{never} = 1" }] };
+    for (const [given, off] of [["No", false], ["yes", false], ["True", true]]) assert.equal((await formOf(computed, { context: { off: given } })).answers().off, off, `with a trigger, given ${given}`);
 });
 
 test("a given value waits for the list of a script, also where the field has options of its own", { skip }, async () => {
@@ -190,6 +193,153 @@ test("a given value waits for the list of a script, also where the field has opt
         await settle();
         for (const one of [form, set]) assert.deepEqual(plain(one.answers()), context);
     }
+});
+
+/** A field "child" whose list depends on "parent", alone, with options of its own, or in a repeating group. */
+const DEPENDENT = {
+    "a list": {}, "a list and options of its own": { choices: ["z"] }, "several answers": { type: "checkbox" }
+};
+const NAMES = { a: ["a1", "both"], b: ["b1", "both"] };
+for (const [kind, more] of Object.entries(DEPENDENT)) {
+    const several = more.type === "checkbox";
+    const as = (value) => (several ? [value] : value);
+    const definition = (required, parent = {}) => ({ elements: [{ type: "dropdown", name: "parent", ...parent }, { type: "dropdown", name: "child", isRequired: required, ...more }] });
+    const lists = (more2 = {}) => ({
+        sources: [source("parent", "parents"), source("child", "children", ["parent"])],
+        scripts: { parents: () => ["a", "b"], children: async ({ Context }) => { await settle(more2.wait ?? 0); return NAMES[Context.parent] ?? []; }, onFinish: () => null, onStepChange: () => null, onValidateStep: () => null }
+    });
+
+    test(`${kind}: a given answer whose list waits for another field is no answer yet, and comes back with it`, { skip }, async () => {
+        const context = { child: as("both") };
+        const set = await formOf(definition(true), lists());
+        await settle(10);
+        await set.set({ context });
+        const first = await formOf(definition(true), { ...lists(), context });
+        await settle(10);
+        const again = await formOf(definition(true), { ...lists(), kept: first.keep(null) });
+        for (const [name, form] of Object.entries({ "-Context": first, "Set-UDSurvey": set, "a remount": again })) {
+            await settle(10);
+            assert.deepEqual(plain(form.answers()), {}, name);
+            assert.equal(form.field("child").isEmpty(), true, name);
+            await form.finish(30);
+            assert.equal(form.called("onFinish").length, 0, `${name}: -Required asks for it`);
+            form.field("parent").value = "a";
+            await settle(20);
+            assert.deepEqual(plain(form.answers()), { parent: "a", child: as("both") }, `${name}, the parent answered`);
+        }
+        const cleared = await formOf(definition(false), { ...lists(), context });
+        await settle(10);
+        await cleared.set({ context: { child: null } });
+        cleared.field("parent").value = "a";
+        await settle(20);
+        assert.deepEqual(plain(cleared.answers()), { parent: "a" }, "cleared by Set-UDSurvey while it waited");
+        const emptied = await formOf(definition(false), { ...lists(), context: { parent: "a", ...context } });
+        await settle(10);
+        for (const value of [undefined, "a"]) {
+            emptied.field("parent").value = value;
+            await settle(20);
+        }
+        assert.deepEqual(plain(emptied.answers()), { parent: "a" }, "the reader emptied the parent: that answer is over");
+        const optional = await formOf(definition(false), { ...lists(), context });
+        await settle(10);
+        await optional.finish(30);
+        assert.deepEqual(plain(optional.called("onFinish")[0].Context), {});
+    });
+
+    test(`${kind}: a draft brings back both answers, and nothing disappears while a list loads`, { skip }, async () => {
+        const context = { parent: "b", child: as("both") };
+        const form = await formOf(definition(true), { ...lists({ wait: 40 }), context });
+        for (const wait of [0, 15]) {
+            await settle(wait);
+            assert.deepEqual(plain(form.answers()), context, "while it loads");
+        }
+        await form.finish(80);
+        assert.deepEqual(plain(form.called("onFinish").map((call) => call.Context)), [context], "Finish waits for the list");
+        const steps = { pages: definition(true).elements.concat({ type: "text", name: "last" }).map((element, index) => ({ name: `p${index}`, elements: [element] })) };
+        const stepped = await formOf(steps, { ...lists({ wait: 60 }), context, activeStep: "p1" });
+        await stepped.next();
+        assert.equal(stepped.step(), "p1", "Next waits for the list");
+        await settle(80);
+        assert.equal(stepped.step(), "p2");
+        assert.deepEqual(plain(stepped.answers()), context);
+        const waiting = await formOf(steps, { ...lists(), context: { child: as("both") }, activeStep: "p1" });
+        await settle(10);
+        await waiting.next();
+        assert.equal(waiting.step(), "p1", "Next asks for the answer that is not there yet");
+    });
+
+    test(`${kind}: Set-UDSurvey sets only what a loaded list offers`, { skip }, async () => {
+        const form = await formOf(definition(true), { ...lists(), context: { parent: "a", child: as("a1") } });
+        await settle(20);
+        await form.set({ context: { child: as("zzz") } });
+        assert.deepEqual(plain(form.answers()), { parent: "a" });
+        await form.finish(30);
+        assert.equal(form.called("onFinish").length, 0);
+        await form.set({ context: { parent: "b", child: as("b1") } });
+        await settle(20);
+        assert.deepEqual(plain(form.answers()), { parent: "b", child: as("b1") });
+        await form.set({ context: { parent: "zzz" } });
+        await settle(20);
+        assert.deepEqual(plain(form.answers()), {});
+    });
+}
+
+test("a list behind a list that waits keeps its answer back as well, in the entry of a group too", { skip }, async () => {
+    const chain = { elements: [{ type: "text", name: "first", isRequired: true }, { type: "dropdown", name: "second" }, { type: "dropdown", name: "third" }, { type: "dropdown", name: "note" }] };
+    const options = { sources: [source("note", "notes"), source("third", "thirds", ["second"]), source("second", "seconds", ["first"])], scripts: { seconds: () => ["s"], thirds: () => ["t"], notes: () => [] } };
+    const form = await formOf(chain, { ...options, context: { second: "s", third: "t" } });
+    await settle(20);
+    assert.deepEqual(plain(form.answers()), {});
+    assert.deepEqual(form.called("notes")[0]?.Context ?? {}, {}, "no list script gets it either");
+    form.field("first").value = "x";
+    await settle(20);
+    assert.deepEqual(plain(form.answers()), { first: "x", second: "s", third: "t" });
+
+    const group = { elements: [{ type: "paneldynamic", name: "group", templateElements: [{ type: "text", name: "kind", isRequired: true }, { type: "dropdown", name: "site" }] }] };
+    const inGroup = await formOf(group, { sources: [source("site", "sites", [], { group: "group", itemDependsOn: ["kind"] })], scripts: { sites: () => ["s"] }, context: { group: [{ site: "s" }, { kind: "k", site: "s" }] } });
+    await settle(20);
+    assert.deepEqual(plain(inGroup.answers()), { group: [{}, { kind: "k", site: "s" }] });
+    inGroup.field("group").panels[0].getQuestionByName("kind").value = "k";
+    await settle(20);
+    assert.deepEqual(plain(inGroup.answers()), { group: [{ kind: "k", site: "s" }, { kind: "k", site: "s" }] });
+});
+
+test("a loaded list keeps answers that are objects and the text for Other, and drops an object it does not offer", { skip }, async () => {
+    const options = { sources: [source("ids", "ids"), source("other", "ids")], scripts: { ids: () => ["a", "b"] } };
+    const definition = { storeOthersAsComment: false, elements: [{ type: "checkbox", name: "ids", valuePropertyName: "id" }, { type: "dropdown", name: "other", showOtherItem: true }] };
+    const context = { ids: [{ id: "a" }, { id: "zzz" }], other: "own text" };
+    const first = await formOf(definition, { ...options, context });
+    await settle(20);
+    const set = await formOf(definition, options);
+    await settle(20);
+    await set.set({ context });
+    const again = await formOf(definition, { ...options, kept: first.keep(null) });
+    await settle(20);
+    for (const form of [first, set, again]) {
+        const { ids, other } = plain(form.answers());
+        assert.deepEqual({ ids, other }, { ids: [{ id: "a" }], other: "own text" });
+    }
+});
+
+test("while a list waits, an option of the field itself can be chosen, and a hidden field keeps its answer for conditions", { skip }, async () => {
+    const child = (more) => ({ elements: [{ type: "text", name: "parent", isRequired: true }, { type: "dropdown", name: "child", ...more }] });
+    const options = { sources: [source("child", "children", ["parent"])], scripts: { children: () => ["a"] } };
+    const own = await formOf(child({ choices: ["z"] }), options);
+    own.field("child").value = "z";
+    await settle(20);
+    assert.deepEqual(plain(own.answers()), { child: "z" });
+    const hidden = await formOf(child({ visible: false }), { ...options, context: { child: "a" } });
+    await settle(20);
+    assert.deepEqual([plain(hidden.answers()), hidden.survey.data.child], [{}, "a"]);
+});
+
+test("a field that is required only because of the list that waits for it ends in a steady state", { skip }, async () => {
+    const definition = { elements: [{ type: "text", name: "parent", requiredIf: "{child} notempty" }, { type: "dropdown", name: "child" }] };
+    const form = await formOf(definition, { sources: [source("child", "children", ["parent"])], scripts: { children: () => ["c"] }, context: { child: "c" } });
+    let changes = 0;
+    form.survey.onValueChanged.add(() => { if (++changes > 50) throw new Error("no end"); });
+    await settle(30);
+    assert.ok(changes < 10);
 });
 
 test("an entry of a list that is null is left out", { skip }, async () => {

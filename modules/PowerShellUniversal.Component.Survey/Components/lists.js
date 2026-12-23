@@ -1,5 +1,6 @@
 import { callEndpoint, isFailure } from "./answer.js";
 import { HIDE_EMPTY } from "./definition.js";
+import { createHolding, dropUnoffered } from "./listAnswers.js";
 import { createListStates, isShown, parentsOf } from "./listStates.js";
 import { withoutReserved } from "./reserved.js";
 import { entryAnswers, visibleAnswers } from "./snapshot.js";
@@ -13,22 +14,11 @@ import { entryAnswers, visibleAnswers } from "./snapshot.js";
  *   failed    the script failed; the reader can try again
  *   loaded    the options are there, possibly none
  *
+ * An answer the field does not show is none (listAnswers.js).
+ *
  * Only "loaded and empty" hides a field. `update` brings all states in line with the answers. It runs
  * after every change, and Next runs it itself, so it never acts on an older state.
  */
-const sameText = (a, b) => String(a) === String(b);
-
-/** What of a value the options still offer, in their spelling; undefined when nothing is left. */
-export function stillOffered(value, choices, special = []) {
-    const offered = [...choices.map((c) => (c !== null && typeof c === "object" ? c.value : c)), ...special];
-    const find = (v) => offered.find((o) => sameText(o, v));
-    if (!Array.isArray(value)) return find(value);
-    const rest = value.map(find).filter((v) => v !== undefined);
-    return rest.length ? rest : undefined;
-}
-
-/** The values a field offers besides its list: other, none, and so on. */
-const specialValues = (question) => ["Other", "None", "Refuse", "DontKnow"].filter((name) => question[`show${name}Item`]).map((name) => question[`${name[0].toLowerCase()}${name.slice(1)}Item`]?.value);
 
 /** What a list is handed over under at a remount: "cluster", or "disks[0].store". */
 const handKey = (survey, { source, panel }) => (panel ? `${source.group}[${survey.getQuestionByName(source.group).panels.indexOf(panel)}].` : "") + source.field;
@@ -42,7 +32,7 @@ function syncEntries(survey, sources, entries) {
             const question = (panel ?? survey).getQuestionByName(source.field);
             if (!question) continue;
             current.add(question);
-            if (!entries.has(question)) entries.set(question, { source, panel, state: "waiting", key: null, turn: 0, count: 0, choices: null });
+            if (!entries.has(question)) entries.set(question, { source, panel, state: "waiting", key: null, turn: 0, count: 0, choices: null, held: undefined });
         }
     }
     for (const question of entries.keys()) if (!current.has(question)) entries.delete(question);
@@ -67,13 +57,15 @@ function createWaiters() {
  * @param {{ sources: object[], clearDependent: boolean, endpoint: (prop: string) => Function, urls: { stateOf: (question: object) => object | null }, onChange: () => void }} options
  */
 export function createLists(survey, { sources, clearDependent, endpoint, urls, onChange }) {
-    /** @type {Map<object, { source: object, panel: object | null, state: string, key: string | null, turn: number, count: number }>} */
+    /** @type {Map<object, { source: object, panel: object | null, state: string, key: string | null, turn: number, count: number, choices: object[] | null, held: unknown }>} `held` is an answer that waits for the list */
     const entries = new Map();
     let handed = {};
     let scheduled = false;
     const waiters = createWaiters();
 
-    const { stateOf, statusOf, isHiddenEmpty, need, isPending } = createListStates(survey, { entries, urls });
+    const states = createListStates(survey, { entries, urls });
+    const { stateOf, statusOf, isHiddenEmpty, need, isPending } = states;
+    const { giveBack, holdBack } = createHolding(survey, states);
 
     function notify() {
         waiters.check();
@@ -85,11 +77,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         entry.choices = choices;
         entry.count = choices.length;
         question.choices = choices;
-        if (question.isEmpty() || question.allowCustomChoices) return;
-        const rest = stillOffered(question.value, choices, specialValues(question));
-        if (JSON.stringify(rest) === JSON.stringify(question.value)) return;
-        if (rest === undefined) question.clearValue();
-        else question.value = rest;
+        dropUnoffered(question, choices);
     }
 
     function load(question, entry, key) {
@@ -112,22 +100,21 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         });
     }
 
-    function updateEntry(question, entry) {
+    function updateEntry(question, entry, isGiven) {
         if (!isShown(question)) return false;
+        const isHeld = holdBack(question, entry);
         const needs = parentsOf(survey, entry).map(need);
         // an unanswered parent decides, also while another parent's list loads
         const open = needs.find((n) => n.wait === "answer") ?? needs.find((n) => n.wait);
         if (open) {
-            // the parent was emptied: the answer belonged to what was chosen there
-            const wasAsked = entry.key !== null;
-            if (open.wait === "answer" && wasAsked && !question.isEmpty()) question.clearValue();
-            if (entry.state === "waiting") return false;
+            if (entry.state === "waiting") return isHeld;
             // while a parent's own list loads again, the key stays: the same answer needs no new request
             Object.assign(entry, { state: "waiting", key: open.wait === "answer" ? null : entry.key, turn: entry.turn + 1 });
             return true;
         }
         const key = JSON.stringify(needs.map((n) => n.value));
-        if (key === entry.key && entry.state !== "waiting") return false;
+        if (key === entry.key && entry.state !== "waiting") return isGiven && entry.state === "loaded" && dropUnoffered(question, entry.choices);
+        giveBack(question, entry);
         if (key === entry.key && entry.choices) {
             show(question, entry, entry.choices);
             return true;
@@ -137,12 +124,17 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         return true;
     }
 
-    /** Brings every list in line with the answers; one list may clear an answer another one depends on. */
-    function update() {
+    /**
+     * Brings every list in line with the answers; one list may clear an answer another one depends on.
+     * @param {{ isGiven?: boolean }} options answers were given from outside, so loaded lists look at them again
+     */
+    function update({ isGiven = false } = {}) {
         for (let round = 0, changed = true; changed && round <= entries.size + 1; round++) {
             syncEntries(survey, sources, entries);
             changed = false;
-            for (const [question, entry] of entries) if (updateEntry(question, entry)) changed = true;
+            // all of them first: a script that loads a list gets the answers
+            for (const [question, entry] of entries) if (holdBack(question, entry)) changed = true;
+            for (const [question, entry] of entries) if (updateEntry(question, entry, isGiven)) changed = true;
         }
         for (const question of survey.getAllQuestions(false, false, true)) if (question[HIDE_EMPTY]) question.hideIfChoicesEmpty = isHiddenEmpty(question);
         notify();
@@ -187,6 +179,10 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
                 if (entry.key !== null && entry.state !== "waiting") load(question, entry, entry.key);
             }
             update();
+        },
+        /** Puts back all answers that are held, for a remount or before new ones are given; `update` holds them again. */
+        release() {
+            for (const [question, entry] of entries) giveBack(question, entry);
         },
         /** What a remount needs so that no loaded list is asked for again. */
         keep: () => Object.fromEntries([...entries.values()].filter((e) => e.state === "loaded").map((e) => [handKey(survey, e), { key: e.key, choices: e.choices }])),

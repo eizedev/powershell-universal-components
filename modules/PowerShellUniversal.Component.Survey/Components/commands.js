@@ -7,6 +7,7 @@ import { parseAnswer } from "./answer.js";
  * there and not from the props, so two calls in a row both take effect.
  */
 function setAnswers(survey, lists, context) {
+    lists.release();
     const answers = fittingAnswers(survey, context);
     // twice: the first pass may clear an answer that follows another one (-ClearOn, -ClearDependent)
     for (let pass = 0; pass < 2; pass++) {
@@ -15,7 +16,7 @@ function setAnswers(survey, lists, context) {
         }
         // before the lists ask their scripts, which get the answers
         clearUnseen(survey, lists.fieldsWithList());
-        lists.update();
+        lists.update({ isGiven: true });
     }
 }
 

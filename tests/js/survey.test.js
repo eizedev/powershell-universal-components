@@ -7,7 +7,7 @@ import { callEndpoint, componentsIn, errorsIn, isFailure, parseAnswer } from "..
 import { HIDE_EMPTY, prepareDefinition } from "../../modules/PowerShellUniversal.Component.Survey/Components/definition.js";
 import { fill, LABEL_KEYS, labelsOf, languageOf } from "../../modules/PowerShellUniversal.Component.Survey/Components/labels.js";
 import { createFocus } from "../../modules/PowerShellUniversal.Component.Survey/Components/focus.js";
-import { stillOffered } from "../../modules/PowerShellUniversal.Component.Survey/Components/lists.js";
+import { stillOffered } from "../../modules/PowerShellUniversal.Component.Survey/Components/listAnswers.js";
 
 const APP = "https://psu.example.com/app/page";
 

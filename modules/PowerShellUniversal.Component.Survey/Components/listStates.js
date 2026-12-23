@@ -38,6 +38,13 @@ export function createListStates(survey, { entries, urls }) {
         return { value: null };
     }
 
+    /** Whether a list cannot load before the reader has answered a field, one it depends on or one before that. */
+    function waitsForAnswer(question) {
+        const list = stateOf(question);
+        if (!list?.source) return list?.state === "waiting";
+        return parentsOf(survey, list).some((p) => need(p).wait === "answer" || (need(p).wait === "list" && waitsForAnswer(p)));
+    }
+
     /** Whether a list is on its way: it loads, or it waits for one that does. */
     function isPending(question) {
         const list = stateOf(question);
@@ -59,5 +66,5 @@ export function createListStates(survey, { entries, urls }) {
         return isPending(question) ? { state: "loading" } : null;
     }
 
-    return { stateOf, statusOf, isHiddenEmpty, need, isPending };
+    return { stateOf, statusOf, isHiddenEmpty, need, waitsForAnswer, isPending };
 }
