@@ -54,8 +54,8 @@ function New-UDSurvey {
     .PARAMETER Style
         CSS styles of the outer element.
     .PARAMETER OnValidateStep
-        Runs on Next, and before Finish for each step it has not accepted yet with the answers up to there,
-        such as the last one and those of a restored draft. $EventData: Context, CurrentStep. Return
+        Runs on Next, and before Finish for the last step and for each one whose answers, or those of a step
+        before it, it has not accepted yet. $EventData: Context (all visible answers), CurrentStep. Return
         nothing when all is well, or New-UDSurveyError; PSU's New-UDValidationResult works too.
     .PARAMETER OnStepChange
         Runs after every change of step, Back included: save a draft here. $EventData: Context,

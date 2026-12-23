@@ -51,8 +51,9 @@ token for any user, within the issuer's scopes
   editor, which the browser loads from map tile servers
   ([Security notes](perspective/events.md#security-notes)).
 - **Survey**: the browser loads the lists, pictures and videos a definition names, from the PSU server and from the
-  addresses in `-AllowedUrl` only ([What a definition may do](survey/schema.md#what-a-definition-may-do)). A form built
-  with the commands calls only its app's own script blocks.
+  addresses in `-AllowedUrl` only; an allowed server may redirect a picture or a video elsewhere
+  ([What a definition may do](survey/schema.md#what-a-definition-may-do)). A form built with the commands calls only
+  its app's own script blocks.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
   ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar and survey showcases make none.

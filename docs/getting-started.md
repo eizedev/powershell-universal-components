@@ -101,6 +101,8 @@ New-UDSurvey -Content {
 }
 ```
 
+What a form can do: [Survey](survey/index.md).
+
 ### How the modules convert data
 
 Every module that shows data converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more

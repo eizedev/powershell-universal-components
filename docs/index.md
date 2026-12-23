@@ -126,7 +126,20 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 ## Survey
 
-`New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library): [overview](survey/index.md), [showcase app](survey/demo.md).
+`New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). A
+list loads from PowerShell once the answers it needs are there, and a field or a step that does not apply stays out.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Survey
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+
+![A survey form in the light theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-light.png#only-light)
+![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
+
+[Survey overview](survey/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](survey/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

@@ -10,7 +10,7 @@ with it.
 $clusters = @{ Berlin = 'BER-A', 'BER-B'; Paris = 'PAR-A' }
 New-UDSurvey -FinishText 'Create' -Content {
     New-UDSurveyField -Name site -Type Select -Label 'Site' -Required -Options 'Berlin', 'Paris'
-    New-UDSurveyField -Name cluster -Type Select -Label 'Cluster' -Required -LoadOptions { $clusters[$EventData.Context.site] }
+    New-UDSurveyField -Name cluster -Type Select -Label 'Cluster' -Required -LoadOptions { $clusters[[string]$EventData.Context.site] }
     New-UDSurveyField -Name backup -Type Switch -Label 'Backup'
     New-UDSurveyField -Name keep -Type Number -Label 'Keep backups (days)' -VisibleIf { $Context.backup }
 } -OnFinish {

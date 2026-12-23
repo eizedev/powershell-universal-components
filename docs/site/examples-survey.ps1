@@ -90,6 +90,10 @@
             } -OnStepChange {
                 Write-PSULog -Message "Now on $($EventData.CurrentStep)" -Level Information
             } -OnFinish {
+                [string]$from, [string]$until = $EventData.Context.from, $EventData.Context.until
+                if ($until -and $until -lt $from) {
+                    return New-UDSurveyError -Field until -Message 'Choose a day after the first one.'
+                }
                 Show-UDToast -Message "Requested for $($EventData.Context.account)"
             }
         }
