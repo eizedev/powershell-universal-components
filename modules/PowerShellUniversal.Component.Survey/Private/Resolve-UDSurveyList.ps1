@@ -6,6 +6,8 @@ function Resolve-UDSurveyList {
         Field name (group.field in a repeating group) to list script (New-UDSurveyList).
     .PARAMETER Info
         Get-UDSurveyDefinitionInfo's result.
+    .PARAMETER Outer
+        Which of the names Context and Item are variables of the app: its list scripts can read them.
     .EXAMPLE
         Resolve-UDSurveyList -Lists $lists -Info $info
     .OUTPUTS
@@ -13,7 +15,7 @@ function Resolve-UDSurveyList {
         form) and ItemDependsOn (fields of the same entry).
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][hashtable]$Lists, [Parameter(Mandatory)][pscustomobject]$Info)
+    param([Parameter(Mandatory)][hashtable]$Lists, [Parameter(Mandatory)][pscustomobject]$Info, [string[]]$Outer)
 
     $elements = $Info.Elements
     $find = { param($name, $group) $elements | Where-Object { $_.IsField -and $_.Name -eq $name -and [string]$_.Group -eq $group } | Select-Object -First 1 }
@@ -28,8 +30,7 @@ function Resolve-UDSurveyList {
             Stop-UDSurvey -Id 'Dependency' -Message ('The list script of {0} uses {1} in a way that does not show which answers it needs. Read them as $EventData.Context.<field>, or name them with -DependsOn.' -f $key, $read.Unclear)
         }
         foreach ($bare in $read.Bare) {
-            # a variable of the app may have the same name, but hardly a property named like a field
-            if (& $find $bare.Name ($bare.Part -eq 'Item' ? $group : '')) { Stop-UDSurvey -Id 'Dependency' -Message ('The list script of {0} reads ${1}.{2}. In a list script use $EventData.{1}.{2}.' -f $key, $bare.Part, $bare.Name) }
+            if ($bare.Part -notin $Outer -and (& $find $bare.Name ($bare.Part -eq 'Item' ? $group : ''))) { Stop-UDSurvey -Id 'Dependency' -Message ('The list script of {0} reads ${1}.{2}. In a list script use $EventData.{1}.{2}.' -f $key, $bare.Part, $bare.Name) }
         }
         $context = [System.Collections.Generic.List[string]]::new()
         $item = [System.Collections.Generic.List[string]]::new()
