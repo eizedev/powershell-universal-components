@@ -99,7 +99,7 @@ off for the app. The errors of list scripts show no such toast.
 answers and the step back:
 
 ```powershell
-$draft = Get-PSUCache -Key "access-draft-$User"
+$draft = $Session:AccessDraft
 $start = @{}
 if ($draft) { $start = @{ Context = $draft.Answers; ActiveStep = $draft.Step } }
 
@@ -111,18 +111,18 @@ New-UDSurvey @start -Content {
         New-UDSurveyField -Name reason -Type Multiline -Label 'Reason' -Required
     }
 } -OnStepChange {
-    Set-PSUCache -Key "access-draft-$User" -Persist -SlidingExpiration ([timespan]::FromDays(30)) -Value @{
+    $Session:AccessDraft = @{
         Answers = $EventData.Context | ConvertTo-Json -Depth 5
         Step    = $EventData.CurrentStep
     }
 } -OnFinish {
-    Remove-PSUCache -Key "access-draft-$User"
+    $Session:AccessDraft = $null
     New-UDAlert -Severity success -Text 'Requested.'
 }
 ```
 
-[PSU's cache](https://docs.devolutions.net/powershell-universal/platform/cache) keeps the draft here; a table works
-as well. `$User` is empty in an app without sign-in, and all readers would share one draft.
+The draft here stays in the server's memory for the reader's session and ends with it. To keep it longer, write it
+to a table under `$User`. An app without sign-in has no `$User`, and all readers would share one draft.
 
 - `-Context` takes a hashtable, an object, a row, or JSON. It wins over `-Value` of a field.
 - Names match in any case, and so do options, except those of a list that a script or an address loads. An option
