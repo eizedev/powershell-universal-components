@@ -8,8 +8,8 @@
   },
   "dependencies": {
     "dompurify": "3.5.2",
-    "survey-core": "3.4.0",
-    "survey-react-ui": "3.4.0",
+    "survey-core": "3.5.0",
+    "survey-react-ui": "3.5.0",
     "universal-dashboard": "1.1.2"
   },
   "devDependencies": {

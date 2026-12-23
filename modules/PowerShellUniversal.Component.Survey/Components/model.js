@@ -1,6 +1,7 @@
 import { Model } from "survey-core";
 import "survey-core/i18n/german";
 import { prepareDefinition } from "./definition.js";
+import { elementPrefix } from "./elementIds.js";
 import { fill } from "./labels.js";
 import "./questions.js";
 import { currentStep } from "./snapshot.js";
@@ -19,6 +20,8 @@ export class FormModel extends Model {
     #isTimeUp = false;
     /** The html element whose text is being worked out (questions.js). */
     htmlOwner = null;
+    /** Where a link in a rich text may lead (questions.js). */
+    isLinkAllowed = () => false;
 
     setGate(gate) {
         this.#gate = gate;
@@ -105,8 +108,7 @@ const defaultsOf = (props, labels, stepCount) => ({
 export function createModel(props, { definition, sources, labels, language, isImageAllowed, isFrameAllowed, connect }) {
     const { json, blocked } = prepareDefinition(definition, { sources, labels, isImageAllowed, isFrameAllowed });
     const survey = new FormModel();
-    // SurveyJS counts its ids from 0 in every form of a page
-    survey.elementIdPrefix = `${props.id}-`;
+    survey.elementIdPrefix = elementPrefix(props.id);
     if (props.locale || !json.locale) survey.locale = language;
     connect(survey);
     const stepCount = (json.pages ?? []).length;
@@ -124,9 +126,6 @@ export function createModel(props, { definition, sources, labels, language, isIm
     const general = blocked.filter((b) => !b.field).map((b) => fill(labels.notAllowed, { address: b.address }));
     return { survey, notices, general };
 }
-
-/** The id of the line under a field that says what its list does (QuestionStatus.jsx). */
-export const statusId = (question) => `${question.survey.elementIdPrefix}${question.id}-status`;
 
 /** A step by its name, in any case; only one the reader can see. */
 export const findStep = (survey, name) => survey.pages.find((page) => page.isVisible && page.name.toLowerCase() === String(name ?? "").toLowerCase()) ?? null;

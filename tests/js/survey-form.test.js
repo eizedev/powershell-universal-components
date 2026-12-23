@@ -517,3 +517,14 @@ test("answers a condition reads without a field: kept from -Context, changed by 
     assert.deepEqual(form.answers(), { b: "1" });
     assert.ok(!("unknown" in form.survey.data));
 });
+
+test("the ids of a form's elements are valid in a selector for every -Id, and differ between forms", { skip }, async () => {
+    const ids = ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "-1", "survey-network", "order", "Order", "a b", "a.b", "a:b", "a_b", "a_20_b", "a#b", "a\"]'\\b", "gr\u00f6\u00dfe", "\ud83d\ude00", 7];
+    const prefixes = new Set();
+    for (const id of ids) {
+        const { survey, field } = await formOf({ elements: [list("size", { choices: ["x"] })] }, { id });
+        for (const used of [field("size").inputId, field("size").renderedId, survey.pages[0].id]) assert.match(used, /^[a-z][\w-]*$/i, String(id));
+        prefixes.add(survey.elementIdPrefix);
+    }
+    assert.equal(prefixes.size, ids.length);
+});

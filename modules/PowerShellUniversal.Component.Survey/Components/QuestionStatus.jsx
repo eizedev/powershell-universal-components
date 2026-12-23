@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef } from "react";
 import { FormContext } from "./formContext.js";
 import { fill } from "./labels.js";
-import { statusId } from "./model.js";
+import { statusId } from "./elementIds.js";
 
 /** The line under a field: what its list does, or a picture that was left out; null for nothing. */
 function lineOf(form, question) {
