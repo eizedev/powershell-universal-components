@@ -9,7 +9,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
-- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when a spreadsheet splits it elsewhere ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when split at a comma, `;`, `|` or tab ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - The CSV export writes numbers with the digits 0 to 9 and a plain `-` in every language, so that programs read them as numbers.

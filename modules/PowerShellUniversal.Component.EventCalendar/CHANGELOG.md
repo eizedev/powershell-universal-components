@@ -15,12 +15,12 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 - The default height is 680 px instead of 640 px. `-Height` or `--psu-calendar-height` sets another one ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
 - The divider can go back to a `--psu-calendar-panel-width` wider than 60 %; the calendar then keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
-- EventCalendar 5.24.2: an event held on a touch screen stays selected and shows in the panel; with `-OnChange`, a swipe on it then moves it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+- EventCalendar 5.24.2: with `-OnChange`, an event held on a touch screen stays selected, has a handle to resize it, and a swipe on it moves it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 - The events' text size follows `--psu-calendar-font-size-event`, no longer `--psu-calendar-font-size`, except for the titles in the list ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 
 ### Fixed
 
-- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when a spreadsheet splits it elsewhere ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when split at a comma, `;`, `|` or tab ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - A link in `-Details` with an address the panel does not open shows as text with a warning, instead of costing the event all its details.
@@ -32,9 +32,9 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - An XLSX export leaves out characters Excel refuses, so that Excel opens it.
 - A sheet name Excel refuses, such as `History`, is changed in the XLSX export.
 - A day of the month shows as many events as fit: three at the default height, two on a phone or in a month of six weeks ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
-- A month in a lower calendar scrolls, so that a day always has room for two events ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- In a calendar too low for two events a day, the month scrolls ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
 - In a narrow calendar, the link to a day's other events is short, such as *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
-- An event's title, time and subtitle share one size and baseline, except in the list; with the default theme, titles grow from 12 to 13 px ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
+- An event's title, time and subtitle share one size and baseline, except in the list; with the default theme, titles grow by about 1 px ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 - An event comes back when the `-OnDelete` script fails, and a line over the calendar says so (label `deleteFailed`) ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
 - The ICS export leaves out control characters its format does not allow.
 - Short events in the week and day views show whole lines, the title first, instead of lines cut in half, and are at least one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
