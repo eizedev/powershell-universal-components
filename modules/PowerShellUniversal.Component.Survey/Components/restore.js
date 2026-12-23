@@ -15,13 +15,23 @@ function entryFor(questions, entry) {
     return { ...Object.fromEntries(switches), ...answersFor(questions, entry) };
 }
 
+/** An entry nobody has given: as SurveyJS starts a new one. */
+function newEntry(group) {
+    const values = group.template.questions.map((q) => [q.getValueName(), q.getDefaultValue()]);
+    return { ...Object.fromEntries(values.filter(([, value]) => value !== undefined)), ...group.defaultPanelValue };
+}
+
+/** The entries of a repeating group, at least as many as it has to have. */
+function entriesFor(group, value) {
+    const entries = [value ?? []].flat().map((entry) => entryFor(group.template.questions, entry));
+    while (entries.length < group.minPanelCount) entries.push(newEntry(group));
+    return entries;
+}
+
 function valueFor(question, value) {
     if (value === null && isSwitch(question)) return question.getValueFalse();
+    if (question.getType() === "paneldynamic" && (value || question.minPanelCount > 0)) return entriesFor(question, value);
     if (value === null || value === undefined) return value;
-    if (question.getType() === "paneldynamic") {
-        const entries = Array.isArray(value) ? value : [value];
-        return entries.map((entry) => entryFor(question.template.questions, entry));
-    }
     const length = question.getType() === "text" && DATE_LENGTH[question.inputType];
     // a date column of SQL arrives as 2026-12-24T00:00:00, which a date field does not show
     if (length && typeof value === "string") return length === 16 && value.length === 10 ? `${value}T00:00` : value.slice(0, length);

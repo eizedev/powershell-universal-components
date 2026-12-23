@@ -56,6 +56,7 @@ In a repeating group, the script reads a field of the same entry as `$EventData.
 
 **When a list loads.** It waits for the fields it depends on that are required or have a list of their own.
 Any other field that is empty or hidden arrives as `$null`. A `Switch` nobody has touched is off: `$false`.
+A `boolean` of a [definition](schema.md#mistakes-are-found-when-the-app-loads) without a `defaultValue` is `$null`.
 Two lists that wait for each other are an error when the app loads. Next waits until the lists of the step
 are there.
 

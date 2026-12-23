@@ -135,8 +135,10 @@ test("a signature pad draws no picture from an address", { skip }, async () => {
 test("colours and sizes hold no address", { skip }, async () => {
     const map = (style) => ({ elements: [{ type: "imagemap", name: "map", imageLink: "/own.png", idleFillColor: style, hoverStrokeWidth: style, areas: [{ value: "a", shape: "rect", coords: "0,0,9,9", selectedFillColor: style }] }] });
     const stylesOf = ({ field: find }) => JSON.stringify([find("map").getCSSVariablesMap(), find("map").areas[0].selectedFillColor]);
-    for (const wrong of ["url(https://other.example/x)", "url(/own)", "u\\72l(//other.example)", 'image-set("//other.example" 1x)', ["url(//other.example)"]]) assert.doesNotMatch(stylesOf(await formOf(map(wrong))), /url|other|own/, String(wrong));
+    for (const wrong of ["url(https://other.example/x)", "url(/own)", "u\\72l(//other.example)", 'image-set("//other.example" 1x)', ["url(//other.example)"], [{ a: ["url(//other.example)"] }]]) assert.doesNotMatch(stylesOf(await formOf(map(wrong))), /url|other|own/, String(wrong));
     assert.match(stylesOf(await formOf(map("rgb(1, 2, 3)"))), /rgb\(1, 2, 3\).*rgb\(1, 2, 3\)/);
+    // quotes and line breaks load nothing
+    for (const sound of ['var(--x, "a")', "rgb(1,\n2, 3)\t"]) assert.equal((await formOf(map(sound))).field("map").areas[0].selectedFillColor, sound);
 });
 
 test("pictures a list from a web address names follow the rule too", { skip }, async () => {

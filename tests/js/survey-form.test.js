@@ -490,6 +490,25 @@ test("a condition with a text compares texts, also when they look like numbers",
     assert.deepEqual(shown(10), ["gt"], "the answer of a number field");
 });
 
+test("a repeating group has its smallest number of entries, whatever -Context and Set-UDSurvey give", { skip }, async () => {
+    const group = (more) => ({ elements: [{ type: "paneldynamic", name: "disks", ...more, templateElements: [{ type: "boolean", name: "raid", defaultValue: false }, { type: "text", name: "gb", defaultValue: "5" }, { type: "text", name: "use", visibleIf: "{panel.raid} = false" }] }] });
+    const fresh = { raid: false, gb: "5" };
+    const two = group({ minPanelCount: 2 });
+    const disks = (form) => form.answers().disks;
+    assert.deepEqual(disks(await formOf(two)), [fresh, fresh], "without -Context");
+    for (const [given, wanted] of [[[], [fresh, fresh]], [null, [fresh, fresh]], [[{ raid: true }], [{ raid: true }, fresh]], [{ gb: "1" }, [{ raid: false, gb: "1" }, fresh]], [[{}, {}, {}], [{ raid: false }, { raid: false }, { raid: false }]]]) {
+        const form = await formOf(two, { context: { disks: given } });
+        assert.deepEqual(disks(form), wanted, `-Context ${JSON.stringify(given)}`);
+        const later = await formOf(two);
+        later.set({ context: { disks: given } });
+        assert.deepEqual(disks(later), wanted, `Set-UDSurvey ${JSON.stringify(given)}`);
+    }
+    const form = await formOf(two, { context: { disks: [] } });
+    assert.ok(form.field("disks").panels.every((panel) => panel.getQuestionByName("use").isVisible), "a condition reads the switch as off");
+    assert.deepEqual(disks(await formOf(group({ minPanelCount: 1, defaultPanelValue: { gb: "9" } }), { context: { disks: [] } })), [{ raid: false, gb: "9" }]);
+    for (const given of [[], null]) assert.equal(disks(await formOf(group(), { context: { disks: given } })), undefined, "without a minimum it may be empty");
+});
+
 test("answers a condition reads without a field: kept from -Context, changed by Set-UDSurvey, never sent on", { skip }, async () => {
     const form = await formOf({ elements: [{ type: "text", name: "a", visibleIf: "{role} = 'admin'" }, { type: "text", name: "b" }] }, { context: { role: "admin", b: "1" } });
     assert.equal(form.field("a").isVisible, true);

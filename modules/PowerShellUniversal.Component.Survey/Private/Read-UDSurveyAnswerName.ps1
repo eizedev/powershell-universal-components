@@ -40,8 +40,8 @@ function Read-UDSurveyAnswerName {
         }
     }
     if ($Class -eq 'matrixdropdown') {
-        Add-UDSurveyAnswerName -Names $Names -Place $below -Name '*'
-        $below = "$below/*"
+        Add-UDSurveyAnswerName -Names $Names -Place $below -Name ''
+        $below = "$below/"
     }
     # a column and an item hold one value
     $Class -in 'paneldynamic', 'matrixdynamic', 'matrixdropdown', 'multipletext' ? $below : $Place

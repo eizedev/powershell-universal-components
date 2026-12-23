@@ -21,7 +21,13 @@ function Get-UDSurveyKeyProblem {
     param([Parameter(Mandatory)][string]$Key, [AllowNull()][object]$Value)
 
     if ($Key -cin 'name', 'value', 'valueName', 'valuePropertyName', 'keyName', 'setToName', 'fromName' -and (Test-UDSurveyReservedName $Value)) { return 'JavaScript keeps the name "{0}" for itself. Use another one' -f @($Value)[0] }
-    if ($Key -match '(color|width|height|size)$' -and (ConvertTo-Json -InputObject $Value -Depth 100 -Compress) -match '(url|image|image-set|src|cross-fade)\s*\(|\\') { return 'takes a colour or a size, without an address' }
+    if ($Key -match '(color|width|height|size)$') {
+        # each text by itself: as JSON, a quote or a line break would hold a backslash
+        $parts = if ($Value -is [System.Collections.IDictionary]) { @($Value.Keys) + @($Value.Values) } elseif ($Value -is [System.Collections.IList]) { $Value }
+        foreach ($part in $parts) { if ($problem = Get-UDSurveyKeyProblem -Key $Key -Value $part) { return $problem } }
+        if ($null -eq $parts -and [string]$Value -match '(url|image|image-set|src|cross-fade)\s*\(|\\') { return 'takes a colour or a size, without an address' }
+        return
+    }
     $isTranslated = $Key -cin 'logo', 'imageLink'
     if (-not $isTranslated -and $Key -cnotin 'backgroundImage', 'url') { return }
     if ($null -eq $Value -or $Value -is [string]) { return }

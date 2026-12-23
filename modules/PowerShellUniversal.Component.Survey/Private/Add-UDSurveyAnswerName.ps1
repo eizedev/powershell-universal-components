@@ -4,7 +4,8 @@ function Add-UDSurveyAnswerName {
         Notes the name of an answer at its place among the answers.
     .DESCRIPTION
         The places are paths of names: '' holds the form's own answers, 'disks' those of an entry of the
-        repeating group disks, 'grid/*' those of any row of the matrix grid. '*' as a name stands for all.
+        repeating group disks, 'grid/' those of any row of the matrix grid. An empty name stands for all:
+        no field and nothing in braces has one.
     .PARAMETER Names
         Place to a set of names.
     .PARAMETER Place
@@ -22,12 +23,12 @@ function Add-UDSurveyAnswerName {
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][System.Collections.Generic.Dictionary[string, object]]$Names,
         [Parameter(Mandatory, ParameterSetName = 'Name')][AllowEmptyString()][string]$Place,
-        [Parameter(Mandatory, ParameterSetName = 'Name')][string]$Name,
+        [Parameter(Mandatory, ParameterSetName = 'Name')][AllowEmptyString()][string]$Name,
         [Parameter(Mandatory, ParameterSetName = 'Placeholder')][string]$Placeholder
     )
     # a name may itself hold a dot
     $wanted = [System.Collections.Generic.List[object]]::new()
-    if ($Name) { $wanted.Add(@($Place, $Name)) } else { $wanted.Add(@('', $Placeholder)) }
+    if ($PSCmdlet.ParameterSetName -eq 'Name') { $wanted.Add(@($Place, $Name)) } else { $wanted.Add(@('', $Placeholder)) }
     $path = ''
     foreach ($part in $Placeholder -split '[.\[\]]+' | Where-Object { $_ -and $_ -notmatch '^\d+$' }) {
         $wanted.Add(@($path, $part))

@@ -7,7 +7,8 @@ function Set-UDSurvey {
     .PARAMETER Id
         The survey's -Id.
     .PARAMETER Context
-        Answers to set, by field name. Fields that are not named keep their answer; $null clears one.
+        Answers to set, by field name. Fields that are not named keep their answer. $null clears
+        one, switches a Switch off and gives a repeating group its smallest number of new entries.
         This command does not know the form: everything named here goes to the browser, which leaves out
         what the form does not use. Select the fields first when a row holds more than the reader may see.
     .PARAMETER ActiveStep

@@ -88,6 +88,7 @@ Describe 'New-UDSurvey -Definition' {
         }
         { New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = @{ default = 'url(//cdn.example.com/x)' } }) } } | Should -Throw '*takes a colour or a size*'
         New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'rgb(1, 2, 3)'; minWidth = 'calc(100% - 2px)' }) } | Should -Not -BeNullOrEmpty
+        New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'var(--x, "a")'; minWidth = "calc(1px)`n" }) } | Should -Not -BeNullOrEmpty
     }
     It 'takes no name that JavaScript keeps for itself: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
         $name = $_
@@ -151,6 +152,13 @@ Describe 'New-UDSurvey -Definition' {
 }
 
 Describe 'New-UDSurvey -Context' {
+    It 'reads a star as the name it is' {
+        $context = '{"*":1,"owner":"me","list":[1],"grid":{"r":{"c":1,"x":2}}}'
+        $grid = @{ type = 'matrixdropdown'; name = 'grid'; columns = @(@{ name = 'c' }); rows = @('r') }
+        foreach ($title in '{*}', '{#*}', '{*[0].x}') { (New-UDSurvey -Definition @{ title = $title; elements = @($grid) } -Context $context).context | Should -Not -Match 'owner|list|"x"' -Because $title }
+        (New-UDSurvey -Definition @{ elements = @(@{ type = 'text'; name = '*' }) } -Context $context).context | Should -Be '{"*":1}'
+        (New-UDSurvey -Definition @{ elements = @($grid) } -Context $context).context | Should -Be '{"grid":{"r":{"c":1}}}'
+    }
     It 'sends of the context only what the form uses' {
         $definition = @{
             title             = 'Order of {customer.name}'

@@ -36,8 +36,9 @@ function Select-UDSurveyAnswer {
         $name = $key.EndsWith('-Comment') ? $key.Substring(0, $key.Length - 8) : $key
         $known = @(foreach ($set in $Names) { if ($set.ContainsKey($Place)) { , $set[$Place] } })
         $isNamed = [bool]@($known | Where-Object { $_.Contains($name) -or $_.Contains($key) }).Count
-        if (-not $isNamed -and -not @($known | Where-Object { $_.Contains('*') }).Count) { $null = $Node.Remove($key); continue }
-        $step = $isNamed ? $name : '*'
+        # an empty name stands for all, such as the rows of a matrix
+        if (-not $isNamed -and -not @($known | Where-Object { $_.Contains('') }).Count) { $null = $Node.Remove($key); continue }
+        $step = $isNamed ? $name : ''
         $below = $Place ? "$Place/$step" : $step
         $value = $Node[$key]
         if ($value -isnot [System.Text.Json.Nodes.JsonObject] -and $value -isnot [System.Text.Json.Nodes.JsonArray]) { continue }
