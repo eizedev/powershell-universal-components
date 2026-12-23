@@ -68,6 +68,23 @@ Describe 'New-UDSurvey' {
         { New-UDSurvey -Definition $json -LoadOptions @{ zz = { 1 } } } | Should -Throw -ErrorId 'UDSurvey.LoadOptions*'
         { New-UDSurvey -Definition $json -ActiveStep nope } | Should -Throw -ErrorId 'UDSurvey.ActiveStep*'
     }
+    It 'takes a definition as lines of a file, a hashtable and an object alike' {
+        $file = Join-Path $TestDrive 'form.json'
+        Set-Content -LiteralPath $file -Value '{', '  "title": "T",', '', '  "pages": [{ "name": "p", "elements": [{ "type": "text", "name": "Host", "isRequired": true }] }]', '}'
+        Set-Content -LiteralPath "$file.title" -Value 'T'
+        $table = @{ title = Get-Content -LiteralPath "$file.title"; pages = @(@{ name = 'p'; elements = @(@{ type = 'text'; name = 'Host'; isRequired = $true }) }) }
+        $forms = (Get-Content -LiteralPath $file), $table, (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json)
+        foreach ($form in $forms) {
+            $definition = Definition (New-UDSurvey -Definition $form)
+            $definition.title | Should -BeExactly 'T'
+            $definition.pages.Count | Should -Be 1
+            $definition.pages[0].elements[0].name | Should -BeExactly 'Host'
+            $definition.pages[0].elements[0].isRequired | Should -BeTrue
+        }
+        $loop = @{}
+        $loop.pages = @($loop)
+        foreach ($wrong in (Get-Item -LiteralPath $file), 5, ' ', @(1, 2), $loop) { { New-UDSurvey -Definition $wrong } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*' }
+    }
     It 'names every mistake of a definition with its place' {
         $json = '{"pages":[{"name":"p","elements":[{"type":"txt","name":"x"},{"type":"text","Name":"y","visibleIf":"{a} = "},{"type":"file","name":"f"}]}],"triggers":[{"type":"complete","expression":"foo()"}]}'
         $problem = { New-UDSurvey -Definition $json } | Should -Throw -ErrorId 'UDSurvey.Definition*' -PassThru

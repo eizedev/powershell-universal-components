@@ -18,8 +18,9 @@ function New-UDSurvey {
     .PARAMETER Content
         New-UDSurveyStep, or fields and groups directly for a form of one step.
     .PARAMETER Definition
-        A SurveyJS definition as JSON text, in place of -Content. Keys and types SurveyJS does not know
-        and broken expressions are an error that names the place.
+        A SurveyJS definition, in place of -Content: JSON text, its lines from Get-Content, a hashtable or
+        an object. Keys keep their case. Keys and types SurveyJS does not know and broken expressions are
+        an error that names the place.
     .PARAMETER LoadOptions
         The list scripts of a -Definition, by field name: @{ cluster = { Get-Cluster } }, for a field of a
         repeating group 'group.field'. In place of a script also @{ Script = { ... }; DependsOn = ...;
@@ -62,7 +63,7 @@ function New-UDSurvey {
             New-UDSurveyField -Name datacenter -Type Select -HideWhenEmpty -LoadOptions { Get-DatacenterName -VCenter $EventData.Context.vcenter }
         } -OnFinish { Show-UDToast -Message $EventData.Context.vcenter }
     .EXAMPLE
-        New-UDSurvey -Definition (Get-Content ./order.json -Raw) -LoadOptions @{ site = { Get-SiteName } } -OnFinish { Add-Order $EventData.Context }
+        New-UDSurvey -Definition (Get-Content ./order.json) -LoadOptions @{ site = { Get-SiteName } } -OnFinish { Add-Order $EventData.Context }
     .OUTPUTS
         System.Collections.Hashtable - the component for PSU to render.
     #>
@@ -73,7 +74,7 @@ function New-UDSurvey {
     param(
         [string]$Id = [guid]::NewGuid().ToString(),
         [Parameter(Mandatory, ParameterSetName = 'Content')][scriptblock]$Content,
-        [Parameter(Mandatory, ParameterSetName = 'Definition')][string]$Definition,
+        [Parameter(Mandatory, ParameterSetName = 'Definition')][object]$Definition,
         [Parameter(ParameterSetName = 'Definition')][hashtable]$LoadOptions = @{},
         [AllowNull()][object]$Context,
         [string]$ActiveStep,
@@ -94,7 +95,8 @@ function New-UDSurvey {
         $json, $info, $lists = (ConvertTo-Json -InputObject $form.Definition -Depth 40 -Compress), $form.Info, $form.Lists
     }
     else {
-        $json, $info, $lists = $Definition, (Get-UDSurveyDefinitionInfo -Definition $Definition), @{}
+        $json = ConvertTo-UDSurveyDefinitionText $Definition
+        $info, $lists = (Get-UDSurveyDefinitionInfo -Definition $json), @{}
         foreach ($name in $LoadOptions.Keys) { $lists[$name] = New-UDSurveyList -Field $name -Value $LoadOptions[$name] }
     }
     if ($ActiveStep -and '' -notin $info.Steps -and $ActiveStep -notin $info.Steps) { Stop-UDSurvey -Id 'ActiveStep' -Message ('-ActiveStep {0}: the steps are {1}.' -f $ActiveStep, ($info.Steps -join ', ')) }
