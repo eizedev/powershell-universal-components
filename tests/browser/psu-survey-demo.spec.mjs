@@ -4,7 +4,7 @@
 // skipped in CI.
 import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
-import { answer, choose, externalPerson, inServer, next, onDisks, orderServer, purpose, reviewIncident, twoServers } from "./survey-showcase.mjs";
+import { answer, choose, externalPerson, inServer, next, onDisks, openCode, orderServer, purpose, reviewIncident, twoServers } from "./survey-showcase.mjs";
 
 const base = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const FORM = ".udsv";
@@ -250,8 +250,11 @@ test.describe("survey demo showcase on PSU", () => {
     for (const width of [1440, 390]) {
         test(`Every page at ${width} pixels, light and dark: the form follows the theme, nothing is wider than the window`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
-            for (const path of ["server", "order", "onboarding", "incident"]) {
+            const codes = { server: "-HideWhenEmpty", order: "Get-OrderNameError", onboarding: "contract=External", incident: '"type": "rating"' };
+            for (const [path, code] of Object.entries(codes)) {
                 const form = await open(page, path);
+                // the longest lines of the page: they scroll in their block
+                await expect((await openCode(page)).filter({ hasText: code })).toBeVisible();
                 const text = [];
                 for (const mode of ["light", "dark"]) {
                     if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {

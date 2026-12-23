@@ -20,18 +20,19 @@ App content (admin console > Apps > create, or a script):
 New-UDSurveyShowcase
 ```
 
-Each of the four pages answers one question. Whether you need the module for your form at all:
+Each of the four pages answers one question. **Code of this example** below the form opens the lines or the
+file behind it. Whether you need the module for your form at all:
 [Next to PSU's own form](index.md#next-to-psus-own-form).
 
 ## How does a step show only when it applies?
 
-![Server page in the light theme: the lab is chosen, the steps are Purpose, vCenter, Machine and Storage without a datacenter, and below the form stand the lines of the datacenter step with -HideWhenEmpty](../assets/survey-showcase-server-light.png#only-light)
-![Server page in the dark theme: the lab is chosen, the steps are Purpose, vCenter, Machine and Storage without a datacenter, and below the form stand the lines of the datacenter step with -HideWhenEmpty](../assets/survey-showcase-server-dark.png#only-dark)
+![Server page in the light theme: the lab is chosen, the steps are Purpose, vCenter, Machine and Storage without a datacenter, and the open panel Code of this example shows the datacenter step with -HideWhenEmpty](../assets/survey-showcase-server-light.png#only-light)
+![Server page in the dark theme: the lab is chosen, the steps are Purpose, vCenter, Machine and Storage without a datacenter, and the open panel Code of this example shows the datacenter step with -HideWhenEmpty](../assets/survey-showcase-server-dark.png#only-dark)
 
 **Server** is a request for a virtual machine:
 
-- The lab has no datacenters, so its list is empty and the Datacenter step disappears. The page shows the
-  lines that do this: `-HideWhenEmpty` at the only field of the step.
+- The lab has no datacenters, so its list is empty and the Datacenter step disappears. `-HideWhenEmpty`
+  at the only field of the step does this.
 - A cluster list shows only what the chosen place has, a datastore list only what has room for the disk.
 - Another vCenter clears the operating system, because each has its own templates.
 - Production asks for a change number, the other environments do not.
@@ -53,14 +54,13 @@ can repeat entries too. This page adds:
 - Two servers with the same name are refused, and the message stands at the second one.
 - A review shows all servers before the reader sends them.
 
-`-OnFinish` checks every server again and shows one request per server. Below the form, the page shows the
-lines of an entry and the check of the names. How it works:
+`-OnFinish` checks every server again and shows one request per server. How it works:
 [Groups and repeating entries](fields.md#groups-and-repeating-entries).
 
 ## Can a form come from a table?
 
-![Onboarding page in the light theme: External is chosen and the fields company and contract end show, and below the form stands the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-light.png#only-light)
-![Onboarding page in the dark theme: External is chosen and the fields company and contract end show, and below the form stands the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-dark.png#only-dark)
+![Onboarding page in the light theme: External is chosen and the fields company and contract end show, and the open panel Code of this example shows the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-light.png#only-light)
+![Onboarding page in the dark theme: External is chosen and the fields company and contract end show, and the open panel Code of this example shows the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-dark.png#only-dark)
 
 **Onboarding** announces a new colleague. Each field is a row of a CSV file, with its step, type,
 options and condition. The page reads the file when it opens, so a new row is a new field. Rows of a SQL
@@ -73,8 +73,8 @@ names what is wrong, so no answer goes unchecked.
 
 ## Can a form come from a JSON file?
 
-![Incident review page in the light theme: a service list, a rating from 1 to 5 and a question that shows for a severe incident, and below the form the JSON definition with the rating](../assets/survey-showcase-incident-light.png#only-light)
-![Incident review page in the dark theme: a service list, a rating from 1 to 5 and a question that shows for a severe incident, and below the form the JSON definition with the rating](../assets/survey-showcase-incident-dark.png#only-dark)
+![Incident review page in the light theme: a service list, a rating from 1 to 5 and a question that shows for a severe incident, and the open panel Code of this example shows the JSON definition with the rating](../assets/survey-showcase-incident-light.png#only-light)
+![Incident review page in the dark theme: a service list, a rating from 1 to 5 and a question that shows for a severe incident, and the open panel Code of this example shows the JSON definition with the rating](../assets/survey-showcase-incident-dark.png#only-dark)
 
 **Incident review** is a SurveyJS definition. It uses question types that have no command: a rating, a
 table and a ranking. The list of services comes from PowerShell: [A form as JSON](schema.md).
@@ -105,16 +105,16 @@ For a page in your own app, take:
 
 - the file of the page, such as `Server.ps1`, and the one with its data and checks, such as `Server.Data.ps1`
 - `Answers.ps1`, which all checks use
-- the layout values at the top of `Showcase.ps1`: `$column`, `$question`, `$below` and `$codeBlock`
+- the layout values at the top of `Showcase.ps1`: `$column`, `$question` and `$codeBlock`
 - for the order also `Server.Data.ps1`, for the other two forms `onboarding-form.csv` or `incident-form.json`
 
-Leave out what is marked "only for the showcase": it shows the source below the form.
+Leave out what is marked "only for the showcase": it shows the code of the page.
 
 Keep the files together in one folder. Each page file returns a page and finds its data next to itself, so load
 it from your app's script instead of pasting it:
 
 ```powershell
-# the four layout values stand here, above New-UDApp
+# the three layout values stand here, above New-UDApp
 New-UDApp -Title 'Requests' -Pages @(
     . '<folder>/Server.ps1'
 )

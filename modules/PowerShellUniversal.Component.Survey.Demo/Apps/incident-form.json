@@ -31,7 +31,7 @@
           "type": "matrixdynamic",
           "name": "timeline",
           "title": "What happened when?",
-          "rowCount": 2,
+          "rowCount": 1,
           "minRowCount": 1,
           "maxRowCount": 10,
           "addRowText": "Add an entry",

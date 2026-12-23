@@ -16,19 +16,18 @@
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'The page files use them')]
 param()
 
-#region The layout of the pages: a page file that you copy needs these four values
+#region The layout of the pages: a page file that you copy needs these three values
 # Each use takes a copy, .Clone(): New-UDElement writes into the table it gets. Several readers at the same time
 # would write into the same one, a key ends up in it twice, and every page that uses it fails from then on.
 # a form as wide as a desktop window reads badly: text and form share one column
 $column = @{ style = @{ maxWidth = '820px'; margin = '0 auto'; padding = '8px 0 32px' } }
 $question = @{ style = @{ margin = '8px 0 24px'; lineHeight = '1.5' } }
-# what a page shows below its form
-$below = @{ style = @{ marginTop = '32px' } }
+# the checked answers, as JSON
 $codeBlock = @{ style = @{ margin = '0'; padding = '16px'; maxHeight = '420px'; overflow = 'auto'; fontSize = '13px'; border = '1px solid rgba(128, 128, 128, 0.4)'; borderRadius = '8px' }; tabIndex = 0 }
 #endregion
 
 function Get-SourceLine {
-    <# .SYNOPSIS The lines of a page's file between "#region <Region>" and "#endregion", which the page shows below its form. Only for the showcase. #>
+    <# .SYNOPSIS The lines of a page's file between "#region <Region>" and "#endregion", which the page shows as its code. Only for the showcase. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$File, [Parameter(Mandatory)][string]$Region)
     $source = Get-Content -LiteralPath (Join-Path $PSScriptRoot $File) -Raw

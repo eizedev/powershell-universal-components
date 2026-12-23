@@ -216,7 +216,17 @@ Describe 'Survey demo module' {
 
         It 'keeps the layout that all readers share out of the hands of New-UDElement, on the pages and in a result' {
             Send-Answer 'Incident review' onFinish @{ service = 'Mail'; severity = 2; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
-            foreach ($layout in $column, $question, $below, $codeBlock) { $layout.Keys | Should -Not -Contain className }
+            foreach ($layout in $column, $question, $codeBlock) { $layout.Keys | Should -Not -Contain className }
+        }
+
+        It 'shows the code of <Page> as <Language>' -ForEach @(
+            @{ Page = 'Server'; Language = 'powershell'; Part = '-HideWhenEmpty' }
+            @{ Page = 'Server order'; Language = 'powershell'; Part = 'function Get-OrderNameError' }
+            @{ Page = 'Onboarding'; Language = 'csv'; Part = 'contract=External' }
+            @{ Page = 'Incident review'; Language = 'json'; Part = '"type": "rating"' }
+        ) {
+            $script:codes[$Page].language | Should -Contain $Language
+            $script:codes[$Page].code -join "`n" | Should -BeLike "*$Part*"
         }
 
         It 'gives the answers of an incident review their types, and leaves out what was not asked' {

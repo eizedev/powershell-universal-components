@@ -85,11 +85,22 @@ export async function severeIncident(form) {
     await form.getByRole("textbox", { name: /^Which customers/ }).fill("All shops, by mail at 09:20.");
 }
 
+/** Opens the closed panel with the code of the page and returns the blocks of code in it. */
+export async function openCode(page) {
+    const panel = page.getByRole("button", { name: "Code of this example" });
+    await expect(panel).toHaveAttribute("aria-expanded", "false");
+    await panel.click();
+    const code = page.locator("pre code");
+    await expect(code.first()).toBeVisible();
+    return code;
+}
+
 /** The whole incident review up to and with its last button. */
 export async function reviewIncident(form) {
     await severeIncident(form);
     await next(form);
     const cells = form.getByRole("table").getByRole("textbox");
+    await form.getByRole("button", { name: "Add an entry" }).click();
     for (const [index, value] of ["09:10", "Alert", "09:40", "Rollback"].entries()) await cells.nth(index).fill(value);
     await next(form);
     await expect(form.getByText("A tested rollback")).toBeVisible();
