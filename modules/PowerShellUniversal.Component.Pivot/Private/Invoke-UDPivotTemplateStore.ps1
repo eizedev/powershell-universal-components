@@ -64,7 +64,7 @@ function Invoke-UDPivotTemplateStore {
 
     # a folder, or a custom store's scope and user: list and write as one step, so two saves of a new
     # name at the same moment neither store it twice nor go over the limit
-    $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { 'store|{0}|{1}|{2}' -f (Get-UDPivotSha256 -Text $Store.Save.ToString()), $context.Scope, $context.UserKey }
+    $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { 'store|{0}|{1}|{2}' -f (Get-UDPivotSha256 -Text (Get-UDPivotStoredCode -Store $Store).Block['Save'].ToString()), $context.Scope, $context.UserKey }
 
     $checkedName = ConvertTo-UDPivotTemplateName -Name $Name
     $context.Request['Name'] = $checkedName
