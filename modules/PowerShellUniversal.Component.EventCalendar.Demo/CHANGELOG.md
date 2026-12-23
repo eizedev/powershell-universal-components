@@ -5,11 +5,18 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+### Changed
+
+- Requires PowerShellUniversal.Component.EventCalendar 0.1.1, which has a security fix for the CSV export.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
 
 - `New-UDEventCalendarShowcase`: an app with operations, team and rooms pages and generated data ([#440](https://github.com/eizedev/powershell-universal-components/issues/440)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1...HEAD
+[0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0

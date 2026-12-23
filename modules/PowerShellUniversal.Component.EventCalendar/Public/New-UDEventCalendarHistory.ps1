@@ -21,9 +21,11 @@ function New-UDEventCalendarHistory {
     .PARAMETER Label
         The column with a run's label (its date). Default: Label.
     .PARAMETER Planned
-        The planned value, drawn as a line. Without it no run is marked slow.
+        The planned value, a number of 0 or more, drawn as a line. Without it, or with an empty value, no run
+        is marked slow. Any other value counts as none, with a warning.
     .PARAMETER SlowFactor
-        A run is slow above -Planned times this. Default: 1.15.
+        A run is slow above -Planned times this, a number from 1 to 100. Default: 1.15, also for an empty value
+        and, with a warning, for any other.
     .PARAMETER Unit
         The unit after a value, e.g. min.
     .EXAMPLE
@@ -40,23 +42,29 @@ function New-UDEventCalendarHistory {
         [string]$Value = 'Value',
         [string]$Failed = 'Failed',
         [string]$Label = 'Label',
-        [double]$Planned,
-        [ValidateRange(1, 100)][double]$SlowFactor = 1.15,
-        [string]$Unit
+        [AllowNull()][object]$Planned,
+        [AllowNull()][object]$SlowFactor = 1.15,
+        [AllowNull()][object]$Unit
     )
-    $hasPlanned = $PSBoundParameters.ContainsKey('Planned')
+    $plannedNumber = ConvertTo-UDEventCalendarNumber $Planned
+    $hasPlanned = $null -ne $plannedNumber
+    if (-not $hasPlanned -and "$Planned") { Write-Warning 'New-UDEventCalendarHistory: -Planned is not a number of 0 or more, so the history shows no plan.' }
+    $factor = ConvertTo-UDEventCalendarNumber $SlowFactor
+    if ($null -eq $factor -or $factor -lt 1 -or $factor -gt 100) {
+        if ("$SlowFactor") { Write-Warning 'New-UDEventCalendarHistory: -SlowFactor is not a number from 1 to 100, so 1.15 counts.' }
+        $factor = 1.15
+    }
     $position = 0
     $notNumber = [System.Collections.Generic.List[int]]::new()
     $list = foreach ($run in (ConvertTo-PSUComponentData -InputObject $Runs)) {
         $position++
         $v = $run.PSObject.Properties[$Value]
         if (-not $v -or $null -eq $v.Value) { continue }
-        # a number of 0 or more: not a boolean, not empty text, not NaN or infinite
-        $number = if ($v.Value -is [bool] -or ($v.Value -is [string] -and -not $v.Value.Trim())) { $null } else { $v.Value -as [double] }
-        if ($null -eq $number -or [double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -lt 0) { $notNumber.Add($position); continue }
+        $number = ConvertTo-UDEventCalendarNumber $v.Value
+        if ($null -eq $number) { $notNumber.Add($position); continue }
         $f = $run.PSObject.Properties[$Failed]
         $l = $run.PSObject.Properties[$Label]
-        $state = if ($f -and $f.Value -eq $true) { 'failed' } elseif ($hasPlanned -and $number -gt $Planned * $SlowFactor) { 'slow' } else { 'ok' }
+        $state = if ($f -and $f.Value -eq $true) { 'failed' } elseif ($hasPlanned -and $number -gt $plannedNumber * $factor) { 'slow' } else { 'ok' }
         [pscustomobject]@{ value = $number; state = $state; label = if ($l -and $null -ne $l.Value) { [string]$l.Value } else { '' } }
     }
     if ($notNumber.Count) {
@@ -64,7 +72,7 @@ function New-UDEventCalendarHistory {
     }
     $list = @($list)
     if ($list.Count -gt 100) { $list = $list[-100..-1] }
-    $history = [ordered]@{ PSTypeName = 'UDEventCalendar.History'; runs = $list; unit = $Unit }
-    if ($hasPlanned) { $history.planned = $Planned }
+    $history = [ordered]@{ PSTypeName = 'UDEventCalendar.History'; runs = $list; unit = [string]$Unit }
+    if ($hasPlanned) { $history.planned = $plannedNumber }
     [pscustomobject]$history
 }

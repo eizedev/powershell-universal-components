@@ -79,8 +79,11 @@ Wrong or missing parameters (an engine's parameter given to the other, `-Uri` wi
 plain errors before anything runs.
 
 `-ErrorVariable` holds the error record once, the same one `catch` gets. With `-ErrorVariable +name`
-the entries you had before stay in front of it. These errors stop the call with every `-ErrorAction`,
-also `SilentlyContinue`: handle them with `try` and `catch`.
+the entries you had before stay in front of it. An error of `Invoke-UDPivotReport`, `Get-UDPivotSource`
+or `New-UDPivotUserToken` stops the call with every `-ErrorAction`, also `SilentlyContinue`: handle it
+with `try` and `catch`. When the server or the sign-in fails, `New-UDPivotReport -Uri`
+does not stop: the report tells the reader, the log gets a warning, and only `-ErrorAction Stop` throws
+([rows from a server](server-rows.md#when-the-server-gives-no-rows)).
 
 ```powershell
 try { Invoke-UDPivotReport -Engine Rest -Uri $uri -Token $Secret:PivotkitToken -Data $rows -View $view -OutFile $file }

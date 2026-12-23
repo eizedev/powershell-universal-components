@@ -18,7 +18,7 @@ test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", 
     assert.equal(safeUrl("/ops/assets/SRV1"), "/ops/assets/SRV1");
     assert.equal(safeUrl(" https://example.com/x "), "https://example.com/x");
     assert.equal(safeUrl("mailto:ops@example.com"), "mailto:ops@example.com");
-    for (const bad of ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://ok.example/\r\nx", "ops/x", "", null, 42]) {
+    for (const bad of ["javascript:alert(1)", "javascript:alert(1)//http://x", "data:text/html,mailto:a", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://ok.example/\r\nx", "/a\u007fb", "ops/x", "", null, 42]) {
         assert.equal(safeUrl(bad), null, String(bad));
     }
 });
@@ -140,18 +140,23 @@ test("viewList, duration and the options from props", () => {
 
 test("ICS: RFC 5545 escapes, folding at 75 octets, UTC times and whole days", () => {
     assert.equal(escapeText("a;b,c\\d\ne"), "a\\;b\\,c\\\\d\\ne");
-    const folded = fold("DESCRIPTION:" + "ä".repeat(60));
-    for (const line of folded.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
-    assert.equal(folded.replace(/\r\n /g, ""), "DESCRIPTION:" + "ä".repeat(60));
+    assert.equal(escapeText("a\rb\r\nc\u0000\u000b\u001f\u007f\td"), "a\\nb\\nc\td", "every line break escaped, no control character but the tab");
+    for (let code = 0; code < 32; code++) if (![9, 10, 13].includes(code)) assert.equal(escapeText(`a${String.fromCharCode(code)}b`), "ab", code.toString(16));
+    for (const text of ["ä".repeat(60), "a".repeat(200)]) {
+        const folded = fold("DESCRIPTION:" + text);
+        for (const line of folded.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+        assert.equal(folded.replace(/\r\n /g, ""), "DESCRIPTION:" + text);
+    }
     assert.equal(dateProperty("DTSTART", new Date(2026, 11, 8, 22, 0), false, "Europe/Berlin"), "DTSTART:20261208T210000Z");
     assert.equal(dateProperty("DTSTART", new Date(2026, 6, 8, 22, 0), false, "Europe/Berlin"), "DTSTART:20260708T200000Z", "summer time");
     assert.equal(dateProperty("DTEND", new Date(2026, 11, 8, 9, 0), false, "+02:00"), "DTEND:20261208T070000Z");
     assert.equal(dateProperty("DTSTART", new Date(2026, 11, 24), true, "UTC"), "DTSTART;VALUE=DATE:20261224");
-    const ics = toIcs([{ id: "a,1", title: "Patch; Ring 0", start: new Date(2026, 11, 8, 22), end: new Date(2026, 11, 9, 1), description: "x" }], { timeZone: "UTC", now: new Date(Date.UTC(2026, 11, 13, 12)) });
+    const ics = toIcs([{ id: "a,1", title: "Patch; Ring 0", start: new Date(2026, 11, 8, 22), end: new Date(2026, 11, 9, 1), description: "x;\\\nATTACH:y" }], { timeZone: "UTC", now: new Date(Date.UTC(2026, 11, 13, 12)) });
     assert.match(ics, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
-    assert.match(ics, /\r\nUID:a\\,1@eventcalendar\.psu\r\nDTSTAMP:20261213T120000Z\r\nDTSTART:20261208T220000Z\r\nDTEND:20261209T010000Z\r\nSUMMARY:Patch\\; Ring 0\r\n/);
+    assert.match(ics, /\r\nUID:a\\,1@eventcalendar\.psu\r\nDTSTAMP:20261213T120000Z\r\nDTSTART:20261208T220000Z\r\nDTEND:20261209T010000Z\r\nSUMMARY:Patch\\; Ring 0\r\nDESCRIPTION:x\\;\\\\\\nATTACH:y\r\n/);
     assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
     assert.doesNotMatch(ics, /TZID/);
+    assert.ok(toIcs([{ id: "1", title: "ä".repeat(100), start: new Date(2026, 11, 8) }]).split("\r\n").every((line) => Buffer.byteLength(line) <= 75), "long lines are folded");
 });
 
 test("export rows: wall-clock dates, resource titles, type labels, labelled details", () => {
@@ -174,11 +179,11 @@ test("export rows: wall-clock dates, resource titles, type labels, labelled deta
 });
 
 test("export: a cell that starts like a formula is written as text in CSV, and a title's line break stays inside the ICS field", () => {
-    const events = toCalendarEvents(["=SUM(A1)", "+1", "-1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
+    const events = toCalendarEvents(["=SUM(A1)", "+A1", "-A1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
         .map((e) => ({ ...e, start: new Date(2026, 11, 8, 22), end: null }));
     const options = { locale: "en-US", timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n };
     const csv = exportFile("csv", events, options).data;
-    for (const cell of ["'=SUM(A1)", "'+1", "'-1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
+    for (const cell of ["'=SUM(A1)", "'+A1", "'-A1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
     const ics = exportFile("ics", events, options).data;
     assert.match(ics, /\r\nSUMMARY:line one\\nline two\r\n/);
     assert.doesNotMatch(ics, /\r\nline two/);
@@ -522,4 +527,14 @@ test("a drop reports -OnChange only when the event changed; after a touch the pa
 
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b1").selected, []);
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b2").selected, ["b2"]);
+});
+
+test("a timeline subtitle shows only whole: beside the title and the time, and within the timeline's width", async () => {
+    const { hasRoom } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/subtitles.js");
+    const box = (left, right) => ({ left, right });
+    assert.equal(hasRoom(box(60.4, 90), box(0, 61), 300), true, "edge to edge, rounded");
+    assert.equal(hasRoom(box(40, 70), box(0, 61), 300), false, "partly under the time");
+    assert.equal(hasRoom(box(61, 400), box(0, 61), 300), false, "wider than the timeline");
+    assert.equal(hasRoom(box(200, 239), box(239, 300), 300), true, "right to left");
+    assert.equal(hasRoom(box(230, 270), box(239, 300), 300), false, "right to left, partly under the time");
 });

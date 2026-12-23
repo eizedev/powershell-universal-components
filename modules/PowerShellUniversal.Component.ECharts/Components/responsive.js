@@ -105,6 +105,14 @@ function narrowGrid(option, props) {
     return { left: 4, right: Math.max(8, endNameRoom(!props.horizontal && endNameOf(option))) };
 }
 
+// a tiny chart shows no toolbox: its plot starts where it would without one (optionParts.js plotTop)
+function bareTops(option) {
+    if (!option.toolbox) return {};
+    const topOf = (part) => (typeof part?.top === "number" && part.bareTop !== undefined ? { top: part.bareTop } : {});
+    const parts = ["grid", "matrix", "calendar", "singleAxis", "series"].filter((key) => [option[key]].flat().some((part) => topOf(part).top !== undefined));
+    return Object.fromEntries(parts.map((key) => [key, Array.isArray(option[key]) ? option[key].map(topOf) : topOf(option[key])]));
+}
+
 // the rules for the chart's breakpoints, without the keys the app set in -Options
 function rulesFor(props, narrow, tiny, option) {
     const at = breakpoints(props);
@@ -160,7 +168,8 @@ export function responsive(option, props, ctx = {}) {
     const tiny = {
         legend: option.legend && option.legend.show ? { textStyle: { fontSize: 10 }, itemWidth: 10, itemHeight: 8 } : undefined,
         toolbox: option.toolbox ? { show: false } : undefined,
-        series: props.dataLabels && TINY_UNLABELLED.has(type) ? series.map(() => ({ label: { show: false } })) : undefined
+        series: props.dataLabels && TINY_UNLABELLED.has(type) ? series.map(() => ({ label: { show: false } })) : undefined,
+        ...bareTops(option)
     };
     return rulesFor(props, narrow, tiny, option);
 }

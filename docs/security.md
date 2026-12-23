@@ -36,6 +36,27 @@ A PSU secret with the pivot module's signing key lets any script that reads it s
 token for any user, within the issuer's scopes
 ([a token for the signed-in user](pivot/server-sign-in.md#a-token-for-the-signed-in-user)).
 
+## CSV export
+
+A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a formula, and may split a text at a
+comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts and Event calendar
+modules writes a `'` where a text could run as a formula:
+
+- before a text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, but not before a number such as `-5` or
+  `+49 30 1234567`. A list line `- Milk` and a name `@anna` get one too;
+- inside a text, before a `=` after another separator than the file's own, and before a `+`, `-` or `@` there when a function, another
+  program or file, or a sheet written with `!` follows, also in a later column of the row. `Anna; +49 30 1234567` stays as it is;
+- at the end of a text in double quotes that ends with a line break or another separator than the file's own. The only
+  value of a row gets it only when it holds a line break;
+- before a first title that starts with `sep=`, which a spreadsheet takes for the file's separator.
+
+A text with the file's own separator stands in double quotes. A spreadsheet that is told to ignore them, or to
+split at another character such as a blank, can still find a formula.
+
+Number columns stay numbers. Both exports leave out invisible characters that change the text direction. The
+XLSX export keeps the texts above as they are. It leaves out characters the format does not allow and cuts a text at 32,767 characters,
+the most an Excel cell holds.
+
 ## Network requests
 
 - **ECharts** makes none: neither its commands nor its bundle request anything.

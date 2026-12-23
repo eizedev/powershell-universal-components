@@ -1,7 +1,7 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "./formatters.js";
 import { html } from "./html.js";
-import { list, num, unique, displayName, isPlainObject, valueFormatter, titleOf, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
+import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 
 // candlestick, gauge, radar, polar and radial bars, and bump charts (buildOption.js)
 
@@ -15,12 +15,12 @@ export function candlestick(props, rows, keys, ctx) {
     const low = g("low", "low");
     const high = g("high", "high");
     const volumeKey = resolveColumn(props.volume ?? "volume", keys);
-    const xs = rows.map((r) => r[xKey]);
+    const xs = rows.map((r) => scalar(r[xKey]));
     const fmt = valueFormatter(props, ctx.locale);
     const legend = legendOf({ ...props, legend: props.legend || "top" }, Boolean(volumeKey));
     const compact = formatter("compact", ctx.locale);
     const grids = volumeKey
-        ? [{ left: 12, right: 24, top: props.title ? 76 : 56, height: "52%", containLabel: true }, { left: 12, right: 24, top: "74%", height: "12%", containLabel: true }]
+        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, top: "74%", height: "12%", containLabel: true }]
         : [gridOf(props, legend)];
     const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true }, boundaryGap: true }));
     const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
