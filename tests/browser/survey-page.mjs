@@ -88,37 +88,6 @@ export async function openForm(page, definition, { scripts = {}, lists = [], con
     return { calls, asked };
 }
 
-/**
- * What a second in the page looks like around one element: whether the page draws, and what a click on the
- * element would hit. A page that draws no frame lets every click of Playwright wait for ever.
- * @param {import("@playwright/test").Locator} locator
- * @returns {Promise<{ frames: number, timers: number, longestGap: number, visible: string, first: number[], last: number[], hit: string }>}
- */
-export const drawingAround = (locator) => locator.evaluate(async (element) => {
-    element.scrollIntoView({ block: "center" });
-    const place = () => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return [x, y, width, height].map(Math.round);
-    };
-    const seen = { frames: 0, timers: 0, longestGap: 0, visible: document.visibilityState, first: place() };
-    const start = performance.now();
-    let before = start;
-    const draw = () => {
-        seen.frames += 1;
-        if (performance.now() - start < 1000) requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
-    while (performance.now() - start < 1000) {
-        await new Promise((done) => setTimeout(done, 20));
-        seen.timers += 1;
-        seen.longestGap = Math.max(seen.longestGap, Math.round(performance.now() - before));
-        before = performance.now();
-    }
-    const [x, y, width, height] = place();
-    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-    return { ...seen, last: [x, y, width, height], hit: element.contains(hit) ? "the element" : (hit?.outerHTML.slice(0, 200) ?? "nothing") };
-});
-
 /** A definition with every place that can show a picture, a video or a frame: `player` stands where a frame is possible. */
 export const pictures = (address, player = address) => {
     const kinds = {

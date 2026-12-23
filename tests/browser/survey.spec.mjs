@@ -1,7 +1,7 @@
 // The form of New-UDSurvey in a real page: what a reader sees and where the focus is, which the unit tests
 // (tests/js/survey-form.test.js) cannot show. The page stands in for a PSU app (survey-page.mjs).
 import { expect, test } from "@playwright/test";
-import { drawingAround, isBuilt, openForm, pictures } from "./survey-page.mjs";
+import { isBuilt, openForm, pictures } from "./survey-page.mjs";
 
 // CI builds the bundle first: there a missing one is a failure, not a skip
 test.skip(!isBuilt && !process.env.CI, "build the Survey module first");
@@ -41,10 +41,7 @@ const loadedBy = async (page, address, { player = address, ...props } = {}) => {
         files: { "/pictures": ["application/json", JSON.stringify([{ value: 1, imageLink: address }])] }
     }));
     await wait(400);
-    const details = page.getByRole("button", { name: "Show Details" });
-    const seen = await step("the page draws", () => drawingAround(details));
-    expect(seen.frames, `the page draws nothing: ${JSON.stringify(seen)}`).toBeGreaterThan(1);
-    await step(`show the details of a row ${JSON.stringify(seen)}`, () => details.click());
+    await step("show the details of a row", () => page.getByRole("button", { name: "Show Details" }).click());
     await wait(300);
     await step("the page still answers", () => page.evaluate(() => new Promise((done) => requestAnimationFrame(done))));
     return asked;
@@ -67,6 +64,7 @@ test("pictures and videos load from the app's own server", async ({ page }) => {
 });
 
 test("frames and videos load from another server with -AllowedUrl", async ({ page }) => {
+    // not one address for both: in WebKit on Linux, Playwright can take a video with a frame's address for a navigation of the page that never ends
     const picture = "https://cdn.example/x.png";
     const asked = await loadedBy(page, picture, { player: "https://youtu.be/abc123", allowedUrl: ["https://cdn.example/", "https://www.youtube.com/embed/"] });
     expect(new Set(asked)).toEqual(new Set([picture, "https://www.youtube.com/embed/abc123"]));
