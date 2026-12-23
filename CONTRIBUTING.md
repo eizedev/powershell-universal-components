@@ -80,6 +80,10 @@ Then, depending on what you changed:
 - Prefer a small own wrapper over a wrapper package.
 - Never bundle React, ReactDOM or `UniversalDashboard`: PSU provides them ([AGENTS.md](AGENTS.md#rules-that-matter-here)).
 
+## Triage
+
+Maintainers give each new issue the label of the module its form names, and a milestone.
+
 ## Adding a module
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse

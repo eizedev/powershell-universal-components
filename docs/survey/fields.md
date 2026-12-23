@@ -7,7 +7,8 @@ description: The field types of New-UDSurvey, required fields, limits and patter
 
 `-Content` of `New-UDSurvey` takes fields, groups of fields, and steps. Every field has a `-Name`. Your
 scripts find its answer under that name in `$EventData.Context`. Names consist of letters, digits, and `_`,
-start with a letter, and differ in more than case. `-Label` takes any text.
+do not start with a digit, and differ in more than case. SurveyJS uses `locale`, `self`, and `questioncount` itself, so
+they are not allowed. `-Label` takes any text.
 
 ## Field types
 
@@ -111,8 +112,18 @@ $rows = @(
 New-UDSurvey -Content { $rows | New-UDSurveyField }
 ```
 
-An empty cell counts as not given. `Required` needs `$true` or `$false`. A CSV file holds only text, so
-convert that column first.
+An empty cell counts as not given. A CSV file holds only text, so turn `Required` into `$true` or `$false`, and split
+`Options` into its values:
+
+```powershell
+$rows = @'
+Name,Label,Type,Required,Options
+host,Host name,Text,true,
+system,System,Select,true,Windows|Linux
+'@ | ConvertFrom-Csv | Select-Object Name, Label, Type, @{ Name = 'Required'; Expression = { $_.Required -eq 'true' } },
+    @{ Name = 'Options'; Expression = { if ($_.Options) { $_.Options -split '\|' } } }
+New-UDSurvey -Content { $rows | New-UDSurveyField }
+```
 
 ## Language and texts
 

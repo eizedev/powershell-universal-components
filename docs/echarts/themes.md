@@ -70,7 +70,7 @@ is not set leaves the module's own default.
 
 The [event calendar](../eventcalendar/themes.md) reads `--psu-chart-1` ... `--psu-chart-12`, `-text`,
 `-muted`, `-grid`, `-accent` and `-font-size` too, under its own `--psu-calendar-*` properties. The
-[survey form](../survey/themes.md) reads the last five and `-error`, under its `--psu-survey-*` properties.
+[survey form](../survey/themes.md) reads `-accent`, `-text`, `-muted`, `-grid`, `-error` and `-font-size`, under its `--psu-survey-*` properties.
 
 "One ECharts chart" names the parameter that sets the same for a single chart and wins over the
 property. `-LightTheme` and `-DarkTheme` reach the colours through the ECharts theme, which the

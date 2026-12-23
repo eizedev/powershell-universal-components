@@ -7,7 +7,8 @@ description: Show a SurveyJS definition with New-UDSurvey -Definition, load its 
 
 A form can also be data. SurveyJS describes a form as JSON, the definition. Use one when a form comes
 from a file or a database, when somebody designs it outside PowerShell, or when you need a field type
-the commands do not have.
+the commands do not have. SurveyJS's visual form designer, Survey Creator, needs a paid licence when you build it into
+an app. This module does not contain it and uses only the free Form Library.
 
 --8<-- "examples/who-needs-access-to-which-share.md"
 
@@ -97,7 +98,6 @@ or JavaScript. Still, a definition works with the rights of the reader who opens
 - It can read the values you give in `-Context`, by naming them.
 - It can send GET requests to any address of your PSU server, signed in as the reader.
 - It can send what it reads, and the reader's answers, to an address in `-AllowedUrl`.
-
 
 | Part | What it can do |
 | --- | --- |

@@ -24,7 +24,8 @@ Three scripts run in PowerShell while a reader fills in the form. Each gets the 
 ## Check a step or the whole form
 
 `-OnValidateStep` checks what only your server knows, before the reader goes on. Return nothing when all is
-well, or `New-UDSurveyError`. The form shows the message at the field and stays filled.
+well, or `New-UDSurveyError`. The form shows the message at the field and stays filled. A forged request can skip
+this script, so `-OnFinish` repeats every check that must hold.
 
 ```powershell
 $taken = 'web01', 'sql01'

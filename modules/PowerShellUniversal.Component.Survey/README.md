@@ -45,6 +45,9 @@ The browser gets of `-Context` only what the form uses. HTML in a definition is 
 forms and styles. A definition loads lists and images only from the PSU server and from the addresses in
 `-AllowedUrl`; a picture of such an address may be redirected by its server.
 
+Take definitions only from people you trust: one can read `-Context` and send GET requests to the PSU server as the
+reader. See [What a definition may do](https://powershell-universal-components.eize.dev/survey/schema/#what-a-definition-may-do).
+
 ## License
 
 MIT. Includes SurveyJS Form Library (MIT), DOMPurify (Apache-2.0 or MPL-2.0) and PSU's universal-dashboard

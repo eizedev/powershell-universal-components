@@ -26,7 +26,8 @@ elsewhere.
 - what comes back from the browser: a view from a link, the address bar or a save, and `$EventData`
   (which the app checks as well)
 - the content of a survey definition: its HTML is shown without scripts, forms and styles, and its
-  expressions are read by SurveyJS, never run as code
+  expressions are read by SurveyJS, never run as code. Still, take definitions only from people you trust: one can
+  read `-Context` and send GET requests as the reader ([What a definition may do](survey/schema.md#what-a-definition-may-do))
 - view files, from `-TemplatePath` or a template store
 - a file or pasted data a reader loads into a pivot report (`-AllowImport`)
 - the request headers the pivot module takes the origin of a view file's `$schema` from

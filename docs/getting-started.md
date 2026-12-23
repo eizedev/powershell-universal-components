@@ -112,11 +112,11 @@ conversion more slowly.
 
 ## Try everything
 
-The [showcase app](demo.md) has 14 pages of charts with generated and public data:
-`Install-PSResource PowerShellUniversal.Component.ECharts.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)), then `New-UDEChartShowcase` as an app's
-content. The [pivot showcase app](pivot/demo.md) works the same way:
-`Install-PSResource PowerShellUniversal.Component.Pivot.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)), then `New-UDPivotShowcase`,
-and so do the [event calendar showcase app](eventcalendar/demo.md):
-`Install-PSResource PowerShellUniversal.Component.EventCalendar.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)), then `New-UDEventCalendarShowcase`,
-and the [survey showcase app](survey/demo.md):
-`Install-PSResource PowerShellUniversal.Component.Survey.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)), then `New-UDSurveyShowcase`.
+Each showcase app is a module. Install it with `Install-PSResource`, and use its command as an app's content:
+
+| Showcase app | Module in the PowerShell Gallery | Command |
+| --- | --- | --- |
+| [ECharts](demo.md): 14 pages of charts with generated and public data | [PowerShellUniversal.Component.ECharts.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo) | `New-UDEChartShowcase` |
+| [Pivot](pivot/demo.md): weather data, your own files, a ticket report | [PowerShellUniversal.Component.Pivot.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo) | `New-UDPivotShowcase` |
+| [Event calendar](eventcalendar/demo.md): operations, team and rooms pages | [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo) | `New-UDEventCalendarShowcase` |
+| [Survey](survey/demo.md): a server request, a form from a table, a form from a file | [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo) | `New-UDSurveyShowcase` |

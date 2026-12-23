@@ -28,7 +28,7 @@
                 }
                 New-UDSurveyStep -Name datacenter -Label 'Datacenter' -Content {
                     New-UDSurveyField -Name datacenter -Type Radio -Label 'Datacenter' -Required -HideWhenEmpty -LoadOptions {
-                        $datacenters[$EventData.Context.vcenter]
+                        $datacenters[[string]$EventData.Context.vcenter]
                     }
                 }
                 New-UDSurveyStep -Name machine -Label 'Machine' -Content {
@@ -39,10 +39,11 @@
                 }
             } -OnFinish {
                 $answers = $EventData.Context
-                if ($answers.cluster -notin $clusters["$($answers.vcenter)/$($answers.datacenter)"]) {
+                [string]$cluster, [string]$name = $answers.cluster, $answers.name
+                if ($cluster -notin $clusters["$($answers.vcenter)/$($answers.datacenter)"]) {
                     return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the list.'
                 }
-                New-UDAlert -Severity success -Text "$($answers.name) will run on $($answers.cluster)."
+                New-UDAlert -Severity success -Text "$name will run on $cluster."
             }
         }
     }
@@ -69,7 +70,7 @@
             }
         }
     }
-    @{ Section = 'Survey'; Title = 'What does each script get?'; Text = 'Go through the three steps. Below the form the page shows the $EventData of the script that would run on the server.'; Code = {
+    @{ Section = 'Survey'; Title = 'What does each script get?'; Text = 'Go through the three steps. Below the form the page shows the $EventData of the last script that would run on the server.'; Code = {
             New-UDSurvey -Review -Content {
                 New-UDSurveyStep -Name who -Label 'Who' -Content {
                     New-UDSurveyField -Name account -Label 'Account' -Required -Value 'anna'
@@ -80,6 +81,11 @@
                 }
                 New-UDSurveyStep -Name why -Label 'Why' -Content {
                     New-UDSurveyField -Name reason -Type Multiline -Label 'Reason'
+                }
+            } -OnValidateStep {
+                [string]$from, [string]$until = $EventData.Context.from, $EventData.Context.until
+                if ($EventData.CurrentStep -eq 'when' -and $until -and $until -lt $from) {
+                    New-UDSurveyError -Field until -Message 'Choose a day after the first one.'
                 }
             } -OnStepChange {
                 Write-PSULog -Message "Now on $($EventData.CurrentStep)" -Level Information

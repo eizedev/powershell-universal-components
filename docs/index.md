@@ -1,14 +1,14 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, forms, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, and forms that hand their answers to PowerShell.
 ---
 
 # Components for PowerShell Universal apps
 
 Custom components for [PowerShell Universal](https://devolutions.net/powershell-universal/) (PSU)
-apps, each one a PowerShell module you install on its own. Pass the data as it comes - a DataTable
-from SQL, objects from `Invoke-RestMethod` or any PowerShell command - name the columns, and the
-component is drawn in the browser.
+apps, each one a PowerShell module you install on its own. Pass your data as it comes, a DataTable from SQL,
+objects from `Invoke-RestMethod` or any PowerShell command, and the component draws it in the browser. A form
+works the other way: a reader fills it in, and your script gets the answers.
 
 [Getting started](getting-started.md){ .md-button .md-button--primary }
 [Try it live](try.md){ .md-button }
@@ -23,9 +23,8 @@ component is drawn in the browser.
 
 </div>
 
-The examples on this site run live in your browser, without a PowerShell Universal server: their
-PowerShell ran when the site was built, and script blocks meant for the server show their `$EventData`
-instead of running.
+The examples on this site run live in your browser, without a PowerShell Universal server. A script block meant for
+the server shows its `$EventData` instead of running.
 
 ## ECharts
 
@@ -127,20 +126,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 ## Survey
 
-`New-UDSurvey` puts forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library) into an app. A
-list loads from PowerShell once the answers it needs are there, and a field or a step that does not apply stays out.
-
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.Survey
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
-
-![A survey form in the light theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-light.png#only-light)
-![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
-
-[Survey overview](survey/index.md){ .md-button .md-button--primary }
-[Showcase app (demo)](survey/demo.md){ .md-button }
+`New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library): [overview](survey/index.md), [showcase app](survey/demo.md).
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
@@ -151,18 +137,14 @@ Chromium, Firefox or WebKit (Safari). What was tested and how: [Compatibility](c
 
 ## Questions and stability
 
-The modules are 0.x. A minor release can break things. Each break is marked **Breaking** in the module's
-`CHANGELOG.md`, and [Upgrading](upgrading.md) says what to do. [Versioning](versioning.md) lists what the
-modules treat as public interface.
+The modules are 0.x: a minor release can break things. [Upgrading](upgrading.md) says what to do then,
+and [Versioning](versioning.md) what the modules treat as public interface.
 
 Ask questions and share ideas in [GitHub Discussions](https://github.com/eizedev/powershell-universal-components/discussions). Bugs go into
 [issues](https://github.com/eizedev/powershell-universal-components/issues). Each release of a component module is announced in Discussions too.
 
 ## License
 
-MIT. The bundled libraries keep their own licenses: Apache ECharts (Apache-2.0), ZRender
-(BSD-3-Clause), fflate (MIT), tslib (0BSD), pivotkit,
-dnd-kit and Preact Signals (MIT), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), SurveyJS Form Library (MIT), DOMPurify (Apache-2.0 or MPL-2.0), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
-(`buffer-pipe`, `leb128`), MPL-2.0. The build writes their texts into each module's
-`THIRD-PARTY-NOTICES.txt`. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
+MIT. The bundled libraries keep their own licenses: each module's README names them, and its
+`THIRD-PARTY-NOTICES.txt` holds their texts. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
 and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

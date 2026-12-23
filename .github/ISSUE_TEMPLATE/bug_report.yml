@@ -6,7 +6,7 @@ body:
     id: module
     attributes:
       label: Module
-      description: A showcase app belongs to its module.
+      description: A showcase app belongs to its module. For a page of the documentation site, choose "Several or the site", enter "site" for both versions and the page's address as the command.
       options:
         - ECharts
         - Pivot
@@ -19,8 +19,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Module version
-      description: For the site, enter "site".
+      label: Module or showcase app version
       placeholder: 0.1.0
     validations:
       required: true
@@ -28,7 +27,6 @@ body:
     id: psu
     attributes:
       label: PowerShell Universal version and platform
-      description: For the site, enter "site".
       placeholder: 2026.3.4 on Windows / Linux container
     validations:
       required: true
@@ -36,7 +34,7 @@ body:
     id: code
     attributes:
       label: The command
-      description: The New-UD... call, with a few rows of sample data if possible (no real data). For the site, the address of the page.
+      description: The New-UD... call, with a few rows of sample data if possible (no real data).
       render: powershell
     validations:
       required: true

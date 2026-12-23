@@ -588,6 +588,23 @@ test("Survey: the site's typography stays out of the form, and only pages with a
     await openPage(page, "/survey/schema/");
     const arrow = await page.locator(".udsv .sd-editor-chevron-button svg").first().boundingBox();
     expect(arrow.height).toBeLessThanOrEqual(24);
+    // an opened list belongs to the form: what -Style and -ClassName set there reaches it
+    const form = page.locator(".udsv").first();
+    await form.evaluate((el) => el.style.setProperty("--psu-survey-accent", "rgb(1, 2, 3)"));
+    await form.locator(".sd-dropdown").first().click();
+    const option = form.getByRole("option").first();
+    await expect(option).toBeVisible();
+    expect(await option.evaluate((el) => getComputedStyle(el).getPropertyValue("--udsv-accent"))).toContain("1, 2, 3");
+});
+
+test("Reference: a placeholder of the help, such as <Name>, is text and no HTML tag", async ({ page }) => {
+    for (const path of pages.filter((p) => p.endsWith("/reference/"))) {
+        await page.goto(path);
+        const tags = await page.locator("article *").evaluateAll((all) => all.filter((el) => el instanceof HTMLUnknownElement).map((el) => el.outerHTML.slice(0, 80)));
+        expect(tags, path).toEqual([]);
+    }
+    await page.goto("/survey/reference/");
+    await expect(page.locator("article")).toContainText("$EventData.Context.<Name>");
 });
 
 // Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
@@ -617,14 +634,14 @@ test("Event calendar, Perspective and Survey keep their styles when the site swi
         expect(styled.length).toBeGreaterThan(0);
         expect(styled).not.toContain(false);
     }
+    await openPage(page, "/survey/");
+    await switchPage(page, "survey/fields/");
+    expect(await page.locator(".udsv").first().evaluate((form) => getComputedStyle(form).getPropertyValue("--udsv-accent").trim())).not.toBe("");
     // Perspective's themes name the viewer's theme in a property of their own
     await openPage(page, "/perspective/");
     await switchPage(page, "perspective/view/");
     const themeName = page.locator("perspective-viewer").first().evaluate((v) => getComputedStyle(v).getPropertyValue("--psp-theme-name"));
     expect(await themeName).not.toBe("");
-    await openPage(page, "/survey/");
-    await switchPage(page, "survey/fields/");
-    expect(await page.locator(".udsv").first().evaluate((form) => getComputedStyle(form).getPropertyValue("--udsv-accent").trim())).not.toBe("");
     expect(errors).toEqual([]);
 });
 

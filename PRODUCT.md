@@ -15,7 +15,7 @@ I check every change against these three roles.
 | Role | Wants | Success means |
 | --- | --- | --- |
 | Reader | to understand the data in an app: a chart, a grid, a pivot report or a calendar; to fill in a form that asks only what applies | it reads at once, in light and dark mode, on a wide screen, and on a phone |
-| App author or PSU admin | to put data into an app and run it on their PSU server | one command with the data as it comes, no JavaScript |
+| App author or PSU admin | to put data into an app, or to ask for it, and run it on their PSU server | one command with the data as it comes, or with the fields of a form, no JavaScript |
 | Developer | to build on the modules: themes, template stores, reports from scripts, a change to a module | stable commands and formats, clear errors, docs that describe how it works now |
 
 ## What they are not

@@ -8,8 +8,8 @@
 <p align="center">
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
-  charts, a pivot report builder, a planning calendar, forms whose fields depend on each other, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell.
+  charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
+  fed straight from SQL, REST and PowerShell, and forms that hand their answers to your script.
 </p>
 
 <p align="center">
@@ -79,12 +79,10 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-machine-dark.png"><img src="docs/assets/survey-machine-light.png" alt="Survey: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01" width="100%"></picture>
 
-[Try Survey live in your browser](https://powershell-universal-components.eize.dev/try/#survey)
-
 `New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). Lists load
 from PowerShell once the answers they need are there, and fields and steps that do not apply stay out.
 
-- [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
+- [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
 - Showcase app with a server request, a form from a table and a form from a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
 
 ## Quick start
