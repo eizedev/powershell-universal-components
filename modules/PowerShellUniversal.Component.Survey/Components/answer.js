@@ -19,14 +19,16 @@ const listOf = (answer) => (Array.isArray(answer) ? answer.flat(Infinity) : [ans
 export const isFailure = (answer) => listOf(answer).some((part) => part.type === "error" && "errorRecords" in part);
 
 /**
- * The errors in an answer: New-UDSurveyError, and PSU's New-UDValidationResult, whose message belongs to
- * the whole step.
+ * The errors in an answer: New-UDSurveyError.
+ * @param {{ validation?: boolean }} options in a check of a step also PSU's New-UDValidationResult, whose
+ * message belongs to the whole step. -OnFinish may put out any object with a "valid" of its own: its work
+ * is done, and an error would make the reader send again.
  * @returns {{ field: string, message: string }[]}
  */
-export function errorsIn(answer) {
+export function errorsIn(answer, { validation = false } = {}) {
     return listOf(answer).flatMap((part) => {
         if (part.type === "ud-survey-error") return [{ field: String(part.field ?? ""), message: String(part.message ?? "") }];
-        if (part.valid === false) return [{ field: "", message: String(part.validationError ?? "") }];
+        if (validation && part.valid === false && "validationError" in part) return [{ field: "", message: String(part.validationError ?? "") }];
         return [];
     });
 }

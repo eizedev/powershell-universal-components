@@ -1,4 +1,4 @@
-import { ChoicesRestful, QuestionHtmlModel, QuestionSignaturePadModel, Serializer } from "survey-core";
+import { ChoicesRestful, QuestionButtonGroupModel, QuestionHtmlModel, QuestionSignaturePadModel, Serializer } from "survey-core";
 import { HIDE_EMPTY } from "./definition.js";
 
 /*
@@ -33,6 +33,14 @@ class SafeHtml extends QuestionHtmlModel {
     }
 }
 Serializer.overrideClassCreator("html", () => new SafeHtml(""));
+
+/** The button group: SurveyJS calls the element around its radio buttons a text box. */
+class RadioButtonGroup extends QuestionButtonGroupModel {
+    get ariaRole() {
+        return this.isDropdown ? "group" : "radiogroup";
+    }
+}
+Serializer.overrideClassCreator("buttongroup", () => new RadioButtonGroup(""));
 
 const PICTURE = /^data:image\/[a-z0-9.+-]+[;,]/i;
 const pictureOnly = (value) => (typeof value === "string" && PICTURE.test(value) ? value : undefined);

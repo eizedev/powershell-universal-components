@@ -110,6 +110,19 @@ test("PSU mounts the form anew: answers and step stay, a running -OnFinish shows
     expect(calls).toHaveLength(1);
 });
 
+test("PSU mounts the form anew while -OnValidateStep runs: asked once, and the reader's Next goes on", async ({ page }) => {
+    let go;
+    const { calls } = await openForm(page, twoSteps, { context: { a: "x" }, scripts: { onValidateStep: () => new Promise((done) => (go = done)) } });
+    await button(page, "Next").click();
+    await expect.poll(() => calls.length).toBe(1);
+    await page.evaluate(() => window.mount());
+    await expect(page.locator("#form")).toHaveAttribute("data-busy", "next");
+    await wait(100);
+    go(null);
+    await expect(field(page, "b")).toBeVisible();
+    expect(calls.map((call) => call.data.Context)).toEqual([{ a: "x" }]);
+});
+
 test("the review: every step with Edit beside its title, empty answers short", async ({ page }) => {
     // a group with a required and an empty field does not count as answered itself: its answers still show
     const disks = { type: "paneldynamic", name: "disks", title: "disks", templateElements: [text("size", { isRequired: true }), text("tier")] };
@@ -133,6 +146,24 @@ test("the review: every step with Edit beside its title, empty answers short", a
     }
     await button(page, "Edit: One").click();
     await expect(field(page, "a")).toBeEditable();
+});
+
+test("a button group is a radio group with the field's label", async ({ page }) => {
+    await openForm(page, { elements: [{ type: "buttongroup", name: "env", title: "Environment", choices: ["test", "prod"] }] });
+    await expect(page.getByRole("radiogroup", { name: "Environment" }).getByRole("radio")).toHaveCount(2);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("the focus ring of the first and last step in the progress bar is not cut off", async ({ page }) => {
+    await openForm(page, twoSteps);
+    const steps = page.locator("#form .sd-progress-buttons__button");
+    for (const step of [steps.first(), steps.last()]) {
+        const room = await step.evaluate((node) => {
+            const [box, clip] = [node, node.closest(".sd-progress-buttons__list-container")].map((n) => n.getBoundingClientRect());
+            return Math.min(box.left - clip.left, clip.right - box.right);
+        });
+        expect(room).toBeGreaterThanOrEqual(4);
+    }
 });
 
 test("an app's font size without a unit counts as pixels, as in the charts", async ({ page }) => {

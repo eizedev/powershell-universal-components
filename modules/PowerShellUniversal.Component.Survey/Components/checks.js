@@ -1,27 +1,31 @@
 import { callEndpoint, errorsIn, isFailure } from "./answer.js";
 import { goToStep } from "./model.js";
-import { currentStep, stepAnswers, visibleAnswers, visibleSteps } from "./snapshot.js";
+import { currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
 /*
  * What stands between the reader and the next step: the lists of a step have loaded, SurveyJS finds no
- * error, and -OnValidateStep returns none.
+ * error, and -OnValidateStep returns none. Once a remount has disposed of the form, nothing here goes on:
+ * the new form asks for itself, and takes over the script that runs.
  */
 
 /**
  * @param {import("./model.js").FormModel} survey
- * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: object, report: (errors: object[]) => void, accepted?: [string, string][] }} options
- * `accepted` is what `accepted()` returned before a remount
+ * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: object, report: (errors: object[]) => void, kept?: { accepted: [string, string][], asking: object | null } }} options
+ * `kept` is what `keep` returned before a remount
  */
-export function createChecks(survey, { lists, endpoint, labels, ui, report, accepted: before = [] }) {
+export function createChecks(survey, { lists, endpoint, labels, ui, report, kept }) {
     const listsOf = (page) => page.getNestedQuestions ? page.getNestedQuestions(false) : page.questions;
-    /** The answers of each step -OnValidateStep has accepted. */
-    const accepted = new Map(before);
-    const answersOf = (page) => JSON.stringify(stepAnswers(page));
+    /** The answers -OnValidateStep got when it accepted a step; it may judge a step by those of any other. */
+    const accepted = new Map(kept?.accepted);
+    /** The -OnValidateStep that runs: { step, context, answer }. */
+    let asking = kept?.asking ?? null;
+    const answersNow = () => JSON.stringify(visibleAnswers(survey));
 
     /** Waits until no list of a step loads any more; false when one failed. */
     async function listsReady(page) {
         lists.update();
         await lists.until(() => !listsOf(page).some(lists.isPending));
+        if (survey.isDisposed) return false;
         const failed = listsOf(page).find((q) => q.isVisibleInSurvey && lists.stateOf(q)?.state === "failed");
         if (!failed) return true;
         goToStep(survey, page);
@@ -52,15 +56,20 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, acce
         const script = endpoint("onValidateStep");
         if (!script) return true;
         for (;;) {
-            const Context = visibleAnswers(survey);
-            const answer = await callEndpoint(script, { Context, CurrentStep: page.name });
-            if (JSON.stringify(Context) !== JSON.stringify(visibleAnswers(survey))) {
+            const context = answersNow();
+            if (asking?.step !== page.name || asking.context !== context) {
+                asking = { step: page.name, context, answer: callEndpoint(script, { Context: JSON.parse(context), CurrentStep: page.name }) };
+            }
+            const answer = await asking.answer;
+            if (survey.isDisposed) return false;
+            asking = null;
+            if (context !== answersNow()) {
                 if (await stepIsValid(page)) continue;
                 return false;
             }
-            const errors = isFailure(answer) ? [{ field: "", message: labels.checkFailed }] : errorsIn(answer);
+            const errors = isFailure(answer) ? [{ field: "", message: labels.checkFailed }] : errorsIn(answer, { validation: true });
             if (!errors.length) {
-                accepted.set(page.name, answersOf(page));
+                accepted.set(page.name, context);
                 return true;
             }
             goToStep(survey, page);
@@ -70,7 +79,7 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, acce
     }
 
     return {
-        accepted: () => [...accepted],
+        keep: () => ({ accepted: [...accepted], asking }),
 
         /** Everything Next asks of the steps from the current one up to, not including, `target`. */
         async mayLeave(target) {
@@ -95,7 +104,8 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, acce
 
         /**
          * Everything Review and Finish ask. The script checks the current step, and each one whose answers it
-         * has not seen as they are: a restored draft starts on a later step, Set-UDSurvey changes any answer.
+         * has not accepted with the answers as they are now: a restored draft starts on a later step, and
+         * what a step may hold can depend on any other answer.
          */
         async mayFinish() {
             for (const page of visibleSteps(survey)) if (!(await listsReady(page))) return false;
@@ -108,7 +118,7 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, acce
             }
             const current = survey.isShowingPreview ? null : currentStep(survey);
             for (const page of visibleSteps(survey)) {
-                if ((page === current || accepted.get(page.name) !== answersOf(page)) && !(await scriptAccepts(page))) return false;
+                if ((page === current || accepted.get(page.name) !== answersNow()) && !(await scriptAccepts(page))) return false;
             }
             return true;
         }

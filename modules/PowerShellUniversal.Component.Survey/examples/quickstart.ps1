@@ -1,7 +1,7 @@
 # Quick start: a request for a virtual machine whose lists follow the answers before them, with
 # generated data. Deploy as an app's script.
 $zones = @{ Berlin = 'North', 'South'; Paris = @('Main'); Lab = @() }
-function Get-MachineCluster($Site, $Zone) {
+function Get-MachineCluster([string]$Site, [string]$Zone) {
     # the answers come from the browser: only a site and a zone that exist give a list
     if ($Site -notin $zones.Keys -or ($zones[$Site] -and $Zone -notin $zones[$Site])) { return }
     $place = $zones[$Site] ? "$Site $Zone" : $Site
@@ -24,10 +24,11 @@ New-UDApp -Title 'New machine' -Content {
         }
     } -OnFinish {
         $answers = $EventData.Context
-        # check here what has to be true, also what the form has checked already
-        if ($answers.cluster -notin (Get-MachineCluster -Site $answers.site -Zone $answers.zone)) { return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the list.' }
-        if ($answers.name -notmatch '^[a-z][a-z0-9-]{2,14}$') { return New-UDSurveyError -Field name -Message '3 to 15 small letters, digits and hyphens.' }
-        if ($answers.name -in 'web01', 'sql01') { return New-UDSurveyError -Field name -Message 'This name is taken.' }
-        New-UDAlert -Severity success -Text "Requested $($answers.name) on $($answers.cluster)."
+        # check here what has to be true, also what the form has checked already; as text, since the browser may send a list
+        [string]$name, [string]$cluster = $answers.name, $answers.cluster
+        if ($cluster -notin (Get-MachineCluster -Site $answers.site -Zone $answers.zone)) { return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the list.' }
+        if ($name -notmatch '^[a-z][a-z0-9-]{2,14}$') { return New-UDSurveyError -Field name -Message '3 to 15 small letters, digits and hyphens.' }
+        if ($name -in 'web01', 'sql01') { return New-UDSurveyError -Field name -Message 'This name is taken.' }
+        New-UDAlert -Severity success -Text "Requested $name on $cluster."
     }
 }

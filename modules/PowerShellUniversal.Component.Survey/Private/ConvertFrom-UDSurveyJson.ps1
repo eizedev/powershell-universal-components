@@ -25,6 +25,8 @@ function ConvertFrom-UDSurveyJson {
         $node = [System.Text.Json.Nodes.JsonNode]::Parse($Json, $null, $options)
         # .NET notices a key that stands twice only when it looks for one
         if ($node -is [System.Text.Json.Nodes.JsonObject]) { $null = $node.ContainsKey('') }
+        # half a character, such as a lone \ud800, shows only when it is written
+        if ($node) { $null = $node.ToJsonString() }
     }
     catch { Stop-UDSurvey -Id $Id -Message ('{0} is not valid JSON: {1}' -f $Name, $_.Exception.GetBaseException().Message) }
     if ($node -isnot [System.Text.Json.Nodes.JsonObject]) { Stop-UDSurvey -Id $Id -Message ('{0} must be a JSON object.' -f $Name) }

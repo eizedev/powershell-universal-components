@@ -71,3 +71,27 @@ test("a signature is a picture in the answer itself, wherever it comes from", { 
     const nested = await formOf({ elements: [{ type: "paneldynamic", name: "g", panelCount: 1, templateElements: [{ type: "signaturepad", name: "sign" }] }] }, { context: { g: [{ sign: address }] } });
     assert.equal(nested.field("g").panels[0].getQuestionByName("sign").value, undefined);
 });
+
+test("a video follows the rule with the address SurveyJS gives the browser", { skip }, async () => {
+    const image = (imageLink, more) => ({ elements: [{ type: "text", name: "a" }, { type: "image", name: "film", imageLink, ...more }] });
+    const player = "https://www.youtube.com/embed/abc123";
+    for (const link of ["youtu.be/abc123", "youtube.com/watch?v=abc123", "https://www.youtube.com/watch?v=abc123", "HTTPS://M.YouTube.com/watch?v=abc123", { default: "youtu.be/abc123" }]) {
+        const name = JSON.stringify(link);
+        for (const allowedUrl of [[], ["https://youtu.be/"]]) {
+            const blocked = await formOf(image(link), { allowedUrl });
+            assert.equal(blocked.field("film").locImageLink.renderedHtml || "", "", name);
+            assert.match(blocked.notices.get("film"), /youtube\.com\/embed\/abc123/);
+        }
+        const allowed = await formOf(image(link), { allowedUrl: ["https://www.youtube.com/embed/"] });
+        assert.equal(allowed.field("film").locImageLink.renderedHtml, player, name);
+    }
+    assert.equal((await formOf(image("https://www.youtube.com/embed/abc123", { contentMode: "youtube" }))).notices.size, 1);
+    assert.equal((await formOf(image("/film.mp4"))).field("film").locImageLink.renderedHtml, "/film.mp4");
+});
+
+test("pictures a list from a web address names follow the rule too", { skip }, async () => {
+    const answer = () => JSON.stringify([{ value: "own", imageLink: "/own.png" }, { value: "other", imageLink: "https://other.example/x.png" }]);
+    const form = await formOf({ elements: [{ type: "imagepicker", name: "pick", choicesByUrl: { url: "/lists/pictures" } }] }, { answer });
+    await settle(20);
+    assert.deepEqual(form.field("pick").visibleChoices.map((c) => [c.value, c.imageLink ?? ""]), [["own", "/own.png"], ["other", ""]]);
+});

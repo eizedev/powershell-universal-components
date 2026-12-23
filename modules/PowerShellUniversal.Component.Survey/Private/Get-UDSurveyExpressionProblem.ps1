@@ -34,6 +34,7 @@ function Get-UDSurveyExpressionProblem {
         if (-not $match.Success) { return 'cannot be read from "{0}"' -f $Expression.Substring($position).Trim() }
         $position = $match.Index + $match.Length
         $text = $match.Value.Trim()
+        if ($text[0] -eq '{' -and ($text.Length -gt 202 -or ($text -split '[.\[]').Count -gt 10)) { return 'reads a name of more than 200 characters or 10 parts' }
         $kind = @('value', 'symbol', 'open', 'close', 'comma', 'not', 'word' | Where-Object { $match.Groups[$_].Success })[0]
         if ($kind -eq 'word' -and -not $needsValue) {
             if ($text -in 'empty', 'notempty') { continue }

@@ -45,6 +45,8 @@ function Register-UDSurveyEndpoint {
         [Endpoint]$endpoint = [scriptblock]::Create(@"
 `$ErrorActionPreference = 'Stop'
 try {
+# PSU 2026.2 hands it over in a collection, whose own member Item hides the entry of a repeating group
+`$EventData = @(`$EventData)[0]
 function ConvertTo-UDSurveyOption {${function:ConvertTo-UDSurveyOption}}
 `$udSurveyRows = @(& {
 $($entry.List.Script)

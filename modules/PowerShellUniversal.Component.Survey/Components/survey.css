@@ -144,6 +144,11 @@
     padding: var(--udsv-space-1);
 }
 
+.udsv .sd-progress-buttons__list-container {
+    margin-inline: calc(-1 * var(--udsv-space-1));
+    padding-inline: var(--udsv-space-1);
+}
+
 .udsv .sd-progress-buttons,
 .udsv .sd-title.sd-container-modern__title,
 .udsv .sd-container-modern__title {

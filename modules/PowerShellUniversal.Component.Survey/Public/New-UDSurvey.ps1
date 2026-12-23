@@ -53,9 +53,9 @@ function New-UDSurvey {
     .PARAMETER Style
         CSS styles of the outer element.
     .PARAMETER OnValidateStep
-        Runs on Next, and before Finish for the last step and for each one whose answers it has not
-        accepted as they are, such as those of a restored draft. $EventData: Context, CurrentStep. Return
-        nothing when all is well, or New-UDSurveyError; New-UDValidationResult works too.
+        Runs on Next, and before Finish for the last step and for each one it has not accepted with the
+        answers as they are now, such as those of a restored draft. $EventData: Context, CurrentStep. Return
+        nothing when all is well, or New-UDSurveyError; PSU's New-UDValidationResult works here too.
     .PARAMETER OnStepChange
         Runs after every change of step, Back included: save a draft here. $EventData: Context,
         CurrentStep, PreviousStep.
@@ -72,15 +72,18 @@ function New-UDSurvey {
                 if ($EventData.Context.vcenter -in (Get-VCenterName)) { Get-DatacenterName -VCenter $EventData.Context.vcenter }
             }
         } -OnFinish {
-            if ($EventData.Context.vcenter -notin (Get-VCenterName)) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter of the list.' }
-            Show-UDToast -Message $EventData.Context.vcenter
+            [string]$vcenter = $EventData.Context.vcenter
+            if ($vcenter -notin (Get-VCenterName)) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter of the list.' }
+            Show-UDToast -Message $vcenter
         }
 
-        Each script checks an answer against what it may be before it uses it.
+        Each script checks an answer against what it may be before it uses it. An answer is what the
+        browser sent, perhaps a list: [string] makes it one text, so -match and -in check all of it.
     .EXAMPLE
         New-UDSurvey -Definition (Get-Content ./order.json) -LoadOptions @{ site = { Get-SiteName } } -OnFinish {
-            if ($EventData.Context.site -notin (Get-SiteName)) { return New-UDSurveyError -Field site -Message 'Choose a site of the list.' }
-            Add-Order -Site $EventData.Context.site
+            [string]$site = $EventData.Context.site
+            if ($site -notin (Get-SiteName)) { return New-UDSurveyError -Field site -Message 'Choose a site of the list.' }
+            Add-Order -Site $site
         }
 
         A form from a SurveyJS definition.
@@ -92,8 +95,13 @@ function New-UDSurvey {
         } -OnStepChange {
             Save-Draft -User $User -Answers ($EventData.Context | ConvertTo-Json -Depth 5) -Step $EventData.CurrentStep
         } -OnValidateStep {
-            if ($EventData.CurrentStep -eq 'who' -and -not (Test-Account $EventData.Context.account)) { New-UDSurveyError -Field account -Message 'This account does not exist.' }
-        } -OnFinish { Add-Request -User $User -Account $EventData.Context.account }
+            [string]$account = $EventData.Context.account
+            if ($EventData.CurrentStep -eq 'who' -and $account -notin (Get-AccountName)) { New-UDSurveyError -Field account -Message 'This account does not exist.' }
+        } -OnFinish {
+            [string]$account = $EventData.Context.account
+            if ($account -notin (Get-AccountName)) { return New-UDSurveyError -Field account -Message 'This account does not exist.' }
+            Add-Request -User $User -Account $account -Reason ([string]$EventData.Context.reason)
+        }
 
         Saves a draft with every change of step, starts with the last one, and checks a step on the server.
     .OUTPUTS

@@ -26,6 +26,7 @@ function Assert-UDSurveyFieldParameter {
     foreach ($name in $given) {
         if ($allowed.ContainsKey($name) -and $Type -notin $allowed[$name]) { Stop-UDSurvey -Id 'FieldParameter' -Message ('{0}: -{1} does not apply to -Type {2}. It works with {3}.' -f $Bound['Name'], $name, $Type, ($allowed[$name] -join ', ')) }
     }
+    if ('PatternMessage' -in $given -and 'Pattern' -notin $given) { Stop-UDSurvey -Id 'FieldParameter' -Message ('{0}: -PatternMessage belongs to -Pattern.' -f $Bound['Name']) }
     if ('RequiredIf' -in $given -and $Type -eq 'Switch') { Stop-UDSurvey -Id 'FieldParameter' -Message ('{0}: a switch always has an answer, so -RequiredIf does not apply. -Required asks for it to be on.' -f $Bound['Name']) }
     if ($Type -in $choice) {
         if ('Options' -in $given -and 'LoadOptions' -in $given) { Stop-UDSurvey -Id 'FieldParameter' -Message ('{0}: give -Options or -LoadOptions, not both.' -f $Bound['Name']) }

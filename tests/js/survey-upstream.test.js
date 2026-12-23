@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 
 const module = new URL("../../modules/PowerShellUniversal.Component.Survey/", import.meta.url);
 const core = new URL("node_modules/survey-core/", module);
@@ -58,4 +59,14 @@ test("the theme variables and classes the module sets are in SurveyJS's styleshe
     const classes = [...new Set(own.match(/\.s[dv]-[\w-]+/g))];
     assert.ok(classes.length > 5);
     assert.deepEqual(classes.filter((name) => !known.includes(name.slice(1))), []);
+});
+
+// what a reader downloads once: 601 KiB when written, the rest is room for updates of survey-core
+const BUNDLE_LIMIT_KIB = 640;
+const dist = new URL("dist/", module);
+const bundle = existsSync(dist) && readdirSync(dist).find((n) => /^index\.\w+\.bundle\.js$/.test(n));
+
+test("the compressed bundle stays within its limit", { skip: bundle ? false : "the Survey module is not built" }, () => {
+    const size = Math.ceil(gzipSync(readFileSync(new URL(bundle, dist)), { level: 9 }).length / 1024);
+    assert.ok(size <= BUNDLE_LIMIT_KIB, `${size} KiB: find out what made it grow before raising BUNDLE_LIMIT_KIB (${BUNDLE_LIMIT_KIB})`);
 });

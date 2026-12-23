@@ -15,8 +15,9 @@ New-UDSurvey -FinishText 'Create' -Content {
     New-UDSurveyField -Name keep -Type Number -Label 'Keep backups (days)' -VisibleIf { $Context.backup }
 } -OnFinish {
     $answers = $EventData.Context
-    if ($answers.cluster -notin $clusters[$answers.site]) { return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the site.' }
-    New-Machine -Cluster $answers.cluster
+    [string]$cluster = $answers.cluster
+    if ($cluster -notin $clusters[[string]$answers.site]) { return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the site.' }
+    New-Machine -Cluster $cluster
 }
 ```
 

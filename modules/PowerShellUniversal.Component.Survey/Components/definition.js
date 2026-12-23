@@ -14,10 +14,16 @@ const addressesOf = (value) => (typeof value === "string" ? [value] : value && t
 /** SurveyJS writes a background's address into CSS url() without quotes: what would end it there is encoded. */
 const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
 
+/** The address an image element loads: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
+function playerAddress(address) {
+    if (!/^(https?:\/\/)?((www\.|m\.)?youtube\.com|youtu\.be)\//i.test(address) || /embed/i.test(address)) return address;
+    return `https://www.youtube.com/embed/${address.split(/[=/]/).at(-1)}`;
+}
+
 function removeBlockedImages(node, isImageAllowed, blocked) {
     for (const key of Object.keys(node)) {
         if (!IMAGE_KEYS.has(key)) continue;
-        const bad = addressesOf(node[key]).find((address) => address && !isImageAllowed(address));
+        const bad = addressesOf(node[key]).map(node.type === "image" ? playerAddress : (address) => address).find((address) => address && !isImageAllowed(address));
         if (bad === undefined) {
             if (key === "backgroundImage") node[key] = asCssAddress(node[key]);
             continue;

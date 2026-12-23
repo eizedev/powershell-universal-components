@@ -33,8 +33,9 @@ test("images: the address rule, pictures inside the definition, never an address
 test("answers: errors of both kinds, components, failed scripts, and nothing else", async () => {
     const field = { type: "ud-survey-error", field: "name", message: "Taken" };
     assert.deepEqual(errorsIn([field, null, "text"]), [{ field: "name", message: "Taken" }]);
-    assert.deepEqual(errorsIn({ valid: false, validationError: "No", activeStep: -1 }), [{ field: "", message: "No" }]);
-    assert.deepEqual(errorsIn({ valid: true }), []);
+    assert.deepEqual(errorsIn({ valid: false, validationError: "No", activeStep: -1 }, { validation: true }), [{ field: "", message: "No" }]);
+    assert.deepEqual(errorsIn({ valid: false, validationError: "No" }), [], "only a check of a step takes New-UDValidationResult");
+    assert.deepEqual(errorsIn([{ valid: true, validationError: "" }, { valid: false }], { validation: true }), []);
     assert.deepEqual(errorsIn(null), []);
     assert.equal(componentsIn(["text", 5, { rows: 1 }, field]), null);
     assert.deepEqual(componentsIn([[{ type: "mu-typography", isPlugin: true }], "x"]), [{ type: "mu-typography", isPlugin: true }]);
