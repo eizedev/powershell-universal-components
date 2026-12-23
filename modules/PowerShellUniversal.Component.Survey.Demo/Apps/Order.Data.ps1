@@ -1,6 +1,6 @@
 # The data of the page "Server order", and the checks that compare the answers with it.
 
-# the environments, the rule for a name and the names that exist are those of a single server; loads Answers.ps1 too
+# the environments, the rules for a name and an email address and the names that exist are those of a single server; loads Answers.ps1 too
 . (Join-Path $PSScriptRoot 'Server.Data.ps1')
 
 #region The sizes, as a SQL query returns them, and the limits the form and the checks share
@@ -49,7 +49,7 @@ function Get-OrderError {
     <# .SYNOPSIS What is wrong with the order. The message about a server stands at the field of its entry. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Order)
-    if ($Order.owner -notmatch '^[^@\s]+@[^@\s]+$') { New-UDSurveyError -Field owner -Message 'Enter an email address.' }
+    if ($Order.owner -notmatch $emailRule.Pattern) { New-UDSurveyError -Field owner -Message $emailRule.PatternMessage }
     if ($Order.servers.Count -lt $serverCount.Minimum -or $Order.servers.Count -gt $serverCount.Maximum) {
         return New-UDSurveyError -Field servers -Message "Order $($serverCount.Minimum) to $($serverCount.Maximum) servers."
     }

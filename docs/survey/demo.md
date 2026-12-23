@@ -79,6 +79,9 @@ names what is wrong, so no answer goes unchecked.
 **Incident review** is a SurveyJS definition. It uses question types that have no command: a rating, a
 table and a ranking. The list of services comes from PowerShell: [A form as JSON](schema.md).
 
+The page reads the file when it opens, so a changed text or choice needs no restart. A new question also needs
+its check in `Incident.Data.ps1`. Until it has one, the page stops with an error that names the question.
+
 ## Before you copy it
 
 - All data is invented. A finished form shows the checked answers and sends them nowhere.
@@ -93,7 +96,15 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 - The draft stays in the server's memory for the reader's session (`$Session`) and ends with it. The
   app writes nothing to disk and has no sign-in.
 
+### Copy a page
+
 The source of the app is in
-[Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps),
-one file per page and one with its data and checks. All pages share `Answers.ps1`: take it along when you
-copy parts into your own apps. The order also uses the rule for names and the environments in `Server.Data.ps1`.
+[Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps).
+For a page in your own app, take:
+
+- the file of the page, such as `Server.ps1`, and the one with its data and checks, such as `Server.Data.ps1`
+- `Answers.ps1`, which all checks use
+- the layout values at the top of `Showcase.ps1`: `$column`, `$question`, `$below` and `$codeBlock`
+- for the order also `Server.Data.ps1`, for the other two forms `onboarding-form.csv` or `incident-form.json`
+
+Leave out what is marked "only for the showcase": it shows the source below the form.

@@ -5,9 +5,33 @@
 $incidentForm = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'incident-form.json') -Raw
 $services = 'Customer portal', 'File service', 'Mail', 'Remote access', 'Webshop'
 
+# The kind of answer each question takes, and in a table each column. A new question of the definition needs a
+# line here, one in ConvertTo-IncidentReview and, for what it demands, one in Get-ReviewError.
+$reviewKinds = [ordered]@{
+    service = 'One'; severity = 'One'; customers = 'One'
+    timeline = @{ time = 'One'; event = 'One'; source = 'One' }
+    prevention = 'List'; action = 'One'
+}
+
+function Get-UnknownQuestion {
+    <# .SYNOPSIS The questions and table columns of the definition that $reviewKinds does not name. #>
+    [CmdletBinding()]
+    param()
+    # a function, as its variables must not replace those of the page: $column is the page's layout
+    foreach ($name in $questions.Keys) {
+        if (-not $reviewKinds.Contains($name)) { $name; continue }
+        foreach ($column in $questions[$name].columns.name) {
+            if ($column -notin $reviewKinds[$name].Keys) { "$name.$column" }
+        }
+    }
+}
+
 #region What the definition offers and limits
 $questions = @{}
 foreach ($element in ($incidentForm | ConvertFrom-Json).pages.elements) { $questions[$element.name] = $element }
+# the form would show a question that the checks do not know, and its answer would be lost without a word
+$unknown = @(Get-UnknownQuestion)
+if ($unknown) { throw "incident-form.json: the checks do not know the question $($unknown -join ', '). Add it to `$reviewKinds, ConvertTo-IncidentReview and Get-ReviewError in Incident.Data.ps1." }
 # a choice is a value, or an object with value and text. As texts, like the answers: compared with a number, 01 would be 1
 $sources = [string[]](($questions.timeline.columns | Where-Object name -EQ 'source').choices | ForEach-Object { $_.value ?? $_ })
 $preventions = [string[]]($questions.prevention.choices | ForEach-Object { $_.value ?? $_ })
@@ -20,14 +44,10 @@ if ($null -in $highest, $fewest, $most) { throw 'incident-form.json: the checks 
 #endregion
 
 function Get-ReviewKindError {
-    <# .SYNOPSIS Which answers are not of the kind their question asks for. A new question needs a line here, or any answer to it gets through. #>
+    <# .SYNOPSIS Which answers are not of the kind their question asks for. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
-    Get-KindError -Answers $Answers -Kind ([ordered]@{
-            service = 'One'; severity = 'One'; customers = 'One'
-            timeline = @{ time = 'One'; event = 'One'; source = 'One' }
-            prevention = 'List'; action = 'One'
-        })
+    Get-KindError -Answers $Answers -Kind $reviewKinds
 }
 
 function ConvertTo-IncidentReview {

@@ -19,11 +19,12 @@ New-UDSurveyShowcase
 
 Four pages: a server request (steps and lists that follow the answers, repeating disks, a review and
 a draft that survives a reload), an order of several servers with an entry for each, a form whose fields
-are the rows of a CSV file, and a form from a SurveyJS definition in a JSON file. All data is invented. The draft stays in the server's memory for
-the reader's session; the app writes nothing to disk, sends nothing and has no sign-in.
+are the rows of a CSV file, and a form from a SurveyJS definition in a JSON file. All data is invented.
+The draft stays in the server's memory for the reader's session; the app writes nothing to disk, sends
+nothing and has no sign-in.
 
 The app starts in [Apps/Showcase.ps1](Apps/Showcase.ps1). Each page has a file of its own, and one with its
-data and checks. All pages share `Answers.ps1`: take it along when you copy parts into your own apps, and
-`Server.Data.ps1` too for the order.
+data and checks. What a page needs in your own app:
+[Copy a page](https://powershell-universal-components.eize.dev/survey/demo/#copy-a-page).
 
 Documentation: [Showcase app](https://powershell-universal-components.eize.dev/survey/demo/).

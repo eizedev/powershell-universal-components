@@ -12,9 +12,9 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
     # read when the page opens: a new row is a new field, without a restart of the app
     . $onboardingData
     $fields = @(ConvertTo-FormField (Import-Csv -LiteralPath $onboardingFile))
-    New-UDElement -Tag div -Attributes $column -Content {
+    New-UDElement -Tag div -Attributes $column.Clone() -Content {
         New-UDTypography -Variant h5 -Text 'Announce a new colleague'
-        New-UDElement -Tag p -Attributes $question -Content {
+        New-UDElement -Tag p -Attributes $question.Clone() -Content {
             New-UDElement -Tag strong -Content { 'Can a form come from a table?' }
             ' Each field is a row with its step, its type and its condition: choose External, and the two rows with that condition show. The rows are in the CSV file below, and ConvertTo-FormField in Onboarding.Data.ps1 makes fields of them. The rows of a SQL query work the same way.'
         }
@@ -38,11 +38,12 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
             foreach ($entry in $checked) { $person[$entry.Name] = $entry.Value }
             New-UDAlert -Severity success -Text "$($person.name) is announced."
             New-UDElement -Tag p -Content { 'These are the checked answers. The showcase sends them nowhere.' }
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $person | ConvertTo-Json -Depth 5 }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $person | ConvertTo-Json -Depth 5 }
         }
-        New-UDElement -Tag div -Attributes $below -Content {
+        # only for the showcase, leave it out of a copy
+        New-UDElement -Tag div -Attributes $below.Clone() -Content {
             New-UDTypography -Variant h6 -Text 'The rows behind this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { Get-Content -LiteralPath $onboardingFile -Raw }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { Get-Content -LiteralPath $onboardingFile -Raw }
         }
     }
 }

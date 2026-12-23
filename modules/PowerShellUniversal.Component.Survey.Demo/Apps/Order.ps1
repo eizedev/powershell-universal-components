@@ -9,9 +9,9 @@ $orderEntry = Get-SourceLine -File 'Order.ps1' -Region 'The entry of a server'
 $orderNames = Get-SourceLine -File 'Order.Data.ps1' -Region 'The check of the names'
 
 New-UDPage -Name 'Server order' -Url '/order' -Content {
-    New-UDElement -Tag div -Attributes $column -Content {
+    New-UDElement -Tag div -Attributes $column.Clone() -Content {
         New-UDTypography -Variant h5 -Text 'Order several servers'
-        New-UDElement -Tag p -Attributes $question -Content {
+        New-UDElement -Tag p -Attributes $question.Clone() -Content {
             New-UDElement -Tag strong -Content { 'How do I order several servers in one request?' }
             ' Each server is an entry with its own fields. Its environment decides which sizes PowerShell offers for it, and only Production asks for a maintenance window. Add a second server with the name of the first and press Review: the message stands at the second one.'
         }
@@ -27,7 +27,8 @@ New-UDPage -Name 'Server order' -Url '/order' -Content {
                 New-UDSurveyField -Name size -Type Select -Label 'Size' -Required -LoadOptions {
                     $serverSizes | Where-Object Environment -EQ ([string]$EventData.Item.environment) |
                         ForEach-Object {
-                            New-UDSelectOption -Name "$($_.Name) ($($_.Cpu) CPUs, $($_.MemoryGB) GB)" -Value $_.Name
+                            New-UDSelectOption -Value $_.Name `
+                                -Name "$($_.Name) ($($_.Cpu) CPUs, $($_.MemoryGB) GB)"
                         }
                 }
                 # $Item is this entry: the other servers do not show the field
@@ -55,16 +56,20 @@ New-UDPage -Name 'Server order' -Url '/order' -Content {
             New-UDAlert -Severity success -Text "Requested for $($order.owner): $($order.servers.name -join ', ')."
             New-UDElement -Tag p -Content { 'One request per server, with the checked answers. The showcase sends them nowhere.' }
             foreach ($server in $order.servers) {
-                New-UDElement -Tag pre -Attributes $codeBlock -Content { $server | Select-Object -Property @{ Name = 'owner'; Expression = { $order.owner } }, * | ConvertTo-Json }
+                New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $server | Select-Object -Property @{ Name = 'owner'; Expression = { $order.owner } }, * | ConvertTo-Json }
             }
         }
-        New-UDElement -Tag div -Attributes $below -Content {
+        # only for the showcase, leave it out of a copy
+        New-UDElement -Tag div -Attributes $below.Clone() -Content {
             New-UDTypography -Variant h6 -Text 'The entry of a server in this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $orderEntry }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $orderEntry }
+            New-UDElement -Tag p -Attributes $question.Clone() -Content { '$serverCount, $serverSizes and $maintenanceWindows are in Order.Data.ps1, $nameRule and $environments in Server.Data.ps1.' }
         }
-        New-UDElement -Tag div -Attributes $below -Content {
+        # only for the showcase, leave it out of a copy
+        New-UDElement -Tag div -Attributes $below.Clone() -Content {
             New-UDTypography -Variant h6 -Text 'The check that finds a name twice' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $orderNames }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $orderNames }
+            New-UDElement -Tag p -Attributes $question.Clone() -Content { '$nameRule and $takenNames are in Server.Data.ps1.' }
         }
     }
 }

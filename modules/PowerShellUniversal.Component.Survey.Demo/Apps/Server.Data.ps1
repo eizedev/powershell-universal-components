@@ -44,6 +44,7 @@ $diskCount = @{ Minimum = 1; Maximum = 4 }
 $diskRange = @{ Minimum = 10; Maximum = 4000 }
 $backupDays = 7, 30, 90
 $nameRule = @{ Pattern = '^srv-[a-z0-9]{3,11}$'; PatternMessage = 'Write srv- and then 3 to 11 lowercase letters or digits.' }
+$emailRule = @{ Pattern = '^[^@\s]+@[^@\s]+$'; PatternMessage = 'Enter an email address.' }
 $changeRule = @{ Pattern = '^CHG[0-9]{7}$'; PatternMessage = 'Write CHG and seven digits.' }
 # names that exist already, as a CMDB would know them
 $takenNames = 'srv-web01', 'srv-sql01'
@@ -99,7 +100,7 @@ function Get-PurposeError {
     param([Parameter(Mandatory)][object]$Request)
     if ($Request.environment -cnotin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
     if ($Request.environment -eq 'Production' -and $Request.change -cnotmatch $changeRule.Pattern) { New-UDSurveyError -Field change -Message $changeRule.PatternMessage }
-    if ($Request.owner -notmatch '^[^@\s]+@[^@\s]+$') { New-UDSurveyError -Field owner -Message 'Enter an email address.' }
+    if ($Request.owner -notmatch $emailRule.Pattern) { New-UDSurveyError -Field owner -Message $emailRule.PatternMessage }
     if ($Request.neededBy -and ($Request.neededBy -isnot [datetime] -or $Request.neededBy -lt (Get-Date).Date)) {
         New-UDSurveyError -Field neededBy -Message 'Choose today or a later day.'
     }

@@ -11,9 +11,9 @@ $serverSteps = 'purpose', 'vcenter', 'datacenter', 'machine', 'storage'
 $datacenterStep = Get-SourceLine -File 'Server.ps1' -Region 'The datacenter step'
 
 New-UDPage -Name 'Server' -Url '/server' -Content {
-    New-UDElement -Tag div -Attributes $column -Content {
+    New-UDElement -Tag div -Attributes $column.Clone() -Content {
         New-UDTypography -Variant h5 -Text 'Request a server'
-        New-UDElement -Tag p -Attributes $question -Content {
+        New-UDElement -Tag p -Attributes $question.Clone() -Content {
             New-UDElement -Tag strong -Content { 'How does a step show only when it applies?' }
             ' The Datacenter step has one field. Its list comes from PowerShell, and an empty list hides the step. Fill in the first step, then choose Berlin and after it the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
         }
@@ -100,7 +100,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
             $Session:SurveyShowcaseDraft = $null
             New-UDAlert -Severity success -Text "$($request.name) on $($request.cluster) is requested."
             New-UDElement -Tag p -Content { 'These are the checked answers. The showcase sends them nowhere.' }
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $request | ConvertTo-Json -Depth 5 }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $request | ConvertTo-Json -Depth 5 }
         }
         New-UDElement -Tag p -Content {
             New-UDButton -Text 'Discard the draft and start again' -Variant text -OnClick {
@@ -108,9 +108,11 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
                 Invoke-UDJavaScript -JavaScript 'window.location.reload()'
             }
         }
-        New-UDElement -Tag div -Attributes $below -Content {
+        # only for the showcase, leave it out of a copy
+        New-UDElement -Tag div -Attributes $below.Clone() -Content {
             New-UDTypography -Variant h6 -Text 'The datacenter step of this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock -Content { $datacenterStep }
+            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $datacenterStep }
+            New-UDElement -Tag p -Attributes $question.Clone() -Content { 'The table $clusters is in Server.Data.ps1.' }
         }
     }
 }

@@ -214,6 +214,11 @@ Describe 'Survey demo module' {
             }
         }
 
+        It 'keeps the layout that all readers share out of the hands of New-UDElement, on the pages and in a result' {
+            Send-Answer 'Incident review' onFinish @{ service = 'Mail'; severity = 2; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
+            foreach ($layout in $column, $question, $below, $codeBlock) { $layout.Keys | Should -Not -Contain className }
+        }
+
         It 'gives the answers of an incident review their types, and leaves out what was not asked' {
             $answers = @{ service = 'Mail'; severity = 2; customers = 'All, by mail.'; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
             $review = (Send-Answer 'Incident review' onFinish $answers)[-1] | ConvertFrom-Json
@@ -226,6 +231,15 @@ Describe 'Survey demo module' {
             Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
             Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') | Where-Object { $_ -notmatch $Limit } | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
             { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw 'incident-form.json: the checks*'
+        }
+        It 'stops at a definition with a <What> that the checks do not know, and names it' -ForEach @(
+            @{ What = 'question'; Before = '{ "type": "comment", "name": "action"'; Name = 'cause' }
+            @{ What = 'column'; Before = '{ "name": "event"'; Name = 'timeline.cause' }
+        ) {
+            Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
+            $form = Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') -Raw
+            $form.Replace($Before, "{ `"type`": `"text`", `"name`": `"cause`", `"isRequired`": true }, $Before") | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw "incident-form.json: the checks do not know the question $Name.*"
         }
         It 'reads a limit of 0 as a limit, and compares the choices of the definition as texts' {
             Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
