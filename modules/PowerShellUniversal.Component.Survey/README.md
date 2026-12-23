@@ -7,12 +7,17 @@ checks in the browser and in PowerShell, a review before sending, and the app's 
 with it.
 
 ```powershell
+$clusters = @{ Berlin = 'BER-A', 'BER-B'; Paris = 'PAR-A' }
 New-UDSurvey -FinishText 'Create' -Content {
     New-UDSurveyField -Name site -Type Select -Label 'Site' -Required -Options 'Berlin', 'Paris'
-    New-UDSurveyField -Name cluster -Type Select -Label 'Cluster' -Required -LoadOptions { Get-SiteCluster -Site $EventData.Context.site }
+    New-UDSurveyField -Name cluster -Type Select -Label 'Cluster' -Required -LoadOptions { $clusters[$EventData.Context.site] }
     New-UDSurveyField -Name backup -Type Switch -Label 'Backup'
     New-UDSurveyField -Name keep -Type Number -Label 'Keep backups (days)' -VisibleIf { $Context.backup }
-} -OnFinish { New-Machine -Cluster $EventData.Context.cluster }
+} -OnFinish {
+    $answers = $EventData.Context
+    if ($answers.cluster -notin $clusters[$answers.site]) { return New-UDSurveyError -Field cluster -Message 'Choose a cluster of the site.' }
+    New-Machine -Cluster $answers.cluster
+}
 ```
 
 A form can also come from a SurveyJS definition in JSON (`-Definition`) or from the rows of a table.
@@ -35,8 +40,9 @@ of your PSU repository. Then use `New-UDSurvey` in any app. To update, see
 ## Security notes
 
 `$EventData` comes from the browser: check in `-OnFinish`, and in every list script, what has to be true.
-HTML in a definition is shown without scripts, forms and styles. A definition loads lists and images only
-from the PSU server and from the addresses in `-AllowedUrl`.
+The browser gets of `-Context` only what the form uses. HTML in a definition is shown without scripts,
+forms and styles. A definition loads lists and images only from the PSU server and from the addresses in
+`-AllowedUrl`; a picture of such an address may be redirected by its server.
 
 ## License
 

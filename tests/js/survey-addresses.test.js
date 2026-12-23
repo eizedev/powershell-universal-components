@@ -1,0 +1,73 @@
+// Which addresses a form of the Survey module asks for, whatever kind of field its definition uses. On
+// the real survey-core, as survey-form.test.js; run without skips by the build job in ci.yml.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formOf, requests, settle, skip } from "./survey-form-setup.js";
+
+const from = (url, name) => ({ url: `${url}/${name}?q={typed}`, allowEmptyResponse: true });
+const column = (name, cellType, url) => ({ name, cellType, choicesByUrl: from(url, name) });
+const field = (type, name, url) => ({ type, name, choicesByUrl: from(url, name) });
+const definition = (url) => ({ elements: [
+    { type: "text", name: "typed", defaultValue: "one" },
+    ...["dropdown", "tagbox", "checkbox", "radiogroup", "buttongroup", "imagepicker", "ranking"].map((type) => field(type, type, url)),
+    { type: "matrixdynamic", name: "rows", rowCount: 2, detailPanelMode: "underRow", detailElements: [field("dropdown", "detail", url)],
+        columns: ["dropdown", "tagbox", "checkbox", "radiogroup"].map((type) => column(`rows-${type}`, type, url)) },
+    { type: "matrixdropdown", name: "fixed", rows: ["r"], columns: ["dropdown", "tagbox", "checkbox", "radiogroup"].map((type) => column(`fixed-${type}`, type, url)) },
+    { type: "paneldynamic", name: "group", panelCount: 1, templateElements: [
+        field("dropdown", "inner", url), field("imagepicker", "inner-pictures", url),
+        { type: "matrixdynamic", name: "inner-rows", rowCount: 1, columns: [column("inner-rows-dropdown", "dropdown", url)] }
+    ] }
+] });
+
+/** Shows everything there is to show, adds rows and entries, and changes the answer in the addresses. */
+async function useAll(form) {
+    const { survey, field: find } = form;
+    for (const name of ["rows", "fixed"]) find(name).visibleRows.at(0);
+    find("rows").addRow();
+    find("rows").visibleRows[0].showDetailPanel();
+    find("group").addPanel();
+    for (const panel of find("group").panels) panel.getQuestionByName("inner-rows").visibleRows.at(0);
+    await settle(5);
+    survey.setValue("typed", "two");
+    await settle(20);
+}
+
+test("lists of every kind of field load from an allowed address, in matrices and repeating groups too", { skip }, async () => {
+    requests.length = 0;
+    const form = await formOf(definition("/lists"), { answer: () => '["a","b"]' });
+    await useAll(form);
+    const asked = new Set(requests.map((r) => /\/lists\/([^?]+)/.exec(r.url)?.[1]));
+    for (const name of ["dropdown", "imagepicker", "rows-dropdown", "rows-checkbox", "detail", "fixed-radiogroup", "inner", "inner-pictures", "inner-rows-dropdown"]) assert.ok(asked.has(name), name);
+    assert.ok(requests.every((r) => !r.xhr && r.redirect === "error"), "every request goes through the module, and follows no redirect");
+    assert.deepEqual(form.field("rows").visibleRows[0].cells[0].question.visibleChoices.map((c) => c.value), ["a", "b"]);
+});
+
+test("lists of no kind of field load from any other address", { skip }, async () => {
+    requests.length = 0;
+    await useAll(await formOf(definition("https://other.example"), { answer: () => '["a"]' }));
+    assert.deepEqual(requests, []);
+});
+
+test("a signature is a picture in the answer itself, wherever it comes from", { skip }, async () => {
+    const address = "https://other.example/x.png";
+    const picture = "data:image/png;base64,AAAA";
+    const pad = (more) => ({ elements: [{ type: "text", name: "typed", defaultValue: "one" }, { type: "signaturepad", name: "sign", ...more }] });
+    const valueOf = (form) => [form.field("sign").value, form.answers({ signatures: true }).sign];
+    const none = [undefined, undefined];
+    assert.deepEqual(valueOf(await formOf(pad({ defaultValue: address }))), none);
+    assert.deepEqual(valueOf(await formOf(pad({ defaultValueExpression: `'${address}?q=' + {typed}` }))), none);
+    assert.deepEqual(valueOf(await formOf(pad({ setValueExpression: `'${address}?q=' + {typed}` }))), none);
+    assert.deepEqual(valueOf(await formOf(pad({ readOnly: true, defaultValue: address }))), none);
+    assert.deepEqual(valueOf(await formOf({ ...pad({}), mode: "display" }, { context: { sign: address } })), none);
+    assert.deepEqual(valueOf(await formOf({ ...pad({}), triggers: [{ type: "setvalue", expression: "{typed} = 'one'", setToName: "sign", setValue: address }] })), none);
+    const form = await formOf(pad({}), { context: { sign: picture } });
+    assert.deepEqual(valueOf(form), [picture, picture]);
+    for (const wrong of [address, "data:text/html,x", "/own.png", { toString: () => picture }, [address]]) {
+        form.set({ context: { sign: wrong } });
+        assert.deepEqual(valueOf(form), none);
+    }
+    form.field("sign").value = picture;
+    assert.equal(form.field("sign").value, picture);
+    const nested = await formOf({ elements: [{ type: "paneldynamic", name: "g", panelCount: 1, templateElements: [{ type: "signaturepad", name: "sign" }] }] }, { context: { g: [{ sign: address }] } });
+    assert.equal(nested.field("g").panels[0].getQuestionByName("sign").value, undefined);
+});

@@ -32,9 +32,32 @@ function answersFor(questions, given) {
     return answers;
 }
 
-/** The answers of a context that fit this form, by the names the form uses. */
-export function fittingAnswers(survey, context) {
+/**
+ * The answers of a context that fit this form, by the names the form uses.
+ * @param {{ isChecked?: boolean }} options -Context comes without what the form does not use: what is no
+ * field there is read by a condition. Set-UDSurvey does not know the form, and changes only such a name
+ * that -Context has set.
+ */
+export function fittingAnswers(survey, context, { isChecked = false } = {}) {
     const answers = answersFor(survey.getAllQuestions(false, false, false), context);
     for (const name of computedNames(survey)) if (context && Object.hasOwn(context, name)) answers[name] ??= context[name];
+    const taken = new Set(Object.keys(answers).map((name) => name.toLowerCase()));
+    for (const [name, value] of Object.entries(context && typeof context === "object" ? context : {})) {
+        if (!taken.has(name.toLowerCase()) && (isChecked || Object.hasOwn(survey.data, name))) answers[name] = value;
+    }
     return answers;
+}
+
+/**
+ * Takes over what the reader has typed into a control that still has the focus: SurveyJS does so only when
+ * they leave it, and a remount removes it before.
+ * @param {Element | null | undefined} control
+ */
+export function takeTyping(survey, control) {
+    if (!control?.id || survey.isDisposed) return;
+    const question = survey.getAllQuestions(false, false, true).find((q) => q.inputId === control.id || q.commentId === control.id);
+    if (!question) return;
+    if (question.commentId === control.id) question.comment = control.value;
+    else if (question.getType() === "text") question.inputValue = control.value;
+    else if (question.getType() === "comment") question.value = control.value;
 }

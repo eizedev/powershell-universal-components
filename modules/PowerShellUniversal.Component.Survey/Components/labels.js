@@ -15,6 +15,7 @@ const ENGLISH = Object.freeze({
     checkFailed: "Your answers could not be checked. Please try again.",
     finishFailed: "Sending failed. Your answers are still here.",
     finished: "Thank you. Your answers have been sent.",
+    done: "Thank you. You have reached the end of this form.",
     notAllowed: "This form may not load anything from {address}.",
     step: "Step {number} of {count}: {name}",
     select: "Select ...",
@@ -36,23 +37,28 @@ const GERMAN = Object.freeze({
     checkFailed: "Ihre Angaben konnten nicht geprüft werden. Bitte versuchen Sie es erneut.",
     finishFailed: "Das Absenden ist fehlgeschlagen. Ihre Angaben sind noch da.",
     finished: "Vielen Dank. Ihre Angaben wurden gesendet.",
+    done: "Vielen Dank. Sie sind am Ende dieses Formulars.",
     notAllowed: "Dieses Formular darf nichts von {address} laden.",
     step: "Schritt {number} von {count}: {name}",
     select: "Auswählen ...",
     add: "Hinzufügen",
     remove: "Entfernen",
-    finish: "Absenden"
+    finish: "Abschließen"
 });
 
-/** The names -Labels takes; the text of Finish is -FinishText. */
-export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH).filter((key) => key !== "finish"));
+/** The names -Labels takes. The text of Finish is -FinishText; `done` is `finished` without -OnFinish. */
+export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH).filter((key) => key !== "finish" && key !== "done"));
 
 /** The language as SurveyJS names it: "de" for de-DE; a definition's own texts may be in any language. */
 export const languageOf = (locale) => String(locale || "en").split("-")[0].toLowerCase();
 
-/** The labels of a language with the given ones over them; values that are not text are ignored. */
-export function labelsOf(language, given) {
+/**
+ * The labels of a language with the given ones over them; values that are not text are ignored.
+ * @param {boolean} isSent whether there is an -OnFinish: only then may the end say that something was sent
+ */
+export function labelsOf(language, given, isSent = true) {
     const labels = { ...(language === "de" ? GERMAN : ENGLISH) };
+    if (!isSent) labels.finished = labels.done;
     for (const [key, value] of Object.entries(given && typeof given === "object" ? given : {})) {
         const name = LABEL_KEYS.find((k) => k.toLowerCase() === key.toLowerCase());
         if (name && typeof value === "string") labels[name] = value;

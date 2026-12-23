@@ -53,6 +53,9 @@ export function visibleAnswers(survey, options = {}) {
 /** The answers of the entry of a repeating group a question stands in: $EventData.Item. */
 export const entryAnswers = (panel) => plain(collect(panel.questions, {}));
 
+/** The answers of one step, signatures too. */
+export const stepAnswers = (page) => plain(collect(page.questions, { signatures: true }));
+
 /** The steps the reader sees, in order. */
 export const visibleSteps = (survey) => survey.pages.filter((page) => page.isVisible);
 

@@ -5,18 +5,20 @@ import { createHandOver } from "../../../shared/js/handOver.js";
 import { usePsuTheme } from "../../../shared/js/psuTheme.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { answerCommands } from "./commands.js";
+import { createFocus } from "./focus.js";
 import { createForm } from "./form.js";
 import { fill } from "./labels.js";
 import { statusId } from "./model.js";
 import QuestionStatus, { FormContext } from "./QuestionStatus";
 import { currentStep, visibleSteps } from "./snapshot.js";
-import { surveyTheme } from "./theme.js";
+import { numericFontSize, surveyTheme } from "./theme.js";
 
 ReactElementFactory.Instance.registerElement("udsv-question", (props) => React.createElement(QuestionStatus, props));
 
 /*
  * PSU remounts the component on a light/dark switch and when a modal opens (shared/js/handOver.js): the
- * new one takes over answers, step, review, loaded lists and the finished state.
+ * new one takes over answers, step, review, loaded lists, an -OnFinish that still runs and the finished
+ * state.
  */
 const handOver = createHandOver();
 
@@ -29,14 +31,14 @@ function stepText(form) {
 }
 
 /** Tells of each change of step, and moves the focus to the form: a keyboard and a screen reader go on there. */
-function useStepChange(form, root, change) {
+function useStepChange(form, focus, change) {
     useEffect(() => {
         if (!form) return undefined;
         const moved = () => {
             // SurveyJS tells of the review before it opens it
             queueMicrotask(() => change({ step: stepText(form), review: form.survey.isShowingPreview }));
             // a field with an error takes the focus itself (fieldErrors.js)
-            requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
+            focus.step();
         };
         form.survey.onCurrentPageChanged.add(moved);
         form.survey.onShowingPreview.add(moved);
@@ -44,24 +46,35 @@ function useStepChange(form, root, change) {
             form.survey.onCurrentPageChanged.remove(moved);
             form.survey.onShowingPreview.remove(moved);
         };
-    }, [form, root, change]);
+    }, [form, focus, change]);
 }
 
-/** Moves the focus to "Try again" under a field, once React has drawn its step. */
-const focusStatus = (question) => setTimeout(() => document.getElementById(statusId(question))?.querySelector("button")?.focus(), 0);
+/** The places the form moves the focus to (focus.js says when). */
+function useFocus(root, message) {
+    return useMemo(() => {
+        const focus = createFocus();
+        return {
+            step: () => focus.step(() => root.current?.focus({ preventScroll: true })),
+            question: (question) => focus.target(() => question.focus(true)),
+            status: (question) => focus.target(() => document.getElementById(statusId(question))?.querySelector("button")?.focus()),
+            message: () => focus.target(() => message.current?.focus())
+        };
+    }, [root, message]);
+}
 
 /** What makes a new form: with any other change of the props the form of the reader stays. */
 const formKey = (props) => JSON.stringify([props.id, props.definition, props.lists, props.locale, props.labels, props.allowedUrl, props.finishText, props.review, props.clearDependent]);
 
+// busy: which way on is being checked (next, review, finish, jump); finishing: -OnFinish runs;
 // finished: null while the form is open, { components } once -OnFinish is through
-const NO_FORM = { form: null, message: null, busy: false, finishing: false, finished: null, step: "", review: false };
+const NO_FORM = { form: null, message: null, busy: null, finishing: false, finished: null, step: "", review: false, fontSize: undefined };
 
 /**
  * The form of this component and what to show around it. The form is made in a layout effect and not
  * while rendering: only then has the component before a remount left its answers (handOver.js).
  * @returns {[object, (part: object) => void]} the view, and the function that changes parts of it
  */
-function useForm(props, mode) {
+function useForm(props, mode, root, focus) {
     const latest = useLatest(props);
     const [view, setView] = useState(NO_FORM);
     const change = useCallback((part) => setView((before) => ({ ...before, ...part })), []);
@@ -71,12 +84,14 @@ function useForm(props, mode) {
         const { id, definition } = latest.current;
         const before = handOver.take(id);
         const kept = before?.definition === definition ? before : null;
+        const fontSize = numericFontSize(root.current);
         const form = createForm(latest.current, {
             kept: kept?.form ?? null,
             mode,
+            fontSize,
             endpoint: (name) => latest.current[name],
             ui: {
-                focusStatus,
+                focus,
                 say: (message) => change({ message }),
                 busy: (busy) => change({ busy }),
                 finishing: (finishing) => change({ finishing }),
@@ -89,24 +104,27 @@ function useForm(props, mode) {
         });
         finished.current = kept?.finished ?? null;
         // the form exists only from here on, and has to be drawn before the browser paints
-        setView({ ...NO_FORM, form, finished: finished.current, review: form.survey.isShowingPreview });
+        setView({ ...NO_FORM, form, finished: finished.current, review: form.survey.isShowingPreview, fontSize });
+        form.resume();
         return () => {
-            handOver.give(id, { definition, form: form.keep(), finished: finished.current });
+            handOver.give(id, { definition, form: form.keep(document.activeElement), finished: finished.current });
             form.dispose();
         };
         // the mode of a form that stays is set below
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-    const { form } = view;
-    useEffect(() => form?.survey.applyTheme(surveyTheme(mode)), [form, mode]);
+    const { form, fontSize } = view;
+    useEffect(() => form?.survey.applyTheme(surveyTheme(mode, fontSize)), [form, mode, fontSize]);
     return [view, change];
 }
 
 /** New-UDSurvey: a SurveyJS form in the app's look whose lists and events run in PowerShell. */
 export default function Survey(props) {
     const root = useRef(null);
-    const [view, change] = useForm(props, usePsuTheme().mode);
-    const { form, finished } = view;
-    useStepChange(form, root, change);
+    const messageBox = useRef(null);
+    const focus = useFocus(root, messageBox);
+    const [view, change] = useForm(props, usePsuTheme().mode, root, focus);
+    const { form, finished, fontSize } = view;
+    useStepChange(form, focus, change);
     useEffect(() => form ? answerStateRequests(window.UniversalDashboard, props.id, form.state) : undefined, [props.id, form]);
     useEffect(() => form ? answerCommands(window.UniversalDashboard, props.id, form.run) : undefined, [props.id, form]);
     const wasOpen = useRef(false);
@@ -116,13 +134,13 @@ export default function Survey(props) {
         wasOpen.current = Boolean(form) && !finished;
     }, [form, finished]);
 
-    const busy = view.busy || view.finishing;
+    const busy = view.finishing ? "finish" : view.busy;
     const message = [...(form?.general ?? []), view.message].filter(Boolean).join(" ");
     const className = ["udsv", view.review && "udsv-review", props.className].filter(Boolean).join(" ");
     return (
-        <div id={props.id} className={className} style={props.style} tabIndex={-1} ref={root} role="group" aria-label={view.step || undefined} aria-busy={busy}>
+        <div id={props.id} className={className} style={{ ...(fontSize && { "--udsv-font-size": fontSize }), ...props.style }} tabIndex={-1} ref={root} role="group" aria-label={view.step || undefined} data-busy={busy ?? undefined}>
             <div className="udsv-sr" role="status">{busy ? form.labels.loading : ""}</div>
-            <div className={message ? "udsv-message" : "udsv-sr"} role="alert">{message}</div>
+            <div className={message ? "udsv-message" : "udsv-sr"} role="alert" tabIndex={-1} ref={messageBox}>{message}</div>
             {form && (finished
                 ? <Finished components={finished.components} text={form.labels.finished} render={props.render} />
                 // a new object with every render, so the fields read the state of their lists again
@@ -134,7 +152,7 @@ export default function Survey(props) {
 /** The form; while -OnFinish runs nothing in it can be changed. */
 function FormView({ form, inert }) {
     const view = useMemo(() => <SurveyView model={form.survey} />, [form]);
-    return <div className="udsv-form" inert={inert ? "" : undefined}>{view}</div>;
+    return <div className="udsv-form" inert={inert ? "" : undefined} aria-busy={inert}>{view}</div>;
 }
 
 /** What stands in the form's place once it is sent. */

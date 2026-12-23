@@ -27,6 +27,10 @@ function Resolve-UDSurveyList {
         if ($read.Unclear -and -not $list.DependsOn.Count) {
             Stop-UDSurvey -Id 'Dependency' -Message ('The list script of {0} uses {1} in a way that does not show which answers it needs. Read them as $EventData.Context.<field>, or name them with -DependsOn.' -f $key, $read.Unclear)
         }
+        foreach ($bare in $read.Bare) {
+            # a variable of the app may have the same name, but hardly a property named like a field
+            if (& $find $bare.Name ($bare.Part -eq 'Item' ? $group : '')) { Stop-UDSurvey -Id 'Dependency' -Message ('The list script of {0} reads ${1}.{2}. In a list script use $EventData.{1}.{2}.' -f $key, $bare.Part, $bare.Name) }
+        }
         $context = [System.Collections.Generic.List[string]]::new()
         $item = [System.Collections.Generic.List[string]]::new()
         $add = {

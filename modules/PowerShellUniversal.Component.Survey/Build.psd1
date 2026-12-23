@@ -1,4 +1,4 @@
-# Files the built module carries from elsewhere in the repository, so each is defined once:
+# Files the built module carries besides its code, bundle and texts:
 # destination below the built module = source below the repository (build/Build-Module.ps1).
 @{
     Include = @{

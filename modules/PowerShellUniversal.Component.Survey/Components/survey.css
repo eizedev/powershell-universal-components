@@ -8,7 +8,7 @@
  *   3. --psu-default-survey-* below: PSU's own look, per mode.
  * The resolved values are --udsv-*. theme.js hands them to SurveyJS as its documented --sjs2-* theme
  * variables. They are also set on .sd-theme-root: the lists SurveyJS opens stand on the page's body,
- * outside the form. The tokens are documented in docs/survey/themes.md.
+ * outside the form.
  */
 
 /* ---- PSU's defaults, light --------------------------------------------------------------------- */
@@ -161,11 +161,75 @@
     color: var(--udsv-error);
 }
 
-/* in the review SurveyJS shows "Select ..." like an answer and an Add button that does nothing */
-.udsv.udsv-review :is(.sd-dropdown--empty, .sd-tagbox--empty) .sv-string-viewer {
-    visibility: hidden;
+/* ---- the review: every answer once more, close together -------------------------------------------- */
+.udsv.udsv-review .sd-page__content {
+    --sjs2-layout-component-panel-simple-content-area-padding-top: var(--udsv-space-2);
+    --sjs2-layout-component-panel-simple-content-area-padding-bottom: var(--udsv-space-2);
+    --sjs2-layout-component-page-content-area-gap-vertical: var(--udsv-space-2);
+    --sjs2-layout-component-question-box-gap-vertical: 0;
 }
 
+/* SurveyJS underlines every answer, gives an empty long text several lines and lets them be resized */
+.udsv.udsv-review .sd-formbox--preview,
+.udsv.udsv-review .sd-formbox--preview .sd-formbox__input {
+    min-height: 0;
+    padding-block: 0;
+    border: 0;
+    box-shadow: none;
+    resize: none;
+}
+
+.udsv.udsv-review .sd-comment__grip {
+    display: none;
+}
+
+.udsv.udsv-review .sd-comment__input {
+    height: auto;
+    field-sizing: content;
+}
+
+/* of a list only what was chosen */
+.udsv.udsv-review .sd-selectbase__item.sd-item--preview:not(.sd-item--checked, .sd-checkbox--checked, .sd-radio--checked) {
+    display: none;
+}
+
+/* the steps: title and Edit close to what they belong to */
+.udsv.udsv-review .sv-title-actions {
+    align-items: center;
+}
+
+/* SurveyJS gives this row one of two class names, by the order the titles are built in */
+.udsv.udsv-review .sv-title-actions :is(.sv-action-title-bar, .sd-action-title-bar) {
+    justify-content: flex-start;
+    margin-block: 0;
+    margin-inline-start: var(--udsv-space-2);
+}
+
+/* the accent is readable on a card, not on SurveyJS's grey */
+.udsv.udsv-review .sv-title-actions .sd-action {
+    --sd-action-background: var(--udsv-card);
+}
+
+/* as long as SurveyJS's own rule for every span in the title of a step */
+.udsv.udsv-review .sd-panel--as-page .sd-panel__title .sv-title-actions .sd-action__title {
+    color: var(--udsv-accent);
+}
+
+.udsv.udsv-review .sd-panel--as-page > .sd-panel__header.sd-panel__header {
+    padding-bottom: var(--udsv-space-2);
+}
+
+.udsv.udsv-review .sd-panel--as-page > .sd-panel__expandable-content > .sd-panel__footer {
+    padding-top: var(--udsv-space-2);
+}
+
+.udsv.udsv-review .sd-row ~ .sd-row .sd-panel--as-page {
+    padding-top: var(--udsv-space-3);
+}
+
+/* an empty answer is its title alone (SurveyJS keeps the empty box, a list's with "Select ..." in it);
+   a group or a table is not empty when it does not count as answered itself; an Add button would do nothing */
+.udsv.udsv-review .sd-question--preview:not(.sd-question--answered, :has(.sd-question, .sd-table)) .sd-formbox--preview,
 .udsv.udsv-review .sd-paneldynamic__add-btn {
     display: none;
 }
@@ -207,8 +271,29 @@
     to { rotate: 1turn; }
 }
 
+/* the pressed button while the form checks the step or -OnFinish runs; a quick check shows nothing */
+.udsv[data-busy="next"] .sd-navigation__next-btn::before,
+.udsv[data-busy="review"] .sd-navigation__preview-btn::before,
+.udsv[data-busy="finish"] .sd-navigation__complete-btn::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    padding: var(--udsv-space-1);
+    margin-inline-end: var(--udsv-space-2);
+    aspect-ratio: 1;
+    border: 1px solid currentColor;
+    border-inline-start-color: transparent;
+    border-radius: 50%;
+    animation: udsv-turn 1s linear infinite, udsv-appear 0.2s steps(1, jump-end) backwards;
+}
+
+@keyframes udsv-appear {
+    from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .udsv .udsv-spinner { animation: none; }
+    .udsv .udsv-spinner,
+    .udsv[data-busy] :is(.sd-navigation__next-btn, .sd-navigation__preview-btn, .sd-navigation__complete-btn)::before { animation: none; }
 }
 
 .udsv .udsv-button {

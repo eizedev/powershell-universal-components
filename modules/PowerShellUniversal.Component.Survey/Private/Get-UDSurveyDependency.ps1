@@ -6,13 +6,14 @@ function Get-UDSurveyDependency {
         Finds every $EventData.Context.<field> and $EventData.Item.<field>, also with ['field']. The
         script is read, not run. A test whether the answers exist at all (if ($EventData.Context)) reads
         no field. Any other use, such as handing $EventData.Context to a function, hides which fields
-        the script needs: Unclear then holds that part of the script.
+        the script needs: Unclear then holds that part of the script. Bare holds what it reads as
+        $Context.<field> or $Item.<field>, which only the conditions of a form know.
     .PARAMETER ScriptBlock
         The list script.
     .EXAMPLE
         Get-UDSurveyDependency { Get-Cluster -Site $EventData.Context.site }
     .OUTPUTS
-        System.Management.Automation.PSCustomObject with Context, Item (field names) and Unclear.
+        System.Management.Automation.PSCustomObject with Context, Item (field names), Unclear and Bare.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -30,5 +31,6 @@ function Get-UDSurveyDependency {
         if ($field -and $field -ne 'PSObject' -and $answers.Parent.Extent.StartOffset -eq $answers.Extent.StartOffset) { if ($field -notin $names[$part]) { $names[$part].Add($field) } }
         elseif (-not (Test-UDSurveyExistenceCheck -Ast $answers)) { $unclear ??= $answers.Extent.Text }
     }
-    [pscustomobject]@{ Context = $names.Context.ToArray(); Item = $names.Item.ToArray(); Unclear = $unclear }
+    $bare = $ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.MemberExpressionAst] -and $args[0].Expression -is [System.Management.Automation.Language.VariableExpressionAst] -and $args[0].Expression.VariablePath.UserPath -in 'Context', 'Item' }, $true)
+    [pscustomobject]@{ Context = $names.Context.ToArray(); Item = $names.Item.ToArray(); Unclear = $unclear; Bare = @($bare | ForEach-Object { [pscustomobject]@{ Part = $_.Expression.VariablePath.UserPath; Name = [string]$_.Member.Value } } | Where-Object Name) }
 }

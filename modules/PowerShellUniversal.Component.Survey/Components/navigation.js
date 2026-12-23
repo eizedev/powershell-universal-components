@@ -1,105 +1,53 @@
 import { callEndpoint, componentsIn, errorsIn, isFailure } from "./answer.js";
+import { createChecks } from "./checks.js";
 import { showErrors } from "./fieldErrors.js";
-import { goToStep } from "./model.js";
 import { currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
 /*
- * The way through the form. A step may be left forwards when its lists have loaded, SurveyJS finds no
- * error and -OnValidateStep returns none. Finish checks every step and then runs -OnFinish.
+ * The way through the form: Next, Review, Finish and a click in the progress bar go on once checks.js has
+ * no objection. Finish then runs -OnFinish, once, also when PSU remounts the component meanwhile.
  */
 
 /**
  * @param {import("./model.js").FormModel} survey
- * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: { focusStatus: (question: object) => void, say: (text: string | null) => void, busy: (busy: boolean) => void, finishing: (finishing: boolean) => void, finished: (components: object[] | null) => void } }} options
+ * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: { focus: object, say: (text: string | null) => void, busy: (kind: string | null) => void, finishing: (finishing: boolean) => void, finished: (components: object[] | null) => void }, kept?: { accepted: [string, string][], sending: Promise<unknown> | null } }} options
+ * `kept` is what `keep` returned before a remount
  */
-export function connectNavigation(survey, { lists, endpoint, labels, ui }) {
+export function connectNavigation(survey, { lists, endpoint, labels, ui, kept }) {
     let busy = false;
-    const listsOf = (page) => page.getNestedQuestions ? page.getNestedQuestions(false) : page.questions;
+    /** The answer of -OnFinish while it runs. */
+    let sending = kept?.sending ?? null;
+
+    const complain = (text) => {
+        ui.say(text);
+        ui.focus.message();
+    };
 
     /** Shows errors at their fields, the rest above the step. */
     const report = (errors) => {
-        const general = showErrors(survey, errors);
-        if (general.length) ui.say(general.map((text) => text || labels.checkFailed).join(" "));
+        const { general, shown } = showErrors(survey, errors, ui.focus.question);
+        if (!general.length) return;
+        ui.say(general.map((text) => text || labels.checkFailed).join(" "));
+        if (!shown) ui.focus.message();
     };
+    const checks = createChecks(survey, { lists, endpoint, labels, ui, report, accepted: kept?.accepted });
 
-    /** Waits until no list of a step loads any more; false when one failed. */
-    async function listsReady(page) {
-        lists.update();
-        await lists.until(() => !listsOf(page).some(lists.isPending));
-        const failed = listsOf(page).find((q) => q.isVisibleInSurvey && lists.stateOf(q)?.state === "failed");
-        if (!failed) return true;
-        goToStep(survey, page);
-        ui.focusStatus(failed);
-        return false;
-    }
-
-    /** -OnValidateStep for a step; asked again when the reader changed an answer meanwhile. */
-    async function scriptAccepts(page) {
-        const script = endpoint("onValidateStep");
-        if (!script) return true;
-        for (;;) {
-            const Context = visibleAnswers(survey);
-            const answer = await callEndpoint(script, { Context, CurrentStep: page.name });
-            if (JSON.stringify(Context) !== JSON.stringify(visibleAnswers(survey))) {
-                if (await stepIsValid(page)) continue;
-                return false;
-            }
-            const errors = isFailure(answer) ? [{ field: "", message: labels.checkFailed }] : errorsIn(answer);
-            if (!errors.length) return true;
-            goToStep(survey, page);
-            report(errors);
+    async function mayGo(kind, target) {
+        try {
+            if (kind === "review" || kind === "finish") return await checks.mayFinish();
+            if (!(await checks.mayLeave(target))) return false;
+            if (kind === "next") await checks.nextStepKnown();
+            return true;
+        } catch (error) {
+            // a check that breaks, such as a pattern the browser cannot read, must not leave a dead button
+            console.error("New-UDSurvey: a check of the answers failed.", error);
+            complain(labels.checkFailed);
             return false;
         }
     }
 
-    /** SurveyJS's own checks of one step. */
-    async function stepIsValid(page) {
-        if (!(await listsReady(page))) return false;
-        // a definition may put off all checks until Finish, or allow leaving a step with errors
-        if (!survey.validationEnabled || survey.isValidateOnComplete || survey.validationAllowSwitchPages) return true;
-        if (page.validate(true, false) !== false) return true;
-        goToStep(survey, page);
-        page.validate(true, true);
-        return false;
-    }
-
-    /** Everything Next asks of the steps from the current one up to, not including, `target`. */
-    async function mayLeave(target) {
-        for (let page = currentStep(survey); page && page !== target;) {
-            if (!(await stepIsValid(page)) || !(await scriptAccepts(page))) return false;
-            const steps = visibleSteps(survey);
-            page = target ? steps[steps.indexOf(page) + 1] : null;
-        }
-        return true;
-    }
-
-    /** Waits while the next step could still turn out to be empty, so the reader never lands on it. */
-    async function nextStepKnown() {
-        lists.update();
-        await lists.until(() => {
-            const steps = visibleSteps(survey);
-            const next = steps[steps.indexOf(currentStep(survey)) + 1];
-            const shown = next ? listsOf(next).filter((q) => q.isVisibleInSurvey) : [];
-            return !shown.length || shown.some((q) => !lists.isPending(q));
-        });
-    }
-
-    async function mayFinish() {
-        for (const page of visibleSteps(survey)) if (!(await listsReady(page))) return false;
-        if (survey.validationEnabled && !survey.validationAllowComplete) {
-            const step = visibleSteps(survey).find((page) => page.validate(true, false) === false);
-            if (step) {
-                goToStep(survey, step);
-                step.validate(true, true);
-                return false;
-            }
-        }
-        // the review was opened with these answers checked, and it cannot change them
-        return survey.isShowingPreview || scriptAccepts(currentStep(survey));
-    }
-
     survey.setGate(async (kind, go, target) => {
-        if (busy) return;
+        if (busy || sending) return;
         const steps = visibleSteps(survey);
         if (kind === "jump" && (survey.isShowingPreview || steps.indexOf(target) <= steps.indexOf(currentStep(survey)))) {
             go();
@@ -107,34 +55,38 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui }) {
         }
         busy = true;
         ui.say(null);
-        ui.busy(true);
+        ui.busy(kind);
         survey.setIsNavigationBlocked(true);
-        let open;
-        try {
-            open = kind === "next" || kind === "jump" ? await mayLeave(target) : await mayFinish();
-            if (open && kind === "next") await nextStepKnown();
-        } finally {
-            busy = false;
-            survey.setIsNavigationBlocked(false);
-            ui.busy(false);
-        }
-        if (open) go();
+        const open = await mayGo(kind, target);
+        busy = false;
+        survey.setIsNavigationBlocked(false);
+        ui.busy(null);
+        // a remount took the answers to a new form: this one must not go on by itself
+        if (open && !survey.isDisposed) go();
     });
+
+    /** Waits for -OnFinish and shows its result; true when the form is through. */
+    async function finish() {
+        ui.say(null);
+        ui.finishing(true);
+        const answer = await sending;
+        if (survey.isDisposed) return false;
+        sending = null;
+        ui.finishing(false);
+        // both once SurveyJS has taken back the end
+        if (isFailure(answer)) setTimeout(() => complain(labels.finishFailed), 0);
+        else if (errorsIn(answer).length) setTimeout(() => report(errorsIn(answer)), 0);
+        else {
+            ui.finished(componentsIn(answer));
+            return true;
+        }
+        return false;
+    }
 
     survey.onCompleting.add(async (_, options) => {
         options.allow = false;
-        ui.say(null);
-        ui.finishing(true);
-        const answer = await callEndpoint(endpoint("onFinish"), { Context: visibleAnswers(survey, { signatures: true }) });
-        ui.finishing(false);
-        const errors = isFailure(answer) ? [{ field: "", message: labels.finishFailed }] : errorsIn(answer);
-        if (errors.length) {
-            // once SurveyJS has taken back the end
-            setTimeout(() => report(errors), 0);
-            return;
-        }
-        options.allow = true;
-        ui.finished(componentsIn(answer));
+        sending = callEndpoint(endpoint("onFinish"), { Context: visibleAnswers(survey, { signatures: true }) });
+        options.allow = await finish();
     });
 
     // the step as -OnStepChange knows it: a review or a step that disappears is no change by itself
@@ -146,5 +98,15 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui }) {
         step = now;
         callEndpoint(endpoint("onStepChange"), { Context: visibleAnswers(survey), CurrentStep: now, PreviousStep });
     });
-    return { report };
+    return {
+        report,
+        keep: () => ({ accepted: checks.accepted(), sending }),
+        /** After a remount: goes on waiting for the -OnFinish that already runs. */
+        async resume() {
+            if (!sending) return;
+            survey.setIsNavigationBlocked(true);
+            await finish();
+            if (!survey.isDisposed) survey.setIsNavigationBlocked(false);
+        }
+    };
 }

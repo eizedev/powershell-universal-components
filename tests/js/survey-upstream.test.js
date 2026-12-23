@@ -18,7 +18,7 @@ test("definition-keys.json is what the installed survey-core knows", { skip }, a
 });
 
 test("the events and methods of the model that the module uses still exist", { skip }, async () => {
-    const { Model, QuestionHtmlModel, Serializer } = await import(new URL("fesm/survey-core.mjs", core));
+    const { ChoicesRestful, Model, QuestionHtmlModel, QuestionSignaturePadModel, Serializer } = await import(new URL("fesm/survey-core.mjs", core));
     const survey = new Model({ elements: [{ type: "dropdown", name: "a", choicesByUrl: { url: "" } }] });
     const events = [...new Set(components.match(/\bon[A-Z]\w+(?=\.(?:add|remove)\()/g))].concat("onValueChanged", "onQuestionVisibleChanged", "onPanelVisibleChanged", "onPageVisibleChanged", "onDynamicPanelAdded", "onDynamicPanelRemoved");
     assert.ok(events.includes("onCompleting") && events.includes("onProcessHtml"), "the pattern above still finds the events");
@@ -29,7 +29,10 @@ test("the events and methods of the model that the module uses still exist", { s
     const question = survey.getQuestionByName("a");
     assert.equal(typeof question.runChoicesByUrl, "function");
     for (const name of ["isRunning", "isWaitingForParameters", "processedUrl", "lastObjHash"]) assert.ok(name in question.choicesByUrl, name);
-    assert.equal(typeof QuestionHtmlModel.prototype.getProcessedText, "function");
+    // what questions.js overrides
+    for (const name of ["run", "sendXmlHttpRequest", "sendFetchRequest", "onError"]) assert.equal(typeof ChoicesRestful.prototype[name], "function", name);
+    for (const name of ["setQuestionValue", "loadPreview"]) assert.equal(typeof QuestionSignaturePadModel.prototype[name], "function", name);
+    for (const name of ["getProcessedText", "processHtml"]) assert.equal(typeof QuestionHtmlModel.prototype[name], "function", name);
     assert.equal(typeof Serializer.overrideClassCreator, "function");
 });
 

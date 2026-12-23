@@ -53,9 +53,9 @@ export function createUrlLists(survey, { isAllowed, send, onChange }) {
     };
 }
 
-/** Fetches a list; the answer of an address outside the rule, reached by a redirect, is refused. */
-export const fetchList = (isAllowed) => async (url) => {
-    const response = await fetch(url, { headers: { Accept: "application/json, text/plain, application/xml" } });
-    if (!response.ok || !isAllowed(response.url || url)) throw new Error(`${url}: ${response.status}`);
+/** Fetches a list. A redirect fails: it could carry the answers in the address to another server. */
+export const fetchList = async (url) => {
+    const response = await fetch(url, { redirect: "error", headers: { Accept: "application/json, text/plain, application/xml" } });
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.text();
 };

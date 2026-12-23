@@ -31,9 +31,15 @@ export function errorsIn(answer) {
     });
 }
 
-/** The PSU components in an answer, or null when there are none: anything else a script returned is ignored. */
+// New-UDElement and New-UDHtml; every other component of PSU and of a module says isPlugin
+const BUILT_IN = ["element", "rawHtml"];
+
+/**
+ * The PSU components in an answer, or null when there are none: anything else a script returned is ignored,
+ * also a hashtable that happens to have a key "type".
+ */
 export function componentsIn(answer) {
-    const found = listOf(answer).filter((part) => typeof part === "object" && typeof part.type === "string" && part.type !== "ud-survey-error" && !("errorRecords" in part));
+    const found = listOf(answer).filter((part) => typeof part.type === "string" && (part.isPlugin === true || BUILT_IN.includes(part.type)));
     return found.length ? found : null;
 }
 

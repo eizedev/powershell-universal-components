@@ -1,22 +1,9 @@
-import { Model, QuestionHtmlModel, Serializer } from "survey-core";
+import { Model } from "survey-core";
 import "survey-core/i18n/german";
-import { HIDE_EMPTY, prepareDefinition } from "./definition.js";
+import { prepareDefinition } from "./definition.js";
 import { fill } from "./labels.js";
+import "./questions.js";
 import { currentStep } from "./snapshot.js";
-
-// stands in for hideIfChoicesEmpty at fields with a list (definition.js); entries of a repeating group copy it
-if (!Serializer.findProperty("selectbase", HIDE_EMPTY)) Serializer.addProperty("selectbase", { name: `${HIDE_EMPTY}:boolean`, visible: false });
-
-/**
- * The html element with its {placeholders} left in place: SurveyJS fills in answers as HTML before
- * onProcessHtml sees the text. safeHtml (html.js) cleans the author's HTML first and fills in text.
- */
-class SafeHtml extends QuestionHtmlModel {
-    getProcessedText(text) {
-        return text;
-    }
-}
-Serializer.overrideClassCreator("html", () => new SafeHtml(""));
 
 /**
  * SurveyJS's model with a gate at every way forward: Next, Review, Finish and a click in the progress
@@ -26,6 +13,8 @@ Serializer.overrideClassCreator("html", () => new SafeHtml(""));
 export class FormModel extends Model {
     #gate = null;
     #passing = false;
+    /** The html element whose text is being worked out (questions.js). */
+    htmlOwner = null;
 
     setGate(gate) {
         this.#gate = gate;
@@ -89,8 +78,7 @@ const defaultsOf = (props, labels, stepCount) => ({
  * `connect` runs before SurveyJS reads the definition, for what must be there when its lists start
  */
 export function createModel(props, { definition, sources, labels, language, isImageAllowed, connect }) {
-    const { json, ignored, blocked } = prepareDefinition(definition, { sources, labels, isImageAllowed });
-    if (ignored.length) console.warn(`New-UDSurvey ${props.id}: ignored keys of the definition: ${ignored.join(", ")}`);
+    const { json, blocked } = prepareDefinition(definition, { sources, labels, isImageAllowed });
     const survey = new FormModel();
     // SurveyJS counts its ids from 0 in every form of a page
     survey.elementIdPrefix = `${props.id}-`;

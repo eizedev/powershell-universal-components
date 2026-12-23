@@ -6,6 +6,7 @@ import { addressRule, imageRule } from "../../modules/PowerShellUniversal.Compon
 import { callEndpoint, componentsIn, errorsIn, isFailure, parseAnswer } from "../../modules/PowerShellUniversal.Component.Survey/Components/answer.js";
 import { HIDE_EMPTY, prepareDefinition } from "../../modules/PowerShellUniversal.Component.Survey/Components/definition.js";
 import { fill, LABEL_KEYS, labelsOf, languageOf } from "../../modules/PowerShellUniversal.Component.Survey/Components/labels.js";
+import { createFocus } from "../../modules/PowerShellUniversal.Component.Survey/Components/focus.js";
 import { stillOffered } from "../../modules/PowerShellUniversal.Component.Survey/Components/lists.js";
 
 const APP = "https://psu.example.com/app/page";
@@ -36,7 +37,9 @@ test("answers: errors of both kinds, components, failed scripts, and nothing els
     assert.deepEqual(errorsIn({ valid: true }), []);
     assert.deepEqual(errorsIn(null), []);
     assert.equal(componentsIn(["text", 5, { rows: 1 }, field]), null);
-    assert.deepEqual(componentsIn([[{ type: "mu-typography" }], "x"]), [{ type: "mu-typography" }]);
+    assert.deepEqual(componentsIn([[{ type: "mu-typography", isPlugin: true }], "x"]), [{ type: "mu-typography", isPlugin: true }]);
+    assert.equal(componentsIn([{ type: "element", id: "1" }, { type: "rawHtml", id: "2" }]).length, 2, "New-UDElement and New-UDHtml");
+    assert.equal(componentsIn([{ type: "cluster", id: 5 }]), null, "a hashtable of the script's own data is no component");
     const failure = { type: "error", errorRecords: [{}] };
     assert.ok(isFailure(failure));
     assert.equal(componentsIn(failure), null);
@@ -57,12 +60,14 @@ test("labels: two languages with the same keys, -Labels wins in any case, text o
     assert.equal(labels.back, "Zurück");
     assert.ok(!("unknown" in labels));
     assert.ok(!LABEL_KEYS.includes("finish"), "Finish is -FinishText");
+    assert.doesNotMatch(labelsOf("de", {}, false).finished, /gesendet/);
+    assert.ok(!LABEL_KEYS.includes("done"), "it is what finished says without -OnFinish");
     assert.equal(fill("Step {number} {other}", { number: 2 }), "Step 2 {other}");
 });
 
-test("the definition: ignored keys, blocked images, defaults, and lists that are not empty yet", () => {
+test("the definition: blocked images, defaults, and lists that are not empty yet", () => {
     const definition = {
-        navigateToUrl: "https://evil.example", cookieName: "c", surveyId: "s", logo: "https://evil.example/l.png",
+        logo: "https://evil.example/l.png", backgroundImage: "/a b(1).png?x='1'\\2",
         elements: [
             { type: "dropdown", name: "own", placeholder: "Pick" },
             { type: "dropdown", name: "listed", hideIfChoicesEmpty: true },
@@ -72,11 +77,11 @@ test("the definition: ignored keys, blocked images, defaults, and lists that are
         ]
     };
     const before = structuredClone(definition);
-    const { json, ignored, blocked } = prepareDefinition(definition, {
+    const { json, blocked } = prepareDefinition(definition, {
         sources: [{ field: "listed", group: "" }, { field: "store", group: "disks" }], labels: labelsOf("en"), isImageAllowed: imageRule(addressRule([], APP))
     });
     assert.deepEqual(definition, before, "the given definition stays as it is");
-    assert.deepEqual(ignored, ["navigateToUrl", "cookieName", "surveyId"]);
+    assert.equal(json.backgroundImage, "/a%20b%281%29.png?x=%271%27%5c2", "nothing in it ends CSS url()");
     assert.deepEqual(blocked, [{ field: "", address: "https://evil.example/l.png" }, { field: "pic", address: "https://evil.example/x.png" }]);
     const [own, listed, fixed, pic, disks] = json.elements;
     assert.equal(own.placeholder, "Pick");
@@ -96,4 +101,18 @@ test("what a new list still offers of an answer, in the list's own type", () => 
     assert.deepEqual(stillOffered(["a", "x"], ["a", "b"]), ["a"]);
     assert.equal(stillOffered(["x"], ["a"]), undefined);
     assert.equal(stillOffered("other", ["a"], ["other"]), "other");
+});
+
+test("the focus goes once, to what the reader has to look at before the step", () => {
+    const frames = [];
+    const went = [];
+    const focus = createFocus((go) => frames.push(go));
+    const draw = () => frames.splice(0).forEach((go) => go());
+    focus.step(() => went.push("step"));
+    focus.target(() => went.push("field"));
+    focus.step(() => went.push("step"));
+    draw();
+    focus.step(() => went.push("step"));
+    draw();
+    assert.deepEqual(went, ["field", "step"]);
 });

@@ -1,8 +1,8 @@
 // Writes modules/PowerShellUniversal.Component.Survey/definition-keys.json: the element types, keys and
 // expression functions a survey definition may use, read from the metadata of the survey-core version
-// the module bundles. Test-UDSurveyDefinition.ps1 checks a definition against it on the server.
+// the module bundles. Get-UDSurveyDefinitionInfo.ps1 checks a definition against it on the server.
 //   node build/survey-definition-keys.js     after a new survey-core version (npm ci in the module first)
-// tests/js/survey-definition-keys.test.js fails while the file does not match the installed version.
+// tests/js/survey-upstream.test.js fails while the file does not match the installed version.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -41,7 +41,8 @@ export function definitionKeys() {
       const names = [property.name, property.alternativeName, property.oldName, ...(property.alternativeNames ?? [])].filter(Boolean);
       for (const key of names) keys[key] = kindOf(property, Serializer.classes);
     }
-    types[name] = { parent: definition.parentName || undefined, keys };
+    // some name a parent without metadata, such as "base"
+    types[name] = { parent: Serializer.classes.has(definition.parentName) ? definition.parentName : undefined, keys };
   }
   // "maskSettings" takes the keys of the mask its neighbour "maskType" names; the check takes any of them
   for (const { parent, keys } of Object.values(types)) if (parent === "masksettings") Object.assign(types.masksettings.keys, keys);

@@ -103,7 +103,6 @@
    }
   },
   "calculatedvalue": {
-   "parent": "base",
    "keys": {
     "name": "",
     "expression": "?",
@@ -279,7 +278,6 @@
    }
   },
   "expressionitem": {
-   "parent": "base",
    "keys": {
     "expression": "?"
    }
@@ -999,7 +997,6 @@
    }
   },
   "responsiveimagesize": {
-   "parent": "number",
    "keys": {}
   },
   "runexpressiontrigger": {
@@ -1113,7 +1110,6 @@
    }
   },
   "sortcriterion": {
-   "parent": "base",
    "keys": {
     "field": "",
     "direction": ""

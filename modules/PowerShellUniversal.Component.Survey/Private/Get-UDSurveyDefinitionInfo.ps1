@@ -4,14 +4,15 @@ function Get-UDSurveyDefinitionInfo {
         Checks a definition and returns what New-UDSurvey needs to know about it.
     .DESCRIPTION
         Stops on text that is not JSON, on keys, types and functions SurveyJS does not know, on broken
-        expressions, and on two fields of one name (names that differ only in case included). Warns
-        about keys the module ignores.
+        expressions, and on two fields of one name (names that differ only in case included).
     .PARAMETER Definition
         The definition as JSON text.
     .EXAMPLE
         (Get-UDSurveyDefinitionInfo -Definition $json).Steps
     .OUTPUTS
-        System.Management.Automation.PSCustomObject with Steps, Elements, Expressions and Problems.
+        System.Management.Automation.PSCustomObject with Steps, Elements, Expressions, Problems, and
+        the names of the answers: Names (what the form holds) and Reads (what its texts and conditions
+        use), both by the place of the answer (Add-UDSurveyAnswerName).
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -23,6 +24,8 @@ function Get-UDSurveyDefinitionInfo {
     $result = [pscustomobject]@{
         Steps = [System.Collections.Generic.List[string]]::new(); Elements = [System.Collections.Generic.List[object]]::new()
         Expressions = [System.Collections.Generic.List[object]]::new(); Problems = [System.Collections.Generic.List[string]]::new()
+        Names = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
+        Reads = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
     }
     Read-UDSurveyNode -Node $root -Class 'survey' -Path '' -Result $result
     if ($result.Problems.Count) {
@@ -34,7 +37,6 @@ function Get-UDSurveyDefinitionInfo {
     }
     foreach ($same in $result.Steps | Where-Object { $_ } | Group-Object | Where-Object Count -GT 1) { Stop-UDSurvey -Id 'DuplicateName' -Message ('Two steps are named {0}.' -f $same.Name) }
     if (-not $result.Elements.Count) { Stop-UDSurvey -Id 'Empty' -Message 'The survey has no fields.' }
-    $ignored = @('navigateToUrl', 'navigateToUrlOnCondition', 'cookieName', 'surveyId', 'surveyPostId', 'clientId' | Where-Object { $root.Contains($_) })
-    if ($ignored.Count) { Write-Warning ('New-UDSurvey ignores these keys of the definition: {0}. Use -OnFinish for what happens after the form.' -f ($ignored -join ', ')) }
+    Get-UDSurveyPlaceholder -Value $root | ForEach-Object { Add-UDSurveyAnswerName -Names $result.Reads -Placeholder $_ }
     $result
 }

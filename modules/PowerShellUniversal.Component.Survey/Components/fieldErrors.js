@@ -17,10 +17,13 @@ export function findField(survey, name) {
 }
 
 /**
- * Shows errors and returns the texts that belong to no visible field.
+ * Shows errors at their fields.
  * @param {{ field: string, message: string }[]} errors
+ * @param {(question: object) => void} focus
+ * @returns {{ general: string[], shown: boolean }} the texts that belong to no visible field, and whether
+ * a field shows an error
  */
-export function showErrors(survey, errors) {
+export function showErrors(survey, errors, focus) {
     const general = [];
     const found = [];
     for (const { field, message } of errors) {
@@ -38,8 +41,7 @@ export function showErrors(survey, errors) {
         const step = survey.pages.find((page) => page.questions.includes(found[0].question) || page.getNestedQuestions?.(false)?.includes(found[0].question)) ?? found[0].question.page;
         if (step) goToStep(survey, step);
         for (const { question, message } of found) question.addError(new CustomError(message, question));
-        // after React has drawn the step
-        setTimeout(() => found[0].question.focus(true), 0);
+        focus(found[0].question);
     }
-    return general;
+    return { general, shown: found.length > 0 };
 }

@@ -8,7 +8,8 @@ function Register-UDSurveyEndpoint {
 
         A list script is wrapped: an error it writes stops it (a failed list shows Retry instead of an
         empty list), only value and label leave the server, and the answer is JSON text, because PSU
-        returns only the first of several strings.
+        returns only the first of several strings. The text of the error goes to PSU's log: left to PSU,
+        it would show the reader a message with it.
     .PARAMETER Bound
         New-UDSurvey's $PSBoundParameters.
     .PARAMETER List
@@ -43,11 +44,18 @@ function Register-UDSurveyEndpoint {
         $prop = 'loadOptions{0}' -f @($props.Keys -like 'loadOptions*').Count
         [Endpoint]$endpoint = [scriptblock]::Create(@"
 `$ErrorActionPreference = 'Stop'
+try {
 function ConvertTo-UDSurveyOption {${function:ConvertTo-UDSurveyOption}}
 `$udSurveyRows = @(& {
 $($entry.List.Script)
 })
 ConvertTo-Json -InputObject @(ConvertTo-UDSurveyOption -Option `$udSurveyRows -ValueProperty $(& $quote $entry.List.ValueProperty) -LabelProperty $(& $quote $entry.List.LabelProperty)) -Depth 3 -Compress
+}
+catch {
+    if (-not (Get-Command -Name Write-PSULog -ErrorAction Ignore)) { throw }
+    Write-PSULog -Level Error -Feature App -Message ('New-UDSurvey {0}, list of {1}: {2}' -f $(& $quote $Id), $(& $quote $entry.Field), `$_)
+    '{"type":"error","errorRecords":[]}'
+}
 "@)
         $null = $endpoint.Register("$Id-$prop", $Cmdlet)
         $props[$prop] = $endpoint

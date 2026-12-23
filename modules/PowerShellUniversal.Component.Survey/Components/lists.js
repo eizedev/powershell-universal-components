@@ -1,5 +1,6 @@
 import { callEndpoint, isFailure } from "./answer.js";
 import { HIDE_EMPTY } from "./definition.js";
+import { createListStates, isShown, parentsOf } from "./listStates.js";
 import { entryAnswers, visibleAnswers } from "./snapshot.js";
 
 /*
@@ -16,12 +17,6 @@ import { entryAnswers, visibleAnswers } from "./snapshot.js";
  */
 const sameText = (a, b) => String(a) === String(b);
 
-/** Whether an element is shown as far as conditions go, its list aside. */
-function isShown(element) {
-    for (let e = element; e; e = e.parent ?? e.parentQuestion) if (!e.visible) return false;
-    return true;
-}
-
 /** What of a value the options still offer, in their spelling; undefined when nothing is left. */
 export function stillOffered(value, choices, special = []) {
     const offered = [...choices.map((c) => (c !== null && typeof c === "object" ? c.value : c)), ...special];
@@ -33,12 +28,6 @@ export function stillOffered(value, choices, special = []) {
 
 /** The values a field offers besides its list: other, none, and so on. */
 const specialValues = (question) => ["Other", "None", "Refuse", "DontKnow"].filter((name) => question[`show${name}Item`]).map((name) => question[`${name[0].toLowerCase()}${name.slice(1)}Item`]?.value);
-
-/** The fields a list depends on, of the form and of its own entry in a repeating group. */
-const parentsOf = (survey, { source, panel }) => [
-    ...(source.dependsOn ?? []).map((name) => survey.getQuestionByName(name)),
-    ...(source.itemDependsOn ?? []).map((name) => panel?.getQuestionByName(name))
-].filter(Boolean);
 
 /** What a list is handed over under at a remount: "cluster", or "disks[0].store". */
 const handKey = (survey, { source, panel }) => (panel ? `${source.group}[${survey.getQuestionByName(source.group).panels.indexOf(panel)}].` : "") + source.field;
@@ -83,28 +72,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
     let scheduled = false;
     const waiters = createWaiters();
 
-    /** A list field's state: { state, address? } or null for a field without a list. */
-    const stateOf = (question) => entries.get(question) ?? urls.stateOf(question);
-    const isHiddenEmpty = (question) => Boolean(question[HIDE_EMPTY]) && stateOf(question)?.state === "loaded" && stateOf(question).count === 0;
-
-    /** What the list needs from one parent: { wait } while that is open, else { value }. */
-    function need(parent) {
-        if (!isShown(parent) || isHiddenEmpty(parent)) return { value: null };
-        const list = stateOf(parent);
-        if (list && list.state !== "loaded") return { wait: "list" };
-        if (!parent.isEmpty()) return { value: parent.value };
-        // an empty list can never be answered
-        if (list ? list.count > 0 : parent.isRequired) return { wait: "answer" };
-        return { value: parent.getType() === "boolean" ? false : null };
-    }
-
-    /** Whether a list is on its way: it loads, or it waits for one that does. */
-    function isPending(question) {
-        const list = stateOf(question);
-        if (!list || !isShown(question)) return false;
-        if (list.state === "loading") return true;
-        return list.state === "waiting" && Boolean(list.source) && !parentsOf(survey, list).some((p) => need(p).wait === "answer") && parentsOf(survey, list).some(isPending);
-    }
+    const { stateOf, statusOf, isHiddenEmpty, need, isPending } = createListStates(survey, { entries, urls });
 
     function notify() {
         waiters.check();
@@ -196,6 +164,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         update,
         schedule,
         stateOf,
+        statusOf,
         isPending,
         /** Resolves as soon as `test` holds; it is asked again after every change of a list. */
         until: waiters.until,

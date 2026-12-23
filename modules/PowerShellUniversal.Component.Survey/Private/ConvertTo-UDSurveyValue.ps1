@@ -2,6 +2,9 @@ function ConvertTo-UDSurveyValue {
     <#
     .SYNOPSIS
         An answer as it travels to the browser: dates as wall-clock text, rows and objects as dictionaries.
+    .DESCRIPTION
+        Not the shared ConvertTo-PSUComponentData: that one hands on rows with instants for charts and
+        tables, here a single value or a nested answer keeps the date and time its field shows.
     .PARAMETER Value
         The answer, or the whole context: a hashtable, an object, a DataRow, a list or a single value.
     .EXAMPLE

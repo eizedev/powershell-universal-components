@@ -2,8 +2,12 @@ function ConvertTo-UDSurveyContext {
     <#
     .SYNOPSIS
         -Context as JSON text: PSU would change the case of the field names inside an object.
+    .DESCRIPTION
+        With -Info only what the form uses leaves the server.
     .PARAMETER Context
         Answers by field name: a hashtable, an object, a DataRow, or JSON text of a saved draft.
+    .PARAMETER Info
+        Get-UDSurveyDefinitionInfo's result.
     .EXAMPLE
         ConvertTo-UDSurveyContext @{ host = 'srv1' }
     .OUTPUTS
@@ -11,16 +15,18 @@ function ConvertTo-UDSurveyContext {
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param([Parameter(Position = 0)][AllowNull()][object]$Context)
+    param([Parameter(Position = 0)][AllowNull()][object]$Context, [pscustomobject]$Info)
 
     if ($null -eq $Context -or ($Context -is [string] -and [string]::IsNullOrWhiteSpace($Context))) { return $null }
     if ($Context -is [string]) {
-        try { $parsed = ConvertFrom-Json -InputObject $Context -AsHashtable }
-        catch { Stop-UDSurvey -Id 'Context' -Message ('-Context is not valid JSON: {0}' -f $_.Exception.Message) }
-        if ($parsed -isnot [System.Collections.IDictionary]) { Stop-UDSurvey -Id 'Context' -Message '-Context must be a JSON object with the field names as keys.' }
-        return $Context
+        $json = $Context
     }
-    $values = ConvertTo-UDSurveyValue $Context
-    if ($values -isnot [System.Collections.IDictionary]) { Stop-UDSurvey -Id 'Context' -Message ('-Context takes a hashtable or an object with the field names as keys, not {0}.' -f $Context.GetType().Name) }
-    ConvertTo-Json -InputObject $values -Depth 30 -Compress
+    else {
+        $values = ConvertTo-UDSurveyValue $Context
+        if ($values -isnot [System.Collections.IDictionary]) { Stop-UDSurvey -Id 'Context' -Message ('-Context takes a hashtable or an object with the field names as keys, not {0}.' -f $Context.GetType().Name) }
+        $json = ConvertTo-Json -InputObject $values -Depth 30 -Compress
+    }
+    $node = ConvertFrom-UDSurveyJson -Json $json -Id 'Context' -Name '-Context'
+    if ($Info) { Select-UDSurveyAnswer -Node $node -Names $Info.Names, $Info.Reads }
+    $node.ToJsonString()
 }

@@ -5,7 +5,7 @@ function ConvertTo-UDSurveyOption {
     .DESCRIPTION
         Takes plain values, New-UDSelectOption, or rows with the columns -ValueProperty and
         -LabelProperty. Only value and label leave the server. A list script carries this function's text
-        with it (Register-UDSurveyList), so it uses no other function of the module.
+        with it (Register-UDSurveyEndpoint), so it uses no other function of the module.
     .PARAMETER Option
         The options.
     .PARAMETER ValueProperty
@@ -30,7 +30,8 @@ function ConvertTo-UDSurveyOption {
         param($row, $name)
         if ($row -is [System.Collections.IDictionary]) { if ($row.Contains($name)) { return $row[$name] } }
         elseif ($row.PSObject.Properties[$name]) { return $row.PSObject.Properties[$name].Value }
-        throw ('An option has no {0}. Return values, New-UDSelectOption, or rows together with -ValueProperty and -LabelProperty.' -f $name)
+        $problem = [System.ArgumentException]::new(('An option has no {0}. Return values, New-UDSelectOption, or rows together with -ValueProperty and -LabelProperty.' -f $name))
+        throw [System.Management.Automation.ErrorRecord]::new($problem, 'UDSurvey.Options', 'InvalidArgument', $null)
     }
     foreach ($item in $Option) {
         if ($null -eq $item -or $item -is [DBNull]) { continue }

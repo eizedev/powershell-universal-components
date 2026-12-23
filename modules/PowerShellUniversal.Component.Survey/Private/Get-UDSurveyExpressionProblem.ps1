@@ -17,15 +17,20 @@ function Get-UDSurveyExpressionProblem {
     [OutputType([string])]
     param([Parameter(Mandatory)][AllowEmptyString()][string]$Expression)
 
+    if ($Expression.Length -gt 20000) { return 'is longer than 20000 characters' }
     $token = '\G\s*(?:(?<value>\{[^{}]+\}|''(?>(?:\\[''"]|[^''])*)''|"(?>(?:\\[''"]|[^"])*)")|(?<symbol><=|>=|<>|!=|==|&&|\|\||\*=|[=<>+\-*/%^])|(?<open>[(\[])|(?<close>[)\]])|(?<comma>,)|(?<not>!)|(?<word>-?[\p{L}\p{N}_.$:]+))'
     $binary = 'and', 'or', 'contains', 'contain', 'notcontains', 'notcontain', 'anyof', 'allof', 'equal', 'notequal', 'greater', 'less', 'greaterorequal', 'lessorequal'
+    # read with a start position and \G, so a long expression is not copied for each of its parts
+    $any = [regex]::new($token)
+    # a minus where a value is due belongs to the number
+    $atValue = [regex]::new($token.Replace('(?<symbol>', '(?<word>-[\d.]+)|(?<symbol>'))
+    $openCall, $closeCall, $closeList = [regex]::new('\G\s*\('), [regex]::new('\G\s*\)'), [regex]::new('\G\s*\]')
     $brackets = [System.Collections.Generic.Stack[string]]::new()
     $needsValue = $true
     $position = 0
     $end = $Expression.TrimEnd().Length
     while ($position -lt $end) {
-        # a minus where a value is due belongs to the number
-        $match = [regex]::new(($needsValue ? $token.Replace('(?<symbol>', '(?<word>-[\d.]+)|(?<symbol>') : $token)).Match($Expression, $position)
+        $match = ($needsValue ? $atValue : $any).Match($Expression, $position)
         if (-not $match.Success) { return 'cannot be read from "{0}"' -f $Expression.Substring($position).Trim() }
         $position = $match.Index + $match.Length
         $text = $match.Value.Trim()
@@ -34,12 +39,12 @@ function Get-UDSurveyExpressionProblem {
             if ($text -in 'empty', 'notempty') { continue }
             if ($text -in $binary) { $kind = 'symbol' }
         }
-        if ($kind -eq 'word' -and $Expression.Substring($position) -match '^\s*\(') {
+        if ($kind -eq 'word' -and ($next = $openCall.Match($Expression, $position)).Success) {
             if ($text -notin $Script:DefinitionKeys.functions) { return 'uses the function "{0}", which does not exist' -f $text }
             if (-not $needsValue) { return 'misses an operator before "{0}"' -f $text }
-            $position += $Matches[0].Length
+            $position += $next.Length
             $brackets.Push('call')
-            if ($Expression.Substring($position) -match '^\s*\)') { $position += $Matches[0].Length; $null = $brackets.Pop(); $needsValue = $false }
+            if (($next = $closeCall.Match($Expression, $position)).Success) { $position += $next.Length; $null = $brackets.Pop(); $needsValue = $false }
             continue
         }
         switch ($kind) {
@@ -49,7 +54,7 @@ function Get-UDSurveyExpressionProblem {
             'open' {
                 if (-not $needsValue) { return 'misses an operator before "{0}"' -f $text }
                 $brackets.Push($text)
-                if ($text -eq '[' -and $Expression.Substring($position) -match '^\s*\]') { $position += $Matches[0].Length; $null = $brackets.Pop(); $needsValue = $false }
+                if ($text -eq '[' -and ($next = $closeList.Match($Expression, $position)).Success) { $position += $next.Length; $null = $brackets.Pop(); $needsValue = $false }
             }
             'comma' { if ($needsValue -or -not $brackets.Count -or $brackets.Peek() -eq '(') { return 'has a comma where none belongs' }; $needsValue = $true }
             'close' {

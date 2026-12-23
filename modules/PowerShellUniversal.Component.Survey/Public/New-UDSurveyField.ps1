@@ -24,7 +24,9 @@ function New-UDSurveyField {
         A script that returns the options. It gets the answers as $EventData.Context, in a repeating
         group the entry as $EventData.Item, and runs again when a field it reads that way changes. It
         waits for required fields and for fields that have a list of their own; other empty answers
-        arrive as $null, as do hidden ones. An error in the script shows a message and Retry.
+        arrive as $null, as do hidden ones. It can use the variables and functions of the app's script
+        and the variables of the page, but neither a loop's variable nor a function made in the page. An
+        error in the script shows a message and Retry; its text goes to PSU's log, not to the reader.
     .PARAMETER ValueProperty
         The column of a row that holds the option's value.
     .PARAMETER LabelProperty
@@ -114,6 +116,8 @@ function New-UDSurveyField {
         if ($choices.Count) { $definition.choices = $choices }
         # true at every change of the field, so SurveyJS clears the answer each time
         $definition.resetValueIf = ($ClearOn | Where-Object { $_ } | ForEach-Object { '{{{0}}} notempty or {{{0}}} empty' -f $_ }) -join ' or '
+        $problem = $Pattern ? (Get-UDSurveyPatternProblem -Pattern $Pattern) : $null
+        if ($problem) { Stop-UDSurvey -Id 'Pattern' -Message ('{0}: {1}' -f $Name, $problem) }
         if ($Pattern) { $definition.validators = @([ordered]@{ type = 'regex'; regex = $Pattern }); if ($PatternMessage) { $definition.validators[0].text = $PatternMessage } }
         $lists = @{}
         if ($LoadOptions) { $lists[$Name] = New-UDSurveyList -Field $Name -Value @{ Script = $LoadOptions; DependsOn = $DependsOn; ValueProperty = $ValueProperty; LabelProperty = $LabelProperty } }

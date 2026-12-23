@@ -24,9 +24,11 @@ function New-UDSurvey {
     .PARAMETER LoadOptions
         The list scripts of a -Definition, by field name: @{ cluster = { Get-Cluster } }, for a field of a
         repeating group 'group.field'. In place of a script also @{ Script = { ... }; DependsOn = ...;
-        ValueProperty = ...; LabelProperty = ... } (see New-UDSurveyField).
+        ValueProperty = ...; LabelProperty = ... } (see New-UDSurveyField, also for what a script can use).
     .PARAMETER Context
         Answers to start with, by field name: a hashtable, an object, a row or the JSON of a saved draft.
+        Only what the form uses goes to the browser: its fields, its computed values, and names its
+        texts and conditions read. A name that a condition of the form reads can be seen there.
     .PARAMETER ActiveStep
         The name of the step to start on.
     .PARAMETER ClearDependent
@@ -34,7 +36,8 @@ function New-UDSurvey {
         the new list still offers it.
     .PARAMETER AllowedUrl
         Addresses besides this PSU server from which the form may load choices, images and videos, e.g.
-        'https://cmdb.example.com/api/'. Everything below such an address is allowed.
+        'https://cmdb.example.com/api/'. Everything below such an address is allowed. Choices are never
+        loaded through a redirect; a picture or video of an allowed server may be redirected by it.
     .PARAMETER Review
         Shows all answers once more before Finish.
     .PARAMETER FinishText
@@ -44,26 +47,55 @@ function New-UDSurvey {
     .PARAMETER Labels
         Texts of the form's own controls, any of: back, next, review, edit, required, loading, waiting,
         listFailed, retry, checkFailed, finishFailed, finished, notAllowed, step, select, add, remove.
+        notAllowed takes {address}, step takes {number}, {count} and {name}.
     .PARAMETER ClassName
         CSS class of the outer element.
     .PARAMETER Style
         CSS styles of the outer element.
     .PARAMETER OnValidateStep
-        Runs on Next and before Finish. $EventData: Context, CurrentStep. Return nothing when all is
-        well, or New-UDSurveyError; New-UDValidationResult works too.
+        Runs on Next, and before Finish for the last step and for each one whose answers it has not
+        accepted as they are, such as those of a restored draft. $EventData: Context, CurrentStep. Return
+        nothing when all is well, or New-UDSurveyError; New-UDValidationResult works too.
     .PARAMETER OnStepChange
         Runs after every change of step, Back included: save a draft here. $EventData: Context,
         CurrentStep, PreviousStep.
     .PARAMETER OnFinish
         Runs once all steps are valid. $EventData: Context. Return nothing, New-UDSurveyError (the form
-        stays), or components that replace the form. An error in the script keeps the form filled.
+        stays), or PSU components that replace the form; other output is ignored. An error that ends the
+        script keeps the form filled. A command that only writes its error does not end it: set
+        $ErrorActionPreference = 'Stop' first. PSU shows the reader the text of an error in a script;
+        New-PSUApp -DisableErrorToast turns that off.
     .EXAMPLE
         New-UDSurvey -Content {
             New-UDSurveyField -Name vcenter -Type Select -Required -LoadOptions { Get-VCenterName }
-            New-UDSurveyField -Name datacenter -Type Select -HideWhenEmpty -LoadOptions { Get-DatacenterName -VCenter $EventData.Context.vcenter }
-        } -OnFinish { Show-UDToast -Message $EventData.Context.vcenter }
+            New-UDSurveyField -Name datacenter -Type Select -HideWhenEmpty -LoadOptions {
+                if ($EventData.Context.vcenter -in (Get-VCenterName)) { Get-DatacenterName -VCenter $EventData.Context.vcenter }
+            }
+        } -OnFinish {
+            if ($EventData.Context.vcenter -notin (Get-VCenterName)) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter of the list.' }
+            Show-UDToast -Message $EventData.Context.vcenter
+        }
+
+        Each script checks an answer against what it may be before it uses it.
     .EXAMPLE
-        New-UDSurvey -Definition (Get-Content ./order.json) -LoadOptions @{ site = { Get-SiteName } } -OnFinish { Add-Order $EventData.Context }
+        New-UDSurvey -Definition (Get-Content ./order.json) -LoadOptions @{ site = { Get-SiteName } } -OnFinish {
+            if ($EventData.Context.site -notin (Get-SiteName)) { return New-UDSurveyError -Field site -Message 'Choose a site of the list.' }
+            Add-Order -Site $EventData.Context.site
+        }
+
+        A form from a SurveyJS definition.
+    .EXAMPLE
+        $draft = Get-Draft -User $User
+        New-UDSurvey -Context $draft.Answers -ActiveStep $draft.Step -Content {
+            New-UDSurveyStep -Name who -Label 'Who' -Content { New-UDSurveyField -Name account -Label 'Account' -Required }
+            New-UDSurveyStep -Name why -Label 'Why' -Content { New-UDSurveyField -Name reason -Type Multiline -Label 'Reason' }
+        } -OnStepChange {
+            Save-Draft -User $User -Answers ($EventData.Context | ConvertTo-Json -Depth 5) -Step $EventData.CurrentStep
+        } -OnValidateStep {
+            if ($EventData.CurrentStep -eq 'who' -and -not (Test-Account $EventData.Context.account)) { New-UDSurveyError -Field account -Message 'This account does not exist.' }
+        } -OnFinish { Add-Request -User $User -Account $EventData.Context.account }
+
+        Saves a draft with every change of step, starts with the last one, and checks a step on the server.
     .OUTPUTS
         System.Collections.Hashtable - the component for PSU to render.
     #>
@@ -99,7 +131,11 @@ function New-UDSurvey {
         $info, $lists = (Get-UDSurveyDefinitionInfo -Definition $json), @{}
         foreach ($name in $LoadOptions.Keys) { $lists[$name] = New-UDSurveyList -Field $name -Value $LoadOptions[$name] }
     }
-    if ($ActiveStep -and '' -notin $info.Steps -and $ActiveStep -notin $info.Steps) { Stop-UDSurvey -Id 'ActiveStep' -Message ('-ActiveStep {0}: the steps are {1}.' -f $ActiveStep, ($info.Steps -join ', ')) }
+    if ($ActiveStep -and $ActiveStep -notin $info.Steps) {
+        $steps = @($info.Steps | Where-Object { $_ })
+        Stop-UDSurvey -Id 'ActiveStep' -Message ('-ActiveStep {0}: {1}' -f $ActiveStep, ($steps ? 'the steps are {0}.' -f ($steps -join ', ') : 'no step of this form has a name.'))
+    }
+    if ($Labels) { Assert-UDSurveyLabel -Labels $Labels }
     $component = @{
         type           = 'ud-survey'
         id             = $Id
@@ -107,11 +143,12 @@ function New-UDSurvey {
         isPlugin       = $true
         # JSON text: PSU would change the case of the keys and field names inside an object
         definition     = $json
-        context        = ConvertTo-UDSurveyContext $Context
+        context        = ConvertTo-UDSurveyContext $Context -Info $info
         clearDependent = $ClearDependent.IsPresent
         review         = $Review.IsPresent
         allowedUrl     = @($AllowedUrl | Where-Object { $_ })
     }
+    if ($Definition) { Write-UDSurveyNameWarning -Info $info -Context $component.context }
     foreach ($name in 'ActiveStep', 'FinishText', 'Locale', 'Labels', 'ClassName', 'Style') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[$name.Substring(0, 1).ToLowerInvariant() + $name.Substring(1)] = $PSBoundParameters[$name] }
     }

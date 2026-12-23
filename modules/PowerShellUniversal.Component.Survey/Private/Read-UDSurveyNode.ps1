@@ -15,6 +15,8 @@ function Read-UDSurveyNode {
         Get-UDSurveyDefinitionInfo's result, which this function fills.
     .PARAMETER Group
         The repeating group around the object, if any.
+    .PARAMETER Place
+        Where its answers stand among those of the form (Add-UDSurveyAnswerName).
     .PARAMETER CellType
         For a column: the cell type of its matrix.
     .EXAMPLE
@@ -29,6 +31,7 @@ function Read-UDSurveyNode {
         [Parameter(Mandatory)][AllowEmptyString()][string]$Path,
         [Parameter(Mandatory)][pscustomobject]$Result,
         [string]$Group,
+        [string]$Place = '',
         [string]$CellType
     )
     $keys = Get-UDSurveyClassKey -Class $Class
@@ -42,34 +45,39 @@ function Read-UDSurveyNode {
         $Result.Elements.Add([pscustomobject]@{ Name = [string]$Node['name']; Type = $Class; Group = $Group; Path = $Path; HasChoices = $keys.ContainsKey('choicesByUrl'); IsField = ($Class -notin 'panel', 'html', 'image') })
     }
     $below = $Class -eq 'paneldynamic' -or $keys.ContainsKey('detailElements') ? ($Group ? "$Group/" : '') + $Node['name'] : $Group
+    $answers = Read-UDSurveyAnswerName -Node $Node -Class $Class -Place $Place -Names $Result.Names
     foreach ($key in @($Node.Keys)) {
-        $place = $Path ? "$Path.$key" : $key
+        $keyPath = $Path ? "$Path.$key" : $key
         if ($key -ceq 'type' -or ($Class -eq 'survey' -and $key -ceq '$schema')) { continue }
         if (-not $keys.ContainsKey($key)) {
             $close = @($keys.Keys | Where-Object { $_ -eq $key })
-            $Result.Problems.Add(('{0}: SurveyJS knows no key "{1}" here.{2}' -f $place, $key, ($close ? " Did you mean ""$($close[0])""?" : '')))
+            $Result.Problems.Add(('{0}: SurveyJS knows no key "{1}" here.{2}' -f $keyPath, $key, ($close ? " Did you mean ""$($close[0])""?" : '')))
             continue
         }
         $holds = $keys[$key]
         if ($holds -eq '?') {
             $text = [string]$Node[$key]
             if ([string]::IsNullOrWhiteSpace($text)) { continue }
-            $Result.Expressions.Add([pscustomobject]@{ Path = $place; Text = $text; Group = $Group; Owner = [string]$Node['name'] })
+            $Result.Expressions.Add([pscustomobject]@{ Path = $keyPath; Text = $text; Group = $Group; Owner = [string]$Node['name'] })
             $problem = Get-UDSurveyExpressionProblem -Expression $text
-            if ($problem) { $Result.Problems.Add(('{0}: the expression {1}: {2}' -f $place, $problem, $text)) }
+            if ($problem) { $Result.Problems.Add(('{0}: the expression {1}: {2}' -f $keyPath, $problem, $text)) }
+        }
+        elseif ($Class -eq 'regexvalidator' -and $key -ceq 'regex') {
+            $problem = Get-UDSurveyPatternProblem -Pattern ([string]$Node[$key])
+            if ($problem) { $Result.Problems.Add(('{0}: {1}' -f $keyPath, $problem)) }
         }
         elseif ($holds) {
             $isList = $Node[$key] -is [System.Collections.IList]
             $index = 0
             foreach ($child in $Node[$key]) {
-                $childPath = $isList ? "$place[$index]" : $place
+                $childPath = $isList ? "$keyPath[$index]" : $keyPath
                 $index++
                 # a choice may be the bare value
                 if ($child -isnot [System.Collections.IDictionary]) { continue }
                 $childClass = Get-UDSurveyChildClass -Node $child -Holds $holds
                 if (-not $childClass) { $Result.Problems.Add(('{0}: SurveyJS knows no type "{1}" here.' -f $childPath, $child['type'])); continue }
                 if ($childClass -eq 'file') { $Result.Problems.Add("${childPath}: files cannot be uploaded with this module yet."); continue }
-                Read-UDSurveyNode -Node $child -Class $childClass -Path $childPath -Result $Result -Group $below -CellType ($Node['cellType'] ? [string]$Node['cellType'] : 'dropdown')
+                Read-UDSurveyNode -Node $child -Class $childClass -Path $childPath -Result $Result -Group $below -Place $answers -CellType ($Node['cellType'] ? [string]$Node['cellType'] : 'dropdown')
             }
         }
     }

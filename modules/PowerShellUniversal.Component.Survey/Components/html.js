@@ -35,10 +35,11 @@ function checkAddresses(element, rules) {
  * @returns {string} safe HTML in which SurveyJS finds no placeholder any more
  */
 export function safeHtml(html, fillIn, rules) {
-    const box = document.createElement("div");
+    // a document without a window: in the page's own a picture would load before its address is checked
+    const box = document.implementation.createHTMLDocument("").createElement("div");
     box.append(DOMPurify.sanitize(String(html ?? ""), OPTIONS));
     for (const element of box.querySelectorAll("*")) checkAddresses(element, rules);
-    const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const texts = box.ownerDocument.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) texts.currentNode.data = fillIn(texts.currentNode.data);
     // an answer may hold braces of its own: SurveyJS would read them as a placeholder
     return box.innerHTML.replaceAll("{", "&#123;");
