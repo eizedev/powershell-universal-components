@@ -1,0 +1,322 @@
+/*
+ * The form's look: SurveyJS's own, on the app's background, with the app's accent and tighter spacing.
+ * Every visual value is a token; literals live only in the --psu-default-survey-* declarations below
+ * (light, then dark); tests/js/survey-tokens.test.js fails on any other, except hairlines (1px), 0, 50 %
+ * and 100 % shapes and the visually hidden helper. Three layers, the first one set wins:
+ *   1. --psu-survey-*   set on :root by the app's stylesheet, for forms only;
+ *   2. --psu-chart-*    the properties the ECharts and pivot modules read, so one palette themes them all;
+ *   3. --psu-default-survey-* below: PSU's own look, per mode.
+ * The resolved values are --udsv-*. theme.js hands them to SurveyJS as its documented --sjs2-* theme
+ * variables. They are also set on .sd-theme-root: the lists SurveyJS opens stand on the page's body,
+ * outside the form.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udsv,
+.sd-theme-root {
+    --psu-default-survey-accent: #1976d2;
+    /* text and icons on an accent fill */
+    --psu-default-survey-on-accent: #ffffff;
+    --psu-default-survey-text: rgba(0, 0, 0, 0.87);
+    --psu-default-survey-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-survey-border: #c4c4c4;
+    --psu-default-survey-background: #ffffff;
+    /* buttons and lists */
+    --psu-default-survey-surface: #ffffff;
+    /*
+     * Each question and group stands on a card. An app that wants none sets --psu-survey-card and
+     * --psu-survey-card-border to transparent and --psu-survey-card-padding to 0px.
+     */
+    --psu-default-survey-card: #ffffff;
+    --psu-default-survey-card-border: #dcdfe4;
+    /* what the reader fills in */
+    --psu-default-survey-field: #f5f6f8;
+    --psu-default-survey-error: #c62828;
+    /* the same in both modes */
+    --psu-default-survey-card-padding: 16px;
+    --psu-default-survey-font-size: 14px;
+    --psu-default-survey-radius: 8px;
+    --psu-default-survey-radius-small: 4px;
+    --psu-default-survey-space-1: 4px;
+    --psu-default-survey-space-2: 8px;
+    --psu-default-survey-space-3: 12px;
+    --psu-default-survey-space-4: 16px;
+    --psu-default-survey-control-height: 36px;
+    /* where the place has no width of its own, such as a modal */
+    --psu-default-survey-width: 480px;
+    color-scheme: light;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] :is(.udsv, .sd-theme-root) {
+    --psu-default-survey-accent: #90caf9;
+    --psu-default-survey-on-accent: #0b1a2b;
+    --psu-default-survey-text: rgba(255, 255, 255, 0.87);
+    --psu-default-survey-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-survey-border: #5c5c5c;
+    --psu-default-survey-background: #121212;
+    --psu-default-survey-surface: #1a1a1a;
+    --psu-default-survey-card: #1a1a1a;
+    --psu-default-survey-card-border: #3a3a3a;
+    --psu-default-survey-field: #262626;
+    --psu-default-survey-error: #ef9a9a;
+    color-scheme: dark;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udsv,
+.sd-theme-root {
+    --udsv-accent: var(--psu-survey-accent, var(--psu-chart-accent, var(--psu-default-survey-accent)));
+    --udsv-on-accent: var(--psu-survey-on-accent, var(--psu-default-survey-on-accent));
+    --udsv-text: var(--psu-survey-text, var(--psu-chart-text, var(--psu-default-survey-text)));
+    --udsv-muted: var(--psu-survey-muted, var(--psu-chart-muted, var(--psu-default-survey-muted)));
+    --udsv-border: var(--psu-survey-border, var(--psu-chart-grid, var(--psu-default-survey-border)));
+    --udsv-background: var(--psu-survey-background, var(--psu-default-survey-background));
+    --udsv-surface: var(--psu-survey-surface, var(--psu-default-survey-surface));
+    --udsv-card: var(--psu-survey-card, var(--psu-default-survey-card));
+    --udsv-card-border: var(--psu-survey-card-border, var(--psu-default-survey-card-border));
+    --udsv-card-padding: var(--psu-survey-card-padding, var(--psu-default-survey-card-padding));
+    --udsv-field: var(--psu-survey-field, var(--psu-default-survey-field));
+    --udsv-error: var(--psu-survey-error, var(--psu-chart-error, var(--psu-default-survey-error)));
+    --udsv-font-family: var(--psu-survey-font-family, inherit);
+    --udsv-font-size: var(--psu-survey-font-size, var(--psu-chart-font-size, var(--psu-default-survey-font-size)));
+    --udsv-radius: var(--psu-survey-radius, var(--psu-default-survey-radius));
+    --udsv-radius-small: var(--psu-survey-radius-small, var(--psu-default-survey-radius-small));
+    --udsv-space-1: var(--psu-survey-space-1, var(--psu-default-survey-space-1));
+    --udsv-space-2: var(--psu-survey-space-2, var(--psu-default-survey-space-2));
+    --udsv-space-3: var(--psu-survey-space-3, var(--psu-default-survey-space-3));
+    --udsv-space-4: var(--psu-survey-space-4, var(--psu-default-survey-space-4));
+    --udsv-control-height: var(--psu-survey-control-height, var(--psu-default-survey-control-height));
+    --udsv-width: var(--psu-survey-width, var(--psu-default-survey-width));
+}
+
+/* ---- the component ------------------------------------------------------------------------------ */
+.udsv {
+    box-sizing: border-box;
+    min-width: 0;
+    color: var(--udsv-text);
+    font-family: var(--psu-survey-font-family, inherit);
+    font-size: var(--udsv-font-size);
+}
+
+/*
+ * A form has no width of its own: a modal that takes its width from its content would show it as narrow
+ * as its longest word. Empty columns ask for the width where there is a choice and wrap where there is none.
+ */
+.udsv::after {
+    display: block;
+    columns: 8 calc(var(--udsv-width) / 8);
+    column-gap: 0;
+    content: "";
+}
+
+/* the focus goes here after a change of step; the fields show their own ring */
+.udsv:focus {
+    outline: none;
+}
+
+.udsv .udsv-message {
+    margin-bottom: var(--udsv-space-4);
+    padding: var(--udsv-space-3) var(--udsv-space-4);
+    border: 1px solid var(--udsv-error);
+    border-radius: var(--udsv-radius);
+    color: var(--udsv-error);
+}
+
+.udsv .udsv-finished {
+    padding: var(--udsv-card-padding);
+    border: 1px solid var(--udsv-card-border);
+    border-radius: var(--udsv-radius);
+    background: var(--udsv-card);
+}
+
+/* ---- SurveyJS where its theme variables do not reach -------------------------------------------- */
+.udsv .sd-root-modern {
+    background: transparent;
+}
+
+/* SurveyJS clips at its edge; borders and focus rings need a little room there */
+.udsv .udsv-form {
+    margin: calc(-1 * var(--udsv-space-1));
+}
+
+.udsv .sd-container-modern {
+    padding: var(--udsv-space-1);
+}
+
+.udsv .sd-progress-buttons,
+.udsv .sd-title.sd-container-modern__title,
+.udsv .sd-container-modern__title {
+    padding: 0;
+}
+
+/* an error stands close to the field it belongs to */
+.udsv .sd-question__container {
+    row-gap: var(--udsv-space-2);
+}
+
+/* SurveyJS's own red is too dark on a dark page */
+.udsv .sd-question__required-text,
+.udsv .sd-panel__required-text {
+    color: var(--udsv-error);
+}
+
+/* ---- the review: every answer once more, close together -------------------------------------------- */
+.udsv.udsv-review .sd-page__content {
+    --sjs2-layout-component-panel-simple-content-area-padding-top: var(--udsv-space-2);
+    --sjs2-layout-component-panel-simple-content-area-padding-bottom: var(--udsv-space-2);
+    --sjs2-layout-component-page-content-area-gap-vertical: var(--udsv-space-2);
+    --sjs2-layout-component-question-box-gap-vertical: 0;
+}
+
+/* SurveyJS underlines every answer, gives an empty long text several lines and lets them be resized */
+.udsv.udsv-review .sd-formbox--preview,
+.udsv.udsv-review .sd-formbox--preview .sd-formbox__input {
+    min-height: 0;
+    padding-block: 0;
+    border: 0;
+    box-shadow: none;
+    resize: none;
+}
+
+.udsv.udsv-review .sd-comment__grip {
+    display: none;
+}
+
+.udsv.udsv-review .sd-comment__input {
+    height: auto;
+    field-sizing: content;
+}
+
+/* of a list only what was chosen */
+.udsv.udsv-review .sd-selectbase__item.sd-item--preview:not(.sd-item--checked, .sd-checkbox--checked, .sd-radio--checked) {
+    display: none;
+}
+
+/* the steps: title and Edit close to what they belong to */
+.udsv.udsv-review .sv-title-actions {
+    align-items: center;
+}
+
+/* SurveyJS gives this row one of two class names, by the order the titles are built in */
+.udsv.udsv-review .sv-title-actions :is(.sv-action-title-bar, .sd-action-title-bar) {
+    justify-content: flex-start;
+    margin-block: 0;
+    margin-inline-start: var(--udsv-space-2);
+}
+
+/* the accent is readable on a card, not on SurveyJS's grey */
+.udsv.udsv-review .sv-title-actions .sd-action {
+    --sd-action-background: var(--udsv-card);
+}
+
+/* as long as SurveyJS's own rule for every span in the title of a step */
+.udsv.udsv-review .sd-panel--as-page .sd-panel__title .sv-title-actions .sd-action__title {
+    color: var(--udsv-accent);
+}
+
+.udsv.udsv-review .sd-panel--as-page > .sd-panel__header.sd-panel__header {
+    padding-bottom: var(--udsv-space-2);
+}
+
+.udsv.udsv-review .sd-panel--as-page > .sd-panel__expandable-content > .sd-panel__footer {
+    padding-top: var(--udsv-space-2);
+}
+
+.udsv.udsv-review .sd-row ~ .sd-row .sd-panel--as-page {
+    padding-top: var(--udsv-space-3);
+}
+
+/* an empty answer is its title alone (SurveyJS keeps the empty box, a list's with "Select ..." in it);
+   a group or a table is not empty when it does not count as answered itself; an Add button would do nothing */
+.udsv.udsv-review .sd-question--preview:not(.sd-question--answered, :has(.sd-question, .sd-table)) .sd-formbox--preview,
+.udsv.udsv-review .sd-paneldynamic__add-btn {
+    display: none;
+}
+
+/* without steps and title nothing stands above the first field */
+.udsv .sd-container-modern > .sv-components-row:first-child .sd-body {
+    padding-top: 0;
+}
+
+/* ---- the line under a field that says what its list does ------------------------------------------ */
+.udsv .udsv-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--udsv-space-2);
+    color: var(--udsv-muted);
+}
+
+/* there for screen readers before it speaks, but without a gap */
+.udsv .udsv-status:empty {
+    position: absolute;
+}
+
+.udsv .udsv-status-error {
+    color: var(--udsv-error);
+}
+
+.udsv .udsv-spinner {
+    width: 1px;
+    padding: var(--udsv-space-1);
+    aspect-ratio: 1;
+    border: 1px solid var(--udsv-border);
+    border-top-color: var(--udsv-accent);
+    border-radius: 50%;
+    animation: udsv-turn 1s linear infinite;
+}
+
+@keyframes udsv-turn {
+    to { rotate: 1turn; }
+}
+
+/* the pressed button while the form checks the step or -OnFinish runs; a quick check shows nothing */
+.udsv[data-busy="next"] .sd-navigation__next-btn::before,
+.udsv[data-busy="review"] .sd-navigation__preview-btn::before,
+.udsv[data-busy="finish"] .sd-navigation__complete-btn::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    padding: var(--udsv-space-1);
+    margin-inline-end: var(--udsv-space-2);
+    aspect-ratio: 1;
+    border: 1px solid currentColor;
+    border-inline-start-color: transparent;
+    border-radius: 50%;
+    animation: udsv-turn 1s linear infinite, udsv-appear 0.2s steps(1, jump-end) backwards;
+}
+
+@keyframes udsv-appear {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .udsv .udsv-spinner,
+    .udsv[data-busy] :is(.sd-navigation__next-btn, .sd-navigation__preview-btn, .sd-navigation__complete-btn)::before { animation: none; }
+}
+
+.udsv .udsv-button {
+    padding: var(--udsv-space-1) var(--udsv-space-2);
+    border: 1px solid var(--udsv-border);
+    border-radius: var(--udsv-radius-small);
+    background: transparent;
+    color: var(--udsv-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.udsv .udsv-button:focus-visible {
+    outline: 1px solid var(--udsv-accent);
+    outline-offset: 1px;
+}
+
+/* for screen readers only */
+.udsv .udsv-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

@@ -1,0 +1,63 @@
+import { computedNames } from "./snapshot.js";
+
+/*
+ * Answers that come from outside: -Context, a saved draft, Set-UDSurvey. Names match in any case, values
+ * take the form their field has, and what no field of the form holds is left out.
+ */
+const DATE_LENGTH = { date: 10, "datetime-local": 16 };
+
+function valueFor(question, value) {
+    if (value === null || value === undefined) return value;
+    if (question.getType() === "paneldynamic") {
+        const entries = Array.isArray(value) ? value : [value];
+        return entries.map((entry) => answersFor(question.template.questions, entry));
+    }
+    const length = question.getType() === "text" && DATE_LENGTH[question.inputType];
+    // a date column of SQL arrives as 2026-12-24T00:00:00, which a date field does not show
+    if (length && typeof value === "string") return length === 16 && value.length === 10 ? `${value}T00:00` : value.slice(0, length);
+    const isList = ["checkbox", "tagbox", "ranking"].includes(question.getType());
+    return isList && !Array.isArray(value) ? [value] : value;
+}
+
+function answersFor(questions, given) {
+    const answers = {};
+    if (!given || typeof given !== "object") return answers;
+    const byName = new Map(questions.map((q) => [q.getValueName().toLowerCase(), q]));
+    for (const [key, value] of Object.entries(given)) {
+        const isComment = key.endsWith("-Comment");
+        const question = byName.get((isComment ? key.slice(0, -8) : key).toLowerCase());
+        if (!question) continue;
+        answers[question.getValueName() + (isComment ? "-Comment" : "")] = isComment ? value : valueFor(question, value);
+    }
+    return answers;
+}
+
+/**
+ * The answers of a context that fit this form, by the names the form uses.
+ * @param {{ isChecked?: boolean }} options -Context comes without what the form does not use: what is no
+ * field there is read by a condition. Set-UDSurvey does not know the form, and changes only such a name
+ * that -Context has set.
+ */
+export function fittingAnswers(survey, context, { isChecked = false } = {}) {
+    const answers = answersFor(survey.getAllQuestions(false, false, false), context);
+    for (const name of computedNames(survey)) if (context && Object.hasOwn(context, name)) answers[name] ??= context[name];
+    const taken = new Set(Object.keys(answers).map((name) => name.toLowerCase()));
+    for (const [name, value] of Object.entries(context && typeof context === "object" ? context : {})) {
+        if (!taken.has(name.toLowerCase()) && (isChecked || Object.hasOwn(survey.data, name))) answers[name] = value;
+    }
+    return answers;
+}
+
+/**
+ * Takes over what the reader has typed into a control that still has the focus: SurveyJS does so only when
+ * they leave it, and a remount removes it before.
+ * @param {Element | null | undefined} control
+ */
+export function takeTyping(survey, control) {
+    if (!control?.id || survey.isDisposed) return;
+    const question = survey.getAllQuestions(false, false, true).find((q) => q.inputId === control.id || q.commentId === control.id);
+    if (!question) return;
+    if (question.commentId === control.id) question.comment = control.value;
+    else if (question.getType() === "text") question.inputValue = control.value;
+    else if (question.getType() === "comment") question.value = control.value;
+}

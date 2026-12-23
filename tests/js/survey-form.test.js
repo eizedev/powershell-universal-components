@@ -1,0 +1,344 @@
+// The form of the Survey module on the real survey-core, without a browser: lists with slow and failing
+// scripts, the way through the steps, what the scripts get, Set-UDSurvey. Needs the module's packages:
+// skipped where they are not installed, run without skips by the build job in ci.yml.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formOf, list, settle, skip, source } from "./survey-form-setup.js";
+
+const VCENTER = { pages: [
+    { name: "vCenter", elements: [list("vcenter", { isRequired: true, choices: ["with", "without", "broken"] })] },
+    { name: "Datacenter", elements: [list("datacenter", { isRequired: true, hideIfChoicesEmpty: true })] },
+    { name: "Cluster", elements: [list("cluster", { isRequired: true })] }
+] };
+const VCENTER_LISTS = [source("datacenter", "datacenters", ["vcenter"]), source("cluster", "clusters", ["vcenter", "datacenter"])];
+const vcenterScripts = (delay = 0) => ({
+    async datacenters({ Context }) {
+        await settle(delay);
+        if (Context.vcenter === "broken") return { type: "error", errorRecords: [{}] };
+        return JSON.stringify(Context.vcenter === "with" ? ["dc1", "dc2"] : []);
+    },
+    clusters: ({ Context }) => JSON.stringify([`${Context.vcenter}-${Context.datacenter ?? "none"}`])
+});
+
+test("a vCenter without datacenters hides the datacenter step, and the cluster list still loads", { skip }, async () => {
+    const form = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts() });
+    assert.deepEqual(form.steps(), ["vCenter", "Datacenter", "Cluster"], "a list that waits hides nothing");
+    form.field("vcenter").value = "without";
+    await settle(30);
+    assert.deepEqual(form.steps(), ["vCenter", "Cluster"]);
+    assert.deepEqual(form.choices("cluster"), ["without-none"]);
+    assert.ok(!("datacenter" in form.called("clusters")[0].Context), "an empty field is not in the context");
+    await form.next();
+    assert.equal(form.step(), "Cluster");
+    // and back to one that has some: the cluster list waits for the datacenter again
+    form.field("vcenter").value = "with";
+    await settle(30);
+    assert.deepEqual(form.steps(), ["vCenter", "Datacenter", "Cluster"]);
+    assert.equal(form.state("cluster"), "waiting");
+    assert.equal(form.called("clusters").length, 1);
+});
+
+test("Next waits for a slow list that decides about the next step", { skip }, async () => {
+    const form = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts(40) });
+    form.field("vcenter").value = "without";
+    form.survey.nextPage();
+    await settle(10);
+    assert.equal(form.step(), "vCenter", "the list is still loading");
+    assert.ok(form.steps().includes("Datacenter"), "a step does not disappear while its list loads");
+    await settle(80);
+    assert.equal(form.step(), "Cluster");
+});
+
+test("a failed list keeps its step, blocks Next and loads again on request", { skip }, async () => {
+    const scripts = vcenterScripts();
+    const form = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts });
+    form.field("vcenter").value = "broken";
+    await form.next();
+    assert.equal(form.step(), "Datacenter");
+    assert.equal(form.state("datacenter"), "failed");
+    assert.equal(form.state("cluster"), "waiting");
+    await form.next();
+    assert.equal(form.step(), "Datacenter");
+    scripts.datacenters = () => "[]";
+    form.lists.retry(form.field("datacenter"));
+    await settle(30);
+    assert.deepEqual(form.steps(), ["vCenter", "Cluster"]);
+    assert.equal(form.state("cluster"), "loaded");
+});
+
+test("the answer of an older request never replaces a newer one", { skip }, async () => {
+    const form = await formOf({ elements: [{ type: "text", name: "a" }, list("b")] }, {
+        sources: [source("b", "load", ["a"])],
+        scripts: { load: async ({ Context }) => { await settle(Context.a === "slow" ? 30 : 1); return JSON.stringify([Context.a ?? "empty"]); } }
+    });
+    form.field("a").value = "slow";
+    await settle(2);
+    form.field("a").value = "fast";
+    await settle(50);
+    assert.deepEqual(form.choices("b"), ["fast"]);
+});
+
+test("a dependent answer stays while its new list offers it", { skip }, async () => {
+    const lists = { x: ["both", "x"], y: ["both", "y"] };
+    const make = (clearDependent) => formOf({ elements: [{ type: "text", name: "a" }, list("b"), { type: "checkbox", name: "c" }] }, {
+        sources: [source("b", "load", ["a"]), source("c", "load", ["a"])], clearDependent, context: { a: "x", b: "both", c: ["both", "x"] },
+        scripts: { load: ({ Context }) => JSON.stringify(lists[Context.a] ?? []) }
+    });
+    const form = await make(false);
+    await settle(30);
+    assert.deepEqual(form.answers(), { a: "x", b: "both", c: ["both", "x"] }, "a restored answer waits for its list");
+    form.field("a").value = "y";
+    await settle(30);
+    assert.deepEqual(form.answers(), { a: "y", b: "both", c: ["both"] });
+    form.field("b").value = "y";
+    form.field("a").value = "x";
+    await settle(30);
+    assert.deepEqual(form.answers(), { a: "x", c: ["both"] });
+
+    const clearing = await make(true);
+    await settle(30);
+    assert.equal(clearing.answers().b, "both", "restoring clears nothing");
+    clearing.field("a").value = "y";
+    await settle(30);
+    assert.deepEqual(clearing.answers(), { a: "y" }, "-ClearDependent clears what is still offered too");
+});
+
+test("lists in a repeating group are kept per entry and get the entry as Item", { skip }, async () => {
+    const form = await formOf({ elements: [{ type: "paneldynamic", name: "disks", panelCount: 2, templateElements: [{ type: "text", name: "tier" }, list("store", { hideIfChoicesEmpty: true })] }] }, {
+        sources: [source("store", "stores", [], { group: "disks", itemDependsOn: ["tier"] })],
+        scripts: { stores: ({ Item }) => JSON.stringify(Item.tier ? [`ds-${Item.tier}`] : []) }
+    });
+    await settle(30);
+    const [first, second] = form.field("disks").panels.map((p) => ({ tier: p.getQuestionByName("tier"), store: p.getQuestionByName("store") }));
+    assert.equal(first.store.isVisible, false);
+    first.tier.value = "fast";
+    await settle(30);
+    assert.deepEqual(first.store.choices.map((c) => c.value), ["ds-fast"]);
+    assert.deepEqual([first.store.isVisible, second.store.isVisible], [true, false]);
+    assert.deepEqual(form.called("stores").at(-1).Item, { tier: "fast" });
+    const kept = form.lists.keep();
+    assert.deepEqual(Object.keys(kept).sort(), ["disks[0].store", "disks[1].store"]);
+});
+
+test("a remount takes over loaded lists without asking the scripts again", { skip }, async () => {
+    const first = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts(), context: { vcenter: "with", datacenter: "dc1", cluster: "with-dc1" } });
+    await settle(30);
+    const again = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts(), kept: { ...first.keep(), step: "Cluster" } });
+    await settle(30);
+    assert.equal(again.calls.length, 0);
+    assert.equal(again.step(), "Cluster");
+    assert.deepEqual(again.answers(), { vcenter: "with", datacenter: "dc1", cluster: "with-dc1" });
+});
+
+test("scripts get the visible answers: no hidden field, an untouched switch as false, signatures only at the end", { skip }, async () => {
+    const form = await formOf({
+        elements: [
+            { type: "boolean", name: "backup" }, { type: "text", name: "when", visibleIf: "{backup}" },
+            { type: "signaturepad", name: "sign" }, { type: "text", name: "Host" }, { type: "text", name: "day", inputType: "date" }
+        ],
+        calculatedValues: [{ name: "label", expression: "{Host} + '-1'", includeIntoResult: true }]
+    }, { context: { HOST: "srv", when: "x", day: "2026-12-24T00:00:00", sign: "data:image/png;base64,A", unknown: 1 } });
+    assert.deepEqual(form.answers(), { backup: false, Host: "srv", day: "2026-12-24", label: "srv-1" });
+    assert.equal(form.answers({ signatures: true }).sign, "data:image/png;base64,A");
+    form.field("backup").value = true;
+    assert.equal(form.answers().when, "x", "the hidden answer comes back with its field");
+});
+
+const TWO_STEPS = { pages: [{ name: "one", elements: [{ type: "text", name: "name", isRequired: true }] }, { name: "two", elements: [{ type: "text", name: "size" }] }] };
+
+test("-OnValidateStep keeps the reader on the step and shows its errors", { skip }, async () => {
+    const answers = [
+        [{ type: "ud-survey-error", field: "NAME", message: "Taken" }],
+        { valid: false, validationError: "Not today" },
+        { type: "error", errorRecords: [{}] },
+        null
+    ];
+    const form = await formOf(TWO_STEPS, { scripts: { onValidateStep: () => answers.shift(), onStepChange: () => null } });
+    await form.next();
+    assert.equal(form.called("onValidateStep").length, 0, "SurveyJS's own checks come first");
+    form.field("name").value = "x";
+    await form.next();
+    assert.deepEqual(form.field("name").errors.map((e) => e.text), ["Taken"]);
+    await form.next();
+    assert.deepEqual(form.said, ["Not today"]);
+    await form.next();
+    assert.match(form.said.at(-1), /could not be checked/);
+    assert.equal(form.focused.at(-1), "message");
+    assert.equal(form.step(), "one");
+    await form.next();
+    assert.equal(form.step(), "two");
+    assert.deepEqual(form.called("onStepChange"), [{ name: "onStepChange", Context: { name: "x" }, CurrentStep: "two", PreviousStep: "one" }]);
+});
+
+test("a click in the progress bar checks every step on the way", { skip }, async () => {
+    const form = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts() });
+    form.field("vcenter").value = "with";
+    await settle(30);
+    form.survey.tryNavigateToPage(form.survey.getPageByName("Cluster"));
+    await settle(10);
+    assert.equal(form.step(), "Datacenter");
+});
+
+test("Finish goes to the first step with an error, stays filled when -OnFinish fails, and ends once", { skip }, async () => {
+    const answers = [{ type: "error", errorRecords: [{}] }, [{ type: "ud-survey-error", field: "name", message: "No" }], "ignored"];
+    const form = await formOf(TWO_STEPS, { scripts: { onFinish: () => answers.shift() }, activeStep: "two" });
+    const { finish } = form;
+    await finish();
+    assert.equal(form.step(), "one");
+    assert.equal(form.calls.length, 0);
+    form.field("name").value = "x";
+    form.survey.currentPage = form.survey.pages[1];
+    await finish();
+    assert.match(form.said.at(-1), /Your answers are still here/);
+    assert.equal(form.survey.state, "running");
+    await finish();
+    assert.equal(form.step(), "one");
+    assert.deepEqual(form.field("name").errors.map((e) => e.text), ["No"]);
+    await finish();
+    assert.equal(form.survey.state, "completed");
+    assert.deepEqual(form.said.at(-1), { components: null }, "text from the script is no component");
+});
+
+test("Set-UDSurvey merges answers, clears with null, and works twice", { skip }, async () => {
+    const form = await formOf({ elements: [{ type: "text", name: "a" }, { type: "text", name: "b", resetValueIf: "{a} notempty or {a} empty" }, list("c")] }, {
+        sources: [source("c", "load", ["a"])], clearDependent: true, scripts: { load: ({ Context }) => JSON.stringify([`${Context.a}1`]) }
+    });
+    form.set({ context: { A: "x", b: "kept", c: "x1" } });
+    await settle(30);
+    assert.deepEqual(form.answers(), { a: "x", b: "kept", c: "x1" }, "values set together do not clear each other");
+    form.set({ context: { b: null } });
+    assert.deepEqual(form.answers(), { a: "x", c: "x1" });
+    const before = form.calls.length;
+    form.set({ reloadOptions: true });
+    form.set({ reloadOptions: true });
+    assert.equal(form.calls.length, before + 2);
+});
+
+test("choices from a web address: waiting, failed with another try, blocked", { skip }, async () => {
+    let answer = null;
+    const form = await formOf({ elements: [
+        { type: "text", name: "a" },
+        list("b", { hideIfChoicesEmpty: true, choicesByUrl: { url: "/{a}" } }),
+        list("c", { choicesByUrl: { url: "https://evil.example/list" } })
+    ] }, { answer: (url) => (answer ? answer(url) : Promise.reject(new Error("500"))), context: { b: "two" } });
+    await settle(30);
+    assert.equal(form.state("b"), "waiting");
+    assert.deepEqual([form.state("c"), form.lists.stateOf(form.field("c")).address], ["failed", "https://evil.example/list"]);
+    form.field("a").value = "x/y";
+    await settle(30);
+    assert.equal(form.state("b"), "failed");
+    assert.equal(form.field("b").value, "two", "a failed list takes no answer away");
+    answer = (url) => JSON.stringify(url.endsWith("x%2Fy") ? ["one", "two"] : []);
+    form.set({ reloadOptions: true });
+    await settle(30);
+    assert.deepEqual([form.state("b"), form.field("b").value], ["loaded", "two"]);
+    form.field("a").value = "none";
+    await settle(30);
+    assert.equal(form.field("b").isVisible, false);
+});
+
+test("a definition decides itself what the module only sets by default", { skip }, async () => {
+    const plain = await formOf(TWO_STEPS, { finishText: "Order" });
+    assert.deepEqual([plain.survey.showProgressBar, plain.survey.completeText, plain.survey.pageNextText], [true, "Order", "Next"]);
+    const own = await formOf({ ...TWO_STEPS, showProgressBar: false, pageNextText: "Onwards", completeText: "Go" });
+    assert.deepEqual([own.survey.showProgressBar, own.survey.completeText, own.survey.pageNextText], [false, "Go", "Onwards"]);
+});
+
+test("a list behind another list: loading while that one loads, nothing of its own when it failed", { skip }, async () => {
+    const form = await formOf(VCENTER, { sources: VCENTER_LISTS, scripts: vcenterScripts(60) });
+    const shown = () => form.statusOf(form.field("cluster"))?.state;
+    assert.equal(shown(), "waiting");
+    form.field("vcenter").value = "with";
+    await settle(20);
+    assert.equal(shown(), "loading");
+    await settle(120);
+    assert.equal(shown(), "waiting", "now the datacenter is the reader's to choose");
+    form.field("vcenter").value = "broken";
+    await settle(120);
+    assert.equal(form.state("datacenter"), "failed");
+    assert.equal(shown(), undefined);
+});
+
+test("an answer check that breaks says so, and Next works again", { skip }, async () => {
+    const form = await formOf({ pages: [{ name: "one", elements: [{ type: "text", name: "a", validators: [{ type: "regex", regex: "(?i)abc" }] }] }, TWO_STEPS.pages[1]] });
+    form.field("a").value = "x";
+    await form.next();
+    assert.match(form.said.at(-1), /could not be checked/);
+    assert.deepEqual([form.busy.at(-1), form.survey.isNavigationBlocked, form.focused.at(-1)], [null, false, "message"]);
+});
+
+test("Finish asks -OnValidateStep for every step whose answers it has not accepted", { skip }, async () => {
+    const three = { pages: [...TWO_STEPS.pages, { name: "three", elements: [{ type: "text", name: "note" }] }] };
+    const scripts = { onValidateStep: ({ CurrentStep, Context }) => (CurrentStep === "one" && Context.name === "bad" ? { type: "ud-survey-error", field: "name", message: "No" } : null), onFinish: () => null };
+    const checked = (form) => form.called("onValidateStep").map((c) => c.CurrentStep);
+    const restored = await formOf(three, { scripts, context: { name: "bad" }, activeStep: "three" });
+    await restored.finish();
+    assert.deepEqual([checked(restored), restored.step(), restored.called("onFinish").length], [["one"], "one", 0]);
+
+    const walked = await formOf(three, { scripts });
+    walked.field("name").value = "x";
+    await walked.next();
+    await walked.next();
+    walked.calls.length = 0;
+    walked.set({ context: { size: "9" } });
+    await walked.finish();
+    assert.deepEqual(checked(walked), ["two", "three"], "step one was accepted as it stands");
+    assert.equal(walked.called("onFinish").length, 1);
+});
+
+test("the button that was pressed is the busy one, until the form goes on", { skip }, async () => {
+    const form = await formOf(TWO_STEPS, { scripts: { onFinish: () => settle(10) }, context: { name: "x" } });
+    await form.next();
+    await form.finish(40);
+    assert.deepEqual(form.busy, ["next", null, "finish", null, "finishing", null]);
+});
+
+test("a remount while -OnFinish runs: sent once, and the new form gets the result", { skip }, async () => {
+    for (const [result, check] of [
+        [[{ type: "mu-alert", id: "1", isPlugin: true }], (form) => assert.equal(form.said.at(-1).components.length, 1)],
+        [{ type: "ud-survey-error", field: "name", message: "Taken" }, (form) => assert.deepEqual([form.step(), form.field("name").errors.map((e) => e.text)], ["one", ["Taken"]])],
+        [{ type: "error", errorRecords: [{}] }, (form) => assert.match(form.said.at(-1), /Your answers are still here/)]
+    ]) {
+        const scripts = { onFinish: async () => { await settle(30); return result; } };
+        const first = await formOf(TWO_STEPS, { scripts, context: { name: "x" }, activeStep: "two" });
+        await first.finish(10);
+        const again = await formOf(TWO_STEPS, { scripts, kept: first.keep() });
+        first.dispose();
+        again.resume();
+        assert.deepEqual([again.busy.at(-1), again.survey.isNavigationBlocked], ["finishing", true]);
+        await again.finish(5);
+        await settle(50);
+        assert.equal(first.calls.length + again.calls.length, 1);
+        assert.equal(first.said.length, 0, "the old form says nothing any more");
+        assert.deepEqual([again.busy.at(-1), again.survey.isNavigationBlocked], [null, false]);
+        check(again);
+    }
+});
+
+test("a remount while Finish still checks sends nothing by itself", { skip }, async () => {
+    const scripts = { onValidateStep: () => settle(20), onFinish: () => null };
+    const first = await formOf(TWO_STEPS, { scripts, context: { name: "x" }, activeStep: "two" });
+    await first.finish(5);
+    const again = await formOf(TWO_STEPS, { scripts, kept: first.keep() });
+    first.dispose();
+    again.resume();
+    await settle(60);
+    assert.equal(first.called("onFinish").length + again.called("onFinish").length, 0);
+});
+
+test("without -OnFinish the end does not claim that something was sent", { skip }, async () => {
+    const sent = await formOf(TWO_STEPS, { scripts: { onFinish: () => null } });
+    const quiet = await formOf(TWO_STEPS);
+    assert.match(sent.labels.finished, /sent/);
+    assert.doesNotMatch(quiet.labels.finished, /sent/);
+    assert.equal((await formOf(TWO_STEPS, { labels: { finished: "Bye" } })).labels.finished, "Bye");
+});
+
+test("answers a condition reads without a field: kept from -Context, changed by Set-UDSurvey, never sent on", { skip }, async () => {
+    const form = await formOf({ elements: [{ type: "text", name: "a", visibleIf: "{role} = 'admin'" }, { type: "text", name: "b" }] }, { context: { role: "admin", b: "1" } });
+    assert.equal(form.field("a").isVisible, true);
+    form.set({ context: { role: "guest", unknown: "x" } });
+    assert.equal(form.field("a").isVisible, false);
+    assert.deepEqual(form.answers(), { b: "1" });
+    assert.ok(!("unknown" in form.survey.data));
+});

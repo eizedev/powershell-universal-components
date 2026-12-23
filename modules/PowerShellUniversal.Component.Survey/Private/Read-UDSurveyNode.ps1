@@ -1,0 +1,84 @@
+function Read-UDSurveyNode {
+    <#
+    .SYNOPSIS
+        Checks one object of a definition and everything below it, and collects its fields.
+    .DESCRIPTION
+        Follows definition-keys.json: which keys the object's class has, which of them hold other
+        objects and which hold expressions.
+    .PARAMETER Node
+        The object, from ConvertFrom-Json -AsHashtable.
+    .PARAMETER Class
+        Its class.
+    .PARAMETER Path
+        Its place in the JSON, e.g. pages[0].elements[1].
+    .PARAMETER Result
+        Get-UDSurveyDefinitionInfo's result, which this function fills.
+    .PARAMETER Group
+        The repeating group around the object, if any.
+    .PARAMETER Place
+        Where its answers stand among those of the form (Add-UDSurveyAnswerName).
+    .PARAMETER CellType
+        For a column: the cell type of its matrix.
+    .EXAMPLE
+        Read-UDSurveyNode -Node $definition -Class survey -Path '' -Result $result
+    .OUTPUTS
+        None.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Node,
+        [Parameter(Mandatory)][string]$Class,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Path,
+        [Parameter(Mandatory)][pscustomobject]$Result,
+        [string]$Group,
+        [string]$Place = '',
+        [string]$CellType
+    )
+    $keys = Get-UDSurveyClassKey -Class $Class
+    if ($Class -eq 'matrixdropdowncolumn') {
+        $cell = $Node['cellType'] -and $Node['cellType'] -ne 'default' ? [string]$Node['cellType'] : $CellType
+        if ($cell -eq 'file') { $Result.Problems.Add("${Path}: files cannot be uploaded with this module yet.") }
+        if ($Script:DefinitionKeys.elements -ccontains $cell) { $keys = $keys.Clone(); foreach ($pair in (Get-UDSurveyClassKey -Class $cell).GetEnumerator()) { $keys[$pair.Key] = $pair.Value } }
+    }
+    if ($Class -eq 'page') { $Result.Steps.Add([string]$Node['name']) }
+    if ($Script:DefinitionKeys.elements -ccontains $Class -and $Node['name']) {
+        $Result.Elements.Add([pscustomobject]@{ Name = [string]$Node['name']; Type = $Class; Group = $Group; Path = $Path; HasChoices = $keys.ContainsKey('choicesByUrl'); IsField = ($Class -notin 'panel', 'html', 'image') })
+    }
+    $below = $Class -eq 'paneldynamic' -or $keys.ContainsKey('detailElements') ? ($Group ? "$Group/" : '') + $Node['name'] : $Group
+    $answers = Read-UDSurveyAnswerName -Node $Node -Class $Class -Place $Place -Names $Result.Names
+    foreach ($key in @($Node.Keys)) {
+        $keyPath = $Path ? "$Path.$key" : $key
+        if ($key -ceq 'type' -or ($Class -eq 'survey' -and $key -ceq '$schema')) { continue }
+        if (-not $keys.ContainsKey($key)) {
+            $close = @($keys.Keys | Where-Object { $_ -eq $key })
+            $Result.Problems.Add(('{0}: SurveyJS knows no key "{1}" here.{2}' -f $keyPath, $key, ($close ? " Did you mean ""$($close[0])""?" : '')))
+            continue
+        }
+        $holds = $keys[$key]
+        if ($holds -eq '?') {
+            $text = [string]$Node[$key]
+            if ([string]::IsNullOrWhiteSpace($text)) { continue }
+            $Result.Expressions.Add([pscustomobject]@{ Path = $keyPath; Text = $text; Group = $Group; Owner = [string]$Node['name'] })
+            $problem = Get-UDSurveyExpressionProblem -Expression $text
+            if ($problem) { $Result.Problems.Add(('{0}: the expression {1}: {2}' -f $keyPath, $problem, $text)) }
+        }
+        elseif ($Class -eq 'regexvalidator' -and $key -ceq 'regex') {
+            $problem = Get-UDSurveyPatternProblem -Pattern ([string]$Node[$key])
+            if ($problem) { $Result.Problems.Add(('{0}: {1}' -f $keyPath, $problem)) }
+        }
+        elseif ($holds) {
+            $isList = $Node[$key] -is [System.Collections.IList]
+            $index = 0
+            foreach ($child in $Node[$key]) {
+                $childPath = $isList ? "$keyPath[$index]" : $keyPath
+                $index++
+                # a choice may be the bare value
+                if ($child -isnot [System.Collections.IDictionary]) { continue }
+                $childClass = Get-UDSurveyChildClass -Node $child -Holds $holds
+                if (-not $childClass) { $Result.Problems.Add(('{0}: SurveyJS knows no type "{1}" here.' -f $childPath, $child['type'])); continue }
+                if ($childClass -eq 'file') { $Result.Problems.Add("${childPath}: files cannot be uploaded with this module yet."); continue }
+                Read-UDSurveyNode -Node $child -Class $childClass -Path $childPath -Result $Result -Group $below -Place $answers -CellType ($Node['cellType'] ? [string]$Node['cellType'] : 'dropdown')
+            }
+        }
+    }
+}

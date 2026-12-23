@@ -1,0 +1,66 @@
+/*
+ * The author's definition made ready for SurveyJS: pictures from addresses the form may not use are taken
+ * out, what the definition leaves open gets the module's default. Works on the parsed JSON, free of the DOM.
+ */
+
+const IMAGE_KEYS = new Set(["logo", "backgroundImage", "imageLink"]);
+const CHOICE_TYPES = new Set(["dropdown", "tagbox"]);
+/** Stands in for hideIfChoicesEmpty at fields with a list: a list that loads is not empty yet (lists.js). */
+export const HIDE_EMPTY = "udsvHideWhenEmpty";
+
+/** The first text in an image key: the address, or the address of any language. */
+const addressesOf = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).filter((v) => typeof v === "string") : []);
+
+/** SurveyJS writes a background's address into CSS url() without quotes: what would end it there is encoded. */
+const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
+
+function removeBlockedImages(node, isImageAllowed, blocked) {
+    for (const key of Object.keys(node)) {
+        if (!IMAGE_KEYS.has(key)) continue;
+        const bad = addressesOf(node[key]).find((address) => address && !isImageAllowed(address));
+        if (bad === undefined) {
+            if (key === "backgroundImage") node[key] = asCssAddress(node[key]);
+            continue;
+        }
+        delete node[key];
+        blocked.push({ field: typeof node.name === "string" && node.type ? node.name : "", address: bad });
+    }
+}
+
+function setDefaults(node, group, hasList, labels) {
+    if (CHOICE_TYPES.has(node.type)) node.placeholder ??= labels.select;
+    if (node.type === "paneldynamic") {
+        node.addPanelText ??= labels.add;
+        node.removePanelText ??= labels.remove;
+    }
+    // an empty list is an answer, not an error
+    if (node.choicesByUrl?.url) node.choicesByUrl.allowEmptyResponse = true;
+    if (node.hideIfChoicesEmpty && (node.choicesByUrl?.url || hasList(group, node.name))) {
+        delete node.hideIfChoicesEmpty;
+        node[HIDE_EMPTY] = true;
+    }
+}
+
+/**
+ * @param {object} definition the parsed definition; stays unchanged
+ * @param {{ sources: { field: string, group: string }[], labels: Record<string, string>, isImageAllowed: (address: string) => boolean }} options
+ * @returns {{ json: object, blocked: { field: string, address: string }[] }}
+ */
+export function prepareDefinition(definition, { sources, labels, isImageAllowed }) {
+    const json = structuredClone(definition);
+    const blocked = [];
+    const lists = new Set(sources.map((s) => `${s.group}/${s.field}`));
+    const walk = (node, group) => {
+        if (Array.isArray(node)) {
+            node.forEach((item) => walk(item, group));
+            return;
+        }
+        if (!node || typeof node !== "object") return;
+        removeBlockedImages(node, isImageAllowed, blocked);
+        if (typeof node.type === "string") setDefaults(node, group, (g, name) => lists.has(`${g}/${name}`), labels);
+        const below = node.type === "paneldynamic" ? node.name : group;
+        for (const value of Object.values(node)) walk(value, below);
+    };
+    walk(json, "");
+    return { json, blocked };
+}
