@@ -21,12 +21,19 @@
     --psu-default-survey-muted: rgba(0, 0, 0, 0.62);
     --psu-default-survey-border: #c4c4c4;
     --psu-default-survey-background: #ffffff;
-    /* groups and buttons */
+    /* buttons and lists */
     --psu-default-survey-surface: #ffffff;
+    /*
+     * Each question and group stands on a card. An app that wants none sets --psu-survey-card and
+     * --psu-survey-card-border to transparent and --psu-survey-card-padding to 0px.
+     */
+    --psu-default-survey-card: #ffffff;
+    --psu-default-survey-card-border: #dcdfe4;
     /* what the reader fills in */
     --psu-default-survey-field: #f5f6f8;
     --psu-default-survey-error: #c62828;
     /* the same in both modes */
+    --psu-default-survey-card-padding: 16px;
     --psu-default-survey-font-size: 14px;
     --psu-default-survey-radius: 8px;
     --psu-default-survey-radius-small: 4px;
@@ -49,6 +56,8 @@
     --psu-default-survey-border: #5c5c5c;
     --psu-default-survey-background: #121212;
     --psu-default-survey-surface: #1a1a1a;
+    --psu-default-survey-card: #1a1a1a;
+    --psu-default-survey-card-border: #3a3a3a;
     --psu-default-survey-field: #262626;
     --psu-default-survey-error: #ef9a9a;
     color-scheme: dark;
@@ -64,6 +73,9 @@
     --udsv-border: var(--psu-survey-border, var(--psu-chart-grid, var(--psu-default-survey-border)));
     --udsv-background: var(--psu-survey-background, var(--psu-default-survey-background));
     --udsv-surface: var(--psu-survey-surface, var(--psu-default-survey-surface));
+    --udsv-card: var(--psu-survey-card, var(--psu-default-survey-card));
+    --udsv-card-border: var(--psu-survey-card-border, var(--psu-default-survey-card-border));
+    --udsv-card-padding: var(--psu-survey-card-padding, var(--psu-default-survey-card-padding));
     --udsv-field: var(--psu-survey-field, var(--psu-default-survey-field));
     --udsv-error: var(--psu-survey-error, var(--psu-chart-error, var(--psu-default-survey-error)));
     --udsv-font-family: var(--psu-survey-font-family, inherit);
@@ -112,9 +124,10 @@
 }
 
 .udsv .udsv-finished {
-    padding: var(--udsv-space-4);
-    border: 1px solid var(--udsv-border);
+    padding: var(--udsv-card-padding);
+    border: 1px solid var(--udsv-card-border);
     border-radius: var(--udsv-radius);
+    background: var(--udsv-card);
 }
 
 /* ---- SurveyJS where its theme variables do not reach -------------------------------------------- */
@@ -171,8 +184,9 @@
     color: var(--udsv-muted);
 }
 
-.udsv .udsv-status:not(:empty) {
-    margin-top: var(--udsv-space-1);
+/* there for screen readers before it speaks, but without a gap */
+.udsv .udsv-status:empty {
+    position: absolute;
 }
 
 .udsv .udsv-status-error {

@@ -5,6 +5,7 @@ import DarkTheme from "survey-core/themes/default-dark";
  * module's tokens (survey.css, --udsv-*). SurveyJS writes them on the form and on every list it opens on
  * the page's body.
  */
+const CARD_BORDER = "inset 0 0 0 1px var(--udsv-card-border)";
 const TOKENS = {
     "--sjs2-color-project-brand-600": "var(--udsv-accent)",
     "--sjs2-color-project-brand-400": "var(--udsv-accent)",
@@ -21,20 +22,30 @@ const TOKENS = {
     "--sjs2-color-fg-alert-primary": "var(--udsv-error)",
     "--sjs2-color-border-alert-primary": "var(--udsv-error)",
     "--sjs2-color-border-basic-secondary": "var(--udsv-border)",
+    "--sjs2-color-component-panel-simple-default-bg": "var(--udsv-card)",
+    "--sjs2-color-component-panel-default-bg": "var(--udsv-card)",
+    "--sjs2-color-component-panel-dynamic-default-bg": "var(--udsv-card)",
+    "--sjs2-border-effect-component-panel-simple-default": CARD_BORDER,
+    "--sjs2-border-effect-component-panel-default": CARD_BORDER,
+    "--sjs2-border-effect-component-panel-dynamic-default": CARD_BORDER,
+    "--sjs2-radius-component-panel": "var(--udsv-radius)",
     "--sjs2-typography-font-family-text": "var(--udsv-font-family)",
     "--sjs2-base-unit-font-size": "calc(var(--udsv-font-size) / 2)",
     "--sjs2-base-unit-line-height": "calc(var(--udsv-font-size) / 2)",
     "--sjs2-base-unit-spacing": "var(--udsv-space-2)"
 };
 
-const FORM_GAP = "calc(var(--udsv-space-2) * 3)";
+const FORM_GAP = "var(--udsv-space-4)";
 // what a control's text leaves of its height; SurveyJS sets text on 1.5 lines
 const CONTROL_REST = "(var(--udsv-control-height) - 1.5 * var(--udsv-font-size))";
 
 /** The form fills its place in the app without a margin of its own, and controls have the app's height. */
 const LAYOUT = {
-    "--sjs2-spacing-large-horizontal": "var(--udsv-space-4)",
+    "--sjs2-spacing-large-horizontal": "var(--udsv-card-padding)",
     "--sjs2-spacing-medium-vertical": "var(--udsv-space-3)",
+    "--sjs2-layout-component-panel-simple-content-area-padding-horizontal": "var(--udsv-card-padding)",
+    "--sjs2-layout-component-panel-simple-content-area-padding-top": "var(--udsv-card-padding)",
+    "--sjs2-layout-component-panel-simple-content-area-padding-bottom": "var(--udsv-card-padding)",
     "--sjs2-layout-component-survey-box-gap-vertical": FORM_GAP,
     "--sjs2-layout-component-survey-box-padding-top": "0px",
     "--sjs2-layout-component-survey-box-padding-bottom": "0px",
@@ -58,4 +69,4 @@ const LAYOUT = {
 const DARK = (DarkTheme.default ?? DarkTheme).cssVariables;
 
 /** The theme for SurveyJS's applyTheme. */
-export const surveyTheme = (mode) => ({ themeName: "default", isPanelless: true, colorPalette: mode, cssVariables: { ...(mode === "dark" ? DARK : {}), ...TOKENS, ...LAYOUT } });
+export const surveyTheme = (mode) => ({ themeName: "default", colorPalette: mode, cssVariables: { ...(mode === "dark" ? DARK : {}), ...TOKENS, ...LAYOUT } });

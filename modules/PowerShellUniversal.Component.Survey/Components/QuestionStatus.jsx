@@ -16,7 +16,7 @@ function statusOf(form, question) {
     return { text: form.labels[list.state], isLoading: list.state === "loading" };
 }
 
-/** SurveyJS's wrapper around every field: the field, and under it the state of its list. */
+/** SurveyJS's wrapper around a field's controls: under them, on the field's card, the state of its list. */
 export default function QuestionStatus({ element, question }) {
     const form = useContext(FormContext);
     const status = form && statusOf(form, question);

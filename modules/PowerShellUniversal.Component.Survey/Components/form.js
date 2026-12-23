@@ -37,7 +37,7 @@ export function createForm(props, { endpoint, ui, kept, mode }) {
                 for (const choice of choices ?? []) if (choice.imageLink && !isImageAllowed(choice.imageLink)) choice.imageLink = "";
             });
             model.onElementWrapperComponentName.add((_, options) => {
-                if (options.wrapperName === "component" && options.element?.isQuestion) options.componentName = "udsv-question";
+                if (options.wrapperName === "content-component") options.componentName = "udsv-question";
             });
         }
     });

@@ -35,8 +35,9 @@ for (const [mode, v] of [["light", LIGHT], ["dark", DARK]]) {
             const ratio = contrast(over(rgba(v[colour]), rgba(v[under])), rgba(v[under]));
             if (ratio < 4.5) failures.push(`${role} on ${under} ${ratio.toFixed(2)}`);
         };
-        for (const under of ["background", "surface", "field"]) for (const colour of ["text", "muted", "error"]) check(colour, colour, under);
+        for (const under of ["background", "surface", "card", "field"]) for (const colour of ["text", "muted", "error"]) check(colour, colour, under);
         check("a button's label", "accent", "surface");
+        check("a button's label", "accent", "card");
         check("a button's label", "accent", "background");
         check("text on the accent", "on-accent", "accent");
         assert.deepEqual(failures, []);
