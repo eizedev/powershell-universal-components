@@ -104,8 +104,9 @@ with `2026-07-03 08:15:00`; unchanged it has `,`, `1234.5` and `2026-07-03T08:15
 The name of an unchanged file ends in `-unchanged`.
 
 `-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel are then called **Table as CSV**,
-**All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet or the data holds text from strangers, such as a ticket's subject. It is no access control: the texts
-are in the browser either way. More: pivotkit's
+**All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet or the
+data holds text from strangers, such as a ticket's subject. It is no access control: the texts are in
+the browser either way. More: pivotkit's
 [CSV for Excel, or unchanged](https://pivotkit.eize.dev/use/export/#csv-for-excel-or-unchanged).
 
 --8<-- "examples/csv-for-excel-only.md"

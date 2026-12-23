@@ -49,7 +49,9 @@ the language and number format of a view that names none (a CSV in `de-DE` uses 
 comma). With the same version of pivotkit-cli or pivotkit-server, `-Locale` and server settings,
 both engines write the same file. `-Numbers` and `-FlatHeader` need pivotkit-cli 0.5.0 or later, and
 all three need pivotkit-server 0.3.0 or later; the function refuses `-Numbers` and `-FlatHeader` for
-another format.
+another format. A text in a CSV file gets a `'` before what a spreadsheet could run as a formula
+([what is guarded](https://pivotkit.eize.dev/security/#exports)); a program that needs the texts as they
+are takes `-Format json`.
 
 ```powershell
 Invoke-UDPivotReport -Engine Node -Data $tickets -View $view -OutFile ./tickets.csv -Numbers Shown -FlatHeader -Locale de-DE

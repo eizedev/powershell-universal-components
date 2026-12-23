@@ -291,10 +291,10 @@ function New-UDPivotReport {
         them. Not with -NoDrillDown.
     .PARAMETER NoUnchangedCsv
         Leaves "CSV, unchanged" out of the Export menu, Source data and the drill-down panel's Export
-        menu; the one for Excel stays, as "Table as CSV" (pivotkit's unchangedCsv). By default each CSV is offered twice: for
-        Excel, with a ' before a text a spreadsheet could run as a formula, and unchanged, for a database
-        or another program. Set it where readers open every CSV in a spreadsheet or the data holds text
-        from strangers.
+        menu; the one for Excel stays, as "Table as CSV" (pivotkit's unchangedCsv). By default each CSV
+        is offered twice: for Excel, with a ' before a text a spreadsheet could run as a formula, and
+        unchanged, for a database or another program. Set it where readers open every CSV in a
+        spreadsheet or the data holds text from strangers.
     .PARAMETER ExportData
         Adds Source data to the Export menu: every row of the data, before filters, grouping and totals,
         as a CSV or JSON file (pivotkit's exportData). Off by default. The report and its drill-down

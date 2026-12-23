@@ -14,7 +14,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - Who is affected: 0.18.1 and earlier, where the data holds text from strangers, and a program that
       reads this file: in a file with `,` it now finds `Meet;'=2+3`.
     - What to do: update, and for `Invoke-UDPivotReport` also pivotkit-cli to 0.12.0 and pivotkit-server to
-      0.13.0. For a program, take **CSV, unchanged**, which has no guard.
+      0.13.0. For a program, take **CSV, unchanged**, which has no guard, and from
+      `Invoke-UDPivotReport` `-Format json`.
 - A small crafted Excel file is refused with an error; it could block the reader's browser tab or use up its
   memory ([limits](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
     - Who is affected: 0.4.0 to 0.18.1 with `-AllowImport`, when a reader loads such a file. The PSU server
@@ -73,19 +74,26 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - Who is affected: an app that passes such settings in `-ChartOptions`.
     - What to do: look at the chart and the browser's console, which names what was left out.
 - **Breaking:** `-AllowImport` refuses more Excel workbooks that break the file format, instead of reading a
-  value wrong ([pivotkit](https://pivotkit.eize.dev/use/load-data/)).
+  value wrong ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
     - Who is affected: readers who load workbooks that a program other than Excel wrote.
     - What to do: try one workbook of each program. Open a refused one in Excel and save it, or correct
       the program.
-- Bundles pivotkit-react 0.19.0 ([#528](https://github.com/eizedev/powershell-universal-components/issues/528)); the
-  [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.19.0/packages/pivotkit-react/CHANGELOG.md)
-  has every change.
+- Bundles pivotkit-react 0.19.0 ([#528](https://github.com/eizedev/powershell-universal-components/issues/528)); every change:
+  [react](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.19.0/packages/pivotkit-react/CHANGELOG.md),
+  [core](https://github.com/eizedev/pivotkit/blob/pivotkit-core%400.16.0/packages/pivotkit-core/CHANGELOG.md),
+  [xlsx](https://github.com/eizedev/pivotkit/blob/pivotkit-xlsx%400.13.0/packages/pivotkit-xlsx/CHANGELOG.md),
+  [report](https://github.com/eizedev/pivotkit/blob/pivotkit-report%400.12.0/packages/pivotkit-report/CHANGELOG.md).
 - After loading a file or pasted data, a bar says what was loaded, with **Show fields** and **Undo**; it
   replaces the short note ([pivotkit#1467](https://github.com/eizedev/pivotkit/issues/1467)).
 - The HTML report's chart is dark on a dark screen, as its table; paper stays light
   ([pivotkit#988](https://github.com/eizedev/pivotkit/issues/988)).
 - A saved view on another sheet of a loaded workbook waits for **Load data** when that sheet has formulas
   without a saved result.
+- A workbook's negative durations and dates after 9999 load as empty cells, counted in the preview's note
+  `ERROR_CELLS`.
+- Content of a workbook for some versions of Excel only is left out, with the new note `CELLS_LEFT_OUT`.
+- `Invoke-UDPivotReport -Template` with pivotkit-cli 0.12.0: set brand colours for the dark chart too, and
+  some unusual templates are refused ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
 - The note on a file over a limit tells the reader to ask the people who run the application.
 
 ### Fixed
@@ -95,6 +103,18 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - The details of a printed report are as large as its table ([pivotkit#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - Workbooks written by SheetJS load, and ISO dates no longer shift by the machine's time zone
   ([pivotkit#1556](https://github.com/eizedev/pivotkit/issues/1556), [pivotkit#1557](https://github.com/eizedev/pivotkit/issues/1557)).
+- The page stays responsive while a long workbook is read, and Cancel works then
+  ([pivotkit#161](https://github.com/eizedev/pivotkit/issues/161)).
+- Dates are right in a workbook with `date1904="true"`, which were 1,462 days early, and in the formats `yyyymmdd`
+  and `hhmm`, which loaded as numbers.
+- A number such as `1,5e+21` in a loaded file is a number, not text.
+- A CSV of one column has a value such as `1,5` in quotes, so that programs do not split it.
+- The Excel export keeps a text such as `id_x0041_b`, which Excel showed as `idAb`
+  ([pivotkit#1558](https://github.com/eizedev/pivotkit/issues/1558)).
+- **Back to original data** brings back the view from before, also after more than three loads in a row.
+- Copies and downloads of a loaded file's drill-down keep to `-ImportLimit`.
+- A screen reader hears the sheet's name on Delete and Publish of a saved view
+  ([pivotkit#1472](https://github.com/eizedev/pivotkit/issues/1472)).
 
 ## [0.18.1] - 2026-12-16
 
