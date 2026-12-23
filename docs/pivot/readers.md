@@ -87,22 +87,27 @@ where readers may take every row home, and leave columns readers must not have o
 ([security notes](events.md#security-notes), pivotkit's
 [Source data](https://pivotkit.eize.dev/security/#source-data)). **All rows as CSV, unchanged** and the
 report's view file (Views, Download view) make the report again with pivotkit's command line:
-`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`.
+`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`. With `-NoUnchangedCsv`, take the JSON.
 
 ## Each CSV twice: for Excel and unchanged { #csv-twice }
 
 Export, Source data and the drill-down panel offer each CSV twice:
 
-| Entry | For | Texts | Source data's separator, numbers and times |
-| --- | --- | --- | --- |
-| **Table as CSV for Excel**, **All rows as CSV for Excel**, **Download CSV for Excel** | a spreadsheet | a `'` before what a spreadsheet could run as a formula: `@anna` becomes `'@anna` | `;` and `1234,5` in German, `,` and `1234.5` in English; `2026-07-03 08:15:00` |
-| **Table as CSV, unchanged**, **All rows as CSV, unchanged**, **Download CSV, unchanged** | a database or another program | as they are | the same in every language: `,`, `1234.5` and `2026-07-03T08:15:00` |
+| Entry | For | Texts |
+| --- | --- | --- |
+| **Table as CSV for Excel**, **All rows as CSV for Excel**, **Download CSV for Excel** | a spreadsheet | a `'` before what a spreadsheet could run as a formula: `@anna` becomes `'@anna` |
+| **Table as CSV, unchanged**, **All rows as CSV, unchanged**, **Download CSV, unchanged** | a database or another program | as they are |
 
-The name of an unchanged file ends in `-unchanged`. `-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel
-are then called **Table as CSV**, **All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet
-and the data holds text from strangers, such as a ticket's subject. It is no access control: the texts
+Source data differs in one more way: for Excel it is written as `-Locale` writes it, `;` and `1234,5` in German,
+with `2026-07-03 08:15:00`; unchanged it has `,`, `1234.5` and `2026-07-03T08:15:00` in every language.
+The name of an unchanged file ends in `-unchanged`.
+
+`-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel are then called **Table as CSV**,
+**All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet or the data holds text from strangers, such as a ticket's subject. It is no access control: the texts
 are in the browser either way. More: pivotkit's
 [CSV for Excel, or unchanged](https://pivotkit.eize.dev/use/export/#csv-for-excel-or-unchanged).
+
+--8<-- "examples/csv-for-excel-only.md"
 
 ## Size and layout
 

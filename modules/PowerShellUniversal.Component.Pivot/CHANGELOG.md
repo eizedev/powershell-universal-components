@@ -7,12 +7,10 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
-- `-NoUnchangedCsv` leaves "CSV, unchanged" out of Export, Source data and the drill-down
+- `-NoUnchangedCsv` leaves the new "CSV, unchanged" out of Export, Source data and the drill-down
   ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice), [#528](https://github.com/eizedev/powershell-universal-components/issues/528)).
-- Export, Source data and the drill-down offer each CSV twice: "CSV for Excel" and "CSV, unchanged" for
-  other programs ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
-- **Calendar order, reversed** in the menu of a field of month or day names: December or Sunday first
-  ([pivotkit#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+- **Calendar order, reversed** in a month or day field's menu; an older pivotkit-cli or pivotkit-server refuses
+  such a view ([pivotkit#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - `-ImportLimit` takes `repeatedText`: characters a workbook's cells add by naming a text again
   ([docs](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
 - The preview of a workbook counts formulas saved without a result, which are empty. `-OnDataLoad` gets
@@ -20,6 +18,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Changed
 
+- **Breaking:** Export, Source data and the drill-down also offer "CSV, unchanged", without the `'` against
+  formulas that "CSV for Excel" has ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
+    - Who is affected: an app whose data holds text from strangers, such as a ticket's subject, or whose
+      readers open every CSV in a spreadsheet.
+    - What to do: set `-NoUnchangedCsv`.
 - **Breaking:** a number item in headings, filter lists, charts and exports has the decimal mark of `-Locale`:
   `1,5` in German, not `1.5` ([pivotkit#1481](https://github.com/eizedev/pivotkit/issues/1481)).
     - Who is affected: an app with a `-Locale` that writes a decimal comma and a script that reads such
@@ -27,30 +30,30 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - What to do: read the item with the comma and split such a list at `;`, or set the view's
       `formatting.locale` to `en-US`, which writes every number and date the English way.
 - **Breaking:** Source data's CSV for Excel, `<name>-data.csv`, has the separator and decimal mark of `-Locale`,
-  and a blank before a time ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
+  and a space between date and time ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
     - Who is affected: a program that reads this file, where `-Locale` writes a decimal comma or the data
       has times.
     - What to do: take **All rows as CSV, unchanged** (`<name>-data-unchanged.csv`), which has `,`, `.` and
       `T` in every language, or the JSON.
-- **Breaking:** `-Labels`: two CSV entries side by side have new keys, and `dataImport.notes.ERROR_CELLS` is one text
-  ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#next)).
+- **Breaking:** `-Labels`: each CSV label is now two, `dataImport.notes.ERROR_CELLS` has no plural forms any more,
+  and there are new texts ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot)).
     - Who is affected: an app whose `-Labels` set `exportCsv`, `exportDataCsv`, `drillCsv` or
-      `dataImport.notes.ERROR_CELLS`.
-    - What to do: set `exportCsvForExcel` and `exportCsvUnchanged`, `exportDataCsvForExcel` and
-      `exportDataCsvUnchanged`, `drillCsvForExcel` and `drillCsvUnchanged`, and write `ERROR_CELLS` as
-      one text with `{count}`. Until then the built-in text of `-Locale` shows. With `-NoUnchangedCsv`
-      the old CSV keys still name the one entry.
+      `dataImport.notes.ERROR_CELLS`, or give the report a language of its own.
+    - What to do: set `exportCsvForExcel` and `exportCsvUnchanged`, and the same for the other two; write
+      `ERROR_CELLS` as one text with `{count}`; translate the
+      [new texts](https://pivotkit.eize.dev/reference/localisation/). Until then the built-in text of
+      `-Locale` shows. With `-NoUnchangedCsv` the old CSV labels still name the one entry.
+- **Breaking:** `-ChartOptions` takes colours, fonts, `cursor` and tooltip settings only as plain CSS, and no
+  `tooltip` text on a data item ([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)).
+    - Who is affected: an app that passes such settings in `-ChartOptions`.
+    - What to do: look at the chart and the browser's console, which names what was left out.
 - **Breaking:** `-AllowImport` refuses more Excel workbooks that break the file format, instead of reading a
   value wrong ([pivotkit](https://pivotkit.eize.dev/use/load-data/)).
     - Who is affected: readers who load workbooks that a program other than Excel wrote.
     - What to do: try one workbook of each program. Open a refused one in Excel and save it, or correct
       the program.
-- **Breaking:** `-ChartOptions` takes colours, fonts, `cursor` and tooltip settings only as plain CSS, and no
-  `tooltip` text on a data item ([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)).
-    - Who is affected: an app that passes such settings in `-ChartOptions`.
-    - What to do: look at the chart and the browser's console, which names what was left out.
 - A result with more than 25,000,000 characters of List Unique values, and an export with more than
-  300,000,000, is refused with a note ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+  300,000,000, is refused: take a field off ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
 - Bundles pivotkit-react 0.19.0 ([#528](https://github.com/eizedev/powershell-universal-components/issues/528)); the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.19.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
@@ -58,6 +61,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   replaces the short note ([pivotkit#1467](https://github.com/eizedev/pivotkit/issues/1467)).
 - The HTML report's chart is dark on a dark screen, as its table; paper stays light
   ([pivotkit#988](https://github.com/eizedev/pivotkit/issues/988)).
+- A saved view on another sheet of a loaded workbook waits for **Load data** when that sheet has formulas
+  without a saved result.
 - The note on a file over a limit tells the reader to ask the people who run the application.
 
 ### Fixed
@@ -71,7 +76,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 ### Security
 
 - Takes over the security fixes of the bundled pivotkit packages: update. Their changelogs list them
-  under Security ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/)).
+  under Security ([changelogs](https://github.com/eizedev/pivotkit/tree/main/packages)).
 
 ## [0.18.1] - 2026-12-16
 

@@ -364,11 +364,20 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     await page.getByTestId("back-to-original").click();
     await expect(report.getByTestId("source-line")).toHaveCount(0);
     await expect(report.getByText("300 rows", { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+});
 
-    // -NoUnchangedCsv: one CSV entry, the one for Excel
+test("Pivot: -NoUnchangedCsv leaves one CSV entry in Export, the one guarded against formulas", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/pivot/readers/");
+    const report = page.locator('[data-example="csv-for-excel-only"] .pk-root');
     await report.locator("[data-testid=export]").click();
     await expect(page.locator("[data-testid=export-csv]")).toContainText("Table as CSV (.csv)");
     await expect(page.locator("[data-testid=export-csv-unchanged]")).toHaveCount(0);
+    const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-csv]").click()]);
+    const text = readFileSync(await csv.path(), "utf8");
+    expect(text).toContain("'=1+1");
+    expect(text).toContain("'@anna");
     expect(errors).toEqual([]);
 });
 

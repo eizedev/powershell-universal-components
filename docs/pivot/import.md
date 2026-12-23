@@ -142,8 +142,8 @@ browser; approximate).
 out keep pivotkit's defaults. The app's `-Data` keeps pivotkit's own limits, so a limit for files
 may be lower or higher than what the app's data gets. The keys and their defaults: `fileBytes`
 (100 MiB), `rows` (1,000,000), `columns` (1,000), `importCells` (10,000,000), `textLength` (32,767),
-`repeatedText` (512,000,000), `archiveEntries` (10,000) and `unpackedBytes` (500 MiB). A file over a limit is
-refused with a note that names the key and tells the reader to ask the people who run the app.
+`repeatedText` (512,000,000), `archiveEntries` (10,000) and `unpackedBytes` (500 MiB). Longer text than
+`textLength` is cut; a file over another limit is refused with a note that names the key and tells the reader to ask the people who run the app.
 
 <details class="note" markdown="1">
 <summary>What each key counts</summary>
