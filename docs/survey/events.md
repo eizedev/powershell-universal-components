@@ -122,8 +122,7 @@ New-UDSurvey @start -Content {
 ```
 
 The draft here stays in the server's memory for the reader's session and ends with it. To keep it longer, write it
-to a table under `$User`. An app without sign-in has no `$User`, so in such a table all readers would share one
-draft.
+to a table under `$User`. Without sign-in there is no `$User`: all readers would share one draft in that table.
 
 - `-Context` takes a hashtable, an object, a row, or JSON. It wins over `-Value` of a field.
 - Names match in any case, and so do options, except those of a list that a script or an address loads. An option
