@@ -1,10 +1,11 @@
 # The page "Incident review" of the showcase app: a SurveyJS definition from a JSON file.
 
-# the definition, the list of services and the checks; -OnFinish loads this file again, see Showcase.ps1
+# the definition, the list of services and the checks; the page and -OnFinish load this file, see Showcase.ps1
 $incidentData = Join-Path $PSScriptRoot 'Incident.Data.ps1'
-. $incidentData
 
 New-UDPage -Name 'Incident review' -Url '/incident' -Content {
+    # read when the page opens: a changed definition needs no restart of the app
+    . $incidentData
     New-UDElement -Tag div -Attributes $column -Content {
         New-UDTypography -Variant h5 -Text 'Review an incident'
         New-UDElement -Tag p -Attributes $question -Content {
