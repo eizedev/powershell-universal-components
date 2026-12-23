@@ -2,17 +2,33 @@ name: Bug report
 description: Something does not work as described.
 labels: ["bug"]
 body:
-  - type: input
+  - type: dropdown
     id: module
     attributes:
-      label: Module and version
-      placeholder: PowerShellUniversal.Component.ECharts 0.1.0
+      label: Module
+      description: A showcase app belongs to its module.
+      options:
+        - ECharts
+        - Pivot
+        - EventCalendar
+        - Perspective
+        - Survey
+        - Several or the site
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Module version
+      description: For the site, enter "site".
+      placeholder: 0.1.0
     validations:
       required: true
   - type: input
     id: psu
     attributes:
       label: PowerShell Universal version and platform
+      description: For the site, enter "site".
       placeholder: 2026.3.4 on Windows / Linux container
     validations:
       required: true
@@ -20,7 +36,7 @@ body:
     id: code
     attributes:
       label: The command
-      description: The New-UD... call, with a few rows of sample data if possible (no real data).
+      description: The New-UD... call, with a few rows of sample data if possible (no real data). For the site, the address of the page.
       render: powershell
     validations:
       required: true
