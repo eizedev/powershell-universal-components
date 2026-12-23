@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-23
+
 ### Security
 
 - CSV for Excel guards a formula inside a text too, as in `Meet;=2+3`: it ran where a spreadsheet split
@@ -31,8 +33,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 - `-NoUnchangedCsv` leaves the new "CSV, unchanged" out of Export, Source data and the drill-down
   ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice), [#528](https://github.com/eizedev/powershell-universal-components/issues/528)).
-- **Calendar order, reversed** in a month or day field's menu; an older pivotkit-cli or pivotkit-server refuses
-  such a view ([pivotkit#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+- **Calendar order, reversed** in a month or day field's menu; `Invoke-UDPivotReport` needs
+  pivotkit-cli 0.12.0 or pivotkit-server 0.13.0 ([pivotkit#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - `-ImportLimit` takes `repeatedText`: characters a workbook's cells add by naming a text again
   ([docs](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
 - The preview of a workbook counts formulas saved without a result, which are empty. `-OnDataLoad` gets
@@ -67,6 +69,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
       `-Locale` shows. With `-NoUnchangedCsv` the old CSV labels still name the one entry.
 - **Breaking:** `-ChartOptions` takes colours, fonts, `cursor` and tooltip settings only as plain CSS, and no
   `tooltip` text on a data item ([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)).
+    - Why: some of these texts could reach the page as markup or CSS.
     - Who is affected: an app that passes such settings in `-ChartOptions`.
     - What to do: look at the chart and the browser's console, which names what was left out.
 - **Breaking:** `-AllowImport` refuses more Excel workbooks that break the file format, instead of reading a
@@ -92,11 +95,6 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - The details of a printed report are as large as its table ([pivotkit#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - Workbooks written by SheetJS load, and ISO dates no longer shift by the machine's time zone
   ([pivotkit#1556](https://github.com/eizedev/pivotkit/issues/1556), [pivotkit#1557](https://github.com/eizedev/pivotkit/issues/1557)).
-
-### Security
-
-- Takes over the security fixes of the bundled pivotkit packages: update. Their changelogs list them
-  under Security ([changelogs](https://github.com/eizedev/pivotkit/tree/main/packages)).
 
 ## [0.18.1] - 2026-12-16
 
