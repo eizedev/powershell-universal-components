@@ -34,12 +34,9 @@ test("author's HTML: scripts and foreign addresses are gone, answers stay text",
 
 /** What a page does within 15 seconds: one that hangs fails with the name of the step, not only the test. */
 const step = (name, run) => test.step(name, run, { timeout: 15000 });
-/**
- * Opens the form with its lists of pictures and gives every address it asked for besides those lists.
- * `press` opens the details of a row with their button.
- */
-const loadedBy = async (page, address, props = {}, press = (button) => button.click()) => {
-    const { asked } = await step("open the form", () => openForm(page, pictures(address), {
+/** Opens the form with its lists of pictures and gives every address it asked for besides those lists. */
+const loadedBy = async (page, address, { player = address, ...props } = {}) => {
+    const { asked } = await step("open the form", () => openForm(page, pictures(address, player), {
         props, scripts: { pics: () => JSON.stringify([{ value: 1, imageLink: address }]) }, lists: [{ field: "scripted", group: "", prop: "pics", dependsOn: [], itemDependsOn: [] }],
         files: { "/pictures": ["application/json", JSON.stringify([{ value: 1, imageLink: address }])] }
     }));
@@ -47,7 +44,7 @@ const loadedBy = async (page, address, props = {}, press = (button) => button.cl
     const details = page.getByRole("button", { name: "Show Details" });
     const seen = await step("the page draws", () => drawingAround(details));
     expect(seen.frames, `the page draws nothing: ${JSON.stringify(seen)}`).toBeGreaterThan(1);
-    await step(`show the details of a row ${JSON.stringify(seen)}`, () => press(details));
+    await step(`show the details of a row ${JSON.stringify(seen)}`, () => details.click());
     await wait(300);
     await step("the page still answers", () => page.evaluate(() => new Promise((done) => requestAnimationFrame(done))));
     return asked;
@@ -70,10 +67,9 @@ test("pictures and videos load from the app's own server", async ({ page }) => {
 });
 
 test("frames and videos load from another server with -AllowedUrl", async ({ page }) => {
-    // the button's own event, not the pointer: Playwright's click does not get through here in WebKit on Linux,
-    // and this test is about which addresses load
-    const asked = await loadedBy(page, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }, (button) => button.dispatchEvent("click"));
-    expect(asked).toContain("https://www.youtube.com/embed/abc123");
+    const picture = "https://cdn.example/x.png";
+    const asked = await loadedBy(page, picture, { player: "https://youtu.be/abc123", allowedUrl: ["https://cdn.example/", "https://www.youtube.com/embed/"] });
+    expect(new Set(asked)).toEqual(new Set([picture, "https://www.youtube.com/embed/abc123"]));
     await expect(page.locator("#form [data-name^=detail-]").first()).toBeVisible();
     await expect(page.locator("#form iframe[src^='https://www.youtube.com/embed/']")).not.toHaveCount(0);
 });

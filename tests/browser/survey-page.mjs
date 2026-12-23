@@ -119,10 +119,10 @@ export const drawingAround = (locator) => locator.evaluate(async (element) => {
     return { ...seen, last: [x, y, width, height], hit: element.contains(hit) ? "the element" : (hit?.outerHTML.slice(0, 200) ?? "nothing") };
 });
 
-/** A definition with every place that can show a picture, a video or a frame, all with one address. */
-export const pictures = (address) => {
+/** A definition with every place that can show a picture, a video or a frame: `player` stands where a frame is possible. */
+export const pictures = (address, player = address) => {
     const kinds = {
-        image: { imageLink: address }, video: { type: "image", contentMode: "video", imageLink: address }, player: { type: "image", contentMode: "youtube", imageLink: address },
+        image: { imageLink: player }, video: { type: "image", contentMode: "video", imageLink: address }, player: { type: "image", contentMode: "youtube", imageLink: player },
         imagepicker: { choices: [{ value: 1, imageLink: address }, { value: 2, imageLink: address }] }, films: { type: "imagepicker", contentMode: "video", choices: [{ value: 1, imageLink: address }] },
         imagemap: { imageLink: address, areas: [{ value: "a", shape: "rect", coords: "0,0,9,9" }] }, signaturepad: { backgroundImage: address }
     };

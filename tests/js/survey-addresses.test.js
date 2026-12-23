@@ -184,6 +184,13 @@ test("whatever SurveyJS draws loads only what the form may load", { skip }, asyn
     for (const page of ["https://youtube.com/embed/abc", "https://www.youtube-nocookie.com/embed/abc", "https://cdn.example/film", "/own", "https://www.youtube.com/redirect?q=/embed/x", "https://www.youtube.com/embed/../x", "https://www.youtube.com/watch?v=embed"]) assert.equal(drawn("iframe", { src: page }), "<iframe></iframe>", page);
     for (const [element, name] of [["embed", "src"], ["object", "data"], ["script", "src"]]) assert.doesNotMatch(drawn(element, { [name]: player }), /youtube/, element);
     assert.match(drawn("video", { src: "https://cdn.example/film" }), /cdn\.example/);
+    // the player's address is one like any other for a picture, a video or a background
+    const pictures = [["img", { src: player }], ["video", { src: player }], ["div", { style: { backgroundImage: `url(${player})` } }]];
+    const refusing = { isImageAllowed: imageRule(addressRule([], "https://psu.example.com/app")), isFrameAllowed: () => true };
+    for (const [element, props] of pictures) {
+        assert.match(drawn(element, props), /youtube\.com\/embed\/abc123/, element);
+        assert.doesNotMatch(drawn(element, props, refusing), /youtube/, element);
+    }
     assert.match(drawn("img", { src: "data:image/png;base64,AAAA" }), /data:image/);
     assert.match(drawn("div", { style: { backgroundImage: "url(/own.png)", color: "red" } }), /url\(\/own\.png\);color:red/);
     assert.match(drawn("use", { xlinkHref: "#icon" }), /#icon/);
