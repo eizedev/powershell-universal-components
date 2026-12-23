@@ -27,12 +27,12 @@ For a definition:
 
 - Trust it like the app's own script.
 - Allow no HTML and no addresses.
-- Treat its content as untrusted, with the app naming the addresses it may load from.
+- Run nothing of it, clean its HTML, and let the app name the addresses it may load from.
 
 ## Decision Outcome
 
-Chosen option: the SurveyJS Form Library with commands that write its JSON, and definitions whose content is
-untrusted (#585).
+Chosen option: the SurveyJS Form Library with commands that write its JSON, and definitions that run
+no code and load only from named addresses (#585).
 
 - The module is for fields, lists and steps that depend on each other. The docs say when PSU's own form is enough.
 - Every form is a SurveyJS definition with SurveyJS's own keys only. The library is wrapped, not patched. Its paid
@@ -47,6 +47,8 @@ untrusted (#585).
 ### Consequences
 
 - Good: a form can move between a script, a file and SurveyJS's tools; conditions need no call to the server.
-- Good: an app can show definitions of other people without running their code.
+- Good: a definition never runs code in the app or in the browser.
+- Bad: it still acts with the reader's sign-in on the PSU server, so an app takes definitions only from people it
+  trusts. The docs say so.
 - Bad: a form cannot hold PSU's own controls.
 - Bad: a new SurveyJS version can add keys, so the list of known keys is updated with it.

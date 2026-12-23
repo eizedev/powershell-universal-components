@@ -46,8 +46,7 @@ async function fillMachine(example) {
     await example.getByText("Hamburg", { exact: true }).click();
     await press("Next");
     await example.locator(".sd-dropdown").click();
-    // the list opens on the page's body
-    await example.page().getByRole("option", { name: "HAM-A" }).click();
+    await example.getByRole("option", { name: "HAM-A" }).click();
     const name = example.getByRole("textbox", { name: "Name" });
     await name.fill("web01");
     await name.blur();

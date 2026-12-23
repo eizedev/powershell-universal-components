@@ -520,7 +520,8 @@ test("every example on every page renders and draws values, without errors", asy
             }
             expect(Math.abs(e.width - e.canvasWidth), `${e.id} canvas follows its container`).toBeLessThanOrEqual(2);
         }
-        await expect(page.locator(".psu-example [role=alert], .psu-example-error")).toHaveCount(0);
+        // the survey form keeps an empty message box ready, so a screen reader announces its first message
+        await expect(page.locator(".psu-example [role=alert]:not(.udsv-sr:empty), .psu-example-error")).toHaveCount(0);
     }
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
@@ -561,9 +562,9 @@ test("Survey: the vCenter example leaves out the datacenter step where there is 
     await form.getByText("Hamburg", { exact: true }).click();
     await press("Next");
     await form.locator(".sd-dropdown").click();
-    // the list for vc-prod and Hamburg, not the one of vc-lab; it opens on the page's body
-    await expect(page.getByRole("option")).toHaveText(["HAM-A"]);
-    await page.getByRole("option", { name: "HAM-A" }).click();
+    // the list for vc-prod and Hamburg, not the one of vc-lab
+    await expect(form.getByRole("option")).toHaveText(["HAM-A"]);
+    await form.getByRole("option", { name: "HAM-A" }).click();
     await form.getByRole("textbox", { name: "Name" }).fill("web01");
     await press("Create machine");
     await expect(page.locator(".psu-event")).toContainText("-OnFinish");

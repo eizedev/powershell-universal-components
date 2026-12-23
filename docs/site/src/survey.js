@@ -1,6 +1,6 @@
 // The survey form for the documentation site, loaded only on pages that show one (a lazy chunk of
 // charts.js). Its stylesheets go into the page as the event calendar's do: the module's dark values hang
-// on <html data-theme>, and the lists SurveyJS opens stand on the page's body, outside a shadow root.
+// on <html data-theme>, and a dialog SurveyJS opens stands on the page's body, outside a shadow root.
 import coreStyles from "survey-core/survey-core.css";
 import moduleStyles from "../../../modules/PowerShellUniversal.Component.Survey/Components/survey.css";
 

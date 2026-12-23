@@ -30,8 +30,7 @@ To set every form of an app, put the properties into its stylesheet:
 }
 ```
 
-`-Style` and `-ClassName` set one form. The list that a `Select` opens stands outside the form in the page, and takes
-its colours from the stylesheet only.
+`-Style` and `-ClassName` set one form, with the lists its `Select` fields open.
 
 ## A flat form without cards
 

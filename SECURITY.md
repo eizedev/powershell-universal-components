@@ -25,7 +25,8 @@ Not a vulnerability, by design and documented on the pages of each module:
 - configuration such as `-Options`, themes, `-ChartOptions` or a `-Schema` address comes from the app
   author, and the modules trust it
 - a picture or video of a server in `-AllowedUrl` may be redirected by that server
-- the author of a survey definition decides which fields it asks for and which names of `-Context` it uses
+- a survey definition reads values of `-Context`, sends GET requests to the PSU server as the reader, and
+  sends what it reads to an address in `-AllowedUrl`: apps take definitions from people they trust
 - a Perspective column the app author formats as a link makes the URLs in it clickable
 
 A vulnerability in a bundled library (for example Apache ECharts or pivotkit) belongs to that

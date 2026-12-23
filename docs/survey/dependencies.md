@@ -62,9 +62,9 @@ are there.
 **When the script fails.** The reader sees "The list could not be loaded." and Try again. The error text
 goes to PSU's log only.
 
-**What the script can use.** It sees the variables and functions of the app's script and the variables
-of the page. It does not see the variable of a loop around the field or a function you define inside the
-page. Define such a function at the top of the app.
+**What the script can use.** It sees the variables of the app and of the page, and the functions at the top of the
+app's own script. It does not see the variable of a loop around the field, a function you define inside the page, or
+a function of an app file that a module runs.
 
 ## Which answers stay
 

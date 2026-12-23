@@ -48,6 +48,8 @@ uv run --with-requirements <brand>/docs-site/requirements.txt zensical build   #
 npx playwright install chromium firefox webkit; npm run test:browser
 ```
 
+The survey form has browser tests of its own, `tests/browser/survey.spec.mjs`. Build its module first, or they are skipped.
+
 The design's stylesheet and the footer come from eizedev/brand (`docs/assets/site.css` and
 `overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
 A new example goes into one of these files and is included on the page it belongs to; the build fails for an example that no page includes.

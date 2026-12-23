@@ -91,8 +91,13 @@ A list script is not part of the JSON. A warning names the fields that need one 
 
 ## What a definition may do
 
-A definition holds no code: the module never runs a text of it as PowerShell or JavaScript. Still, its author
-decides what the form asks and what it shows. Take definitions only from people who may do that.
+**Use a definition only from people you trust.** It holds no code, and the module never runs a text of it as PowerShell
+or JavaScript. Still, a definition works with the rights of the reader who opens the form:
+
+- It can read the values you give in `-Context`, by naming them.
+- It can send GET requests to any address of your PSU server, signed in as the reader.
+- It can send what it reads, and the reader's answers, to an address in `-AllowedUrl`.
+
 
 | Part | What it can do |
 | --- | --- |
@@ -113,6 +118,7 @@ New-UDSurvey -AllowedUrl 'https://cmdb.example.com/api/' -Definition @{
 }
 ```
 
+- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, and a link that begins with it.
 - The other server must allow your PSU address to read the list (CORS). The browser asks it without a sign-in
   to that server.
 - The address of a list may contain an answer, such as `.../clusters?site={site}`. That server then sees the answer.

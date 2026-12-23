@@ -150,6 +150,7 @@ a modal that PSU draws again.
 readers. They protect nothing. This holds for `-OnFinish`, `-OnValidateStep`, and every list script:
 
 - compare an answer with what it may be before you use it, also when it came from a list;
+- expect any type, also a list where the form has a text field: `[string]` makes it one text;
 - check that this reader may do what they ask for;
 - pass answers to a query as parameters, never as part of its text.
 
@@ -165,10 +166,11 @@ New-UDSurvey -Content {
 } -OnFinish {
     $folder = $folders[[string]$EventData.Context.area]
     if (-not $folder) { return New-UDSurveyError -Field area -Message 'Choose an area of the list.' }
-    if ($EventData.Context.file -notin (Get-ChildItem -LiteralPath $folder -File).Name) {
+    $file = [string]$EventData.Context.file
+    if ($file -notin (Get-ChildItem -LiteralPath $folder -File).Name) {
         return New-UDSurveyError -Field file -Message 'Choose a file of the list.'
     }
-    New-UDAlert -Severity success -Text "$($EventData.Context.file) is requested."
+    New-UDAlert -Severity success -Text "$file is requested."
 }
 ```
 
@@ -180,5 +182,5 @@ New-UDSurvey -Content {
 - A list goes to the browser with values and labels, not with the other columns of its rows.
 - Hidden fields stay in the browser, with their `-Value`. Hiding a field keeps nothing secret.
 
-A definition in JSON that somebody else wrote needs more care:
+Use a definition in JSON only from people you trust:
 [What a definition may do](schema.md#what-a-definition-may-do).
