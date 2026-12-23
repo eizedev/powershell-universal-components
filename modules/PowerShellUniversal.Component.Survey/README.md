@@ -1,10 +1,10 @@
 # PowerShellUniversal.Component.Survey
 
 Forms for PowerShell Universal apps whose fields depend on each other, built on the
-[SurveyJS Form Library](https://github.com/surveyjs/survey-library). A list loads from PowerShell once the
-answers it needs are there. A field or a whole step shows only when it applies. Steps, repeating groups,
-checks in the browser and in PowerShell, a review before sending, and the app's light and dark theme come
-with it.
+[SurveyJS Form Library](https://github.com/surveyjs/survey-library). One request can order several servers, each
+with its own fields. A list loads from PowerShell once the answers it needs are there. A field or a whole step shows
+only when it applies. Checks in the browser and in PowerShell, a review before sending, and the app's light and dark
+theme come with it. It adds to PSU's own form and stepper and does not replace them.
 
 ```powershell
 $clusters = @{ Berlin = 'BER-A', 'BER-B'; Paris = 'PAR-A' }

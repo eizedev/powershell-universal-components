@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'Forms for PowerShell Universal apps (docs: https://powershell-universal-components.eize.dev/survey/): steps, fields that depend on each other and lists from PowerShell, built with commands or from a SurveyJS JSON definition.'
+    Description       = 'Forms for PowerShell Universal apps (docs: https://powershell-universal-components.eize.dev/survey/): several servers, accounts or rooms in one request, fields and steps that depend on each other, lists from PowerShell and a review, built with commands or from a SurveyJS JSON definition.'
     # PSU 2026 runs apps in PowerShell 7 (integrated SDK or an external pwsh environment)
     PowerShellVersion = '7.4'
     FunctionsToExport = @('ConvertTo-UDSurveyDefinition', 'New-UDSurvey', 'New-UDSurveyError', 'New-UDSurveyField', 'New-UDSurveyGroup', 'New-UDSurveyStep', 'Set-UDSurvey')

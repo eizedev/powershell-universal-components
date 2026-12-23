@@ -90,16 +90,31 @@ New-UDSurvey -Review -FinishText 'Request' -Content {
 ## Groups and repeating entries
 
 `New-UDSurveyGroup` puts a title over fields that belong together, and one `-VisibleIf` hides them all.
-With `-Repeat` the reader adds as many entries as needed, between `-Minimum` and `-Maximum`:
+With `-Repeat` one request takes several of the same thing, such as servers, accounts or rooms. The reader adds as
+many entries as needed, between `-Minimum` and `-Maximum`, and each has its own fields:
 
---8<-- "examples/which-disks-does-the-server-get.md"
+--8<-- "examples/how-do-i-order-several-servers-in-one-request.md"
 
-- The answer is an array with one object per entry: `$EventData.Context.disks[0].size`.
+- The answer is an array with one object per entry: `$EventData.Context.servers[0].size`.
 - When `-Context` brings fewer entries than `-Minimum`, the form adds new ones. `-Maximum` limits only what a reader
   adds: more entries from `-Context` stay.
-- `{panelIndex}` in `-EntryTitle` is the number of the entry, `{panel.use}` an answer of it.
+- `{panelIndex}` in `-EntryTitle` is the number of the entry, `{panel.name}` an answer of it.
 - A condition reads a field of the same entry as `$Item.<field>`.
-- Without `-Maximum`, a reader can add 100 entries. A repeating group cannot stand in another one.
+- Without `-Maximum`, a reader can add 100 entries.
+- A group with `-Repeat` cannot stand in another one, such as several disks for each of several servers: the module stops
+  with an error.
+
+Each entry can also load its own list. The script reads the fields of its entry from `$EventData.Item`:
+
+```powershell
+$sizes = @{ Test = 'Small', 'Medium'; Production = 'Medium', 'Large' }
+New-UDSurvey -Content {
+    New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat -Minimum 1 -Content {
+        New-UDSurveyField -Name environment -Type Select -Label 'Environment' -Required -Options 'Test', 'Production'
+        New-UDSurveyField -Name size -Type Select -Label 'Size' -Required -LoadOptions { $sizes[[string]$EventData.Item.environment] }
+    }
+}
+```
 
 ## A form from a table
 
