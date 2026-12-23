@@ -1,6 +1,7 @@
 import { Model } from "survey-core";
 import "survey-core/i18n/german";
 import { prepareDefinition } from "./definition.js";
+import { elementPrefix } from "./elementIds.js";
 import { fill } from "./labels.js";
 import "./questions.js";
 import { currentStep } from "./snapshot.js";
@@ -97,13 +98,6 @@ const defaultsOf = (props, labels, stepCount) => ({
 });
 
 /**
- * What the ids of a form's elements start with: SurveyJS counts them from 0 in every form of a page. It
- * looks some up as "#<id>", and aria attributes separate ids with spaces. So the prefix starts with a letter,
- * and a character of `id` that is no letter, digit or hyphen becomes its code: every form keeps its own.
- */
-export const elementPrefix = (id) => `udsv-${String(id).replace(/[^A-Za-z0-9-]/gu, (char) => `_${char.codePointAt(0).toString(16)}_`)}-`;
-
-/**
  * The model of one form, ready but without lists and scripts.
  * @param {object} props the component's props
  * @param {{ definition: object, sources: object[], labels: Record<string, string>, language: string, isImageAllowed: (a: string) => boolean, isFrameAllowed: (a: string) => boolean, connect: (survey: FormModel) => void }} options
@@ -130,9 +124,6 @@ export function createModel(props, { definition, sources, labels, language, isIm
     const general = blocked.filter((b) => !b.field).map((b) => fill(labels.notAllowed, { address: b.address }));
     return { survey, notices, general };
 }
-
-/** The id of the line under a field that says what its list does (QuestionStatus.jsx). */
-export const statusId = (question) => `${question.survey.elementIdPrefix}${question.id}-status`;
 
 /** A step by its name, in any case; only one the reader can see. */
 export const findStep = (survey, name) => survey.pages.find((page) => page.isVisible && page.name.toLowerCase() === String(name ?? "").toLowerCase()) ?? null;

@@ -194,7 +194,7 @@ test("a list that failed: Try again under the field, tied to it for screen reade
 });
 
 // without -Id the form gets a GUID, and most of them start with a digit
-for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "order.new: 1 #a", "a\"]'\\b", "-1"]) {
+for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "survey-network", "order.new: 1 #a", "a\"]'\\b", "-1"]) {
     test(`a form works with any -Id: ${id}`, async ({ page }) => {
         const failed = [];
         page.on("pageerror", (error) => failed.push(error.message));
