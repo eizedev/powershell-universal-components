@@ -7,6 +7,8 @@ $onboardingFile = Join-Path $PSScriptRoot 'onboarding-form.csv'
 $onboardingData = Join-Path $PSScriptRoot 'Onboarding.Data.ps1'
 
 New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
+    # a row that New-UDSurveyField refuses stops the page: the form would go on without its field
+    $ErrorActionPreference = 'Stop'
     # read when the page opens: a new row is a new field, without a restart of the app
     . $onboardingData
     $fields = @(ConvertTo-FormField (Import-Csv -LiteralPath $onboardingFile))
@@ -18,9 +20,11 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
         }
         New-UDSurvey -Id 'onboarding' -FinishText 'Announce' -Content {
             # not Group-Object, which sorts the steps by name
-            foreach ($step in $fields.Step | Select-Object -Unique) {
+            foreach ($step in $fields.Step | Select-Object -Unique -CaseInsensitive) {
                 New-UDSurveyStep -Label $step -Content {
-                    $fields | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step, When -Property * | New-UDSurveyField
+                    # not one pipeline: its commands would wrap the message about a refused row
+                    $ofStep = $fields | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step, When -Property *
+                    $ofStep | New-UDSurveyField
                 }
             }
         } -OnFinish {

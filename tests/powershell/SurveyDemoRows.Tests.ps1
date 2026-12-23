@@ -24,7 +24,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
 
     It 'asks, requires and keeps a new row with a condition, without another line of code' {
         # Step,Name,Label,Type,Options,Required,When,Pattern,PatternMessage,HelperText,SameLine
-        Use-Row 'Person,manager,Manager,Text,,true,contract=External,,,,'
+        Use-Row 'Person,manager,Manager,Text,,true,Contract=External,,,,'
         ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "{contract} anyof ['External']"
         foreach ($pair in @{ contract = 'External'; company = 'Example Ltd'; until = '2027-12-31' }.GetEnumerator()) { $script:person[$pair.Key] = $pair.Value }
         Send-Answer Onboarding onFinish $script:person | Should -Be 'manager: Manager is missing.'
@@ -33,7 +33,7 @@ Describe 'Survey demo module: the rows of the onboarding form' {
     }
     It 'hides a row whose own condition depends on a hidden one, in the form and in the check' {
         Use-Row 'Access,sponsor,Sponsor,Radio,IT|HR,true,admin=true,,,,', 'Access,ticket,Ticket,Text,,true,sponsor=IT,,,,'
-        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} = true and {sponsor} anyof ['IT']"
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} anyof [true] and {sponsor} anyof ['IT']"
         $script:person.sponsor = 'IT'
         (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
         $script:person.admin = $true
@@ -54,15 +54,61 @@ Describe 'Survey demo module: the rows of the onboarding form' {
         $script:person.rules = $false
         Send-Answer Onboarding onFinish $script:person | Should -Be 'rules: Switch on: I know the rules.'
     }
+    It 'asks a field for a switch that is off, in the form and in the check' {
+        # that the browser counts an untouched switch as off: tests/js/survey-demo-rows.test.js
+        Use-Row 'Access,why,Why none,Text,,true,admin=false,,,,'
+        $elements = (Get-Definition).pages.elements
+        ($elements | Where-Object name -EQ 'why').visibleIf | Should -Be '{admin} anyof [false]'
+        ($elements | Where-Object name -EQ 'admin').defaultValue | Should -BeExactly $false
+        $script:person.admin = $false
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'why: Why none is missing.'
+        $script:person.admin = $true
+        $script:person.reason = 'Patching'
+        (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+    }
+    It 'takes a row with any name, spaces around its cells and options, and no label' {
+        Use-Row 'Access,values, ,Text,,true,,,,,', ' access , code ,Code, Radio , 007 | 008 | 008 , TRUE ,,,,,'
+        $definition = Get-Definition
+        $definition.pages.title | Should -Be 'Person', 'Workplace', 'Access'
+        ($definition.pages.elements | Where-Object name -EQ 'code').choices | Should -Be '007', '008'
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'values: values is missing.', 'code: Code is missing.'
+        $script:person.values = 'any'
+        $script:person.code = '008'
+        $received = (Send-Answer Onboarding onFinish $script:person)[-1] | ConvertFrom-Json
+        $received.code | Should -Be '008'
+        $received.name | Should -Be 'Robin Example'
+    }
     It 'stops the page at a row it cannot check: <Row>' -ForEach @(
-        @{ Row = 'Access,x,X,Email,,,,,,,'; Because = '*x: the type Email*' }
-        @{ Row = 'Access,x,X,Text,,yes,,,,,'; Because = '*x: Required is true, false or empty*' }
-        @{ Row = "Access,x,X,Text,,,{contract} = 'External',,,,"; Because = '*x: the condition*' }
-        @{ Row = 'Access,x,X,Text,,,contract=Intern,,,,'; Because = '*x: the condition*' }
-        @{ Row = 'Access,x,X,Text,,,nobody=1,,,,'; Because = '*x: the condition*' }
-        @{ Row = 'Access,x,X,Text,,,name=Robin,,,,'; Because = '*x: the condition*' }
+        @{ Row = ',x,X,Text,,,,,,,'; Because = '*Step and a Name*' }
+        @{ Row = 'Access,,X,Text,,,,,,,'; Because = '*Step and a Name*' }
+        @{ Row = 'Access,Admin,X,Text,,,,,,,'; Because = '*Step and a Name of its own*' }
+        @{ Row = 'Access,x,X,,,,,,,,'; Because = 'x: the type*' }
+        @{ Row = 'Access,x,X,Text,,,,,,,often'; Because = 'x: SameLine is true, false or empty*' }
+        @{ Row = 'Access,x,X,Text,,true,contract,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,contract=,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,contract=External|,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,contract=External=x,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,admin,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,x=1,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,true,applications=CRM,,,,'; Because = 'x: the condition*' }
+        # refused by New-UDSurveyField
+        @{ Row = 'Access,x y,X,Text,,true,,,,,'; Because = '*x y*' }
+        @{ Row = 'Access,x,X,Select,,true,,,,,'; Because = 'x: -Type Select needs -Options*' }
+        @{ Row = 'Access,x,X,Select,|,true,,,,,'; Because = 'x: -Type Select needs -Options*' }
+        @{ Row = 'Access,x,X,Text,A|B,true,,,,,'; Because = 'x: -Options does not apply*' }
+        @{ Row = 'Access,x,X,Date,,true,,^2,,,'; Because = 'x: -Pattern does not apply*' }
+        @{ Row = 'Access,x,X,Text,,true,,[a,,,'; Because = 'x: the pattern*' }
+        @{ Row = 'Access,x,X,Text,,true,,,No.,,'; Because = 'x: -PatternMessage belongs to -Pattern*' }
+        @{ Row = 'Access,x,X,Email,,,,,,,'; Because = 'x: the type Email*' }
+        @{ Row = 'Access,x,X,Text,,yes,,,,,'; Because = 'x: Required is true, false or empty*' }
+        @{ Row = "Access,x,X,Text,,,{contract} = 'External',,,,"; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,contract=Intern,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,nobody=1,,,,'; Because = 'x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,name=Robin,,,,'; Because = 'x: the condition*' }
     ) {
         Use-Row $Row
+        # as in PSU, which does not stop at an error by itself
+        $ErrorActionPreference = 'Continue'
         { Get-Definition } | Should -Throw $Because
     }
     It 'stops at a column it does not know' {
