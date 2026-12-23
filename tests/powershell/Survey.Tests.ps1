@@ -170,6 +170,26 @@ Describe 'Conditions' {
             $problem | Should -BeLike 'UDSurvey.Condition*'
         }
     }
+    It 'refuses to compare several values with one by <Condition>' -ForEach @(
+        @{ Condition = { $Context.m -eq 'x' } }, @{ Condition = { $Context.c -ne 'x' } }, @{ Condition = { 'x' -eq $Context.m } }, @{ Condition = { $Context.m -gt 1 } }
+        @{ Condition = { ($Context.m) -ge 1 } }, @{ Condition = { $Context.m -lt 1 } }, @{ Condition = { $Context.m -le 1 } }, @{ Condition = { $Context.a -eq $Context.m } }
+        @{ Condition = { $Context.a -eq '' -and $Context.m -eq 'x' } }
+    ) {
+        $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
+        { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*several values*-contains*'
+    }
+    It 'refuses it for a field of the same entry' {
+        $content = { New-UDSurveyGroup -Name g -Repeat -Content { New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf { $Item.m -eq 'x' } } }
+        { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*several values*'
+    }
+    It 'takes <Condition> for a field with several values' -ForEach @(
+        @{ Condition = { $Context.m -contains 'x' } }, @{ Condition = { $Context.m -eq $null } }, @{ Condition = { $Context.m -ne '' } }, @{ Condition = { $Context.m } }
+        @{ Condition = { $Context.m -contains 'x' -and $Context.a -eq 'x' } }, @{ Condition = { $Context.a -eq 'x' -or $Context.m -contains 'y' } }
+        @{ Condition = "{m} = ['x']" }, @{ Condition = "{m} = {c}" }, @{ Condition = "{m[0]} = 'x'" }, @{ Condition = '{m.length} > 1' }, @{ Condition = "{m} = ''" }
+    ) {
+        $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
+        New-UDSurvey -Content $content | Should -Not -BeNullOrEmpty
+    }
     It 'takes {#name} in an expression as the field name' {
         $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name b -VisibleIf "{#a} = '3.1' and {#owner} = '1'" }
         { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*names the field owner,*'

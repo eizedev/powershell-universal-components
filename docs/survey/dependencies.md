@@ -97,12 +97,14 @@ A condition looks like PowerShell, but it never runs there. The module translate
 evaluates it whenever an answer changes. That is why it knows only these parts:
 
 - `$Context.<field>` for an answer, and `$Item.<field>` for one of the same entry in a repeating group
-- fixed values, such as `'Production'`, `8`, `$true`, and `$null`. A value in quotes compares texts, as in
-  PowerShell: `'3.1'` is not the answer `3.10`, and the text `10` comes before `'9'`. Write a number without quotes.
+- fixed values, such as `'Production'`, `8`, `$true`, and `$null`. Write a number without quotes. A value
+  in quotes compares texts: `'3.1'` is not the answer `3.10`. Equal ignores case and spaces at the ends. Larger and
+  smaller go by character code: `10` comes before `'9'`, and `Z` before `'a'`. Two fields, and a `Number` field with
+  a value in quotes, compare as numbers when both sides look like one.
 - `-eq`, `-ne`, `-gt`, `-ge`, `-lt`, `-le`, `-in`, `-contains`, `-and`, `-or`, `-not`, and brackets
 
 Variables and commands are an error when the app loads, and so is a field name the form does not have.
-`-contains` is for `MultiSelect` and `Checkbox`. A larger or smaller comparison never holds while the field is
+`-contains` is for `MultiSelect` and `Checkbox`, which compare with no single value by `-eq` and the like. A larger or smaller comparison never holds while the field is
 empty. A string instead of a script block is a
 [SurveyJS expression](https://surveyjs.io/form-library/documentation/design-survey/conditional-logic). There
 `{version} = '3.1'` also holds for `3.10`; `{#version}` compares the text.

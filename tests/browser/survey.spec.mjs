@@ -17,13 +17,15 @@ test("author's HTML: scripts and foreign addresses are gone, answers stay text",
     const definition = {
         elements: [
             text("who"),
-            { type: "html", name: "h", html: '<b>Hi {who}</b> <a href="/ok">own</a> <a href="https://other.example/x">other</a><img src="https://other.example/i.png" onerror="window.ran = 1"><script>window.ran = 1</script><form action="/go"><input name="n"></form>' },
+            text("secret"),
+            { type: "html", name: "h", html: '<b style="position: fixed" id="own" class="sd-btn" name="own" tabindex="0">Hi {who}</b> <a href="/ok">own</a> <a href="https://other.example/x">other</a><img src="https://other.example/i.png" onerror="window.ran = 1"><script>window.ran = 1</script><form action="/go"><input name="n"></form>' },
             { type: "paneldynamic", name: "g", panelCount: 1, templateElements: [text("size"), { type: "html", name: "p", html: "<i>Size {panel.size}</i>" }] }
         ]
     };
-    const { asked } = await openForm(page, definition, { context: { who: "<img src=x onerror='window.ran = 1'>", g: [{ size: "7" }] } });
+    const { asked } = await openForm(page, definition, { context: { who: "<img src=x onerror='window.ran = 1'> {secret}", secret: "filled in", g: [{ size: "7" }] } });
     const shown = page.locator("#form [data-name=h]");
-    await expect(shown.locator("b")).toHaveText("Hi <img src=x onerror='window.ran = 1'>");
+    await expect(shown.locator("b")).toHaveText("Hi <img src=x onerror='window.ran = 1'> {secret}");
+    expect(await shown.locator("b").evaluate((element) => element.getAttributeNames())).toEqual([]);
     await expect(page.locator("#form [data-name=p] i")).toHaveText("Size 7");
     await expect(shown.getByRole("link", { name: "own" })).toHaveAttribute("href", "/ok");
     await expect(shown.getByRole("link", { name: "other" })).toHaveCount(0);

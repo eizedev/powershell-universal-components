@@ -136,8 +136,10 @@ Describe 'New-UDSurvey -Definition' {
         $group = { param($condition) @{ elements = @(@{ type = 'paneldynamic'; name = 'disks'; templateElements = @(@{ type = 'text'; name = 'kind' }, @{ type = 'text'; name = 'gb'; visibleIf = $condition }) }, @{ type = 'matrixdynamic'; name = 'm'; columns = @(@{ name = 'c' }, @{ name = 'd'; visibleIf = '{row.c} = 1' }) }) } }
         $null = New-UDSurvey -Definition (& $group '{panel.kind} = 1 and {panel.kind-Comment} empty and {prevPanel.gb} > 1') -WarningVariable warnings -WarningAction SilentlyContinue
         $warnings | Should -BeNullOrEmpty
-        $null = New-UDSurvey -Definition (& $group '{panel.knd} = 1') -WarningVariable warnings -WarningAction SilentlyContinue
-        "$warnings" | Should -BeLike '*panel.knd (elements`[0`].templateElements`[1`].visibleIf)*'
+        foreach ($name in 'panel.knd', '#panel.knd') {
+            $null = New-UDSurvey -Definition (& $group "{$name} = 1") -WarningVariable warnings -WarningAction SilentlyContinue
+            "$warnings" | Should -BeLike '*panel.knd (elements`[0`].templateElements`[1`].visibleIf)*' -Because $name
+        }
     }
     It 'takes only patterns that the browser reads as they are meant: <Pattern>' -ForEach @(
         foreach ($wrong in '(?i)^a', '(?i:a)', '(?#x)a', '(?>a)', '(?(a)b|c)', "(?'n'a)", '\Aa\z', '[a-z-[aeiou]]', '\p{L}+', '(?<1>a)', "(?<n>a)\k'n'", '\a', '\e', '(a') { @{ Pattern = $wrong; IsSound = $false } }

@@ -95,7 +95,8 @@ With `-Repeat` the reader adds as many entries as needed, between `-Minimum` and
 --8<-- "examples/which-disks-does-the-server-get.md"
 
 - The answer is an array with one object per entry: `$EventData.Context.disks[0].size`.
-- When `-Context` brings fewer entries than `-Minimum`, the form adds new ones.
+- When `-Context` brings fewer entries than `-Minimum`, the form adds new ones. `-Maximum` limits only what a reader
+  adds: more entries from `-Context` stay.
 - `{panelIndex}` in `-EntryTitle` is the number of the entry, `{panel.use}` an answer of it.
 - A condition reads a field of the same entry as `$Item.<field>`.
 - Without `-Maximum`, a reader can add 100 entries. A repeating group cannot stand in another one.
