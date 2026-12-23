@@ -413,6 +413,23 @@ test.describe("pivot showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    test("-AllowImport: the bar after a load says what was loaded, shows the fields and undoes the load", async ({ page }) => {
+        const errors = await open(page, "your-file");
+        const report = page.locator(REPORT);
+        await pickFile(report, fileOf("tickets.csv", CSV, TICKETS_CSV));
+        await page.getByTestId("import-apply").click();
+        const bar = report.getByTestId("load-bar");
+        await expect(bar).toContainText("tickets.csv");
+        await expect(bar).toContainText("4 rows, 5 columns");
+        await bar.getByTestId("load-bar-fields").click();
+        await expect(report.getByTestId("field-search")).toBeFocused();
+        await bar.getByTestId("load-bar-undo").click();
+        await expect(bar).toHaveCount(0);
+        await expect.poll(() => fieldNames(report)).toContain("Lead hours");
+        await expect(page.locator("#import-log")).toHaveText("OnDataLoad: undo, the app's data, 5000 rows, 12 columns", { timeout: 15000 });
+        expect(errors).toEqual([]);
+    });
+
     test("-AllowImport: an Excel workbook picked under Data, its sheet chosen in the preview", async ({ page }) => {
         const errors = await open(page, "your-file");
         const report = page.locator(REPORT);

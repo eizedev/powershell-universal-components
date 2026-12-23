@@ -5,9 +5,9 @@ function ConvertTo-UDPivotImportLimit {
     .DESCRIPTION
         Used by New-UDPivotReport. The keys are pivotkit-core's limits of a loaded file: fileBytes (bytes
         of a file), rows, columns, importCells (rows x columns, a workbook's texts and formats),
-        textLength (characters of one value), archiveEntries (parts of a workbook) and unpackedBytes (bytes a workbook unpacks to), matched
-        without regard to case and
-        returned in pivotkit's spelling and order. Each value is a whole number from 1 to 9007199254740991
+        textLength (characters of one value), repeatedText (characters a workbook's cells add by naming a
+        text again), archiveEntries (parts of a workbook) and unpackedBytes (bytes a workbook unpacks to),
+        matched without regard to case and returned in pivotkit's spelling and order. Each value is a whole number from 1 to 9007199254740991
         (JavaScript's largest exact integer); 250MB and 2GB are fine. An unknown key, a value that is
         not a whole number or one out of range throws an error that names the key. Keys left out keep
         pivotkit's defaults.

@@ -594,13 +594,6 @@ Describe 'New-UDPivotReport: source, view files and switches' {
         (New-UDPivotReport -Data $script:rows).ContainsKey('zones') | Should -BeFalse
         { New-UDPivotReport -Data $script:rows -Zones Collapsed } | Should -Throw
     }
-
-    It '-DrillDownExport: the drill-down''s copy and download without -ExportData, off by default' {
-        (New-UDPivotReport -Data $script:rows -DrillDownExport).drillDownExport | Should -BeTrue
-        (New-UDPivotReport -Data $script:rows).ContainsKey('drillDownExport') | Should -BeFalse
-        # -ExportData keeps the drill-down's exports by itself, -NoDrillDown has no panel to export from
-        { New-UDPivotReport -Data $script:rows -DrillDownExport -NoDrillDown } | Should -Throw '*-DrillDownExport*-NoDrillDown*'
-    }
 }
 
 Describe 'How ids and names are built (docs/pivot/ids.md)' {

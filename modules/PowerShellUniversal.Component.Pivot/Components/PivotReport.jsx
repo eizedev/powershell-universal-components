@@ -107,6 +107,8 @@ export default function PsuPivotReport(props) {
                 drillDown={props.drillDown !== false}
                 // -DrillDownExport: the drill-down's copy and download while Source data is off
                 drillDownExport={props.drillDownExport === true}
+                // -NoUnchangedCsv sends false: the menus then offer each CSV for Excel only
+                unchangedCsv={props.unchangedCsv !== false}
                 // -ExportData: Export, Source data (and with columns, the drill-down's exports keep to them)
                 exportData={exportData}
                 fieldDefaults={fieldDefaults}
