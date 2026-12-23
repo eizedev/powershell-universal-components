@@ -138,6 +138,14 @@ Describe 'New-UDSurvey -Definition' {
         }
         { New-UDSurvey -Definition @{ pages = @(@{ name = 'one'; elements = @($field) }) } } | Should -Throw ('*pages`[0`].elements`[0`]: {0}' -f $Message)
     }
+    It 'names cellType when a column of a table has a type' {
+        { New-UDSurvey -Definition @{ elements = @(@{ type = 'matrixdynamic'; name = 'm'; columns = @(@{ name = 'c'; type = 'file' }) }) } } | Should -Throw '*columns`[0`].type: *"cellType"*'
+    }
+    It 'refuses a space between a function and its bracket, which SurveyJS cannot read' {
+        $form = { param($condition) @{ elements = @(@{ type = 'text'; name = 'a' }, @{ type = 'text'; name = 'b'; visibleIf = $condition }) } }
+        { New-UDSurvey -Definition (& $form 'count ({a}) > 0') } | Should -Throw '*a space between "count" and its bracket*'
+        { New-UDSurvey -Definition (& $form 'count( {a} ) > 0 and ({a} = 1 or ({a} = 2))') } | Should -Not -Throw
+    }
     It 'warns about names in the conditions of a definition that nothing has' {
         $form = { param($condition) @{ elements = @(@{ type = 'text'; name = 'site' }, @{ type = 'text'; name = 'b'; visibleIf = $condition }) } }
         $null = New-UDSurvey -Definition (& $form '{sitte} = ''{x}'' and {site-Comment} empty') -WarningVariable warnings -WarningAction SilentlyContinue

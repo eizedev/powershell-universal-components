@@ -22,13 +22,11 @@ function Write-UDSurveyNameWarning {
     if ($Context) { $known.UnionWith([string[]]@((ConvertFrom-Json -InputObject $Context -AsHashtable).Keys)) }
     # SurveyJS's own values
     $known.UnionWith([string[]]('locale', 'pageno', 'pagecount', 'questioncount', 'self', 'panel', 'row', 'item', 'choice', 'survey', 'page', 'panelIndex', 'visiblePanelIndex', 'rowIndex', 'rowValue', 'rowName', 'rowTitle'))
-    # texts in quotes may hold braces of their own
-    $quoted = '''(?>(?:\\[''"]|[^''])*)''|"(?>(?:\\[''"]|[^"])*)"'
     # {panel.size} and {row.size} read the entry or row around the condition: any group or table may have the name
     $inside = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($set in $Info.Names.Values) { $inside.UnionWith($set) }
     $unknown = foreach ($expression in $Info.Expressions) {
-        $text = $expression.Text -replace $quoted, "''"
+        $text = Get-UDSurveyBareExpression -Expression $expression.Text
         foreach ($match in [regex]::Matches($text, '\{#?(?:(?:parent|prev|next)?Panel|(?:prev|next)?Row)\.(?<name>[^{}]{1,200})\}', 'IgnoreCase')) {
             $name = $match.Groups['name'].Value.Trim()
             if (-not $inside.Contains($name) -and -not $inside.Contains((($name -split '[.\[]')[0] -replace '-(Comment|total)$'))) { '{0} ({1})' -f $match.Value.Trim('{', '}'), $expression.Path }
