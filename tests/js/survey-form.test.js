@@ -188,6 +188,15 @@ test("conditions, list scripts and event scripts see the same value of a switch"
     agree(await start({}, { context: { on: null, group: [{ on: null }] } }), undefined, "left open, also with an empty row");
 });
 
+test("a list leaves out an entry with a reserved value and keeps the rest, from a script and from an address", { skip }, async () => {
+    const rows = JSON.stringify([{ value: "prototype", text: "P" }, "constructor", { value: "b", text: "B" }]);
+    const form = await formOf({ elements: [{ type: "dropdown", name: "script" }, { type: "dropdown", name: "web", choicesByUrl: { url: "/list" } }] }, {
+        sources: [{ field: "script", group: "", prop: "load", dependsOn: [], itemDependsOn: [] }], scripts: { load: () => rows }, answer: () => rows
+    });
+    await settle(20);
+    assert.deepEqual([form.choices("script"), form.field("web").visibleChoices.map((c) => c.value)], [["b"], ["b"]]);
+});
+
 const TWO_STEPS = { pages: [{ name: "one", elements: [{ type: "text", name: "name", isRequired: true }] }, { name: "two", elements: [{ type: "text", name: "size" }] }] };
 
 test("-OnValidateStep keeps the reader on the step and shows its errors", { skip }, async () => {

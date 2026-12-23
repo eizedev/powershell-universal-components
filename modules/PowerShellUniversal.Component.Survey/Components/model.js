@@ -99,11 +99,11 @@ const defaultsOf = (props, labels, stepCount) => ({
 /**
  * The model of one form, ready but without lists and scripts.
  * @param {object} props the component's props
- * @param {{ definition: object, sources: object[], labels: Record<string, string>, language: string, isImageAllowed: (a: string) => boolean, connect: (survey: FormModel) => void }} options
+ * @param {{ definition: object, sources: object[], labels: Record<string, string>, language: string, isImageAllowed: (a: string) => boolean, isFrameAllowed: (a: string) => boolean, connect: (survey: FormModel) => void }} options
  * `connect` runs before SurveyJS reads the definition, for what must be there when its lists start
  */
-export function createModel(props, { definition, sources, labels, language, isImageAllowed, connect }) {
-    const { json, blocked } = prepareDefinition(definition, { sources, labels, isImageAllowed });
+export function createModel(props, { definition, sources, labels, language, isImageAllowed, isFrameAllowed, connect }) {
+    const { json, blocked } = prepareDefinition(definition, { sources, labels, isImageAllowed, isFrameAllowed });
     const survey = new FormModel();
     // SurveyJS counts its ids from 0 in every form of a page
     survey.elementIdPrefix = `${props.id}-`;

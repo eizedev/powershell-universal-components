@@ -1,4 +1,4 @@
-import { CSS_LOADS } from "./address.js";
+import { CSS_LOADS, isYouTube, isYouTubeNoCookie } from "./address.js";
 import { removeReserved } from "./reserved.js";
 
 /*
@@ -11,6 +11,8 @@ const IMAGE_KEYS = new Set(["logo", "backgroundImage", "imageLink"]);
 const CHOICE_TYPES = new Set(["dropdown", "tagbox"]);
 /** What holds answers or texts by the names of rows and fields: nothing in it is a part of the form. */
 const CONTENT = new Set(["defaultValue", "defaultRowValue", "defaultPanelValue", "correctAnswer", "setValue", "cells"]);
+/** Keys that put a component of the app's own in the place of an option; the server names them (Read-UDSurveyNode.ps1). */
+const COMPONENTS = ["itemComponent", "inputFieldComponent"];
 /** Stands in for hideIfChoicesEmpty at fields with a list: a list that loads is not empty yet (lists.js). */
 export const HIDE_EMPTY = "udsvHideWhenEmpty";
 
@@ -27,19 +29,18 @@ const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => 
 /** SurveyJS makes some colours and sizes variables of CSS, which could load a picture. */
 const isStyle = (key) => /(?:color|width|height|size)$/i.test(key);
 
-const YOUTUBE = /^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|youtu\.be)\//i;
-
 /** The address the browser gets: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
 function playerAddress(address) {
-    if (!YOUTUBE.test(address) || /embed/i.test(address)) return address;
+    if (!isYouTube(address) || /embed/i.test(address)) return address;
     return `https://www.youtube.com/embed/${address.split(/[=/]/).at(-1)}`;
 }
 
-function removeBlockedImages(node, isImageAllowed, blocked) {
+function removeBlockedImages(node, { isImageAllowed, isFrameAllowed }, blocked) {
+    const isAllowed = (address) => (isYouTube(address) || isYouTubeNoCookie(address) ? isFrameAllowed(address) : isImageAllowed(address));
     for (const key of Object.keys(node)) {
         if (!IMAGE_KEYS.has(key)) continue;
         const addresses = addressesOf(key, node[key]);
-        const bad = addresses ? addresses.map(playerAddress).find((address) => address && !isImageAllowed(address)) : JSON.stringify(node[key]);
+        const bad = addresses ? addresses.map(playerAddress).find((address) => address && !isAllowed(address)) : JSON.stringify(node[key]);
         if (bad === undefined) {
             if (key === "backgroundImage") node[key] = asCssAddress(node[key]);
             continue;
@@ -54,7 +55,7 @@ function removeBlockedImages(node, isImageAllowed, blocked) {
 function removeLoading(node) {
     for (const key of Object.keys(node)) if (isStyle(key) && CSS_LOADS.test(JSON.stringify(node[key]))) delete node[key];
     // SurveyJS then finds out itself whether it is a picture or a video
-    if (node.contentMode === "youtube" && !addressesOf("imageLink", node.imageLink)?.every((address) => YOUTUBE.test(address))) delete node.contentMode;
+    if (node.contentMode === "youtube" && !addressesOf("imageLink", node.imageLink)?.every(isYouTube)) delete node.contentMode;
 }
 
 function setDefaults(node, group, hasList, labels) {
@@ -73,10 +74,10 @@ function setDefaults(node, group, hasList, labels) {
 
 /**
  * @param {object} definition the parsed definition; stays unchanged
- * @param {{ sources: { field: string, group: string }[], labels: Record<string, string>, isImageAllowed: (address: string) => boolean }} options
+ * @param {{ sources: { field: string, group: string }[], labels: Record<string, string>, isImageAllowed: (address: string) => boolean, isFrameAllowed: (address: string) => boolean }} options
  * @returns {{ json: object, blocked: { field: string, address: string }[] }}
  */
-export function prepareDefinition(definition, { sources, labels, isImageAllowed }) {
+export function prepareDefinition(definition, { sources, labels, isImageAllowed, isFrameAllowed }) {
     const json = structuredClone(definition);
     const blocked = [];
     const lists = new Set(sources.map((s) => `${s.group}/${s.field}`));
@@ -87,8 +88,9 @@ export function prepareDefinition(definition, { sources, labels, isImageAllowed 
         }
         if (!node || typeof node !== "object") return;
         removeReserved(node, CONTENT);
+        for (const key of COMPONENTS) delete node[key];
         removeLoading(node);
-        removeBlockedImages(node, isImageAllowed, blocked);
+        removeBlockedImages(node, { isImageAllowed, isFrameAllowed }, blocked);
         if (typeof node.type === "string") setDefaults(node, group, (g, name) => lists.has(`${g}/${name}`), labels);
         const below = node.type === "paneldynamic" ? node.name : group;
         for (const [key, value] of Object.entries(node)) if (!CONTENT.has(key)) walk(value, below);

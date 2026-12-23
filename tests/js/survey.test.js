@@ -2,7 +2,7 @@
 // author's definition. The form itself: survey-form.test.js. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressRule, imageRule } from "../../modules/PowerShellUniversal.Component.Survey/Components/address.js";
+import { addressRule, frameRule, imageRule } from "../../modules/PowerShellUniversal.Component.Survey/Components/address.js";
 import { callEndpoint, componentsIn, errorsIn, isFailure, parseAnswer } from "../../modules/PowerShellUniversal.Component.Survey/Components/answer.js";
 import { HIDE_EMPTY, prepareDefinition } from "../../modules/PowerShellUniversal.Component.Survey/Components/definition.js";
 import { fill, LABEL_KEYS, labelsOf, languageOf } from "../../modules/PowerShellUniversal.Component.Survey/Components/labels.js";
@@ -80,7 +80,7 @@ test("the definition: blocked images, defaults, and lists that are not empty yet
     };
     const before = structuredClone(definition);
     const { json, blocked } = prepareDefinition(definition, {
-        sources: [{ field: "listed", group: "" }, { field: "store", group: "disks" }], labels: labelsOf("en"), isImageAllowed: imageRule(addressRule([], APP))
+        sources: [{ field: "listed", group: "" }, { field: "store", group: "disks" }], labels: labelsOf("en"), isImageAllowed: imageRule(addressRule([], APP)), isFrameAllowed: frameRule(addressRule([], APP))
     });
     assert.deepEqual(definition, before, "the given definition stays as it is");
     assert.equal(json.backgroundImage, "/a%20b%281%29.png?x=%271%27%5c2", "nothing in it ends CSS url()");
@@ -94,6 +94,24 @@ test("the definition: blocked images, defaults, and lists that are not empty yet
     assert.equal(disks.addPanelText, "Add");
     assert.equal(disks.templateElements[0].hideIfChoicesEmpty, true, "a field of the same name outside the group is another one");
     assert.equal(disks.templateElements[1][HIDE_EMPTY], true);
+});
+
+test("the definition: no reserved name and no component of its own; an answer may hold any text", () => {
+    const prepared = (definition) => prepareDefinition(definition, { sources: [], labels: labelsOf("en"), isImageAllowed: () => true, isFrameAllowed: () => true }).json;
+    const { elements, triggers } = prepared({
+        triggers: [{ type: "setvalue", setToName: "prototype" }],
+        elements: [
+            { type: "text", name: "constructor" },
+            { type: "dropdown", name: "a", itemComponent: "x", inputFieldComponent: "y", choices: ["prototype", { value: "constructor", text: "C" }, " __proto__ |P", "b"], defaultValue: "prototype" },
+            { type: "matrix", name: "m", rows: ["itemComponent", ["prototype"]], defaultValue: { itemComponent: 1 } }
+        ]
+    });
+    assert.deepEqual(triggers, [{ type: "setvalue" }]);
+    assert.deepEqual(elements.map((e) => e.name), ["a", "m"]);
+    assert.deepEqual([elements[0].choices, elements[0].defaultValue, "itemComponent" in elements[0], "inputFieldComponent" in elements[0]], [["b"], "prototype", false, false]);
+    assert.deepEqual([elements[1].rows, elements[1].defaultValue], [["itemComponent"], { itemComponent: 1 }]);
+    assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2},"constructor":1}')), ["a"]);
+    assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2}}').a), ["b"]);
 });
 
 test("what a new list still offers of an answer, in the list's own type", () => {

@@ -54,6 +54,7 @@ Describe 'New-UDSurvey' {
             New-UDSurveyField -Name c -Type Select -LoadOptions { 'x' }
             New-UDSurveyField -Name d -Type Select -LoadOptions { Write-Error 'gone' }
             New-UDSurveyField -Name e -Type Select -LoadOptions { 'x', 'constructor' }
+            New-UDSurveyField -Name f -Type Select -ValueProperty Id -LabelProperty Name -LoadOptions { [pscustomobject]@{ Id = 'prototype|a'; Name = 'P' }; [pscustomobject]@{ Id = 2; Name = 'prototype' } }
         }
         $answer = @{}
         foreach ($list in $s.lists | ConvertFrom-Json) { $answer[$list.field] = $s[$list.prop].ScriptBlock }
@@ -61,11 +62,17 @@ Describe 'New-UDSurvey' {
         & $answer.b | Should -Be '[]'
         & $answer.c | Should -Be '["x"]'
         { & $answer.d } | Should -Throw 'gone'
-        { & $answer.e } | Should -Throw '*"constructor"*'
+        & $answer.e | Should -Be '["x"]' -Because 'one row does not take the list with it, also without a log'
         function Write-PSULog { param($Message, $Level, $Feature) $logged.Add("$Level $Feature $Message") }
         $logged = [Collections.Generic.List[string]]::new()
         & $answer.d | Should -Be '{"type":"error","errorRecords":[]}' -Because 'the reader gets no text of the server'
         $logged | Should -Be 'Error App New-UDSurvey v, list of d: gone'
+        $logged.Clear()
+        & $answer.f | Should -Be '[{"value":2,"text":"prototype"}]'
+        $logged | Should -Be 'Warning App New-UDSurvey v, list of f: leaves out 1 options with the value __proto__, constructor or prototype'
+        $logged.Clear()
+        $null = & $answer.a
+        $logged | Should -BeNullOrEmpty
     }
     It 'gives a list script $EventData as one object, also where PSU hands it over in a collection' {
         $s = New-UDSurvey -Id v -Content {
@@ -86,11 +93,12 @@ Describe 'New-UDSurvey' {
         { New-UDSurvey -Definition $json -ActiveStep nope } | Should -Throw -ErrorId 'UDSurvey.ActiveStep*'
         { New-UDSurvey -Definition '{"elements":[{"type":"text","name":"a"}]}' -ActiveStep nope } | Should -Throw '*no step of this form has a name*' -ErrorId 'UDSurvey.ActiveStep*'
     }
-    It 'takes as -AllowedUrl only the beginning of a web address, and repeats no password' {
+    It 'takes as -AllowedUrl only the beginning of a web address, and repeats no password or key' {
         $field = { New-UDSurveyField -Name a }
         (New-UDSurvey -Content $field -AllowedUrl 'https://cmdb.example.com/api/').allowedUrl | Should -Be 'https://cmdb.example.com/api/'
         foreach ($wrong in 'cmdb.example.com', 'ftp://cmdb.example.com', 'https://cmdb.example.com/?a=1', 'https://cmdb.example.com/#a') { { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -Because $wrong }
-        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'https://me:hid//hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com', 'hid:hun//ter@cmdb.example.com') {
+        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'https://me:hid//hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com', 'hid:hun//ter@cmdb.example.com',
+            'https://cmdb.example.com/x?apikey=hidden', 'https://cmdb.example.com/#access_token=hidden', 'https://cmdb.example.com/?user=a@b&apikey=hidden', 'https://me:hid?den@cmdb.example.com/', 'https://me:hid#den@cmdb.example.com/', "https://cmdb.example.com/?a=1`nhidden", 'cmdb.example.com?hidden') {
             $problem = { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -PassThru
             $problem.Exception.Message | Should -Not -Match 'hid'
         }

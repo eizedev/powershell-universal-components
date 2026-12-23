@@ -1,4 +1,5 @@
-import { ChoicesRestful, QuestionButtonGroupModel, QuestionHtmlModel, QuestionSignaturePadModel, Serializer } from "survey-core";
+import { ChoicesRestful, QuestionButtonGroupModel, QuestionHtmlModel, QuestionImageModel, QuestionSignaturePadModel, Serializer } from "survey-core";
+import { isYouTubeNoCookie } from "./address.js";
 import { HIDE_EMPTY } from "./definition.js";
 
 /*
@@ -33,6 +34,14 @@ class SafeHtml extends QuestionHtmlModel {
     }
 }
 Serializer.overrideClassCreator("html", () => new SafeHtml(""));
+
+/** The image or video: a frame also for YouTube's player without cookies. */
+class ImageOrPlayer extends QuestionImageModel {
+    isYoutubeVideo() {
+        return super.isYoutubeVideo() || isYouTubeNoCookie(this.imageLink ?? "");
+    }
+}
+Serializer.overrideClassCreator("image", () => new ImageOrPlayer(""));
 
 /** The button group: SurveyJS calls the element around its radio buttons a text box. */
 class RadioButtonGroup extends QuestionButtonGroupModel {

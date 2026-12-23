@@ -12,13 +12,16 @@ function ConvertTo-UDSurveyOption {
         The column with the value.
     .PARAMETER LabelProperty
         The column with the label. Default: the value.
+    .PARAMETER LeftOut
+        For options that are data (a list script): takes the values JavaScript keeps for itself, which are
+        left out. Without it such a value is an error.
     .EXAMPLE
         ConvertTo-UDSurveyOption -Option 'Test', (New-UDSelectOption -Name 'Production' -Value 'prod')
     .OUTPUTS
         The choices, one by one: a value, or a dictionary with value and text.
     #>
     [CmdletBinding()]
-    param([AllowNull()][object[]]$Option, [string]$ValueProperty, [string]$LabelProperty)
+    param([AllowNull()][object[]]$Option, [string]$ValueProperty, [string]$LabelProperty, [AllowNull()][System.Collections.Generic.List[object]]$LeftOut)
 
     $plain = {
         param($value)
@@ -34,17 +37,20 @@ function ConvertTo-UDSurveyOption {
         throw [System.Management.Automation.ErrorRecord]::new($problem, 'UDSurvey.Options', 'InvalidArgument', $null)
     }
     $check = {
-        param($value)
-        if (-not (Test-UDSurveyReservedName $value)) { return $value }
+        param($value, $leftOut)
+        if (-not (Test-UDSurveyReservedName $value)) { return $true }
+        if ($null -ne $leftOut) { $leftOut.Add($value); return $false }
         $problem = [System.ArgumentException]::new(('The value of an option cannot be "{0}": JavaScript keeps this name for itself.' -f $value))
         throw [System.Management.Automation.ErrorRecord]::new($problem, 'UDSurvey.Options', 'InvalidArgument', $null)
     }
     foreach ($item in $Option) {
         if ($null -eq $item -or $item -is [DBNull]) { continue }
-        if (-not $ValueProperty -and ($item -is [string] -or $item -is [ValueType])) { & $check (& $plain $item); continue }
+        if (-not $ValueProperty -and ($item -is [string] -or $item -is [ValueType])) { $value = & $plain $item; if (& $check $value $LeftOut) { $value }; continue }
         $value = & $read $item ($ValueProperty ? $ValueProperty : 'Value')
         if ($null -eq $value -or $value -is [DBNull]) { continue }
+        $value = & $plain $value
+        if (-not (& $check $value $LeftOut)) { continue }
         $label = if ($LabelProperty) { & $read $item $LabelProperty } elseif (-not $ValueProperty) { & $read $item 'Name' }
-        [ordered]@{ value = & $check (& $plain $value); text = [string]($label ?? (& $plain $value)) }
+        [ordered]@{ value = $value; text = [string]($label ?? $value) }
     }
 }

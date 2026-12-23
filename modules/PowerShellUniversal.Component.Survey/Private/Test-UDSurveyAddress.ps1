@@ -15,8 +15,10 @@ function Test-UDSurveyAddress {
 
     $uri = $null
     if (-not [uri]::TryCreate($Address, 'Absolute', [ref]$uri) -or $uri.Scheme -notin 'http', 'https' -or $uri.Query -or $uri.Fragment -or $uri.UserInfo) {
-        # not the user name and password an address may hold
-        throw ('"{0}" is no address -AllowedUrl can take. Give the beginning of the allowed addresses, e.g. https://cmdb.example.com/api/.' -f ($Address -replace '^([a-z][a-z0-9+.-]*://)?.*@', '$1***@'))
+        # neither the user name and password an address may hold, nor what stands after ? or #, such as a key;
+        # with an @ after the ? it is open which of the two that is
+        $shown = $Address -replace '(?s)^([a-z][a-z0-9+.-]*://)?[^?#]*[?#].*@.*$', '$1***' -replace '(?s)^([a-z][a-z0-9+.-]*://)?.*@', '$1***@' -replace '(?s)([?#]).*$', '$1***'
+        throw ('"{0}" is no address -AllowedUrl can take. Give the beginning of the allowed addresses, e.g. https://cmdb.example.com/api/.' -f $shown)
     }
     $true
 }

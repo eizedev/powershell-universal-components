@@ -86,6 +86,7 @@ Describe 'New-UDSurvey -Definition' {
                 { New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; $key = $wrong }) } } | Should -Throw "*elements?0?.${key}: takes a colour or a size*" -Because $wrong
             }
         }
+        { New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = @{ default = 'url(//cdn.example.com/x)' } }) } } | Should -Throw '*takes a colour or a size*'
         New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'rgb(1, 2, 3)'; minWidth = 'calc(100% - 2px)' }) } | Should -Not -BeNullOrEmpty
     }
     It 'takes no name that JavaScript keeps for itself: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
@@ -102,10 +103,22 @@ Describe 'New-UDSurvey -Definition' {
         foreach ($more in @{ calculatedValues = @(@{ name = $name; expression = '1' }) }, @{ triggers = @(@{ type = 'setvalue'; expression = '1 = 1'; setToName = $name; setValue = 1 }) }) { { New-UDSurvey -Definition (@{ elements = @($field) } + $more) } | Should -Throw '*JavaScript keeps*' }
         { New-UDSurvey -Content { New-UDSurveyField -Name $name } } | Should -Throw '*JavaScript keeps*'
         { New-UDSurveyField -Name a -Type Radio -Options 'x', $name } | Should -Throw '*JavaScript keeps*'
-        foreach ($context in @{ a = @{ $name = 1 } }, ('{"a":[{"' + $name + '":{"b":1}}]}')) { { New-UDSurvey -Definition @{ elements = @($field) } -Context $context } | Should -Throw -ErrorId 'UDSurvey.Context*' }
+        # in data it is left out
+        $group = @{ type = 'paneldynamic'; name = 'a'; templateElements = @(@{ type = 'text'; name = 'b' }) }
+        foreach ($context in @{ a = @(@{ $name = 1; b = 2 }); $name = 1 }, ('{"a":[{"' + $name + '":{"b":1},"b":2}],"' + $name + '":1}')) {
+            (New-UDSurvey -Definition @{ elements = @($group) } -Context $context).context | Should -Be '{"a":[{"b":2}]}'
+            InModuleScope PowerShellUniversal.Component.Survey -Parameters @{ Context = $context } { param($Context) ConvertTo-UDSurveyContext $Context } | Should -Be '{"a":[{"b":2}]}' -Because 'Set-UDSurvey does the same'
+        }
         # as an answer or a text it is a word like any other
         $s = New-UDSurvey -Content { New-UDSurveyField -Name a -Label $name -Value $name } -Context @{ a = $name; $name = 1 }
         $s.context | Should -Be ('{"a":"' + $name + '"}')
+    }
+    It 'leaves out the components of an option, and names them in a warning' {
+        $definition = @{ elements = @(@{ type = 'dropdown'; name = 'a'; choices = @(1); itemComponent = 'x'; inputFieldComponent = 'y' }, @{ type = 'matrix'; name = 'm'; rows = @('itemComponent'); columns = @(1); defaultValue = @{ itemComponent = 1 } }) }
+        New-UDSurvey -Definition $definition -WarningVariable warnings -WarningAction SilentlyContinue | Should -Not -BeNullOrEmpty
+        "$warnings" | Should -Match 'elements\[0\]\.itemComponent'
+        "$warnings" | Should -Match 'elements\[0\]\.inputFieldComponent'
+        "$warnings" | Should -Not -Match 'elements\[1\]'
     }
     It 'refuses a file upload as the cell of a matrix' {
         foreach ($matrix in @{ columns = @(@{ name = 'c'; cellType = 'file' }) }, @{ cellType = 'file'; columns = @(@{ name = 'c' }) }) {
