@@ -477,6 +477,19 @@ test("without -OnFinish the end does not claim that something was sent", { skip 
     assert.equal((await formOf(TWO_STEPS, { labels: { finished: "Bye" } })).labels.finished, "Bye");
 });
 
+test("a condition with a text compares texts, also when they look like numbers", { skip }, async () => {
+    // what ConvertTo-UDSurveyComparison writes for -eq '3.1', -in '3.1', '1' and -gt '9'
+    const form = await formOf({ elements: [{ type: "text", name: "p" }, ...Object.entries({ eq: "{#p} = '3.1'", in: "{#p} anyof ['3.1', '1']", gt: "{#p} > '9'" }).map(([name, visibleIf]) => ({ type: "text", name, visibleIf }))] });
+    const shown = (answer) => {
+        form.field("p").value = answer;
+        return ["eq", "in", "gt"].filter((name) => form.field(name).isVisible);
+    };
+    assert.deepEqual(shown("3.1"), ["eq", "in"]);
+    for (const other of ["3.10", "1.0", "01", "10", "1e0"]) assert.deepEqual(shown(other), [], other);
+    assert.deepEqual(shown(3.1), ["eq", "in"], "the answer of a number field");
+    assert.deepEqual(shown(10), ["gt"], "the answer of a number field");
+});
+
 test("answers a condition reads without a field: kept from -Context, changed by Set-UDSurvey, never sent on", { skip }, async () => {
     const form = await formOf({ elements: [{ type: "text", name: "a", visibleIf: "{role} = 'admin'" }, { type: "text", name: "b" }] }, { context: { role: "admin", b: "1" } });
     assert.equal(form.field("a").isVisible, true);

@@ -141,7 +141,14 @@ Describe 'New-UDSurvey' {
 
 Describe 'Conditions' {
     It 'translates <Condition>' -ForEach @(
-        @{ Condition = { $Context.a -eq 'x' }; Expression = "{a} = 'x'" }
+        @{ Condition = { $Context.a -eq 'x' }; Expression = "{#a} = 'x'" }
+        @{ Condition = { '3.1' -ne $Item.a }; Expression = "'3.1' <> {#panel.a}" }
+        @{ Condition = { ($Context.a) -gt '9' }; Expression = "({#a}) > '9'" }
+        @{ Condition = { $Context.a -in '3.1', '3.2' }; Expression = "{#a} anyof ['3.1', '3.2']" }
+        @{ Condition = { @('3.1') -contains $Context.a }; Expression = "{#a} anyof ['3.1']" }
+        @{ Condition = { $Context.a -in 1, 2 }; Expression = '{a} anyof [1, 2]' }
+        @{ Condition = { $Context.a -gt 9 }; Expression = '{a} > 9' }
+        @{ Condition = { $Context.a -contains '3.1' }; Expression = "{a} contains '3.1'" }
         @{ Condition = { $Context.sw }; Expression = '{sw}' }
         @{ Condition = { $Context.sw -eq $false }; Expression = '{sw} = false' }
         @{ Condition = { $Context.sw -ne $false }; Expression = '{sw} <> false' }
@@ -162,6 +169,11 @@ Describe 'Conditions' {
             $problem = try { ConvertTo-UDSurveyCondition $Condition } catch { $_.FullyQualifiedErrorId }
             $problem | Should -BeLike 'UDSurvey.Condition*'
         }
+    }
+    It 'takes {#name} in an expression as the field name' {
+        $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name b -VisibleIf "{#a} = '3.1' and {#owner} = '1'" }
+        { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*names the field owner,*'
+        { New-UDSurvey -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -VisibleIf "{#a} = '3.1'" } } | Should -Not -Throw
     }
     It 'finds the mistake in <Expression>' -ForEach @(
         @{ Expression = '{a} =' }, @{ Expression = '({a}' }, @{ Expression = '{a} {b}' }, @{ Expression = "{a} = 'x" }, @{ Expression = 'nope({a})' }

@@ -3,7 +3,7 @@ function ConvertTo-UDSurveyCondition {
     .SYNOPSIS
         Translates a PowerShell condition into the expression the browser evaluates.
     .DESCRIPTION
-        The script block is read, never run: { $Context.engine -eq 'mssql' } becomes {engine} = 'mssql'.
+        The script block is read, never run: { $Context.engine -eq 'mssql' } becomes {#engine} = 'mssql'.
         $Context.<field> is a field of the form, $Item.<field> a field of the same entry of a repeating
         group. Anything ConvertTo-UDSurveyExpression does not know is an error that names the part. A
         string is a SurveyJS expression and passed on.
