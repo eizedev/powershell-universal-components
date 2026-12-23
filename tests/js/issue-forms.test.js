@@ -10,7 +10,7 @@ const PREFIX = "PowerShellUniversal.Component.";
 
 /** The component modules by their short name; a showcase app (`.Demo`) belongs to its module. */
 const modules = readdirSync(new URL("modules/", root), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.endsWith(".Demo"))
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(PREFIX) && !entry.name.endsWith(".Demo"))
     .map((entry) => entry.name.replace(PREFIX, ""));
 
 const forms = [".github/ISSUE_TEMPLATE/", ".github/DISCUSSION_TEMPLATE/"]
