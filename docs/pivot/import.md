@@ -27,10 +27,10 @@ New-UDPivotReport -Id 'own-data' -Data @() -AllowImport -TemplateStore Browser
 | --- | --- |
 | CSV, TSV, text | `.csv`, `.tsv`, `.txt`, `.tab`: commas, semicolons, tabs or vertical bars; German or English numbers and dates; the encoding from the byte order mark, else UTF-8 or Windows-1252 |
 | JSON | `.json`: a list of records, or a table under a property |
-| Excel workbook | `.xlsx`: one sheet at a time, picked in the preview; dates from the cell formats, the values Excel saved (never formulas). `.xls`, `.xlsb`, workbooks with macros and password-protected ones are refused with what to do. |
+| Excel workbook | `.xlsx`: one sheet at a time, picked in the preview; dates from the cell formats, the values Excel saved (never formulas; the preview counts those saved without a result, which are empty). `.xls`, `.xlsb`, workbooks with macros and password-protected ones are refused with what to do, and so are damaged ones. |
 
-What readers see - the Data menu, the preview with a type per column, the notes, Undo and **Back to
-original data** - is described on pivotkit's page
+What readers see - the Data menu, the preview with a type per column, the notes, the bar that says what
+was loaded with **Show fields** and Undo, and **Back to original data** - is described on pivotkit's page
 [Load your own data](https://pivotkit.eize.dev/use/load-data/); what the readers do with a
 file on [Loading files](https://pivotkit.eize.dev/reference/import/). The pivot demo's page
 "Your data" ([Showcase app](demo.md#your-own-data)) is a report with `-AllowImport` and no data of its
@@ -142,7 +142,8 @@ browser; approximate).
 out keep pivotkit's defaults. The app's `-Data` keeps pivotkit's own limits, so a limit for files
 may be lower or higher than what the app's data gets. The keys and their defaults: `fileBytes`
 (100 MiB), `rows` (1,000,000), `columns` (1,000), `importCells` (10,000,000), `textLength` (32,767),
-`archiveEntries` (10,000) and `unpackedBytes` (500 MiB).
+`repeatedText` (512,000,000), `archiveEntries` (10,000) and `unpackedBytes` (500 MiB). A file over a limit is
+refused with a note that names the key and tells the reader to ask the people who run the app.
 
 <details class="note" markdown="1">
 <summary>What each key counts</summary>
@@ -154,6 +155,7 @@ may be lower or higher than what the app's data gets. The keys and their default
 | `columns` | 1,000 | Columns of a loaded table. |
 | `importCells` | 10,000,000 | Rows x columns of a loaded table, as the rows are read; for a workbook also its different texts and cell formats, as they are unpacked. |
 | `textLength` | 32,767 | Characters of one value (Excel's cell limit); longer text is cut, with a note. |
+| `repeatedText` | 512,000,000 | Characters the cells of a workbook add by naming a text again that the file holds once. |
 | `archiveEntries` | 10,000 | Parts of an Excel workbook (an `.xlsx` is a ZIP), before anything is unpacked. |
 | `unpackedBytes` | 524,288,000 (500 MiB) | Bytes the parts of a workbook unpack to, before anything is unpacked. |
 
@@ -183,11 +185,11 @@ grows with the rows and columns.
 ## Security
 
 - The file is read by the reader's browser with pivotkit's readers; the server gets no byte of it.
-  Values show as text, never as HTML, and the CSV export guards against formulas.
+  Values show as text, never as HTML, and a CSV for Excel guards against formulas ([Each CSV twice](readers.md#csv-twice)).
 - Workbooks are refused before anything is parsed when they hold macros, are encrypted, would unpack
   to more than the limits allow (a ZIP bomb) or declare a document type or entities in their XML.
   A workbook's different texts and cell formats count against `importCells` while they are unpacked,
   so a small workbook that names millions of them is refused instead of filling the browser's memory.
-- The Excel reader (pivotkit-xlsx with read-excel-file and fflate) is part of the module's bundle and
+- The Excel reader (pivotkit-xlsx with fflate) is part of the module's bundle and
   loads only when the first workbook is read. No code is loaded from elsewhere.
 - `-OnDataLoad` sends file and column names (above); every other event keeps to the app's data.

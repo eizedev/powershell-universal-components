@@ -1,8 +1,8 @@
 function Get-UDPivotExportProp {
     <#
     .SYNOPSIS
-        The props of New-UDPivotReport for what readers may take out and load: drill-down export, data
-        export, file import and its limits.
+        The props of New-UDPivotReport for what readers may take out and load: drill-down export, the
+        unchanged CSV, data export, file import and its limits.
     .PARAMETER Bound
         New-UDPivotReport's $PSBoundParameters.
     .PARAMETER ColumnName
@@ -20,6 +20,7 @@ function Get-UDPivotExportProp {
     )
     $props = @{}
     if ($Bound['DrillDownExport']) { $props['drillDownExport'] = $true }
+    if ($Bound['NoUnchangedCsv']) { $props['unchangedCsv'] = $false }
     if ($Bound['ExportData']) { $props['exportData'] = ConvertTo-UDPivotExportData -Column $Bound['ExportDataColumn'] -ColumnName $ColumnName }
     if ($Bound['AllowImport']) { $props['allowImport'] = $true }
     if ($Bound.ContainsKey('ImportLimit') -and $null -ne $Bound['ImportLimit']) {

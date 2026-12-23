@@ -289,10 +289,16 @@ function New-UDPivotReport {
         panel shows the rows but has no Export menu. With -ExportData the menu is there anyway. The
         rows are in the browser either way; this only decides whether readers get a button to take
         them. Not with -NoDrillDown.
+    .PARAMETER NoUnchangedCsv
+        Leaves "CSV, unchanged" out of the Export menu, Source data and the drill-down panel's Export
+        menu; the one for Excel stays, as "Table as CSV" (pivotkit's unchangedCsv). By default each CSV is offered twice: for
+        Excel, with a ' before a text a spreadsheet could run as a formula, and unchanged, for a database
+        or another program. Set it where readers open every CSV in a spreadsheet and the data holds text
+        from strangers.
     .PARAMETER ExportData
         Adds Source data to the Export menu: every row of the data, before filters, grouping and totals,
         as a CSV or JSON file (pivotkit's exportData). Off by default. The report and its drill-down
-        hand out different things: the report's own exports (Excel, Table as CSV, HTML, Print) hold the
+        hand out different things: the report's own exports (Excel, CSV, HTML, Print) hold the
         result the reader sees; the drill-down panel's Export menu, there with -ExportData (or
         -DrillDownExport alone), hands out up to 1,000 rows behind a clicked value, with every column;
         Source data hands out every row and every column of -Data,
@@ -322,7 +328,8 @@ function New-UDPivotReport {
         importLimits): a hashtable of fileBytes (bytes of a file, default 100 MiB), rows (default
         1,000,000), columns (default 1,000), importCells (rows x columns, and a workbook's different
         texts and cell formats; default 10,000,000),
-        textLength (characters of one value, longer text is cut; default 32,767), archiveEntries (parts
+        textLength (characters of one value, longer text is cut; default 32,767), repeatedText (characters
+        a workbook's cells add by naming a text again; default 512,000,000), archiveEntries (parts
         of an Excel workbook, default 10,000) and unpackedBytes (bytes a workbook unpacks to, default
         500 MiB), e.g. @{ fileBytes = 250MB; rows = 2000000 }. Needs -AllowImport. Keys left out keep
         pivotkit's defaults; an unknown key or a value that is not a whole number of at least 1 is an
@@ -470,6 +477,7 @@ function New-UDPivotReport {
         [switch]$NoAddressBar,
         [switch]$NoDrillDown,
         [switch]$DrillDownExport,
+        [switch]$NoUnchangedCsv,
         [switch]$ExportData,
         [ValidateNotNullOrEmpty()][string[]]$ExportDataColumn,
         [switch]$AllowImport,

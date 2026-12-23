@@ -337,7 +337,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     // (#358). pivotkit checks a picked and a dropped file in one function (startFiles), so the drop
     // tests the same refusal. Go back to picks once Playwright opens every chooser
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
-    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
+    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
@@ -346,7 +346,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
 
     // a file over -ImportLimit fileBytes = 1MB (1,048,576 bytes), whatever its rows
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`)]);
-    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or a host can raise this limit");
+    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(alert).toContainText("more than 1,048,576 bytes (limits.fileBytes)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
@@ -364,6 +364,11 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     await page.getByTestId("back-to-original").click();
     await expect(report.getByTestId("source-line")).toHaveCount(0);
     await expect(report.getByText("300 rows", { exact: true })).toBeVisible();
+
+    // -NoUnchangedCsv: one CSV entry, the one for Excel
+    await report.locator("[data-testid=export]").click();
+    await expect(page.locator("[data-testid=export-csv]")).toContainText("Table as CSV (.csv)");
+    await expect(page.locator("[data-testid=export-csv-unchanged]")).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
@@ -388,6 +393,11 @@ test("Pivot: -ExportData offers Source data with the columns of -ExportDataColum
     const lines = (await text(csv)).trim().split(/\r?\n/);
     expect(lines[0]).toBe("Ticket,Team");
     expect(lines).toHaveLength(251);
+    // the same rows unchanged, for other programs: a file of its own
+    await report.locator("[data-testid=export]").click();
+    const [unchanged] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv-unchanged]").click()]);
+    expect(unchanged.suggestedFilename()).toMatch(/-data-unchanged\.csv$/);
+    expect((await text(unchanged)).trim().split(/\r?\n/)).toHaveLength(251);
     await report.locator("[data-testid=export]").click();
     const [json] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-json]").click()]);
     const rows = JSON.parse(await text(json));

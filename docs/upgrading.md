@@ -48,6 +48,39 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release. The release of the Pivot module **has
+security fixes**: update it.
+
+- **Pivot: a number item has the decimal mark of `-Locale`.** A field of numbers in Rows, Columns, a filter
+  list or a chart shows `1,5` in a German report, not `1.5`, and so do the CSV, JSON and HTML exports. The
+  lists of List Unique have `; ` between numbers there ([pivotkit#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+    - Who is affected: an app with a `-Locale` that writes a decimal comma and a script that reads such
+      items from an export. Saved views keep working.
+    - What to do: read the item with the comma and split such a list at `;`, or set the view's
+      `formatting.locale` to `en-US`, which writes every number and date the English way.
+- **Pivot: Source data's CSV for Excel follows `-Locale`.** `<name>-data.csv` has `;` and `1234,5` in
+  German, and in every language a blank before a time. It had `,`, `1234.5` and a `T`.
+    - Who is affected: a program that reads this file, where `-Locale` writes a decimal comma or the data
+      has times.
+    - What to do: take **All rows as CSV, unchanged** (`<name>-data-unchanged.csv`), which is the same in every
+      language, or the JSON ([Each CSV twice](pivot/readers.md#csv-twice)).
+- **Pivot: `-Labels` has new keys for the CSV entries**, and `dataImport.notes.ERROR_CELLS` is one text.
+    - Who is affected: an app whose `-Labels` set `exportCsv`, `exportDataCsv`, `drillCsv` or `ERROR_CELLS`.
+    - What to do: set each CSV key twice, with `ForExcel` and with `Unchanged` at its end, such as
+      `exportCsvForExcel`, and write `ERROR_CELLS` as one text with `{count}`. Until then the built-in text
+      of `-Locale` shows. With `-NoUnchangedCsv` the old CSV keys still name the one entry.
+- **Pivot: `-ChartOptions` takes colours, fonts, `cursor` and tooltip settings only as plain CSS**, and no `tooltip`
+  text on a single data item ([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)).
+    - Who is affected: an app that passes such settings in `-ChartOptions`.
+    - What to do: look at the chart and the browser's console, which names what was left out.
+- **Pivot: `-AllowImport` refuses more Excel workbooks that break the file format.** Some of them were read with a
+  value missing or wrong.
+    - Who is affected: readers who load workbooks that a program other than Excel wrote.
+    - What to do: try one workbook of each program. Open a refused one in Excel and save it, or correct
+      the program.
+
 ### Pivot 0.18 { #pivot }
 
 - **Pivot: a `-FileName` that ends with the extension of the format exported gets it once.**
