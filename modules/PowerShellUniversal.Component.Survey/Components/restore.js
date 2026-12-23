@@ -56,6 +56,14 @@ function chosenFor(options, value, property) {
     return Array.isArray(value) ? [...new Map(value.map(read).map((one) => [JSON.stringify(one), one])).values()] : read(value);
 }
 
+/** Which side of a switch a value means: its own two values in any case, true and false, 1 and 0; undefined for any other. */
+function sideOf(question, value) {
+    const own = [question.getValueTrue(), question.getValueFalse()];
+    const spelled = (one) => (typeof one === "object" ? "" : String(one).trim().toLowerCase());
+    const given = spelled(value);
+    return own[[own.map(spelled), ["true", "false"], ["1", "0"]].map((pair) => pair.indexOf(given)).find((side) => side >= 0)];
+}
+
 /** The options of a field; a cell without its own has those of its table. */
 function optionsOf(question, table) {
     if (question.getType() === "rating") return question.rateValues.length ? question.rateValues : question.visibleChoices;
@@ -74,10 +82,12 @@ const PARTS = {
     multipletext: (question, value) => (typeof value === "object" ? answersFor(question.items.map((item) => item.editor), value, { table: question }) : null)
 };
 
+/** A value as its field holds it; undefined when it says nothing to the field, which then stays as it is. */
 function valueFor(question, value, table) {
     if (value === null && isSwitch(question)) return question.getValueFalse();
     if (question.getType() === "paneldynamic" && (value || question.minPanelCount > 0)) return entriesFor(question, value);
     if (value === null || value === undefined) return value;
+    if (question.getType() === "boolean") return sideOf(question, value);
     const read = PARTS[question.getType()];
     if (read) return read(question, value);
     const length = question.getType() === "text" && DATE_LENGTH[question.inputType];
@@ -85,7 +95,8 @@ function valueFor(question, value, table) {
     if (length && typeof value === "string") return length === 16 && value.length === 10 ? `${value}T00:00` : value.slice(0, length);
     const isList = ["checkbox", "tagbox", "ranking"].includes(question.getType());
     const options = optionsOf(question, table);
-    const chosen = options.length ? chosenFor(options, value, question.valuePropertyName) : value;
+    const given = Array.isArray(value) ? value.filter((one) => one !== null) : value;
+    const chosen = options.length ? chosenFor(options, given, question.valuePropertyName) : given;
     return isList && !Array.isArray(chosen) ? [chosen] : chosen;
 }
 
@@ -101,8 +112,9 @@ function answersFor(questions, given, { table } = {}) {
         const question = find(key);
         const commented = !question && /-comment$/i.test(key) && find(key.slice(0, -"-Comment".length));
         const name = question ? question.getValueName() : commented && `${commented.getValueName()}-Comment`;
-        if (name) answers.push([name, key, question ? valueFor(question, value, table) : value]);
-        else if (table) answers.push([key, key, value]);
+        const answer = question ? valueFor(question, value, table) : value;
+        if (name && answer !== undefined) answers.push([name, key, answer]);
+        else if (!name && table) answers.push([key, key, value]);
     }
     return Object.fromEntries(answers.sort((a, b) => (a[0] === a[1]) - (b[0] === b[1])).map(([name, , value]) => [name, value]));
 }
@@ -114,9 +126,10 @@ function answersFor(questions, given, { table } = {}) {
  * that -Context has set.
  */
 export function fittingAnswers(survey, context, { isChecked = false } = {}) {
-    const answers = answersFor(survey.getAllQuestions(false, false, false), context);
+    const questions = survey.getAllQuestions(false, false, false);
+    const answers = answersFor(questions, context);
     for (const name of computedNames(survey)) if (context && Object.hasOwn(context, name)) answers[name] ??= context[name];
-    const taken = new Set(Object.keys(answers).map((name) => name.toLowerCase()));
+    const taken = new Set([...Object.keys(answers), ...questions.map((q) => q.getValueName())].map((name) => name.toLowerCase()));
     for (const [name, value] of Object.entries(context && typeof context === "object" ? context : {})) {
         if (!taken.has(name.toLowerCase()) && (isChecked || Object.hasOwn(survey.data, name))) answers[name] = value;
     }
