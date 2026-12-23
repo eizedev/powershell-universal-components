@@ -1,0 +1,184 @@
+// Optional: the survey demo module's showcase (PowerShellUniversal.Component.Survey.Demo,
+// New-UDSurveyShowcase) on a PSU instance. Runs only when PSU_SURVEY_DEMO_URL points at the app
+// (e.g. PSU_SURVEY_DEMO_URL=https://psu.example.com/survey npx playwright test psu-survey-demo);
+// skipped in CI.
+import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
+import { answer, choose, externalPerson, next, onDisks, purpose, severeIncident } from "./survey-showcase.mjs";
+
+const base = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
+const FORM = ".udsv";
+
+/** Opens a page of the app in a fresh session and returns its form. */
+async function open(page, path) {
+    await page.goto(`${base}/${path}`);
+    const form = page.locator(FORM);
+    await expect(form.locator(".sd-root-modern")).toBeVisible({ timeout: 30000 });
+    return form;
+}
+const steps = (form) => form.getByRole("tab");
+
+test.describe("survey demo showcase on PSU", () => {
+    test.skip(!base, "PSU_SURVEY_DEMO_URL is not set");
+
+    test("Server: only production asks for a change number, and checks it", async ({ page }) => {
+        const form = await open(page, "server");
+        const change = form.getByRole("textbox", { name: "Change number" });
+        await expect(change).toHaveCount(0);
+        await form.getByText("Production", { exact: true }).click();
+        await change.fill("42");
+        await answer(form, "Owner", "team@example.com");
+        await next(form);
+        await expect(form).toContainText("CHG and seven digits.");
+        await change.fill("CHG0041872");
+        await next(form);
+        await expect(form.getByRole("radio", { name: /^Lab/ })).toBeVisible();
+    });
+
+    test("Server: the datacenter step goes for the lab; another vCenter clears the operating system", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "server");
+        await purpose(form);
+        await form.getByText("Berlin (two datacenters)").click();
+        await expect(steps(form)).toHaveCount(5);
+        await choose(form, "Operating system", "Ubuntu 24.04 LTS");
+        await form.getByText("Lab (no datacenters)").click();
+        await expect(steps(form)).toHaveCount(4);
+        await expect(form.getByRole("tab", { name: "Datacenter" })).toHaveCount(0);
+        // the lab offers Ubuntu too, and still the reader chooses again
+        await next(form);
+        await expect(form.getByRole("combobox", { name: "Operating system" })).toHaveAttribute("aria-invalid", "true");
+        await choose(form, "Operating system", "Debian 13");
+        await next(form);
+        // straight to the machine, with the lab's only cluster
+        await choose(form, "Cluster", "LAB-01");
+        expect(errors).toEqual([]);
+    });
+
+    test("Server: a taken name and disks that do not fit come back from PowerShell; the request ends with its answers", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "server");
+        await onDisks(form, { name: "srv-web01" });
+        await expect(form).toContainText("This name is taken.");
+        await answer(form, "Server name", "srv-app07");
+        await next(form);
+        // each disk alone fits on the datastore with 900 GB, both together do not
+        await answer(form, "Size (GB)", "600");
+        await choose(form, "Datastore", /^be-gen-ssd-01/);
+        await form.getByRole("button", { name: "Add a disk" }).click();
+        await answer(form, "Size (GB)", "500", 1);
+        await choose(form, "Datastore", /^be-gen-ssd-01/, 1);
+        await form.getByRole("button", { name: "Review", exact: true }).click();
+        await expect(form).toContainText("The disks need 1100 GB there, 900 GB are free.");
+        await choose(form, "Datastore", /^be-gen-hdd-01/, 1);
+        await form.getByRole("button", { name: "Review", exact: true }).click();
+        await form.getByRole("button", { name: "Request server" }).click();
+        await expect(page.getByText("srv-app07 on BE-GEN-01 is requested.")).toBeVisible({ timeout: 15000 });
+        const received = JSON.parse(await page.locator(`${FORM} pre`).innerText());
+        expect(received).toMatchObject({ vcenter: "vc-berlin", datacenter: "Berlin East", cluster: "BE-GEN-01", cpu: 2, memory: 16 });
+        expect(received.disks).toEqual([{ size: 600, datastore: "be-gen-ssd-01" }, { size: 500, datastore: "be-gen-hdd-01" }]);
+        expect(errors).toEqual([]);
+    });
+
+    test("Server: a disk's datastores are only those with enough room for it", async ({ page }) => {
+        const form = await open(page, "server");
+        await onDisks(form);
+        await answer(form, "Size (GB)", "2000");
+        await form.getByRole("combobox", { name: "Datastore" }).click({ force: true });
+        await expect(page.getByRole("option")).toHaveText([/^be-gen-hdd-01/]);
+    });
+
+    test("Server: the draft survives a reload, and can be discarded", async ({ page }) => {
+        const form = await open(page, "server");
+        // the draft is saved after the step has changed: wait for the step Storage to reach the server
+        const saved = [];
+        page.on("response", (response) => response.url().includes("onStepChange") && saved.push(response));
+        await onDisks(form);
+        await expect.poll(() => saved.length).toBe(4);
+        await page.reload();
+        await expect(form.getByRole("tab", { name: "Storage" })).toHaveAttribute("aria-selected", "true", { timeout: 30000 });
+        await form.getByRole("button", { name: "Back" }).click();
+        await expect(form.getByRole("textbox", { name: "Server name" })).toHaveValue("srv-app07");
+        await expect(form.locator("[data-name=cluster]")).toContainText("BE-GEN-01");
+        // PSU reloads the page over its live connection, which stands a moment after the page has loaded
+        await expect(async () => {
+            await page.getByRole("button", { name: /^Discard the draft/ }).click();
+            await expect(form.getByRole("tab", { name: "Purpose" })).toHaveAttribute("aria-selected", "true", { timeout: 4000 });
+        }).toPass({ timeout: 20000 });
+        await expect(form.getByRole("textbox", { name: "Owner" })).toHaveValue("");
+    });
+
+    test("Server: the keyboard alone reaches the second step", async ({ page }) => {
+        const form = await open(page, "server");
+        await form.getByRole("radio", { name: "Test" }).focus();
+        await page.keyboard.press("Space");
+        await page.keyboard.press("Tab");
+        await expect(form.getByRole("textbox", { name: "Owner" })).toBeFocused();
+        await page.keyboard.type("team@example.com");
+        await form.getByRole("button", { name: "Next" }).focus();
+        await page.keyboard.press("Enter");
+        await expect(form.getByRole("radio", { name: /^Berlin/ })).toBeVisible();
+        await expect(form).toBeFocused();
+    });
+
+    test("Onboarding: the steps and conditions of the rows hold, and PowerShell gets the answers", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "onboarding");
+        await expect(steps(form)).toHaveCount(3);
+        expect(await steps(form).evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("aria-label") || tab.textContent))).toEqual(["Person", "Workplace", "Access"]);
+        await expect(form.getByRole("textbox", { name: "Company" })).toHaveCount(0);
+        await externalPerson(form);
+        await next(form);
+        await form.getByText("Home", { exact: true }).click();
+        await choose(form, "Laptop", "MacBook Pro");
+        await form.getByText("2", { exact: true }).click();
+        await next(form);
+        await choose(form, "Applications", "CRM");
+        await page.keyboard.press("Escape");
+        await form.getByRole("button", { name: "Announce" }).click();
+        await expect(page.getByText("Robin Example is announced.")).toBeVisible({ timeout: 15000 });
+        expect(JSON.parse(await page.locator(`${FORM} pre`).innerText())).toMatchObject({ contract: "External", company: "Example Ltd", monitors: "2", applications: ["CRM"] });
+        expect(errors).toEqual([]);
+    });
+
+    test("Incident review: a definition from a file with a list from PowerShell, a rating, a table and a ranking", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        const form = await open(page, "incident");
+        await expect(form.getByRole("textbox", { name: /^Which customers/ })).toHaveCount(0);
+        await severeIncident(form);
+        await next(form);
+        const cells = form.getByRole("table").getByRole("textbox");
+        for (const [index, value] of ["09:10", "Alert", "09:40", "Rollback"].entries()) await cells.nth(index).fill(value);
+        await next(form);
+        await expect(form.getByText("A tested rollback")).toBeVisible();
+        await form.getByRole("textbox", { name: "What do we change?" }).fill("Test the rollback every month.");
+        await form.getByRole("button", { name: "Save review" }).click();
+        await expect(page.getByText("The review of Webshop is complete.")).toBeVisible({ timeout: 15000 });
+        const received = JSON.parse(await page.locator(`${FORM} pre`).innerText());
+        expect(received.severity).toBe(4);
+        expect(received.timeline.map((row) => row.event)).toEqual(["Alert", "Rollback"]);
+        expect(errors).toEqual([]);
+    });
+
+    for (const width of [1440, 390]) {
+        test(`Every page at ${width} pixels, light and dark: the form follows the theme, nothing is wider than the window`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            for (const path of ["server", "onboarding", "incident"]) {
+                const form = await open(page, path);
+                const text = [];
+                for (const mode of ["light", "dark"]) {
+                    if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== mode) {
+                        await page.locator("header input[type=checkbox]").first().click();
+                        await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
+                        await expect(form.locator(".sd-root-modern")).toBeVisible();
+                    }
+                    text.push(await form.evaluate((node) => getComputedStyle(node).color));
+                    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} ${mode}`).toBeLessThanOrEqual(width);
+                }
+                expect(text[0]).not.toBe(text[1]);
+                // back to light for the next page: PSU remembers the theme
+                await page.locator("header input[type=checkbox]").first().click();
+            }
+        });
+    }
+});
