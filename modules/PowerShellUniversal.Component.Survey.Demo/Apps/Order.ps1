@@ -60,16 +60,16 @@ New-UDPage -Name 'Server order' -Url '/order' -Content {
             }
         }
         # only for the showcase, leave it out of a copy
-        New-UDElement -Tag div -Attributes $below.Clone() -Content {
-            New-UDTypography -Variant h6 -Text 'The entry of a server in this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $orderEntry }
-            New-UDElement -Tag p -Attributes $question.Clone() -Content { '$serverCount, $serverSizes and $maintenanceWindows are in Order.Data.ps1, $nameRule and $environments in Server.Data.ps1.' }
-        }
-        # only for the showcase, leave it out of a copy
-        New-UDElement -Tag div -Attributes $below.Clone() -Content {
-            New-UDTypography -Variant h6 -Text 'The check that finds a name twice' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $orderNames }
-            New-UDElement -Tag p -Attributes $question.Clone() -Content { '$nameRule and $takenNames are in Server.Data.ps1.' }
+        # without the space the panel touches the form's button
+        New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '24px' } } -Content {
+            New-UDExpansionPanelGroup -Children {
+                New-UDExpansionPanel -Title 'Code of this example' -Children {
+                    New-UDTypography -Text 'The entry of a server in this form. $serverCount, $serverSizes and $maintenanceWindows are in Order.Data.ps1, $nameRule and $environments in Server.Data.ps1.'
+                    New-UDSyntaxHighlighter -Code $orderEntry -Language powershell
+                    New-UDTypography -Text 'The check that finds a name twice. $nameRule and $takenNames are in Server.Data.ps1.'
+                    New-UDSyntaxHighlighter -Code $orderNames -Language powershell
+                }
+            }
         }
     }
 }

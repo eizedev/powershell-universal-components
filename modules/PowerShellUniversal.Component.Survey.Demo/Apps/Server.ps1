@@ -103,16 +103,17 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
             New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $request | ConvertTo-Json -Depth 5 }
         }
         New-UDElement -Tag p -Content {
-            New-UDButton -Text 'Discard the draft and start again' -Variant text -OnClick {
+            New-UDButton -Text 'Discard the draft and start again' -Variant outlined -OnClick {
                 $Session:SurveyShowcaseDraft = $null
                 Invoke-UDJavaScript -JavaScript 'window.location.reload()'
             }
         }
         # only for the showcase, leave it out of a copy
-        New-UDElement -Tag div -Attributes $below.Clone() -Content {
-            New-UDTypography -Variant h6 -Text 'The datacenter step of this form' -GutterBottom
-            New-UDElement -Tag pre -Attributes $codeBlock.Clone() -Content { $datacenterStep }
-            New-UDElement -Tag p -Attributes $question.Clone() -Content { 'The table $clusters is in Server.Data.ps1.' }
+        New-UDExpansionPanelGroup -Children {
+            New-UDExpansionPanel -Title 'Code of this example' -Children {
+                New-UDTypography -Text 'The datacenter step of this form. The table $clusters is in Server.Data.ps1.'
+                New-UDSyntaxHighlighter -Code $datacenterStep -Language powershell
+            }
         }
     }
 }

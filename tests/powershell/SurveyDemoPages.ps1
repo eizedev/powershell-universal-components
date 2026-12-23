@@ -21,11 +21,17 @@ function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url =
 function global:New-UDElement { param($Tag, $Attributes, $Content) if ($Attributes) { $Attributes['className'] = '' }; & $Content }
 function global:New-UDAlert { param($Severity, $Text) "$($Severity): $Text" }
 foreach ($name in 'New-UDTypography', 'New-UDButton') { Set-Item -Path "function:global:$name" -Value { } }
+foreach ($name in 'New-UDExpansionPanelGroup', 'New-UDExpansionPanel') { Set-Item -Path "function:global:$name" -Value { param($Title, $Children) & $Children } }
+function global:New-UDSyntaxHighlighter { param($Code, $Language) @{ code = $Code; language = $Language } }
 
 $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
 $script:forms = @{}
+# what the panel "Code of this example" shows
+$script:codes = @{}
 foreach ($page in $script:app.Pages) {
-    $script:forms[$page.Name] = . $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-survey' }
+    $shown = . $page.Content | Where-Object { $_ -is [hashtable] }
+    $script:forms[$page.Name] = $shown | Where-Object type -EQ 'ud-survey'
+    $script:codes[$page.Name] = @($shown | Where-Object { $_.ContainsKey('code') })
 }
 # what a handler sends back for these answers: an error as "field: message", else the text it shows
 function script:Send-Answer {
@@ -64,7 +70,7 @@ function script:Get-PersonAnswer {
 }
 
 function script:Remove-SurveyDemoStub {
-    foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDElement', 'New-UDAlert', 'New-UDTypography', 'New-UDButton', 'New-UDSelectOption') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+    foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDElement', 'New-UDAlert', 'New-UDTypography', 'New-UDButton', 'New-UDSelectOption', 'New-UDExpansionPanelGroup', 'New-UDExpansionPanel', 'New-UDSyntaxHighlighter') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
     Remove-Variable -Scope Global -Name clusters, images, datastores, serverSizes -ErrorAction Ignore
     Remove-PSDrive -Name Session -ErrorAction Ignore
 }
