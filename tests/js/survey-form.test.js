@@ -130,10 +130,10 @@ test("a remount takes over loaded lists without asking the scripts again", { ski
     assert.deepEqual(again.answers(), { vcenter: "with", datacenter: "dc1", cluster: "with-dc1" });
 });
 
-test("scripts get the visible answers: no hidden field, an untouched switch as false, signatures only at the end", { skip }, async () => {
+test("scripts get the visible answers: no hidden field, signatures only at the end", { skip }, async () => {
     const form = await formOf({
         elements: [
-            { type: "boolean", name: "backup" }, { type: "text", name: "when", visibleIf: "{backup}" },
+            { type: "boolean", name: "backup", defaultValue: false }, { type: "text", name: "when", visibleIf: "{backup}" },
             { type: "signaturepad", name: "sign" }, { type: "text", name: "Host" }, { type: "text", name: "day", inputType: "date" }
         ],
         calculatedValues: [{ name: "label", expression: "{Host} + '-1'", includeIntoResult: true }]
@@ -142,6 +142,50 @@ test("scripts get the visible answers: no hidden field, an untouched switch as f
     assert.equal(form.answers({ signatures: true }).sign, "data:image/png;base64,A");
     form.field("backup").value = true;
     assert.equal(form.answers().when, "x", "the hidden answer comes back with its field");
+});
+
+test("conditions, list scripts and event scripts see the same value of a switch", { skip }, async () => {
+    // as New-UDSurveyField -Type Switch writes it, in a definition also without a value to start with
+    const pick = (more) => ({ type: "boolean", name: "on", ...more });
+    const fields = (more, on) => [pick(more), { type: "text", name: "whenOff", visibleIf: `${on} = false` }, { type: "text", name: "whenEmpty", visibleIf: `${on} empty` },
+        { type: "text", name: "need", requiredIf: `${on} = false` }, { type: "text", name: "free", enableIf: `${on} = false` }];
+    const definition = (more) => ({ elements: [{ type: "text", name: "other" }, ...fields(more, "{on}"), { type: "dropdown", name: "list" }, { type: "paneldynamic", name: "group", panelCount: 1, templateElements: [{ type: "text", name: "size" }, ...fields(more, "{panel.on}")] }] });
+    const options = { sources: [{ field: "list", group: "", prop: "load", dependsOn: ["on"], itemDependsOn: [] }], scripts: { load: () => "[1]" } };
+    const start = async (more, given) => {
+        const form = await formOf(definition(more), { ...options, ...given });
+        await settle(5);
+        return form;
+    };
+    const agree = (form, expected, name) => {
+        const of = (field) => [field("whenOff").isVisible, field("need").isRequired, !field("free").isReadOnly, field("whenEmpty").isVisible];
+        const wanted = [expected === false, expected === false, expected === false, expected === undefined];
+        assert.deepEqual([form.answers().on, of(form.field)], [expected, wanted], name);
+        // a remount asks for no loaded list again
+        if (form.calls.length) assert.equal(form.called("load").at(-1).Context.on, expected, `${name}: the list script`);
+        for (const [index, panel] of form.field("group").panels.entries()) assert.deepEqual([form.answers().group?.[index]?.on, of((n) => panel.getQuestionByName(n))], [expected, wanted], `${name}, entry ${index}`);
+    };
+    const off = { defaultValue: false, requireTrue: true };
+    const form = await start(off);
+    agree(form, false, "at the start");
+    form.field("group").addPanel();
+    agree(form, false, "a new entry");
+    assert.equal(form.field("on").errors.length + form.field("group").panels[1].getQuestionByName("on").errors.length, 0, "no error before the reader did anything");
+    agree(await start(off, { kept: form.keep() }), false, "after a remount");
+    assert.equal(form.survey.validate(), false, "a required switch has to be on");
+    assert.equal(form.field("on").errors.length, 1);
+    form.set({ context: { on: true, group: [{ on: true }] } });
+    await settle(5);
+    agree(form, true, "switched on");
+    agree(await start(off, { kept: form.keep() }), true, "switched on, after a remount");
+    form.set({ context: { on: null, group: [{ on: null }] } });
+    await settle(5);
+    agree(form, false, "cleared");
+    agree(await start(off, { context: { on: null, group: [{ size: 1 }, { on: null }] } }), false, "a row without a value");
+    agree(await start(off, { context: { on: true, group: [{ on: true }] } }), true, "-Context wins");
+    agree(await start({ defaultValue: true }), true, "the author's value");
+    agree(await start({ defaultValue: true }, { context: { group: [{ size: 1 }] } }), true, "an entry without the field starts as a new one");
+    agree(await start({}), undefined, "a definition that leaves it open");
+    agree(await start({}, { context: { on: null, group: [{ on: null }] } }), undefined, "left open, also with an empty row");
 });
 
 const TWO_STEPS = { pages: [{ name: "one", elements: [{ type: "text", name: "name", isRequired: true }] }, { name: "two", elements: [{ type: "text", name: "size" }] }] };

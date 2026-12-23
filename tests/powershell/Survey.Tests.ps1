@@ -135,6 +135,8 @@ Describe 'Conditions' {
     It 'translates <Condition>' -ForEach @(
         @{ Condition = { $Context.a -eq 'x' }; Expression = "{a} = 'x'" }
         @{ Condition = { $Context.sw }; Expression = '{sw}' }
+        @{ Condition = { $Context.sw -eq $false }; Expression = '{sw} = false' }
+        @{ Condition = { $Context.sw -ne $false }; Expression = '{sw} <> false' }
         @{ Condition = '{a} > 5'; Expression = '{a} > 5' }
     ) {
         InModuleScope PowerShellUniversal.Component.Survey -Parameters $_ { param($Condition, $Expression) ConvertTo-UDSurveyCondition $Condition | Should -Be $Expression }
@@ -207,6 +209,13 @@ Describe 'New-UDSurveyField and New-UDSurveyGroup' {
         $fields = $full, [pscustomobject]@{ Name = 'd'; Type = 'Switch' }, $range, $pattern, [pscustomobject]@{ Name = 'e'; Type = 'Radio'; Options = 1, 2 }, [pscustomobject]@{ Name = 'f' } | New-UDSurveyField
         $fields.Definition.name | Should -Be 'a', 'd', 'b', 'c', 'e', 'f'
         { [pscustomobject]@{ Name = 'a'; Type = 'Radio'; Options = 1, 2 }, [pscustomobject]@{ Name = 'b'; Type = 'Radio' } | New-UDSurveyField } | Should -Throw -ErrorId 'UDSurvey.FieldParameter*' -Because 'the second row has no options of its own'
+    }
+    It 'starts a switch off, unless -Value says otherwise' {
+        $fields = (Definition (New-UDSurvey -Content { New-UDSurveyField -Name a -Type Switch; New-UDSurveyField -Name b -Type Switch -Value $true; New-UDSurveyField -Name c -Type Switch -Value ''; New-UDSurveyField -Name d })).pages[0].elements
+        $fields[0].defaultValue | Should -BeExactly $false
+        $fields[1].defaultValue | Should -BeExactly $true
+        $fields[2].defaultValue | Should -BeExactly $false
+        $fields[3].Keys | Should -Not -Contain 'defaultValue'
     }
     It 'clears a field with -ClearOn, in a repeating group with the field of the same entry' {
         (Definition (New-UDSurvey -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -ClearOn a })).pages[0].elements[1].resetValueIf | Should -Be '{a} notempty or {a} empty'
