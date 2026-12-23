@@ -49,6 +49,7 @@ $moduleNames = @(Get-ChildItem -LiteralPath $modulesDir -Directory | Sort-Object
 # PSU's endpoint type, as in the Pester tests: event script blocks become a marker the page replaces
 . (Join-Path $repo 'build' 'Add-EndpointType.ps1')
 . (Join-Path $site 'Get-SurveyListAnswer.ps1')
+. (Join-Path $site 'Format-HelpText.ps1')
 # a public API in an example: the snapshot of that address in data/ (data/<host>/<path>, or the file
 # data/Addresses.psd1 names for an address with a query string), returned as Invoke-RestMethod returns
 # JSON (an array is one object in the pipeline, as there)
@@ -141,25 +142,6 @@ function Format-AppScript([string]$Title, [string]$Code) {
 # text for a Markdown table cell
 function Format-Cell([string]$Text) {
     (($Text -replace '\r?\n+', ' ') -replace '\|', '\|').Trim()
-}
-
-# help text -> Markdown: parameter names and values as code, URLs as links, a blank line before a list
-# that follows a paragraph line (comment-based help writes "...they use:" directly above "- line, ...")
-function Format-HelpText([string]$Text) {
-    $out = [System.Collections.Generic.List[string]]::new()
-    $previous = ''
-    foreach ($line in ($Text -split '\r?\n')) {
-        if ($line -match '^\s*- ' -and $previous.Trim() -and $previous -notmatch '^\s*- |^\s{2,}\S') { $out.Add('') }
-        # -Name (a parameter) as code; not inside words like Invoke-RestMethod or ranges like 0-100
-        $line = $line -replace '(?<![\w`/-])(-[A-Z][A-Za-z]*)\b', '`$1`'
-        # PowerShell's escape for a new line, as code (a lone backtick would start a code span)
-        $line = $line -replace '(?<![\w`])`n\b', '`` `n ``'
-        $line = $line -replace '(?<![<(\w])(https?://[^\s)]+[^\s).,;])', '<$1>'
-        $line = $line -replace '\((https?://[^\s)]+)\)', '(<$1>)'
-        $out.Add($line)
-        $previous = $line
-    }
-    $out -join "`n"
 }
 
 function Write-Generated([string]$Path, [string]$Content) {
