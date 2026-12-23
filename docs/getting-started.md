@@ -116,5 +116,7 @@ The [showcase app](demo.md) has 14 pages of charts with generated and public dat
 `Install-PSResource PowerShellUniversal.Component.ECharts.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)), then `New-UDEChartShowcase` as an app's
 content. The [pivot showcase app](pivot/demo.md) works the same way:
 `Install-PSResource PowerShellUniversal.Component.Pivot.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)), then `New-UDPivotShowcase`,
-and so does the [event calendar showcase app](eventcalendar/demo.md):
-`Install-PSResource PowerShellUniversal.Component.EventCalendar.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)), then `New-UDEventCalendarShowcase`.
+and so do the [event calendar showcase app](eventcalendar/demo.md):
+`Install-PSResource PowerShellUniversal.Component.EventCalendar.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)), then `New-UDEventCalendarShowcase`,
+and the [survey showcase app](survey/demo.md):
+`Install-PSResource PowerShellUniversal.Component.Survey.Demo` ([PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)), then `New-UDSurveyShowcase`.

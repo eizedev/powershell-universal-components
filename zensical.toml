@@ -113,6 +113,7 @@ nav = [
     { "A form as JSON" = "survey/schema.md" },
     { "Themes" = "survey/themes.md" },
     { "Commands and parameters" = "survey/reference.md" },
+    { "Showcase app (demo)" = "survey/demo.md" },
   ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
@@ -138,7 +139,8 @@ pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), Pow
 (`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar),
 PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts) and
 PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
-PowerShellUniversal.Component.Pivot.Demo and PowerShellUniversal.Component.EventCalendar.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo and
+PowerShellUniversal.Component.Survey.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 

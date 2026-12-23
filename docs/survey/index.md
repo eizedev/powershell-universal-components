@@ -64,3 +64,4 @@ whenever a form has to hold other PSU controls, such as an upload or a table.
 | [A form as JSON](schema.md) | SurveyJS definitions, their lists, HTML and addresses |
 | [Themes](themes.md) | the `--psu-survey-*` properties, a form without cards, width |
 | [Commands and parameters](reference.md) | every parameter, from the help |
+| [Showcase app](demo.md) | a server request, a form from a table and a form from a file to click through |

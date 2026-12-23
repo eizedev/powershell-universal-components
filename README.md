@@ -85,6 +85,7 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 from PowerShell once the answers they need are there, and fields and steps that do not apply stay out.
 
 - [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
+- Showcase app with a server request, a form from a table and a form from a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
 
 ## Quick start
 

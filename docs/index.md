@@ -140,7 +140,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 ![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
 
 [Survey overview](survey/index.md){ .md-button .md-button--primary }
-[Fields that depend on each other](survey/dependencies.md){ .md-button }
+[Showcase app (demo)](survey/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

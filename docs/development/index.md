@@ -77,6 +77,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
 | The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The event calendar screenshots (`eventcalendar-month-*`, `eventcalendar-operations-*`) | `PSU_EVENTCALENDAR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEventCalendarShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The survey showcase screenshots (`survey-showcase-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -85,6 +86,7 @@ $env:PSU_URL = '<app url>'; npm run test:browser -- tests/browser/psu.spec   # t
 $env:PSU_PIVOT_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot.spec   # the pivot showcase app
 $env:PSU_PIVOT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-demo.spec   # New-UDPivotShowcase
 $env:PSU_EVENTCALENDAR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-eventcalendar-demo.spec   # New-UDEventCalendarShowcase
+$env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-survey-demo.spec   # New-UDSurveyShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 

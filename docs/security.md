@@ -54,7 +54,7 @@ token for any user, within the issuer's scopes
   with the commands calls only its app's own script blocks.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar showcase makes none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar and survey showcases make none.
 
 ## Each module
 
