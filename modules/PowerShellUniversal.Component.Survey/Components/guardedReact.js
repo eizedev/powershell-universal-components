@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CSS_LOADS } from "./address.js";
 import { FormContext } from "./formContext.js";
 
 /*
@@ -15,11 +16,9 @@ const LOADED = {
     img: PICTURE, input: PICTURE, video: PICTURE, audio: PICTURE, source: PICTURE, track: PICTURE, image: PICTURE, use: PICTURE, feImage: PICTURE, link: PICTURE,
     iframe: ["src", "srcDoc"], embed: ["src"], object: ["data"], script: ["src"]
 };
-/** In a page of its own a data: address could run scripts, so these follow the rule without the pictures in it. */
+/** These show a page or run code: of them, a form has only the player of YouTube, in a frame. */
 const PAGES = new Set(["iframe", "embed", "object", "script"]);
 
-/** CSS that may load something, also with an escape in the function's name. */
-const LOADS = /(?:url|image|image-set|src|cross-fade)\s*\(|\\/i;
 /** The one form in which SurveyJS writes a background (definition.js encodes what would end it). */
 const URL_ONLY = /^url\(([^()'"\\\s]*)\)$/;
 
@@ -27,13 +26,13 @@ const isSet = (value) => value !== undefined && value !== null && value !== "" &
 // a mark in the page itself, such as the icons of SurveyJS
 const isInside = (value) => typeof value === "string" && value.startsWith("#");
 const loads = (props, name) => isSet(props[name]) && !isInside(props[name]);
-const stylesOf = (props) => Object.entries(props.style ?? {}).filter(([, value]) => typeof value === "string" && LOADS.test(value));
+const stylesOf = (props) => Object.entries(props.style ?? {}).filter(([, value]) => typeof value === "string" && CSS_LOADS.test(value));
 
 /** The props without what the form may not load; outside a form that is everything but pictures in the address. */
 function allowedProps(element, props, form) {
-    const isAllowed = form?.isAllowed ?? (() => false);
+    const isFrameAllowed = form?.isFrameAllowed ?? (() => false);
     const isImageAllowed = form?.isImageAllowed ?? (() => false);
-    const rule = PAGES.has(element) ? isAllowed : isImageAllowed;
+    const rule = PAGES.has(element) ? (address) => element === "iframe" && isFrameAllowed(address) : isImageAllowed;
     const kept = { ...props };
     for (const name of LOADED[element] ?? []) {
         if (!loads(props, name)) continue;

@@ -11,15 +11,20 @@ const moduleRoot = new URL("../modules/PowerShellUniversal.Component.Survey/", i
 export const keysFile = new URL("definition-keys.json", moduleRoot);
 
 // What a key holds, as the walker in PowerShell reads it:
-//   ""           a value (text, number, texts per language, ...)
+//   ""           a value (text, number, ...)
 //   "?"          an expression
 //   "=class"     an object of this class, or a list of them
 //   "*class/x"   objects whose class is their "type" (+ x), below this base class
-function kindOf(property, classes) {
+//   "~"          a text SurveyJS fills answers into ({name}): every translatable one, the texts of a
+//                matrix's cells, and the address of a list
+const FILLED = new Set(["matrix.cells", "choicesbyurl.url", "choicesbyurl.path"]);
+
+function kindOf(property, classes, owner) {
   if (property.type === "condition" || property.type === "expression") return "?";
   if (property.baseClassName) return `*${property.baseClassName}/${property.classNamePart ?? ""}`;
   const name = String(property.className ?? "").toLowerCase();
-  return classes.has(name) ? `=${name}` : "";
+  if (classes.has(name)) return `=${name}`;
+  return property.isLocalizable || FILLED.has(`${owner}.${property.name}`) ? "~" : "";
 }
 
 // The types an element can have: what is a question or a panel, without the classes others only build on.
@@ -39,7 +44,7 @@ export function definitionKeys() {
     const keys = {};
     for (const property of definition.properties ?? []) {
       const names = [property.name, property.alternativeName, property.oldName, ...(property.alternativeNames ?? [])].filter(Boolean);
-      for (const key of names) keys[key] = kindOf(property, Serializer.classes);
+      for (const key of names) keys[key] = kindOf(property, Serializer.classes, name);
     }
     // some name a parent without metadata, such as "base"
     types[name] = { parent: Serializer.classes.has(definition.parentName) ? definition.parentName : undefined, keys };

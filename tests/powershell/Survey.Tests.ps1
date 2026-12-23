@@ -53,6 +53,7 @@ Describe 'New-UDSurvey' {
             New-UDSurveyField -Name b -Type Select -LoadOptions { }
             New-UDSurveyField -Name c -Type Select -LoadOptions { 'x' }
             New-UDSurveyField -Name d -Type Select -LoadOptions { Write-Error 'gone' }
+            New-UDSurveyField -Name e -Type Select -LoadOptions { 'x', 'constructor' }
         }
         $answer = @{}
         foreach ($list in $s.lists | ConvertFrom-Json) { $answer[$list.field] = $s[$list.prop].ScriptBlock }
@@ -60,6 +61,7 @@ Describe 'New-UDSurvey' {
         & $answer.b | Should -Be '[]'
         & $answer.c | Should -Be '["x"]'
         { & $answer.d } | Should -Throw 'gone'
+        { & $answer.e } | Should -Throw '*"constructor"*'
         function Write-PSULog { param($Message, $Level, $Feature) $logged.Add("$Level $Feature $Message") }
         $logged = [Collections.Generic.List[string]]::new()
         & $answer.d | Should -Be '{"type":"error","errorRecords":[]}' -Because 'the reader gets no text of the server'
@@ -88,7 +90,7 @@ Describe 'New-UDSurvey' {
         $field = { New-UDSurveyField -Name a }
         (New-UDSurvey -Content $field -AllowedUrl 'https://cmdb.example.com/api/').allowedUrl | Should -Be 'https://cmdb.example.com/api/'
         foreach ($wrong in 'cmdb.example.com', 'ftp://cmdb.example.com', 'https://cmdb.example.com/?a=1', 'https://cmdb.example.com/#a') { { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -Because $wrong }
-        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'https://me:hid//hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com') {
+        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'https://me:hid//hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com', 'hid:hun//ter@cmdb.example.com') {
             $problem = { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -PassThru
             $problem.Exception.Message | Should -Not -Match 'hid'
         }

@@ -1,3 +1,6 @@
+import { CSS_LOADS } from "./address.js";
+import { removeReserved } from "./reserved.js";
+
 /*
  * The author's definition made ready for SurveyJS: pictures from addresses the form may not use are taken
  * out, so that the form can name them; guardedReact.js checks what is loaded in the end. What the
@@ -6,6 +9,8 @@
 
 const IMAGE_KEYS = new Set(["logo", "backgroundImage", "imageLink"]);
 const CHOICE_TYPES = new Set(["dropdown", "tagbox"]);
+/** What holds answers or texts by the names of rows and fields: nothing in it is a part of the form. */
+const CONTENT = new Set(["defaultValue", "defaultRowValue", "defaultPanelValue", "correctAnswer", "setValue", "cells"]);
 /** Stands in for hideIfChoicesEmpty at fields with a list: a list that loads is not empty yet (lists.js). */
 export const HIDE_EMPTY = "udsvHideWhenEmpty";
 
@@ -19,9 +24,14 @@ function addressesOf(key, value) {
 /** SurveyJS writes a background's address into CSS url() without quotes: what would end it there is encoded. */
 const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
 
+/** SurveyJS makes some colours and sizes variables of CSS, which could load a picture. */
+const isStyle = (key) => /(?:color|width|height|size)$/i.test(key);
+
+const YOUTUBE = /^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|youtu\.be)\//i;
+
 /** The address the browser gets: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
 function playerAddress(address) {
-    if (!/^(https?:\/\/)?((www\.|m\.)?youtube\.com|youtu\.be)\//i.test(address) || /embed/i.test(address)) return address;
+    if (!YOUTUBE.test(address) || /embed/i.test(address)) return address;
     return `https://www.youtube.com/embed/${address.split(/[=/]/).at(-1)}`;
 }
 
@@ -38,6 +48,13 @@ function removeBlockedImages(node, isImageAllowed, blocked) {
         delete node[key];
         if (value !== null) blocked.push({ field: typeof node.name === "string" && node.type ? node.name : "", address: bad });
     }
+}
+
+/** Takes out what would load something from an unexpected place: a style, or a frame for anything but YouTube. */
+function removeLoading(node) {
+    for (const key of Object.keys(node)) if (isStyle(key) && CSS_LOADS.test(JSON.stringify(node[key]))) delete node[key];
+    // SurveyJS then finds out itself whether it is a picture or a video
+    if (node.contentMode === "youtube" && !addressesOf("imageLink", node.imageLink)?.every((address) => YOUTUBE.test(address))) delete node.contentMode;
 }
 
 function setDefaults(node, group, hasList, labels) {
@@ -69,10 +86,12 @@ export function prepareDefinition(definition, { sources, labels, isImageAllowed 
             return;
         }
         if (!node || typeof node !== "object") return;
+        removeReserved(node, CONTENT);
+        removeLoading(node);
         removeBlockedImages(node, isImageAllowed, blocked);
         if (typeof node.type === "string") setDefaults(node, group, (g, name) => lists.has(`${g}/${name}`), labels);
         const below = node.type === "paneldynamic" ? node.name : group;
-        for (const value of Object.values(node)) walk(value, below);
+        for (const [key, value] of Object.entries(node)) if (!CONTENT.has(key)) walk(value, below);
     };
     walk(json, "");
     return { json, blocked };

@@ -91,6 +91,33 @@ test("a video follows the rule with the address SurveyJS gives the browser", { s
     assert.equal((await formOf(image("/film.mp4"))).field("film").locImageLink.renderedHtml, "/film.mp4");
 });
 
+test("the player is for YouTube: any other address stays a picture or video", { skip }, async () => {
+    const shown = async (imageLink) => {
+        const { field: find } = await formOf({ elements: [{ type: "image", name: "film", contentMode: "youtube", imageLink }] }, { allowedUrl: ["https://www.youtube.com/", "https://cdn.example/"] });
+        return [find("film").renderedMode, find("film").renderedImageURL];
+    };
+    assert.deepEqual(await shown("https://cdn.example/film.mp4"), ["video", "https://cdn.example/film.mp4"]);
+    assert.deepEqual(await shown("https://cdn.example/x.png"), ["image", "https://cdn.example/x.png"]);
+    assert.deepEqual(await shown("youtu.be/abc123"), ["youtube", "https://www.youtube.com/embed/abc123"]);
+});
+
+test("a signature pad draws no picture from an address", { skip }, async () => {
+    const { field: find } = await formOf({ elements: [{ type: "signaturepad", name: "sign" }] });
+    const drawn = [];
+    find("sign").fromUrl = find("sign").fromDataUrl = (address) => drawn.push(address);
+    for (const address of ["https://other.example/x.png", "/own.png", "data:text/html,x"]) find("sign").loadPreview(address);
+    assert.deepEqual(drawn, []);
+    find("sign").loadPreview("data:image/png;base64,AAAA");
+    assert.deepEqual(drawn, ["data:image/png;base64,AAAA"]);
+});
+
+test("colours and sizes hold no address", { skip }, async () => {
+    const map = (style) => ({ elements: [{ type: "imagemap", name: "map", imageLink: "/own.png", idleFillColor: style, hoverStrokeWidth: style, areas: [{ value: "a", shape: "rect", coords: "0,0,9,9", selectedFillColor: style }] }] });
+    const stylesOf = ({ field: find }) => JSON.stringify([find("map").getCSSVariablesMap(), find("map").areas[0].selectedFillColor]);
+    for (const wrong of ["url(https://other.example/x)", "url(/own)", "u\\72l(//other.example)", 'image-set("//other.example" 1x)', ["url(//other.example)"]]) assert.doesNotMatch(stylesOf(await formOf(map(wrong))), /url|other|own/, String(wrong));
+    assert.match(stylesOf(await formOf(map("rgb(1, 2, 3)"))), /rgb\(1, 2, 3\).*rgb\(1, 2, 3\)/);
+});
+
 test("pictures a list from a web address names follow the rule too", { skip }, async () => {
     const answer = () => JSON.stringify([{ value: "own", imageLink: "/own.png" }, { value: "other", imageLink: "https://other.example/x.png" }]);
     const form = await formOf({ elements: [{ type: "imagepicker", name: "pick", choicesByUrl: { url: "/lists/pictures" } }] }, { answer });
@@ -114,12 +141,13 @@ test("in the definition an address is a text, or for a logo or picture one per l
 });
 
 test("whatever SurveyJS draws loads only what the form may load", { skip }, async () => {
-    const [{ createElement }, { FormContext }, { addressRule, imageRule }, React, server] = await Promise.all([
+    const [{ createElement }, { FormContext }, { addressRule, frameRule, imageRule }, React, server] = await Promise.all([
         import(new URL("Components/guardedReact.js", module)), import(new URL("Components/formContext.js", module)), import(new URL("Components/address.js", module)),
         import(new URL("node_modules/react/index.js", module)), import(new URL("node_modules/react-dom/server.js", module))
     ]);
-    const isAllowed = addressRule(["https://cdn.example/"], "https://psu.example.com/app");
-    const form = { isAllowed, isImageAllowed: imageRule(isAllowed) };
+    const isAllowed = addressRule(["https://cdn.example/", "https://www.youtube.com/"], "https://psu.example.com/app");
+    const form = { isImageAllowed: imageRule(isAllowed), isFrameAllowed: frameRule(isAllowed) };
+    const player = "https://www.youtube.com/embed/abc123";
     const drawn = (element, props, value = form) => server.default.renderToStaticMarkup(React.default.createElement(FormContext.Provider, { value }, createElement(element, props)));
     const other = "https://other.example/x";
     const blocked = [
@@ -131,7 +159,10 @@ test("whatever SurveyJS draws loads only what the form may load", { skip }, asyn
     ];
     for (const [element, props] of blocked) assert.doesNotMatch(drawn(element, { ...props, id: "i" }), /other\.example|own\.png|data:|srcdoc/i, JSON.stringify([element, props]));
     assert.equal(drawn("img", { src: "/own.png", alt: "a" }), '<img src="/own.png" alt="a"/>');
-    assert.match(drawn("iframe", { src: "https://cdn.example/film" }), /cdn\.example/);
+    assert.match(drawn("iframe", { src: player }), /youtube\.com\/embed\/abc123/);
+    for (const page of ["https://cdn.example/film", "/own", "https://www.youtube.com/redirect?q=/embed/x", "https://www.youtube.com/embed/../x", "https://www.youtube.com/watch?v=embed"]) assert.equal(drawn("iframe", { src: page }), "<iframe></iframe>", page);
+    for (const [element, name] of [["embed", "src"], ["object", "data"], ["script", "src"]]) assert.doesNotMatch(drawn(element, { [name]: player }), /youtube/, element);
+    assert.match(drawn("video", { src: "https://cdn.example/film" }), /cdn\.example/);
     assert.match(drawn("img", { src: "data:image/png;base64,AAAA" }), /data:image/);
     assert.match(drawn("div", { style: { backgroundImage: "url(/own.png)", color: "red" } }), /url\(\/own\.png\);color:red/);
     assert.match(drawn("use", { xlinkHref: "#icon" }), /#icon/);

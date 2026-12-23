@@ -1,5 +1,5 @@
 import { ComputedUpdater } from "survey-core";
-import { addressRule, imageRule } from "./address.js";
+import { addressRule, frameRule, imageRule } from "./address.js";
 import { parseAnswer } from "./answer.js";
 import { runCommand } from "./commands.js";
 import { safeHtml } from "./html.js";
@@ -7,6 +7,7 @@ import { labelsOf, languageOf } from "./labels.js";
 import { createLists } from "./lists.js";
 import { createModel, findStep } from "./model.js";
 import { connectNavigation } from "./navigation.js";
+import { withoutReserved } from "./reserved.js";
 import { fittingAnswers, takeTyping } from "./restore.js";
 import { currentStep, visibleAnswers } from "./snapshot.js";
 import { surveyTheme } from "./theme.js";
@@ -41,6 +42,7 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     const labels = labelsOf(language, props.labels, Boolean(endpoint("onFinish")));
     const isAllowed = addressRule(props.allowedUrl, document.baseURI);
     const isImageAllowed = imageRule(isAllowed);
+    const isFrameAllowed = frameRule(isAllowed);
     let lists = null;
     let urls = null;
     const { survey, notices, general } = createModel(props, {
@@ -50,8 +52,9 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
             model.onProcessHtml.add((_, options) => {
                 options.html = safeHtml(options.html, (text) => model.htmlOwner?.fillIn(text) ?? model.processText(text, true), { isAllowed, isImageAllowed });
             });
-            model.onChoicesLoaded.add((_, { choices }) => {
-                for (const choice of choices ?? []) if (choice.imageLink && !isImageAllowed(choice.imageLink)) choice.imageLink = "";
+            model.onChoicesLoaded.add((_, options) => {
+                options.choices = withoutReserved(options.choices ?? []);
+                for (const choice of options.choices) if (choice.imageLink && !isImageAllowed(choice.imageLink)) choice.imageLink = "";
             });
             editBesideTitle(model);
             model.onElementWrapperComponentName.add((_, options) => {
@@ -73,8 +76,8 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
         survey,
         lists,
         // for what SurveyJS draws (guardedReact.js)
-        isAllowed,
         isImageAllowed,
+        isFrameAllowed,
         labels,
         notices,
         general,

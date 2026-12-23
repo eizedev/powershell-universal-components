@@ -36,12 +36,13 @@ Describe 'New-UDSurvey -Definition' {
     It 'hands on the definition it checked: comments gone, keys and order as written, ignored keys left out' {
         $s = New-UDSurvey -WarningVariable warnings -WarningAction SilentlyContinue -Definition @'
 { // a comment
-  "title": "2026-12-24T00:00:00", "navigateToUrl": "/x", "cookieName": "c", "surveyId": "s", "showBrandInfo": true,
+  "title": "2026-12-24T00:00:00", "navigateToUrl": "/x", "navigateToUrlOnCondition": [], "cookieName": "c", "surveyId": "s",
+  "surveyPostId": "p", "clientId": "i", "showBrandInfo": true,
   "elements": [{ "type": "text", "name": "Host", "title": "it's", },],
 }
 '@
         $s.definition | Should -BeLike '{"title":"2026-12-24T00:00:00","elements":`[{"type":"text","name":"Host","title":"it*s"}`]}'
-        "$warnings" | Should -BeLike '*navigateToUrl, cookieName, surveyId, showBrandInfo*'
+        "$warnings" | Should -BeLike '*navigateToUrl, navigateToUrlOnCondition, cookieName, surveyId, surveyPostId, clientId, showBrandInfo*'
         { New-UDSurvey -Definition "{'elements':[{'type':'text','name':'a'}]}" } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
         { New-UDSurvey -Definition '{"title":"a","title":"b","elements":[{"type":"text","name":"a"}]}' } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
     }
@@ -78,6 +79,33 @@ Describe 'New-UDSurvey -Definition' {
                 $problem.Exception.Message.Contains("${place}: takes an address as text") | Should -BeTrue -Because $problem.Exception.Message
             }
         }
+    }
+    It 'takes no address for a colour or a size' {
+        foreach ($wrong in 'url(https://cdn.example.com/x)', 'image-set("/x" 1x)', 'u\72l(/x)') {
+            foreach ($key in 'idleFillColor', 'hoverStrokeWidth', 'minWidth') {
+                { New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; $key = $wrong }) } } | Should -Throw "*elements?0?.${key}: takes a colour or a size*" -Because $wrong
+            }
+        }
+        New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'rgb(1, 2, 3)'; minWidth = 'calc(100% - 2px)' }) } | Should -Not -BeNullOrEmpty
+    }
+    It 'takes no name that JavaScript keeps for itself: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
+        $name = $_
+        $field = @{ type = 'text'; name = 'a' }
+        $places = @(
+            @{ type = 'text'; name = $name }, @{ type = 'text'; name = " $name " }, @{ type = 'text'; name = $name.Insert(3, '|') }, @{ type = 'text'; name = 'b'; valueName = $name }
+            foreach ($row in $name, "$name|Text", @{ value = $name; text = 'Text' }, @(, @($name))) { @{ type = 'matrixdropdown'; name = 'b'; rows = @($row); columns = @(@{ name = 'c' }) } }
+            @{ type = 'matrixdynamic'; name = 'b'; columns = @(@{ name = $name }) }, @{ type = 'matrix'; name = 'b'; columns = @($name); rows = 1, 2 }, @{ type = 'matrix'; name = 'b'; columns = @(1); cells = @{ $name = @{ '1' = 'x' } } }
+            @{ type = 'multipletext'; name = 'b'; items = @(@{ name = $name }) }, @{ type = 'radiogroup'; name = 'b'; choices = @(1, $name) }, @{ type = 'rating'; name = 'b'; rateValues = @($name) }
+            @{ type = 'paneldynamic'; name = 'b'; templateElements = @(@{ type = 'text'; name = $name }) }, @{ type = 'text'; name = 'b'; title = @{ $name = 'x' } }, @{ type = 'text'; name = 'b'; defaultValue = @{ $name = 1 } }
+        )
+        foreach ($place in $places) { { New-UDSurvey -Definition @{ elements = @($field, $place) } } | Should -Throw '*JavaScript keeps*' -Because ($place | ConvertTo-Json -Depth 5 -Compress) }
+        foreach ($more in @{ calculatedValues = @(@{ name = $name; expression = '1' }) }, @{ triggers = @(@{ type = 'setvalue'; expression = '1 = 1'; setToName = $name; setValue = 1 }) }) { { New-UDSurvey -Definition (@{ elements = @($field) } + $more) } | Should -Throw '*JavaScript keeps*' }
+        { New-UDSurvey -Content { New-UDSurveyField -Name $name } } | Should -Throw '*JavaScript keeps*'
+        { New-UDSurveyField -Name a -Type Radio -Options 'x', $name } | Should -Throw '*JavaScript keeps*'
+        foreach ($context in @{ a = @{ $name = 1 } }, ('{"a":[{"' + $name + '":{"b":1}}]}')) { { New-UDSurvey -Definition @{ elements = @($field) } -Context $context } | Should -Throw -ErrorId 'UDSurvey.Context*' }
+        # as an answer or a text it is a word like any other
+        $s = New-UDSurvey -Content { New-UDSurveyField -Name a -Label $name -Value $name } -Context @{ a = $name; $name = 1 }
+        $s.context | Should -Be ('{"a":"' + $name + '"}')
     }
     It 'refuses a file upload as the cell of a matrix' {
         foreach ($matrix in @{ columns = @(@{ name = 'c'; cellType = 'file' }) }, @{ cellType = 'file'; columns = @(@{ name = 'c' }) }) {
@@ -158,6 +186,23 @@ Describe 'New-UDSurvey -Context' {
         $sent.context | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.Keys | Sort-Object } | Should -Be 'h', 'l'
         $sent = New-UDSurvey -WarningAction SilentlyContinue -Context $context -Definition @{ elements = @(@{ type = 'html'; name = 'i'; html = '{t}' }; @{ type = 'radiogroup'; name = 'a'; choices = @('{s}', @{ value = 1; text = @{ default = '{o}' }; visibleIf = '{v} = 1' }) }) }
         $sent.context | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.Keys | Sort-Object } | Should -Be 't', 'v'
+    }
+    It 'takes a name only where SurveyJS fills in answers' {
+        $context = @{ s = 1; t = 1; c = 1; r = 1; u = 1; v = 1; e = 1; p = 1 }
+        $sent = { param($element, $more = @{}) New-UDSurvey -WarningAction SilentlyContinue -Context $context -Definition (@{ elements = @(@{ name = 'a' } + $element) } + $more) }
+        $filled = @(
+            @{ type = 'text'; title = @{ default = '{t}'; de = '{e}' }; placeholder = '{p}' }
+            @{ type = 'matrix'; columns = @('x'); rows = @('r1|{r}', @{ value = 2; text = '{t}' }); cells = @{ r1 = @{ x = '{c}' } } }
+            @{ type = 'dropdown'; choicesByUrl = @{ url = '/list?s={s}'; path = '{p}' } }
+            @{ type = 'text'; validators = @(@{ type = 'expression'; expression = '{v} = 1'; text = '{t}' }) }
+        )
+        $names = foreach ($element in $filled) { ((& $sent $element).context | ConvertFrom-Json -AsHashtable).Keys | Sort-Object | Join-String }
+        $names | Should -Be 'ept', 'crt', 'ps', 'tv'
+        foreach ($literal in @{ type = 'text'; defaultValue = '{s}' }, @{ type = 'text'; correctAnswer = '{s}' }, @{ type = 'checkbox'; defaultValue = @('{s}'); choices = @('{s}') }, @{ type = 'text'; valueName = '{s}' }, @{ type = 'text'; minWidth = '{s}' }) {
+            (& $sent $literal).context | Should -Be '{}' -Because ($literal | ConvertTo-Json -Compress)
+        }
+        (& $sent @{ type = 'text' } @{ triggers = @(@{ type = 'setvalue'; expression = '{a} = 1'; setToName = 'a'; setValue = '{s}' }) }).context | Should -Be '{}'
+        (New-UDSurvey -Content { New-UDSurveyField -Name h -Value '{s}' } -Context $context).context | Should -Be '{}'
     }
     It 'takes a row of any table, and of an object only the parts the form uses' {
         $table = [System.Data.DataTable]::new()

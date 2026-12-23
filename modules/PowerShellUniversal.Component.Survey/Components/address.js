@@ -38,3 +38,9 @@ export function addressRule(allowedUrl, base) {
 
 /** Whether an image or video may load from an address: the rule, or a picture inside the definition itself. */
 export const imageRule = (isAllowed) => (address) => typeof address === "string" && (/^data:image\/[a-z0-9.+-]+[;,]/i.test(address) || (!address.includes("{") && isAllowed(address)));
+
+/** Whether a frame may load from an address: only YouTube's player, a page of any other server could show anything. */
+export const frameRule = (isAllowed) => (address) => typeof address === "string" && /^https:\/\/www\.youtube\.com\/embed\/[\w-]+(?:\?[^#]*)?$/.test(address) && isAllowed(address);
+
+/** CSS that may load something, also with an escape in the function's name. */
+export const CSS_LOADS = /(?:url|image|image-set|src|cross-fade)\s*\(|\\/i;

@@ -47,6 +47,7 @@ function Register-UDSurveyEndpoint {
 try {
 # PSU 2026.2 hands it over in a collection, whose own member Item hides the entry of a repeating group
 `$EventData = @(`$EventData)[0]
+function Test-UDSurveyReservedName {${function:Test-UDSurveyReservedName}}
 function ConvertTo-UDSurveyOption {${function:ConvertTo-UDSurveyOption}}
 `$udSurveyRows = @(& {
 $($entry.List.Script)

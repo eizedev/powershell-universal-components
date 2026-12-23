@@ -55,7 +55,7 @@ function Read-UDSurveyNode {
             continue
         }
         $holds = $keys[$key]
-        $problem = Get-UDSurveyAddressProblem -Key $key -Value $Node[$key]
+        $problem = Get-UDSurveyKeyProblem -Key $key -Value $Node[$key]
         if ($problem) { $Result.Problems.Add(('{0}: {1}.' -f $keyPath, $problem)); continue }
         if ($holds -eq '?') {
             $text = [string]$Node[$key]
@@ -68,14 +68,23 @@ function Read-UDSurveyNode {
             $problem = Get-UDSurveyPatternProblem -Pattern ([string]$Node[$key])
             if ($problem) { $Result.Problems.Add(('{0}: {1}' -f $keyPath, $problem)) }
         }
+        elseif ($holds -eq '~') {
+            # apps make options from data: a name in braces there must not send an answer of -Context to the browser
+            if ($key -cne 'text' -or $Path -notmatch '(^|\.)(choices|rateValues)(\[\d+\])?$') { $Result.Texts.Add($Node[$key]) }
+        }
         elseif ($holds) {
             $isList = $Node[$key] -is [System.Collections.IList]
             $index = 0
             foreach ($child in $Node[$key]) {
                 $childPath = $isList ? "$keyPath[$index]" : $keyPath
                 $index++
-                # a choice may be the bare value
-                if ($child -isnot [System.Collections.IDictionary]) { continue }
+                # an option, a row or a column may be the bare value, or 'value|text'
+                if ($child -isnot [System.Collections.IDictionary]) {
+                    $problem = Get-UDSurveyKeyProblem -Key 'value' -Value $child
+                    if ($problem) { $Result.Problems.Add(('{0}: {1}.' -f $childPath, $problem)) }
+                    if ($key -cnotin 'choices', 'rateValues') { $Result.Texts.Add(("$child" -split '\|', 2)[1]) }
+                    continue
+                }
                 $childClass = Get-UDSurveyChildClass -Node $child -Holds $holds
                 if (-not $childClass) { $Result.Problems.Add(('{0}: SurveyJS knows no type "{1}" here.' -f $childPath, $child['type'])); continue }
                 if ($childClass -eq 'file') { $Result.Problems.Add("${childPath}: files cannot be uploaded with this module yet."); continue }
