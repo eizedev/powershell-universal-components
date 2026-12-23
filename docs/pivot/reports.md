@@ -57,8 +57,8 @@ Invoke-UDPivotReport -Engine Node -Data $tickets -View $view -OutFile ./tickets.
 
 Month and day names ([which fields](views.md#order-of-items)) are in calendar order, as in the
 report, with pivotkit-cli or pivotkit-server 0.11.0 or later; older ones sort them A to Z. A view with
-**Calendar order, reversed** needs pivotkit-cli 0.12.0 or pivotkit-server 0.13.0; an older one refuses
-the view with `sortNoItems`.
+**Calendar order, reversed** needs pivotkit-cli 0.12.0 or later, or pivotkit-server 0.13.0 or later; an
+older one refuses the view with `sortNoItems`.
 
 ```powershell
 Invoke-UDPivotReport -Engine Node -Data $tickets -Format html -Title 'Lead time per month' -Layout @{
