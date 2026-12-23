@@ -5,16 +5,17 @@ import { currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
 /*
  * The way through the form: Next, Review, Finish and a click in the progress bar go on once checks.js has
- * no objection. Finish then runs -OnFinish, once, also when PSU remounts the component meanwhile.
+ * no objection. Finish then runs -OnFinish, once. Both go on in the new form when PSU remounts the component meanwhile.
  */
 
 /**
  * @param {import("./model.js").FormModel} survey
- * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: { focus: object, say: (text: string | null) => void, busy: (kind: string | null) => void, finishing: (finishing: boolean) => void, finished: (components: object[] | null) => void }, kept?: { accepted: [string, string][], sending: Promise<unknown> | null } }} options
+ * @param {{ lists: object, endpoint: (name: string) => Function, labels: Record<string, string>, ui: { focus: object, say: (text: string | null) => void, busy: (kind: string | null) => void, finishing: (finishing: boolean) => void, finished: (components: object[] | null) => void }, kept?: { going: { kind: string, step?: string } | null, sending: Promise<unknown> | null } }} options
  * `kept` is what `keep` returned before a remount
  */
 export function connectNavigation(survey, { lists, endpoint, labels, ui, kept }) {
-    let busy = false;
+    /** The way on that is being checked. */
+    let going = null;
     /** The answer of -OnFinish while it runs. */
     let sending = kept?.sending ?? null;
 
@@ -30,7 +31,7 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
         ui.say(general.map((text) => text || labels.checkFailed).join(" "));
         if (!shown) ui.focus.message();
     };
-    const checks = createChecks(survey, { lists, endpoint, labels, ui, report, accepted: kept?.accepted });
+    const checks = createChecks(survey, { lists, endpoint, labels, ui, report, kept });
 
     async function mayGo(kind, target) {
         try {
@@ -39,6 +40,7 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
             if (kind === "next") await checks.nextStepKnown();
             return true;
         } catch (error) {
+            if (survey.isDisposed) return false;
             // a check that breaks, such as a pattern the browser cannot read, must not leave a dead button
             console.error("New-UDSurvey: a check of the answers failed.", error);
             complain(labels.checkFailed);
@@ -47,22 +49,23 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
     }
 
     survey.setGate(async (kind, go, target) => {
-        if (busy || sending) return;
+        if (going || sending) return;
         const steps = visibleSteps(survey);
         if (kind === "jump" && (survey.isShowingPreview || steps.indexOf(target) <= steps.indexOf(currentStep(survey)))) {
             go();
             return;
         }
-        busy = true;
+        going = { kind, step: target?.name };
         ui.say(null);
         ui.busy(kind);
         survey.setIsNavigationBlocked(true);
         const open = await mayGo(kind, target);
-        busy = false;
+        // a remount took all of this to a new form
+        if (survey.isDisposed) return;
+        going = null;
         survey.setIsNavigationBlocked(false);
         ui.busy(null);
-        // a remount took the answers to a new form: this one must not go on by itself
-        if (open && !survey.isDisposed) go();
+        if (open) go();
     });
 
     /** Waits for -OnFinish and shows its result; true when the form is through. */
@@ -89,6 +92,13 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
         options.allow = await finish();
     });
 
+    const ways = {
+        next: () => survey.nextPage(),
+        review: () => survey.showPreview(),
+        finish: () => survey.tryComplete(),
+        jump: (step) => survey.tryNavigateToPage(survey.getPageByName(step))
+    };
+
     // the step as -OnStepChange knows it: a review or a step that disappears is no change by itself
     let step = currentStep(survey)?.name;
     survey.onCurrentPageChanged.add(() => {
@@ -100,9 +110,10 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
     });
     return {
         report,
-        keep: () => ({ accepted: checks.accepted(), sending }),
-        /** After a remount: goes on waiting for the -OnFinish that already runs. */
+        keep: () => ({ ...checks.keep(), going, sending }),
+        /** After a remount: goes on with the way that was being checked, or the -OnFinish that runs. */
         async resume() {
+            if (kept?.going) ways[kept.going.kind](kept.going.step);
             if (!sending) return;
             survey.setIsNavigationBlocked(true);
             await finish();

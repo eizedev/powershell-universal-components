@@ -85,8 +85,8 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
         dispose: () => survey.dispose(),
         // the answer to Get-UDElement
         state: () => ({ context: visibleAnswers(survey), currentStep: currentStep(survey)?.name ?? null }),
-        // for a remount: all answers, hidden ones too, what stands in the focused control, and an -OnFinish
-        // that still runs
+        // for a remount: all answers, hidden ones too, what stands in the focused control, and a
+        // script that still runs
         keep(focused) {
             takeTyping(survey, focused);
             return { ...navigation.keep(), data: survey.data, step: currentStep(survey)?.name, review: survey.isShowingPreview, lists: lists.keep() };

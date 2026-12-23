@@ -17,8 +17,8 @@ ReactElementFactory.Instance.registerElement("udsv-question", (props) => React.c
 
 /*
  * PSU remounts the component on a light/dark switch and when a modal opens (shared/js/handOver.js): the
- * new one takes over answers, step, review, loaded lists, an -OnFinish that still runs and the finished
- * state.
+ * new one takes over answers, step, review, loaded lists, an -OnValidateStep or -OnFinish that still runs
+ * and the finished state.
  */
 const handOver = createHandOver();
 
