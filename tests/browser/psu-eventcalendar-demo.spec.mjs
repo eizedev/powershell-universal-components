@@ -9,6 +9,13 @@ import { focusedRingProblems, focusRingProblems } from "./focus-ring.mjs";
 const base = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 const CALENDAR = ".udec";
 
+// The showcase opens on the week of the next patch window. That week can lie ahead, where no backup job
+// has run yet: the week before today has only jobs with a run history.
+async function showLastWeek(calendar) {
+    await calendar.getByRole("button", { name: "Today", exact: true }).click();
+    await calendar.getByRole("button", { name: /^Previous/ }).click();
+}
+
 test.describe("event calendar demo showcase on PSU", () => {
     test.skip(!base, "PSU_EVENTCALENDAR_DEMO_URL is not set");
 
@@ -51,6 +58,7 @@ test.describe("event calendar demo showcase on PSU", () => {
         await page.keyboard.press("Enter");
         await expect(panelTitle).toHaveText((await rows.nth(2).locator(".udec-event-title").first().textContent()) ?? "");
         // a backup job that has run: the history's legend, and the tip of a focused bar
+        await showLastWeek(calendar);
         await rows.filter({ hasText: "Backup Databases" }).first().click();
         const history = calendar.locator(".udec-history-figure");
         await expect(history.locator(".udec-history-legend")).toContainText("planned");
@@ -124,6 +132,7 @@ test.describe("event calendar demo showcase on PSU", () => {
                     await expect(calendar.locator(".udec-event").first()).toBeVisible();
                 }
                 // a backup job: its panel has actions and a run history
+                await showLastWeek(calendar);
                 await calendar.locator(".udec-event", { hasText: "Backup" }).first().click();
                 await expect(calendar.locator(".udec-history-run").first()).toBeVisible();
                 const { problems, checked } = await focusRingProblems(page, CALENDAR);

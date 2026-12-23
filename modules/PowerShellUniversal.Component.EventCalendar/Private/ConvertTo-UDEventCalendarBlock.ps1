@@ -13,6 +13,8 @@ function ConvertTo-UDEventCalendarBlock {
         What the -Details script block returned for one row: a dictionary ([ordered] keeps the order).
     .PARAMETER Unshown
         Collects the keys whose values were left out, for one warning over all rows.
+    .PARAMETER Unlinked
+        Collects the keys of links without a target the panel opens, which show as text.
     .EXAMPLE
         ConvertTo-UDEventCalendarBlock -Details ([ordered]@{ Owner = 'Team Windows'; Steps = 'Snapshot', 'Patch' })
     .OUTPUTS
@@ -22,7 +24,8 @@ function ConvertTo-UDEventCalendarBlock {
     [OutputType([pscustomobject[]])]
     param(
         [AllowNull()][object]$Details,
-        [System.Collections.Generic.ISet[string]]$Unshown
+        [System.Collections.Generic.ISet[string]]$Unshown,
+        [System.Collections.Generic.ISet[string]]$Unlinked
     )
     # a value shows when it is one of the module's block objects or has text of its own; a dictionary,
     # a script block or an object whose text is only its type name would show as that
@@ -44,6 +47,7 @@ function ConvertTo-UDEventCalendarBlock {
         # links show as links, so text beside them would lose its place: it needs a key of its own
         if ($links.Count -and $links.Count -lt $values.Count) { $values = $links }
         if ($values.Count -lt $given.Count -and $null -ne $Unshown) { [void]$Unshown.Add([string]$key) }
+        if ($null -ne $Unlinked -and @($links | Where-Object { -not $_.url -and -not $_.action }).Count) { [void]$Unlinked.Add([string]$key) }
         if (-not $values.Count) { continue }
         $label = [string]$key
         $first = $values[0]

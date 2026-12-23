@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from "fflate";
 import { columnsOf, resolveColumn } from "./columns.js";
+import { guardedFirstLine, guardedLine } from "./csvLine.js";
 
 /*
  * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser. Shared by the
@@ -10,7 +11,8 @@ import { columnsOf, resolveColumn } from "./columns.js";
  * type: text | number | integer | currency | percent | date | datetime | boolean
  * Excel gets real typed cells (numbers stay numbers, dates are dates with a date format), so sorting,
  * filtering and formulas work. CSV uses the locale's separator (";" where "," is the decimal comma),
- * quotes every text field and doubles quotes inside it, and starts with a BOM for Excel.
+ * quotes a field where it has to, guards text a spreadsheet would run as a formula (csvLine.js),
+ * and starts with a BOM for Excel.
  *
  * A column's format is a name the module resolves: toCsv takes the module's resolver (see toCsv).
  * XLSX has no such hook: its cells keep their types and fixed number formats.
@@ -19,19 +21,12 @@ import { columnsOf, resolveColumn } from "./columns.js";
  * webpack resolves the packages of shared/js from the module's node_modules.
  */
 
-/** @type {Map<string, Intl.NumberFormat>} one per locale: a CSV of many cells builds it once, not per cell */
-const plainNumbers = new Map();
+// they reorder the characters around them, so a cell could show another text than it holds
+const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
-/** Plain digits with the locale's decimal mark and no grouping, so Excel reads them as a number. */
-function plainNumber(locale) {
-    const key = String(locale ?? "");
-    let format = plainNumbers.get(key);
-    if (!format) {
-        format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 10 });
-        plainNumbers.set(key, format);
-    }
-    return format;
-}
+// digits without grouping, with "-" and "." in every language: a program reads them as a number. 0.1 + 0.2 is
+// 0.3, and a value below 1e-10 keeps its digits
+const PLAIN_NUMBER = new Intl.NumberFormat("en-US", { useGrouping: false, maximumFractionDigits: 10, maximumSignificantDigits: 15, roundingPriority: "morePrecision" });
 
 export function exportColumns(rows, definition) {
     const keys = columnsOf(rows);
@@ -70,30 +65,32 @@ function guessType(rows, key) {
     return "text";
 }
 
-// The decimal separator of the locale decides the CSV separator, as Excel does.
-export function csvSeparator(locale) {
-    const decimal = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal");
-    return decimal && decimal.value === "," ? ";" : ",";
+/** The decimal mark a locale writes with Latin digits, the only ones a CSV's numbers have. */
+function decimalMark(locale) {
+    const part = new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(1.5).find((p) => p.type === "decimal");
+    return part ? part.value : ".";
 }
 
-function csvValue(value, column, locale, separator, formatResolver) {
+const separatorFor = (mark) => (mark === "," ? ";" : ",");
+
+// The decimal separator of the locale decides the CSV separator, as Excel does.
+export function csvSeparator(locale) {
+    return separatorFor(decimalMark(locale));
+}
+
+function csvText(value, column, locale, mark, formatResolver) {
     if (value === null || value === undefined || value === "") {
         return "";
     }
     if (column.type === "number" || column.type === "integer" || column.type === "currency" || column.type === "percent") {
         const n = typeof value === "number" ? value : Number(value);
         if (!isNaN(n)) {
-            // plain digits with the locale's decimal mark, no grouping: Excel reads it as a number
-            return plainNumber(locale).format(n);
+            // a browser that does not know roundingPriority keeps 15 digits only
+            return Number.isSafeInteger(n) ? String(n) : PLAIN_NUMBER.format(n).replace(".", mark);
         }
     }
     const format = column.format && formatResolver ? formatResolver(column.format, locale) : null;
-    const text = format ? format(value) : String(value);
-    // a leading = + - @ (or a tab or carriage return before one) would make Excel evaluate the cell as a
-    // formula (CSV injection): prefix a quote. Text columns only - numbers were written above.
-    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-    const needsQuotes = /["\r\n]/.test(safe) || safe.includes(separator);
-    return needsQuotes ? `"${safe.replace(/"/g, '""')}"` : safe;
+    return String(format ? format(value) : value).replace(BIDI_CONTROLS, "");
 }
 
 /**
@@ -108,23 +105,36 @@ function csvValue(value, column, locale, separator, formatResolver) {
  */
 export function toCsv(rows, definition, locale, formatResolver) {
     const columns = exportColumns(rows, definition);
-    const sep = csvSeparator(locale);
-    const head = columns.map((c) => csvValue(c.title, { type: "text" }, locale, sep)).join(sep);
-    const body = rows.map((row) => columns.map((c) => csvValue(row ? row[c.key] : null, c, locale, sep, formatResolver)).join(sep));
+    const mark = decimalMark(locale);
+    const separator = separatorFor(mark);
+    const head = guardedFirstLine(columns.map((c) => csvText(c.title, { type: "text" }, locale, mark)), separator, true);
+    const body = rows.map((row) => guardedLine(columns.map((c) => csvText(row ? row[c.key] : null, c, locale, mark, formatResolver)), separator));
     return "\uFEFF" + [head, ...body].join("\r\n") + "\r\n";
 }
 
 // ---- XLSX (Office Open XML, the smallest workbook Excel, LibreOffice and Numbers open) ----
 
+// the longest text a cell of Excel holds: a longer one makes Excel call the file damaged
+const EXCEL_MAX_TEXT = 32_767;
+
+// characters XML 1.0 does not allow
+// eslint-disable-next-line no-control-regex -- matches control characters on purpose, to remove them
+const NOT_IN_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const HALF_SURROGATE_PAIR = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/** The text without what a workbook must not hold, at most `length` long. The cut can halve a surrogate pair. */
+function workbookText(text, length) {
+    return String(text).replace(BIDI_CONTROLS, "").replace(NOT_IN_XML, "").slice(0, length).replace(HALF_SURROGATE_PAIR, "");
+}
+
 function xmlEscape(text) {
-    return String(text)
+    return workbookText(text, EXCEL_MAX_TEXT)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
-        // characters XML 1.0 does not allow
-        // eslint-disable-next-line no-control-regex -- matches control characters on purpose, to remove them
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+        // Excel reads _x202E_ as the character with that number: the _ is written as its own number
+        .replace(/_(?=x[0-9A-Fa-f]{4}_)/g, "_x005F_");
 }
 
 function cellRef(col, row) {
@@ -189,11 +199,19 @@ function cellXml(ref, value, type, style) {
     }
     if (["number", "integer", "currency", "percent"].includes(type)) {
         const n = typeof value === "number" ? value : Number(value);
-        if (!isNaN(n)) {
+        // Excel has no number for Infinity: it stays text
+        if (Number.isFinite(n)) {
             return `<c r="${ref}" s="${style}"><v>${n}</v></c>`;
         }
     }
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+}
+
+// a name Excel takes for a sheet: at most 31 characters, none of \ / ? * [ ] :, no ' at an end, not "History".
+// What the file must not hold goes first, or removing it later could bring such a name back.
+function sheetTitle(name) {
+    const title = workbookText(String(name).replace(/[\\/?*[\]:]/g, " "), 31).replace(/^['\s]+|['\s]+$/g, "");
+    return /^history$/i.test(title) ? `${title} 1` : title || "Data";
 }
 
 export function toXlsxBytes(rows, definition, sheetName = "Data") {
@@ -214,8 +232,8 @@ export function toXlsxBytes(rows, definition, sheetName = "Data") {
         .join("");
     const lastRef = cellRef(Math.max(columns.length - 1, 0), rows.length);
     const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths}</cols><sheetData>${header}${body}</sheetData><autoFilter ref="A1:${lastRef}"/></worksheet>`;
-    const safeName = xmlEscape(String(sheetName).replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Data");
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths && `<cols>${widths}</cols>`}<sheetData>${header}${body}</sheetData><autoFilter ref="A1:${lastRef}"/></worksheet>`;
+    const safeName = xmlEscape(sheetTitle(sheetName));
     const files = {
         "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,

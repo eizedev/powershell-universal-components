@@ -6,7 +6,8 @@ function New-UDEventCalendarLink {
         Use it as a value in the -Details of ConvertTo-UDEventCalendarData. One link shows as a field
         ("Ticket: CHG0041860"), several as a row of chips ("Machines"). With -Url the panel opens the
         address: an app path (/ops/assets/SRV-SQL01) in the page, an http(s) or mailto address in a new
-        tab; any other scheme is refused in the browser. With -Action the panel calls the calendar's
+        tab. With any other address, such as an empty or a javascript: one, the text shows without a link, and
+        ConvertTo-UDEventCalendarData warns with the label it is under. With -Action the panel calls the calendar's
         -OnAction with the action name and the event, so a script can open Show-UDModal or load more data.
 
         Build an app path from your own routes and escape the values in it ([uri]::EscapeDataString), not
@@ -19,7 +20,7 @@ function New-UDEventCalendarLink {
     .PARAMETER Action
         The name -OnAction receives as $EventData.action.
     .EXAMPLE
-        New-UDEventCalendarLink -Text 'CHG0041860' -Url '/ops/changes/CHG0041860'
+        New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$([uri]::EscapeDataString($_.Change))"
     .EXAMPLE
         $machines = $_.Servers | ForEach-Object { New-UDEventCalendarLink -Text $_ -Action "machine:$_" }
     .OUTPUTS
@@ -30,11 +31,15 @@ function New-UDEventCalendarLink {
     [CmdletBinding(DefaultParameterSetName = 'Url')]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory, Position = 0)][string]$Text,
-        [Parameter(Mandatory, ParameterSetName = 'Url', Position = 1)][ValidatePattern('^(?![^\x00-\x1f\x7f]*[\x00-\x1f\x7f])(/(?![/\\])|https?://|mailto:)', ErrorMessage = '-Url "{0}" is not a link the panel opens: give an app path such as /ops/changes/1, an http(s) address or mailto:, without control characters.')][string]$Url,
-        [Parameter(Mandatory, ParameterSetName = 'Action')][ValidateNotNullOrEmpty()][string]$Action
+        # [object], since the values often come from data: an error for a list or an empty value would cost
+        # the event all its details
+        [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyString()][AllowEmptyCollection()][object]$Text,
+        [Parameter(Mandatory, ParameterSetName = 'Url', Position = 1)][AllowNull()][AllowEmptyString()][AllowEmptyCollection()][object]$Url,
+        [Parameter(Mandatory, ParameterSetName = 'Action')][AllowNull()][AllowEmptyString()][AllowEmptyCollection()][object]$Action
     )
-    $link = [ordered]@{ PSTypeName = 'UDEventCalendar.Link'; text = $Text }
-    if ($PSCmdlet.ParameterSetName -eq 'Url') { $link.url = $Url } else { $link.action = $Action }
+    $link = [ordered]@{ PSTypeName = 'UDEventCalendar.Link'; text = [string]$Text }
+    # A link the panel would not open keeps only its text; ConvertTo-UDEventCalendarBlock finds it for the warning.
+    if (@($Action).Count -eq 1 -and [string]$Action) { $link.action = [string]$Action }
+    elseif (@($Url).Count -eq 1 -and [string]$Url -match '^(?![^\x00-\x1f\x7f]*[\x00-\x1f\x7f])(/(?![/\\])|https?://|mailto:)') { $link.url = [string]$Url }
     [pscustomobject]$link
 }

@@ -180,15 +180,31 @@ Describe 'ConvertTo-UDEventCalendarData' {
         $warned | Should -HaveCount 1
         "$warned" | Should -BeLike '*under: Config, Machines, Mixed, Object, Script.*'
     }
+    It 'keeps the other details of an event whose link has no usable address, with one warning, also under -ErrorAction Stop' {
+        $rows = foreach ($url in '/ops/1', '', $null, 'javascript:alert(1)') { [pscustomobject]@{ Id = "id$url"; Start = '2026-12-14'; Url = $url } }
+        $events = $rows | ConvertTo-UDEventCalendarData -ErrorAction Stop -WarningVariable warned -WarningAction SilentlyContinue -Details {
+            [ordered]@{ Owner = 'Team Windows'; Ticket = New-UDEventCalendarLink -Text 'CHG-1' -Url $_.Url; Call = New-UDEventCalendarLink -Text 'Call' -Action 'call' }
+        }
+        $events | Should -HaveCount 4
+        foreach ($calendarEvent in $events) { $calendarEvent.details.label | Should -Be 'Owner', 'Ticket', 'Call' }
+        ToJson $events[0].details[1].items | Should -Be '[{"text":"CHG-1","url":"/ops/1"}]'
+        foreach ($i in 1..3) { ToJson $events[$i].details[1].items | Should -Be '[{"text":"CHG-1"}]' }
+        $warned | Should -HaveCount 1
+        "$warned" | Should -BeLike '*shown as text*under: Ticket.*'
+    }
 }
 
 Describe 'The panel helpers' {
-    It 'New-UDEventCalendarLink takes app paths, http(s) and mailto only' {
+    It 'New-UDEventCalendarLink links app paths, http(s) and mailto only, and keeps the text of any other' {
         (New-UDEventCalendarLink -Text 'a' -Url '/ops/x').url | Should -Be '/ops/x'
         (New-UDEventCalendarLink -Text 'a' -Url 'https://example.com').url | Should -Be 'https://example.com'
-        foreach ($bad in 'javascript:alert(1)', '//evil.example', 'data:text/html,x', 'ops/x', "/`t/evil.example", "/`n/evil.example", "https://ok.example/`r`nx") {
-            { New-UDEventCalendarLink -Text 'a' -Url $bad } | Should -Throw '*is not a link the panel opens*' -Because $bad
+        foreach ($bad in '', 'javascript:alert(1)', '//evil.example', '/\evil.example', 'data:text/html,x', 'ops/x', "/`t/evil.example", "/`n/evil.example", "https://ok.example/`r`nx") {
+            ToJson (New-UDEventCalendarLink -Text 'a' -Url $bad) | Should -Be '{"text":"a"}' -Because $bad
         }
+        ToJson (New-UDEventCalendarLink -Text 'a', 'b' -Url 'https://a.example', 'https://b.example') | Should -Be '{"text":"a b"}'
+        ToJson (New-UDEventCalendarLink -Text $null -Url @()) | Should -Be '{"text":""}'
+        ToJson (New-UDEventCalendarLink -Text 'a' -Action 'a:1', 'a:2') | Should -Be '{"text":"a"}'
+        ToJson (New-UDEventCalendarLink -Text 'a' -Url "/a$([char]0x7f)b") | Should -Be '{"text":"a"}'
         (New-UDEventCalendarLink -Text 'a' -Action 'machine:a').action | Should -Be 'machine:a'
     }
     It 'New-UDEventCalendarTable keeps a single row a row, with chosen columns and titles' {
@@ -200,6 +216,20 @@ Describe 'The panel helpers' {
         $history = New-UDEventCalendarHistory -Runs 60, 69, 70 -Planned 60
         ($history.runs | ForEach-Object state) -join ',' | Should -Be 'ok,ok,slow'
         ((New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor 1.2).runs[0].state) | Should -Be 'ok'
+        foreach ($case in @{ factor = $null; warnings = 0 }, @{ factor = [DBNull]::Value; warnings = 0 }, @{ factor = 0.5; warnings = 1 }, @{ factor = 101; warnings = 1 }, @{ factor = 'x'; warnings = 1 }) {
+            (New-UDEventCalendarHistory -Runs 70 -Planned 60 -SlowFactor $case.factor -WarningVariable warned -WarningAction SilentlyContinue -ErrorAction Stop).runs[0].state | Should -Be 'slow'
+            $warned | Should -HaveCount $case.warnings
+        }
+    }
+    It 'shows no plan for a -Planned that is empty or no number, with a warning for the second' {
+        foreach ($case in @{ planned = 'n/a'; warnings = 1 }, @{ planned = -5; warnings = 1 }, @{ planned = 1, 2; warnings = 1 }, @{ planned = $null; warnings = 0 }, @{ planned = [DBNull]::Value; warnings = 0 }) {
+            $history = New-UDEventCalendarHistory -Runs 70 -Planned $case.planned -WarningVariable warned -WarningAction SilentlyContinue -ErrorAction Stop
+            $history.PSObject.Properties.Name | Should -Not -Contain 'planned'
+            $history.runs[0].state | Should -Be 'ok'
+            $warned | Should -HaveCount $case.warnings
+        }
+        (New-UDEventCalendarHistory -Runs 70 -Planned '60').planned | Should -Be 60
+        (New-UDEventCalendarHistory -Runs 70 -Unit 'a', 'b' -ErrorAction Stop).unit | Should -Be 'a b'
     }
     It 'sends a run history without -Planned without a planned key' {
         $events = [pscustomobject]@{ Id = 1; Start = '2026-12-14' } | ConvertTo-UDEventCalendarData -Details {
