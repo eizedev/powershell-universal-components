@@ -3,11 +3,11 @@ function Assert-UDSurveyFieldParameter {
     .SYNOPSIS
         Stops on a parameter of New-UDSurveyField that its -Type cannot use, instead of dropping it silently.
     .PARAMETER Bound
-        New-UDSurveyField's $PSBoundParameters.
+        New-UDSurveyField's bound parameters with the values of the current pipeline row.
     .PARAMETER Type
         The field's type.
     .EXAMPLE
-        Assert-UDSurveyFieldParameter -Bound $PSBoundParameters -Type Text
+        Assert-UDSurveyFieldParameter -Bound @{ Name = 'host'; Pattern = '^a' } -Type Text
     .OUTPUTS
         None.
     #>

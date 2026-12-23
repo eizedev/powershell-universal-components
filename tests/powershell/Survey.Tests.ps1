@@ -239,6 +239,30 @@ Describe 'New-UDSurveyField and New-UDSurveyGroup' {
         $host1.Keys | Sort-Object | Should -Be 'name', 'title', 'type'
         $cpu.visibleIf | Should -Be '{host} notempty'
     }
+    It 'takes $Context and $Item in a list script that sets them itself: <_>' -ForEach @(
+        { foreach ($item in Get-It) { $item.a } }
+        { Get-It | ForEach-Object { $item = $_; $item.a } }
+        { Get-It -PipelineVariable item | ForEach-Object { $item.a } }
+        { $context = $EventData.Context; $context.a }
+        { [object]$Context, $rest = Get-It; $Context.a }
+        { function Read-It { param($Item) $Item.a }; Read-It (Get-It) }
+        { Set-Variable -Name item -Value (Get-It); $item.a }
+    ) {
+        $script = $_
+        { New-UDSurvey -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -Type Select -DependsOn a -LoadOptions $script } } | Should -Not -Throw
+    }
+    It 'takes $Context in a list script when the app has a variable of that name' {
+        $context = @{ a = 1 }
+        { New-UDSurvey -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -Type Select -LoadOptions { $context.a } } } | Should -Not -Throw
+    }
+    It 'takes nothing of a row over into the next one that has no such column' {
+        $full = [pscustomobject]@{ Name = 'a'; Type = 'Select'; Label = 'A'; Placeholder = 'p'; LoadOptions = { 1 }; ValueProperty = 'v'; LabelProperty = 'l'; DependsOn = 'x'; HideWhenEmpty = $true; RequiredIf = '{x} notempty'; Required = $true }
+        $range = [pscustomobject]@{ Name = 'b'; Type = 'Number'; Minimum = 1; Maximum = 2 }
+        $pattern = [pscustomobject]@{ Name = 'c'; Pattern = '^x$'; PatternMessage = 'x' }
+        $fields = $full, [pscustomobject]@{ Name = 'd'; Type = 'Switch' }, $range, $pattern, [pscustomobject]@{ Name = 'e'; Type = 'Radio'; Options = 1, 2 }, [pscustomobject]@{ Name = 'f' } | New-UDSurveyField
+        $fields.Definition.name | Should -Be 'a', 'd', 'b', 'c', 'e', 'f'
+        { [pscustomobject]@{ Name = 'a'; Type = 'Radio'; Options = 1, 2 }, [pscustomobject]@{ Name = 'b'; Type = 'Radio' } | New-UDSurveyField } | Should -Throw -ErrorId 'UDSurvey.FieldParameter*' -Because 'the second row has no options of its own'
+    }
     It 'clears a field with -ClearOn, in a repeating group with the field of the same entry' {
         (Definition (New-UDSurvey -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -ClearOn a })).pages[0].elements[1].resetValueIf | Should -Be '{a} notempty or {a} empty'
         $group = Element { New-UDSurveyGroup -Name g -Repeat -Content { New-UDSurveyField -Name a; New-UDSurveyField -Name b -ClearOn a } }

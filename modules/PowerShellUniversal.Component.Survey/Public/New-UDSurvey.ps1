@@ -152,7 +152,8 @@ function New-UDSurvey {
     foreach ($name in 'ActiveStep', 'FinishText', 'Locale', 'Labels', 'ClassName', 'Style') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[$name.Substring(0, 1).ToLowerInvariant() + $name.Substring(1)] = $PSBoundParameters[$name] }
     }
-    $props = Register-UDSurveyEndpoint -Bound $PSBoundParameters -List @(Resolve-UDSurveyList -Lists $lists -Info $info) -Id $Id -Cmdlet $PSCmdlet
+    $outer = 'Context', 'Item' | Where-Object { $PSCmdlet.SessionState.PSVariable.Get($_) }
+    $props = Register-UDSurveyEndpoint -Bound $PSBoundParameters -List @(Resolve-UDSurveyList -Lists $lists -Info $info -Outer $outer) -Id $Id -Cmdlet $PSCmdlet
     foreach ($key in $props.Keys) { $component[$key] = $props[$key] }
     $component
 }
