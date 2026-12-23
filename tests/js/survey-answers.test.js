@@ -90,3 +90,76 @@ for (const [type, more, rowsOf] of [["matrixdynamic", { rowCount: 0 }, (one) => 
         assert.equal(opened.detailPanel.getElementByName("box").isVisible, false);
     });
 }
+
+const OPTIONS = ["High", { value: "Low", visibleIf: ON }, 4];
+const oneCell = (value) => [{ Pick: value }];
+/** Per kind: a question named Field with the options High, a hidden Low and 4, and how one chosen value stands in its answer. */
+const CHOICES = {
+    radiogroup: [{ choices: OPTIONS }], dropdown: [{ choices: OPTIONS }], buttongroup: [{ choices: OPTIONS }],
+    rating: [{ rateValues: OPTIONS }],
+    checkbox: [{ choices: OPTIONS }, (one) => [one]],
+    "checkbox, valuePropertyName": [{ choices: OPTIONS, valuePropertyName: "id" }, (one) => [{ id: one }]],
+    matrix: [{ columns: OPTIONS, rows: ["R1"] }, (one) => ({ R1: one })],
+    "matrixdynamic, options of the table": [{ rowCount: 0, choices: OPTIONS, columns: [{ name: "Pick", cellType: "dropdown" }] }, oneCell],
+    "matrixdynamic, options of the column": [{ rowCount: 0, columns: [{ name: "Pick", cellType: "radiogroup", choices: OPTIONS }] }, oneCell],
+    "matrixdynamic, under the row": [{ rowCount: 0, columns: [cell("Kind")], detailPanelMode: "underRow", detailElements: [{ type: "dropdown", name: "Pick", choices: OPTIONS }] }, oneCell],
+    paneldynamic: [{ templateElements: [{ type: "dropdown", name: "Pick", choices: OPTIONS }] }, oneCell]
+};
+
+for (const [kind, [question, inAnswer = (one) => one]] of Object.entries(CHOICES)) {
+    test(`${kind}: a given option counts as the form spells it, and one the reader does not see is no answer`, { skip }, async () => {
+        const definition = plain({ elements: [text("show"), { type: kind.split(",")[0], name: "Field", ...question }] });
+        for (const [given, own] of [["high", "High"], ["High ", "High"], ["4", 4]]) {
+            const context = { Field: inAnswer(given) };
+            const set = await formOf(definition);
+            await set.set({ context });
+            for (const form of [await formOf(definition, { context }), set]) assert.deepEqual(plain(form.answers()), { Field: inAnswer(own) });
+        }
+        const hidden = await formOf(definition, { context: { Field: inAnswer("low") } });
+        assert.ok(!JSON.stringify(hidden.answers()).toLowerCase().includes("low"));
+    });
+}
+
+test("-Required asks for a given option the reader does not see, and a visible one passes", { skip }, async () => {
+    const definition = (type) => ({ elements: [text("show"), { type, name: "Field", isRequired: true, choices: OPTIONS, rateValues: type === "rating" ? OPTIONS : undefined }] });
+    for (const type of ["radiogroup", "dropdown", "rating", "checkbox"]) {
+        for (const [given, sent] of [["Low", 0], ["High", 1]]) {
+            const form = await formOf(plain(definition(type)), { scripts: { onFinish: () => null }, context: { Field: given } });
+            await form.finish();
+            assert.equal(form.called("onFinish").length, sent, `${type}, ${given}`);
+        }
+    }
+});
+
+test("names that differ only in their case: the exact one counts, and a doubtful one goes to none", { skip }, async () => {
+    const rows = ["web", "Web"];
+    const grid = { elements: [{ type: "matrix", name: "Field", rows, columns: ["Yes", "No"] }] };
+    const answers = async (Field) => plain((await formOf(grid, { context: { Field } })).answers());
+    assert.deepEqual(await answers({ web: "Yes", Web: "No" }), { Field: { web: "Yes", Web: "No" } });
+    assert.deepEqual(await answers({ web: "Yes" }), { Field: { web: "Yes" } });
+    assert.deepEqual(await answers({ WEB: "Yes" }), {});
+    const one = await formOf({ elements: [{ type: "dropdown", name: "Site", choices: ["x", "y"], showCommentArea: true }] }, { context: { site: "x", Site: "y", "site-comment": "c" } });
+    assert.deepEqual(plain(one.answers()), { Site: "y", "Site-Comment": "c" });
+});
+
+test("what is no answer: a table without rows, a grid without a visible choice, a value that is no table", { skip }, async () => {
+    const table = { type: "matrixdynamic", name: "Field", rowCount: 0, columns: [cell("Kind")] };
+    for (const given of ["", false, 0, "x"]) assert.deepEqual(plain((await formOf({ elements: [table] }, { context: { Field: given } })).answers()), {});
+    for (const type of ["matrix", "matrixdropdown"]) {
+        const form = await formOf(plain({ elements: [text("show"), { type, name: "Field", rows: [{ value: "R1", visibleIf: ON }, "R2"], columns: type === "matrix" ? ["Yes"] : [cell("Yes")] }] }), { context: { Field: { R1: type === "matrix" ? "Yes" : { Yes: "1" } } } });
+        assert.deepEqual(plain(form.answers()), {});
+    }
+});
+
+test("typed under a condition of the row, hidden and shown again", { skip }, async () => {
+    const form = await formOf(plain({ elements: [{ type: "matrixdynamic", name: "Field", rowCount: 1, columns }] }));
+    const [typed] = form.field("Field").allRows;
+    const type = (name, value) => { typed.cells.find((one) => one.column.name === name).question.value = value; };
+    type("Kind", "a");
+    type("Secret", "s");
+    assert.deepEqual(plain(form.answers()), { Field: [{ Kind: "a", Secret: "s" }] });
+    type("Kind", "b");
+    assert.deepEqual(plain(form.answers()), { Field: [{ Kind: "b" }] });
+    type("Kind", "a");
+    assert.deepEqual(plain(form.answers()), { Field: [{ Kind: "a", Secret: "s" }] });
+});

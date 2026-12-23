@@ -17,6 +17,7 @@ Three scripts run in PowerShell while a reader fills in the form. Each gets the 
 --8<-- "examples/what-does-each-script-get.md"
 
 - `Context` holds the visible answers only. An answer the reader left out is not there and reads as `$null`.
+  A row of a table keeps what you gave it beside the fields of the table, such as an `id`.
 - Dates are text: `2027-01-04`, with a time `2027-01-04T18:30`. Turn them into a date with
   `[datetime]$EventData.Context.from`.
 - `CurrentStep` and `PreviousStep` are the `-Name` of the step.
@@ -119,6 +120,8 @@ New-UDSurvey @start -Content {
 as well. `$User` is empty in an app without sign-in, and all readers would share one draft.
 
 - `-Context` takes a hashtable, an object, a row, or JSON. It wins over `-Value` of a field.
+- Names match in any case, and so do options, except those of a list that a script or an address loads. An option
+  the field does not show is cleared, so `-Required` asks for it.
 - The lists of the form load again. An answer the list no longer offers is dropped.
 - When a step of that name is gone from the form, `-ActiveStep` is an error. Check it first if your forms change.
 

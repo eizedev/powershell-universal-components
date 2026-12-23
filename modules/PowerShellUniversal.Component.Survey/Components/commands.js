@@ -1,5 +1,5 @@
 import { goToStep, findStep } from "./model.js";
-import { fittingAnswers } from "./restore.js";
+import { clearUnseen, fittingAnswers } from "./restore.js";
 import { parseAnswer } from "./answer.js";
 
 /*
@@ -13,6 +13,8 @@ function setAnswers(survey, lists, context) {
         for (const [name, value] of Object.entries(answers)) {
             if (JSON.stringify(survey.getValue(name) ?? null) !== JSON.stringify(value)) survey.setValue(name, value);
         }
+        // before the lists ask their scripts, which get the answers
+        clearUnseen(survey, lists.stateOf);
         lists.update();
     }
 }

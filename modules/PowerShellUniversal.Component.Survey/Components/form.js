@@ -8,7 +8,7 @@ import { createLists } from "./lists.js";
 import { createModel, findStep } from "./model.js";
 import { connectNavigation } from "./navigation.js";
 import { withoutReserved } from "./reserved.js";
-import { fittingAnswers, takeTyping } from "./restore.js";
+import { clearUnseen, fittingAnswers, takeTyping } from "./restore.js";
 import { currentStep, visibleAnswers } from "./snapshot.js";
 import { surveyTheme } from "./theme.js";
 import { createUrlLists, fetchList } from "./urlLists.js";
@@ -69,6 +69,7 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     lists.take(kept?.lists);
     const answers = kept?.data ?? fittingAnswers(survey, parseAnswer(props.context), { isChecked: true });
     if (Object.keys(answers).length) survey.mergeData(answers);
+    if (!kept) clearUnseen(survey, lists.stateOf);
     lists.update();
     const start = findStep(survey, kept?.step ?? props.activeStep);
     survey.currentPage = start ?? survey.visiblePages[0];

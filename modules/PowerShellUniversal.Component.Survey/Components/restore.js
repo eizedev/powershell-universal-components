@@ -1,4 +1,5 @@
-import { computedNames } from "./snapshot.js";
+import { Helpers, ItemValue } from "survey-core";
+import { computedNames, fieldsOf, makeDetails } from "./snapshot.js";
 
 /*
  * Answers that come from outside: -Context, a saved draft, Set-UDSurvey. Names match in any case, values
@@ -28,25 +29,52 @@ function entriesFor(group, value) {
     return entries;
 }
 
-/** An object whose keys are the names of parts, such as the rows of a table, by the names the form uses. */
-function byNames(names, value, read) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-    const own = new Map(names.map((name) => [String(name).toLowerCase(), String(name)]));
-    return Object.fromEntries(Object.entries(value).map(([key, one]) => [own.get(key.toLowerCase()) ?? key, read(one)]));
+/** Finds what a name or a value from outside means: what is spelled just so, else the one that differs only in its case. */
+function finder(items, spellingOf, isSame) {
+    return (given) => {
+        const exact = items.find((item) => spellingOf(item) === given);
+        if (exact !== undefined) return exact;
+        const alike = items.filter((item) => isSame(spellingOf(item), given));
+        return alike.length === 1 ? alike[0] : undefined;
+    };
+}
+const nameFinder = (items, nameOf) => finder(items, (item) => String(nameOf(item)), (a, b) => a.toLowerCase() === b.toLowerCase());
+
+/** The rows of a table by the names the form uses; a row under its exact name wins. */
+function rowsFor(table, value, read) {
+    if (typeof value !== "object" || Array.isArray(value)) return null;
+    const find = nameFinder(table.rows, (row) => row.value);
+    const rows = Object.entries(value).map(([key, row]) => [String(find(key)?.value ?? key), key, read(row)]);
+    return Object.fromEntries(rows.sort((a, b) => (a[0] === a[1]) - (b[0] === b[1])).map(([name, , row]) => [name, row]));
+}
+
+/** A chosen value, or a list of them, as the options spell it: SurveyJS shows an option as chosen only then. */
+function chosenFor(options, value, property) {
+    const find = finder(options, (option) => option.value, (a, b) => Helpers.isTwoValueEquals(a, b, false, false, true));
+    const own = (one) => find(one)?.value ?? one;
+    const read = (one) => (property && one && typeof one === "object" ? { ...one, [property]: own(one[property]) } : own(one));
+    return Array.isArray(value) ? [...new Map(value.map(read).map((one) => [JSON.stringify(one), one])).values()] : read(value);
+}
+
+/** The options of a field; a cell without its own has those of its table. */
+function optionsOf(question, table) {
+    if (question.getType() === "rating") return question.rateValues.length ? question.rateValues : question.visibleChoices;
+    const own = question.activeChoices ?? [];
+    return own.length || !question.activeChoices ? own : (table?.choices ?? own);
 }
 
 /** One row of a table; what is no field there, such as the id of a record, stays. */
-const rowFor = (table, row) => answersFor([...table.columns.map((column) => column.templateQuestion), ...table.detailPanel.questions], row, { others: true });
+const rowFor = (table, row) => answersFor([...table.columns.map((column) => column.templateQuestion), ...table.detailPanel.questions], row, { table });
 
-/** How the types whose value has named parts take it. */
+/** How the types whose value has named parts take it; what has no parts is no answer to them. */
 const PARTS = {
-    matrixdynamic: (table, value) => [value].flat().map((row) => rowFor(table, row)),
-    matrixdropdown: (table, value) => byNames(table.rows.map((row) => row.value), value, (row) => rowFor(table, row)),
-    matrix: (grid, value) => byNames(grid.rows.map((row) => row.value), value, (chosen) => chosen),
-    multipletext: (question, value) => answersFor(question.items.map((item) => item.editor), value, { others: true })
+    matrixdynamic: (table, value) => (typeof value === "object" ? [value].flat().map((row) => rowFor(table, row)) : null),
+    matrixdropdown: (table, value) => rowsFor(table, value, (row) => rowFor(table, row)),
+    matrix: (grid, value) => rowsFor(grid, value, (chosen) => chosenFor(grid.columns, chosen)),
+    multipletext: (question, value) => (typeof value === "object" ? answersFor(question.items.map((item) => item.editor), value, { table: question }) : null)
 };
 
-function valueFor(question, value) {
+function valueFor(question, value, table) {
     if (value === null && isSwitch(question)) return question.getValueFalse();
     if (question.getType() === "paneldynamic" && (value || question.minPanelCount > 0)) return entriesFor(question, value);
     if (value === null || value === undefined) return value;
@@ -56,22 +84,27 @@ function valueFor(question, value) {
     // a date column of SQL arrives as 2026-12-24T00:00:00, which a date field does not show
     if (length && typeof value === "string") return length === 16 && value.length === 10 ? `${value}T00:00` : value.slice(0, length);
     const isList = ["checkbox", "tagbox", "ranking"].includes(question.getType());
-    return isList && !Array.isArray(value) ? [value] : value;
+    const options = optionsOf(question, table);
+    const chosen = options.length ? chosenFor(options, value, question.valuePropertyName) : value;
+    return isList && !Array.isArray(chosen) ? [chosen] : chosen;
 }
 
-/** What is given for some fields, by their names; `others` keeps what is no field. */
-function answersFor(questions, given, { others = false } = {}) {
-    const answers = {};
-    if (!given || typeof given !== "object") return answers;
-    const byName = new Map(questions.map((q) => [q.getValueName().toLowerCase(), q]));
+/**
+ * What is given for some fields, by their names; a field under its exact name wins.
+ * @param {{ table?: object }} options the table the fields stand in: its rows keep what is no field
+ */
+function answersFor(questions, given, { table } = {}) {
+    if (!given || typeof given !== "object") return {};
+    const find = nameFinder(questions, (q) => q.getValueName());
+    const answers = [];
     for (const [key, value] of Object.entries(given)) {
-        const isComment = key.endsWith("-Comment");
-        const question = byName.get((isComment ? key.slice(0, -8) : key).toLowerCase());
-        if (!question && others) answers[key] = value;
-        if (!question) continue;
-        answers[question.getValueName() + (isComment ? "-Comment" : "")] = isComment ? value : valueFor(question, value);
+        const question = find(key);
+        const commented = !question && /-comment$/i.test(key) && find(key.slice(0, -"-Comment".length));
+        const name = question ? question.getValueName() : commented && `${commented.getValueName()}-Comment`;
+        if (name) answers.push([name, key, question ? valueFor(question, value, table) : value]);
+        else if (table) answers.push([key, key, value]);
     }
-    return answers;
+    return Object.fromEntries(answers.sort((a, b) => (a[0] === a[1]) - (b[0] === b[1])).map(([name, , value]) => [name, value]));
 }
 
 /**
@@ -88,6 +121,33 @@ export function fittingAnswers(survey, context, { isChecked = false } = {}) {
         if (!taken.has(name.toLowerCase()) && (isChecked || Object.hasOwn(survey.data, name))) answers[name] = value;
     }
     return answers;
+}
+
+/** Questions with those of their entries and rows; SurveyJS itself lists none of a hidden row. */
+function withInner(questions) {
+    return questions.flatMap((question) => {
+        if (question.getType() === "paneldynamic") return [question, ...withInner(question.panels.flatMap((panel) => panel.questions))];
+        if (!["matrixdynamic", "matrixdropdown"].includes(question.getType())) return [question];
+        makeDetails(question);
+        return [question, ...withInner(question.allRows.flatMap(fieldsOf))];
+    });
+}
+
+/** Whether a rating holds a value it does not offer: SurveyJS itself leaves that. */
+const isUnseenRating = (question) => question.getType() === "rating" && !question.isEmpty() && !ItemValue.getItemByValue(question.visibleChoices, question.value);
+
+/**
+ * Empties fields whose given option the reader does not see, as SurveyJS does when it hides an option: so
+ * the field looks empty, and -Required asks for it. Fields with a list are left to lists.js: theirs may
+ * still be on its way, and until it is there they have no options.
+ * @param {(question: object) => boolean} hasList
+ */
+export function clearUnseen(survey, hasList) {
+    for (const question of withInner(survey.getAllQuestions(false, false, false))) {
+        if (hasList(question)) continue;
+        if (isUnseenRating(question)) question.clearValue();
+        else if (question.activeChoices?.length) question.clearIncorrectOwnValue();
+    }
 }
 
 /**

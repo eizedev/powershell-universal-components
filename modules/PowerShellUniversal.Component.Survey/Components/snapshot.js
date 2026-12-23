@@ -3,55 +3,65 @@
  */
 /** A plain copy as PSU sends it on; SurveyJS's arrays are its own observable ones. */
 const plain = (value) => JSON.parse(JSON.stringify(value));
-const isEmpty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+/** Nothing, an empty text, a list or an object without anything in it. */
+const isEmpty = (value) => value === undefined || value === null || value === "" || (typeof value === "object" && (Array.isArray(value) ? value : Object.keys(value)).length === 0);
+/** Answers by the name of their row, without the rows that hold none. */
+const byRow = (rows) => Object.fromEntries(rows.filter(([, answer]) => !isEmpty(answer)));
 
 /** The names a field answers under, in small letters. */
 const namesOf = (field) => [field.getValueName(), `${field.getValueName()}-Comment`].map((name) => name.toLowerCase());
 
+/** What the value of a table holds for one of its rows. */
+function recordOf(table, row, index) {
+    if (table.getType() === "matrixdynamic") return table.value?.[index];
+    return Object.hasOwn(table.value ?? {}, row.rowName) ? table.value[row.rowName] : undefined;
+}
+
 /**
  * SurveyJS makes the detail fields of a row when the reader opens them. Those a value is given for are made
- * here, so that their conditions decide about it.
+ * here, so that their conditions and options decide about it.
  */
-function makeDetails(table, records) {
+export function makeDetails(table) {
     const names = new Set(table.detailPanel.questions.flatMap(namesOf));
-    const closed = table.allRows.filter((row, index) => row.hasPanel && !row.detailPanel && Object.keys(records(row, index) ?? {}).some((name) => names.has(name.toLowerCase())));
+    const closed = table.allRows.filter((row, index) => row.hasPanel && !row.detailPanel && Object.keys(recordOf(table, row, index) ?? {}).some((name) => names.has(name.toLowerCase())));
     for (const row of closed) row.ensureDetailPanel();
     // SurveyJS does not run the condition of a panel among them by itself
     if (closed.length) table.survey.runConditions();
 }
 
+/** The fields of a row: its cells, and its detail fields once they are made. */
+export const fieldsOf = (row) => [...row.cells.map((cell) => cell.question), ...(row.detailPanel?.questions ?? [])];
+
 /** The answers of a row: its visible cells and detail fields, and what `record` holds that is no field of the table. */
 function rowAnswers(row, record, options) {
-    const fields = [...row.cells.map((cell) => cell.question), ...(row.detailPanel?.questions ?? [])];
+    const fields = fieldsOf(row);
     const names = new Set(fields.flatMap(namesOf));
     return { ...Object.fromEntries(Object.entries(record ?? {}).filter(([name]) => !names.has(name.toLowerCase()))), ...collect(fields, options) };
 }
 
 /** The answers of the visible rows of a table, as pairs of the row's name and its answers. */
-function tableRows(table, records, options) {
-    makeDetails(table, records);
-    const rows = table.allRows.map((row, index) => [row, records(row, index)]);
+function tableRows(table, options) {
+    makeDetails(table);
+    const rows = table.allRows.map((row, index) => [row, recordOf(table, row, index)]);
     return rows.filter(([row, record]) => row.isVisible && record !== undefined).map(([row, record]) => [row.rowName, rowAnswers(row, record, options)]);
 }
 
-/** The answers of a rating grid: its visible rows, of each the visible columns chosen. */
+/** The answers of a rating grid: the visible columns that SurveyJS shows as chosen in its visible rows. */
 function gridAnswers(grid, value) {
-    const isShown = (chosen) => grid.visibleColumns.some((column) => String(column.value) === String(chosen));
-    const rows = grid.visibleRows.map((row) => [row.name, value[row.name]]);
-    return Object.fromEntries(rows.map(([name, chosen]) => [name, Array.isArray(chosen) ? chosen.filter(isShown) : chosen]).filter(([, chosen]) => !isEmpty(chosen) && (Array.isArray(chosen) || isShown(chosen))));
-}
-
-/** A list without the options the reader does not see; what is no option of the field stays. */
-function shownOptions(question, value) {
-    const hidden = new Set((question.activeChoices ?? []).filter((choice) => !choice.isVisible).map((choice) => String(choice.value)));
-    return value.filter((one) => !hidden.has(String(one)));
+    const chosen = (row) => {
+        const given = value[row.name];
+        if (Array.isArray(given)) return given.filter((one) => grid.visibleColumns.some((column) => grid.isTwoValueEquals(one, column.value)));
+        const shown = grid.visibleColumns.filter((column) => grid.isCellChecked(row, column));
+        return (shown.find((column) => column.value === given) ?? shown[0])?.value;
+    };
+    return byRow(grid.visibleRows.map((row) => [row.name, chosen(row)]));
 }
 
 /** What the visible parts of a question hold, for each type whose value has parts that can be hidden. */
 const PARTS = {
     paneldynamic: (question, value, options) => question.panels.map((panel) => collect(panel.questions, options)),
-    matrixdynamic: (question, value, options) => tableRows(question, (row, index) => value[index], options).map(([, answers]) => answers),
-    matrixdropdown: (question, value, options) => Object.fromEntries(tableRows(question, (row) => (Object.hasOwn(value, row.rowName) ? value[row.rowName] : undefined), options)),
+    matrixdynamic: (question, value, options) => tableRows(question, options).map(([, answers]) => answers),
+    matrixdropdown: (question, value, options) => byRow(tableRows(question, options)),
     matrix: gridAnswers
 };
 
@@ -61,7 +71,7 @@ function valueOf(question, options) {
     const type = question.getType();
     // a repeating group can show entries before it has a value
     if ((isEmpty(value) && type !== "paneldynamic") || (type === "signaturepad" && !options.signatures)) return undefined;
-    const shown = PARTS[type]?.(question, value, options) ?? (Array.isArray(value) ? shownOptions(question, value) : value);
+    const shown = Object.hasOwn(PARTS, type) ? PARTS[type](question, value, options) : value;
     return isEmpty(shown) ? undefined : shown;
 }
 
