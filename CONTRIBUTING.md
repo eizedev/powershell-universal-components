@@ -17,7 +17,8 @@ Thanks for helping.
 ## Make a change
 
 1. Fork the repository and create a branch named after the change: `feat/...`, `fix/...` or `docs/...`.
-2. For a fix, write the test first (see [Tests](#tests)).
+2. Read each file and page you touch whole, and reshape it instead of appending. For a fix, write
+   the test first (see [Tests](#tests)).
 3. Run the checks below.
 4. Update the pages in `docs/` and add an entry under `[Unreleased]` in the `CHANGELOG.md` of each
    module you changed: one sentence of at most 160 characters, link URLs not counted; the details go into
@@ -25,8 +26,6 @@ Thanks for helping.
    and your name, after any issue link: `([#123](https://github.com/eizedev/powershell-universal-components/pull/123), thanks @you)`.
    If you leave it out, the maintainer adds it. Each release also thanks its contributors by name.
 5. Open a pull request. Use Conventional Commits with the module as scope: `fix(pivot): ...`.
-   A change to docs or code fills in the template's whole-change check: what you read whole, and how
-   you reshaped it instead of appending. CI fails without it; editing the description runs it again.
    An independent review before you open it is strongly recommended: have code an AI assistant wrote
    reviewed by someone who did not write it, and read, run and understand it yourself. Every pull
    request gets an independent review before the merge anyway ([AGENTS.md](AGENTS.md#reviews-and-merging)).
