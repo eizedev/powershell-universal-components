@@ -101,6 +101,8 @@ export async function reviewIncident(form) {
     await next(form);
     const cells = form.getByRole("table").getByRole("textbox");
     await form.getByRole("button", { name: "Add an entry" }).click();
+    // SurveyJS moves the focus to the new row a moment after the click; text typed before that can be lost
+    await expect(cells.nth(2)).toBeFocused();
     for (const [index, value] of ["09:10", "Alert", "09:40", "Rollback"].entries()) await cells.nth(index).fill(value);
     await next(form);
     await expect(form.getByText("A tested rollback")).toBeVisible();
