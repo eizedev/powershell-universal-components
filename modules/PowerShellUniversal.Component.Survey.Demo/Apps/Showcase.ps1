@@ -232,7 +232,7 @@ New-UDApp -Title 'Survey for PowerShell Universal' -Pages @(
                     New-UDSurveyStep -Label $step -Content {
                         # text from a CSV file becomes the types the parameters take
                         $onboardingRows | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step, Options, Required, SameLine -Property *,
-                            @{ Name = 'Options'; Expression = { $_.Options ? $_.Options -split '\|' : $null } },
+                            @{ Name = 'Options'; Expression = { if ($_.Options) { $_.Options -split '\|' } } },
                             @{ Name = 'Required'; Expression = { $_.Required -eq 'true' } },
                             @{ Name = 'SameLine'; Expression = { $_.SameLine -eq 'true' } } | New-UDSurveyField
                     }
