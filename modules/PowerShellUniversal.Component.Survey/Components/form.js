@@ -48,7 +48,6 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     const { survey, notices, general } = createModel(props, {
         definition, sources, labels, language, isImageAllowed, isFrameAllowed,
         connect(model) {
-            model.isLinkAllowed = isAllowed;
             urls = createUrlLists(model, { isAllowed, send: fetchList, onChange: () => lists?.schedule() });
             model.onProcessHtml.add((_, options) => {
                 options.html = safeHtml(options.html, (text) => model.htmlOwner?.fillIn(text) ?? model.processText(text, true), { isAllowed, isImageAllowed });

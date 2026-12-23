@@ -122,6 +122,37 @@ test("YouTube's player: each of its addresses only when -AllowedUrl names it, a 
     }
 });
 
+test("a signature in a table, and under its rows, follows the same rule from every source", { skip }, async () => {
+    const address = "https://other.example/x.png";
+    const picture = "data:image/png;base64,AAAA";
+    const pad = { type: "signaturepad", name: "deep" };
+    const table = {
+        name: "rows", rowCount: 1, columns: [{ name: "Sign", cellType: "signaturepad" }, { name: "note", cellType: "text" }], detailPanelMode: "underRow",
+        detailElements: [{ ...pad, name: "under" }, { type: "paneldynamic", name: "group", templateElements: [pad, { type: "matrixdynamic", name: "inner", columns: [{ name: "sign", cellType: "signaturepad" }] }] }]
+    };
+    const row = (value) => ({ Sign: value, note: address, under: value, group: [{ deep: value, inner: [{ sign: value }] }] });
+    const kinds = [{ type: "matrixdynamic", wrap: (one) => [one] }, { type: "matrixdropdown", rows: ["r"], wrap: (one) => ({ r: one }) }];
+    for (const { wrap, ...kind } of kinds) {
+        const open = (more, options) => formOf({ elements: [{ ...table, ...kind, ...more }] }, options);
+        const given = (value) => ({ context: { rows: wrap(row(value)) } });
+        const empty = wrap({ note: address, group: [{ inner: [{}] }] });
+        const changed = await open({}, given(picture));
+        assert.deepEqual(changed.answers({ signatures: true }).rows, wrap(row(picture)));
+        assert.deepEqual(changed.answers().rows, empty, "only -OnFinish gets signatures");
+        await changed.set(given(address));
+        const draft = changed.keep(null);
+        const sources = { "-Context": await open({}, given(address)), "Set-UDSurvey": changed, "a draft": await open({}, { kept: draft }), "a default": await open({ defaultValue: wrap(row(address)) }) };
+        for (const [name, form] of Object.entries(sources)) assert.deepEqual(form.answers({ signatures: true }).rows, empty, `${kind.type}: ${name}`);
+    }
+    const other = await open({ sIGN: address });
+    assert.deepEqual(other, [{}], "a name matches in any case, as it does in PowerShell");
+
+    async function open(record) {
+        const form = await formOf({ elements: [{ type: "matrixdynamic", ...table }] }, { context: { rows: [record] } });
+        return form.answers({ signatures: true }).rows;
+    }
+});
+
 test("a signature pad draws no picture from an address", { skip }, async () => {
     const { field: find } = await formOf({ elements: [{ type: "signaturepad", name: "sign" }] });
     const drawn = [];
