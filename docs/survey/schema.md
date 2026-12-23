@@ -43,11 +43,14 @@ Keys keep their case: `isRequired` is right, `isrequired` is an error. A conditi
 not have is a warning, since the condition never holds.
 
 `New-UDSurvey` leaves out the keys that would send the reader to another page, set a cookie, or send answers to
-SurveyJS's service, and says so in a warning. What happens after the form is up to your `-OnFinish`.
+SurveyJS's service, and says so in a warning. What happens after the form is up to your `-OnFinish`. It leaves out
+`itemComponent` and `inputFieldComponent` in the same way: the module brings no components of your own.
 
 - A `complete` trigger or a time limit ends the form through the same checks as the last button: a required field of a
   later step still has to be filled in. `timeLimit` works only together with `showTimer`.
 - `backgroundImage` takes one address as text. `logo` and `imageLink` may have one per language.
+- A `boolean` nobody has answered is empty, for conditions and for your scripts (`$null`). With `defaultValue: false` it
+  starts off, as `New-UDSurveyField -Type Switch` does.
 - A form can read at most 1000 different names in braces.
 
 ## Lists of a definition
@@ -123,9 +126,12 @@ New-UDSurvey -AllowedUrl 'https://cmdb.example.com/api/' -Definition @{
 }
 ```
 
-- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, also when its link is a short one. No other page
+- A YouTube video needs the address of its player in `-AllowedUrl`: `https://www.youtube.com/`, also for a short link,
+  or `https://www.youtube-nocookie.com/` for a link such as `https://www.youtube-nocookie.com/embed/<id>`. No other page
   opens in a frame.
-- `__proto__`, `constructor`, and `prototype` cannot name a field, row, or column, or be the value of an option.
+- `__proto__`, `constructor`, and `prototype` cannot name a field, row, or column, or be the value of an option. In a
+  definition and in `-Options` they are an error. In data they are left out: an option of a list that loads (with a
+  warning in PSU's log, or in the browser's console for a web address), and a key of `-Context`.
 - The other server must allow your PSU address to read the list (CORS). The browser asks it without a sign-in
   to that server.
 - The address of a list may contain an answer, such as `.../clusters?site={site}`. That server then sees the answer.

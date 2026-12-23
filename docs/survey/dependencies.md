@@ -55,7 +55,7 @@ New-UDSurvey -Content {
 In a repeating group, the script reads a field of the same entry as `$EventData.Item.<field>`.
 
 **When a list loads.** It waits for the fields it depends on that are required or have a list of their own.
-Any other field that is empty or hidden arrives as `$null`, and a switch nobody has touched as `$false`.
+Any other field that is empty or hidden arrives as `$null`. A `Switch` nobody has touched is off: `$false`.
 Two lists that wait for each other are an error when the app loads. Next waits until the lists of the step
 are there.
 

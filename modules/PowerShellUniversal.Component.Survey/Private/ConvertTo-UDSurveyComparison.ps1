@@ -4,8 +4,8 @@ function ConvertTo-UDSurveyComparison {
         A comparison, -and or -or of a PowerShell condition as a SurveyJS expression.
     .DESCRIPTION
         Keeps PowerShell's meaning where SurveyJS differs: -and and -or get brackets (PowerShell reads
-        them from left to right, SurveyJS binds -and tighter), a comparison with $null or '' asks for an
-        empty field, and an untouched switch counts as $false.
+        them from left to right, SurveyJS binds -and tighter), and a comparison with $null or '' asks
+        for an empty field.
     .PARAMETER Ast
         The binary expression.
     .EXAMPLE
@@ -43,10 +43,6 @@ function ConvertTo-UDSurveyComparison {
         foreach ($pair in @($left, $right), @($right, $left)) {
             $constant, $field = $pair[0].Extent.Text, $pair[1]
             if ($constant -in '$null', "''", '""') { return '{0} {1}' -f (ConvertTo-UDSurveyExpression -Ast $field), ($isEmpty ? 'empty' : 'notempty') }
-            if ($constant -eq '$false') {
-                $text = ConvertTo-UDSurveyExpression -Ast $field
-                return ($isEmpty ? '({0} empty or {0} = false)' : '({0} notempty and {0} <> false)') -f $text
-            }
         }
     }
     '{0} {1} {2}' -f (ConvertTo-UDSurveyExpression -Ast $left), $operator, (ConvertTo-UDSurveyExpression -Ast $right)

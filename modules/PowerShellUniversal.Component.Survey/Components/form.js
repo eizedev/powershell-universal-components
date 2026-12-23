@@ -46,7 +46,7 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     let lists = null;
     let urls = null;
     const { survey, notices, general } = createModel(props, {
-        definition, sources, labels, language, isImageAllowed,
+        definition, sources, labels, language, isImageAllowed, isFrameAllowed,
         connect(model) {
             urls = createUrlLists(model, { isAllowed, send: fetchList, onChange: () => lists?.schedule() });
             model.onProcessHtml.add((_, options) => {

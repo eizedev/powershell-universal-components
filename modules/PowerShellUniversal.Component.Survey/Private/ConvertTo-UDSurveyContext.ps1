@@ -31,7 +31,7 @@ function ConvertTo-UDSurveyContext {
         if ($values -isnot [System.Collections.IDictionary]) { Stop-UDSurvey -Id 'Context' -Message ('-Context takes a hashtable or an object with the field names as keys, not {0}.' -f $Context.GetType().Name) }
         $json = ConvertTo-Json -InputObject $values -Depth 30 -Compress
     }
-    $node = ConvertFrom-UDSurveyJson -Json $json -Id 'Context' -Name '-Context'
+    $node = ConvertFrom-UDSurveyJson -Json $json -Id 'Context' -Name '-Context' -IsData
     if ($Info) { Select-UDSurveyAnswer -Node $node -Names $Info.Names, $Info.Reads }
     $node.ToJsonString()
 }

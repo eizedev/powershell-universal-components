@@ -6,11 +6,21 @@ import { computedNames } from "./snapshot.js";
  */
 const DATE_LENGTH = { date: 10, "datetime-local": 16 };
 
+/** Whether a field is a switch that is on or off from the start; without a value of its own SurveyJS leaves it open. */
+const isSwitch = (question) => question.getType() === "boolean" && question.getDefaultValue() !== undefined;
+
+/** One entry of a repeating group: a switch that is not named starts as in a new entry. */
+function entryFor(questions, entry) {
+    const switches = questions.filter(isSwitch).map((q) => [q.getValueName(), q.getDefaultValue()]);
+    return { ...Object.fromEntries(switches), ...answersFor(questions, entry) };
+}
+
 function valueFor(question, value) {
+    if (value === null && isSwitch(question)) return question.getValueFalse();
     if (value === null || value === undefined) return value;
     if (question.getType() === "paneldynamic") {
         const entries = Array.isArray(value) ? value : [value];
-        return entries.map((entry) => answersFor(question.template.questions, entry));
+        return entries.map((entry) => entryFor(question.template.questions, entry));
     }
     const length = question.getType() === "text" && DATE_LENGTH[question.inputType];
     // a date column of SQL arrives as 2026-12-24T00:00:00, which a date field does not show

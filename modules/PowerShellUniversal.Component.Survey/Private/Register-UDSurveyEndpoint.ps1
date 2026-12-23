@@ -9,7 +9,8 @@ function Register-UDSurveyEndpoint {
         A list script is wrapped: an error it writes stops it (a failed list shows Retry instead of an
         empty list), only value and label leave the server, and the answer is JSON text, because PSU
         returns only the first of several strings. The text of the error goes to PSU's log: left to PSU,
-        it would show the reader a message with it.
+        it would show the reader a message with it. So does a warning about rows whose value JavaScript
+        keeps for itself: they are left out, and the rest of the list stays.
     .PARAMETER Bound
         New-UDSurvey's $PSBoundParameters.
     .PARAMETER List
@@ -52,7 +53,11 @@ function ConvertTo-UDSurveyOption {${function:ConvertTo-UDSurveyOption}}
 `$udSurveyRows = @(& {
 $($entry.List.Script)
 })
-ConvertTo-Json -InputObject @(ConvertTo-UDSurveyOption -Option `$udSurveyRows -ValueProperty $(& $quote $entry.List.ValueProperty) -LabelProperty $(& $quote $entry.List.LabelProperty)) -Depth 3 -Compress
+`$udSurveyLeftOut = [System.Collections.Generic.List[object]]::new()
+ConvertTo-Json -InputObject @(ConvertTo-UDSurveyOption -Option `$udSurveyRows -ValueProperty $(& $quote $entry.List.ValueProperty) -LabelProperty $(& $quote $entry.List.LabelProperty) -LeftOut `$udSurveyLeftOut) -Depth 3 -Compress
+if (`$udSurveyLeftOut.Count -and (Get-Command -Name Write-PSULog -ErrorAction Ignore)) {
+    `$null = Write-PSULog -Level Warning -Feature App -Message ('New-UDSurvey {0}, list of {1}: leaves out {2} options with the value __proto__, constructor or prototype' -f $(& $quote $Id), $(& $quote $entry.Field), `$udSurveyLeftOut.Count)
+}
 }
 catch {
     if (-not (Get-Command -Name Write-PSULog -ErrorAction Ignore)) { throw }

@@ -12,6 +12,7 @@ const field = (page, name) => page.getByRole("textbox", { name });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const twoSteps = { pages: [{ name: "one", title: "One", elements: [text("a", { isRequired: true })] }, { name: "two", title: "Two", elements: [text("b")] }] };
 
+// Only this test guards safeHtml (html.js): it needs the parser of a browser, which Node does not have.
 test("author's HTML: scripts and foreign addresses are gone, answers stay text", async ({ page }) => {
     const definition = {
         elements: [

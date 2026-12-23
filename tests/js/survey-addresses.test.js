@@ -101,6 +101,27 @@ test("the player is for YouTube: any other address stays a picture or video", { 
     assert.deepEqual(await shown("youtu.be/abc123"), ["youtube", "https://www.youtube.com/embed/abc123"]);
 });
 
+test("YouTube's player: each of its addresses only when -AllowedUrl names it, a refused one is named at the field", { skip }, async () => {
+    const players = ["https://www.youtube.com/embed/abc", "https://youtube.com/embed/abc", "https://www.youtube-nocookie.com/embed/abc", "https://youtube-nocookie.com/embed/abc?rel=0"];
+    const film = async (imageLink, allowedUrl, more) => {
+        const form = await formOf({ elements: [{ type: "text", name: "a" }, { type: "image", name: "film", imageLink, ...more }] }, { allowedUrl });
+        const question = form.field("film");
+        return { shown: [question.renderedMode, question.renderedImageURL || ""], notice: form.notices.get("film"), isFrame: form.isFrameAllowed(question.renderedImageURL) };
+    };
+    for (const player of players) {
+        for (const more of [{}, { contentMode: "youtube" }]) assert.deepEqual(await film(player, [new URL("/", player).href], more), { shown: ["youtube", player], notice: undefined, isFrame: true });
+        const others = players.filter((p) => p !== player).map((p) => new URL("/", p).href);
+        const refused = await film(player, others);
+        assert.deepEqual([refused.shown[1], refused.isFrame], ["", false], player);
+        assert.ok(refused.notice.includes(player), player);
+    }
+    // allowed as an address, but no player
+    for (const page of ["https://www.youtube.com/embed/a/../../x", "http://www.youtube.com/embed/abc", "youtube.com/embed/abc", "https://www.youtube-nocookie.com/watch?v=abc", "https://www.youtube.com/embed/abc?x={a}"]) {
+        const refused = await film(page, ["https://www.youtube.com/", "http://www.youtube.com/", "https://www.youtube-nocookie.com/"]);
+        assert.deepEqual([refused.shown[1], Boolean(refused.notice)], ["", true], page);
+    }
+});
+
 test("a signature pad draws no picture from an address", { skip }, async () => {
     const { field: find } = await formOf({ elements: [{ type: "signaturepad", name: "sign" }] });
     const drawn = [];
@@ -160,7 +181,7 @@ test("whatever SurveyJS draws loads only what the form may load", { skip }, asyn
     for (const [element, props] of blocked) assert.doesNotMatch(drawn(element, { ...props, id: "i" }), /other\.example|own\.png|data:|srcdoc/i, JSON.stringify([element, props]));
     assert.equal(drawn("img", { src: "/own.png", alt: "a" }), '<img src="/own.png" alt="a"/>');
     assert.match(drawn("iframe", { src: player }), /youtube\.com\/embed\/abc123/);
-    for (const page of ["https://cdn.example/film", "/own", "https://www.youtube.com/redirect?q=/embed/x", "https://www.youtube.com/embed/../x", "https://www.youtube.com/watch?v=embed"]) assert.equal(drawn("iframe", { src: page }), "<iframe></iframe>", page);
+    for (const page of ["https://youtube.com/embed/abc", "https://www.youtube-nocookie.com/embed/abc", "https://cdn.example/film", "/own", "https://www.youtube.com/redirect?q=/embed/x", "https://www.youtube.com/embed/../x", "https://www.youtube.com/watch?v=embed"]) assert.equal(drawn("iframe", { src: page }), "<iframe></iframe>", page);
     for (const [element, name] of [["embed", "src"], ["object", "data"], ["script", "src"]]) assert.doesNotMatch(drawn(element, { [name]: player }), /youtube/, element);
     assert.match(drawn("video", { src: "https://cdn.example/film" }), /cdn\.example/);
     assert.match(drawn("img", { src: "data:image/png;base64,AAAA" }), /data:image/);

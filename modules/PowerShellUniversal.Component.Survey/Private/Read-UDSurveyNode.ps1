@@ -54,6 +54,8 @@ function Read-UDSurveyNode {
             $Result.Problems.Add(('{0}: SurveyJS knows no key "{1}" here.{2}' -f $keyPath, $key, ($close ? " Did you mean ""$($close[0])""?" : '')))
             continue
         }
+        # the module has no component of the app's own; the browser takes them out (Components/definition.js)
+        if ($key -cin 'itemComponent', 'inputFieldComponent') { $Result.Ignored.Add($keyPath); continue }
         $holds = $keys[$key]
         $problem = Get-UDSurveyKeyProblem -Key $key -Value $Node[$key]
         if ($problem) { $Result.Problems.Add(('{0}: {1}.' -f $keyPath, $problem)); continue }
