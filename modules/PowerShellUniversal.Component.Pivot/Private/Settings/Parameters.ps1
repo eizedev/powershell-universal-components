@@ -9,6 +9,6 @@ $Script:MissingAssetMessage = 'PowerShellUniversal.Component.Pivot: the JavaScri
 # pivotkit's (docs/concepts/limits.md of pivotkit; docs/pivot/import.md lists them). The report sends
 # them as pivotkit-react's importLimits, merged over its limits for a loaded file only.
 # Components/prepare.js keeps the same list (IMPORT_LIMIT_KEYS)
-$Script:ImportLimitKeys = @('fileBytes', 'rows', 'columns', 'importCells', 'textLength', 'archiveEntries', 'unpackedBytes')
+$Script:ImportLimitKeys = @('fileBytes', 'rows', 'columns', 'importCells', 'textLength', 'repeatedText', 'archiveEntries', 'unpackedBytes')
 # pivotkit takes whole numbers from 1 up to JavaScript's Number.MAX_SAFE_INTEGER
 $Script:MaxImportLimit = 9007199254740991

@@ -4,7 +4,7 @@
             "README.md": [138],
             "docs/index.md": [163]
         },
-        "totalLines": 8047
+        "totalLines": 8137
     },
     "javascript": {
         "complexity": {
@@ -23,12 +23,12 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [671],
+            "docs/site/examples.ps1": [680],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1385],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
-            "tests/powershell/Pivot.Tests.ps1": [521],
+            "tests/powershell/Pivot.Tests.ps1": [506],
             "tests/powershell/PivotReport.Tests.ps1": [1408],
-            "tests/powershell/PivotTemplates.Tests.ps1": [674]
+            "tests/powershell/PivotTemplates.Tests.ps1": [669]
         },
         "functions": {
             "New-UDEChart": [130]

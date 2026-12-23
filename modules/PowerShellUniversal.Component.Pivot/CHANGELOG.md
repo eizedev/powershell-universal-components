@@ -5,6 +5,117 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-23
+
+### Security
+
+- CSV for Excel guards a formula inside a text too, as in `Meet;=2+3`: it ran where a spreadsheet split
+  the file at another separator ([what is guarded](https://pivotkit.eize.dev/security/#exports)).
+    - Who is affected: 0.18.1 and earlier, where the data holds text from strangers, and a program that
+      reads this file: in a file with `,` it now finds `Meet;'=2+3`.
+    - What to do: update. If your app uses them, update pivotkit-cli to 0.12.0 or later and
+      pivotkit-server to 0.13.0 or later. For a program, take **CSV, unchanged**, which has no guard, and
+      from `Invoke-UDPivotReport` `-Format json`.
+- A small crafted Excel file is refused with an error; it could block the reader's browser tab or use up its
+  memory ([limits](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
+    - Who is affected: 0.4.0 to 0.18.1 with `-AllowImport`, when a reader loads such a file. The PSU server
+      does not read it, and no data is disclosed or changed.
+    - What to do: update. Until then leave out `-AllowImport`, or load Excel files from sources you trust only.
+- A report with more than 25,000,000 characters of List Unique values, or an export with more than 300,000,000,
+  is refused ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+    - Who is affected: 0.18.1 and earlier. A view, also one from a link, could use up the memory of the
+      reader's browser, and with `Invoke-UDPivotReport` that of the PSU server or the pivotkit-server.
+      No data is disclosed or changed.
+    - What to do: update. If your app uses them, update pivotkit-cli to 0.12.0 or later and
+      pivotkit-server to 0.13.0 or later. Until then set `-NoAddressBar` and open views only from people
+      you trust. Where a report of yours is refused, take a field off.
+
+### Added
+
+- `-NoUnchangedCsv` leaves the new "CSV, unchanged" out of Export, Source data and the drill-down
+  ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice), [#528](https://github.com/eizedev/powershell-universal-components/issues/528)).
+- **Calendar order, reversed** in a month or day field's menu; `Invoke-UDPivotReport` needs
+  pivotkit-cli 0.12.0 or pivotkit-server 0.13.0 ([pivotkit#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+- `-ImportLimit` takes `repeatedText`: characters a workbook's cells add by naming a text again
+  ([docs](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
+- The preview of a workbook counts formulas saved without a result, which are empty. `-OnDataLoad` gets
+  the note `FORMULAS_WITHOUT_VALUE`.
+
+### Changed
+
+- **Breaking:** Export, Source data and the drill-down also offer "CSV, unchanged", without the `'` against
+  formulas that "CSV for Excel" has ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
+    - Who is affected: an app whose data holds text from strangers, such as a ticket's subject, or whose
+      readers open every CSV in a spreadsheet.
+    - What to do: set `-NoUnchangedCsv`.
+- **Breaking:** a number item in headings, filter lists, charts and exports has the decimal mark of `-Locale`:
+  `1,5` in German, not `1.5` ([pivotkit#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+    - Who is affected: an app with a `-Locale` that writes a decimal comma and a script that reads such
+      items, or the lists of List Unique, from a CSV, JSON or HTML export. Saved views keep working.
+    - What to do: read the item with the comma and split such a list at `;`, or set the view's
+      `formatting.locale` to `en-US`, which writes every number and date the English way.
+- **Breaking:** Source data's CSV for Excel, `<name>-data.csv`, has the separator and decimal mark of `-Locale`,
+  and a space between date and time ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
+    - Who is affected: a program that reads this file, where `-Locale` writes a decimal comma or the data
+      has times.
+    - What to do: take **All rows as CSV, unchanged** (`<name>-data-unchanged.csv`), which has `,`, `.` and
+      `T` in every language, or the JSON.
+- **Breaking:** `-Labels`: each CSV label is now two, `dataImport.notes.ERROR_CELLS` has no plural forms any more,
+  and there are new texts ([upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot)).
+    - Who is affected: an app whose `-Labels` set `exportCsv`, `exportDataCsv`, `drillCsv` or
+      `dataImport.notes.ERROR_CELLS`, or give the report a language of its own.
+    - What to do: set `exportCsvForExcel` and `exportCsvUnchanged`, and the same for the other two; write
+      `ERROR_CELLS` as one text with `{count}`; translate the
+      [new texts](https://pivotkit.eize.dev/reference/localisation/). Until then the built-in text of
+      `-Locale` shows. With `-NoUnchangedCsv` the old CSV labels still name the one entry.
+- **Breaking:** `-ChartOptions` takes colours, fonts, `cursor` and tooltip settings only as plain CSS, and no
+  `tooltip` text on a data item ([the rules](https://pivotkit.eize.dev/concepts/charts/#chartoptions-for-developers)).
+    - Why: some of these texts could reach the page as markup or CSS.
+    - Who is affected: an app that passes such settings in `-ChartOptions`.
+    - What to do: look at the chart and the browser's console, which names what was left out.
+- **Breaking:** `-AllowImport` refuses more Excel workbooks that break the file format, instead of reading a
+  value wrong ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+    - Who is affected: readers who load workbooks that a program other than Excel wrote.
+    - What to do: try one workbook of each program. Open a refused one in Excel and save it, or correct
+      the program.
+- Bundles pivotkit-react 0.19.0 ([#528](https://github.com/eizedev/powershell-universal-components/issues/528)); every change:
+  [react](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.19.0/packages/pivotkit-react/CHANGELOG.md),
+  [core](https://github.com/eizedev/pivotkit/blob/pivotkit-core%400.16.0/packages/pivotkit-core/CHANGELOG.md),
+  [xlsx](https://github.com/eizedev/pivotkit/blob/pivotkit-xlsx%400.13.0/packages/pivotkit-xlsx/CHANGELOG.md),
+  [report](https://github.com/eizedev/pivotkit/blob/pivotkit-report%400.12.0/packages/pivotkit-report/CHANGELOG.md).
+- After loading a file or pasted data, a bar says what was loaded, with **Show fields** and **Undo**; it
+  replaces the short note ([pivotkit#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+- The HTML report's chart is dark on a dark screen, as its table; paper stays light
+  ([pivotkit#988](https://github.com/eizedev/pivotkit/issues/988)).
+- A saved view on another sheet of a loaded workbook waits for **Load data** when that sheet has formulas
+  without a saved result.
+- A workbook's negative durations and dates after 9999 load as empty cells, counted in the preview's note
+  `ERROR_CELLS`.
+- Content of a workbook for some versions of Excel only is left out, with the new note
+  `CELLS_LEFT_OUT` where a cell lacks some.
+- `Invoke-UDPivotReport -Template` with pivotkit-cli 0.12.0: set brand colours for the dark chart too, and
+  some unusual templates are refused ([pivotkit](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- The note on a file over a limit tells the reader to ask the people who run the application.
+
+### Fixed
+
+- The import preview names a file's separator in the report's language
+  ([pivotkit#940](https://github.com/eizedev/pivotkit/issues/940)).
+- The details of a printed report are as large as its table ([pivotkit#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+- Workbooks written by SheetJS load, and ISO dates no longer shift by the machine's time zone
+  ([pivotkit#1556](https://github.com/eizedev/pivotkit/issues/1556), [pivotkit#1557](https://github.com/eizedev/pivotkit/issues/1557)).
+- The page stays responsive while a long workbook is read, and Cancel works then
+  ([pivotkit#161](https://github.com/eizedev/pivotkit/issues/161)).
+- Dates are right in a workbook with `date1904="true"`, which were 1,462 days early, and in the formats `yyyymmdd`
+  and `hhmm`, which loaded as numbers.
+- A number such as `1,5e+21` in a loaded file is a number, not text.
+- A CSV of one column has a value such as `1,5` in quotes, so that programs do not split it.
+- The Excel export keeps a text such as `id_x0041_b`, which Excel showed as `idAb`
+  ([pivotkit#1558](https://github.com/eizedev/pivotkit/issues/1558)).
+- **Back to original data** brings back the view from before, also after more than three loads in a row.
+- A screen reader hears the sheet's name on Delete and Publish of a saved view
+  ([pivotkit#1472](https://github.com/eizedev/pivotkit/issues/1472)).
+
 ## [0.18.1] - 2026-12-16
 
 ### Added

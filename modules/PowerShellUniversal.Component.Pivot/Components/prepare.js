@@ -326,7 +326,7 @@ export function schemaUrlOf(value, origin = globalThis.location?.origin) {
  * The limits of -ImportLimit pivotkit-core's LIMITS knows for a loaded file (the module's
  * $Script:ImportLimitKeys keeps the same list); pivotkit refuses an unknown limit with an error.
  */
-export const IMPORT_LIMIT_KEYS = Object.freeze(["fileBytes", "rows", "columns", "importCells", "textLength", "archiveEntries", "unpackedBytes"]);
+export const IMPORT_LIMIT_KEYS = Object.freeze(["fileBytes", "rows", "columns", "importCells", "textLength", "repeatedText", "archiveEntries", "unpackedBytes"]);
 
 /*
  * -ImportLimit as pivotkit-react's importLimits (merged over its limits for a loaded file only): the known keys (PSU's serializer camelCases them already) with
@@ -363,8 +363,8 @@ export function exportDataOf(value) {
  * labels), unless the app gives its own text in -Labels (settingInfo.exportDataCsv).
  */
 const SOURCE_DATA_INFO = {
-    en: "All the original rows behind the report, before grouping, filters and totals, with these columns only: {columns}. For your own analysis, or to build this report again elsewhere with its view (Views \u2192 Download view). Excel set to a comma decimal: open it with Data \u2192 From Text/CSV.",
-    de: "Alle urspr\u00fcnglichen Zeilen hinter dem Bericht, vor Gruppierung, Filtern und Summen, nur mit diesen Spalten: {columns}. F\u00fcr eigene Auswertungen oder um den Bericht mit seiner Ansicht (Ansichten \u2192 Ansicht herunterladen) anderswo neu zu erstellen. In Excel mit Dezimalkomma: \u00fcber Daten \u2192 Aus Text/CSV \u00f6ffnen."
+    en: "All the original rows behind the report, before grouping, filters and totals, with these columns only: {columns}. For your own analysis. A text that Excel, LibreOffice or Google Sheets could run as a formula gets a ' in front: @anna becomes '@anna. Numbers keep all their digits. An Excel in the report's language opens it with a double click.",
+    de: "Alle urspr\u00fcnglichen Zeilen hinter dem Bericht, vor Gruppierung, Filtern und Summen, nur mit diesen Spalten: {columns}. F\u00fcr eigene Auswertungen. Ein Text, den Excel, LibreOffice oder Google Sheets als Formel ausf\u00fchren k\u00f6nnte, bekommt ein ' davor: Aus @anna wird '@anna. Zahlen behalten alle Stellen. Ein Excel in der Sprache des Berichts \u00f6ffnet die Datei per Doppelklick."
 };
 const MAX_INFO_COLUMNS = 12;
 

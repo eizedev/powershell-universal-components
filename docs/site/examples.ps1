@@ -689,6 +689,15 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             }
         }
     }
+    @{ Section = 'Pivot'; Title = 'CSV for Excel only'; Text = 'The subjects come from strangers, so -NoUnchangedCsv leaves one CSV entry in Export: the one that puts a '' before a text a spreadsheet could run as a formula.'; Code = {
+            $rows = foreach ($subject in 'Printer jams', '=1+1', '@anna cannot sign in') {
+                [pscustomobject]@{ Subject = $subject; Hours = $subject.Length / 4 }
+            }
+            New-UDPivotReport -Id 'pivot-csv-excel-only' -Data $rows -Height 460px -TimeZone UTC -NoUnchangedCsv -View @{
+                rows = @('Subject'); values = @(@{ field = 'Hours'; agg = 'sum' })
+            }
+        }
+    }
     @{ Section = 'Pivot'; Title = 'Placeholder while the data loads'; Text = 'What New-UDPivotReportPlaceholder shows in New-UDDynamic -LoadingComponent until the report arrives: pivotkit''s own skeleton of the report in its colours, moving unless the reader asked for reduced motion.'; Code = {
             New-UDPivotReportPlaceholder -Height 420px
         }
