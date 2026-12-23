@@ -5,16 +5,14 @@
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const isEmpty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
-/** The value of one visible question, or undefined; a switch nobody touched is off. */
+/** The value of one visible question, or undefined. */
 function valueOf(question, options) {
     if (question.getType() === "signaturepad" && !options.signatures) return undefined;
     if (question.getType() === "paneldynamic") {
         const entries = question.panels.map((panel) => collect(panel.questions, options));
         return entries.length ? entries : undefined;
     }
-    const value = question.value;
-    if (isEmpty(value)) return question.getType() === "boolean" ? (question.valueFalse ?? false) : undefined;
-    return value;
+    return isEmpty(question.value) ? undefined : question.value;
 }
 
 function collect(questions, options) {

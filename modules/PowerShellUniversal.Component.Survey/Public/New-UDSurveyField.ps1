@@ -17,7 +17,8 @@ function New-UDSurveyField {
     .PARAMETER Placeholder
         A grey example in the empty field.
     .PARAMETER Value
-        The answer the form starts with. -Context of New-UDSurvey wins over it.
+        The answer the form starts with. -Context of New-UDSurvey wins over it. A Switch starts off
+        without it, so conditions and scripts read $false.
     .PARAMETER Options
         Fixed options: values, New-UDSelectOption, or rows with -ValueProperty and -LabelProperty.
     .PARAMETER LoadOptions
@@ -110,7 +111,7 @@ function New-UDSurveyField {
         }[$Type]
         $definition = [ordered]@{
             type = $question; name = $Name; title = $Label; description = $HelperText; inputType = $inputType; placeholder = $Placeholder
-            defaultValue = ConvertTo-UDSurveyFieldValue -Value $Value -Type $Type -Parameter Value
+            defaultValue = (ConvertTo-UDSurveyFieldValue -Value $Value -Type $Type -Parameter Value) ?? ($Type -eq 'Switch' ? $false : $null)
             min = ConvertTo-UDSurveyFieldValue -Value $Minimum -Type $Type -Parameter Minimum
             max = ConvertTo-UDSurveyFieldValue -Value $Maximum -Type $Type -Parameter Maximum
             visibleIf = ConvertTo-UDSurveyCondition $VisibleIf; requiredIf = ConvertTo-UDSurveyCondition $RequiredIf; enableIf = ConvertTo-UDSurveyCondition $EnableIf

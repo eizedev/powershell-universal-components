@@ -48,6 +48,8 @@ SurveyJS's service, and says so in a warning. What happens after the form is up 
 - A `complete` trigger or a time limit ends the form through the same checks as the last button: a required field of a
   later step still has to be filled in. `timeLimit` works only together with `showTimer`.
 - `backgroundImage` takes one address as text. `logo` and `imageLink` may have one per language.
+- A `boolean` nobody has answered is empty, for conditions and for your scripts (`$null`). With `defaultValue: false` it
+  starts off, as `New-UDSurveyField -Type Switch` does.
 - A form can read at most 1000 different names in braces.
 
 ## Lists of a definition

@@ -35,7 +35,7 @@ export function createListStates(survey, { entries, urls }) {
         if (!parent.isEmpty()) return { value: parent.value };
         // an empty list can never be answered
         if (list ? list.count > 0 : parent.isRequired) return { wait: "answer" };
-        return { value: parent.getType() === "boolean" ? false : null };
+        return { value: null };
     }
 
     /** Whether a list is on its way: it loads, or it waits for one that does. */
