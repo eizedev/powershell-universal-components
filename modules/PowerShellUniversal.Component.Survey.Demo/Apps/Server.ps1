@@ -16,7 +16,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
         New-UDTypography -Variant h5 -Text 'Request a server'
         New-UDElement -Tag p -Attributes $question -Content {
             New-UDElement -Tag strong -Content { 'How does a step show only when it applies?' }
-            ' The list of its only field comes from PowerShell, and an empty list hides the step. Choose Berlin, then the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
+            ' The Datacenter step has one field. Its list comes from PowerShell, and an empty list hides the step. Choose Berlin, then the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
         }
         $draft = $Session:SurveyShowcaseDraft
         $start = if ($draft) { @{ Context = $draft.Answers; ActiveStep = $draft.Step } } else { @{} }
@@ -59,7 +59,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
                     New-UDSurveyField -Name size -Type Number -Label 'Size (GB)' -Required @diskRange
                     New-UDSurveyField -Name datastore -Type Select -Label 'Datastore' -HelperText 'Only those with enough free space.' -Required -SameLine -LoadOptions {
                         [string]$cluster = $EventData.Context.cluster
-                        $size = [string]$EventData.Item.size -as [int]
+                        $size = [string]$EventData.Item.size -as [double]
                         $datastores | Where-Object { $_.Cluster -eq $cluster -and $_.FreeGB -ge $size } |
                             ForEach-Object { New-UDSelectOption -Name "$($_.Name) ($($_.FreeGB) GB free)" -Value $_.Name }
                     }

@@ -11,11 +11,11 @@ function ConvertTo-AnswerText {
 }
 
 function ConvertTo-AnswerNumber {
-    <# .SYNOPSIS The answer as a whole number, or $null when it is none. #>
+    <# .SYNOPSIS The answer as a whole number, or $null when it is none: 9.5 is refused, not rounded. #>
     [CmdletBinding()]
     param([AllowNull()][object]$Answer)
     $text = ConvertTo-AnswerText $Answer
-    $null -eq $text ? $null : ($text -as [int])
+    $text -match '^-?[0-9]+$' ? ($text -as [int]) : $null
 }
 
 function ConvertTo-AnswerDate {

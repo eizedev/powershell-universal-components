@@ -12,6 +12,9 @@ $sources = ($questions.timeline.columns | Where-Object name -EQ 'source').choice
 # its condition runs in the browser and has to be repeated on the server: from this severity on it asks for the customers
 if ($questions.customers.visibleIf -notmatch '^\{severity\} >= ([0-9])$') { throw "incident-form.json: the checks cannot read the condition of customers, '$($questions.customers.visibleIf)'." }
 $severe = [int]$Matches[1]
+$highest = $questions.severity.rateMax
+$fewest, $most = $questions.timeline.minRowCount, $questions.timeline.maxRowCount
+if (-not ($highest -and $fewest -and $most)) { throw 'incident-form.json: the checks need rateMax of severity, and minRowCount and maxRowCount of timeline.' }
 #endregion
 
 function ConvertTo-IncidentReview {
@@ -37,13 +40,11 @@ function Get-ReviewError {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Review)
     if ($Review.service -notin $services) { New-UDSurveyError -Field service -Message 'Choose a service from the list.' }
-    $highest = $questions.severity.rateMax
     if ($Review.severity -notin 1..$highest) { New-UDSurveyError -Field severity -Message "Choose 1 to $highest." }
     if ($Review.severity -ge $severe -and -not $Review.customers) { New-UDSurveyError -Field customers -Message 'Say which customers noticed it.' }
     $wrong = foreach ($entry in $Review.timeline) {
         if ($entry.time -notmatch '^([01][0-9]|2[0-3]):[0-5][0-9]$' -or -not $entry.event -or ($entry.source -and $entry.source -notin $sources)) { $entry }
     }
-    $fewest, $most = $questions.timeline.minRowCount, $questions.timeline.maxRowCount
     if ($Review.timeline.Count -notin $fewest..$most -or $wrong) { New-UDSurveyError -Field timeline -Message "Enter $fewest to $most events, each with its time and what happened." }
     if (@($Review.prevention | Where-Object { $_ -and $_ -notin $questions.prevention.choices })) { New-UDSurveyError -Field prevention -Message 'Rank only the choices of the list.' }
     if (-not $Review.action) { New-UDSurveyError -Field action -Message 'Say what you change.' }

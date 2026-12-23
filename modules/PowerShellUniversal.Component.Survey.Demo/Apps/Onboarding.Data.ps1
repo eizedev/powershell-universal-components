@@ -14,22 +14,26 @@ function ConvertTo-FormField {
         When is the condition: contract=External or place=Home|Both, with the name of an earlier row that
         offers one choice or is a switch (admin=true). The form and Test-FormAnswer both follow it.
 
-        A row with anything else stops the page. Without that, the form would show a field whose answer
-        nobody checks. An empty cell and the NULL of a database count as not given.
+        A row with anything else stops the page, here or in New-UDSurveyField. Without that, the form would
+        show a field whose answer nobody checks. An empty cell and the NULL of a database count as not given.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object[]]$Rows)
     $columns = 'Step', 'Name', 'Label', 'Type', 'Options', 'Required', 'When', 'Pattern', 'PatternMessage', 'HelperText', 'SameLine'
     $types = 'Text', 'Multiline', 'Date', 'Switch', 'Select', 'Radio', 'ButtonGroup', 'MultiSelect'
-    $fields = [ordered]@{}
+    $earlier = @{}
     # through the pipeline: the rows of a DataTable are one collection, which foreach would take as one row
     foreach ($row in $Rows | ForEach-Object { $_ }) {
         $given = $row -is [System.Data.DataRow] ? $row.Table.Columns.ColumnName : $row.PSObject.Properties.Name
         $unknown = $given | Where-Object { $_ -notin $columns }
         if ($unknown) { throw "This form does not know the column $($unknown -join ', ')." }
         $field = [ordered]@{}
-        foreach ($column in $columns) { if ("$($row.$column)") { $field[$column] = "$($row.$column)" } }
-        if (-not $field.Step -or -not $field.Name -or $fields.Contains($field.Name)) { throw "Each row needs a Step and a Name of its own: '$($field.Name)'." }
+        foreach ($column in $columns) {
+            $cell = "$($row.$column)".Trim()
+            if ($cell) { $field[$column] = $cell }
+        }
+        if (-not $field.Step -or -not $field.Name -or $earlier.Contains($field.Name)) { throw "Each row needs a Step and a Name of its own: '$($field.Name)'." }
+        $field.Label ??= $field.Name
         if ($field.Type -notin $types) { throw "$($field.Name): the type $($field.Type) is none of $($types -join ', ')." }
         foreach ($column in 'Required', 'SameLine') {
             if (-not $field.Contains($column)) { continue }
@@ -37,17 +41,17 @@ function ConvertTo-FormField {
             $field.$column = $field.$column -eq 'true'
         }
         if ($field.Options) {
-            $field.Options = $field.Options -split '\|'
-            # only whole numbers: the answer is a number too
-            if (-not ($field.Options -notmatch '^\d{1,9}$')) { $field.Options = [int[]]$field.Options }
+            $field.Options = @($field.Options -split '\|' | ForEach-Object Trim | Where-Object { $_ } | Select-Object -Unique)
+            # only whole numbers: the answer is a number too. A code such as 007 stays a text
+            if (-not ($field.Options -notmatch '^(0|[1-9]\d{0,8})$')) { $field.Options = [int[]]$field.Options }
         }
         if ($field.When) {
-            $field.When = ConvertTo-FieldCondition -Row $field -Earlier $fields
+            $field.When = ConvertTo-FieldCondition -Row $field -Earlier $earlier
             $field.VisibleIf = $field.When.Expression
         }
-        $fields[$field.Name] = $field
+        $earlier[$field.Name] = $field
+        [pscustomobject]$field
     }
-    $fields.Values | ForEach-Object { [pscustomobject]$_ }
 }
 
 function ConvertTo-FieldCondition {
@@ -62,14 +66,14 @@ function ConvertTo-FieldCondition {
     }
     $wanted = @($values -split '\|')
     # a quote would end the text in the expression
-    if (-not $offered -or @($wanted | Where-Object { $_ -cnotin $offered -or $_ -match "['\\]" })) {
+    if (@($wanted | Where-Object { $_ -cnotin $offered -or $_ -match "['\\]" }).Count) {
         throw "$($Row.Name): the condition '$($Row.When)' has to be like contract=External or place=Home|Both, with an earlier choice or switch and its values."
     }
-    $expression = if ($other.Type -eq 'Switch') { $wanted.Count -eq 1 ? "{$name} = $wanted" : "{$name} anyof [true, false]" }
-    else { "{$name} anyof [$(($other.Options -is [int[]] ? $wanted : ($wanted | ForEach-Object { "'$_'" })) -join ', ')]" }
+    $list = $other.Type -eq 'Switch' ? $wanted : ($wanted | ForEach-Object { "'$_'" })
+    $expression = "{$($other.Name)} anyof [$($list -join ', ')]"
     # a field that depends on a hidden one is hidden too
     if ($other.VisibleIf) { $expression = "$($other.VisibleIf) and $expression" }
-    [pscustomobject]@{ Name = $name; Values = $wanted; Expression = $expression }
+    [pscustomobject]@{ Name = $other.Name; Values = $wanted; Expression = $expression }
 }
 
 function Test-FormAnswer {

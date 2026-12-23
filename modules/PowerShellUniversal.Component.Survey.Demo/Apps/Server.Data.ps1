@@ -111,7 +111,7 @@ function Get-MachineError {
     elseif ($Request.name -in $takenNames) { New-UDSurveyError -Field name -Message 'This name is taken. Choose another one.' }
     if ($Request.cpu -notin $cpuCounts) { New-UDSurveyError -Field cpu -Message 'Choose a number of CPUs.' }
     if ($Request.memory -lt $memoryRange.Minimum -or $Request.memory -gt $memoryRange.Maximum) {
-        New-UDSurveyError -Field memory -Message "Choose $($memoryRange.Minimum) to $($memoryRange.Maximum) GB."
+        New-UDSurveyError -Field memory -Message "Choose $($memoryRange.Minimum) to $($memoryRange.Maximum) GB, as a whole number."
     }
     if ($Request.backup -and $Request.keep -notin $backupDays) { New-UDSurveyError -Field keep -Message 'Choose how long to keep the backups.' }
 }
@@ -129,7 +129,7 @@ function Get-DiskError {
         $disk = $Request.disks[$index]
         $store = $stores | Where-Object Name -EQ $disk.datastore
         if ($disk.size -lt $diskRange.Minimum -or $disk.size -gt $diskRange.Maximum) {
-            New-UDSurveyError -Field "disks[$index].size" -Message "A disk has $($diskRange.Minimum) to $($diskRange.Maximum) GB."
+            New-UDSurveyError -Field "disks[$index].size" -Message "A disk has $($diskRange.Minimum) to $($diskRange.Maximum) GB, as a whole number."
         } elseif (-not $store) {
             New-UDSurveyError -Field "disks[$index].datastore" -Message 'Choose a datastore from the list.'
         } else {

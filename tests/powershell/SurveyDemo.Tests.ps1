@@ -72,7 +72,7 @@ Describe 'Survey demo module' {
                 @{ Field = $field; Value = $null; Because = 'missing' }
             }
             foreach ($wrong in @{ environment = 'Everywhere' }, @{ change = 'soon' }, @{ owner = 'nobody' }, @{ vcenter = 'vc-none' }, @{ cluster = 'BE-GEN-01' },
-                @{ name = 'srv-web01' }, @{ cpu = 3 }, @{ memory = 4096 }, @{ keep = 99999 }, @{ neededBy = '1999-01-01' }, @{ neededBy = 'whenever' }, @{ datacenter = 'Berlin East' },
+                @{ name = 'srv-web01' }, @{ cpu = 3 }, @{ cpu = '3.6' }, @{ memory = 4096 }, @{ memory = 8.5 }, @{ keep = 99999 }, @{ neededBy = '1999-01-01' }, @{ neededBy = 'whenever' }, @{ datacenter = 'Berlin East' },
                 # offered in Berlin, not in the lab
                 @{ image = 'Windows Server 2025' }) {
                 foreach ($field in $wrong.Keys) { @{ Field = $field; Value = $wrong[$field]; Because = "'$($wrong[$field])'" } }
@@ -93,7 +93,14 @@ Describe 'Survey demo module' {
             $answers.disks = @(@{ size = 300; datastore = 'lab-hdd-01' }, @{ size = 200; datastore = 'lab-hdd-01' })
             Send-Answer Server onValidateStep $answers storage | Should -Be 'disks[1].datastore: The disks need 500 GB there, 400 GB are free.'
             $answers.disks = @(@{ size = 5; datastore = 'lab-hdd-01' }, @{ size = 50; datastore = 'be-gen-ssd-01' }, @{ size = @(); datastore = @() })
-            Send-Answer Server onValidateStep $answers storage | Should -Be 'disks[0].size: A disk has 10 to 4000 GB.', 'disks[1].datastore: Choose a datastore from the list.', 'disks[2].size: A disk has 10 to 4000 GB.'
+            Send-Answer Server onValidateStep $answers storage | Should -Be 'disks[0].size: A disk has 10 to 4000 GB, as a whole number.', 'disks[1].datastore: Choose a datastore from the list.', 'disks[2].size: A disk has 10 to 4000 GB, as a whole number.'
+        }
+        It 'refuses a disk that is no whole number of GB instead of rounding it' {
+            $answers = Get-ServerAnswer
+            foreach ($size in 9.5, 100.7, '1e2', 'big') {
+                $answers.disks = @(@{ size = $size; datastore = 'lab-hdd-01' })
+                Send-Answer Server onValidateStep $answers storage | Should -Be 'disks[0].size: A disk has 10 to 4000 GB, as a whole number.'
+            }
         }
         It 'offers the datacenters, clusters and datastores of the answers, and no datacenter for the lab' {
             Get-ListValue Server datacenter @{ vcenter = 'vc-berlin' } | Should -Be 'Berlin East', 'Berlin West'
@@ -102,6 +109,7 @@ Describe 'Survey demo module' {
             Get-ListValue Server cluster @{ vcenter = 'vc-berlin'; datacenter = 'Berlin East' } | Should -Be 'BE-GEN-01', 'BE-SQL-01'
             Get-ListValue Server image @{ vcenter = 'vc-lab' } | Should -Be 'Ubuntu 24.04 LTS', 'Debian 13'
             Get-ListValue Server datastore @{ cluster = 'BE-GEN-01' } @{ size = 2000 } | Should -Be 'be-gen-hdd-01'
+            Get-ListValue Server datastore @{ cluster = 'BE-GEN-01' } @{ size = 900.4 } | Should -Be 'be-gen-hdd-01'
         }
         It 'keeps no script block in a variable of the app, which readers at the same time would share' {
             foreach ($file in Get-ChildItem -Path (Join-Path $script:demo 'Apps' '*.ps1')) {
@@ -191,10 +199,16 @@ Describe 'Survey demo module' {
             $review.prevention | Should -Be $null
             $review.timeline[0].source | Should -Be $null
         }
+        It 'stops at a definition without a limit that the checks need: <Limit>' -ForEach @(@{ Limit = 'rateMax' }, @{ Limit = 'minRowCount' }, @{ Limit = 'maxRowCount' }, @{ Limit = 'visibleIf' }) {
+            Copy-Item -Path (Join-Path $script:demo 'Apps' '*') -Destination $TestDrive -Include Answers.ps1, Incident.Data.ps1
+            Get-Content -LiteralPath (Join-Path $script:demo 'Apps' 'incident-form.json') | Where-Object { $_ -notmatch $Limit } | Set-Content -LiteralPath (Join-Path $TestDrive 'incident-form.json')
+            { . (Join-Path $TestDrive 'Incident.Data.ps1') } | Should -Throw 'incident-form.json: the checks*'
+        }
         It 'refuses an incident review with <Field> as <Value>' -ForEach @(
             @{ Field = 'service'; Value = 'Payroll' }
             @{ Field = 'service'; Value = @() }
             @{ Field = 'severity'; Value = 9 }
+            @{ Field = 'severity'; Value = 4.5 }
             @{ Field = 'severity'; Value = @() }
             @{ Field = 'customers'; Value = @() }
             @{ Field = 'action'; Value = $null }
