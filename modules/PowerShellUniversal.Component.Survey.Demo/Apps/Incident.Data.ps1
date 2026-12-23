@@ -8,27 +8,40 @@ $services = 'Customer portal', 'File service', 'Mail', 'Remote access', 'Webshop
 #region What the definition offers and limits
 $questions = @{}
 foreach ($element in ($incidentForm | ConvertFrom-Json).pages.elements) { $questions[$element.name] = $element }
-$sources = ($questions.timeline.columns | Where-Object name -EQ 'source').choices
+# as texts, like the answers: compared with a number, 01 would be 1
+$sources = [string[]]($questions.timeline.columns | Where-Object name -EQ 'source').choices
+$preventions = [string[]]$questions.prevention.choices
 # its condition runs in the browser and has to be repeated on the server: from this severity on it asks for the customers
 if ($questions.customers.visibleIf -notmatch '^\{severity\} >= ([0-9])$') { throw "incident-form.json: the checks cannot read the condition of customers, '$($questions.customers.visibleIf)'." }
 $severe = [int]$Matches[1]
 $highest = $questions.severity.rateMax
 $fewest, $most = $questions.timeline.minRowCount, $questions.timeline.maxRowCount
-if (-not ($highest -and $fewest -and $most)) { throw 'incident-form.json: the checks need rateMax of severity, and minRowCount and maxRowCount of timeline.' }
+if ($null -in $highest, $fewest, $most) { throw 'incident-form.json: the checks need rateMax of severity, and minRowCount and maxRowCount of timeline.' }
 #endregion
 
+function Get-ReviewKindError {
+    <# .SYNOPSIS Which answers are not of the kind their question asks for. Every question of the definition is here. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Answers)
+    Get-KindError -Answers $Answers -Kind ([ordered]@{
+            service = 'One'; severity = 'One'; customers = 'One'
+            timeline = @{ time = 'One'; event = 'One'; source = 'One' }
+            prevention = 'List'; action = 'One'
+        })
+}
+
 function ConvertTo-IncidentReview {
-    <# .SYNOPSIS Gives each answer of the review the type it must have, as ConvertTo-ServerRequest in Server.Data.ps1. #>
+    <# .SYNOPSIS Gives each answer of the review the type it must have, after Get-ReviewKindError, as ConvertTo-ServerRequest in Server.Data.ps1. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
     $severity = ConvertTo-AnswerNumber $Answers.severity
-    $prevention = @(foreach ($choice in $Answers.prevention) { [string]$choice })
+    $prevention = @(foreach ($choice in $Answers.prevention) { ConvertTo-AnswerText $choice })
     [pscustomobject]@{
         service    = ConvertTo-AnswerText $Answers.service
         severity   = $severity
         customers  = $severity -ge $severe ? (ConvertTo-AnswerText $Answers.customers) : $null
         timeline   = @(foreach ($entry in $Answers.timeline) {
-                if ($entry) { [pscustomobject]@{ time = ConvertTo-AnswerText $entry.time; event = ConvertTo-AnswerText $entry.event; source = ConvertTo-AnswerText $entry.source } }
+                [pscustomobject]@{ time = ConvertTo-AnswerText $entry.time; event = ConvertTo-AnswerText $entry.event; source = ConvertTo-AnswerText $entry.source }
             })
         prevention = $prevention.Count ? $prevention : $null
         action     = ConvertTo-AnswerText $Answers.action
@@ -46,6 +59,6 @@ function Get-ReviewError {
         if ($entry.time -notmatch '^([01][0-9]|2[0-3]):[0-5][0-9]$' -or -not $entry.event -or ($entry.source -and $entry.source -notin $sources)) { $entry }
     }
     if ($Review.timeline.Count -notin $fewest..$most -or $wrong) { New-UDSurveyError -Field timeline -Message "Enter $fewest to $most events, each with its time and what happened." }
-    if (@($Review.prevention | Where-Object { $_ -and $_ -notin $questions.prevention.choices })) { New-UDSurveyError -Field prevention -Message 'Rank only the choices of the list.' }
+    if (@($Review.prevention | Where-Object { $_ -notin $preventions })) { New-UDSurveyError -Field prevention -Message 'Rank only the choices of the list.' }
     if (-not $Review.action) { New-UDSurveyError -Field action -Message 'Say what you change.' }
 }

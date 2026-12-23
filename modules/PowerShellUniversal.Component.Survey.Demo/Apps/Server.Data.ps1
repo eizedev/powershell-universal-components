@@ -49,12 +49,25 @@ $changeRule = @{ Pattern = '^CHG[0-9]{7}$'; PatternMessage = 'Write CHG and seve
 $takenNames = 'srv-web01', 'srv-sql01'
 #endregion
 
+function Get-RequestKindError {
+    <# .SYNOPSIS Which answers are not of the kind their field asks for. Every field of the form is here. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Answers)
+    Get-KindError -Answers $Answers -Kind ([ordered]@{
+            environment = 'One'; change = 'One'; owner = 'One'; neededBy = 'One'
+            vcenter = 'One'; image = 'One'; datacenter = 'One'; cluster = 'One'
+            name = 'One'; cpu = 'One'; memory = 'One'; backup = 'Switch'; keep = 'One'
+            disks = @{ size = 'One'; datastore = 'One' }
+        })
+}
+
 function ConvertTo-ServerRequest {
     <#
     .SYNOPSIS
         Gives each answer of the request the type it must have.
     .DESCRIPTION
-        An answer that is empty, or that the form does not ask for, is $null.
+        An answer that is empty, or that the form does not ask for, is $null. Get-RequestKindError comes first: here,
+        a wrong answer to a switch would become off.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
@@ -75,7 +88,7 @@ function ConvertTo-ServerRequest {
         backup      = $backup
         keep        = $backup ? (ConvertTo-AnswerNumber $Answers.keep) : $null
         disks       = @(foreach ($disk in $Answers.disks) {
-                if ($disk) { [pscustomobject]@{ size = ConvertTo-AnswerNumber $disk.size; datastore = ConvertTo-AnswerText $disk.datastore } }
+                [pscustomobject]@{ size = ConvertTo-AnswerNumber $disk.size; datastore = ConvertTo-AnswerText $disk.datastore }
             })
     }
 }

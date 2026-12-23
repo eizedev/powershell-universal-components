@@ -68,6 +68,8 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
         } -OnValidateStep {
             $ErrorActionPreference = 'Stop'
             . $serverData
+            $wrong = @(Get-RequestKindError $EventData.Context)
+            if ($wrong) { return $wrong }
             $request = ConvertTo-ServerRequest $EventData.Context
             $problems = @(switch ($EventData.CurrentStep) {
                     'machine' { Get-MachineError $request }
@@ -86,6 +88,8 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
             $ErrorActionPreference = 'Stop'
             # the browser has checked most of this; what counts is checked here
             . $serverData
+            $wrong = @(Get-RequestKindError $EventData.Context)
+            if ($wrong) { return $wrong }
             $request = ConvertTo-ServerRequest $EventData.Context
             $problems = @(
                 Get-PurposeError $request

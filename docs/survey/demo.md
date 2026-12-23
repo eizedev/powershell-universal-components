@@ -20,7 +20,8 @@ App content (admin console > Apps > create, or a script):
 New-UDSurveyShowcase
 ```
 
-Each of the three pages answers one question.
+Each of the three pages answers one question. Whether you need the module for your form at all:
+[When PSU's own form is enough](index.md#when-psus-own-form-is-enough).
 
 ## How does a step show only when it applies?
 
@@ -52,8 +53,8 @@ query work the same way: [A form from a table](fields.md#a-form-from-a-table).
 
 A condition is a cell such as `contract=External` or `place=Home|Both`. `Onboarding.Data.ps1` makes two
 things of it: `-VisibleIf` for the browser and the check on the server. It reads the types and columns this
-form needs, not all of `New-UDSurveyField`. Any other row stops the page with an error that names it, so no
-answer goes unchecked.
+form needs, not all of `New-UDSurveyField`. Anything else in the file stops the page with an error that
+names what is wrong, so no answer goes unchecked.
 
 ## Can a form come from a JSON file?
 
@@ -67,8 +68,9 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 
 - All data is invented. A finished form shows the checked answers and sends them nowhere.
 - A reader can send other answers than the form offers, also a list for a text field. Each `-OnFinish`
-  first gives every answer its type, then checks it: a switch is true or false, a number a number, and an
-  empty answer `$null`. An answer that does not fit is refused, not changed: 9.5 GB does not become 10. Keep both in your own app.
+  takes two steps. First it gives every answer its type: a switch is true or false, a number a number, and
+  an empty answer `$null`. Then it checks the values. Keep both steps in your own app. An answer that does
+  not fit is refused in either step, not changed: 9.5 GB does not become 10.
 - The checks are functions in a file per page, and each script that checks loads that file first. PSU hands a script
   only the variables it names itself. Do not keep a check as a script block in a variable: with several
   readers at the same time its result gets lost, and wrong answers pass.

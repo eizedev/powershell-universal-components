@@ -15,6 +15,8 @@ New-UDPage -Name 'Incident review' -Url '/incident' -Content {
         New-UDSurvey -Id 'incident' -FinishText 'Save review' -Definition $incidentForm -LoadOptions @{ service = { $services } } -OnFinish {
             $ErrorActionPreference = 'Stop'
             . $incidentData
+            $wrong = @(Get-ReviewKindError $EventData.Context)
+            if ($wrong) { return $wrong }
             $review = ConvertTo-IncidentReview $EventData.Context
             $problems = @(Get-ReviewError $review)
             if ($problems) { return $problems }
