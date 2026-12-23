@@ -6,11 +6,22 @@ $incidentForm = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'incident-form
 $services = 'Customer portal', 'File service', 'Mail', 'Remote access', 'Webshop'
 
 # The kind of answer each question takes, and in a table each column. A new question of the definition needs a
-# line here, one in ConvertTo-IncidentReview and, for what it demands, one in Get-ReviewError.
+# line here, one in ConvertTo-IncidentReview and, for what it demands, one in Get-ReviewError. A new rule for a
+# known question, such as isRequired, needs its check there too: the browser keeps it, a changed answer does not.
 $reviewKinds = [ordered]@{
     service = 'One'; severity = 'One'; customers = 'One'
     timeline = @{ time = 'One'; event = 'One'; source = 'One' }
     prevention = 'List'; action = 'One'
+}
+
+function Get-FormQuestion {
+    <# .SYNOPSIS The questions among these elements, also those inside a panel. A text or a picture takes no answer. #>
+    [CmdletBinding()]
+    param([AllowNull()][object[]]$Element)
+    foreach ($entry in $Element) {
+        if ($entry.type -eq 'panel') { Get-FormQuestion $entry.elements }
+        elseif ($entry.type -notin 'html', 'image') { $entry }
+    }
 }
 
 function Get-UnknownQuestion {
@@ -28,7 +39,7 @@ function Get-UnknownQuestion {
 
 #region What the definition offers and limits
 $questions = @{}
-foreach ($element in ($incidentForm | ConvertFrom-Json).pages.elements) { $questions[$element.name] = $element }
+foreach ($element in Get-FormQuestion ($incidentForm | ConvertFrom-Json).pages.elements) { $questions[$element.name] = $element }
 # the form would show a question that the checks do not know, and its answer would be lost without a word
 $unknown = @(Get-UnknownQuestion)
 if ($unknown) { throw "incident-form.json: the checks do not know the question $($unknown -join ', '). Add it to `$reviewKinds, ConvertTo-IncidentReview and Get-ReviewError in Incident.Data.ps1." }
