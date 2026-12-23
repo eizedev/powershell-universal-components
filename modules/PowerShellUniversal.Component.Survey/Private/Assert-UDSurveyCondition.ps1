@@ -20,8 +20,7 @@ function Assert-UDSurveyCondition {
     $listTypes = 'tagbox', 'checkbox'
     $lists = @($Info.Elements | Where-Object { $_.Type -in $listTypes } | ForEach-Object Name)
     foreach ($expression in $Info.Expressions) {
-        # texts in quotes may hold braces of their own; an empty one stays empty
-        $text = $expression.Text -replace '''(?>(?:\\[''"]|[^''])*)''', { $_.Length -gt 2 ? "'x'" : "''" }
+        $text = Get-UDSurveyBareExpression -Expression $expression.Text
         foreach ($match in [regex]::Matches($text, '\{#?(?<panel>panel\.)?(?<name>[^{}.\[]+)[^{}]*\}(?<contains>\s+(not)?contains\s)?')) {
             $name = $match.Groups['name'].Value
             if (-not $match.Groups['panel'].Success -and $name -in 'panel', 'parentPanel', 'item', 'row', 'survey', 'page') { continue }

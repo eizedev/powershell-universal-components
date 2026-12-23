@@ -112,6 +112,7 @@ Describe 'Conditions' {
         @{ Condition = { $Context.a -eq '' -and $Context.m -eq 'x' } }
         @{ Condition = "({m}) = 'x'" }, @{ Condition = "'x' = (({m}))" }, @{ Condition = "!({m} = 'x')" }, @{ Condition = "{m} notequal 'x'" }, @{ Condition = "{m} Equal 'x'" }
         @{ Condition = "'x' equal {m}" }, @{ Condition = '{m} greaterorequal 1' }, @{ Condition = '{m} lessorequal 1' }, @{ Condition = '1 less {m}' }, @{ Condition = '{m} greater 1' }
+        @{ Condition = '{m} = "x"' }, @{ Condition = '{m} notequal "x"' }, @{ Condition = '"x" = {m}' }
     ) {
         $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
         { New-UDSurvey -Content $content } | Should -Throw -ErrorId 'UDSurvey.Condition*' -ExpectedMessage '*several values*-contains*'
@@ -126,6 +127,7 @@ Describe 'Conditions' {
         @{ Condition = "{m} = ['x']" }, @{ Condition = "{m} = {c}" }, @{ Condition = "{m[0]} = 'x'" }, @{ Condition = '{m.length} > 1' }, @{ Condition = "{m} = ''" }
         @{ Condition = 'count({m}) > 1' }, @{ Condition = '1 less count( {m} )' }, @{ Condition = 'sum({m}) = 2' }, @{ Condition = '{a} = {m} + 1' }, @{ Condition = '2 * {m} = 4' }
         @{ Condition = '({a} > 1) = ({m} notempty)' }, @{ Condition = '{m} notequal {c}' }
+        @{ Condition = '{m} = ""' }, @{ Condition = '{a} = "{m} = 1"' }
     ) {
         $content = { New-UDSurveyField -Name a; New-UDSurveyField -Name m -Type MultiSelect -Options 'x', 'y'; New-UDSurveyField -Name c -Type Checkbox -Options 'x', 'y'; New-UDSurveyField -Name b -VisibleIf $Condition }
         New-UDSurvey -Content $content | Should -Not -BeNullOrEmpty

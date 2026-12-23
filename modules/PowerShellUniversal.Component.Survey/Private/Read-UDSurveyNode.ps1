@@ -50,6 +50,7 @@ function Read-UDSurveyNode {
     $answers = Read-UDSurveyAnswerName -Node $Node -Class $Class -Place $Place -Names $Result.Names
     foreach ($key in @($Node.Keys)) {
         $keyPath = $Path ? "$Path.$key" : $key
+        if ($key -ceq 'type' -and $Class -eq 'matrixdropdowncolumn') { $Result.Problems.Add(('{0}: a column names the type of its cells with "cellType".' -f $keyPath)); continue }
         if ($key -ceq 'type' -or ($Class -eq 'survey' -and $key -ceq '$schema')) { continue }
         if (-not $keys.ContainsKey($key)) {
             $close = @($keys.Keys | Where-Object { $_ -eq $key })

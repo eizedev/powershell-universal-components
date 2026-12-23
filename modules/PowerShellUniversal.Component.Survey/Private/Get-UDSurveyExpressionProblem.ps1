@@ -42,6 +42,7 @@ function Get-UDSurveyExpressionProblem {
         }
         if ($kind -eq 'word' -and ($next = $openCall.Match($Expression, $position)).Success) {
             if ($text -notin $Script:DefinitionKeys.functions) { return 'uses the function "{0}", which does not exist' -f $text }
+            if ($next.Length -gt 1) { return 'has a space between "{0}" and its bracket' -f $text }
             if (-not $needsValue) { return 'misses an operator before "{0}"' -f $text }
             $position += $next.Length
             $brackets.Push('call')
