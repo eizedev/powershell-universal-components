@@ -9,16 +9,18 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
-- **Security:** a text in the CSV export can no longer run as a formula when a spreadsheet splits the file at another separator ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when a spreadsheet splits it elsewhere ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - The CSV export writes numbers with the digits 0 to 9 and a plain `-` in every language, so that programs read them as numbers.
-- The CSV export writes numbers with 15 significant digits, and one below 0.0000000001 no longer becomes 0.
+- The CSV export writes small numbers with up to 15 significant digits, and one below 0.0000000001 no longer becomes 0.
 - A CSV export of one column puts a value such as `1,5` in quotes, so that programs do not split it.
 - **Security:** in a `candlestick` chart, an object in the `-X` column can no longer make a reader's browser request an address from the data.
 - The CSV and XLSX exports leave out invisible characters that change the text direction.
-- An XLSX export opens in Excel when a text is longer than a cell can hold or has characters Excel refuses, or a number is infinite.
+- An XLSX export opens in Excel with a text longer than 32,767 characters, which is cut, and with an infinite number.
+- An XLSX export leaves out characters Excel refuses, so that Excel opens it.
 - A sheet name Excel refuses, such as `History`, is changed in the XLSX export.
-- The toolbox no longer lies over the plot or its labels: plots start up to 27 px lower with one, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
+- The toolbox no longer lies over the plot or its labels: with a toolbox, plots start up to 27 px lower, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
 
 ## [0.5.0] - 2026-12-12
 
