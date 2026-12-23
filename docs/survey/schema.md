@@ -26,8 +26,12 @@ New-UDSurvey -Definition @{
 
 The keys and types are SurveyJS's own, described in the
 [SurveyJS documentation](https://surveyjs.io/form-library/documentation/design-survey/create-a-simple-survey).
-The commands cover the common fields. A definition adds rating, ranking, matrix, image picker, signature, and
-HTML. Files cannot be uploaded. The answer to a signature is a picture as text; only `-OnFinish` gets it.
+The commands cover the common fields. A definition adds rating, ranking, matrix, image picker, signature, rich text, and
+HTML. Files cannot be uploaded.
+
+- The answer to a signature is a picture as text; only `-OnFinish` gets it.
+- The answer to rich text (`richtext`) is HTML. A script that shows it elsewhere must treat it as input from the
+  reader and clean it first: [a forged request](events.md#security) can hold any HTML.
 
 ## Mistakes are found when the app loads
 
@@ -113,6 +117,7 @@ or JavaScript. Still, a definition works with the rights of the reader who opens
 | an address that redirects | a list fails; a picture or a video follows the redirect of an allowed server |
 | links in HTML | lead to the same addresses, to `mailto:` and `tel:`, and open in a new tab |
 | HTML | shows formatting, links and pictures; scripts, forms, inputs, and styles are removed |
+| links in a rich text field | lead to the same addresses, written in full with `http` or `https`, and to `mailto:`; other links, pictures, and scripts are removed |
 | answers in HTML and titles | appear as text, never as HTML |
 | names of fields, and names in braces in texts and conditions, not in values or the texts of options | decide which values of `-Context` reach the browser, and which answers your scripts get |
 
