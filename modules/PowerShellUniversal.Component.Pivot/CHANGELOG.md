@@ -11,7 +11,21 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   the file at another separator ([what is guarded](https://pivotkit.eize.dev/security/#exports)).
     - Who is affected: 0.18.1 and earlier, where the data holds text from strangers, and a program that
       reads this file: in a file with `,` it now finds `Meet;'=2+3`.
-    - What to do: update. For a program, take **CSV, unchanged**, which has no guard.
+    - What to do: update, and for `Invoke-UDPivotReport` also pivotkit-cli to 0.12.0 and pivotkit-server to
+      0.13.0. For a program, take **CSV, unchanged**, which has no guard.
+- A small crafted Excel file is refused with an error; it could block the reader's browser tab or use up its
+  memory ([limits](https://powershell-universal-components.eize.dev/pivot/import/#limits)).
+    - Who is affected: 0.4.0 to 0.18.1 with `-AllowImport`, when a reader loads such a file. The PSU server
+      does not read it, and no data is disclosed or changed.
+    - What to do: update. Until then leave out `-AllowImport`, or load Excel files from sources you trust only.
+- A report with more than 25,000,000 characters of List Unique values, or an export with more than 300,000,000,
+  is refused ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+    - Who is affected: 0.18.1 and earlier. A view, also one from a link, could use up the memory of the
+      reader's browser, and with `Invoke-UDPivotReport` that of the PSU server or the pivotkit-server.
+      No data is disclosed or changed.
+    - What to do: update, and for `Invoke-UDPivotReport` also pivotkit-cli to 0.12.0 and pivotkit-server to
+      0.13.0. Until then set `-NoAddressBar` and open views only from people you trust. Where a report of
+      yours is refused, take a field off.
 
 ### Added
 
@@ -60,8 +74,6 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - Who is affected: readers who load workbooks that a program other than Excel wrote.
     - What to do: try one workbook of each program. Open a refused one in Excel and save it, or correct
       the program.
-- A result with more than 25,000,000 characters of List Unique values, and an export with more than
-  300,000,000, is refused: take a field off ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
 - Bundles pivotkit-react 0.19.0 ([#528](https://github.com/eizedev/powershell-universal-components/issues/528)); the
   [pivotkit changelog](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.19.0/packages/pivotkit-react/CHANGELOG.md)
   has every change.
