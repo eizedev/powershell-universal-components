@@ -99,10 +99,22 @@ many entries as needed, between `-Minimum` and `-Maximum`, and each has its own 
 - When `-Context` brings fewer entries than `-Minimum`, the form adds new ones. `-Maximum` limits only what a reader
   adds: more entries from `-Context` stay.
 - `{panelIndex}` in `-EntryTitle` is the number of the entry, `{panel.name}` an answer of it.
-- A condition reads a field of the same entry as `$Item.<field>`, and a list script as `$EventData.Item.<field>`.
+- A condition reads a field of the same entry as `$Item.<field>`.
 - Without `-Maximum`, a reader can add 100 entries.
-- A repeating group cannot stand in another one, such as several disks for each of several servers: the module stops
+- A group with `-Repeat` cannot stand in another one, such as several disks for each of several servers: the module stops
   with an error.
+
+Each entry can also load its own list. The script reads the fields of its entry from `$EventData.Item`:
+
+```powershell
+$sizes = @{ Test = 'Small', 'Medium'; Production = 'Medium', 'Large' }
+New-UDSurvey -Content {
+    New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat -Minimum 1 -Content {
+        New-UDSurveyField -Name environment -Type Select -Label 'Environment' -Required -Options 'Test', 'Production'
+        New-UDSurveyField -Name size -Type Select -Label 'Size' -Required -LoadOptions { $sizes[[string]$EventData.Item.environment] }
+    }
+}
+```
 
 ## A form from a table
 
