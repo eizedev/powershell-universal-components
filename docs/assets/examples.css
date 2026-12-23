@@ -74,11 +74,20 @@
   content: none;
 }
 
-/* the progress bar of a survey form is a list inside the component, not a list of the page */
+/* The survey form stands in the page, so the page's rules for text, lists and pictures reach it. The
+   component needs its own again: its text, its progress bar (a list) and its square icons. */
+.psu-example .udsv {
+  letter-spacing: normal;
+  line-height: normal;
+  overflow-wrap: normal;
+}
 .md-typeset .psu-example .udsv ul.sd-progress-buttons__list {
   display: flex;
   margin: 0;
 }
 .md-typeset .psu-example .udsv .sd-progress-buttons__list li {
   margin: 0;
+}
+.psu-example .udsv svg {
+  aspect-ratio: 1;
 }

@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, forms, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects.
 ---
 
 # Components for PowerShell Universal apps
@@ -19,6 +19,7 @@ component is drawn in the browser.
 - [**Pivot**](pivot/index.md)<br>`New-UDPivotReport`: a pivot report builder with table, chart, views and Excel export.
 - [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
+- [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
 
 </div>
 
@@ -124,6 +125,23 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 [Perspective overview](perspective/index.md){ .md-button .md-button--primary }
 [Using the viewer](perspective/using.md){ .md-button }
 
+## Survey
+
+`New-UDSurvey` puts forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library) into an app. A
+list loads from PowerShell once the answers it needs are there, and a field or a step that does not apply stays out.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Survey
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+
+![A survey form in the light theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-light.png#only-light)
+![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
+
+[Survey overview](survey/index.md){ .md-button .md-button--primary }
+[Fields that depend on each other](survey/dependencies.md){ .md-button }
+
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
 ## Requirements
@@ -144,7 +162,7 @@ Ask questions and share ideas in [GitHub Discussions](https://github.com/eizedev
 
 MIT. The bundled libraries keep their own licenses: Apache ECharts (Apache-2.0), ZRender
 (BSD-3-Clause), fflate (MIT), tslib (0BSD), pivotkit,
-dnd-kit and Preact Signals (MIT), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
+dnd-kit and Preact Signals (MIT), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), SurveyJS Form Library (MIT), DOMPurify (Apache-2.0 or MPL-2.0), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
 (`buffer-pipe`, `leb128`), MPL-2.0. The build writes their texts into each module's
 `THIRD-PARTY-NOTICES.txt`. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
 and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

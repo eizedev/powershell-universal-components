@@ -13,9 +13,10 @@ Install-PSResource -Name PowerShellUniversal.Component.ECharts
 Install-PSResource -Name PowerShellUniversal.Component.Pivot
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
+Install-PSResource -Name PowerShellUniversal.Component.Survey
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -88,9 +89,21 @@ Or as a table readers rearrange themselves:
 New-UDPerspective -Data (Invoke-Sqlcmd -Query 'SELECT * FROM Tickets') -GroupBy Team -SplitBy Priority -Columns Id -Aggregates @{ Id = 'count' }
 ```
 
+A form asks for data instead of showing it. The list of clusters follows the site:
+
+```powershell
+$clusters = @{ Berlin = 'BER-A', 'BER-B'; Hamburg = @('HAM-A') }
+New-UDSurvey -Content {
+    New-UDSurveyField -Name site -Type Select -Label 'Site' -Required -Options 'Berlin', 'Hamburg'
+    New-UDSurveyField -Name cluster -Type Select -Label 'Cluster' -Required -LoadOptions { $clusters[[string]$EventData.Context.site] }
+} -OnFinish {
+    Show-UDToast -Message "Requested on $($EventData.Context.cluster)"
+}
+```
+
 ### How the modules convert data
 
-Every module converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more
+Every module that shows data converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more
 whose columns hold text, numbers, booleans, GUIDs, dates or TimeSpans goes through a small C# class. The
 module compiles it with `Add-Type` the first time it needs it. That takes about 2 seconds, once per PSU
 process: PSU runs its apps in its own process, so once after PSU starts, not per app start. Where

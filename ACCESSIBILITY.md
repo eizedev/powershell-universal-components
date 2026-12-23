@@ -47,6 +47,12 @@ Each module wraps a library and offers what that library offers.
 - **Perspective**: `New-UDPerspective` adds a toolbar with named buttons. The viewer itself is
   Perspective's ([For the app](https://powershell-universal-components.eize.dev/perspective/using/#for-the-app)).
 
+- **Survey**: `New-UDSurvey` shows SurveyJS's fields, with labels and a mark at required ones.
+  - After a change of step the focus goes to the form, after a failed check to the first field with an
+    error, and after a failed list to its Try again button.
+  - A line under a field with a list says in text whether it waits, loads or has failed.
+  - The marks that turn while something loads stand still for readers who asked for reduced motion.
+
 ## How it is checked
 
 - The browser tests run the documentation site in Chromium, Firefox and WebKit. They run the
@@ -78,6 +84,7 @@ The PowerShell Universal versions and browsers under
   off at the left and right ([#464](https://github.com/eizedev/powershell-universal-components/issues/464)).
 - While an event calendar is enlarged, Tab can move to the page's controls behind it; Escape or the
   button leaves the enlarged view ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
+- The survey form is not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier

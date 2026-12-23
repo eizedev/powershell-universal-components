@@ -37,12 +37,27 @@ const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
 // what shows that an example has drawn: the pivot report's table, a chart's canvas, Perspective's grid
-const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer" };
-// page, example id, file name (without -light/-dark) and kind of component
+const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question" };
+// the form a reader has filled in up to its last step: vc-prod, Hamburg, its only cluster and a name
+async function fillMachine(example) {
+    const press = (name) => example.getByRole("button", { name, exact: true }).click();
+    await example.getByText("vc-prod", { exact: true }).click();
+    await press("Next");
+    await example.getByText("Hamburg", { exact: true }).click();
+    await press("Next");
+    await example.locator(".sd-dropdown").click();
+    // the list opens on the page's body
+    await example.page().getByRole("option", { name: "HAM-A" }).click();
+    const name = example.getByRole("textbox", { name: "Name" });
+    await name.fill("web01");
+    await name.blur();
+}
+// page, example id, file name (without -light/-dark), kind of component and what a reader does before the shot
 const SHOTS = [
     ["/echarts/lines-and-time/", "temperature-of-six-cities", "echarts-weather", "echarts"],
     ["/perspective/view/", "temperature-per-city", "perspective-weather", "perspective"],
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
+    ["/survey/dependencies/", "which-cluster-can-take-the-new-machine", "survey-machine", "survey", fillMachine],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
@@ -57,11 +72,12 @@ const SHOT_LAYOUT = `.md-sidebar, .psu-example-label { display: none !important;
 async function siteShots(browser) {
     for (const scheme of ["light", "dark"]) {
         const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
-        for (const [path, id, name, kind] of SHOTS) {
+        for (const [path, id, name, kind, prepare] of SHOTS) {
             await page.goto(base + path);
             const example = page.locator(`[data-example="${id}"]`);
             await example.locator(DRAWN[kind]).first().waitFor();
             await page.addStyleTag({ content: SHOT_LAYOUT });
+            await prepare?.(example);
             // let fonts, the new width and the charts' entry animation settle
             await page.waitForTimeout(2500);
             await example.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });

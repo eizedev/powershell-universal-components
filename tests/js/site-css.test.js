@@ -15,8 +15,9 @@ const require = createRequire(import.meta.url);
 const pivotModule = path.join(root, "modules", "PowerShellUniversal.Component.Pivot");
 const installed = existsSync(path.join(pivotModule, "node_modules", "pivotkit-react"));
 
-/** The .css files below a folder, without nested node_modules. */
+/** The .css files below a folder, without nested node_modules; a .css file is itself. */
 function cssFiles(dir) {
+    if (dir.endsWith(".css")) return [dir];
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) return entry.name === "node_modules" ? [] : cssFiles(full);

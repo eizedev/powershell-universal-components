@@ -65,7 +65,7 @@ module.exports = {
                             path.join(pivotModules, "pivotkit-react"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Pivot", "Components"),
                             path.join(perspectiveModules, "@perspective-dev", "viewer", "dist", "css"),
                             path.join(calendarModules, "@event-calendar", "core", "dist"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "Components"),
-                            path.join(surveyModules, "survey-core"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Survey", "Components")
+                            path.join(surveyModules, "survey-core", "survey-core.css"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Survey", "Components")
                         ],
                         type: "asset/source"
                     },

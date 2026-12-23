@@ -96,11 +96,12 @@ function Get-HeadingAnchor([string]$Text) {
     (($Text -replace '[^\w\s-]', '').Trim().ToLowerInvariant() -replace '[-\s]+', '-')
 }
 
-# the code as written in examples.ps1, without the indentation of the file
+# the code as written in examples.ps1, without the indentation of the file; a here-string's lines start
+# further left than the code and stay as they are
 function Format-ExampleCode([scriptblock]$Code) {
     $lines = $Code.ToString().TrimEnd().Trim("`r", "`n") -split '\r?\n'
-    $indent = ($lines | Where-Object { $_.Trim() } | ForEach-Object { $_.Length - $_.TrimStart().Length } | Measure-Object -Minimum).Minimum
-    ($lines | ForEach-Object { if ($_.Length -ge $indent) { $_.Substring($indent) } else { $_.TrimStart() } }) -join "`n"
+    $indent = [regex]::Match($lines[0], '^ *').Value
+    ($lines | ForEach-Object { $_ -replace "^$indent" }) -join "`n"
 }
 
 # hashtable -> plain data for JSON; endpoints become "__event__"
