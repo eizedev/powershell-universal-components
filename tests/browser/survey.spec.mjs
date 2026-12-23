@@ -1,5 +1,6 @@
 // The form of New-UDSurvey in a real page: what a reader sees and where the focus is, which the unit tests
 // (tests/js/survey-form.test.js) cannot show. The page stands in for a PSU app (survey-page.mjs).
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { formWith, isBuilt, openForm, pictures } from "./survey-page.mjs";
 
@@ -219,6 +220,97 @@ for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "survey-net
         expect(failed).toEqual([]);
     });
 }
+
+/** Opens a list with the mouse and takes an entry. Forced: SurveyJS lays the shown value over the input, and the click works there too. */
+async function choose(page, name, entry) {
+    const list = page.getByRole("combobox", { name, exact: true });
+    // an open list closes when the page scrolls
+    await list.scrollIntoViewIfNeeded();
+    await wait(200);
+    await list.click({ force: true });
+    await page.getByRole("option", { name: entry, exact: true }).filter({ visible: true }).click();
+}
+
+/** The reader types and clicks a button while the field still has the focus: only the press ends the typing. */
+async function typeAndClick(page, name, value, label) {
+    await field(page, name).click();
+    await page.keyboard.type(value);
+    const box = await button(page, label).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await wait(300);
+}
+
+const shownBy = (name, more = {}) => text(name, { visibleIf: "{a} = 'yes'", ...more });
+for (const [label, more] of Object.entries({ Next: { pages: [{ name: "last", elements: [text("z")] }] }, Review: { props: { review: true } }, Finish: {} })) {
+    for (const isRequired of [true, false]) {
+        test(`${label} pressed out of a field that shows ${isRequired ? "a required" : "another"} one: the reader sees it first`, async ({ page }) => {
+            const pages = [{ name: "one", elements: [text("a"), shownBy("late", { isRequired })] }, ...(more.pages ?? [])];
+            const { calls } = await openForm(page, { pages }, { props: more.props, scripts: { onFinish: () => null } });
+            await typeAndClick(page, "a", "yes", label);
+            await expect(field(page, "late")).toBeEditable();
+            await expect(page.locator("#form")).not.toHaveAttribute("data-busy");
+            expect(calls).toHaveLength(0);
+            await field(page, "late").fill("seen");
+            await button(page, label).click();
+            if (label === "Next") await expect(field(page, "z")).toBeVisible();
+            else if (label === "Review") await expect(page.getByRole("button", { name: /^Edit/ }).first()).toBeVisible();
+            else await expect.poll(() => calls.length).toBe(1);
+        });
+    }
+    test(`${label} pressed out of a field that shows a step: the reader gets to it`, async ({ page }) => {
+        const { calls } = await openForm(page, { pages: [{ name: "one", elements: [text("a")] }, { name: "late", visibleIf: "{a} = 'yes'", elements: [text("b")] }, ...(more.pages ?? [])] }, { props: more.props, scripts: { onFinish: () => null } });
+        await typeAndClick(page, "a", "yes", label);
+        expect(calls).toHaveLength(0);
+        // a press on a button that goes with the new step is no click on the one that takes its place
+        if (!(await field(page, "b").isVisible())) await button(page, "Next").click();
+        await expect(field(page, "b")).toBeEditable();
+    });
+}
+
+test("the message at a field goes when the reader fills it in after a refused Finish", async ({ page }) => {
+    await openForm(page, { elements: [text("a", { isRequired: true }), { type: "dropdown", name: "size", title: "size", choices: ["x", "y"], isRequired: true }] });
+    await button(page, "Finish").click();
+    const messages = page.getByText("Please fill in this field.");
+    await expect(messages).toHaveCount(2);
+    await field(page, "a").fill("x");
+    await page.keyboard.press("Tab");
+    await expect(messages).toHaveCount(1);
+    await choose(page, "size", "y");
+    await expect(messages).toHaveCount(0);
+});
+
+// PSU also runs where there is no internet: the form brings everything it needs
+test("a form without addresses of its own asks no server for anything: every type of field, filled in and reviewed", async ({ page }) => {
+    const { elements: types } = JSON.parse(readFileSync(new URL("../../modules/PowerShellUniversal.Component.Survey/definition-keys.json", import.meta.url), "utf8"));
+    const parts = {
+        html: { html: "<b>Text</b>" }, expression: { expression: "1 + 1" }, multipletext: { items: [{ name: "one" }] }, paneldynamic: { panelCount: 1, templateElements: [text("inner")] }, panel: { elements: [text("inside")] },
+        matrix: { columns: ["a"], rows: ["r"] }, matrixdropdown: { columns: [{ name: "c" }], rows: ["r"], choices: [1] }, matrixdynamic: { columns: [{ name: "c" }], choices: [1] }, image: {}, imagemap: { areas: [] }
+    };
+    const definition = { showTimer: true, timeLimit: 600, showTOC: true, elements: [
+        ...types.map((type) => ({ type, name: type, title: type, choices: parts[type] ? undefined : ["x", "y"], ...parts[type] })),
+        ...["date", "datetime-local", "color", "range", "time", "tel"].map((inputType) => text(`t-${inputType}`, { inputType }))
+    ].map((element) => JSON.parse(JSON.stringify(element))) };
+    const { asked, calls } = await openForm(page, definition, { props: { review: true }, scripts: { onFinish: () => null } });
+    for (const type of types) await expect(page.locator(`[data-name=${type}], [id$=_${type}]`).or(page.getByText(type, { exact: true })).first(), type).toBeAttached();
+    const pad = page.locator("[data-name=signaturepad] canvas");
+    await pad.scrollIntoViewIfNeeded();
+    const box = await pad.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 90, box.y + 60, { steps: 5 });
+    await page.mouse.up();
+    await choose(page, "dropdown", "y");
+    await page.locator("[data-name=richtext] [contenteditable]").click();
+    await page.keyboard.type("note");
+    await button(page, "Review").click();
+    await expect(page.getByRole("button", { name: /^Edit/ }).first()).toBeVisible();
+    await button(page, "Finish").click();
+    await expect.poll(() => calls.length).toBe(1);
+    expect(calls[0].data.Context).toMatchObject({ dropdown: "y", richtext: "note", signaturepad: expect.stringMatching(/^data:image\//) });
+    expect(asked).toEqual([]);
+});
 
 test("PSU mounts the form anew: answers and step stay, a running -OnFinish shows its result", async ({ page }) => {
     let go;
