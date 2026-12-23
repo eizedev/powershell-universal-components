@@ -101,8 +101,8 @@ many entries as needed, between `-Minimum` and `-Maximum`, and each has its own 
 - `{panelIndex}` in `-EntryTitle` is the number of the entry, `{panel.name}` an answer of it.
 - A condition reads a field of the same entry as `$Item.<field>`.
 - Without `-Maximum`, a reader can add 100 entries.
-- A group with `-Repeat` cannot stand in another one, such as several disks for each of several servers: the module stops
-  with an error.
+- With the commands, a group with `-Repeat` cannot stand in another one, such as several disks for each of several
+  servers: the module stops with an error.
 
 Each entry can also load its own list. The script reads the fields of its entry from `$EventData.Item`:
 

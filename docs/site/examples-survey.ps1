@@ -99,9 +99,11 @@
         }
     }
     @{ Section = 'Survey'; Title = 'How do I order several servers in one request?'; Text = 'Press Add a server: each server has its own fields, and only a Production server asks for a change number. Review shows them all.'; Code = {
-            $sizes, $environments = @('Small', 'Medium', 'Large'), @('Test', 'Production')
+            $sizes = 'Small', 'Medium', 'Large'
+            $environments = 'Test', 'Production'
             # for the browser and PowerShell; (?!\n) because $ in PowerShell also matches before a line break at the end
-            $namePattern, $changePattern = '^[a-z][a-z0-9-]{1,14}$(?!\n)', '^CHG[0-9]{7}$(?!\n)'
+            $namePattern = '^[a-z][a-z0-9-]{1,14}$(?!\n)'
+            $changePattern = '^CHG[0-9]{7}$(?!\n)'
 
             New-UDSurvey -Review -FinishText 'Order' -Content {
                 New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat -Minimum 1 -Maximum 10 -EntryTitle 'Server {panelIndex}' -AddText 'Add a server' -Content {
@@ -117,14 +119,17 @@
                 if ($answers.Count -notin 1..10) { return New-UDSurveyError -Field servers -Message 'Order 1 to 10 servers.' }
                 $servers = @()
                 foreach ($answer in $answers) {
-                    [string]$name, [string]$size, [string]$environment, [string]$change = $answer.name, $answer.size, $answer.environment, $answer.change
-                    $field, $message = if ($name -cnotmatch $namePattern) { 'name', 'Enter a valid name.' }
-                    elseif ($name -in $servers.Name) { 'name', 'Another server has this name.' }
-                    elseif ($size -cnotin $sizes) { 'size', 'Choose a size.' }
-                    elseif ($environment -cnotin $environments) { 'environment', 'Choose an environment.' }
-                    elseif ($environment -eq 'Production' -and $change -cnotmatch $changePattern) { 'change', 'Enter a change number.' }
-                    if ($field) { return New-UDSurveyError -Field "servers[$($servers.Count)].$field" -Message $message }
-                    $servers += [pscustomobject]@{ Name = $name; Size = $size; Environment = $environment; Change = $environment -eq 'Production' ? $change : $null }
+                    [string]$name = $answer.name
+                    [string]$size = $answer.size
+                    [string]$environment = $answer.environment
+                    [string]$change = $environment -eq 'Production' ? $answer.change : ''
+                    $entry = "servers[$($servers.Count)]"
+                    if ($name -cnotmatch $namePattern) { return New-UDSurveyError -Field "$entry.name" -Message 'Enter a valid name.' }
+                    if ($name -in $servers.Name) { return New-UDSurveyError -Field "$entry.name" -Message 'Another server has this name.' }
+                    if ($size -cnotin $sizes) { return New-UDSurveyError -Field "$entry.size" -Message 'Choose a size.' }
+                    if ($environment -cnotin $environments) { return New-UDSurveyError -Field "$entry.environment" -Message 'Choose an environment.' }
+                    if ($environment -eq 'Production' -and $change -cnotmatch $changePattern) { return New-UDSurveyError -Field "$entry.change" -Message 'Enter a change number.' }
+                    $servers += [pscustomobject]@{ Name = $name; Size = $size; Environment = $environment; Change = $change }
                 }
                 foreach ($server in $servers) {
                     # your own command goes here, once per server

@@ -17,7 +17,7 @@ description: "New-UDSurvey - forms in PSU apps whose fields depend on each other
 - A field or a whole step shows only when it applies.
 - The browser checks required fields, limits and patterns. Your script checks the rest and puts its
   message at the field.
-- Readers review all answers before they send them, and go back to any step.
+- With `-Review`, readers see all answers once more before they send them, and can go back to any step.
 
 You write the form with PowerShell commands. Or take a [SurveyJS definition](schema.md) in JSON: it adds ranking,
 matrix, image picker, and signature.
@@ -44,15 +44,15 @@ the fields.
 
 PSU comes with [`New-UDForm`](https://docs.devolutions.net/powershell-universal/apps/components/inputs/form)
 and [`New-UDStepper`](https://docs.devolutions.net/powershell-universal/apps/components/navigation/stepper).
-`New-UDSurvey` does not replace them. PSU's own form is enough, and needs no extra module, when its fields are always
-the same, when it holds other PSU controls such as a table or a file upload, or when it asks for the parameters of a
-script. `New-UDSurvey` is for a form whose fields, lists and steps depend on each other, or that takes several entries
-with fields of their own.
+`New-UDSurvey` does not replace them. PSU's own form is enough, and needs no extra module, for one entry whose fields
+are always the same, or for the parameters of a script. Use it too when the form must hold other PSU controls, such as a
+table or a file upload: `New-UDSurvey` cannot. `New-UDSurvey` is for a form whose fields, lists and steps depend on each
+other, or that takes several entries.
 
 | You need | `New-UDSurvey` | PSU's own form and stepper |
 | --- | --- | --- |
-| several servers in one request | `-Repeat`: every field type, with conditions and lists from PowerShell per entry | `New-UDForm -Schema` with an array: text, numbers, yes or no, and fixed lists, without `-OnValidate`. Or rows your script draws |
-| a list or a field that depends on an answer | `-LoadOptions` and `-VisibleIf` at the field, also on the same step | in a later step, `New-UDStep -OnLoad` builds it from the answers so far; on the same step or form, your script redraws that part |
+| several servers in one request | `-Repeat`: every field type, with conditions and lists from PowerShell per entry | `New-UDForm -Schema` with an array: text, numbers, yes or no, and fixed lists, also with `dependencies` per entry, but without `-OnValidate`. Or rows your script draws |
+| a list or a field that depends on an answer | `-LoadOptions` and `-VisibleIf` at the field, also on the same step | in a later step, `New-UDStep -OnLoad` builds it from the answers so far; on the same step or form, your script redraws that part. With `New-UDForm -Schema`, `dependencies` does it for fixed choices |
 | a step that does not apply | leaves the form by itself: `-VisibleIf`, or empty lists with `-HideWhenEmpty` | your script sends the reader past it: `New-UDValidationResult -ActiveStep` |
 | a message from your script | at the field, or above the step | below the fields of the form, or at the step |
 | a review before sending | `-Review` | a last step you write |
