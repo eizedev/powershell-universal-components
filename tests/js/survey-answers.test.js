@@ -214,6 +214,30 @@ test("a list whose parent is emptied offers its old options no more, only the fi
     }
 });
 
+test("the third list of a chain gives up its options and answer as well, when the first field is emptied or changed", { skip }, async () => {
+    for (const next of [undefined, "2"]) {
+        const form = await formOf(plain({ elements: ["a", "b", "c"].map((name) => ({ type: "dropdown", name })) }), {
+            sources: [source("a", "as"), source("b", "bs", ["a"]), source("c", "cs", ["b"])],
+            scripts: { as: () => ["1", "2"], bs: ({ Context }) => [`b${Context.a}`], cs: ({ Context }) => [`c${Context.b}`] }
+        });
+        const choose = async (name, value) => {
+            await settle(5);
+            form.field(name).value = value;
+            await settle(5);
+        };
+        await choose("a", "1");
+        await choose("b", "b1");
+        await choose("c", "cb1");
+        await choose("a", next);
+        assert.deepEqual(form.field("c").choices.map((choice) => choice.value), []);
+        assert.deepEqual(plain(form.answers()), next ? { a: next } : {});
+        await choose("a", "1");
+        await choose("b", "b1");
+        assert.deepEqual(form.field("c").choices.map((choice) => choice.value), ["cb1"]);
+        assert.deepEqual(plain(form.answers()), { a: "1", b: "b1" }, "the old answer does not come back");
+    }
+});
+
 /** A field "child" whose list depends on "parent", alone, with options of its own, or in a repeating group. */
 const DEPENDENT = {
     "a list": {}, "a list and options of its own": { choices: ["z"] }, "several answers": { type: "checkbox" }
