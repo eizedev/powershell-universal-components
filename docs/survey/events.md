@@ -66,6 +66,9 @@ New-UDSurvey -Content {
 | `New-UDSurveyError`, or PSU's `New-UDValidationResult` | the message; the form stays filled |
 | PSU components, such as `New-UDAlert` | these components in place of the form |
 
+The page shows these components as they are. So give data to a command, such as the `-Text` of `New-UDAlert`, and
+leave none of it in the output of the script.
+
 ## When a script fails
 
 When `-OnFinish` or `-OnValidateStep` ends with an error, the form stays filled, says that it did not work, and
@@ -122,6 +125,7 @@ as well. `$User` is empty in an app without sign-in, and all readers would share
 - `-Context` takes a hashtable, an object, a row, or JSON. It wins over `-Value` of a field.
 - Names match in any case, and so do options, except those of a list that a script or an address loads. An option
   the field does not show is cleared, so `-Required` asks for it.
+- A `Switch` takes `$true` and `$false`, also as text or as 1 and 0. Any other value leaves it as it is.
 - The lists of the form load again. An answer the list no longer offers is dropped.
 - When a step of that name is gone from the form, `-ActiveStep` is an error. Check it first if your forms change.
 

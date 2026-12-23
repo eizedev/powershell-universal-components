@@ -17,7 +17,7 @@ $script:survey = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniv
 if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
 function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
 function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-# as PSU's own commands they return hashtables; New-UDElement writes into the attributes it gets
+# what they return is no text, as in PSU; New-UDElement writes into the attributes it gets
 function global:New-UDElement { param($Tag, $Attributes, $Content) if ($Attributes) { $Attributes['className'] = '' }; & $Content | ForEach-Object { $_ -is [string] ? @{ type = 'element'; text = $_ } : $_ } }
 function global:New-UDAlert { param($Severity, $Text) @{ type = 'mu-alert'; text = "$($Severity): $Text" } }
 foreach ($name in 'New-UDTypography', 'New-UDButton') { Set-Item -Path "function:global:$name" -Value { } }

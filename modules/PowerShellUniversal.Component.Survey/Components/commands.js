@@ -14,7 +14,7 @@ function setAnswers(survey, lists, context) {
             if (JSON.stringify(survey.getValue(name) ?? null) !== JSON.stringify(value)) survey.setValue(name, value);
         }
         // before the lists ask their scripts, which get the answers
-        clearUnseen(survey, lists.stateOf);
+        clearUnseen(survey, lists.fieldsWithList());
         lists.update();
     }
 }

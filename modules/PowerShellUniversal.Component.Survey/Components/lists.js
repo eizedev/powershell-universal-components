@@ -165,6 +165,11 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         update,
         schedule,
         stateOf,
+        /** Tells which fields have a list now, those of new entries and those nobody has asked for yet included. */
+        fieldsWithList() {
+            syncEntries(survey, sources, entries);
+            return (question) => Boolean(stateOf(question));
+        },
         statusOf,
         isPending,
         /** Resolves as soon as `test` holds; it is asked again after every change of a list. */

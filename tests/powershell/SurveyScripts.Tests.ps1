@@ -48,16 +48,35 @@ Describe 'The scripts of New-UDSurvey' {
         $s = New-UDSurvey -Id v -Content { New-UDSurveyField -Name a } -OnFinish {
             '{"type":"rawHtml","markup":"x"}'
             '{"type":"rawHtml","markup":"x"}' | ConvertFrom-Json
+            '[[{"type":"rawHtml","markup":"x"}]]' | ConvertFrom-Json -NoEnumerate
+            , @(, @([pscustomobject]@{ type = 'rawHtml' }, 'text', 1, $null))
+            $table = [System.Data.DataTable]::new()
+            $null = $table.Columns.Add('type')
+            $null = $table.Rows.Add('rawHtml')
+            $table
+            , $table
+            , $table.Rows
+            $table.Rows[0]
             New-UDSurveyError -Message $EventData.Context.a
+            , @(, [System.Collections.Generic.List[object]]@(@{ type = 'rawHtml'; markup = 'inner' }))
+            [UniversalDashboard.Models.Basics.Element]@{ Tag = 'p' }
             return @{ type = 'rawHtml'; markup = 'own' }
         }
         $EventData = [pscustomobject]@{ Context = [pscustomobject]@{ a = 'No' } }
         $given = @(& $s.onFinish.ScriptBlock)
-        $given.type | Should -Be 'ud-survey-error', 'rawHtml'
+        $given.type | Should -Be 'ud-survey-error', 'rawHtml', 'element', 'rawHtml'
         $given[0].message | Should -Be 'No'
-        $given[1].markup | Should -Be 'own'
+        $given[1].markup | Should -Be 'inner'
+        $given[2].Tag | Should -Be 'p' -Because 'New-UDElement returns an object of PSU'
+        $given[3].markup | Should -Be 'own'
         $failing = New-UDSurvey -Id v -Content { New-UDSurveyField -Name a } -OnFinish { throw 'gone' }
         { & $failing.onFinish.ScriptBlock } | Should -Throw 'gone'
+        $endpoint = [Endpoint]::new({ param($first) @{ type = 'element'; content = $first } })
+        $endpoint.ArgumentList = 'one', 'two'
+        $asked = New-UDSurvey -Id v -Content { New-UDSurveyField -Name a } -OnFinish $endpoint
+        $asked.onFinish.ArgumentList | Should -Be 'one', 'two'
+        $arguments = $asked.onFinish.ArgumentList
+        (& $asked.onFinish.ScriptBlock @arguments).content | Should -Be 'one'
     }
     It 'answers a list script with JSON text: rows, plain values, dates and nothing' {
         $s = New-UDSurvey -Id v -Content {
