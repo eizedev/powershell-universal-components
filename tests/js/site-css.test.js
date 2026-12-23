@@ -1,5 +1,5 @@
-// The documentation site reads the stylesheets of the pivot report, Perspective and the event calendar as
-// plain text (type "asset/source" in docs/site/webpack.config.cjs), for charts.jsx to put into the page.
+// The documentation site reads the stylesheets of the pivot report, Perspective, the event calendar and
+// the survey form as plain text (type "asset/source" in docs/site/webpack.config.cjs), for charts.jsx to put into the page.
 // That text is the file as it is: webpack resolves no @import and no url() in it and reports no error, so
 // the page would miss what they load. A data: URL loads nothing. This test reads the files that rule
 // covers and fails on the others.

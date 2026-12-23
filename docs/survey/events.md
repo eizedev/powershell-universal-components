@@ -1,0 +1,184 @@
+---
+title: Events and drafts
+description: What the scripts of New-UDSurvey get, how to check a step and show a message at a field, how to save and restore a draft, how to change a form from outside, and what to check for security.
+---
+
+# Events and drafts
+
+Three scripts run in PowerShell while a reader fills in the form. Each gets the answers in
+`$EventData.Context`, under the names of the fields.
+
+| Parameter | When it runs | `$EventData` |
+| --- | --- | --- |
+| `-OnValidateStep` | on Next, and before the form is sent | `Context`, `CurrentStep` |
+| `-OnStepChange` | after every change of step, also on Back | `Context`, `CurrentStep`, `PreviousStep` |
+| `-OnFinish` | when the reader presses the last button and every check is passed | `Context` |
+
+--8<-- "examples/what-does-each-script-get.md"
+
+- `Context` holds the visible answers only. An answer the reader left out is not there and reads as `$null`.
+- Dates are text: `2027-01-04`, with a time `2027-01-04T18:30`. Turn them into a date with
+  `[datetime]$EventData.Context.from`.
+- `CurrentStep` and `PreviousStep` are the `-Name` of the step.
+
+## Check a step or the whole form
+
+`-OnValidateStep` checks what only your server knows, before the reader goes on. Return nothing when all is
+well, or `New-UDSurveyError`. The form shows the message at the field and stays filled.
+
+```powershell
+$taken = 'web01', 'sql01'
+New-UDSurvey -Content {
+    New-UDSurveyStep -Name machine -Label 'Machine' -Content {
+        New-UDSurveyField -Name name -Label 'Name' -Required
+    }
+    New-UDSurveyStep -Name why -Label 'Why' -Content {
+        New-UDSurveyField -Name reason -Type Multiline -Label 'Reason'
+    }
+} -OnValidateStep {
+    if ($EventData.CurrentStep -eq 'machine' -and $EventData.Context.name -in $taken) {
+        New-UDSurveyError -Field name -Message 'This name is taken.'
+    }
+} -OnFinish {
+    if ($EventData.Context.name -in $taken) { return New-UDSurveyError -Field name -Message 'This name is taken.' }
+    New-UDAlert -Severity success -Text "$($EventData.Context.name) is requested."
+}
+```
+
+- Without `-Field`, the message stands above the step.
+- A field in a repeating entry is `disks[0].size`. The first entry is 0.
+- Before the form is sent, `-OnValidateStep` runs again for the last step, and for every step whose answers
+  it has not accepted as they are now. A restored draft is one case. So the script may run more than once: let it
+  check, not save.
+
+`-OnFinish` returns one of three things:
+
+| It returns | The reader sees |
+| --- | --- |
+| nothing | "Thank you. Your answers have been sent." |
+| `New-UDSurveyError` | the message; the form stays filled |
+| PSU components, such as `New-UDAlert` | these components in place of the form |
+
+Any other output is ignored.
+
+## When a script fails
+
+When `-OnFinish` or `-OnValidateStep` ends with an error, the form stays filled, says that it did not work, and
+the reader can try again. A failed list shows its own message:
+[A list that depends on an answer](dependencies.md#a-list-that-depends-on-an-answer).
+
+**A command that only writes an error does not end the script.** The form then says that all went well. Put
+`$ErrorActionPreference = 'Stop'` at the top, so every error counts:
+
+```powershell
+New-UDSurvey -Content {
+    New-UDSurveyField -Name path -Label 'Folder' -Required
+} -OnFinish {
+    $ErrorActionPreference = 'Stop'
+    $folder = Get-Item -LiteralPath $EventData.Context.path
+    New-UDAlert -Severity success -Text "Last change: $($folder.LastWriteTime)"
+}
+```
+
+PSU itself shows the text of such an error to the reader as a toast. `New-PSUApp -DisableErrorToast` turns that
+off for the app. The errors of list scripts show no such toast.
+
+## Save and restore a draft
+
+`-OnStepChange` runs with every step, so it is the place to save. `-Context` and `-ActiveStep` bring the
+answers and the step back:
+
+```powershell
+$draft = Get-PSUCache -Key "access-draft-$User"
+$start = @{}
+if ($draft) { $start = @{ Context = $draft.Answers; ActiveStep = $draft.Step } }
+
+New-UDSurvey @start -Content {
+    New-UDSurveyStep -Name who -Label 'Who' -Content {
+        New-UDSurveyField -Name account -Label 'Account' -Required
+    }
+    New-UDSurveyStep -Name why -Label 'Why' -Content {
+        New-UDSurveyField -Name reason -Type Multiline -Label 'Reason' -Required
+    }
+} -OnStepChange {
+    Set-PSUCache -Key "access-draft-$User" -Persist -SlidingExpiration ([timespan]::FromDays(30)) -Value @{
+        Answers = $EventData.Context | ConvertTo-Json -Depth 5
+        Step    = $EventData.CurrentStep
+    }
+} -OnFinish {
+    Remove-PSUCache -Key "access-draft-$User"
+    New-UDAlert -Severity success -Text 'Requested.'
+}
+```
+
+[PSU's cache](https://docs.devolutions.net/powershell-universal/platform/cache) keeps the draft here; a table works
+as well. `$User` is empty in an app without sign-in, and all readers would share one draft.
+
+- `-Context` takes a hashtable, an object, a row, or JSON. It wins over `-Value` of a field.
+- The lists of the form load again. An answer the list no longer offers is dropped.
+- When a step of that name is gone from the form, `-ActiveStep` is an error. Check it first if your forms change.
+
+## Change a form from outside
+
+`Set-UDSurvey` changes a form on the page, for example from a button:
+
+```powershell
+New-UDButton -Text 'Fill in my office' -OnClick {
+    Set-UDSurvey -Id 'order' -Context @{ site = 'Berlin'; note = $null }
+}
+New-UDSurvey -Id 'order' -Content {
+    New-UDSurveyField -Name site -Type Select -Label 'Site' -Options 'Berlin', 'Hamburg'
+    New-UDSurveyField -Name note -Label 'Note'
+}
+```
+
+| Parameter | What it does |
+| --- | --- |
+| `-Context` | sets these answers and keeps the others; `$null` clears one |
+| `-ActiveStep` | goes to a step |
+| `-FieldError` | shows messages from `New-UDSurveyError` |
+| `-ReloadOptions` | loads all lists again, for example after a new entry in your database |
+
+`Get-UDElement -Id 'order'` returns `context` with the visible answers and `currentStep`.
+
+The form keeps its answers and its step when the reader switches between light and dark, and when it stands in
+a modal that PSU draws again.
+
+## Security
+
+**`$EventData` comes from the browser, and a reader can change it.** The checks in the form help honest
+readers. They protect nothing. This holds for `-OnFinish`, `-OnValidateStep`, and every list script:
+
+- compare an answer with what it may be before you use it, also when it came from a list;
+- check that this reader may do what they ask for;
+- pass answers to a query as parameters, never as part of its text.
+
+```powershell
+$folders = @{ Finance = '/data/finance'; Projects = '/data/projects' }
+New-UDSurvey -Content {
+    New-UDSurveyField -Name area -Type Select -Label 'Area' -Required -Options ($folders.Keys | Sort-Object)
+    New-UDSurveyField -Name file -Type Select -Label 'File' -Required -LoadOptions {
+        # an area that is not in the table has no folder, so the script never opens another one
+        $folder = $folders[[string]$EventData.Context.area]
+        if ($folder) { (Get-ChildItem -LiteralPath $folder -File).Name }
+    }
+} -OnFinish {
+    $folder = $folders[[string]$EventData.Context.area]
+    if (-not $folder) { return New-UDSurveyError -Field area -Message 'Choose an area of the list.' }
+    if ($EventData.Context.file -notin (Get-ChildItem -LiteralPath $folder -File).Name) {
+        return New-UDSurveyError -Field file -Message 'Choose a file of the list.'
+    }
+    New-UDAlert -Severity success -Text "$($EventData.Context.file) is requested."
+}
+```
+
+**What reaches the browser.**
+
+- Of `-Context`, only what the form uses: its fields, and the names its texts and conditions read. So a whole
+  database row is fine there, as long as no condition reads a column the reader must not see.
+- `Set-UDSurvey -Context` does not know the form. It sends everything you name.
+- A list goes to the browser with values and labels, not with the other columns of its rows.
+- Hidden fields stay in the browser, with their `-Value`. Hiding a field keeps nothing secret.
+
+A definition in JSON that somebody else wrote needs more care:
+[What a definition may do](schema.md#what-a-definition-may-do).

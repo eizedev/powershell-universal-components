@@ -73,3 +73,12 @@
 .md-typeset .udec h2::before {
   content: none;
 }
+
+/* the progress bar of a survey form is a list inside the component, not a list of the page */
+.md-typeset .psu-example .udsv ul.sd-progress-buttons__list {
+  display: flex;
+  margin: 0;
+}
+.md-typeset .psu-example .udsv .sd-progress-buttons__list li {
+  margin: 0;
+}
