@@ -42,7 +42,9 @@ function New-UDSurveyField {
         Shows the field only while the condition holds, e.g. { $Context.engine -eq 'mssql' }. The browser
         evaluates it, so it knows fields ($Context.<field>, in a repeating group $Item.<field>), fixed
         values, -eq -ne -gt -ge -lt -le -in -contains -and -or -not and brackets, but no variables. A
-        larger or smaller than never holds for an empty field. A string is a SurveyJS expression.
+        larger or smaller than never holds for an empty field. A value in quotes compares texts, larger
+        and smaller by character code; two fields that look like numbers compare as numbers. A string is
+        a SurveyJS expression.
     .PARAMETER RequiredIf
         Makes the field mandatory while the condition holds.
     .PARAMETER EnableIf

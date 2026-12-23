@@ -29,7 +29,7 @@ function Write-UDSurveyNameWarning {
     foreach ($set in $Info.Names.Values) { $inside.UnionWith($set) }
     $unknown = foreach ($expression in $Info.Expressions) {
         $text = $expression.Text -replace $quoted, "''"
-        foreach ($match in [regex]::Matches($text, '\{(?:(?:parent|prev|next)?Panel|(?:prev|next)?Row)\.(?<name>[^{}]{1,200})\}', 'IgnoreCase')) {
+        foreach ($match in [regex]::Matches($text, '\{#?(?:(?:parent|prev|next)?Panel|(?:prev|next)?Row)\.(?<name>[^{}]{1,200})\}', 'IgnoreCase')) {
             $name = $match.Groups['name'].Value.Trim()
             if (-not $inside.Contains($name) -and -not $inside.Contains((($name -split '[.\[]')[0] -replace '-(Comment|total)$'))) { '{0} ({1})' -f $match.Value.Trim('{', '}'), $expression.Path }
         }

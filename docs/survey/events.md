@@ -138,7 +138,7 @@ New-UDSurvey -Id 'order' -Content {
 
 | Parameter | What it does |
 | --- | --- |
-| `-Context` | sets these answers and keeps the others; `$null` clears one |
+| `-Context` | sets these answers and keeps the others; `$null` clears one, switches a `Switch` off and gives a repeating group its `-Minimum` of new entries |
 | `-ActiveStep` | goes to a step |
 | `-FieldError` | shows messages from `New-UDSurveyError` |
 | `-ReloadOptions` | loads all lists again, for example after a new entry in your database |

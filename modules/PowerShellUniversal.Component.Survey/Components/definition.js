@@ -29,6 +29,9 @@ const asCssAddress = (address) => String(address).replace(/[()'"\\\s]/g, (c) => 
 /** SurveyJS makes some colours and sizes variables of CSS, which could load a picture. */
 const isStyle = (key) => /(?:color|width|height|size)$/i.test(key);
 
+/** Whether a text in a value, however deep, could load something. */
+const canLoad = (value) => (value && typeof value === "object" ? Object.entries(value).flat().some(canLoad) : CSS_LOADS.test(String(value)));
+
 /** The address the browser gets: SurveyJS makes a YouTube link in any spelling one to YouTube's player. */
 function playerAddress(address) {
     if (!isYouTube(address) || /embed/i.test(address)) return address;
@@ -53,7 +56,7 @@ function removeBlockedImages(node, { isImageAllowed, isFrameAllowed }, blocked) 
 
 /** Takes out what would load something from an unexpected place: a style, or a frame for anything but YouTube. */
 function removeLoading(node) {
-    for (const key of Object.keys(node)) if (isStyle(key) && CSS_LOADS.test(JSON.stringify(node[key]))) delete node[key];
+    for (const key of Object.keys(node)) if (isStyle(key) && canLoad(node[key])) delete node[key];
     // SurveyJS then finds out itself whether it is a picture or a video
     if (node.contentMode === "youtube" && !addressesOf("imageLink", node.imageLink)?.every(isYouTube)) delete node.contentMode;
 }

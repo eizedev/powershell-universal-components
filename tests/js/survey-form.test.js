@@ -477,6 +477,38 @@ test("without -OnFinish the end does not claim that something was sent", { skip 
     assert.equal((await formOf(TWO_STEPS, { labels: { finished: "Bye" } })).labels.finished, "Bye");
 });
 
+test("a condition with a text compares texts, also when they look like numbers", { skip }, async () => {
+    // what ConvertTo-UDSurveyComparison writes for -eq '3.1', -in '3.1', '1' and -gt '9'
+    const form = await formOf({ elements: [{ type: "text", name: "p" }, ...Object.entries({ eq: "{#p} = '3.1'", in: "{#p} anyof ['3.1', '1']", gt: "{#p} > '9'" }).map(([name, visibleIf]) => ({ type: "text", name, visibleIf }))] });
+    const shown = (answer) => {
+        form.field("p").value = answer;
+        return ["eq", "in", "gt"].filter((name) => form.field(name).isVisible);
+    };
+    assert.deepEqual(shown("3.1"), ["eq", "in"]);
+    for (const other of ["3.10", "1.0", "01", "10", "1e0"]) assert.deepEqual(shown(other), [], other);
+    assert.deepEqual(shown(3.1), ["eq", "in"], "the answer of a number field");
+    assert.deepEqual(shown(10), ["gt"], "the answer of a number field");
+});
+
+test("a repeating group has its smallest number of entries, whatever -Context and Set-UDSurvey give", { skip }, async () => {
+    const group = (more) => ({ elements: [{ type: "paneldynamic", name: "disks", ...more, templateElements: [{ type: "boolean", name: "raid", defaultValue: false }, { type: "text", name: "gb", defaultValue: "5" }, { type: "text", name: "use", visibleIf: "{panel.raid} = false" }] }] });
+    const fresh = { raid: false, gb: "5" };
+    const two = group({ minPanelCount: 2 });
+    const disks = (form) => form.answers().disks;
+    assert.deepEqual(disks(await formOf(two)), [fresh, fresh], "without -Context");
+    for (const [given, wanted] of [[[], [fresh, fresh]], [null, [fresh, fresh]], [[{ raid: true }], [{ raid: true }, fresh]], [{ gb: "1" }, [{ raid: false, gb: "1" }, fresh]], [[{}, {}, {}], [{ raid: false }, { raid: false }, { raid: false }]]]) {
+        const form = await formOf(two, { context: { disks: given } });
+        assert.deepEqual(disks(form), wanted, `-Context ${JSON.stringify(given)}`);
+        const later = await formOf(two);
+        later.set({ context: { disks: given } });
+        assert.deepEqual(disks(later), wanted, `Set-UDSurvey ${JSON.stringify(given)}`);
+    }
+    const form = await formOf(two, { context: { disks: [] } });
+    assert.ok(form.field("disks").panels.every((panel) => panel.getQuestionByName("use").isVisible), "a condition reads the switch as off");
+    assert.deepEqual(disks(await formOf(group({ minPanelCount: 1, defaultPanelValue: { gb: "9" } }), { context: { disks: [] } })), [{ raid: false, gb: "9" }]);
+    for (const given of [[], null]) assert.equal(disks(await formOf(group(), { context: { disks: given } })), undefined, "without a minimum it may be empty");
+});
+
 test("answers a condition reads without a field: kept from -Context, changed by Set-UDSurvey, never sent on", { skip }, async () => {
     const form = await formOf({ elements: [{ type: "text", name: "a", visibleIf: "{role} = 'admin'" }, { type: "text", name: "b" }] }, { context: { role: "admin", b: "1" } });
     assert.equal(form.field("a").isVisible, true);

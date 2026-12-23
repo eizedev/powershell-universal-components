@@ -16,7 +16,7 @@ function New-UDSurveyGroup {
     .PARAMETER Repeat
         The reader adds as many entries as needed, between -Minimum and -Maximum.
     .PARAMETER Minimum
-        The smallest number of entries; the form starts with as many. Default: 0.
+        The smallest number of entries; the form starts with as many, and adds what -Context lacks. Default: 0.
     .PARAMETER Maximum
         The largest number of entries. Default: 100.
     .PARAMETER EntryTitle
