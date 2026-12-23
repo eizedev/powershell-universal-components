@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
 import { useLatest } from "../../../shared/js/useLatest";
-import { THEMES, viewerConfig, prepareRows, toolbarLabels, switchTarget, isChartPlugin, TABLE_PLUGIN } from "./prepare";
+import { THEMES, viewerConfig, columnTypes, prepareRows, toolbarLabels, switchTarget, isChartPlugin, TABLE_PLUGIN } from "./prepare";
 
 /*
  * <perspective-viewer> with the rows New-UDPerspective sends: a datagrid, pivot and chart that users
@@ -56,6 +56,18 @@ function softenPluginHover(viewer) {
         hoverSheet.replaceSync(HOVER_FIX);
     }
     if (!root.adoptedStyleSheets.includes(hoverSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hoverSheet];
+}
+
+// a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
+// that are gone, so the view starts again from the parameters. Returns the entries it left out.
+async function showTable(viewer, table, prepared, latest, modeRef) {
+    await viewer.load(table);
+    // the viewer has its shadow root (and Perspective's styles) once it is defined
+    softenPluginHover(viewer);
+    const types = await columnTypes(table, latest.current, prepared.schema);
+    const problems = [];
+    await viewer.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
+    return problems;
 }
 
 // colours of the toolbar per mode (MUI's defaults, as PSU's own buttons use them)
@@ -128,13 +140,7 @@ export default function Perspective(props) {
                 tableRef.current = { table, schemaKey };
                 try {
                     if (viewerRef.current) {
-                        await viewerRef.current.load(table);
-                        // the viewer has its shadow root (and Perspective's styles) once it is defined
-                        softenPluginHover(viewerRef.current);
-                        // first load, or other columns: the reader's layout may name columns that are
-                        // gone, so the view starts again from the parameters
-                        const problems = [];
-                        await viewerRef.current.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, prepared.schema, problems));
+                        const problems = await showTable(viewerRef.current, table, prepared, latest, modeRef);
                         if (problems.length && !cancelled) setError(problems.join("; "));
                     }
                 } finally {
