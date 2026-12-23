@@ -6,7 +6,7 @@ body:
     id: module
     attributes:
       label: Module
-      description: A showcase app belongs to its module. For a page of the documentation site, choose "Several or the site", enter "site" for both versions and the page's address as the command.
+      description: A showcase app belongs to its module. For a page of the documentation site, choose "Several or the site", enter "site" for both versions and name the page under What happens.
       options:
         - ECharts
         - Pivot
@@ -36,8 +36,6 @@ body:
       label: The command
       description: The New-UD... call, with a few rows of sample data if possible (no real data).
       render: powershell
-    validations:
-      required: true
   - type: textarea
     id: what
     attributes:

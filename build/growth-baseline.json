@@ -1,9 +1,10 @@
 {
     "docs": {
         "pages": {
-            "README.md": [138]
+            "README.md": [138],
+            "docs/index.md": [163]
         },
-        "totalLines": 8028
+        "totalLines": 8047
     },
     "javascript": {
         "complexity": {

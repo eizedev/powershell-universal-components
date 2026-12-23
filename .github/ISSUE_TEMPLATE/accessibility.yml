@@ -41,7 +41,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Module version
+      label: Module or showcase app version
       placeholder: 0.1.0
   - type: input
     id: psu

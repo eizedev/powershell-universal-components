@@ -20,6 +20,9 @@ Three scripts run in PowerShell while a reader fills in the form. Each gets the 
 - Dates are text: `2027-01-04`, with a time `2027-01-04T18:30`. Turn them into a date with
   `[datetime]$EventData.Context.from`.
 - `CurrentStep` and `PreviousStep` are the `-Name` of the step.
+- The scripts can use the variables of the page and of the app's own script, and the functions at the top of that
+  script. They do not see a function you define inside the page. In an app that a module runs they see the page's
+  variables, but no functions: let the script load the file that holds them.
 
 ## Check a step or the whole form
 
