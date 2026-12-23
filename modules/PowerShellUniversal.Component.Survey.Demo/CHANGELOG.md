@@ -5,8 +5,11 @@ All notable changes to PowerShellUniversal.Component.Survey.Demo. Format:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 
 - `New-UDSurveyShowcase`: an app with a server request, an order of several servers, a form from table rows and one from JSON ([#574](https://github.com/eizedev/powershell-universal-components/issues/574)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/HEAD/modules/PowerShellUniversal.Component.Survey.Demo
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Survey.Demo-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey.Demo-v0.1.0
