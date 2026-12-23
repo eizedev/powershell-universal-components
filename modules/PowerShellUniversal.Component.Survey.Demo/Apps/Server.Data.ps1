@@ -1,5 +1,7 @@
 # The data of the page "Server", and the checks that compare the answers with it.
 
+. (Join-Path $PSScriptRoot 'Answers.ps1')
+
 #region Three tables, as a CMDB or a SQL query returns them, and the limits the form and the checks share
 $vcenters = @(
     [pscustomobject]@{ Name = 'vc-berlin'; Label = 'Berlin (two datacenters)' }
@@ -38,6 +40,7 @@ $images = @(
 $environments = 'Test', 'Staging', 'Production'
 $cpuCounts = 2, 4, 8, 16
 $memoryRange = @{ Minimum = 8; Maximum = 128 }
+$diskCount = @{ Minimum = 1; Maximum = 4 }
 $diskRange = @{ Minimum = 10; Maximum = 4000 }
 $backupDays = 7, 30, 90
 $nameRule = @{ Pattern = '^srv-[a-z0-9]{3,11}$'; PatternMessage = 'Write srv- and then 3 to 11 lowercase letters or digits.' }
@@ -51,27 +54,28 @@ function ConvertTo-ServerRequest {
     .SYNOPSIS
         Gives each answer of the request the type it must have.
     .DESCRIPTION
-        The browser can send anything, also a list where the form has a text field, and -match and -in let
-        an empty list through. [string] makes one text of whatever came.
+        An answer that is empty, or that the form does not ask for, is $null.
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Answers)
+    $environment = ConvertTo-AnswerText $Answers.environment
+    $backup = (ConvertTo-AnswerText $Answers.backup) -eq 'true'
     [pscustomobject]@{
-        environment = [string]$Answers.environment
-        change      = ([string]$Answers.change).Trim()
-        owner       = ([string]$Answers.owner).Trim()
-        neededBy    = [string]$Answers.neededBy
-        vcenter     = [string]$Answers.vcenter
-        datacenter  = [string]$Answers.datacenter
-        cluster     = [string]$Answers.cluster
-        image       = [string]$Answers.image
-        name        = ([string]$Answers.name).Trim()
-        cpu         = [string]$Answers.cpu -as [int]
-        memory      = [string]$Answers.memory -as [int]
-        backup      = [string]$Answers.backup -eq 'True'
-        keep        = [string]$Answers.keep -as [int]
+        environment = $environment
+        change      = $environment -eq 'Production' ? (ConvertTo-AnswerText $Answers.change) : $null
+        owner       = ConvertTo-AnswerText $Answers.owner
+        neededBy    = ConvertTo-AnswerDate $Answers.neededBy
+        vcenter     = ConvertTo-AnswerText $Answers.vcenter
+        datacenter  = ConvertTo-AnswerText $Answers.datacenter
+        cluster     = ConvertTo-AnswerText $Answers.cluster
+        image       = ConvertTo-AnswerText $Answers.image
+        name        = ConvertTo-AnswerText $Answers.name
+        cpu         = ConvertTo-AnswerNumber $Answers.cpu
+        memory      = ConvertTo-AnswerNumber $Answers.memory
+        backup      = $backup
+        keep        = $backup ? (ConvertTo-AnswerNumber $Answers.keep) : $null
         disks       = @(foreach ($disk in $Answers.disks) {
-                if ($disk) { [pscustomobject]@{ size = [string]$disk.size -as [int]; datastore = [string]$disk.datastore } }
+                if ($disk) { [pscustomobject]@{ size = ConvertTo-AnswerNumber $disk.size; datastore = ConvertTo-AnswerText $disk.datastore } }
             })
     }
 }
@@ -83,7 +87,7 @@ function Get-PurposeError {
     if ($Request.environment -notin $environments) { New-UDSurveyError -Field environment -Message 'Choose an environment.' }
     if ($Request.environment -eq 'Production' -and $Request.change -cnotmatch $changeRule.Pattern) { New-UDSurveyError -Field change -Message $changeRule.PatternMessage }
     if ($Request.owner -notmatch '^[^@\s]+@[^@\s]+$') { New-UDSurveyError -Field owner -Message 'Enter an email address.' }
-    if ($Request.neededBy -and ($Request.neededBy -notmatch '^\d{4}-\d{2}-\d{2}$' -or ($Request.neededBy -as [datetime]) -lt (Get-Date).Date)) {
+    if ($Request.neededBy -and ($Request.neededBy -isnot [datetime] -or $Request.neededBy -lt (Get-Date).Date)) {
         New-UDSurveyError -Field neededBy -Message 'Choose today or a later day.'
     }
 }
@@ -95,7 +99,7 @@ function Get-PlaceError {
     if ($Request.vcenter -notin $vcenters.Name) { return New-UDSurveyError -Field vcenter -Message 'Choose a vCenter from the list.' }
     $offered = $images | Where-Object VCenter -EQ $Request.vcenter
     if ($Request.image -notin $offered.Name) { New-UDSurveyError -Field image -Message 'Choose an operating system from the list.' }
-    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -eq $Request.datacenter }
+    $place = $clusters | Where-Object { $_.VCenter -eq $Request.vcenter -and $_.Datacenter -eq [string]$Request.datacenter }
     if ($Request.cluster -notin $place.Name) { New-UDSurveyError -Field cluster -Message 'Choose a cluster from the list.' }
 }
 
@@ -116,7 +120,9 @@ function Get-DiskError {
     <# .SYNOPSIS What is wrong with the disks: each needs a datastore of the cluster, and together they must fit into its free space. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Request)
-    if ($Request.disks.Count -notin 1..4) { return New-UDSurveyError -Field disks -Message 'A server has one to four disks.' }
+    if ($Request.disks.Count -lt $diskCount.Minimum -or $Request.disks.Count -gt $diskCount.Maximum) {
+        return New-UDSurveyError -Field disks -Message "A server has $($diskCount.Minimum) to $($diskCount.Maximum) disks."
+    }
     $stores = $datastores | Where-Object Cluster -EQ $Request.cluster
     $used = @{}
     for ($index = 0; $index -lt $Request.disks.Count; $index++) {

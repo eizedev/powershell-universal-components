@@ -1,16 +1,12 @@
 #Requires -Version 7.4
 # Pester tests for PowerShellUniversal.Component.Survey.Demo outside PSU: its manifest, its build and its
-# pages, drawn with the real New-UDSurvey and stubs for the PSU commands the app uses.
+# pages (SurveyDemoPages.ps1). Other rows of the onboarding form: SurveyDemoRows.Tests.ps1.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'PSU hands $EventData to a handler; here the test does')]
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The stubs take the parameters of the PSU commands')]
 param()
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
     $script:repo = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
     $script:demo = Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Survey.Demo'
-    $script:survey = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Survey' 'PowerShellUniversal.Component.Survey.psm1') -Force -PassThru
-    & $script:survey { $Script:AssetId = 'asset-under-test' }
 }
 
 Describe 'Survey demo module' {
@@ -33,53 +29,12 @@ Describe 'Survey demo module' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.Survey.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
         $readme | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Survey\.Demo/Apps/Showcase\.ps1\)'
-        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
+        foreach ($file in 'Showcase.ps1', 'Server.ps1', 'Onboarding.ps1', 'Incident.ps1', 'Server.Data.ps1', 'Onboarding.Data.ps1', 'Incident.Data.ps1', 'Answers.ps1', 'onboarding-form.csv', 'incident-form.json') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
-        BeforeAll {
-            # what PSU provides: $Session; the stubs hand on what the tests read, New-UDSurvey is the real one
-            if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
-            function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
-            function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-            function global:New-UDElement { param($Tag, $Attributes, $Content) & $Content }
-            function global:New-UDAlert { param($Severity, $Text) "$($Severity): $Text" }
-            foreach ($name in 'New-UDTypography', 'New-UDButton') { Set-Item -Path "function:global:$name" -Value { } }
-
-            $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
-            $script:forms = @{}
-            foreach ($page in $script:app.Pages) {
-                $script:forms[$page.Name] = . $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-survey' }
-            }
-            # what a handler sends back for these answers: an error as "field: message", else the text it shows
-            function script:Send-Answer {
-                param($Form, $Handler, $Answers, $CurrentStep)
-                $global:EventData = [pscustomobject]@{ Context = $Answers | ConvertTo-Json -Depth 5 | ConvertFrom-Json; CurrentStep = $CurrentStep }
-                & $script:forms[$Form].$Handler.ScriptBlock | ForEach-Object { $_ -is [string] ? $_ : "$($_.field): $($_.message)" }
-            }
-            function global:New-UDSelectOption { param($Name, $Value) [pscustomobject]@{ name = $Name; value = $Value } }
-            # a list script is wrapped in the module's scope, which sees the app's tables only when they are global
-            foreach ($table in 'clusters', 'images', 'datastores') { Set-Variable -Scope Global -Name $table -Value (Get-Variable -Name $table -ValueOnly) }
-            # the values a field's list offers for these answers; $Item is the entry of a repeating group
-            function script:Get-ListValue {
-                param($Form, $Field, $Answers, $Item)
-                $global:EventData = [pscustomobject]@{ Context = [pscustomobject]$Answers; Item = [pscustomobject]$Item }
-                $list = $script:forms[$Form].lists | ConvertFrom-Json | Where-Object field -EQ $Field
-                & $script:forms[$Form].($list.prop).ScriptBlock | ConvertFrom-Json | ForEach-Object { $_ -is [string] ? $_ : $_.value }
-            }
-            function script:Get-ServerAnswer {
-                @{
-                    environment = 'Production'; change = 'CHG0041872'; owner = 'team@example.com'; vcenter = 'vc-lab'; image = 'Debian 13'
-                    cluster = 'LAB-01'; name = 'srv-app07'; cpu = 4; memory = 16; backup = $true; keep = 30
-                    disks = @(@{ size = 60; datastore = 'lab-hdd-01' })
-                }
-            }
-        }
-        AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDElement', 'New-UDAlert', 'New-UDTypography', 'New-UDButton', 'New-UDSelectOption') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
-            Remove-Variable -Scope Global -Name clusters, images, datastores -ErrorAction Ignore
-            Remove-PSDrive -Name Session -ErrorAction Ignore
-        }
+        BeforeAll { . (Join-Path $PSScriptRoot 'SurveyDemoPages.ps1') }
+        AfterAll { Remove-SurveyDemoStub }
 
         It 'is the app the module function returns, with one form per page' {
             $module = Import-Module (Join-Path $script:demo 'PowerShellUniversal.Component.Survey.Demo.psm1') -Force -PassThru
@@ -93,6 +48,23 @@ Describe 'Survey demo module' {
             $request.disks[0].datastore | Should -Be 'lab-hdd-01'
             $request.cpu | Should -Be 4
             $request.backup | Should -BeTrue
+        }
+        It 'takes a date, and leaves out what was not asked' {
+            $answers = Get-ServerAnswer
+            $answers.neededBy = (Get-Date).AddDays(3).ToString('yyyy-MM-dd')
+            $answers.environment = 'Test'
+            $answers.backup = $false
+            $request = (Send-Answer Server onFinish $answers)[-1] | ConvertFrom-Json
+            $request.neededBy | Should -BeOfType [datetime]
+            $request.change | Should -Be $null
+            $request.keep | Should -Be $null
+            $request.backup | Should -BeFalse
+            $request.datacenter | Should -Be $null
+            $answers.Remove('neededBy')
+            ((Send-Answer Server onFinish $answers)[-1] | ConvertFrom-Json).neededBy | Should -Be $null
+        }
+        It 'saves a draft for exactly the steps of the form' {
+            ($script:forms.Server.definition | ConvertFrom-Json).pages.name | Should -Be $serverSteps
         }
         It 'refuses a request whose <Field> is <Because>' -ForEach @(
             foreach ($field in 'environment', 'change', 'owner', 'vcenter', 'image', 'cluster', 'name', 'cpu', 'memory', 'disks', 'keep') {
@@ -164,12 +136,26 @@ Describe 'Survey demo module' {
 
         Context 'Onboarding' {
             BeforeEach {
-                $script:person = @{ name = 'Robin Example'; start = '2027-02-01'; contract = 'Employee'; place = 'Office'; laptop = 'MacBook Pro'; applications = @('CRM', 'Wiki') }
+                $script:person = Get-PersonAnswer
             }
-            It 'takes complete answers' {
+            It 'takes complete answers and gives each its type' {
+                $script:person.admin = $false
                 $shown = Send-Answer Onboarding onFinish $script:person
                 $shown[0] | Should -Be 'success: Robin Example is announced.'
-                ($shown[-1] | ConvertFrom-Json).applications | Should -Be 'CRM', 'Wiki'
+                $received = $shown[-1] | ConvertFrom-Json
+                $received.applications | Should -Be 'CRM', 'Wiki'
+                $received.admin | Should -BeOfType [bool]
+                $received.admin | Should -BeFalse
+                $received.start | Should -BeOfType [datetime]
+                $received.PSObject.Properties.Name | Should -Contain 'mobile'
+                $received.mobile | Should -Be $null
+            }
+            It 'takes numbers as numbers, and an answer only as the row writes it' {
+                $script:person.place = 'Home'
+                $script:person.monitors = 2
+                ((Send-Answer Onboarding onFinish $script:person)[-1] | ConvertFrom-Json).monitors | Should -BeOfType [long]
+                $script:person.laptop = 'macbook pro'
+                Send-Answer Onboarding onFinish $script:person | Should -Be 'laptop: Choose from the list.'
             }
             It 'drops the answer to a field that does not apply' {
                 $script:person.company = 'Example Ltd'
@@ -195,30 +181,16 @@ Describe 'Survey demo module' {
                 $shown | Should -HaveCount 1
                 $shown[0] | Should -BeLike "$($Field): *"
             }
-            It 'treats NULL in the rows of a database as an empty cell, in the form and in the check' {
-                . $onboardingData
-                $table = [System.Data.DataTable]::new()
-                foreach ($column in 'Step', 'Name', 'Label', 'Type', 'Options', 'VisibleIf', 'Pattern', 'PatternMessage', 'HelperText') { [void]$table.Columns.Add($column, [string]) }
-                foreach ($column in 'Required', 'SameLine') { [void]$table.Columns.Add($column, [bool]) }
-                $row = $table.NewRow()
-                foreach ($cell in @{ Step = 'Person'; Name = 'name'; Label = 'Full name'; Type = 'Text'; Required = $true }.GetEnumerator()) { $row[$cell.Key] = $cell.Value }
-                $table.Rows.Add($row)
-                $fields = @(ConvertTo-FormField $table.Rows)
-                { New-UDSurvey -Content { $fields | Select-Object -ExcludeProperty Step | New-UDSurveyField } } | Should -Not -Throw
-                (Test-FormAnswer -Field $fields -Answers ([pscustomobject]@{ name = 'Robin' })).Problem | Should -BeNullOrEmpty
-                (Test-FormAnswer -Field $fields -Answers ([pscustomobject]@{})).Problem | Should -Be 'Full name is missing.'
-            }
-            It 'reads the rows when the page opens: a new row is a new field' {
-                $saved = $onboardingFile
-                try {
-                    $onboardingFile = Join-Path $TestDrive 'rows.csv'
-                    @(Get-Content -LiteralPath $saved) + 'Access,badge,Badge number,Text,,,,,,,' | Set-Content -LiteralPath $onboardingFile
-                    $form = . ($script:app.Pages | Where-Object Name -EQ 'Onboarding').Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-survey' }
-                    $form.definition | Should -Match 'Badge number'
-                } finally { $onboardingFile = $saved }
-            }
         }
 
+        It 'gives the answers of an incident review their types, and leaves out what was not asked' {
+            $answers = @{ service = 'Mail'; severity = 2; customers = 'All, by mail.'; action = 'Test it.'; timeline = @(@{ time = '09:10'; event = 'Alert' }) }
+            $review = (Send-Answer 'Incident review' onFinish $answers)[-1] | ConvertFrom-Json
+            $review.severity | Should -Be 2
+            $review.customers | Should -Be $null
+            $review.prevention | Should -Be $null
+            $review.timeline[0].source | Should -Be $null
+        }
         It 'refuses an incident review with <Field> as <Value>' -ForEach @(
             @{ Field = 'service'; Value = 'Payroll' }
             @{ Field = 'service'; Value = @() }

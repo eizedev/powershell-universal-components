@@ -1,0 +1,89 @@
+#Requires -Version 7.4
+# Pester tests for the page "Onboarding" of PowerShellUniversal.Component.Survey.Demo with other rows than its own:
+# a new row is a new field, in the form and in the check, and a row the check cannot read stops the page.
+
+Describe 'Survey demo module: the rows of the onboarding form' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot 'SurveyDemoPages.ps1')
+        $script:savedFile = $onboardingFile
+        # the page and its -OnFinish then read these rows after those of the showcase: sets the caller's $onboardingFile
+        function script:Use-Row {
+            param([string[]]$Row)
+            $file = Join-Path $TestDrive 'rows.csv'
+            @(Get-Content -LiteralPath $script:savedFile) + $Row | Set-Content -LiteralPath $file
+            Set-Variable -Name onboardingFile -Value $file -Scope 1
+        }
+        function script:Get-Definition {
+            (. ($script:app.Pages | Where-Object Name -EQ 'Onboarding').Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-survey' }).definition | ConvertFrom-Json
+        }
+    }
+    AfterAll { Remove-SurveyDemoStub }
+    BeforeEach {
+        $script:person = Get-PersonAnswer
+    }
+
+    It 'asks, requires and keeps a new row with a condition, without another line of code' {
+        # Step,Name,Label,Type,Options,Required,When,Pattern,PatternMessage,HelperText,SameLine
+        Use-Row 'Person,manager,Manager,Text,,true,contract=External,,,,'
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'manager').visibleIf | Should -Be "{contract} anyof ['External']"
+        foreach ($pair in @{ contract = 'External'; company = 'Example Ltd'; until = '2027-12-31' }.GetEnumerator()) { $script:person[$pair.Key] = $pair.Value }
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'manager: Manager is missing.'
+        $script:person.manager = 'Sam'
+        ((Send-Answer Onboarding onFinish $script:person)[-1] | ConvertFrom-Json).manager | Should -Be 'Sam'
+    }
+    It 'hides a row whose own condition depends on a hidden one, in the form and in the check' {
+        Use-Row 'Access,sponsor,Sponsor,Radio,IT|HR,true,admin=true,,,,', 'Access,ticket,Ticket,Text,,true,sponsor=IT,,,,'
+        ((Get-Definition).pages.elements | Where-Object name -EQ 'ticket').visibleIf | Should -Be "{admin} = true and {sponsor} anyof ['IT']"
+        $script:person.sponsor = 'IT'
+        (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+        $script:person.admin = $true
+        $script:person.reason = 'Patching'
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'ticket: Ticket is missing.'
+    }
+    It 'checks a pattern without a message, and its case' {
+        Use-Row 'Access,cost,Cost centre,Text,,true,,^CC[0-9]{4}$,,,'
+        foreach ($wrong in 'anything at all', 'cc1234') {
+            $script:person.cost = $wrong
+            Send-Answer Onboarding onFinish $script:person | Should -Be 'cost: Cost centre has the wrong form.'
+        }
+        $script:person.cost = 'CC1234'
+        (Send-Answer Onboarding onFinish $script:person)[0] | Should -BeLike 'success:*'
+    }
+    It 'wants a required switch on' {
+        Use-Row 'Access,rules,I know the rules,Switch,,true,,,,,'
+        $script:person.rules = $false
+        Send-Answer Onboarding onFinish $script:person | Should -Be 'rules: Switch on: I know the rules.'
+    }
+    It 'stops the page at a row it cannot check: <Row>' -ForEach @(
+        @{ Row = 'Access,x,X,Email,,,,,,,'; Because = '*x: the type Email*' }
+        @{ Row = 'Access,x,X,Text,,yes,,,,,'; Because = '*x: Required is true, false or empty*' }
+        @{ Row = "Access,x,X,Text,,,{contract} = 'External',,,,"; Because = '*x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,contract=Intern,,,,'; Because = '*x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,nobody=1,,,,'; Because = '*x: the condition*' }
+        @{ Row = 'Access,x,X,Text,,,name=Robin,,,,'; Because = '*x: the condition*' }
+    ) {
+        Use-Row $Row
+        { Get-Definition } | Should -Throw $Because
+    }
+    It 'stops at a column it does not know' {
+        . $onboardingData
+        { ConvertTo-FormField ([pscustomobject]@{ Step = 'A'; Name = 'x'; Type = 'Text'; Maximum = 3 }) } | Should -Throw '*Maximum*'
+    }
+    It 'treats NULL in the rows of a database as an empty cell, in the form and in the check' {
+        . $onboardingData
+        $table = [System.Data.DataTable]::new()
+        foreach ($column in 'Step', 'Name', 'Label', 'Type', 'Options', 'When', 'Pattern', 'PatternMessage', 'HelperText') { [void]$table.Columns.Add($column, [string]) }
+        foreach ($column in 'Required', 'SameLine') { [void]$table.Columns.Add($column, [bool]) }
+        $row = $table.NewRow()
+        foreach ($cell in @{ Step = 'Person'; Name = 'name'; Label = 'Full name'; Type = 'Text'; Required = $true }.GetEnumerator()) { $row[$cell.Key] = $cell.Value }
+        $table.Rows.Add($row)
+        $second = $table.NewRow()
+        foreach ($cell in @{ Step = 'Person'; Name = 'phone'; Label = 'Phone'; Type = 'Text' }.GetEnumerator()) { $second[$cell.Key] = $cell.Value }
+        $table.Rows.Add($second)
+        $fields = @(ConvertTo-FormField $table.Rows)
+        { New-UDSurvey -Content { $fields | Select-Object -ExcludeProperty Step, When | New-UDSurveyField } } | Should -Not -Throw
+        $fields.Name | Should -Be 'name', 'phone'
+        (Test-FormAnswer -Field $fields -Answers ([pscustomobject]@{ name = 'Robin' })).Problem | Should -Be $null, $null
+        (Test-FormAnswer -Field $fields -Answers ([pscustomobject]@{}))[0].Problem | Should -Be 'Full name is missing.'
+    }
+}

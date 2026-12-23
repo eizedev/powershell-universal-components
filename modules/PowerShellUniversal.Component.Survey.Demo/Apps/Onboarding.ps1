@@ -1,6 +1,6 @@
 # The page "Onboarding" of the showcase app: a form whose fields are the rows of a table.
 
-# One row per field: Step, Name, Label, Type, Options (separated by |), Required, VisibleIf, Pattern, ...
+# One row per field. ConvertTo-FormField in Onboarding.Data.ps1 says which columns and types it reads.
 $onboardingFile = Join-Path $PSScriptRoot 'onboarding-form.csv'
 
 # the checks; each script that uses them loads this file, see Showcase.ps1
@@ -20,7 +20,7 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
             # not Group-Object, which sorts the steps by name
             foreach ($step in $fields.Step | Select-Object -Unique) {
                 New-UDSurveyStep -Label $step -Content {
-                    $fields | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step -Property * | New-UDSurveyField
+                    $fields | Where-Object Step -EQ $step | Select-Object -ExcludeProperty Step, When -Property * | New-UDSurveyField
                 }
             }
         } -OnFinish {

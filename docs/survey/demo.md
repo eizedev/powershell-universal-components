@@ -50,8 +50,9 @@ How it works: [Fields that depend on each other](dependencies.md) and [Events an
 options and condition. The page reads the file when it opens, so a new row is a new field. Rows of a SQL
 query work the same way: [A form from a table](fields.md#a-form-from-a-table).
 
-The conditions in the rows run only in the browser. They have to be repeated on the server, which the app
-does in `Onboarding.Data.ps1`.
+A condition is a cell such as `contract=External` or `place=Home|Both`. `Onboarding.Data.ps1` makes two
+things of it: `-VisibleIf` for the browser and the check on the server. A row that the check cannot read
+stops the page with an error, so no answer goes unchecked.
 
 ## Can a form come from a JSON file?
 
@@ -65,8 +66,9 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 
 - All data is invented. A finished form shows the checked answers and sends them nowhere.
 - A reader can send other answers than the form offers, also a list for a text field. Each `-OnFinish`
-  first gives every answer its type, then checks it. Keep both in your own app.
-- The checks are functions in a file per page, and each script loads that file first. PSU hands a script
+  first gives every answer its type, then checks it: a switch is true or false, a number a number, and an
+  empty answer `$null`. Keep both in your own app.
+- The checks are functions in a file per page, and each script that checks loads that file first. PSU hands a script
   only the variables it names itself. Do not keep a check as a script block in a variable: with several
   readers at the same time its result gets lost, and wrong answers pass.
 - The draft stays in the server's memory for the reader's session (`$Session`) and ends with it. The
@@ -74,4 +76,4 @@ table and a ranking. The list of services comes from PowerShell: [A form as JSON
 
 The source of the app is in
 [Apps](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/Apps),
-one file per page; copy parts of it into your own apps.
+one file per page and one with its data and checks; copy parts of it into your own apps.

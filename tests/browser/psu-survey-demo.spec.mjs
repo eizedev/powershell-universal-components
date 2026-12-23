@@ -100,6 +100,12 @@ test.describe("survey demo showcase on PSU", () => {
         await form.getByRole("button", { name: "Back" }).click();
         await expect(form.getByRole("textbox", { name: "Server name" })).toHaveValue("srv-app07");
         await expect(form.locator("[data-name=cluster]")).toContainText("BE-GEN-01");
+        // -ClearOn vcenter clears the operating system for another vCenter, not when the draft is loaded
+        for (const step of ["Datacenter", "vCenter"]) {
+            await form.getByRole("button", { name: "Back" }).click();
+            await expect(form.getByRole("tab", { name: step })).toHaveAttribute("aria-selected", "true");
+        }
+        await expect(form.locator("[data-name=image]")).toContainText("Windows Server 2025");
         // PSU reloads the page over its live connection, which stands a moment after the page has loaded
         await expect(async () => {
             await page.getByRole("button", { name: /^Discard the draft/ }).click();
@@ -172,7 +178,7 @@ test.describe("survey demo showcase on PSU", () => {
         await page.keyboard.press("Escape");
         await form.getByRole("button", { name: "Announce" }).click();
         await expect(page.getByText("Robin Example is announced.")).toBeVisible({ timeout: 15000 });
-        expect(JSON.parse(await page.locator(`${FORM} pre`).innerText())).toMatchObject({ contract: "External", company: "Example Ltd", monitors: "2", applications: ["CRM"] });
+        expect(JSON.parse(await page.locator(`${FORM} pre`).innerText())).toMatchObject({ contract: "External", company: "Example Ltd", monitors: 2, applications: ["CRM"], admin: false, mobile: null });
         expect(errors).toEqual([]);
     });
 

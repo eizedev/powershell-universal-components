@@ -3,10 +3,12 @@
 # the tables, the limits and the checks; each script that checks loads this file again, see Showcase.ps1
 $serverData = Join-Path $PSScriptRoot 'Server.Data.ps1'
 . $serverData
-# the browser names the step of a draft: only one of these is saved, a form cannot start on another
+# the names of the steps below. The browser names the step of a draft: only one of these is saved, a form
+# cannot start on another
 $serverSteps = 'purpose', 'vcenter', 'datacenter', 'machine', 'storage'
 
-# the lines of the datacenter step below, which the page shows: the text between its two markers
+# only for the showcase, leave it out of a copy: the page shows its own lines between the two markers of the
+# datacenter step below
 $datacenterStep = [regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Server.ps1') -Raw), '(?s)#region The datacenter step\r?\n(.+?)\r?\n *#endregion').Groups[1].Value -replace '(?m)^ {12}'
 
 New-UDPage -Name 'Server' -Url '/server' -Content {
@@ -14,7 +16,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
         New-UDTypography -Variant h5 -Text 'Request a server'
         New-UDElement -Tag p -Attributes $question -Content {
             New-UDElement -Tag strong -Content { 'How does a step show only when it applies?' }
-            ' Its list comes from PowerShell, and an empty list hides it. Choose Berlin, then the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
+            ' The list of its only field comes from PowerShell, and an empty list hides the step. Choose Berlin, then the lab, and watch the steps. Your draft is saved whenever you go to another step or to the review; what you type on a step is not saved before that.'
         }
         $draft = $Session:SurveyShowcaseDraft
         $start = if ($draft) { @{ Context = $draft.Answers; ActiveStep = $draft.Step } } else { @{} }
@@ -53,7 +55,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
                 New-UDSurveyField -Name keep -Type ButtonGroup -Label 'Keep backups (days)' -Required -Options $backupDays -Value 30 -SameLine -VisibleIf { $Context.backup }
             }
             New-UDSurveyStep -Name storage -Label 'Storage' -Content {
-                New-UDSurveyGroup -Name disks -Label 'Disks' -Repeat -Minimum 1 -Maximum 4 -EntryTitle 'Disk {panelIndex}' -AddText 'Add a disk' -Content {
+                New-UDSurveyGroup -Name disks -Label 'Disks' -Repeat @diskCount -EntryTitle 'Disk {panelIndex}' -AddText 'Add a disk' -Content {
                     New-UDSurveyField -Name size -Type Number -Label 'Size (GB)' -Required @diskRange
                     New-UDSurveyField -Name datastore -Type Select -Label 'Datastore' -HelperText 'Only those with enough free space.' -Required -SameLine -LoadOptions {
                         [string]$cluster = $EventData.Context.cluster
