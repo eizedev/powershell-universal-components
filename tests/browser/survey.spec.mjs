@@ -1,7 +1,7 @@
 // The form of New-UDSurvey in a real page: what a reader sees and where the focus is, which the unit tests
 // (tests/js/survey-form.test.js) cannot show. The page stands in for a PSU app (survey-page.mjs).
 import { expect, test } from "@playwright/test";
-import { isBuilt, openForm, pictures } from "./survey-page.mjs";
+import { formWith, isBuilt, openForm, pictures } from "./survey-page.mjs";
 
 // CI builds the bundle first: there a missing one is a failure, not a skip
 test.skip(!isBuilt && !process.env.CI, "build the Survey module first");
@@ -192,6 +192,33 @@ test("a list that failed: Try again under the field, tied to it for screen reade
     await expect(box).toBeFocused();
     await expect(box).not.toHaveAttribute("aria-describedby", new RegExp(id));
 });
+
+// without -Id the form gets a GUID, and most of them start with a digit
+for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "order.new: 1 #a", "a\"]'\\b", "-1"]) {
+    test(`a form works with any -Id: ${id}`, async ({ page }) => {
+        const failed = [];
+        page.on("pageerror", (error) => failed.push(error.message));
+        const select = (name, more = {}) => ({ type: "dropdown", name, title: name, choices: ["x", "y"], ...more });
+        await openForm(page, { elements: [
+            select("size", { isRequired: true }), { type: "buttongroup", name: "env", title: "env", choices: ["test", "prod"], isRequired: true },
+            select("other", { showOtherItem: true }), { type: "checkbox", name: "many", title: "many", choices: ["x", "y"], showCommentArea: true },
+            { type: "paneldynamic", name: "disks", title: "disks", panelCount: 1, templateElements: [text("label"), select("tier")] }
+        ] }, { props: { id } });
+        await button(page, "Add").click();
+        await expect(field(page, "label")).toHaveCount(2);
+        await button(page, "Finish").click();
+        const size = page.getByRole("combobox", { name: "size" });
+        await expect(size).toBeFocused();
+        // the message at a field, also as a screen reader reads it out
+        await expect(size).toHaveAccessibleDescription("Please fill in this field.");
+        await expect(page.getByRole("radiogroup", { name: "env" })).toContainText("Please fill in this field.");
+        await size.click();
+        await page.getByRole("option", { name: "y" }).click();
+        await expect(page.locator("[data-name=size]")).toContainText("y");
+        await expect(formWith(page, id)).toHaveCount(1);
+        expect(failed).toEqual([]);
+    });
+}
 
 test("PSU mounts the form anew: answers and step stay, a running -OnFinish shows its result", async ({ page }) => {
     let go;

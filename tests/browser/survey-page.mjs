@@ -53,6 +53,9 @@ const html = (css) => `<!doctype html><html data-theme="light"><head><meta chars
 <style>body { margin: 0; padding: 24px; font: 16px sans-serif; } ${css}</style></head><body><div id="root"></div>
 <script src="/react.js"></script><script src="/react-dom.js"></script><script>(${standIn})()</script><script src="/bundle.js"></script></body></html>`;
 
+/** The form New-UDSurvey was given this -Id for, whatever characters it has. */
+export const formWith = (page, id) => page.locator(`[id=${JSON.stringify(id)}]`);
+
 /**
  * Opens a page with one form.
  * @param {import("@playwright/test").Page} page
@@ -84,7 +87,7 @@ export async function openForm(page, definition, { scripts = {}, lists = [], con
         type: "ud-survey", id: "form", locale: "en", definition: JSON.stringify(definition), lists: JSON.stringify(lists),
         context: context ? JSON.stringify(context) : null, ...endpoints, ...props
     });
-    await page.locator("#form .sd-root-modern").waitFor();
+    await formWith(page, props.id ?? "form").locator(".sd-root-modern").waitFor();
     return { calls, asked };
 }
 
