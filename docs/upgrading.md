@@ -54,7 +54,7 @@ These changes are on `main` and come with the next release. The release of the P
 security fixes**: update it.
 
 - **Pivot: readers can also export each CSV unchanged.** Export, Source data and the drill-down offer "CSV for
-  Excel" as before, and "CSV, unchanged", without the `'` before a text that a spreadsheet could run as a formula.
+  Excel" and "CSV, unchanged", without the `'` before a text that a spreadsheet could run as a formula.
     - Who is affected: an app whose data holds text from strangers, such as a ticket's subject, or whose
       readers open every CSV in a spreadsheet.
     - What to do: set `-NoUnchangedCsv` ([Each CSV twice](pivot/readers.md#csv-twice)).

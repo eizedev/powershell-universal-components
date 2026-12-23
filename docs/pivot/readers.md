@@ -87,7 +87,8 @@ where readers may take every row home, and leave columns readers must not have o
 ([security notes](events.md#security-notes), pivotkit's
 [Source data](https://pivotkit.eize.dev/security/#source-data)). **All rows as CSV, unchanged** and the
 report's view file (Views, Download view) make the report again with pivotkit's command line:
-`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`. With `-NoUnchangedCsv`, take the JSON.
+`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`. With `-NoUnchangedCsv`, take
+the JSON: `--data <data>.json`.
 
 ## Each CSV twice: for Excel and unchanged { #csv-twice }
 
