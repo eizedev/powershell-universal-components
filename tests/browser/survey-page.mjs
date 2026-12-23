@@ -87,3 +87,56 @@ export async function openForm(page, definition, { scripts = {}, lists = [], con
     await page.locator("#form .sd-root-modern").waitFor();
     return { calls, asked };
 }
+
+/**
+ * What a second in the page looks like around one element: whether the page draws, and what a click on the
+ * element would hit. A page that draws no frame lets every click of Playwright wait for ever.
+ * @param {import("@playwright/test").Locator} locator
+ * @returns {Promise<{ frames: number, timers: number, longestGap: number, visible: string, first: number[], last: number[], hit: string }>}
+ */
+export const drawingAround = (locator) => locator.evaluate(async (element) => {
+    element.scrollIntoView({ block: "center" });
+    const place = () => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round);
+    };
+    const seen = { frames: 0, timers: 0, longestGap: 0, visible: document.visibilityState, first: place() };
+    const start = performance.now();
+    let before = start;
+    const draw = () => {
+        seen.frames += 1;
+        if (performance.now() - start < 1000) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    while (performance.now() - start < 1000) {
+        await new Promise((done) => setTimeout(done, 20));
+        seen.timers += 1;
+        seen.longestGap = Math.max(seen.longestGap, Math.round(performance.now() - before));
+        before = performance.now();
+    }
+    const [x, y, width, height] = place();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return { ...seen, last: [x, y, width, height], hit: element.contains(hit) ? "the element" : (hit?.outerHTML.slice(0, 200) ?? "nothing") };
+});
+
+/** A definition with every place that can show a picture, a video or a frame, all with one address. */
+export const pictures = (address) => {
+    const kinds = {
+        image: { imageLink: address }, video: { type: "image", contentMode: "video", imageLink: address }, player: { type: "image", contentMode: "youtube", imageLink: address },
+        imagepicker: { choices: [{ value: 1, imageLink: address }, { value: 2, imageLink: address }] }, films: { type: "imagepicker", contentMode: "video", choices: [{ value: 1, imageLink: address }] },
+        imagemap: { imageLink: address, areas: [{ value: "a", shape: "rect", coords: "0,0,9,9" }] }, signaturepad: { backgroundImage: address }
+    };
+    const fields = (prefix) => Object.entries(kinds).map(([kind, more]) => ({ type: kind, name: `${prefix}${kind}`, ...more }));
+    const columns = Object.entries(kinds).map(([kind, { type = kind, ...more }]) => ({ name: kind, cellType: type, ...more }));
+    return {
+        logo: address, backgroundImage: address, headerView: "advanced", title: "Pictures",
+        elements: [
+            ...fields(""), { type: "imagepicker", name: "listed", choicesByUrl: { url: "/pictures", imageLinkName: "imageLink" } }, { type: "imagepicker", name: "scripted" },
+            { type: "html", name: "html", html: typeof address !== "string" ? "" : `<img src="${address}"><video src="${address}" poster="${address}"></video><iframe src="${address}"></iframe>` },
+            { type: "paneldynamic", name: "group", panelCount: 1, templateElements: fields("in-") },
+            { type: "matrixdynamic", name: "rows", rowCount: 1, columns, detailPanelMode: "underRow", detailElements: fields("detail-") },
+            { type: "matrixdropdown", name: "fixed", rows: ["r"], columns },
+            ...columns.map(({ name, cellType, ...more }) => ({ type: "matrixdropdown", name: `by-${name}`, rows: ["r"], cellType, ...more, columns: [{ name: "c", ...more }] }))
+        ]
+    };
+};
