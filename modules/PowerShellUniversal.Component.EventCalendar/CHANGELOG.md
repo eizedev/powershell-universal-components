@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
 ### Added
 
 - `--psu-calendar-font-size-event` sets the text size of the events. Its default is `--psu-calendar-font-size-small` ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
@@ -12,19 +14,34 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 ### Changed
 
 - The default height is 680 px instead of 640 px. `-Height` or `--psu-calendar-height` sets another one ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
-- Once the divider has been moved, the calendar keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
-- EventCalendar 5.24.2: an event held on a touch screen stays selected, shows in the panel and has a handle at its end to resize it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+- The divider can go back to a `--psu-calendar-panel-width` wider than 60 %; the calendar then keeps at least 20 % of the width ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
+- EventCalendar 5.24.2: with `-OnChange`, an event held on a touch screen stays selected, has a handle to resize it, and a swipe on it moves it ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
+- The events' text size follows `--psu-calendar-font-size-event`, no longer `--psu-calendar-font-size`, except for the titles in the list ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 
 ### Fixed
 
-- A day of the month shows as many events as fit, three at the default height; a low calendar scrolls to keep room for two, a narrow one shows *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when split at a comma, `;`, `|` or tab ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- A link in `-Details` with an address the panel does not open shows as text with a warning, instead of costing the event all its details.
+- `New-UDEventCalendarHistory` leaves out a `-Planned` that is not a number of 0 or more, with a warning.
+- An empty `-Planned` of `New-UDEventCalendarHistory`, such as NULL from SQL, no longer marks every run slow.
+- A `-SlowFactor` that is not a number from 1 to 100 counts as 1.15, with a warning instead of an error; an empty one without a warning.
+- The CSV and XLSX exports leave out invisible characters that change the text direction.
+- An XLSX export opens in Excel with a text longer than 32,767 characters, which is cut.
+- An XLSX export leaves out characters Excel refuses, so that Excel opens it.
+- A sheet name Excel refuses, such as `History`, is changed in the XLSX export.
+- A day of the month shows as many events as fit: three at the default height, two on a phone or in a month of six weeks ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- In a calendar too low for two events a day, the month scrolls ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- In a narrow calendar, the link to a day's other events is short, such as *+3* ([#551](https://github.com/eizedev/powershell-universal-components/issues/551)).
+- An event's title, time and subtitle share one size and baseline, except in the list; with the default theme, titles grow by about 1 px ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
+- An event comes back when the `-OnDelete` script fails, and a line over the calendar says so (label `deleteFailed`) ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
+- The ICS export leaves out control characters its format does not allow.
 - Short events in the week and day views show whole lines, the title first, instead of lines cut in half, and are at least one line high ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, the texts of a long event no longer print over each other while it scrolls. They stay in view, the title and the time the longest ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the timeline, a short event no longer covers the one that follows: that one moves a line down ([#468](https://github.com/eizedev/powershell-universal-components/issues/468)).
-- An event's title, time and subtitle have one size and one baseline. With the default theme, titles grow from about 12 to 13 px ([#494](https://github.com/eizedev/powershell-universal-components/issues/494)).
 - An event with room for one line in the week and day views shows its start beside the title if it fits ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
 - In the week and day views, the texts of a long event no longer print over its title while it scrolls ([#501](https://github.com/eizedev/powershell-universal-components/issues/501)).
-- An event comes back when the `-OnDelete` script fails, and a line over the calendar says so ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
 - The detail panel no longer jumps when the divider is first moved, and can be dragged back to its starting width, also on right-to-left pages ([#493](https://github.com/eizedev/powershell-universal-components/issues/493)).
 - Every view shows an event without an end that starts at the first shown hour, such as midnight ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
 - `-OnChange` no longer runs when a reader holds or drops an event where it was ([#526](https://github.com/eizedev/powershell-universal-components/issues/526)).
@@ -42,5 +59,6 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - A framed calendar with Enlarge and Full screen, light and dark through `--psu-calendar-*` tokens for every colour, size and space ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Keyboard and screen reader use: a focus ring on every control, the selected event marked, status lines for empty and failed states ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.1...HEAD
+[0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.0...PowerShellUniversal.Component.EventCalendar-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.EventCalendar-v0.1.0

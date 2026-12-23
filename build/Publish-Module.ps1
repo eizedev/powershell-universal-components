@@ -45,8 +45,9 @@ if (-not (Test-Path -LiteralPath $built)) { throw ('No built module at {0}; run 
 
 $manifestPath = Join-Path $built "$Module.psd1"
 # modules in RequiredModules (the demo needs the chart module) are found among the built ones, for the
-# checks below and for Publish-PSResource, which runs Test-ModuleManifest on the manifest as well
-$env:PSModulePath = '{0}{1}{2}' -f $OutputPath, [System.IO.Path]::PathSeparator, $env:PSModulePath
+# checks below and for Publish-PSResource, which runs Test-ModuleManifest on the manifest as well. Last in
+# the path: a command such as Publish-PSResource comes from PowerShell's own modules, never from the output
+$env:PSModulePath = '{0}{1}{2}' -f $env:PSModulePath, [System.IO.Path]::PathSeparator, $OutputPath
 if ($Publish) {
     if (-not $env:PSGALLERY_API_KEY) { throw 'PSGALLERY_API_KEY is not set.' }
     # a run repeated after a failure later in the job: the gallery has the version already

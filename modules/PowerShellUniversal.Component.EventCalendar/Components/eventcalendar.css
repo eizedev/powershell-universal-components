@@ -655,7 +655,8 @@
 .udec .udec-block-title { margin: 0 0 var(--udec-space-2); color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: var(--udec-weight-strong); }
 .udec .udec-text { margin: 0; white-space: pre-line; }
 .udec .udec-list { margin: 0; padding-inline-start: var(--udec-space-4); }
-.udec .udec-chip-plain { cursor: default; }
+/* a link the panel does not open: text, so that nobody takes it for a link */
+.udec .udec-chip-plain { align-self: center; }
 .udec .udec-chip { color: var(--udec-accent); }
 .udec .udec-table-wrap { overflow-x: auto; }
 .udec .udec-table { width: 100%; border-collapse: collapse; font-size: var(--udec-font-size-small); }

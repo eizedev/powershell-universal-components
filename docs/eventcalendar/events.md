@@ -38,12 +38,17 @@ When your script refuses a change, the calendar has to go back to what is saved:
 - **Create:** do nothing, because the calendar added nothing. To show an event your script saved, send
   the stored state in the same way.
 
-This script saves a move, or sends the stored state back when the room is taken:
+This script saves a change. When the reader may not make it or the room is taken, it sends the stored
+state back:
 
 ```powershell
 -OnChange {
-    if (-not (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $EventData.resourceId)) {
-        Show-UDToast -Message 'The room is taken.'
+    # resourceId comes only with a move to another row
+    $room = if ($EventData.resourceId) { $EventData.resourceId } else { (Get-Booking -Id $EventData.id).Room }
+    $saved = (Test-BookingAccess -Id $EventData.id -Room $room) -and    # your own check, see Security
+        (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $room)
+    if (-not $saved) {
+        Show-UDToast -Message 'The booking was not changed.'
         Set-UDEventCalendarData -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData -Resource Room)
     }
 }
@@ -126,7 +131,7 @@ log, and the calendar shows a message instead:
   name, such as `Subtitle`. Rows that `-LoadEvents` returns without it go to the browser with every
   property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
-  `New-UDEventCalendarLink` refuses anything else.
+  Any other link shows its text only, and `ConvertTo-UDEventCalendarData` warns.
 - `$EventData` comes from the browser. Treat it like user input:
   - the reader chooses every value in it, ids included. Check that they may see the event before
     `-OnEventClick`, `-OnAction` or `-DetailContent` shows more of it;
@@ -134,5 +139,6 @@ log, and the calendar shows a message instead:
   - `action` can be any text, not only the actions you declared, so compare it with them;
   - pass `start` and `end` of `-LoadEvents` to a query as parameters.
 - The browser builds exports from the events the reader sees. Nothing goes to the server.
+- CSV export guards text that a spreadsheet would run as a formula ([CSV export](../security.md#csv-export)).
 
 Next: [Themes and layout](themes.md), [Reference](reference.md).

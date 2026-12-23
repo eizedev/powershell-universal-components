@@ -25,6 +25,8 @@ The panel shows data only, never markup or code. It leaves out with a warning:
 - a hashtable, a script block, or an object without text of its own;
 - text under the same key as links. Give the text a key of its own.
 
+A link with an address the panel does not open shows its text without a link, also with a warning.
+
 Buttons in the panel:
 
 - `-Actions` adds buttons for every event. An action's label can name an icon:
@@ -68,8 +70,8 @@ for. An export holds the events the reader sees: the visible range, after search
 includes events scrolled out of sight. The browser builds the file.
 
 - JSON keeps the structure: subtitle, resource ids and titles, and the detail blocks.
-- CSV and XLSX have one row per event, with the detail texts in one column. CSV uses the list
-  separator of `-Locale`.
+- CSV and XLSX have one row per event, with the detail texts in one column. CSV uses `;` where
+  `-Locale` writes a decimal comma, else `,`.
 - ICS writes times in UTC and all-day events as dates, for Outlook, Google and other calendars.
 
 Next: [Events and updates](events.md).
