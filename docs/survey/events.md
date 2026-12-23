@@ -49,19 +49,18 @@ New-UDSurvey -Content {
 
 - Without `-Field`, the message stands above the step.
 - A field in a repeating entry is `disks[0].size`. The first entry is 0.
-- Before the form is sent, `-OnValidateStep` runs again for the last step, and for every step it has
-  not accepted with the answers as they are now, such as after a restored draft or a change in a later step. So the
-  script may run more than once: let it check, not save.
+- Before the form is sent, `-OnValidateStep` runs for the last step, and again for a step only when an answer in it
+  or in a step before it has changed. After a restored draft it runs for every step. So let it check, not save.
+- Write a check into the script itself, or into a function in a file the script loads. Do not keep it as a script block
+  in a variable: when several readers send at the same time, its result can get lost, and the form reports success.
 
-`-OnFinish` returns one of three things:
+`-OnFinish` returns one of three things. Any other output is ignored.
 
 | It returns | The reader sees |
 | --- | --- |
 | nothing | "Thank you. Your answers have been sent." |
-| `New-UDSurveyError` | the message; the form stays filled |
+| `New-UDSurveyError`, or PSU's `New-UDValidationResult` | the message; the form stays filled |
 | PSU components, such as `New-UDAlert` | these components in place of the form |
-
-Any other output is ignored.
 
 ## When a script fails
 
@@ -178,8 +177,9 @@ New-UDSurvey -Content {
 
 **What reaches the browser.**
 
-- Of `-Context`, only what the form uses: its fields, and the names its texts and conditions read. So a whole
-  database row is fine there, as long as no condition reads a column the reader must not see.
+- Of `-Context`, only what the form uses: its fields, and the names its texts and conditions read in braces, such as `{owner}`.
+  So a whole database row is fine there, as long as the form reads no column the reader must not see. Take braces out of
+  a label or help text you make from data. The texts of options do not count.
 - `Set-UDSurvey -Context` does not know the form. It sends everything you name.
 - A list goes to the browser with values and labels, not with the other columns of its rows.
 - Hidden fields stay in the browser, with their `-Value`. Hiding a field keeps nothing secret.

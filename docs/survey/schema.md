@@ -45,6 +45,11 @@ not have is a warning, since the condition never holds.
 `New-UDSurvey` leaves out the keys that would send the reader to another page, set a cookie, or send answers to
 SurveyJS's service, and says so in a warning. What happens after the form is up to your `-OnFinish`.
 
+- A `complete` trigger or a time limit ends the form through the same checks as the last button: a required field of a
+  later step still has to be filled in. `timeLimit` works only together with `showTimer`.
+- `backgroundImage` takes one address as text. `logo` and `imageLink` may have one per language.
+- A form can read at most 1000 different names in braces.
+
 ## Lists of a definition
 
 JSON holds no script, so the scripts come with `-LoadOptions` of `New-UDSurvey`, by the name of the field:
@@ -106,7 +111,7 @@ or JavaScript. Still, a definition works with the rights of the reader who opens
 | links in HTML | lead to the same addresses, to `mailto:` and `tel:`, and open in a new tab |
 | HTML | shows formatting, links and pictures; scripts, forms, inputs, and styles are removed |
 | answers in HTML and titles | appear as text, never as HTML |
-| names in fields, texts and conditions | decide which values of `-Context` reach the browser, and which answers your scripts get |
+| names of fields, and names in braces in texts and conditions, not in the texts of options | decide which values of `-Context` reach the browser, and which answers your scripts get |
 
 `-AllowedUrl` allows an address and everything below it:
 
