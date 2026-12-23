@@ -72,4 +72,4 @@ no extra module.
 | [A form as JSON](schema.md) | SurveyJS definitions, their lists, HTML and addresses |
 | [Themes](themes.md) | the `--psu-survey-*` properties, a form without cards, width |
 | [Commands and parameters](reference.md) | every parameter, from the help |
-| [Showcase app](demo.md) | a server request, a form from a table and a form from a file to click through |
+| [Showcase app](demo.md) | a server request, an order of several servers (`/order`), a form from a table and a form from a file to click through |
