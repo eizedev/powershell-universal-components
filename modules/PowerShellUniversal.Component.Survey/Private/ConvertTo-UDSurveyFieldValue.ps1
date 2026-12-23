@@ -30,8 +30,8 @@ function ConvertTo-UDSurveyFieldValue {
             { $_ -in 'Number', 'Slider' } { return ($Value -is [string]) ? [double]::Parse($Value, $culture) : (ConvertTo-UDSurveyValue $Value) }
             'Switch' { return ($Value -is [string]) ? [bool]::Parse($Value) : [bool]$Value }
             { $_ -in 'MultiSelect', 'Checkbox' } { return , @(foreach ($item in $Value) { ConvertTo-UDSurveyValue $item }) }
+            default { return ConvertTo-UDSurveyValue $Value }
         }
     }
     catch { Stop-UDSurvey -Id 'Value' -Message ('-{0} "{1}" does not fit a field of type {2}.' -f $Parameter, $Value, $Type) }
-    ConvertTo-UDSurveyValue $Value
 }

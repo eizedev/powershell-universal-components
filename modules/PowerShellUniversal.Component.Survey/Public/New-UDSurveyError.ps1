@@ -12,7 +12,10 @@ function New-UDSurveyError {
         What is wrong and what to do.
     .EXAMPLE
         New-UDSurvey -Content { New-UDSurveyField -Name host -Required } -OnFinish {
-            if (Test-Connection $EventData.Context.host -Quiet -Count 1) { New-UDSurveyError -Field host -Message 'This name is taken.' }
+            [string]$name = $EventData.Context.host
+            if ($name -notmatch '^[a-z][a-z0-9-]{2,14}$') { return New-UDSurveyError -Field host -Message '3 to 15 small letters, digits and hyphens.' }
+            if ($name -in (Get-HostName)) { return New-UDSurveyError -Field host -Message 'This name is taken.' }
+            Add-Host -Name $name
         }
     .OUTPUTS
         System.Collections.Hashtable

@@ -22,7 +22,12 @@ function ConvertTo-UDSurveyContext {
         $json = $Context
     }
     else {
-        $values = ConvertTo-UDSurveyValue $Context
+        $only = $null
+        if ($Info) {
+            $only = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($set in $Info.Names, $Info.Reads) { if ($set.ContainsKey('')) { $only.UnionWith($set['']) } }
+        }
+        $values = ConvertTo-UDSurveyValue $Context -Only $only
         if ($values -isnot [System.Collections.IDictionary]) { Stop-UDSurvey -Id 'Context' -Message ('-Context takes a hashtable or an object with the field names as keys, not {0}.' -f $Context.GetType().Name) }
         $json = ConvertTo-Json -InputObject $values -Depth 30 -Compress
     }

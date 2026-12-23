@@ -1,0 +1,140 @@
+#Requires -Version 7.4
+# Pester tests for what New-UDSurvey accepts of a SurveyJS definition and of -Context, and what of it
+# goes to the browser. The commands themselves: Survey.Tests.ps1.
+
+BeforeAll {
+    . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
+    $module = Import-Module (Join-Path $PSScriptRoot '..' '..' 'modules' 'PowerShellUniversal.Component.Survey' 'PowerShellUniversal.Component.Survey.psm1') -Force -PassThru
+    & $module { $Script:AssetId = 'asset-under-test' }
+    function script:Definition($Survey) { $Survey.definition | ConvertFrom-Json -AsHashtable }
+}
+
+Describe 'New-UDSurvey -Definition' {
+    It 'takes a definition as lines of a file, a hashtable and an object alike' {
+        $file = Join-Path $TestDrive 'form.json'
+        Set-Content -LiteralPath $file -Value '{', '  "title": "T",', '', '  "pages": [{ "name": "p", "elements": [{ "type": "text", "name": "Host", "isRequired": true }] }]', '}'
+        Set-Content -LiteralPath "$file.title" -Value 'T'
+        $table = @{ title = Get-Content -LiteralPath "$file.title"; pages = @(@{ name = 'p'; elements = @(@{ type = 'text'; name = 'Host'; isRequired = $true }) }) }
+        $forms = (Get-Content -LiteralPath $file), $table, (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json)
+        foreach ($form in $forms) {
+            $definition = Definition (New-UDSurvey -Definition $form)
+            $definition.title | Should -BeExactly 'T'
+            $definition.pages.Count | Should -Be 1
+            $definition.pages[0].elements[0].name | Should -BeExactly 'Host'
+            $definition.pages[0].elements[0].isRequired | Should -BeTrue
+        }
+        $loop = @{}
+        $loop.pages = @($loop)
+        foreach ($wrong in (Get-Item -LiteralPath $file), 5, ' ', @(1, 2), $loop) { { New-UDSurvey -Definition $wrong } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*' }
+    }
+    It 'names every mistake of a definition with its place' {
+        $json = '{"pages":[{"name":"p","elements":[{"type":"txt","name":"x"},{"type":"text","Name":"y","visibleIf":"{a} = "},{"type":"file","name":"f"}]}],"triggers":[{"type":"complete","expression":"foo()"}]}'
+        $problem = { New-UDSurvey -Definition $json } | Should -Throw -ErrorId 'UDSurvey.Definition*' -PassThru
+        foreach ($place in 'pages[0].elements[0]: ', 'pages[0].elements[1].Name: ', 'pages[0].elements[1].visibleIf: ', 'pages[0].elements[2]: ', 'triggers[0].expression: ') { $problem.Exception.Message.Contains($place) | Should -BeTrue -Because $place }
+        { New-UDSurvey -Definition '{x' } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
+    }
+    It 'hands on the definition it checked: comments gone, keys and order as written, ignored keys left out' {
+        $s = New-UDSurvey -WarningVariable warnings -WarningAction SilentlyContinue -Definition @'
+{ // a comment
+  "title": "2026-12-24T00:00:00", "navigateToUrl": "/x", "cookieName": "c", "surveyId": "s", "showBrandInfo": true,
+  "elements": [{ "type": "text", "name": "Host", "title": "it's", },],
+}
+'@
+        $s.definition | Should -BeLike '{"title":"2026-12-24T00:00:00","elements":`[{"type":"text","name":"Host","title":"it*s"}`]}'
+        "$warnings" | Should -BeLike '*navigateToUrl, cookieName, surveyId, showBrandInfo*'
+        { New-UDSurvey -Definition "{'elements':[{'type':'text','name':'a'}]}" } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
+        { New-UDSurvey -Definition '{"title":"a","title":"b","elements":[{"type":"text","name":"a"}]}' } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
+    }
+    It 'reads no name from braces around a long text, and refuses one in a condition' {
+        $long = 'a.' * 20000
+        (New-UDSurvey -Definition @{ title = "{$long}"; elements = @(@{ type = 'text'; name = 'a' }) } -Context @{ a = 1 }).context | Should -Be '{"a":1}'
+        foreach ($condition in "{$long} = 1", "{$('a.' * 11)} = 1", "{$('a' * 201)} = 1", ("{a} = 1$(' or {a} = 1' * 2000)")) {
+            { New-UDSurvey -Definition @{ elements = @(@{ type = 'text'; name = 'a'; visibleIf = $condition }) } } | Should -Throw -ErrorId 'UDSurvey.Definition*'
+        }
+        { New-UDSurveyField -Name a -Pattern ('a' * 5001) } | Should -Throw -ErrorId 'UDSurvey.Pattern*'
+    }
+    It 'refuses a file upload as the cell of a matrix' {
+        foreach ($matrix in @{ columns = @(@{ name = 'c'; cellType = 'file' }) }, @{ cellType = 'file'; columns = @(@{ name = 'c' }) }) {
+            { New-UDSurvey -Definition @{ elements = @(@{ type = 'matrixdynamic'; name = 'm' } + $matrix) } } | Should -Throw '*files cannot be uploaded*'
+        }
+    }
+    It 'warns about names in the conditions of a definition that nothing has' {
+        $form = { param($condition) @{ elements = @(@{ type = 'text'; name = 'site' }, @{ type = 'text'; name = 'b'; visibleIf = $condition }) } }
+        $null = New-UDSurvey -Definition (& $form '{sitte} = ''{x}'' and {site-Comment} empty') -WarningVariable warnings -WarningAction SilentlyContinue
+        "$warnings" | Should -BeLike '*sitte (elements`[1`].visibleIf).*'
+        "$warnings" | Should -Not -BeLike '*{x}*'
+        $null = New-UDSurvey -Definition (& $form '{role} = 1 and {SITE} = 2 and {pageno} > 1') -Context @{ role = 1 } -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings | Should -BeNullOrEmpty
+        $group = { param($condition) @{ elements = @(@{ type = 'paneldynamic'; name = 'disks'; templateElements = @(@{ type = 'text'; name = 'kind' }, @{ type = 'text'; name = 'gb'; visibleIf = $condition }) }, @{ type = 'matrixdynamic'; name = 'm'; columns = @(@{ name = 'c' }, @{ name = 'd'; visibleIf = '{row.c} = 1' }) }) } }
+        $null = New-UDSurvey -Definition (& $group '{panel.kind} = 1 and {panel.kind-Comment} empty and {prevPanel.gb} > 1') -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings | Should -BeNullOrEmpty
+        $null = New-UDSurvey -Definition (& $group '{panel.knd} = 1') -WarningVariable warnings -WarningAction SilentlyContinue
+        "$warnings" | Should -BeLike '*panel.knd (elements`[0`].templateElements`[1`].visibleIf)*'
+    }
+    It 'takes only patterns that the browser reads as they are meant: <Pattern>' -ForEach @(
+        foreach ($wrong in '(?i)^a', '(?i:a)', '(?#x)a', '(?>a)', '(?(a)b|c)', "(?'n'a)", '\Aa\z', '[a-z-[aeiou]]', '\p{L}+', '(?<1>a)', "(?<n>a)\k'n'", '\a', '\e', '(a') { @{ Pattern = $wrong; IsSound = $false } }
+        foreach ($sound in '^CHG\d{7}$', '(?:a|b)', '(?=a)', '(?<!a)b', '(?<name>a)\k<name>', '\\Aa', '[^]', '\(?i\)?', '[a-c][d-f]') { @{ Pattern = $sound; IsSound = $true } }
+    ) {
+        $field = { New-UDSurveyField -Name a -Pattern $Pattern }.GetNewClosure()
+        $definition = @{ elements = @(@{ type = 'text'; name = 'a'; validators = @(@{ type = 'regex'; regex = $Pattern }) }) }
+        if ($IsSound) { (Definition (New-UDSurvey -Content $field)).pages[0].elements[0].validators[0].regex | Should -BeExactly $Pattern; New-UDSurvey -Definition $definition | Should -Not -BeNullOrEmpty; return }
+        { New-UDSurvey -Content $field } | Should -Throw -ErrorId 'UDSurvey.Pattern*'
+        { New-UDSurvey -Definition $definition } | Should -Throw -ErrorId 'UDSurvey.Definition*'
+    }
+}
+
+Describe 'New-UDSurvey -Context' {
+    It 'sends of the context only what the form uses' {
+        $definition = @{
+            title             = 'Order of {customer.name}'
+            calculatedValues  = @(@{ name = 'total'; expression = '{size} * 2' })
+            triggers          = @(@{ type = 'setvalue'; expression = '{isAdmin} = true'; setToName = 'byTrigger'; setValue = 1 })
+            elements          = @(
+                @{ type = 'text'; name = 'size' }
+                @{ type = 'checkbox'; name = 'q'; valueName = 'tags'; choices = 1, 2; showOtherItem = $true }
+                @{ type = 'paneldynamic'; name = 'disks'; templateElements = @(@{ type = 'text'; name = 'gb' }) }
+                @{ type = 'matrixdropdown'; name = 'grid'; rows = @('r1'); columns = @(@{ name = 'c1' }) }
+                @{ type = 'matrixdynamic'; name = 'list'; columns = @(@{ name = 'c2' }) }
+                @{ type = 'multipletext'; name = 'many'; items = @(@{ name = 'i1' }) }
+                @{ type = 'matrix'; name = 'plain'; rows = @('r1'); columns = @('x') }
+            )
+        }
+        $all = [ordered]@{
+            SIZE = 3; secret = 's'; q = 'the name, not the value name'; tags = @(1, @{ secret = 1 }); 'tags-Comment' = 'more'
+            disks = @(@{ gb = 1; secret = 1 }, @{ secret = 1 }); grid = @{ r1 = @{ c1 = 1; secret = 1 } }; list = @(@{ c2 = 1; secret = 1 })
+            many = @{ i1 = 1; secret = 1 }; plain = @{ r1 = 'x' }; total = 6; byTrigger = 1; isAdmin = $true; customer = @{ name = 'n'; secret = 1 }
+        }
+        foreach ($context in $all, ($all | ConvertTo-Json -Depth 9), [pscustomobject]$all) {
+            $sent = (New-UDSurvey -Definition $definition -Context $context).context
+            $sent | Should -Not -Match 'secret'
+            $answers = $sent | ConvertFrom-Json -AsHashtable
+            ($answers.Keys | Sort-Object) -join ' ' | Should -Be 'byTrigger customer disks grid isAdmin list many plain SIZE tags tags-Comment total'
+            $answers.disks.Count | Should -Be 2
+            $answers.tags | Should -Be 1
+            @($answers.disks[0].gb, $answers.grid.r1.c1, $answers.list[0].c2, $answers.many.i1, $answers.plain.r1, $answers.customer.name) | Should -Be 1, 1, 1, 1, 'x', 'n'
+        }
+        $field = { New-UDSurveyField -Name owner -Label 'Owner, {greeting}' }
+        (New-UDSurvey -Content $field -Context @{ owner = @{ name = 'n'; secret = 1 }; other = 1; greeting = 'Hi' }).context | Should -Be '{"greeting":"Hi"}'
+        { New-UDSurvey -Content $field -Context '{"owner":1,}{' } | Should -Throw -ErrorId 'UDSurvey.Context*'
+        { New-UDSurvey -Content $field -Context '[1]' } | Should -Throw -ErrorId 'UDSurvey.Context*'
+        { New-UDSurvey -Content $field -Context '{"owner":"\ud800"}' } | Should -Throw -ErrorId 'UDSurvey.Context*'
+        { New-UDSurvey -Definition '{"title":"\ud800","elements":[{"type":"text","name":"a"}]}' } | Should -Throw -ErrorId 'UDSurvey.DefinitionJson*'
+        $nested = @{ tags = @(1, @(2, @{ secret = 1 }), , @(, @{ secret = 1 })); plain = @{ R1 = 'x'; secret = 1 } }
+        (New-UDSurvey -Definition $definition -Context $nested -WarningAction SilentlyContinue).context | Should -Not -Match 'secret'
+        (New-UDSurvey -Definition $definition -Context $nested -WarningAction SilentlyContinue).context | Should -Match '"R1":"x"'
+    }
+    It 'takes a row of any table, and of an object only the parts the form uses' {
+        $table = [System.Data.DataTable]::new()
+        $null = $table.Columns.Add('owner'), $table.Columns.Add('secret')
+        $null = $table.Rows.Add('n', 's'), $table.Rows.Add('m', 's')
+        $field = { New-UDSurveyField -Name owner; New-UDSurveyGroup -Name disks -Repeat -Content { New-UDSurveyField -Name owner } }
+        foreach ($row in $table.Rows[0], $table.DefaultView[0]) { (New-UDSurvey -Content $field -Context $row).context | Should -Be '{"owner":"n"}' }
+        foreach ($rows in $table, $table.DefaultView) { (New-UDSurvey -Content $field -Context @{ disks = $rows }).context | Should -Be '{"disks":[{"owner":"n"},{"owner":"m"}]}' }
+        $file = Get-Item -LiteralPath $PSHOME
+        (New-UDSurvey -Content { New-UDSurveyField -Name Name } -Context $file).context | Should -Be (@{ Name = $file.Name } | ConvertTo-Json -Compress)
+        $loop = @{}
+        $loop.owner = $loop
+        foreach ($wrong in $loop, @{ owner = $file }) { { New-UDSurvey -Content $field -Context $wrong } | Should -Throw -ErrorId 'UDSurvey.Context*' }
+        { New-UDSurveyField -Name a -Value $loop } | Should -Throw -ErrorId 'UDSurvey.Value*'
+    }
+}

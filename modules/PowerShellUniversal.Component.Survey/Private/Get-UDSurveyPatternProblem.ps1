@@ -16,6 +16,7 @@ function Get-UDSurveyPatternProblem {
     [OutputType([string])]
     param([Parameter(Mandatory)][AllowEmptyString()][string]$Pattern)
 
+    if ($Pattern.Length -gt 5000) { return 'the pattern is longer than 5000 characters' }
     # escaped characters aside, so that \\A is a backslash and an A
     $plain = $Pattern -replace '\\\\', '__'
     $dotNetOnly = [ordered]@{
@@ -23,7 +24,9 @@ function Get-UDSurveyPatternProblem {
         '(?<!\\)\(\?#'                        = 'comments (?#...)'
         '(?<!\\)\(\?>'                        = 'atomic groups (?>...)'
         '(?<!\\)\(\?\('                       = 'conditions (?(...)...)'
-        '(?<!\\)\(\?(''|<\w*-)'               = 'groups (?''name''...) and (?<a-b>...): write (?<name>...)'
+        '(?<!\\)\(\?(''|<\d|<\w*-)'           = 'groups (?''name''...), (?<1>...) and (?<a-b>...): write (?<name>...)'
+        '\\k'''                               = '\k''name'': write \k<name>'
+        '\\[ae]'                              = '\a and \e: write \x07 and \x1B'
         '\\[AZzG]'                            = '\A, \Z, \z and \G: write ^ and $'
         '\\[pP]\{'                            = '\p{...}: write the characters, such as [A-Za-z\u00C0-\u024F]'
         '(?<!\\)\[[^\]]*-\['                  = 'a class without another one [a-z-[aeiou]]'

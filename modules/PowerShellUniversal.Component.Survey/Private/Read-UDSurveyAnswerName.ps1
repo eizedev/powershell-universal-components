@@ -32,7 +32,13 @@ function Read-UDSurveyAnswerName {
     $below = $Place ? "$Place/$name" : $name
     # the entries of a list whose values are objects
     if ($Node['valuePropertyName']) { Add-UDSurveyAnswerName -Names $Names -Place $below -Name $Node['valuePropertyName'] }
-    if ($Class -in 'matrix', 'matrixdropdown') {
+    if ($Class -eq 'matrix') {
+        foreach ($row in $Node['rows']) {
+            $value = [string]($row -is [System.Collections.IDictionary] ? $row['value'] : $row)
+            if ($value) { Add-UDSurveyAnswerName -Names $Names -Place $below -Name $value }
+        }
+    }
+    if ($Class -eq 'matrixdropdown') {
         Add-UDSurveyAnswerName -Names $Names -Place $below -Name '*'
         $below = "$below/*"
     }

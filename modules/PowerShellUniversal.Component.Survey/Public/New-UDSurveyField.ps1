@@ -61,7 +61,11 @@ function New-UDSurveyField {
     .EXAMPLE
         New-UDSurveyField -Name change -Label 'Change number' -Required -VisibleIf { $Context.env -eq 'prod' } -Pattern '^CHG\d{7}$' -PatternMessage 'CHG and seven digits.'
     .EXAMPLE
-        New-UDSurveyField -Name cluster -Type Select -HideWhenEmpty -LoadOptions { Get-Cluster -Location $EventData.Context.datacenter }
+        New-UDSurveyField -Name cluster -Type Select -HideWhenEmpty -LoadOptions {
+            if ($EventData.Context.datacenter -in (Get-DatacenterName)) { Get-Cluster -Location $EventData.Context.datacenter }
+        }
+
+        The script checks the answer, which comes from the browser, before it uses it.
     .OUTPUTS
         System.Management.Automation.PSCustomObject (type name UDSurvey.Field)
     #>
@@ -111,6 +115,7 @@ function New-UDSurveyField {
             max = ConvertTo-UDSurveyFieldValue -Value $Maximum -Type $Type -Parameter Maximum
             visibleIf = ConvertTo-UDSurveyCondition $VisibleIf; requiredIf = ConvertTo-UDSurveyCondition $RequiredIf; enableIf = ConvertTo-UDSurveyCondition $EnableIf
         }
+        if ($null -ne $definition.min -and $null -ne $definition.max -and $definition.min -gt $definition.max) { Stop-UDSurvey -Id 'FieldParameter' -Message ('{0}: -Minimum {1} is more than -Maximum {2}.' -f $Name, $definition.min, $definition.max) }
         if ($Type -eq 'Switch') { $definition.displayMode = 'switch' }
         if ($Required) { $definition[($Type -eq 'Switch' ? 'requireTrue' : 'isRequired')] = $true }
         if ($SameLine) { $definition.startWithNewLine = $false }
