@@ -21,7 +21,7 @@ New-UDSurveyShowcase
 ```
 
 Each of the four pages answers one question. Whether you need the module for your form at all:
-[When PSU's own form is enough](index.md#when-psus-own-form-is-enough).
+[Next to PSU's own form](index.md#next-to-psus-own-form).
 
 ## How does a step show only when it applies?
 
