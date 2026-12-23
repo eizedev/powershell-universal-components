@@ -57,20 +57,21 @@ const html = (css) => `<!doctype html><html data-theme="light"><head><meta chars
  * Opens a page with one form.
  * @param {import("@playwright/test").Page} page
  * @param {object} definition the SurveyJS definition
- * @param {{ scripts?: Record<string, (data: object) => unknown>, lists?: object[], context?: object, css?: string, props?: object }} options
- * `scripts` answer as PSU does, by the name of their prop
+ * @param {{ scripts?: Record<string, (data: object) => unknown>, lists?: object[], context?: object, css?: string, props?: object, files?: Record<string, [string, string]> }} options
+ * `scripts` answer as PSU does, by the name of their prop; `files` are more files of the app's server, path to type and text
  * @returns {Promise<{ calls: { name: string, data: object }[], asked: string[] }>} the scripts that ran, and
  * every address the page asked for besides its own files
  */
-export async function openForm(page, definition, { scripts = {}, lists = [], context, css = "", props = {} } = {}) {
+export async function openForm(page, definition, { scripts = {}, lists = [], context, css = "", props = {}, files: more = {} } = {}) {
     const calls = [];
     const asked = [];
-    const files = { "/app/form": ["text/html", html(css)], "/react.js": ["text/javascript", umd("react")], "/react-dom.js": ["text/javascript", umd("react-dom")], "/bundle.js": ["text/javascript", bundle && readFileSync(join(dist, bundle), "utf8")] };
+    const files = { "/app/form": ["text/html", html(css)], "/react.js": ["text/javascript", umd("react")], "/react-dom.js": ["text/javascript", umd("react-dom")], "/bundle.js": ["text/javascript", bundle && readFileSync(join(dist, bundle), "utf8")], ...more };
     await page.route("**/*", async (route) => {
         const url = new URL(route.request().url());
         const [contentType, body] = (url.origin === new URL(APP).origin && files[url.pathname]) || [];
         if (body) return route.fulfill({ contentType: `${contentType}; charset=utf-8`, body });
-        if (url.pathname !== "/favicon.ico") asked.push(url.href);
+        // blob: is the browser's own, such as the buttons WebKit draws on a video
+        if (url.pathname !== "/favicon.ico" && url.protocol !== "blob:") asked.push(url.href);
         return route.fulfill({ status: 404, body: "" });
     });
     await page.exposeFunction("psuCall", async (name, data) => {

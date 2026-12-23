@@ -30,14 +30,23 @@ function ConvertTo-UDSurveyValue {
     if ($Value -is [System.Data.DataRowView]) { $Value = $Value.Row }
     if ($Value -is [System.Data.DataTable]) { $Value = $Value.Rows }
     $isTable = $Value -is [System.Collections.IDictionary]
-    if (-not $isTable -and $Value -is [System.Collections.IEnumerable]) { return , @(foreach ($item in $Value) { ConvertTo-UDSurveyValue $item @below }) }
+    if (-not $isTable -and $Value -is [System.Collections.IEnumerable]) {
+        $list = foreach ($item in $Value) {
+            # plain values without a call for each one, which takes seconds for a long list
+            $isPlain = ($item -is [string] -or $item -is [int] -or $item -is [long] -or $item -is [double] -or $item -is [bool]) -and $Count[0] -lt 20000
+            if ($isPlain) { $Count[0]++; $item } else { ConvertTo-UDSurveyValue $item @below }
+        }
+        return , @($list)
+    }
     $isRow = $Value -is [System.Data.DataRow]
     $names = if ($isRow) { $Value.Table.Columns.ColumnName } elseif ($isTable) { $Value.Keys } else { $Value.PSObject.Properties.Name }
     $object = [ordered]@{}
     foreach ($name in $names) {
         $key = [string]$name
         if ($null -ne $Only -and -not $Only.Contains($key) -and -not $Only.Contains(($key -creplace '-Comment$'))) { continue }
-        $object[$key] = ConvertTo-UDSurveyValue ($isRow -or $isTable ? $Value[$name] : $Value.$name) @below
+        try { $part = $isRow -or $isTable ? $Value[$name] : $Value.$name }
+        catch { Stop-UDSurvey -Id 'Context' -Message ('{0} of a {1} cannot be read: {2}' -f $key, $Value.GetType().Name, $_.Exception.GetBaseException().Message) }
+        $object[$key] = ConvertTo-UDSurveyValue $part @below
     }
     $object
 }

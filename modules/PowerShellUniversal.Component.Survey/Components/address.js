@@ -30,10 +30,11 @@ export function addressRule(allowedUrl, base) {
     const allowed = (Array.isArray(allowedUrl) ? allowedUrl : [allowedUrl]).map((a) => a && resolve(a, undefined)).filter(Boolean);
     return (address) => {
         const url = resolve(address, base);
+        // the origins below would refuse other protocols too; this one says so in one place
         if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password) return false;
         return url.origin === own.origin || allowed.some((a) => isBelow(url, a));
     };
 }
 
 /** Whether an image or video may load from an address: the rule, or a picture inside the definition itself. */
-export const imageRule = (isAllowed) => (address) => /^data:image\/[a-z0-9.+-]+[;,]/i.test(address) || (!address.includes("{") && isAllowed(address));
+export const imageRule = (isAllowed) => (address) => typeof address === "string" && (/^data:image\/[a-z0-9.+-]+[;,]/i.test(address) || (!address.includes("{") && isAllowed(address)));

@@ -1,0 +1,29 @@
+# The page "Incident review" of the showcase app: a SurveyJS definition from a JSON file.
+
+# the definition, the list of services and the checks; -OnFinish loads this file again, see Showcase.ps1
+$incidentData = Join-Path $PSScriptRoot 'Incident.Data.ps1'
+. $incidentData
+
+New-UDPage -Name 'Incident review' -Url '/incident' -Content {
+    New-UDElement -Tag div -Attributes $column -Content {
+        New-UDTypography -Variant h5 -Text 'Review an incident'
+        New-UDElement -Tag p -Attributes $question -Content {
+            New-UDElement -Tag strong -Content { 'Can a form come from a JSON file?' }
+            ' The file is a SurveyJS definition, shown below the form. It can use question types that have no command, such as a rating, a table and a ranking. The list of services comes from PowerShell.'
+        }
+        New-UDSurvey -Id 'incident' -FinishText 'Save review' -Definition $incidentForm -LoadOptions @{ service = { $services } } -OnFinish {
+            $ErrorActionPreference = 'Stop'
+            . $incidentData
+            $review = ConvertTo-IncidentReview $EventData.Context
+            $problems = @(Get-ReviewError $review)
+            if ($problems) { return $problems }
+            New-UDAlert -Severity success -Text "The review of $($review.service) is complete."
+            New-UDElement -Tag p -Content { 'These are the checked answers. The showcase sends them nowhere.' }
+            New-UDElement -Tag pre -Attributes $codeBlock -Content { $review | ConvertTo-Json -Depth 5 }
+        }
+        New-UDElement -Tag div -Attributes $below -Content {
+            New-UDTypography -Variant h6 -Text 'The definition behind this form' -GutterBottom
+            New-UDElement -Tag pre -Attributes $codeBlock -Content { $incidentForm }
+        }
+    }
+}

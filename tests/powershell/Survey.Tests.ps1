@@ -88,7 +88,7 @@ Describe 'New-UDSurvey' {
         $field = { New-UDSurveyField -Name a }
         (New-UDSurvey -Content $field -AllowedUrl 'https://cmdb.example.com/api/').allowedUrl | Should -Be 'https://cmdb.example.com/api/'
         foreach ($wrong in 'cmdb.example.com', 'ftp://cmdb.example.com', 'https://cmdb.example.com/?a=1', 'https://cmdb.example.com/#a') { { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -Because $wrong }
-        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com') {
+        foreach ($wrong in 'https://me:hidden@cmdb.example.com/', 'https://me:hid/hidden@cmdb.example.com/', 'https://me:hid//hidden@cmdb.example.com/', 'me:hidden@cmdb.example.com') {
             $problem = { New-UDSurvey -Content $field -AllowedUrl $wrong } | Should -Throw -PassThru
             $problem.Exception.Message | Should -Not -Match 'hid'
         }
@@ -116,6 +116,7 @@ Describe 'New-UDSurvey' {
         @{ Case = 'lists that wait for each other'; Id = 'Dependency'; Content = { New-UDSurveyField -Name a -Type Select -LoadOptions { $EventData.Context.b }; New-UDSurveyField -Name b -Type Select -LoadOptions { $EventData.Context.a } } }
         @{ Case = 'a list script whose fields nobody can tell'; Id = 'Dependency'; Content = { New-UDSurveyField -Name a -Type Select -LoadOptions { Get-It $EventData.Context } } }
         @{ Case = 'a list script that reads $Context'; Id = 'Dependency'; Content = { New-UDSurveyField -Name a; New-UDSurveyField -Name b -Type Select -LoadOptions { Get-It $Context.a } } }
+        @{ Case = 'a list script that reads $Context while it sets another variable'; Id = 'Dependency'; Content = { New-UDSurveyField -Name a; New-UDSurveyField -Name b -Type Select -DependsOn a -LoadOptions { $map = @{}; $map[$Context.a] = 1; $map.($Context.a) = 2; $map.Keys } } }
         @{ Case = 'options without a value'; Id = 'Options'; Content = { New-UDSurveyField -Name a -Type Select -Options @([pscustomobject]@{ x = 1 }) } }
         @{ Case = 'another component inside the form'; Id = 'Content'; Content = { @{ type = 'mu-typography' } } }
         @{ Case = 'a parameter the type does not have'; Id = 'FieldParameter'; Content = { New-UDSurveyField -Name a -Options 1 } }
@@ -186,6 +187,7 @@ Describe 'New-UDSurveyField and New-UDSurveyGroup' {
         { Get-It -PipelineVariable item | ForEach-Object { $item.a } }
         { $context = $EventData.Context; $context.a }
         { [object]$Context, $rest = Get-It; $Context.a }
+        { $first, ($rest, $Context) = Get-It; $Context.a }
         { function Read-It { param($Item) $Item.a }; Read-It (Get-It) }
         { Set-Variable -Name item -Value (Get-It); $item.a }
     ) {

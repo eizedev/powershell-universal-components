@@ -25,7 +25,7 @@ test("the events and methods of the model that the module uses still exist", { s
     assert.ok(events.includes("onCompleting") && events.includes("onProcessHtml"), "the pattern above still finds the events");
     assert.deepEqual(events.filter((name) => typeof survey[name]?.add !== "function"), []);
     // the ways forward that model.js puts its gate in front of
-    const methods = ["nextPage", "performNext", "showPreview", "tryComplete", "tryNavigateToPage", "cancelPreview", "setIsNavigationBlocked", "applyTheme", "mergeData", "processText", "dispose"];
+    const methods = ["nextPage", "performNext", "showPreview", "tryComplete", "tryNavigateToPage", "doComplete", "doTimer", "cancelPreview", "setIsNavigationBlocked", "applyTheme", "mergeData", "processText", "dispose"];
     assert.deepEqual(methods.filter((name) => typeof survey[name] !== "function"), []);
     const question = survey.getQuestionByName("a");
     assert.equal(typeof question.runChoicesByUrl, "function");

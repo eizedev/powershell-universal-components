@@ -37,6 +37,9 @@ function Get-UDSurveyDefinitionInfo {
     }
     foreach ($same in $result.Steps | Where-Object { $_ } | Group-Object | Where-Object Count -GT 1) { Stop-UDSurvey -Id 'DuplicateName' -Message ('Two steps are named {0}.' -f $same.Name) }
     if (-not $result.Elements.Count) { Stop-UDSurvey -Id 'Empty' -Message 'The survey has no fields.' }
-    Get-UDSurveyPlaceholder -Value $root | ForEach-Object { Add-UDSurveyAnswerName -Names $result.Reads -Placeholder $_ }
+    $reads = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in Get-UDSurveyPlaceholder -Value $root) { $null = $reads.Add($name) }
+    if ($reads.Count -gt 1000) { Stop-UDSurvey -Id 'Definition' -Message ('The texts and conditions of the survey read {0} different names in braces; 1000 are allowed.' -f $reads.Count) }
+    foreach ($name in $reads) { Add-UDSurveyAnswerName -Names $result.Reads -Placeholder $name }
     $result
 }

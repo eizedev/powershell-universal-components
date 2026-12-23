@@ -41,20 +41,12 @@ export async function onDisks(form, { name = "srv-app07" } = {}) {
     await next(form);
 }
 
-/** The server request for the lab, which has no datacenters, on its step Storage with two disks. */
-export async function labStorage(form) {
+/** The server request on its step vCenter with the lab chosen, whose empty list of datacenters hides that step. */
+export async function labChosen(form) {
     await purpose(form);
     await form.getByText("Lab (no datacenters)").click();
+    await expect(form.getByRole("tab", { name: "Datacenter" })).toHaveCount(0);
     await choose(form, "Operating system", "Debian 13");
-    await next(form);
-    await choose(form, "Cluster", "LAB-01");
-    await answer(form, "Server name", "srv-build03");
-    await next(form);
-    await answer(form, "Size (GB)", "60");
-    await choose(form, "Datastore", /^lab-hdd-01/);
-    await form.getByRole("button", { name: "Add a disk" }).click();
-    await answer(form, "Size (GB)", "200", 1);
-    await choose(form, "Datastore", /^lab-hdd-01/, 1);
 }
 
 /** The first step of the onboarding form for an external colleague, whose two fields show only then. */
@@ -71,4 +63,16 @@ export async function severeIncident(form) {
     await choose(form, "Which service was affected?", "Webshop");
     await form.getByText("4", { exact: true }).click();
     await form.getByRole("textbox", { name: /^Which customers/ }).fill("All shops, by mail at 09:20.");
+}
+
+/** The whole incident review up to and with its last button. */
+export async function reviewIncident(form) {
+    await severeIncident(form);
+    await next(form);
+    const cells = form.getByRole("table").getByRole("textbox");
+    for (const [index, value] of ["09:10", "Alert", "09:40", "Rollback"].entries()) await cells.nth(index).fill(value);
+    await next(form);
+    await expect(form.getByText("A tested rollback")).toBeVisible();
+    await form.getByRole("textbox", { name: "What do we change?" }).fill("Test the rollback every month.");
+    await form.getByRole("button", { name: "Save review" }).click();
 }

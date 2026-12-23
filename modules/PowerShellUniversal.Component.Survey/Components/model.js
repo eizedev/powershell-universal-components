@@ -6,28 +6,37 @@ import "./questions.js";
 import { currentStep } from "./snapshot.js";
 
 /**
- * SurveyJS's model with a gate at every way forward: Next, Review, Finish and a click in the progress
- * bar first ask `gate`, which waits for lists and scripts and then calls the way on itself
- * (navigation.js). Without a gate, or while the gate passes, SurveyJS decides alone.
+ * SurveyJS's model with a gate at every way forward: Next, Review, Finish, a trigger or time limit that
+ * finishes and a click in the progress bar first ask `gate`, which waits for lists and scripts and then
+ * calls the way on itself (navigation.js). Without a gate, or while the gate passes, SurveyJS decides alone.
  */
 export class FormModel extends Model {
     #gate = null;
-    #passing = false;
+    /** The way on the gate has opened, while SurveyJS takes it. */
+    #passing = null;
+    /** A trigger ended the form while SurveyJS was on its way to the next step. */
+    #isEnding = false;
+    #isTimeUp = false;
     /** The html element whose text is being worked out (questions.js). */
     htmlOwner = null;
 
     setGate(gate) {
         this.#gate = gate;
+        // a trigger that ends the form on Next: SurveyJS would show the next step first
+        this.onCurrentPageChanging.add((_, options) => {
+            if (this.#isEnding) options.allow = false;
+        });
     }
 
     #ask(kind, go, target) {
         if (!this.#gate || this.#passing) return go();
         this.#gate(kind, () => {
-            this.#passing = true;
+            this.#passing = kind;
             try {
                 go();
             } finally {
-                this.#passing = false;
+                this.#passing = null;
+                this.#isEnding = false;
             }
         }, target);
         return false;
@@ -47,6 +56,22 @@ export class FormModel extends Model {
 
     tryComplete() {
         return this.#ask("finish", () => super.tryComplete());
+    }
+
+    /** The end itself: a trigger gets here past tryComplete. */
+    doComplete(...how) {
+        if (!this.#gate || this.#passing === "finish") return super.doComplete(...how);
+        this.#isEnding = this.#passing !== null;
+        this.#passing = null;
+        return this.#ask("finish", () => super.doComplete(...how));
+    }
+
+    /** SurveyJS tries to finish with every second after the time limit: once is enough, the reader may still correct. */
+    doTimer(page) {
+        const isTimeUp = this.timeLimit > 0 && this.timeLimit <= this.timeSpent;
+        if (isTimeUp && (this.#isTimeUp || this.isNavigationBlocked)) return;
+        this.#isTimeUp = isTimeUp;
+        super.doTimer(page);
     }
 
     tryNavigateToPage(page) {

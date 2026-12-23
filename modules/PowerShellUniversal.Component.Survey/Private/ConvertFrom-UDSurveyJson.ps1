@@ -23,8 +23,14 @@ function ConvertFrom-UDSurveyJson {
     $options = [System.Text.Json.JsonDocumentOptions]@{ AllowTrailingCommas = $true; CommentHandling = 'Skip'; MaxDepth = 100 }
     try {
         $node = [System.Text.Json.Nodes.JsonNode]::Parse($Json, $null, $options)
-        # .NET notices a key that stands twice only when it looks for one
-        if ($node -is [System.Text.Json.Nodes.JsonObject]) { $null = $node.ContainsKey('') }
+        # .NET notices a key that stands twice only when it reads the object
+        $parts = [System.Collections.Generic.Stack[object]]::new()
+        $parts.Push($node)
+        while ($parts.Count) {
+            $part = $parts.Pop()
+            if ($part -is [System.Text.Json.Nodes.JsonObject]) { foreach ($pair in $part.GetEnumerator()) { $parts.Push($pair.Value) } }
+            elseif ($part -is [System.Text.Json.Nodes.JsonArray]) { foreach ($entry in $part.GetEnumerator()) { $parts.Push($entry) } }
+        }
         # half a character, such as a lone \ud800, shows only when it is written
         if ($node) { $null = $node.ToJsonString() }
     }

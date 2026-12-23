@@ -1,9 +1,7 @@
-import React, { createContext, useContext, useEffect, useRef } from "react";
+import React, { useContext, useEffect, useRef } from "react";
+import { FormContext } from "./formContext.js";
 import { fill } from "./labels.js";
 import { statusId } from "./model.js";
-
-/** The form around a field, for what SurveyJS draws inside it. */
-export const FormContext = createContext(null);
 
 /** The line under a field: what its list does, or a picture that was left out; null for nothing. */
 function lineOf(form, question) {

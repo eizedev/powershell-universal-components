@@ -18,17 +18,19 @@ const listOf = (answer) => (Array.isArray(answer) ? answer.flat(Infinity) : [ans
 /** Whether an answer is PSU's record of a script that failed ({ type: "error", errorRecords }). */
 export const isFailure = (answer) => listOf(answer).some((part) => part.type === "error" && "errorRecords" in part);
 
+// what New-UDValidationResult puts out on PSU 2026.2 and 2026.3, also without a message of its own
+const VALIDATION_RESULT = "activeStep,context,disablePrevious,valid,validationError";
+const isValidationResult = (part) => typeof part === "object" && Object.keys(part).sort().join() === VALIDATION_RESULT;
+
 /**
- * The errors in an answer: New-UDSurveyError.
- * @param {{ validation?: boolean }} options in a check of a step also PSU's New-UDValidationResult, whose
- * message belongs to the whole step. -OnFinish may put out any object with a "valid" of its own: its work
- * is done, and an error would make the reader send again.
+ * The errors in an answer: New-UDSurveyError, and PSU's New-UDValidationResult, whose message belongs to
+ * the whole step. Any other object is output of the script, also with a "valid" of its own.
  * @returns {{ field: string, message: string }[]}
  */
-export function errorsIn(answer, { validation = false } = {}) {
+export function errorsIn(answer) {
     return listOf(answer).flatMap((part) => {
         if (part.type === "ud-survey-error") return [{ field: String(part.field ?? ""), message: String(part.message ?? "") }];
-        if (validation && part.valid === false && "validationError" in part) return [{ field: "", message: String(part.validationError ?? "") }];
+        if (isValidationResult(part) && part.valid === false) return [{ field: "", message: String(part.validationError ?? "") }];
         return [];
     });
 }

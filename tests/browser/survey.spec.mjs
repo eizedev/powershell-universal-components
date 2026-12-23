@@ -31,6 +31,57 @@ test("author's HTML: scripts and foreign addresses are gone, answers stay text",
     expect(asked).toEqual([]);
 });
 
+// every place of a definition that can show a picture, a video or a frame, with one address in it
+const pictures = (address) => {
+    const kinds = {
+        image: { imageLink: address }, video: { type: "image", contentMode: "video", imageLink: address }, player: { type: "image", contentMode: "youtube", imageLink: address },
+        imagepicker: { choices: [{ value: 1, imageLink: address }, { value: 2, imageLink: address }] }, films: { type: "imagepicker", contentMode: "video", choices: [{ value: 1, imageLink: address }] },
+        imagemap: { imageLink: address, areas: [{ value: "a", shape: "rect", coords: "0,0,9,9" }] }, signaturepad: { backgroundImage: address }
+    };
+    const fields = (prefix) => Object.entries(kinds).map(([kind, more]) => ({ type: kind, name: `${prefix}${kind}`, ...more }));
+    const columns = Object.entries(kinds).map(([kind, { type = kind, ...more }]) => ({ name: kind, cellType: type, ...more }));
+    return {
+        logo: address, backgroundImage: address, headerView: "advanced", title: "Pictures",
+        elements: [
+            ...fields(""), { type: "imagepicker", name: "listed", choicesByUrl: { url: "/pictures", imageLinkName: "imageLink" } }, { type: "imagepicker", name: "scripted" },
+            { type: "html", name: "html", html: typeof address !== "string" ? "" : `<img src="${address}"><video src="${address}" poster="${address}"></video><iframe src="${address}"></iframe>` },
+            { type: "paneldynamic", name: "group", panelCount: 1, templateElements: fields("in-") },
+            { type: "matrixdynamic", name: "rows", rowCount: 1, columns, detailPanelMode: "underRow", detailElements: fields("detail-") },
+            { type: "matrixdropdown", name: "fixed", rows: ["r"], columns },
+            ...columns.map(({ name, cellType, ...more }) => ({ type: "matrixdropdown", name: `by-${name}`, rows: ["r"], cellType, ...more, columns: [{ name: "c", ...more }] }))
+        ]
+    };
+};
+/** Opens the form with its lists of pictures and gives every address it asked for besides those lists. */
+const loadedBy = async (page, address, props = {}) => {
+    const { asked } = await openForm(page, pictures(address), {
+        props, scripts: { pics: () => JSON.stringify([{ value: 1, imageLink: address }]) }, lists: [{ field: "scripted", group: "", prop: "pics", dependsOn: [], itemDependsOn: [] }],
+        files: { "/pictures": ["application/json", JSON.stringify([{ value: 1, imageLink: address }])] }
+    });
+    await wait(400);
+    await page.getByRole("button", { name: "Show Details" }).click();
+    await wait(300);
+    return asked;
+};
+
+for (const [name, address] of Object.entries({
+    "a text": "https://other.example/x.png", "a list": ["https://other.example/x.png"], "a list in a list": [["https://other.example/x.png"]],
+    "a text per language": { default: "https://other.example/x.png", de: "https://other.example/y.png" }, "a list per language": { default: ["https://other.example/x.png"] },
+    "a link to YouTube": "youtu.be/abc123", "a full link to YouTube": { default: "https://www.youtube.com/watch?v=abc123" }, "a frame of YouTube": ["https://www.youtube.com/embed/abc123"]
+})) {
+    test(`pictures, videos and frames of every kind of field load from no other server: ${name}`, async ({ page }) => {
+        const asked = await loadedBy(page, address);
+        expect(asked.filter((url) => !url.startsWith("https://psu.example.com/"))).toEqual([]);
+        await expect(page.locator("#form [data-name=image]")).toBeVisible();
+    });
+}
+
+test("pictures, videos and frames load from the app's own server, and from another one with -AllowedUrl", async ({ page, context }) => {
+    expect(new Set(await loadedBy(page, "/own.png"))).toEqual(new Set(["https://psu.example.com/own.png"]));
+    const second = await context.newPage();
+    expect(new Set(await loadedBy(second, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }))).toContain("https://www.youtube.com/embed/abc123");
+});
+
 test("the focus goes to the first wrong field, then to the next step", async ({ page }) => {
     await openForm(page, twoSteps);
     await button(page, "Next").click();
@@ -96,6 +147,8 @@ test("PSU mounts the form anew: answers and step stay, a running -OnFinish shows
     let go;
     const { calls } = await openForm(page, twoSteps, { context: { a: "x" }, scripts: { onFinish: () => new Promise((done) => (go = done)) } });
     await button(page, "Next").click();
+    // the step takes the focus first, or it would end the typing
+    await expect(page.locator("#form")).toBeFocused();
     await field(page, "b").fill("kept");
     await page.evaluate(() => window.mount());
     await expect(field(page, "b")).toHaveValue("kept");
