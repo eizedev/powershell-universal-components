@@ -118,7 +118,7 @@ New-UDSurvey -AllowedUrl 'https://cmdb.example.com/api/' -Definition @{
 }
 ```
 
-- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, and a link that begins with it.
+- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, also when its link is a short one.
 - The other server must allow your PSU address to read the list (CORS). The browser asks it without a sign-in
   to that server.
 - The address of a list may contain an answer, such as `.../clusters?site={site}`. That server then sees the answer.

@@ -36,20 +36,21 @@ New-UDSurvey -Content {
         New-UDSurveyField -Name reason -Type Multiline -Label 'Reason'
     }
 } -OnValidateStep {
-    if ($EventData.CurrentStep -eq 'machine' -and $EventData.Context.name -in $taken) {
+    if ($EventData.CurrentStep -eq 'machine' -and [string]$EventData.Context.name -in $taken) {
         New-UDSurveyError -Field name -Message 'This name is taken.'
     }
 } -OnFinish {
-    if ($EventData.Context.name -in $taken) { return New-UDSurveyError -Field name -Message 'This name is taken.' }
-    New-UDAlert -Severity success -Text "$($EventData.Context.name) is requested."
+    [string]$name = $EventData.Context.name
+    if ($name -in $taken) { return New-UDSurveyError -Field name -Message 'This name is taken.' }
+    New-UDAlert -Severity success -Text "$name is requested."
 }
 ```
 
 - Without `-Field`, the message stands above the step.
 - A field in a repeating entry is `disks[0].size`. The first entry is 0.
-- Before the form is sent, `-OnValidateStep` runs again for the last step, and for every step whose answers
-  it has not accepted as they are now. A restored draft is one case. So the script may run more than once: let it
-  check, not save.
+- Before the form is sent, `-OnValidateStep` runs again for the last step, and for every step it has
+  not accepted with the answers as they are now, such as after a restored draft or a change in a later step. So the
+  script may run more than once: let it check, not save.
 
 `-OnFinish` returns one of three things:
 
