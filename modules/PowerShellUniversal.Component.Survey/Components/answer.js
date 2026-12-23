@@ -1,3 +1,5 @@
+import { parseJson } from "./reserved.js";
+
 /*
  * What a script answered, as PSU hands it to the browser: nothing, text, an object, a list, or PSU's
  * record of a script that failed.
@@ -7,7 +9,7 @@
 export function parseAnswer(answer) {
     if (typeof answer !== "string") return answer ?? null;
     try {
-        return JSON.parse(answer);
+        return parseJson(answer);
     } catch {
         return answer;
     }

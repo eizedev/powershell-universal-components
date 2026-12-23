@@ -10,7 +10,8 @@ function Get-UDSurveyDefinitionInfo {
     .EXAMPLE
         (Get-UDSurveyDefinitionInfo -Definition $json).Steps
     .OUTPUTS
-        System.Management.Automation.PSCustomObject with Steps, Elements, Expressions, Problems, and
+        System.Management.Automation.PSCustomObject with Steps, Elements, Expressions, Problems, Texts
+        (what SurveyJS fills answers into), and
         the names of the answers: Names (what the form holds) and Reads (what its texts and conditions
         use), both by the place of the answer (Add-UDSurveyAnswerName).
     #>
@@ -24,6 +25,7 @@ function Get-UDSurveyDefinitionInfo {
     $result = [pscustomobject]@{
         Steps = [System.Collections.Generic.List[string]]::new(); Elements = [System.Collections.Generic.List[object]]::new()
         Expressions = [System.Collections.Generic.List[object]]::new(); Problems = [System.Collections.Generic.List[string]]::new()
+        Texts = [System.Collections.Generic.List[object]]::new()
         Names = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
         Reads = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
     }
@@ -38,7 +40,7 @@ function Get-UDSurveyDefinitionInfo {
     foreach ($same in $result.Steps | Where-Object { $_ } | Group-Object | Where-Object Count -GT 1) { Stop-UDSurvey -Id 'DuplicateName' -Message ('Two steps are named {0}.' -f $same.Name) }
     if (-not $result.Elements.Count) { Stop-UDSurvey -Id 'Empty' -Message 'The survey has no fields.' }
     $reads = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($name in Get-UDSurveyPlaceholder -Value $root) { $null = $reads.Add($name) }
+    foreach ($name in Get-UDSurveyPlaceholder -Value ($result.Texts + $result.Expressions.Text)) { $null = $reads.Add($name) }
     if ($reads.Count -gt 1000) { Stop-UDSurvey -Id 'Definition' -Message ('The texts and conditions of the survey read {0} different names in braces; 1000 are allowed.' -f $reads.Count) }
     foreach ($name in $reads) { Add-UDSurveyAnswerName -Names $result.Reads -Placeholder $name }
     $result

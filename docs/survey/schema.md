@@ -111,7 +111,7 @@ or JavaScript. Still, a definition works with the rights of the reader who opens
 | links in HTML | lead to the same addresses, to `mailto:` and `tel:`, and open in a new tab |
 | HTML | shows formatting, links and pictures; scripts, forms, inputs, and styles are removed |
 | answers in HTML and titles | appear as text, never as HTML |
-| names of fields, and names in braces in texts and conditions, not in the texts of options | decide which values of `-Context` reach the browser, and which answers your scripts get |
+| names of fields, and names in braces in texts and conditions, not in values or the texts of options | decide which values of `-Context` reach the browser, and which answers your scripts get |
 
 `-AllowedUrl` allows an address and everything below it:
 
@@ -123,7 +123,9 @@ New-UDSurvey -AllowedUrl 'https://cmdb.example.com/api/' -Definition @{
 }
 ```
 
-- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, also when its link is a short one.
+- A YouTube video needs `https://www.youtube.com/` in `-AllowedUrl`, also when its link is a short one. No other page
+  opens in a frame.
+- `__proto__`, `constructor`, and `prototype` cannot name a field, row, or column, or be the value of an option.
 - The other server must allow your PSU address to read the list (CORS). The browser asks it without a sign-in
   to that server.
 - The address of a list may contain an answer, such as `.../clusters?site={site}`. That server then sees the answer.

@@ -52,15 +52,18 @@ const pictures = (address) => {
         ]
     };
 };
+/** What a page does within 15 seconds: one that hangs fails with the name of the step, not only the test. */
+const step = (name, run) => test.step(name, run, { timeout: 15000 });
 /** Opens the form with its lists of pictures and gives every address it asked for besides those lists. */
 const loadedBy = async (page, address, props = {}) => {
-    const { asked } = await openForm(page, pictures(address), {
+    const { asked } = await step("open the form", () => openForm(page, pictures(address), {
         props, scripts: { pics: () => JSON.stringify([{ value: 1, imageLink: address }]) }, lists: [{ field: "scripted", group: "", prop: "pics", dependsOn: [], itemDependsOn: [] }],
         files: { "/pictures": ["application/json", JSON.stringify([{ value: 1, imageLink: address }])] }
-    });
+    }));
     await wait(400);
-    await page.getByRole("button", { name: "Show Details" }).click();
+    await step("show the details of a row", () => page.getByRole("button", { name: "Show Details" }).click());
     await wait(300);
+    await step("the page still answers", () => page.evaluate(() => new Promise((done) => requestAnimationFrame(done))));
     return asked;
 };
 
@@ -76,11 +79,72 @@ for (const [name, address] of Object.entries({
     });
 }
 
-test("pictures, videos and frames load from the app's own server, and from another one with -AllowedUrl", async ({ page, context }) => {
+test("pictures and videos load from the app's own server", async ({ page }) => {
     expect(new Set(await loadedBy(page, "/own.png"))).toEqual(new Set(["https://psu.example.com/own.png"]));
-    const second = await context.newPage();
-    expect(new Set(await loadedBy(second, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }))).toContain("https://www.youtube.com/embed/abc123");
 });
+
+test("frames and videos load from another server with -AllowedUrl", async ({ page }) => {
+    expect(new Set(await loadedBy(page, "https://youtu.be/abc123", { allowedUrl: ["https://www.youtube.com/embed/"] }))).toContain("https://www.youtube.com/embed/abc123");
+    await expect(page.locator("#form iframe[src]")).not.toHaveCount(0);
+});
+
+test("colours and sizes load nothing", async ({ page }) => {
+    const style = "url(https://other.example/x.svg#a)";
+    const colours = Object.fromEntries(["idle", "hover", "selected"].flatMap((state) => ["FillColor", "StrokeColor", "StrokeWidth"].map((part) => [state + part, style])));
+    const { asked } = await openForm(page, { elements: [{ type: "imagemap", name: "map", imageLink: "/own.svg", defaultValue: ["a"], ...colours, areas: [{ value: "a", shape: "rect", coords: "0,0,90,90" }, { value: "b", shape: "rect", coords: "100,0,190,90", ...colours }] }] }, {
+        files: { "/own.svg": ["image/svg+xml", '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100"/></svg>'] }
+    });
+    await expect(page.locator("#form [data-name=map] rect")).toHaveCount(2);
+    await wait(300);
+    expect(asked).toEqual([]);
+});
+
+/** What the page's own objects hold: a form adds nothing to them. */
+const ownNames = () => JSON.stringify([Object, Object.prototype, Function.prototype, Array.prototype].map((o) => Object.getOwnPropertyNames(o).sort()));
+
+for (const name of ["__proto__", "constructor", "prototype"]) {
+    test(`a form leaves the objects of the page alone: ${name}`, async ({ page }) => {
+        await page.addInitScript(`window.ownBefore = (${ownNames})()`);
+        const columns = [{ name: "added", cellType: "text", defaultValue: "yes" }];
+        const inner = [text("added", { defaultValue: "yes" })];
+        const definition = {
+            title: { default: "T", [name]: { added: 1 } },
+            calculatedValues: [{ name, expression: "1", includeIntoResult: true }],
+            triggers: [{ type: "setvalue", expression: "{typed} notempty", setToName: name, setValue: { added: 1 } }],
+            elements: [
+                text("typed"), text(name), text("named", { valueName: name }),
+                ...[name, `${name}|Text`, { value: name }, [name]].map((row, index) => ({ type: "matrixdropdown", name: `fixed${index}`, rows: [row, "r"], columns })),
+                { type: "matrixdynamic", name: "keyed", keyName: "key", rowCount: 1, columns: [{ name: "key", cellType: "text" }, { name, cellType: "text", defaultValue: { added: 1 } }, ...columns] },
+                { type: "matrix", name: "plain", rows: [name, "r"], columns: ["added"], cells: { [name]: { added: "x" } }, defaultValue: { [name]: "added" } },
+                { type: "multipletext", name: "many", items: [{ name, defaultValue: "yes" }, { name: "added", defaultValue: "yes" }] },
+                { type: "multipletext", name, items: [{ name: "added", defaultValue: "yes" }] },
+                { type: "paneldynamic", name: "group", keyName: "id", panelCount: 1, templateElements: [text("id"), ...inner, { type: "multipletext", name, items: [{ name: "added", defaultValue: "yes" }] }] },
+                { type: "checkbox", name: "picked", showOtherItem: true, choices: [name, { value: name, showCommentArea: true, elements: inner }, "b"], defaultValue: [name] },
+                { type: "checkbox", name: "listed", choices: [] }, { type: "checkbox", name: "loaded", choicesByUrl: { url: "/list" } }
+            ]
+        };
+        const list = JSON.stringify([{ value: name, text: "Text" }, "b"]);
+        const { calls } = await openForm(page, definition, {
+            context: { [name]: { added: 1 }, fixed0: { [name]: { added: 1 } }, group: [{ [name]: { added: 1 }, id: name }] },
+            lists: [{ field: "listed", group: "", prop: "list", dependsOn: [], itemDependsOn: [] }], scripts: { list: () => list, onFinish: () => null },
+            files: { "/list": ["application/json", list] }
+        });
+        const form = page.locator("#form");
+        await expect(form.getByRole("checkbox", { name: "b", exact: true })).toHaveCount(3);
+        await expect(form.getByRole("checkbox", { name: "Text" })).toHaveCount(0);
+        // a reader may type what they like
+        await field(page, "typed").first().fill(name);
+        await form.locator("[data-name=keyed] input").first().fill(name);
+        await form.locator("[data-name=picked]").getByRole("checkbox", { name: /other/i }).check();
+        await form.locator("[data-name=picked] textarea, [data-name=picked] input[type=text]").first().fill(name);
+        await page.keyboard.press("Tab");
+        await button(page, "Finish").click();
+        await expect.poll(() => calls.filter((call) => call.name === "onFinish").length).toBe(1);
+        const { Context: sent } = calls.find((call) => call.name === "onFinish").data;
+        expect([sent.typed, sent.keyed[0].key, sent.group[0].id]).toEqual([name, name, name]);
+        expect(await page.evaluate(`(${ownNames})() === window.ownBefore`)).toBe(true);
+    });
+}
 
 test("the focus goes to the first wrong field, then to the next step", async ({ page }) => {
     await openForm(page, twoSteps);

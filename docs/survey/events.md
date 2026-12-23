@@ -179,7 +179,7 @@ New-UDSurvey -Content {
 
 - Of `-Context`, only what the form uses: its fields, and the names its texts and conditions read in braces, such as `{owner}`.
   So a whole database row is fine there, as long as the form reads no column the reader must not see. Take braces out of
-  a label or help text you make from data. The texts of options do not count.
+  a label, help text, or placeholder you make from data. Values, such as `-Value`, and the texts of options do not count.
 - `Set-UDSurvey -Context` does not know the form. It sends everything you name.
 - A list goes to the browser with values and labels, not with the other columns of its rows.
 - Hidden fields stay in the browser, with their `-Value`. Hiding a field keeps nothing secret.

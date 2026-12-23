@@ -1,6 +1,7 @@
 import { callEndpoint, isFailure } from "./answer.js";
 import { HIDE_EMPTY } from "./definition.js";
 import { createListStates, isShown, parentsOf } from "./listStates.js";
+import { withoutReserved } from "./reserved.js";
 import { entryAnswers, visibleAnswers } from "./snapshot.js";
 
 /*
@@ -106,7 +107,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         callEndpoint(endpoint(entry.source.prop), payload).then((answer) => {
             if (turn !== entry.turn || entries.get(question) !== entry) return;
             if (isFailure(answer)) entry.state = "failed";
-            else show(question, entry, (Array.isArray(answer) ? answer : [answer]).filter((c) => c !== null && c !== undefined));
+            else show(question, entry, withoutReserved((Array.isArray(answer) ? answer : [answer]).filter((c) => c !== null && c !== undefined)));
             update();
         });
     }

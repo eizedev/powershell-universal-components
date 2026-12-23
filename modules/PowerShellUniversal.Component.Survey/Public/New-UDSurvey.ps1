@@ -29,7 +29,8 @@ function New-UDSurvey {
         Answers to start with, by field name: a hashtable, an object, a row or the JSON of a saved draft.
         Only what the form uses goes to the browser: its fields, its computed values, and names its
         texts and conditions read. A name that a condition of the form reads can be seen there. Take braces
-        out of a label, help text or HTML made from data: {name} in it reads that answer.
+        out of a label, help text, placeholder, message or HTML made from data: {name} in it reads that
+        answer. In a value or an option it does not.
     .PARAMETER ActiveStep
         The name of the step to start on.
     .PARAMETER ClearDependent
