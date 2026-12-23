@@ -185,6 +185,10 @@ pivot module before pivotkit merges it:
   writes the keys and types a definition may use; `tests/js/survey-upstream.test.js` fails until then.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
+- A demo app should stay plain PSU around the component: PSU's own commands and their parameters, as in the
+  other demo apps. Where PSU's default looks broken or is hard to use, such as no space between a heading, its
+  text and the component, fix it there with a parameter or a small `-Style`. Build no design that only the
+  demo app needs.
 
 ## Reviews and merging
 

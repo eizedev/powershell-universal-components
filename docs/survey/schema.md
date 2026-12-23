@@ -27,7 +27,8 @@ New-UDSurvey -Definition @{
 The keys and types are SurveyJS's own, described in the
 [SurveyJS documentation](https://surveyjs.io/form-library/documentation/design-survey/create-a-simple-survey).
 The commands cover the common fields. A definition adds rating, ranking, matrix, image picker, signature, and
-HTML. Files cannot be uploaded. The answer to a signature is a picture as text; only `-OnFinish` gets it.
+HTML. Files cannot be uploaded, and rich text (`richtext`) is not supported: a definition with such a question is an
+error. The answer to a signature is a picture as text; only `-OnFinish` gets it.
 
 ## Mistakes are found when the app loads
 
