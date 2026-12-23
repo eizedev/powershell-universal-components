@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Security
+
+- CSV for Excel guards a formula inside a text too, as in `Meet;=2+3`: it ran where a spreadsheet split
+  the file at another separator ([what is guarded](https://pivotkit.eize.dev/security/#exports)).
+    - Who is affected: 0.18.1 and earlier, where the data holds text from strangers, and a program that
+      reads this file: in a file with `,` it now finds `Meet;'=2+3`.
+    - What to do: update. For a program, take **CSV, unchanged**, which has no guard.
+
 ### Added
 
 - `-NoUnchangedCsv` leaves the new "CSV, unchanged" out of Export, Source data and the drill-down
