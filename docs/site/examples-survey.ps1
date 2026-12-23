@@ -98,15 +98,27 @@
             }
         }
     }
-    @{ Section = 'Survey'; Title = 'Which disks does the server get?'; Text = 'Add a disk. Each entry has its own fields, and the label of the disk is only asked for data disks.'; Code = {
-            New-UDSurvey -Content {
-                New-UDSurveyGroup -Name disks -Label 'Disks' -Repeat -Minimum 1 -Maximum 4 -EntryTitle 'Disk {panelIndex}' -AddText 'Add a disk' -Content {
-                    New-UDSurveyField -Name use -Type ButtonGroup -Label 'Used for' -Options 'System', 'Data' -Value 'System'
-                    New-UDSurveyField -Name size -Type Number -Label 'Size in GB' -Minimum 10 -Maximum 2000 -Value 100 -SameLine
-                    New-UDSurveyField -Name label -Label 'Label' -Required -VisibleIf { $Item.use -eq 'Data' }
+    @{ Section = 'Survey'; Title = 'How do I order several servers in one request?'; Text = 'Press Add a server: each server has its own fields, and only one for Production asks for a change number. Review shows them all.'; Code = {
+            New-UDSurvey -Review -FinishText 'Order' -Content {
+                New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat -Minimum 1 -Maximum 10 -EntryTitle 'Server {panelIndex}' -AddText 'Add a server' -Content {
+                    New-UDSurveyField -Name name -Label 'Name' -Placeholder 'web01' -Required
+                    New-UDSurveyField -Name size -Type ButtonGroup -Label 'Size' -Options 'Small', 'Medium', 'Large' -Value 'Small'
+                    New-UDSurveyField -Name environment -Type ButtonGroup -Label 'Environment' -Options 'Test', 'Production' -Value 'Test' -SameLine
+                    New-UDSurveyField -Name change -Label 'Change number' -Required -VisibleIf { $Item.environment -eq 'Production' }
                 }
             } -OnFinish {
-                Show-UDToast -Message "$(@($EventData.Context.disks).Count) disks"
+                $names = @()
+                foreach ($server in $EventData.Context.servers) {
+                    [string]$name = $server.name
+                    if ($name -in $names) {
+                        return New-UDSurveyError -Field "servers[$($names.Count)].name" -Message 'Another server has this name.'
+                    }
+                    $names += $name
+                }
+                foreach ($server in $EventData.Context.servers) {
+                    # your own command goes here, once per server
+                    New-UDAlert -Severity success -Text "$($server.name): $($server.size), $($server.environment)"
+                }
             }
         }
     }
