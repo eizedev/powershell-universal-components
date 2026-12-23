@@ -7,23 +7,20 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [0.5.1] - 2026-12-23
 
-### Changed
-
-- The CSV and XLSX export is built from the repository's shared exporter; the exported files stay the same apart from the fix below ([#439](https://github.com/eizedev/powershell-universal-components/issues/439)).
-- The hand-over of a chart's view and rows across PSU's remount comes from the repository's shared code; it works as before ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
-
 ### Fixed
 
-- **Security:** a text in the CSV export can no longer call a function, start a program or read another file when a spreadsheet splits the file at a comma, a semicolon, a `|` or a tab.
-  Such a place inside a text now gets a leading `'`, and so do every `=` there and a first title that starts with `sep=`. Plain arithmetic there, such as `;-A1`, stays as it is.
-  A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets one ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when split at a comma, `;`, `|` or tab ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
 - The CSV export writes numbers with the digits 0 to 9 and a plain `-` in every language, so that programs read them as numbers.
-  It leaves out invisible characters that change the text direction.
-- The CSV export writes numbers with 15 significant digits. One below 0.0000000001 no longer becomes 0.
-- A CSV export of one column, as with one name in `-ExportColumns`, puts a value such as `1,5` in quotes, so that programs do not split it.
-- **Security:** `-Type candlestick`, `matrix` and `themeriver` pass on no objects from the data. With `candlestick`, an object in the `-X` column could make a reader's browser request an address from the data.
-- An XLSX export opens in Excel when a text holds more than 32,767 characters, half of a surrogate pair or the characters U+FFFE and U+FFFF, or a number is infinite. The text is cut or the characters are left out. Invisible characters that change the text direction are left out too, also when a text names them by number, as in `_x202E_`. A sheet name Excel refuses, such as `History`, is changed.
-- The toolbox no longer lies over the plot or its labels: plots start up to 27 px lower with one, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
+- The CSV export writes small numbers with up to 15 significant digits, and one below 0.0000000001 no longer becomes 0.
+- A CSV export of one column puts a value such as `1,5` in quotes, so that programs do not split it.
+- **Security:** in a `candlestick` chart, an object in the `-X` column can no longer make a reader's browser request an address from the data.
+- The CSV and XLSX exports leave out invisible characters that change the text direction.
+- An XLSX export opens in Excel with a text longer than 32,767 characters, which is cut, and with an infinite number.
+- An XLSX export leaves out characters Excel refuses, so that Excel opens it.
+- A sheet name Excel refuses, such as `History`, is changed in the XLSX export.
+- The toolbox no longer lies over the plot or its labels: with a toolbox, plots start up to 27 px lower, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
 
 ## [0.5.0] - 2026-12-12
 
