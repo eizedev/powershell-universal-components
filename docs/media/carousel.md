@@ -34,8 +34,9 @@ the first one. With `-Loop`, the arrows do the same.
 --8<-- "examples/how-many-servers-does-each-site-have.md"
 
 `-Content` takes any PSU command, such as a table, a button or a chart. Buttons and fields in a slide keep working.
-Dragging pages, but not on a field, a table or an image comparison, so readers can use them. Give any other part that
-needs dragging, such as a map, the class `swiper-no-swiping`, for example with `New-UDElement` around it.
+Dragging a slide turns the page, except on a field, a table or an image comparison. Give any other part that needs
+dragging, such as a map, the class `swiper-no-swiping`, for example with `New-UDElement` around it. A carousel in a slide
+of another carousel is not supported.
 
 ### Coverflow
 
@@ -66,7 +67,7 @@ later slide.
 
 ## Events and state
 
-- `-OnClick` runs for a click on a slide, but not for one on a link, a button or a field in it.
+- `-OnClick` runs for a click on a slide, but not for one on a link, a button, a video or a part that does not turn the page.
 - `-OnChange` runs when another slide has come to the front.
 - Both get `index`, from 0. Where several slides stand side by side, `-OnChange` counts the first one in view.
 - Both also get `value`, the `-Value` of the slide, in `$EventData`.

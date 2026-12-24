@@ -137,7 +137,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
             Set-UDElement -Id 'steered-servers' -Properties @{ value = $sites[$EventData.index].Servers; label = "Servers in $($EventData.value)" }
         }
         New-UDTypography @heading -Text 'How do they look side by side?'
-        New-UDTypography @sentence -Text 'Left a number of this module, right a card of PSU. Paging above changes only the number.'
+        New-UDTypography @sentence -Text 'Left a number of this module, right a card of PSU. Both show Berlin until you page above, which changes the number.'
         New-UDGrid -Container -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDNumber -Id 'steered-servers' -Value $sites[0].Servers -Label 'Servers in Berlin' -Icon (New-UDIcon -Icon Server) }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDCard -Id 'plain-card' -Title 'Servers in Berlin' -Content { New-UDTypography -Variant h4 -Text "$($sites[0].Servers)" } }

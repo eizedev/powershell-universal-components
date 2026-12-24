@@ -68,17 +68,6 @@ const LAYOUT = {
 
 const DARK = (DarkTheme.default ?? DarkTheme).cssVariables;
 
-/**
- * The text size of an app that writes --psu-chart-font-size (or --psu-survey-font-size) as a bare number, as
- * the charts take it: 14 means 14px. CSS cannot use the number, so the form gets the length; undefined for
- * every other value, which survey.css reads itself.
- */
-export function numericFontSize(element) {
-    const style = getComputedStyle(element);
-    const size = style.getPropertyValue("--psu-survey-font-size").trim() || style.getPropertyValue("--psu-chart-font-size").trim();
-    return /^\d+(\.\d+)?$/.test(size) ? `${size}px` : undefined;
-}
-
 /** The theme for SurveyJS's applyTheme; `fontSize` is numericFontSize's. */
 export const surveyTheme = (mode, fontSize) => ({
     themeName: "default",

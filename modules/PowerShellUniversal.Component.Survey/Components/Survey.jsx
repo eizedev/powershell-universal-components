@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactElementFactory, Survey as SurveyView } from "survey-react-ui";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
+import { numericFontSize } from "../../../shared/js/fontSize.js";
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { usePsuTheme } from "../../../shared/js/psuTheme.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
@@ -12,7 +13,7 @@ import { FormContext } from "./formContext.js";
 import { fill } from "./labels.js";
 import QuestionStatus from "./QuestionStatus";
 import { currentStep, visibleSteps } from "./snapshot.js";
-import { numericFontSize, surveyTheme } from "./theme.js";
+import { surveyTheme } from "./theme.js";
 
 ReactElementFactory.Instance.registerElement("udsv-question", (props) => React.createElement(QuestionStatus, props));
 
@@ -85,7 +86,7 @@ function useForm(props, mode, root, focus) {
         const { id, definition } = latest.current;
         const before = handOver.take(id);
         const kept = before?.definition === definition ? before : null;
-        const fontSize = numericFontSize(root.current);
+        const fontSize = numericFontSize(root.current, "--psu-survey-font-size");
         const form = createForm(latest.current, {
             kept: kept?.form ?? null,
             mode,

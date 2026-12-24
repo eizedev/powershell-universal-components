@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 
 /**
  * Turns the slides after a while, and waits while the reader is busy with the carousel: with the mouse or
- * the keyboard focus anywhere in it, with a finger on a slide, or in another tab. Swiper's own autoplay
- * knows only the mouse on its slides, and goes on after an arrow was clicked.
+ * the keyboard focus anywhere in it, with a finger on it, or in another tab. Swiper's own autoplay knows only
+ * the mouse on its slides, and goes on after an arrow was clicked.
  * @param {number} delay milliseconds, 0 for never
  * @param {unknown} at changes with each slide, and begins the wait anew
  * @param {() => void} next
@@ -25,11 +25,14 @@ export function useAutoPlay(delay, at, next) {
     }, [delay, playing, waits, at, next]);
     return {
         playing, setPlaying, moving: playing && !waits,
-        touch: (value) => set("touch", value),
         // a click moves the focus too, but only the keyboard's counts
         watch: {
             onPointerEnter: (e) => { if (e.pointerType === "mouse") set("mouse", true); },
             onPointerLeave: () => set("mouse", false),
+            // not Swiper's touch events: it sends none for a part that does not page
+            onPointerDown: (e) => { if (e.pointerType !== "mouse") set("touch", true); },
+            onPointerUp: () => set("touch", false),
+            onPointerCancel: () => set("touch", false),
             onFocus: (e) => { if (e.target.matches(":focus-visible")) set("focus", true); },
             onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) set("focus", false); }
         }

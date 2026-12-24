@@ -40,7 +40,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
   pivot demo carries the site's examples and data snapshots and the pivot showcase), so each is defined once.
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
-  (`chartTokens.js`), the latest props for handlers
+  (`chartTokens.js`), a text size given as a bare number (`fontSize.js`), the latest props for handlers
   registered once (`useLatest.js`), the hand-over of a component's state across PSU's remount
   (`handOver.js`), column matching and the answer
   to `Get-UDElement` in `elementState.js`, the named formats in `formatters.js`, which web addresses a component

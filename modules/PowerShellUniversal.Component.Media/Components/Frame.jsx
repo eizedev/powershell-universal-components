@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
-import { numericFontSize } from "./fontSize.js";
+import { numericFontSize } from "../../../shared/js/fontSize.js";
 
 /*
  * The outer element of every component of this module: the id, -ClassName and -Style, and inside it PSU's
@@ -23,7 +23,7 @@ export default function Frame({ props, kind, flush = false, children }) {
     const { id, card, className, style, render } = props;
     const root = useRef(null);
     const [fontSize, setFontSize] = useState(undefined);
-    useLayoutEffect(() => setFontSize(numericFontSize(root.current)), []);
+    useLayoutEffect(() => setFontSize(numericFontSize(root.current, "--psu-media-font-size")), []);
     const classes = ["udmd", `udmd-${kind}`, card ? "udmd-carded" : "", card && flush ? "udmd-flush" : "", className || ""].filter(Boolean).join(" ");
     return (
         <div id={id} ref={root} className={classes} style={{ ...(fontSize ? { "--udmd-font-size": fontSize } : {}), ...(style || {}) }}>

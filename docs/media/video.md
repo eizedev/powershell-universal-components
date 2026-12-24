@@ -22,6 +22,7 @@ pages of a video service such as YouTube, and converts nothing. What the reader'
 - The server should answer requests for a part of a file (HTTP `Range`). PSU's published folders send the whole file
   (checked with PSU 2027.1.2). In Chrome and Edge, a reader cannot jump within such a film, and an iPhone may refuse it:
   [Apple asks for these parts](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/CreatingVideoforSafarioniPhone/CreatingVideoforSafarioniPhone.html).
+  A published folder is enough for a short film. Put a long one, or one for iPhones, on a web server that answers with parts.
 
 Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for.
 

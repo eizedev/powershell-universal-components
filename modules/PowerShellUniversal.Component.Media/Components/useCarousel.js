@@ -47,7 +47,7 @@ export function useCarousel(props, slides, delay) {
         if (s?.isEnd) s.slideTo(0);
         else s?.slideNext();
     }, []);
-    const { playing, setPlaying, moving, touch, watch } = useAutoPlay(delay, at, next);
+    const { playing, setPlaying, moving, watch } = useAutoPlay(delay, at, next);
     const shown = useLatest(at.index);
     const left = useLatest(playing);
     const given = useRef(props.index);
@@ -103,6 +103,6 @@ export function useCarousel(props, slides, delay) {
     return {
         ...at, playing, moving, step, watch, toggle: () => setPlaying(!playing),
         go: (index) => swiper.current?.slideTo(index),
-        handlers: { onAfterInit: (s) => { swiper.current = s; update(s); restore(); }, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTransitionEnd: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
+        handlers: { onAfterInit: (s) => { swiper.current = s; update(s); restore(); }, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTransitionEnd: update }
     };
 }

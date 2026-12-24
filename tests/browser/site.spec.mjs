@@ -2347,7 +2347,7 @@ test("Media: Set-UDElement moves a carousel each time, and a remount keeps the s
     expect(await calls()).toEqual({});
 });
 
-test("Media: dragging in a table, an image comparison or a part with the class for it does not page", async ({ page }) => {
+test("Media: dragging in a table or a part with the class for it does not page", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
     const drag = async (target) => {
         const box = await target.boundingBox();
@@ -2357,15 +2357,55 @@ test("Media: dragging in a table, an image comparison or a part with the class f
         await page.mouse.up();
     };
     const content = example.locator(".udmd-content").first();
-    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table><div class='udmd-compare'>Compare</div><div class='swiper-no-swiping'>Map</div>"));
+    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table><div class='swiper-no-swiping'>Map</div>"));
     await example.scrollIntoViewIfNeeded();
-    for (const part of ["#in-slide td", ".udmd-compare", ".swiper-no-swiping"]) {
+    for (const part of ["#in-slide td", ".swiper-no-swiping"]) {
         await drag(content.locator(part));
         await page.waitForTimeout(500);
         expect((await psu("state")).index, part).toBe(0);
     }
     await drag(content.locator(".udmd-number"));
     await expect.poll(async () => (await psu("state")).index).toBeGreaterThan(0);
+});
+
+test("Media: a comparison and a video in a slide that can be clicked keep the mouse and the click", async ({ page }) => {
+    const { example, psu, calls } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    const film = "data:video/mp4;base64,AAAA";
+    await psu("count", "onClick");
+    await psu("set", { autoPlay: 0, index: 0, slides: [
+        { title: "Compare", content: [{ type: "ud-image-compare", id: "compare-in-slide", before: image, after: image, noCard: true }] },
+        { title: "Film", content: [{ type: "ud-media-video", id: "film-in-slide", source: film }] }
+    ] });
+    const side = await example.locator(".swiper-slide-active .udmd-slider").boundingBox();
+    await page.mouse.move(side.x + side.width / 2, side.y + side.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(side.x + side.width / 5, side.y + side.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(example.getByRole("slider").first()).toHaveAttribute("aria-valuenow", /^(1\d|2\d)/);
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+    await psu("setElement", { index: 1 });
+    await expect.poll(async () => (await psu("state")).index).toBe(1);
+    await example.locator(".swiper-slide-active .udmd-video").click({ position: { x: 20, y: 20 } });
+    expect((await calls()).onClick).toBeUndefined();
+    await example.locator(".swiper-slide-active .udmd-title").click();
+    await expect.poll(async () => (await calls()).onClick).toBe(1);
+});
+
+test("Media: slides that change by themselves wait for a finger on a part that does not page", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    await psu("set", { autoPlay: 60, index: 0 });
+    await example.locator(".swiper-slide-active .udmd-slide").evaluate((el) => el.insertAdjacentHTML("beforeend", "<div class='swiper-no-swiping'>Map</div>"));
+    const map = example.locator(".swiper-no-swiping");
+    const finger = (type) => map.dispatchEvent(type, { pointerType: "touch", pointerId: 7, isPrimary: true, bubbles: true });
+    await finger("pointerdown");
+    await psu("set", { autoPlay: 1 });
+    const { index } = await psu("state");
+    await page.waitForTimeout(1800);
+    expect((await psu("state")).index).toBe(index);
+    await finger("pointerup");
+    await expect.poll(async () => (await psu("state")).index).not.toBe(index);
 });
 
 test("Media: a select box in a slide gets the press of the mouse it opens on, and keeps the arrow keys", async ({ page }) => {

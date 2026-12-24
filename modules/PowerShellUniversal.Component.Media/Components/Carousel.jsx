@@ -4,7 +4,7 @@ import Controls from "./Controls";
 import Frame from "./Frame";
 import Picture from "./Picture";
 import Slide from "./Slide";
-import { autoPlayDelay, carouselOptions, FIELDS, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
+import { autoPlayDelay, carouselOptions, FIELDS, isWide, OWN_POINTER, slideIndex, THUMBNAILS } from "./carouselOptions.js";
 import { fill, labelsOf } from "./labels.js";
 import { listOf } from "./listOf.js";
 import { mediaSource } from "./sources.js";
@@ -23,7 +23,7 @@ function onArrowKey(event, step) {
     step(by);
 }
 
-const CONTROLS = `${FIELDS}, a, button, label, [role=button], [role=tab], [role=option]`;
+const CONTROLS = `${OWN_POINTER}, .udmd-video, a, button, label, [role=button], [role=tab], [role=option]`;
 
 /**
  * What makes a slide a target for the mouse; what stands in it keeps its own clicks, also a list that PSU

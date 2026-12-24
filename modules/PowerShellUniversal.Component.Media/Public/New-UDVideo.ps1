@@ -8,7 +8,8 @@ function New-UDVideo {
 
         Get-UDElement returns time and duration in seconds, and playing.
     .PARAMETER Source
-        The address of the video file, such as /assets/tour.mp4.
+        The address of the video file, such as /assets/tour.mp4. In a film from a published folder of PSU, readers
+        cannot jump in every browser: a web server that answers requests for a part of a file avoids that.
     .PARAMETER Id
         The component's id.
     .PARAMETER Title

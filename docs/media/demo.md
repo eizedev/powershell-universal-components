@@ -39,6 +39,7 @@ writes nothing to disk and has no sign-in.
 
 The app puts its pictures into the page as `data:` addresses, because a module cannot publish a folder. In your own app,
 publish a folder and use addresses such as `/assets/berlin.jpg`: the page stays small, and the browser keeps the pictures.
+The film is a `data:` address too, which an iPhone may refuse: [where to put a film](video.md#files).
 
 The source is
 [Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Media.Demo/Apps/Showcase.ps1).

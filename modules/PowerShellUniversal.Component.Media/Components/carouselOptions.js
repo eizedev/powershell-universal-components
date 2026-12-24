@@ -15,8 +15,11 @@ const TYPES = {
     thumbnails: { slidesPerView: 1 }
 };
 
-/** The fields of a form that may stand in a slide; PSU draws some without a form element. They keep the mouse and the arrow keys. */
+/** The fields of a form that may stand in a slide; PSU draws some without a form element. They keep the arrow keys. */
 export const FIELDS = "input, textarea, select, [contenteditable], [role=combobox], [role=slider]";
+
+/** What keeps the mouse and a finger to itself, so that it neither pages nor counts as a click on the slide. The last one is Swiper's own class, for the parts of an app. */
+export const OWN_POINTER = `${FIELDS}, table, .MuiInputBase-root, .ud-mu-slider, .MuiSlider-root, .udmd-compare, .swiper-no-swiping`;
 
 /** Whether the whole width belongs to one slide. */
 export const isWide = (type) => type === "slides" || type === "thumbnails";
@@ -35,9 +38,8 @@ export function carouselOptions(props, { reduced, gap }) {
         speed: reduced ? 0 : 400,
         watchSlidesProgress: true,
         grabCursor: true,
-        // These keep the mouse to themselves. Swiper cancels the pointer event of all others, so they get no
-        // mousedown, which MUI's select opens on. The last one is Swiper's own class, for the parts of an app.
-        noSwipingSelector: `${FIELDS}, table, .MuiInputBase-root, .ud-mu-slider, .MuiSlider-root, .udmd-compare, .swiper-no-swiping`,
+        // Swiper cancels the pointer event of all others, so they get no mousedown, which MUI's select opens on
+        noSwipingSelector: OWN_POINTER,
         // a stylesheet or a grid may change the size without a resize of the window
         observer: true,
         resizeObserver: true,
