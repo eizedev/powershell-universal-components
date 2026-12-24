@@ -362,15 +362,14 @@ Describe 'Save over a stored view (upsert by name): <Kind> store' -ForEach @(@{ 
 Describe 'A custom store whose -Delete fails for a missing key' {
     BeforeEach {
         $script:data = [System.Collections.Generic.Dictionary[string, string]]::new()
-        # a store takes the app's variables when it is made: the switch is an object the blocks share
-        $script:delete = @{ RefuseAll = $false }
+        $script:refuseAll = $false
         $script:store = New-UDPivotTemplateStore -Get {
             param($Request)
             $prefix = 'users/{0}/' -f $Request.UserKey
             foreach ($k in @($script:data.Keys | Where-Object { $_.StartsWith($prefix) })) { [pscustomobject]@{ FileName = $k.Substring($prefix.Length); Json = $script:data[$k] } }
         } -Save { param($Request) $script:data[$Request.Key] = $Request.Json } -Delete {
             param($Request)
-            if ($script:delete.RefuseAll -or -not $script:data.ContainsKey($Request.Key)) { throw "no such key: $($Request.Key)" }
+            if ($script:refuseAll -or -not $script:data.ContainsKey($Request.Key)) { throw "no such key: $($Request.Key)" }
             $null = $script:data.Remove($Request.Key)
         }
         $script:run = { param([hashtable]$a) & $script:module { param($x) Invoke-UDPivotTemplateStore @x } (@{ Store = $script:store; Scope = 'user'; UserName = 'alex'; SourceId = 'tickets' } + $a) }
@@ -382,7 +381,7 @@ Describe 'A custom store whose -Delete fails for a missing key' {
         foreach ($copy in 'copy-1', 'copy-2') {
             $script:data[('users/{0}/{1}.pivotkit.json' -f (& $script:module { Get-UDPivotSha256 -Text 'alex' -Length 24 }), $copy)] = ConvertTo-UDPivotViewFile -View $script:view -Name 'Sales' -SourceId 'tickets'
         }
-        $script:delete.RefuseAll = $true
+        $script:refuseAll = $true
         $warned = @(& $script:run @{ Action = 'Save'; Name = 'Sales'; View = $script:view } 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
         "$warned" | Should -BeLike '*could not be removed*'
         & $script:names | Should -Contain 'Sales'
@@ -398,7 +397,7 @@ Describe 'A custom store whose -Delete fails for a missing key' {
 
     It 'a delete that removed nothing is the error the reader sees' {
         & $script:run @{ Action = 'Save'; Name = 'Kept'; View = $script:view }
-        $script:delete.RefuseAll = $true
+        $script:refuseAll = $true
         { & $script:run @{ Action = 'Delete'; Name = 'Kept' } } | Should -Throw '*no such key*'
     }
 }

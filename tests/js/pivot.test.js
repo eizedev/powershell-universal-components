@@ -227,10 +227,6 @@ test("endpointError: PSU's error answer, a deliberate refusal, and success", () 
     // measured on PSU 2026.3.4: a script block that throws
     assert.equal(mod.endpointError('[{"errorRecords":[{"location":""}],"type":"error","refreshInterval":0}]'), mod.SERVER_ERROR);
     assert.equal(mod.endpointError('{"error":"Name taken"}'), "Name taken");
-    // PSU found no handler and ran nothing: {}; an empty hashtable of a script block arrives as [{}]
-    assert.equal(mod.endpointError("{}"), mod.PAGE_GONE);
-    assert.equal(mod.endpointError({}), mod.PAGE_GONE);
-    assert.equal(mod.endpointError("[{}]"), null);
     assert.equal(mod.endpointError('[{"Error":"Name taken"}]'), "Name taken");
     assert.equal(mod.endpointError({ success: false, message: "No" }), "No");
     for (const ok of ["", "[]", "null", '{"name":"x"}', "plain text", undefined, '[{"a":1},{"b":2}]']) {

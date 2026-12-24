@@ -5,42 +5,6 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
-## [0.20.0] - 2026-12-24
-
-### Changed
-
-- **Breaking:** the module needs PowerShell 7.6 or later, before 7.4. PowerShell 7.4 and 7.5
-  have had no support from Microsoft since 2026-11-10 ([docs](https://powershell-universal-components.eize.dev/compatibility/#lowest-versions)).
-    - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
-    - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
-      install an environment with 7.6 or later before you update.
-- **Breaking:** the script blocks of `New-UDPivotTemplateStore` run as copies, with the app's variables and
-  functions they name ([docs](https://powershell-universal-components.eize.dev/pivot/own-store/#script-blocks)).
-    - Who is affected: an app with a store of its own whose script blocks use a variable or a function the app
-      sets after it made the store, keep a value in a `$script:` or `$global:` variable between calls, find
-      variables or functions by a name made at run time, make an object of an app's class with `New-Object`,
-      or use a module only the app script imports by its path. Also an app that makes a store for each page,
-      one whose blocks write to a hashtable, list or object of the app (a warning names the plain cases), and code that
-      reads `Get`, `Save`, `Delete` or `Publish` of the store object, which are gone.
-    - What to do: make the store once, after the variables and functions it uses. Keep values between calls in
-      a `ConcurrentDictionary`, with a key of its own for each reader. Write the names out, use
-      `[Class]::new()`, and import the module inside the block.
-- **Breaking:** `New-UDPivotTemplateStore` stops with an error when a script block uses something of the app that
-  cannot be copied ([docs](https://powershell-universal-components.eize.dev/pivot/own-store/#script-blocks)).
-    - Who is affected: script blocks that use an object with methods written in PowerShell or a static method
-      of such a class, or a script block kept in a `ConcurrentDictionary` or a synchronized hashtable. Also a
-      store made in a page's content whose blocks read a variable PSU sets for each reader, such as `$User`;
-      one made in the app script gets `$null` and a warning.
-    - What to do: follow the error. Make such an object inside the block, or mark its class with
-      `[NoRunspaceAffinity()]`. Keep script blocks in variables, hashtables, arrays, lists or objects. The reader
-      is `$Request.User`.
-
-### Fixed
-
-- Saving, publishing or deleting a view in a tab PSU no longer knows shows an error; it reported success though
-  nothing happened
-  ([docs](https://powershell-universal-components.eize.dev/pivot/saved-view/#when-psu-forgets-an-open-page)).
-
 ## [0.19.0] - 2026-12-23
 
 ### Security

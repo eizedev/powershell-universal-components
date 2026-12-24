@@ -46,28 +46,4 @@ $Script:StoreLockTimeoutSec = 10
 # process. Process-wide, keyed by a hash of the app, the report and its settings.
 $Script:StoreRegistryName = 'PowerShellUniversal.Component.Pivot.TemplateStores'
 $Script:MaxStoreRegistryEntries = 1000
-# what the script blocks of the custom stores run with, by the Id of the store (Get-UDPivotStoreCode)
-$Script:StoreCodeTableName = 'PowerShellUniversal.Component.Pivot.TemplateStoreCode'
-# how many objects of one variable are followed to find the script blocks in it; texts, numbers and rows of them do not count
-$Script:MaxStoreValueObjects = 10000
-# variables that act on a script block without being named in it
-$Script:StorePreferenceVariables = @('ErrorActionPreference', 'WarningPreference', 'InformationPreference', 'VerbosePreference', 'DebugPreference',
-    'ProgressPreference', 'PSNativeCommandUseErrorActionPreference', 'PSDefaultParameterValues', 'OFS')
-# never taken from the app: what PowerShell sets for each script block or runspace
-$Script:StoreOwnVariables = @('_', '?', '^', '$', 'args', 'input', 'this', 'null', 'true', 'false', 'PSItem', 'Matches', 'foreach', 'switch', 'PSCmdlet',
-    'PSBoundParameters', 'MyInvocation', 'PSScriptRoot', 'PSCommandPath', 'LASTEXITCODE', 'StackTrace', 'Error', 'ExecutionContext', 'Host', 'HOME', 'PID', 'PWD',
-    'PSHOME', 'PSStyle', 'PSCulture', 'PSUICulture', 'PSEdition', 'PSVersionTable', 'ShellId', 'EnabledExperimentalFeatures', 'NestedPromptLevel',
-    'IsCoreCLR', 'IsLinux', 'IsMacOS', 'IsWindows')
-# PowerShell's own aliases, filled by Get-UDPivotOwnAlias
-$Script:StoreOwnAliases = $null
-# what PSU sets for each reader, page or event
-# (https://docs.devolutions.net/powershell-universal/apps/building-dashboards#built-in-variables)
-$Script:StoreReaderVariables = @('User', 'Roles', 'ClaimsPrincipal', 'Headers', 'Cookies', 'Query', 'RemoteIpAddress', 'RemotePort', 'LocalIpAddress',
-    'LocalPort', 'TimeZone', 'LanguageId', 'AccessToken', 'RefreshToken', 'PSUAppToken', 'UDPage', 'EventData', 'Body', 'EventId', 'PageId', 'SessionId',
-    'ConnectionId', 'ArgumentList', 'Location')
 $Script:ModuleVersion = (Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'PowerShellUniversal.Component.Pivot.psd1')).ModuleVersion
-# the methods that change the collection or the text they are called on; those that return a new object
-# (AddDays, ToLower) are not in it
-$Script:StoreWriteMethods = @('Add', 'AddRange', 'AddFirst', 'AddLast', 'AddBefore', 'AddAfter', 'Insert', 'InsertAt', 'InsertRange', 'Remove', 'RemoveAt', 'RemoveAll', 'RemoveRange', 'RemoveFirst',
-    'RemoveLast', 'RemoveWhere', 'Clear', 'set_Item', 'Enqueue', 'EnqueueRange', 'Dequeue', 'Push', 'PushRange', 'Pop', 'TryAdd', 'TryRemove', 'TryDequeue', 'TryPop', 'Sort', 'Reverse',
-    'UnionWith', 'ExceptWith', 'IntersectWith', 'SymmetricExceptWith', 'Set', 'SetValue', 'SetByIndex', 'Append', 'AppendLine', 'AppendFormat', 'AppendJoin', 'Replace')
