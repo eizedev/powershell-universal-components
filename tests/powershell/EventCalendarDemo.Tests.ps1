@@ -187,12 +187,12 @@ Describe 'Demo module' {
                 & $roomsPage.$handler.ScriptBlock
                 $global:EventCalendarDemoToasts[-1] | Should -Match 'Pick a room' -Because $handler
             }
-            $saved = $bookingCheck
-            try {
-                $bookingCheck = Join-Path $TestDrive 'missing.ps1'
-                $global:EventData = $good
-                foreach ($handler in 'onCreate', 'onChange') { { & $roomsPage.$handler.ScriptBlock } | Should -Throw -Because $handler }
-            } finally { $bookingCheck = $saved }
+            # a check that only reports an error returns nothing; the handler itself has to stop then
+            $ErrorActionPreference = 'Continue'
+            $bookingCheck = Join-Path $TestDrive 'broken.ps1'
+            Set-Content -LiteralPath $bookingCheck -Value "function Read-RoomBooking { Write-Error 'broken' }"
+            $global:EventData = $good
+            foreach ($handler in 'onCreate', 'onChange') { { & $roomsPage.$handler.ScriptBlock } | Should -Throw -ExpectedMessage 'broken' -Because $handler }
             $Session:EventCalendarRooms.Count | Should -Be $before
             $booking | ConvertTo-Json | Should -Be $state
         }

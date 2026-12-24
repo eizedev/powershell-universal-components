@@ -9,8 +9,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 ### Fixed
 
-- The check of a booking on the Rooms page works reliably. If you copied the page into your own app, copy it again,
-  with the new file `Apps/Read-RoomBooking.ps1`.
+- The check of a booking on the Rooms page works reliably. It is in a new file, `Apps/Read-RoomBooking.ps1`. If you
+  copied the app, copy both files into one folder and run `Showcase.ps1` from there; pasting it alone no longer books.
 
 ## [0.1.1] - 2026-12-23
 

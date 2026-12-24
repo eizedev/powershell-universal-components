@@ -22,7 +22,6 @@ week. Bookings stay in the server's memory for the reader's session; the app wri
 and has no sign-in.
 
 The source of the app is [Apps/Showcase.ps1](Apps/Showcase.ps1); copy parts of it into your own apps.
-The Rooms page also needs [Apps/Read-RoomBooking.ps1](Apps/Read-RoomBooking.ps1): keep both files in one
-folder and run `Showcase.ps1` from there.
+The Rooms page needs a second file; the documentation says how to copy it.
 
 Documentation: [Showcase app](https://powershell-universal-components.eize.dev/eventcalendar/demo/).
