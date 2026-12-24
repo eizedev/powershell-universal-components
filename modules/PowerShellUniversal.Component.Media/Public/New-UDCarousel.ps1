@@ -1,0 +1,102 @@
+function New-UDCarousel {
+    <#
+    .SYNOPSIS
+        Shows slides one after another: pictures with a text, or PSU components.
+    .DESCRIPTION
+        Built on Swiper. The reader turns the slides with the arrows and dots, by touch, with the mouse or with
+        the arrow keys. The carousel stands on PSU's own New-UDPaper, as a table does; -NoCard leaves it out.
+
+        Get-UDElement returns the slide shown: index, value and count. Set-UDElement -Properties @{ index = 2 }
+        shows another one; the first slide is 0.
+    .PARAMETER Slides
+        The slides of New-UDCarouselSlide, or a script block that returns them.
+    .PARAMETER Id
+        The component's id.
+    .PARAMETER Type
+        Slides (default): one slide over the whole width. Cards: as many beside each other as fit. Coverflow: a
+        row in depth with the current slide in front. Stack: a pile of cards. Thumbnails: Slides with a
+        strip of small pictures below.
+    .PARAMETER Controls
+        Where arrows and dots stand: Below the slides (default), Over them, or None. Touch, mouse and
+        arrow keys work in every case.
+    .PARAMETER Index
+        The slide to begin with, counted from 0.
+    .PARAMETER Loop
+        After the last slide comes the first one again.
+    .PARAMETER AutoPlay
+        Seconds after which the next slide comes by itself. It waits while the mouse is over the carousel and
+        has a pause button. For readers who asked their system for less motion it stays off.
+    .PARAMETER Height
+        The height of the slides as CSS, such as 320px. Without it, a picture is as high as its width asks for
+        and other slides as their content.
+    .PARAMETER Label
+        What the carousel shows, for screen readers.
+    .PARAMETER AllowedUrl
+        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+    .PARAMETER NoCard
+        Leaves out the card around the carousel, such as inside a card of the app.
+    .PARAMETER Locale
+        The language of the controls, such as de-DE. Without it, the browser's.
+    .PARAMETER Labels
+        Texts of the controls to replace: carousel, previous, next, goTo, slide, play, pause, empty, blocked.
+    .PARAMETER ClassName
+        A CSS class for the outer element.
+    .PARAMETER Style
+        CSS for the outer element.
+    .PARAMETER OnClick
+        Runs when the reader clicks a slide. $EventData has index, value and title.
+    .PARAMETER OnChange
+        Runs when another slide is shown. $EventData has index and value.
+    .EXAMPLE
+        New-UDCarousel -Loop -Slides {
+            New-UDCarouselSlide -Image '/assets/berlin.jpg' -Alt 'The Berlin office' -Title 'Berlin'
+            New-UDCarouselSlide -Content { New-UDTypography -Text 'Any PSU component' }
+        }
+    .EXAMPLE
+        New-UDCarousel -Type Cards -Slides (Get-Site | ForEach-Object { New-UDCarouselSlide -Image $_.Photo -Alt $_.Name -Title $_.Name -Value $_.Id }) -OnClick {
+            Show-UDToast -Message $EventData.value
+        }
+    .OUTPUTS
+        System.Collections.Hashtable
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Slides,
+        [string]$Id = [guid]::NewGuid().ToString(),
+        [ValidateSet('Slides', 'Cards', 'Coverflow', 'Stack', 'Thumbnails')][string]$Type = 'Slides',
+        [ValidateSet('Below', 'Over', 'None')][string]$Controls = 'Below',
+        [ValidateRange(0, [int]::MaxValue)][int]$Index,
+        [switch]$Loop,
+        [ValidateRange(1, 3600)][double]$AutoPlay,
+        [string]$Height,
+        [string]$Label,
+        [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$NoCard,
+        [string]$Locale,
+        [hashtable]$Labels,
+        [string]$ClassName,
+        [hashtable]$Style,
+        [Endpoint]$OnClick,
+        [Endpoint]$OnChange
+    )
+    $given = if ($Slides -is [scriptblock]) { & $Slides } else { $Slides }
+    $component = @{
+        type         = 'ud-carousel'
+        id           = $Id
+        assetId      = $Script:AssetId
+        isPlugin     = $true
+        slides       = @($given | Where-Object { $null -ne $_ })
+        # "type" names the component itself
+        carouselType = $Type.ToLowerInvariant()
+        controls     = $Controls.ToLowerInvariant()
+        card         = -not $NoCard
+    }
+    foreach ($slide in $component.slides) {
+        if ($slide -isnot [System.Collections.IDictionary] -or $slide['slide'] -ne $true) { throw 'New-UDCarousel: -Slides takes the slides of New-UDCarouselSlide. Put another component into one with New-UDCarouselSlide -Content { ... }.' }
+    }
+    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Index, Loop, AutoPlay, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
+    $component
+}

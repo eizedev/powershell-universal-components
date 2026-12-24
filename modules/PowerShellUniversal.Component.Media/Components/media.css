@@ -1,0 +1,538 @@
+/*
+ * The look of the media components. Every visual value is a token; literals live only in the
+ * --psu-default-media-* declarations below (light, then dark); tests/js/media-tokens.test.js fails on any other,
+ * except hairlines (1px), 0, 50 % and 100 % shapes. Three layers, the first one set wins:
+ *   1. --psu-media-*    set on :root by the app's stylesheet, for these components only;
+ *   2. --psu-chart-*    the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-media-* below: PSU's own look, per mode.
+ * The resolved values are --udmd-*.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udmd {
+    --psu-default-media-accent: #1976d2;
+    --psu-default-media-text: rgba(0, 0, 0, 0.87);
+    --psu-default-media-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-media-border: #dcdfe4;
+    --psu-default-media-surface: #ffffff;
+    --psu-default-media-field: #f1f3f5;
+    --psu-default-media-good: #2e7d32;
+    --psu-default-media-bad: #c62828;
+    /* the same in both modes */
+    /* behind text and controls that stand over a picture */
+    --psu-default-media-overlay: rgba(0, 0, 0, 0.72);
+    --psu-default-media-on-overlay: #ffffff;
+    /* of a card outside PSU's own Paper */
+    --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    --psu-default-media-font-size: 14px;
+    --psu-default-media-font-size-small: 12px;
+    --psu-default-media-font-size-title: 18px;
+    /* the number of New-UDNumber; -Size makes it smaller or larger */
+    --psu-default-media-font-size-number: 32px;
+    --psu-default-media-font-size-number-small: 22px;
+    --psu-default-media-font-size-number-large: 48px;
+    --psu-default-media-font-weight-title: 600;
+    --psu-default-media-font-weight-number: 700;
+    --psu-default-media-line-height: 1.4;
+    --psu-default-media-line-height-number: 1.15;
+    --psu-default-media-radius: 8px;
+    --psu-default-media-space-1: 4px;
+    --psu-default-media-space-2: 8px;
+    --psu-default-media-space-3: 12px;
+    --psu-default-media-space-4: 16px;
+    --psu-default-media-control-size: 36px;
+    --psu-default-media-icon-size: 20px;
+    /* the icon beside a number */
+    --psu-default-media-icon-size-number: 36px;
+    --psu-default-media-dot-size: 8px;
+    /* what a finger can hit around a dot */
+    --psu-default-media-dot-target: 24px;
+    --psu-default-media-disabled-opacity: 0.38;
+    --psu-default-media-thumbnail-opacity: 0.6;
+    /* a slide of the types Cards and Coverflow */
+    --psu-default-media-slide-width: 280px;
+    --psu-default-media-stack-width: 320px;
+    --psu-default-media-image-ratio: 16 / 9;
+    --psu-default-media-thumbnail-width: 96px;
+    /* the narrowest column of New-UDNumberGroup */
+    --psu-default-media-column: 200px;
+    color-scheme: light;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udmd {
+    --psu-default-media-accent: #90caf9;
+    --psu-default-media-text: rgba(255, 255, 255, 0.87);
+    --psu-default-media-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-media-border: #3a3a3a;
+    --psu-default-media-surface: #1f1f1f;
+    --psu-default-media-field: #2a2a2a;
+    --psu-default-media-good: #81c784;
+    --psu-default-media-bad: #ef9a9a;
+    color-scheme: dark;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udmd {
+    --udmd-accent: var(--psu-media-accent, var(--psu-chart-accent, var(--psu-default-media-accent)));
+    --udmd-text: var(--psu-media-text, var(--psu-chart-text, var(--psu-default-media-text)));
+    --udmd-muted: var(--psu-media-muted, var(--psu-chart-muted, var(--psu-default-media-muted)));
+    --udmd-border: var(--psu-media-border, var(--psu-chart-grid, var(--psu-default-media-border)));
+    --udmd-surface: var(--psu-media-surface, var(--psu-default-media-surface));
+    --udmd-field: var(--psu-media-field, var(--psu-default-media-field));
+    --udmd-good: var(--psu-media-good, var(--psu-chart-rise, var(--psu-default-media-good)));
+    --udmd-bad: var(--psu-media-bad, var(--psu-chart-fall, var(--psu-default-media-bad)));
+    --udmd-overlay: var(--psu-media-overlay, var(--psu-default-media-overlay));
+    --udmd-on-overlay: var(--psu-media-on-overlay, var(--psu-default-media-on-overlay));
+    --udmd-shadow: var(--psu-media-shadow, var(--psu-default-media-shadow));
+    --udmd-font-size: var(--psu-media-font-size, var(--psu-chart-font-size, var(--psu-default-media-font-size)));
+    --udmd-font-size-small: var(--psu-media-font-size-small, var(--psu-default-media-font-size-small));
+    --udmd-font-size-title: var(--psu-media-font-size-title, var(--psu-default-media-font-size-title));
+    --udmd-font-size-number: var(--psu-media-font-size-number, var(--psu-default-media-font-size-number));
+    --udmd-font-size-number-small: var(--psu-media-font-size-number-small, var(--psu-default-media-font-size-number-small));
+    --udmd-font-size-number-large: var(--psu-media-font-size-number-large, var(--psu-default-media-font-size-number-large));
+    --udmd-font-weight-title: var(--psu-media-font-weight-title, var(--psu-default-media-font-weight-title));
+    --udmd-font-weight-number: var(--psu-media-font-weight-number, var(--psu-default-media-font-weight-number));
+    --udmd-line-height: var(--psu-media-line-height, var(--psu-default-media-line-height));
+    --udmd-line-height-number: var(--psu-media-line-height-number, var(--psu-default-media-line-height-number));
+    --udmd-radius: var(--psu-media-radius, var(--psu-default-media-radius));
+    --udmd-space-1: var(--psu-media-space-1, var(--psu-default-media-space-1));
+    --udmd-space-2: var(--psu-media-space-2, var(--psu-default-media-space-2));
+    --udmd-space-3: var(--psu-media-space-3, var(--psu-default-media-space-3));
+    --udmd-space-4: var(--psu-media-space-4, var(--psu-default-media-space-4));
+    --udmd-control-size: var(--psu-media-control-size, var(--psu-default-media-control-size));
+    --udmd-icon-size: var(--psu-media-icon-size, var(--psu-default-media-icon-size));
+    --udmd-icon-size-number: var(--psu-media-icon-size-number, var(--psu-default-media-icon-size-number));
+    --udmd-dot-size: var(--psu-media-dot-size, var(--psu-default-media-dot-size));
+    --udmd-dot-target: var(--psu-media-dot-target, var(--psu-default-media-dot-target));
+    --udmd-disabled-opacity: var(--psu-media-disabled-opacity, var(--psu-default-media-disabled-opacity));
+    --udmd-thumbnail-opacity: var(--psu-media-thumbnail-opacity, var(--psu-default-media-thumbnail-opacity));
+    --udmd-slide-width: var(--psu-media-slide-width, var(--psu-default-media-slide-width));
+    --udmd-stack-width: var(--psu-media-stack-width, var(--psu-default-media-stack-width));
+    --udmd-image-ratio: var(--psu-media-image-ratio, var(--psu-default-media-image-ratio));
+    --udmd-thumbnail-width: var(--psu-media-thumbnail-width, var(--psu-default-media-thumbnail-width));
+    --udmd-column: var(--psu-media-column, var(--psu-default-media-column));
+}
+
+/* ---- every component ---------------------------------------------------------------------------- */
+.udmd {
+    box-sizing: border-box;
+    min-width: 0;
+    color: var(--udmd-text);
+    font-family: var(--psu-media-font-family, inherit);
+    font-size: var(--udmd-font-size);
+    line-height: var(--udmd-line-height);
+}
+
+.udmd *,
+.udmd *::before,
+.udmd *::after {
+    box-sizing: border-box;
+}
+
+/* outside PSU the card is drawn here; inside, PSU's Paper brings its own colours and shadow */
+.udmd-paper-plain {
+    padding: var(--udmd-space-4);
+    background: var(--udmd-surface);
+    box-shadow: var(--udmd-shadow);
+}
+
+/* PSU's Paper lays its children out in a row */
+.udmd > .udmd-paper {
+    flex-direction: column;
+}
+
+.udmd > .udmd-paper > * {
+    flex: none;
+    width: 100%;
+}
+
+/* pictures reach the edge of the card, the controls below keep their distance */
+.udmd.udmd-flush > .udmd-paper {
+    padding: 0;
+    overflow: hidden;
+}
+
+.udmd .udmd-clickable {
+    cursor: pointer;
+}
+
+.udmd :focus-visible {
+    outline: var(--udmd-space-1) solid var(--udmd-accent);
+    outline-offset: calc(-1 * var(--udmd-space-1));
+}
+
+.udmd svg {
+    width: var(--udmd-icon-size);
+    height: var(--udmd-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---- New-UDNumber ------------------------------------------------------------------------------- */
+/* in a stack or a flex row the numbers share the width; in a grid their cards end on one line */
+.udmd-number {
+    --number-flow-mask-height: 0px;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+.udmd-number > .udmd-paper {
+    flex: 1;
+}
+
+.udmd-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--udmd-column)), 1fr));
+}
+
+.udmd-tile {
+    display: flex;
+    gap: var(--udmd-space-3);
+    align-items: flex-start;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
+
+.udmd-number-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--udmd-space-1);
+    min-width: 0;
+}
+
+.udmd-label,
+.udmd-change-text,
+.udmd-text {
+    color: var(--udmd-muted);
+}
+
+.udmd-value {
+    font-size: var(--udmd-font-size-number);
+    font-weight: var(--udmd-font-weight-number);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--udmd-line-height-number);
+    overflow-wrap: anywhere;
+}
+
+.udmd-size-small .udmd-value {
+    font-size: var(--udmd-font-size-number-small);
+}
+
+.udmd-size-large .udmd-value {
+    font-size: var(--udmd-font-size-number-large);
+}
+
+.udmd-affix {
+    margin-inline: var(--udmd-space-1);
+    color: var(--udmd-muted);
+    font-size: var(--udmd-font-size-title);
+}
+
+.udmd-change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--udmd-space-2);
+}
+
+.udmd-change-value {
+    display: inline-flex;
+    gap: var(--udmd-space-1);
+    align-items: center;
+    font-weight: var(--udmd-font-weight-title);
+    font-variant-numeric: tabular-nums;
+}
+
+.udmd-good .udmd-change-value {
+    color: var(--udmd-good);
+}
+
+.udmd-bad .udmd-change-value {
+    color: var(--udmd-bad);
+}
+
+.udmd svg.udmd-arrow {
+    width: var(--udmd-font-size);
+    height: var(--udmd-font-size);
+    fill: currentColor;
+    stroke: none;
+}
+
+.udmd-icon {
+    flex: none;
+    order: 1;
+    color: var(--udmd-accent);
+    font-size: var(--udmd-icon-size-number);
+    line-height: 1;
+}
+
+/* ---- New-UDCarousel ----------------------------------------------------------------------------- */
+.udmd-stage {
+    position: relative;
+    min-width: 0;
+}
+
+.udmd-stage .swiper-slide {
+    height: auto;
+}
+
+.udmd-type-cards .swiper-slide,
+.udmd-type-coverflow .swiper-slide {
+    width: min(100%, var(--udmd-slide-width));
+}
+
+/* the side slides stand behind the plane of their wrapper, which would take their clicks */
+.udmd-type-coverflow .swiper-wrapper {
+    pointer-events: none;
+}
+
+.udmd-type-coverflow .swiper-slide {
+    pointer-events: auto;
+}
+
+.udmd-type-stack .swiper {
+    width: min(80%, var(--udmd-stack-width));
+    overflow: visible;
+}
+
+.udmd-type-stack {
+    overflow: hidden;
+    padding-block: var(--udmd-space-4);
+}
+
+.udmd-slide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.udmd-type-cards .udmd-slide,
+.udmd-type-coverflow .udmd-slide,
+.udmd-type-stack .udmd-slide {
+    overflow: hidden;
+    border: 1px solid var(--udmd-border);
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-surface);
+}
+
+.udmd:not(.udmd-carded) .udmd-type-slides .swiper,
+.udmd:not(.udmd-carded) .udmd-type-thumbnails .swiper {
+    border-radius: var(--udmd-radius);
+}
+
+.udmd-image,
+.udmd-missing {
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--udmd-image-ratio);
+    object-fit: cover;
+    background: var(--udmd-field);
+}
+
+.udmd-fixed .udmd-slide {
+    height: var(--udmd-height);
+}
+
+.udmd-fixed .udmd-image,
+.udmd-fixed .udmd-missing {
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+
+.udmd-missing {
+    display: grid;
+    place-items: center;
+    padding: var(--udmd-space-4);
+    color: var(--udmd-muted);
+    text-align: center;
+}
+
+.udmd-caption {
+    display: flex;
+    flex-direction: column;
+    gap: var(--udmd-space-1);
+    padding: var(--udmd-space-4);
+}
+
+/* on a wide picture the text stands over it, on a phone below it */
+@container (min-width: 600px) {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-with-image .udmd-caption {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background: var(--udmd-overlay);
+        color: var(--udmd-on-overlay);
+    }
+
+    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-with-image :is(.udmd-text, .udmd-link) {
+        color: inherit;
+    }
+}
+
+.udmd-carousel {
+    container-type: inline-size;
+}
+
+.udmd-title {
+    font-size: var(--udmd-font-size-title);
+    font-weight: var(--udmd-font-weight-title);
+}
+
+.udmd-link {
+    align-self: flex-start;
+    color: var(--udmd-accent);
+}
+
+.udmd-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.udmd-controls {
+    display: flex;
+    gap: var(--udmd-space-2);
+    align-items: center;
+    justify-content: center;
+    padding: var(--udmd-space-2);
+}
+
+.udmd-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--udmd-control-size);
+    height: var(--udmd-control-size);
+    padding: 0;
+    border: 1px solid var(--udmd-border);
+    border-radius: 50%;
+    background: var(--udmd-surface);
+    color: var(--udmd-text);
+    cursor: pointer;
+}
+
+.udmd-button:hover:not(:disabled) {
+    background: var(--udmd-field);
+}
+
+.udmd-button:disabled {
+    opacity: var(--udmd-disabled-opacity);
+    cursor: default;
+}
+
+.udmd-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.udmd-dot {
+    display: grid;
+    place-items: center;
+    width: var(--udmd-dot-target);
+    height: var(--udmd-dot-target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.udmd-dot span {
+    width: var(--udmd-dot-size);
+    height: var(--udmd-dot-size);
+    border-radius: 50%;
+    background: var(--udmd-muted);
+}
+
+.udmd-dot[aria-current] span {
+    width: calc(2 * var(--udmd-dot-size));
+    border-radius: var(--udmd-dot-size);
+    background: var(--udmd-accent);
+}
+
+.udmd-count {
+    color: var(--udmd-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* -Controls Over: arrows at the sides, the position at the top, where no caption stands */
+.udmd-controls-over .udmd-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1;
+}
+
+.udmd-controls-over .udmd-controls > * {
+    background: var(--udmd-overlay);
+    border-color: transparent;
+    color: var(--udmd-on-overlay);
+}
+
+.udmd-controls-over :is(.udmd-dots, .udmd-count) {
+    padding-inline: var(--udmd-space-2);
+    border-radius: var(--udmd-control-size);
+}
+
+.udmd-controls-over .udmd-previous {
+    margin-inline-end: auto;
+}
+
+.udmd-controls-over .udmd-next {
+    margin-inline-start: auto;
+}
+
+.udmd-controls-over .udmd-dot span,
+.udmd-controls-over .udmd-dot[aria-current] span {
+    background: var(--udmd-on-overlay);
+}
+
+.udmd-controls-over .udmd-dot:not([aria-current]) span {
+    opacity: var(--udmd-thumbnail-opacity);
+}
+
+.udmd-thumbnails {
+    padding: var(--udmd-space-2);
+}
+
+.udmd-thumbnails .udmd-thumbnail {
+    width: var(--udmd-thumbnail-width);
+    padding-inline-end: var(--udmd-space-2);
+    opacity: var(--udmd-thumbnail-opacity);
+    cursor: pointer;
+}
+
+.udmd-thumbnails .swiper-slide-thumb-active {
+    opacity: 1;
+}
+
+.udmd-thumbnail > * {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: var(--udmd-image-ratio);
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-field);
+    object-fit: cover;
+}
+
+.udmd-empty {
+    margin: 0;
+    color: var(--udmd-muted);
+}

@@ -1,6 +1,6 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { BASE_FONT } from "./fonts.js";
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { html, joinHtml, trusted } from "./html.js";
 import { num, unique, naturalOrder, displayName, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, lowered, dataZoomOf, toolboxOf, markLineOf, addStatisticLines, aggregate, groupRows, isPlainObject, mergeOptions, PARETO_ID, isParetoId, NAME_ROW } from "./optionParts.js";
 import { PARETO_STYLE } from "./themes.js";

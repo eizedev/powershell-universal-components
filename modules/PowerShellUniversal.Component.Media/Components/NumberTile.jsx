@@ -1,0 +1,66 @@
+import React, { useEffect } from "react";
+import NumberFlow from "@number-flow/react";
+import { answerStateRequests } from "../../../shared/js/elementState.js";
+import { useLatest } from "../../../shared/js/useLatest.js";
+import Frame from "./Frame";
+import { localeOf } from "./labels.js";
+import { numberParts, trendOf } from "./numberParts.js";
+import { useSeen } from "./useSeen.js";
+
+/** A number that rolls to its value, or the text of a value that cannot. */
+function Rolling({ value, format, locale, seen, animate, sign }) {
+    const parts = numberParts(value, format, locale);
+    if (parts.text !== undefined) return <>{parts.text}</>;
+    // it starts at 0 and rolls to the value once the reader sees it
+    const shown = animate && !seen ? 0 : parts.value;
+    return <NumberFlow value={shown} locales={locale} format={{ ...parts.options, ...(sign ? { signDisplay: "exceptZero" } : {}) }} animated={animate} />;
+}
+
+const ARROWS = { up: "M12 5l7 8h-4v6H9v-6H5z", down: "M12 19l-7-8h4V5h6v6h4z", same: "M4 10h16v4H4z" };
+
+function Change({ props, locale, seen, animate }) {
+    if (props.change === null || props.change === undefined || props.change === "") return props.changeText ? <span className="udmd-change"><span className="udmd-change-text">{props.changeText}</span></span> : null;
+    const { direction, tone } = trendOf(props.change, props.lowerIsBetter);
+    return (
+        <span className={`udmd-change udmd-${tone}`}>
+            <span className="udmd-change-value">
+                <svg className="udmd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={ARROWS[direction]} /></svg>
+                <Rolling value={props.change} format={props.changeFormat || props.format} locale={locale} seen={seen} animate={animate} sign />
+            </span>
+            {props.changeText ? <span className="udmd-change-text">{props.changeText}</span> : null}
+        </span>
+    );
+}
+
+/** New-UDNumber: one key figure with its label, and how it changed. */
+export default function NumberTile(props) {
+    const [root, seen] = useSeen();
+    const latest = useLatest(props);
+    const locale = localeOf(props.locale);
+    const animate = props.animate !== false;
+    useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({ id: latest.current.id, value: latest.current.value ?? null, change: latest.current.change ?? null })), [props.id, latest]);
+    const rolling = { locale, seen, animate };
+    const content = (
+        <>
+            {props.icon ? <span className="udmd-icon" aria-hidden="true">{props.render ? props.render(props.icon) : null}</span> : null}
+            <span className="udmd-number-body">
+                {props.label ? <span className="udmd-label">{props.label}</span> : null}
+                <span className="udmd-value">
+                    {props.prefix ? <span className="udmd-affix">{props.prefix}</span> : null}
+                    <Rolling value={props.value} format={props.format} {...rolling} />
+                    {props.suffix ? <span className="udmd-affix">{props.suffix}</span> : null}
+                </span>
+                <Change props={props} {...rolling} />
+                {props.text ? <span className="udmd-text">{props.text}</span> : null}
+            </span>
+        </>
+    );
+    const className = `udmd-tile udmd-size-${props.size || "medium"}`;
+    return (
+        <Frame props={props} kind="number">
+            {props.onClick
+                ? <button type="button" ref={root} className={`${className} udmd-clickable`} onClick={() => props.onClick({ id: props.id, value: props.value ?? null, label: props.label ?? null })}>{content}</button>
+                : <div ref={root} className={className}>{content}</div>}
+        </Frame>
+    );
+}
