@@ -7,6 +7,15 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [0.20.0] - 2026-12-24
 
+### Security
+
+- The calls of two readers to a store of `New-UDPivotTemplateStore` no longer mix their variables: a reader could see
+  another reader's own view, or a view could be saved under another reader
+  ([GHSA-4j7f-jcpw-3j48](https://github.com/eizedev/powershell-universal-components/security/advisories/GHSA-4j7f-jcpw-3j48)).
+    - Who is affected: 0.19.0 and earlier, where several readers use such a store at the same time. Not affected:
+      `-TemplateStore Browser`, `New-UDPivotFileTemplateStore`, and reports without a template store.
+    - What to do: update, then look through the stored views of each user for views that are not theirs.
+
 ### Added
 
 - `-LoadTimeoutSec` of `New-UDPivotTemplateStore` and `New-UDPivotFileTemplateStore`: how long a report waits for its
