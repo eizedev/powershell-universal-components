@@ -35,7 +35,7 @@ $Script:MaxTemplateNameLength = 120
 # what a reader reads when the store fails for a reason of the server (a folder it cannot write): the
 # reason itself goes to the app's log, since it holds paths (Invoke-UDPivotTemplateRequest)
 $Script:StoreFailedText = 'The server could not change the views. The app''s log says why; ask the app''s owner.'
-# templates the report gets in all (pivotkit-core's TEMPLATE_LIMITS.count)
+# templates of an app, and views of a store, that a report gets (pivotkit-core's TEMPLATE_LIMITS.count)
 $Script:MaxTemplates = 500
 # the default caps of a template store
 $Script:DefaultMaxUserViews = 50

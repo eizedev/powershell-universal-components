@@ -84,8 +84,7 @@ Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it t
 a save of the name gives. A view stored under another one, by hand or because the first was taken, is then not found:
 the next save of its name adds a second entry, and a delete leaves it.
 
-After a save the module also removes a copy of the view stored under another `FileName`; a `-Delete`
-that fails there is a warning in the app's log, not an error for a save that worked.
+After a save the module also removes a copy stored under another `FileName`; if that fails, the app's log has a warning.
 
 What a script block can rely on:
 
@@ -93,14 +92,15 @@ What a script block can rely on:
   (use `$Request`), and imports the modules it uses itself, because PSU runs event handlers in runspaces of their own.
 - It runs alone: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
   seconds of waiting, a save or delete fails with "The view store is busy; try again."; the views of a report
-  [load for up to 30 seconds](templates.md#while-the-views-of-a-store-load). Keep the blocks fast, and give your
-  storage's client a timeout below 15 seconds.
+  [load for up to 30 seconds](templates.md#while-the-views-of-a-store-load). Keep the blocks fast: a report calls `-Get`
+  twice, so with 1 second per call about 10 reports opened at once get their views in time. Give your storage's client a
+  timeout below 15 seconds: a call that never returns holds up all such stores until you restart PSU.
 - Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`: they fail in a block with "Object reference not
   set to an instance of an object".
 - Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
   user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
-- To refuse, throw a text (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method (a database
-  that is down) goes to the app's log. Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
+- To refuse a save or delete, throw a text (`throw 'Not on weekends.'`); the reader sees it. An error of `-Get` or of a
+  .NET method goes to the app's log. Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
 What `-Get` returns is checked again, like a file. One store serves several reports, as in the file store. The examples
 are sketches: check them against your own servers and the current documentation of the modules they use.
@@ -119,7 +119,7 @@ $run = {
     try {
         $connection.Open()
         $command = $connection.CreateCommand()
-        $command.CommandText = $Query
+        $command.CommandText = $Query; $command.CommandTimeout = 10   # seconds
         foreach ($p in $Parameters.GetEnumerator()) { [void]$command.Parameters.AddWithValue($p.Key, [string]$p.Value) }
         $reader = $command.ExecuteReader()
         # Get reads FileName and Json; MERGE and DELETE return no rows

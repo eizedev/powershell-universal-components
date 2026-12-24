@@ -274,7 +274,8 @@ test("storeLabels: the Views menu says that saved views load or are missing; an 
     const own = { sharedViews: "Team views", undo: "Back" };
     assert.equal(mod.storeLabels(own, "ready"), own);
     assert.equal(mod.storeLabels(undefined, "ready"), undefined);
-    assert.deepEqual(mod.storeLabels(own, "loading", "en-US"), { undo: "Back", noViews: "Loading saved views…", noViewsStore: "Loading saved views…", sharedViews: "Team views · Loading saved views…" });
+    assert.deepEqual(mod.storeLabels(own, "loading", "en-US"), { undo: "Back", sharedViews: "Team views · Loading saved views…" }, "My views are the browser's");
+    assert.equal(mod.storeLabels(own, "loading", "en-US", true).noViews, "Loading saved views…");
     assert.equal(mod.storeLabels(undefined, "failed", "de-AT").sharedViews, "Gemeinsame Ansichten · Gespeicherte Ansichten konnten nicht geladen werden.");
 });
 

@@ -4,8 +4,9 @@ function Get-UDPivotStoreView {
         The views a template store holds for a report, as the answer the report gets: the shared ones and
         the reader's own.
     .DESCRIPTION
-        A store of the app's own runs one call at a time. While it is busy, the answer says so at once,
-        and the browser asks again: a call that waits here keeps a runspace of the app.
+        One list at a time: of all stores of New-UDPivotTemplateStore, which run one call at a time, or of
+        one folder of view files. While it is busy, the answer says so at once, and the browser asks again:
+        a call that waits here, or for a share that hangs, keeps a runspace of the app.
     .PARAMETER Store
         A store of New-UDPivotFileTemplateStore or New-UDPivotTemplateStore.
     .PARAMETER UserName
@@ -28,8 +29,8 @@ function Get-UDPivotStoreView {
         [bool]$IsAdmin
     )
     $request = @{ Store = $Store; UserName = $UserName; SourceId = $SourceId; IsAdmin = $IsAdmin }
-    if ($Store.Kind -eq 'File') { return Read-UDPivotStoreView @request }
-    try { Invoke-UDPivotStoreLock -Name $Script:CustomStoreLockName -TimeoutSec $Script:StoreListLockTimeoutSec -ScriptBlock { Read-UDPivotStoreView @request } }
+    $lockName = if ($Store.Kind -eq 'File') { 'list of {0}' -f $Store.Path } else { $Script:CustomStoreLockName }
+    try { Invoke-UDPivotStoreLock -Name $lockName -TimeoutSec $Script:StoreListLockTimeoutSec -ScriptBlock { Read-UDPivotStoreView @request } }
     catch {
         if ($_.Exception.Message -ne $Script:StoreBusyText) { throw }
         @{ busy = $true }

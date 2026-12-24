@@ -54,6 +54,12 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
     - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
     - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
       install an environment with 7.6 or later before you update.
+- **The saved views of a store are listed for the signed-in user**, no longer for `-UserName` and `-Roles`, and the
+  object `New-UDPivotReport` returns does not hold them ([your user and roles](pivot/roles.md#user-and-roles-of-the-page)).
+    - Who is affected: an app that passes a `-UserName` or `-Roles` other than the signed-in user's, for example to show a
+      colleague's views, and a script that reads stored views from `templates` of the object `New-UDPivotReport` returns.
+    - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
+      `-TemplatePath` are still in `templates`; read stored views from your storage.
 
 ### ECharts 0.5 { #echarts }
 

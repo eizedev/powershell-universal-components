@@ -13,8 +13,8 @@ function Notice({ store, locale }) {
     }, []);
     const loading = store.status === "loading";
     return (
-        <div className="ud-pivot-store-notice" role="alert" data-testid="pivot-store-notice" ref={box}>
-            <span>{loading ? t.loading : `${t.missing} ${store.reload ? t.reload : t.goOn}`}</span>
+        <div className="ud-pivot-store-notice" data-testid="pivot-store-notice" ref={box}>
+            <span role="alert">{loading ? t.loading : `${t.missing} ${store.reload ? t.reload : t.goOn}`}</span>
             <button type="button" aria-disabled={loading} onClick={loading ? undefined : store.retry}>
                 {t.again}
             </button>

@@ -17,9 +17,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 - A report with a store on the server opens at once and loads the saved views afterwards: a slow store held up the whole
   page. If they cannot be loaded, a line above the report says so and offers to try again
   ([docs](https://powershell-universal-components.eize.dev/pivot/templates/#while-the-views-of-a-store-load)).
-    - The list is made for the signed-in user of the event, as saving already was, no longer for `-UserName` and `-Roles`.
-    - A script that reads `templates` of the object `New-UDPivotReport` returns finds only the views of `-Templates` and
-      `-TemplatePath` there.
+- **Breaking:** the saved views of a store are listed for the signed-in user, as they already were saved, no longer for
+  `-UserName` and `-Roles`, and the object `New-UDPivotReport` returns does not hold them
+  ([docs](https://powershell-universal-components.eize.dev/pivot/roles/#user-and-roles-of-the-page)).
+    - Who is affected: an app that passes a `-UserName` or `-Roles` other than the signed-in user's, for example to show a
+      colleague's views, and a script that reads stored views from `templates` of the object `New-UDPivotReport` returns.
+    - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
+      `-TemplatePath` are still in `templates`; read stored views from your storage.
 - A store made with `New-UDPivotTemplateStore` runs one call at a time. A save waits up to 15 seconds for its turn, then
   it fails with a text that says so ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
 

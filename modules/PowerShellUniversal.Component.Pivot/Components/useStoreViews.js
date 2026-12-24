@@ -20,16 +20,18 @@ export function useStoreViews(props, latestRef) {
         if (!onServer) return undefined;
         let stopped = false;
         listStoreViews(() => latestRef.current.onListTemplates, () => stopped).then(({ templates, failed, reload }) => {
-            if (!stopped) setState({ sourceKey, status: failed ? "failed" : "ready", views: templates, reload });
+            if (stopped) return;
+            // another try that got nothing takes away neither the views that were there nor a closed notice
+            setState((s) => ({ sourceKey, status: failed ? "failed" : "ready", views: failed && !templates.length ? s.views : templates, reload, closed: s.closed }));
         });
         return () => {
             stopped = true;
         };
     }, [onServer, sourceKey, asked, latestRef]);
     const retry = useCallback(() => {
-        setState((s) => ({ ...s, status: "loading", again: true }));
+        setState((s) => ({ ...s, status: "loading", again: true, closed: false }));
         setAsked((n) => n + 1);
     }, []);
     const close = useCallback(() => setState((s) => ({ ...s, closed: true })), []);
-    return onServer ? { ...state, retry, close } : { status: "ready", views: NONE };
+    return onServer ? { ...state, onServer, retry, close } : { onServer, status: "ready", views: NONE };
 }

@@ -13,12 +13,14 @@ export function useTemplateEndpoints(props, latestRef, fileShown) {
     const serverTemplates = useMemo(() => readTemplates(JSON.parse(templatesKey)), [templatesKey]);
     const [saved, setSaved] = useState([]);
     const [deleted, setDeleted] = useState(() => new Set());
-    // new templates from the server include what was saved and leave out what was deleted: reset during
-    // the render that brings them (react.dev/learn/you-might-not-need-an-effect), not in an effect after it
     const store = useStoreViews(props, latestRef);
-    const [keptFor, setKeptFor] = useState({ templatesKey, views: store.views });
-    if (keptFor.templatesKey !== templatesKey || keptFor.views !== store.views) {
-        setKeptFor({ templatesKey, views: store.views });
+    // new views from the store, or from an app that keeps them itself, include what was saved and leave
+    // out what was deleted: reset during the render that brings them
+    // (react.dev/learn/you-might-not-need-an-effect), not in an effect after it
+    const kept = store.onServer ? store.views : templatesKey;
+    const [keptFor, setKeptFor] = useState(kept);
+    if (keptFor !== kept) {
+        setKeptFor(kept);
         setSaved([]);
         setDeleted(new Set());
     }

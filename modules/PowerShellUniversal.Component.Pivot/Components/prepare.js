@@ -273,7 +273,8 @@ export function templateKey(scope, name) {
  * The templates the report shows: the server's, then the ones saved or published since the page
  * loaded (until the server sends them itself), without the deleted ones (by scope and name). A saved
  * view replaces a deletable one of the same name and scope, never a read-only one; a published view
- * (scope shared, from an admin) replaces the shared view of its name.
+ * (scope shared, from an admin) replaces the shared view of its name. Also puts the views of a template
+ * store over the shipped ones, by the same rule.
  */
 export function mergeTemplates(server, saved, deleted) {
     const out = server.filter((t) => !deleted.has(templateKey(t.scope, t.name)));
@@ -907,13 +908,14 @@ export function storeTexts(locale) {
 /*
  * The labels for a report whose template store's views are loading or missing (status, as in
  * useStoreViews): the Views menu says so where it lists My views, and next to the title of the shared
- * views, as pivotkit leaves My views out of a menu that has shared views and no Save.
+ * views, as pivotkit leaves My views out of a menu that has shared views and no Save. ownViews: My views
+ * come from the store too, not from the browser.
  */
-export function storeLabels(labels, status, locale) {
+export function storeLabels(labels, status, locale, ownViews) {
     if (status === "ready") return labels;
     const words = storeTexts(locale);
     const text = status === "failed" ? words.missing : words.loading;
-    return { ...labels, noViews: text, noViewsStore: text, sharedViews: `${labels?.sharedViews ?? words.shared} \u00b7 ${text}` };
+    return { ...labels, ...(ownViews ? { noViews: text } : {}), sharedViews: `${labels?.sharedViews ?? words.shared} \u00b7 ${text}` };
 }
 
 // the notice above a report whose view (from a link) needs fields the server held back

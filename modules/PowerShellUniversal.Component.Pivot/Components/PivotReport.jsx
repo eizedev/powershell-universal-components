@@ -61,7 +61,9 @@ export default function PsuPivotReport(props) {
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
     const { shownTemplates, store, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
     const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
-    const menuLabels = useMemo(() => storeLabels(labels, store.status, props.locale), [labels, store.status, props.locale]);
+    // where My views are kept: in the browser, or on the server
+    const templateStore = fileShown || String(props.templateStore || "").toLowerCase() === "browser" ? "browser" : undefined;
+    const menuLabels = useMemo(() => storeLabels(labels, store.status, props.locale, !templateStore), [labels, store.status, props.locale, templateStore]);
     const loadingIndicator = useLoadingIndicator(props.loadingIndicator, props.render);
 
     // ---- clicks ----------------------------------------------------------------------------------
@@ -97,7 +99,7 @@ export default function PsuPivotReport(props) {
                 onDeleteTemplate={onDeleteTemplate}
                 onPublishTemplate={onPublishTemplate}
                 canPublish={Boolean(onPublishTemplate)}
-                templateStore={fileShown || String(props.templateStore || "").toLowerCase() === "browser" ? "browser" : undefined}
+                templateStore={templateStore}
                 source={source}
                 {...(schemaUrl !== undefined ? { schemaUrl } : {})}
                 onCellClick={onCellClick}
