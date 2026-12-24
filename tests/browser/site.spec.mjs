@@ -2933,6 +2933,22 @@ test("Media: a finger hits a button of the carousel beside its drawing", async (
     await context.close();
 });
 
+test("Media: -ShowCaptions switches the first subtitles on, and only with it", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const modes = () => example.locator("video").evaluate((el) => (el.readyState ? [...el.textTracks].map((track) => track.mode === "showing") : null));
+    for (const showCaptions of [true, false]) {
+        await example.locator("video").evaluate((el) => { el.dataset.before = ""; });
+        await psu("set", { showCaptions });
+        await psu("remount");
+        await expect(example.locator("video:not([data-before])")).toHaveCount(1);
+        await expect.poll(modes).toEqual([showCaptions, false]);
+        // the reader's own choice stays
+        await example.locator("video").evaluate((el, on) => { el.textTracks[0].mode = on ? "disabled" : "showing"; return el.play(); }, showCaptions);
+        await page.waitForTimeout(500);
+        expect(await modes()).toEqual([!showCaptions, false]);
+    }
+});
+
 test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
     await openPage(page, "/media/video/");
     const film = page.locator('[data-example="what-is-in-the-server-room"] video');

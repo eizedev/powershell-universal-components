@@ -91,6 +91,8 @@ export default function Video(props) {
                             autoPlay={autoPlay} muted={autoPlay || Boolean(props.muted)} loop={Boolean(props.loop)}
                             crossOrigin={elsewhere ? "anonymous" : undefined}
                             onError={() => setFailed(source)}
+                            // Safari leaves captions off that are only marked as default
+                            onLoadedMetadata={(event) => { if (props.showCaptions && event.target.textTracks[0]) event.target.textTracks[0].mode = "showing"; }}
                         >
                             {tracks.map((track, i) => (
                                 <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} default={i === 0 && Boolean(props.showCaptions)} />
