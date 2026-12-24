@@ -20,7 +20,7 @@ try {
 const components = "../../modules/PowerShellUniversal.Component.Media/Components";
 const { mediaSource } = await import(`${components}/sources.js`);
 const { lengthOf, numberParts, trendOf } = await import(`${components}/numberParts.js`);
-const { carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
+const { autoPlayDelay, carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
 const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
 const { lightboxLabels } = await import(`${components}/lightboxOptions.js`);
 
@@ -61,13 +61,20 @@ test("a change is good or bad news by its direction and -LowerIsBetter", () => {
     for (const none of [0, null, "x"]) assert.deepEqual(trendOf(none, false), { direction: "same", tone: "neutral" });
 });
 
+test("an empty -AllowedUrl leaves the app's own server only", () => {
+    assert.equal(mediaSource("https://cdn.example.com/a.jpg", [], BASE), null);
+    assert.equal(mediaSource("/assets/a.jpg", [], BASE), "/assets/a.jpg");
+});
+
+test("a date is written in the reader's language", () => {
+    assert.deepEqual(numberParts("2026-12-24T10:15:00", "date", "en-US"), { text: "Dec 24, 2026" });
+    assert.equal(numberParts("2026-12-24T10:15:00", "time", "de-DE").text, "10:15");
+});
+
 test("a carousel changes by itself only when asked to, and never for readers who want less motion", () => {
     const view = { reduced: false, gap: 16 };
-    assert.equal(carouselOptions({ carouselType: "slides" }, view).autoplay, false);
-    assert.equal(carouselOptions({ carouselType: "slides", autoPlay: 4 }, view).autoplay.delay, 4000);
-    const calm = carouselOptions({ carouselType: "slides", autoPlay: 4 }, { ...view, reduced: true });
-    assert.equal(calm.autoplay, false);
-    assert.equal(calm.speed, 0);
+    assert.deepEqual([autoPlayDelay(undefined, false), autoPlayDelay(4, false), autoPlayDelay(4, true)], [0, 4000, 0]);
+    assert.equal(carouselOptions({ carouselType: "slides" }, { ...view, reduced: true }).speed, 0);
     // rewind and not loop: loop moves elements React owns
     for (const type of ["slides", "cards", "coverflow", "stack", "thumbnails"]) assert.equal(carouselOptions({ carouselType: type, loop: true }, view).loop, undefined);
 });
@@ -99,14 +106,15 @@ test("lengthOf counts what a number shows, and leaves out what can wrap", () => 
 
 test("a subtitle begins high enough above the controls, a longer one higher", async () => {
     const { lineAbove } = await import("../../modules/PowerShellUniversal.Component.Media/Components/subtitles.js");
-    assert.equal(lineAbove(480, "one"), -4);
-    assert.equal(lineAbove(480, "one\ntwo"), -5);
+    assert.equal(lineAbove(480, 853, "one"), -4);
+    assert.equal(lineAbove(480, 853, "one\ntwo"), -5);
     // on a phone a line is lower, so it takes more of them
-    assert.equal(lineAbove(220, "one"), -7);
+    assert.equal(lineAbove(220, 391, "one"), -7);
+    assert.equal(lineAbove(220, 391, "a long sentence that a phone breaks into two lines, and even more so when it goes on"), -8);
 });
 
 test("a size of the stylesheet counts in pixels only", async () => {
-    const { pixels } = await import("../../modules/PowerShellUniversal.Component.Media/Components/tokens.js");
+    const { pixels } = await import("../../modules/PowerShellUniversal.Component.Media/Components/pixels.js");
     assert.equal(pixels(" 12px"), 12);
     assert.equal(pixels("1.5px"), 1.5);
     assert.equal(pixels("1rem"), undefined);

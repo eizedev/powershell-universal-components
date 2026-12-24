@@ -3,7 +3,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import Controls from "./Controls";
 import Frame from "./Frame";
 import Slide from "./Slide";
-import { carouselOptions, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
+import { autoPlayDelay, carouselOptions, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
 import { fill, labelsOf } from "./labels.js";
 import { mediaSource } from "./sources.js";
 import { useTokenSizes } from "./tokens.js";
@@ -23,11 +23,14 @@ function onArrowKey(event, step) {
     step(by);
 }
 
+// PSU draws some of its fields without a form element
+const CONTROLS = "a, button, input, textarea, select, label, [contenteditable], [role=button], [role=combobox], [role=slider], [role=tab], [role=option]";
+
 /** What makes a slide a target for the mouse and the Enter key; what stands in it keeps its own clicks. */
 const clickable = (act) => ({
     className: "udmd-clickable",
     tabIndex: 0,
-    onClick: (e) => { if (!e.target.closest("a, button, input, textarea, select, label")) act(); },
+    onClick: (e) => { if (!e.target.closest(CONTROLS)) act(); },
     onKeyDown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) act(); }
 });
 
@@ -49,7 +52,8 @@ export default function Carousel(props) {
     const reduced = useReducedMotion();
     const [root, sizes] = useTokenSizes(GAP);
     const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"] });
-    const carousel = useCarousel(props, slides, Boolean(options.autoplay));
+    const delay = autoPlayDelay(props.autoPlay, reduced);
+    const carousel = useCarousel(props, slides, delay);
     const [thumbs, setThumbs] = useState(null);
     const type = props.carouselType || "slides";
     if (!slides.length) return <Frame props={props} kind="carousel"><p className="udmd-empty">{labels.empty}</p></Frame>;
@@ -63,7 +67,9 @@ export default function Carousel(props) {
                 className={`udmd-stage udmd-type-${type} udmd-controls-${controls}${props.height ? " udmd-fixed" : ""}`}
                 style={props.height ? { "--udmd-height": props.height } : undefined}
                 aria-roledescription="carousel" aria-label={props.label || labels.carousel}
-                onKeyDown={(e) => onArrowKey(e, carousel.step)} {...carousel.focus}
+                onKeyDown={(e) => onArrowKey(e, carousel.step)} {...carousel.watch}
+                // without a button in it, the arrow keys need a place to begin
+                tabIndex={controls === "none" ? 0 : undefined}
             >
                 <Swiper {...options} {...carousel.handlers} initialSlide={slideIndex(props.index, slides.length)} thumbs={{ swiper: thumbs && !thumbs.destroyed ? thumbs : null }}>
                     {slides.map((slide, i) => (
@@ -72,7 +78,7 @@ export default function Carousel(props) {
                         </SwiperSlide>
                     ))}
                 </Swiper>
-                {controls === "none" || slides.length < 2 ? null : <Controls carousel={carousel} labels={labels} count={slides.length} dots={type !== "thumbnails"} loop={props.loop} autoplay={Boolean(options.autoplay)} />}
+                {carousel.positions < 2 || (controls === "none" && !delay) ? null : <Controls only={controls === "none" ? "pause" : null} carousel={carousel} labels={labels} count={slides.length} dots={type !== "thumbnails"} loop={props.loop} autoplay={delay > 0} />}
             </section>
             {type === "thumbnails" ? <Thumbnails slides={slides} props={props} onSwiper={setThumbs} /> : null}
         </Frame>

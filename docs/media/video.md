@@ -17,6 +17,8 @@ screen, with the mouse, a finger or the keyboard.
 The file must be one the reader's browser can play. MP4 with H.264 plays in all common browsers, WebM in most. The module
 converts nothing. It takes files, not pages of a video service such as YouTube.
 
+Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for.
+
 `-Poster` names a picture to show before the start. Without it, the browser shows the first frame.
 
 ## Subtitles
@@ -24,7 +26,8 @@ converts nothing. It takes files, not pages of a video service such as YouTube.
 `-Captions` takes one hashtable per language, with `source`, `language` and `label`. The files are
 [WebVTT](https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API). `-ShowCaptions` switches the first one on.
 
-A file from another server needs that server's permission (CORS). From the app's own server it needs none.
+From the app's own server, subtitles need no permission. From another server, both the subtitles and the video need the
+permission of their server (CORS), or the browser loads neither.
 
 ## Starting by itself
 
@@ -37,7 +40,7 @@ their system for less motion.
 | --- | --- |
 | `-OnPlay` | the video starts or goes on |
 | `-OnPause` | the reader stops it |
-| `-OnEnd` | it has reached its end |
+| `-OnEnd` | it has reached its end, but never with `-Loop` |
 
 `$EventData` has `id` and `time`, in seconds. `Get-UDElement` returns `time`, `duration` and `playing`.
 

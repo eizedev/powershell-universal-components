@@ -6,7 +6,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { labelsOf, localeOf } from "./labels.js";
 import { mediaSource } from "./sources.js";
-import { liftSubtitles } from "./subtitles.js";
+import { watchSubtitles } from "./subtitles.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 
 // PSU remounts the component on a light/dark switch and when a modal opens: the film goes on where it was
@@ -18,6 +18,7 @@ const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 function useVideo(props) {
     const { id, source } = props;
     const element = useRef(null);
+    const unwatch = useRef(null);
     const latest = useLatest(props);
     // the player empties the element before React removes it, so its place is noted while it plays
     const at = useRef({ time: 0, playing: false });
@@ -29,8 +30,8 @@ function useVideo(props) {
     // a function and not an effect: PSU's Paper may draw the element later than the component around it
     const attach = useCallback((video) => {
         element.current = video;
-        // the load event of a track, which React does not hand on and which does not bubble
-        video?.addEventListener("load", liftSubtitles, true);
+        unwatch.current?.();
+        unwatch.current = video && watchSubtitles(video);
         const before = video && handOver.take(id);
         if (!before || before.source !== source) return;
         video.currentTime = before.time;
@@ -66,19 +67,23 @@ export default function Video(props) {
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
     const source = address(props.source);
     if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
+    const tracks = listOf(props.captions).filter((track) => address(track.source));
+    // without it, a browser loads no subtitles from another server; the video then needs that permission too
+    const elsewhere = tracks.some((track) => new URL(track.source, document.baseURI).origin !== window.location.origin && !/^data:/i.test(track.source));
     const autoPlay = Boolean(props.autoPlay) && !reduced;
     return (
         <Frame props={props} kind="video" flush>
             <media-i18n lang={localeOf(props.locale)}>
                 <video-player poster={address(props.poster)}>
-                    <video-skin class="udmd-player" style={props.height ? { height: props.height, maxHeight: "none", aspectRatio: "auto" } : undefined}>
+                    <video-skin class={`udmd-player${props.height ? " udmd-fixed" : ""}`} style={props.height ? { height: props.height, maxHeight: "none", aspectRatio: "auto" } : undefined}>
                         <video
                             src={source} {...video} playsInline preload="metadata" aria-label={props.label || undefined}
                             // browsers start a film by themselves only without sound
                             autoPlay={autoPlay} muted={autoPlay || Boolean(props.muted)} loop={Boolean(props.loop)}
+                            crossOrigin={elsewhere ? "anonymous" : undefined}
                             onError={() => setFailed(source)}
                         >
-                            {listOf(props.captions).filter((track) => address(track.source)).map((track, i) => (
+                            {tracks.map((track, i) => (
                                 <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} default={i === 0 && Boolean(props.showCaptions)} />
                             ))}
                         </video>

@@ -14,7 +14,7 @@ link, or any PSU components.
 --8<-- "examples/what-do-our-sites-look-like.md"
 
 With `-AutoPlay`, the slides change by themselves after that many seconds. A button stops and starts them, and they wait
-while the mouse is on them. With `-Loop`, the first slide follows the last.
+while the mouse or the keyboard focus is in the carousel. With `-Loop`, the first slide follows the last.
 
 ## The five types
 
@@ -48,18 +48,21 @@ while the mouse is on them. With `-Loop`, the first slide follows the last.
 
 ## Size and controls
 
-`-Height` sets the height of the pictures as CSS, such as `360px`. Without it, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
+`-Height` sets the height of the slides as CSS, such as `360px`. Where the text stands below the picture, it takes a part of
+that height, and a long text makes the slide higher. Without `-Height`, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
 its place, so keep what matters away from the edge.
 
 `-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. Without controls, the
-arrow keys and a finger still work.
+arrow keys and a finger still work, and with `-AutoPlay` the pause button stays.
 
-A carousel hides all slides but one. Put there what readers may miss, and the rest on the page.
+A carousel hides what is not in view, and few readers page to the end. Put what everyone must see on the page, not into a
+later slide.
 
 ## Events and state
 
 - `-OnClick` runs for a click on a slide, but not for one on a link, a button or a field in it.
 - `-OnChange` runs when another slide has come to the front.
-- Both get `index`, from 0, and `value`, the `-Value` of the slide, in `$EventData`.
+- Both get `index`, from 0. Where several slides stand side by side, `-OnChange` counts the first one in view.
+- Both also get `value`, the `-Value` of the slide, in `$EventData`.
 - `Get-UDElement` returns `index`, `value` and `count`.
 - `Set-UDElement -Id 'sites' -Properties @{ index = 2 }` goes to the third slide.

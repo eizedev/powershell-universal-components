@@ -17,7 +17,8 @@ function New-UDGallery {
         that come without them first.
     .PARAMETER AllowedUrl
         The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
-        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
+        allows the app's own server only.
     .PARAMETER NoLightbox
         A click only runs -OnClick and enlarges nothing.
     .PARAMETER NoCard
@@ -68,7 +69,6 @@ function New-UDGallery {
         lightbox = -not $NoLightbox
         card     = -not $NoCard
     }
-    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
     $component
 }

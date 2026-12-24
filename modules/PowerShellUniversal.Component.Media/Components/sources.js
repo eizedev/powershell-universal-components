@@ -8,14 +8,15 @@ const isInline = (source) => /^data:(?:(?:image|video)\/[a-z0-9.+-]+|text\/vtt)[
  * from any web server; with -AllowedUrl only from the app's own server and what it names. A script address
  * (javascript:, data:text/html) is never one.
  * @param {unknown} address
- * @param {string[] | undefined} allowedUrl -AllowedUrl
+ * @param {string[] | null | undefined} allowedUrl -AllowedUrl
  * @param {string} base the page's address
  */
 export function mediaSource(address, allowedUrl, base) {
     if (typeof address !== "string" || !address.trim()) return null;
     const source = address.trim();
     if (isInline(source)) return source;
-    if (allowedUrl?.length) return addressRule(allowedUrl, base)(source) ? source : null;
+    // an empty list allows the app's own server only: a list built from data must not lose its limit
+    if (allowedUrl) return addressRule(allowedUrl, base)(source) ? source : null;
     try {
         return /^https?:$/.test(new URL(source, base).protocol) ? source : null;
     } catch {

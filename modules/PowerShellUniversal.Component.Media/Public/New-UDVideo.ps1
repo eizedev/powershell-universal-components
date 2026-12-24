@@ -35,11 +35,14 @@ function New-UDVideo {
     .PARAMETER AllowedUrl
         The beginnings of the web addresses the video, its picture and subtitles may come from, besides the
         app's own server. Without it, they may come from anywhere. Give it when the addresses come from data
-        others write.
+        others write. An empty list
+        allows the app's own server only.
     .PARAMETER NoCard
         Leaves out the card around the video, such as inside a card of the app.
     .PARAMETER Locale
         The language of the player, such as de-DE. Without it, the browser's. English and German are included.
+    .PARAMETER Labels
+        The text to replace: videoFailed, shown in the place of a video that does not load.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style
@@ -49,7 +52,7 @@ function New-UDVideo {
     .PARAMETER OnPause
         Runs when the reader stops the video. $EventData has id and time.
     .PARAMETER OnEnd
-        Runs when the video has reached its end, such as to note that a training was seen.
+        Runs when the video has reached its end, such as to go on to the next step. Never with -Loop.
     .EXAMPLE
         New-UDVideo -Source '/assets/tour.mp4' -Title 'A tour of the data center' -Poster '/assets/tour.jpg' -Captions @{ source = '/assets/tour.de.vtt'; language = 'de'; label = 'Deutsch' }
     .OUTPUTS
@@ -74,12 +77,14 @@ function New-UDVideo {
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoCard,
         [string]$Locale,
+        [hashtable]$Labels,
         [string]$ClassName,
         [hashtable]$Style,
         [Endpoint]$OnPlay,
         [Endpoint]$OnPause,
         [Endpoint]$OnEnd
     )
+    Assert-UDMediaLabel -Labels $Labels -Known 'videoFailed'
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'
@@ -94,7 +99,6 @@ function New-UDVideo {
             })
         card     = -not $NoCard
     }
-    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Title, Text, Poster, ShowCaptions, AutoPlay, Muted, Loop, Height, Locale, ClassName, Style -Endpoint OnPlay, OnPause, OnEnd -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Title, Text, Poster, ShowCaptions, AutoPlay, Muted, Loop, Height, Locale, Labels, ClassName, Style -Endpoint OnPlay, OnPause, OnEnd -Cmdlet $PSCmdlet
     $component
 }

@@ -60,7 +60,8 @@ New-UDGallery -Images {
 
 - `-Vertical` moves the line up and down.
 - `-Position` sets where it begins, in percent.
-- `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high.
+- `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high, and the card is as
+  wide as that asks for.
 
 ## Where pictures may come from
 
@@ -75,6 +76,9 @@ This holds for every command of this module.
 
 The reader's browser loads the picture, so its server sees the reader's address. Set `-AllowedUrl` when the addresses come
 from data that others write, such as tickets. An allowed server can still redirect a picture elsewhere.
+An empty `-AllowedUrl` allows the app's own server only.
+
+In place of a picture that may not or does not load stands its description. A gallery leaves out one that may not load.
 
 To publish a folder of the PSU server, see
 [Published folders](https://docs.devolutions.net/powershell-universal/platform/published-folders).

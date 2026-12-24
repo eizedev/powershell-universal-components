@@ -2269,6 +2269,19 @@ test("Media: the carousel goes on with a button and an arrow key, and its other 
     expect(errors).toEqual([]);
 });
 
+test("Media: every dot of a row of cards leads somewhere, and the last one ends the row", async ({ page }) => {
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="how-many-servers-does-each-site-have"]');
+    const dots = example.locator(".udmd-dot");
+    // the last cards stand side by side, so there are fewer dots than the six cards
+    await expect.poll(() => dots.count()).toBeLessThan(6);
+    for (let i = await dots.count() - 1; i >= 0; i -= 1) {
+        await dots.nth(i).click();
+        await expect(dots.nth(i)).toHaveAttribute("aria-current", "true");
+        if (i === await dots.count() - 1) await expect(example.getByRole("button", { name: "Next slide" })).toBeDisabled();
+    }
+});
+
 test("Media: a number sends its click, and a long one fits a narrow card", async ({ page }) => {
     await openPage(page, "/media/");
     await page.locator('[data-example="how-are-the-servers-doing-today"] button.udmd-clickable').first().click();

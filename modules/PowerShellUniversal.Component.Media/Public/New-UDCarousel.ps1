@@ -24,8 +24,8 @@ function New-UDCarousel {
     .PARAMETER Loop
         After the last slide comes the first one again.
     .PARAMETER AutoPlay
-        Seconds after which the next slide comes by itself. It waits while the mouse is over the carousel and
-        has a pause button. For readers who asked their system for less motion it stays off.
+        Seconds after which the next slide comes by itself. It waits while the mouse or the keyboard focus is in
+        the carousel and has a pause button, also with -Controls None. For readers who asked their system for less motion it stays off.
     .PARAMETER Height
         The height of the slides as CSS, such as 320px. Without it, a picture is as high as its width asks for
         and other slides as their content.
@@ -33,7 +33,8 @@ function New-UDCarousel {
         What the carousel shows, for screen readers.
     .PARAMETER AllowedUrl
         The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
-        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
+        allows the app's own server only.
     .PARAMETER NoCard
         Leaves out the card around the carousel, such as inside a card of the app.
     .PARAMETER Locale
@@ -94,7 +95,6 @@ function New-UDCarousel {
         controls     = $Controls.ToLowerInvariant()
         card         = -not $NoCard
     }
-    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Index, Loop, AutoPlay, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Index, Loop, AutoPlay, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
     $component
 }

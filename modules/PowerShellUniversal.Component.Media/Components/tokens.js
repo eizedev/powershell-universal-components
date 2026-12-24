@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { pixels } from "./pixels.js";
 
 /**
  * Sizes of media.css a library takes as numbers of pixels.
@@ -16,10 +17,4 @@ export function useTokenSizes(defaults) {
         });
     }, []);
     return [ref, sizes];
-}
-
-/** 12 for "12px", undefined for anything else. */
-export function pixels(value) {
-    const found = /^\s*(\d*\.?\d+)px\s*$/.exec(value);
-    return found ? Number(found[1]) : undefined;
 }

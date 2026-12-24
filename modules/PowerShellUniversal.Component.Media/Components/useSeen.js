@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * Whether an element has been in the reader's view at least once.
+ * Whether an element has been in the reader's view at least once, or is being printed.
  * @returns {[(element: Element | null) => void, boolean]} the element's ref, and the answer. The ref is a
  *     function: PSU's Paper may draw the element later than the component around it.
  */
@@ -14,7 +14,13 @@ export function useSeen() {
             if (entries.some((e) => e.isIntersecting)) setSeen(true);
         }, { threshold: 0.4 });
         observer.observe(element);
-        return () => observer.disconnect();
+        // paper shows all of the page
+        const print = () => setSeen(true);
+        window.addEventListener("beforeprint", print);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("beforeprint", print);
+        };
     }, [element, seen]);
     return [setElement, seen];
 }

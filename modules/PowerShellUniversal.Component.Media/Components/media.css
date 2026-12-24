@@ -66,6 +66,8 @@
     /* the divider of two pictures */
     --psu-default-media-line-width: 2px;
     --psu-default-media-line-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+    /* the ring around what has the focus, and around the current small picture */
+    --psu-default-media-ring-width: 2px;
     /* how long a colour or a size takes to change under the mouse */
     --psu-default-media-duration: 0.2s;
     /* the smallest square of the gallery's grid */
@@ -142,6 +144,7 @@
     --udmd-thumbnail-width: var(--psu-media-thumbnail-width, var(--psu-default-media-thumbnail-width));
     --udmd-column: var(--psu-media-column, var(--psu-default-media-column));
     --udmd-line-width: var(--psu-media-line-width, var(--psu-default-media-line-width));
+    --udmd-ring-width: var(--psu-media-ring-width, var(--psu-default-media-ring-width));
     --udmd-duration: var(--psu-media-duration, var(--psu-default-media-duration));
     --udmd-tile: var(--psu-media-tile, var(--psu-default-media-tile));
     --udmd-backdrop: var(--psu-media-backdrop, var(--psu-default-media-backdrop));
@@ -238,7 +241,7 @@
 }
 
 .udmd .udmd-tile:focus-visible {
-    outline-width: var(--udmd-line-width);
+    outline-width: var(--udmd-ring-width);
     outline-offset: var(--udmd-space-2);
 }
 
@@ -497,8 +500,8 @@
         right: 0;
         bottom: 0;
         left: 0;
-        padding-top: calc(5 * var(--udmd-space-4));
-        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 5 * var(--udmd-space-4)), color-mix(in srgb, var(--udmd-overlay), transparent) calc(100% - 3 * var(--udmd-space-4)), transparent);
+        padding-top: calc(3 * var(--udmd-space-4));
+        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 3 * var(--udmd-space-4)), color-mix(in srgb, var(--udmd-overlay), transparent) calc(100% - 2 * var(--udmd-space-4)), transparent);
         color: var(--udmd-on-overlay);
     }
 
@@ -507,7 +510,9 @@
     }
 }
 
+/* its width never comes from its slides, so in a flex row it must ask for one */
 .udmd-carousel {
+    width: 100%;
     container-type: inline-size;
 }
 
@@ -610,12 +615,20 @@
     z-index: 1;
 }
 
+/* -Controls None with -AutoPlay: only the pause button, in the corner */
+.udmd-controls-none .udmd-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+}
+
 /* a slide without a picture begins below them */
-.udmd-controls-over .udmd-slide:not(.udmd-with-image) {
+.udmd-stage:is(.udmd-controls-over, .udmd-controls-none):has(.udmd-controls) .udmd-slide:not(.udmd-with-image) {
     padding-top: calc(var(--udmd-control-size) + var(--udmd-space-2));
 }
 
-.udmd-controls-over .udmd-controls > * {
+:is(.udmd-controls-over, .udmd-controls-none) .udmd-controls > * {
     background: var(--udmd-overlay);
     border-color: transparent;
     color: var(--udmd-on-overlay);
@@ -665,8 +678,8 @@
 }
 
 .udmd-thumbnails .swiper-slide-thumb-active > * {
-    outline: var(--udmd-line-width) solid var(--udmd-accent);
-    outline-offset: calc(-1 * var(--udmd-line-width));
+    outline: var(--udmd-ring-width) solid var(--udmd-accent);
+    outline-offset: calc(-1 * var(--udmd-ring-width));
 }
 
 .udmd-thumbnail > * {
@@ -699,8 +712,15 @@
     border: 0;
     border-radius: var(--udmd-radius);
     background: var(--udmd-field);
-    cursor: zoom-in;
     font: inherit;
+}
+
+.udmd button.udmd-tile-button {
+    cursor: pointer;
+}
+
+.udmd .udmd-zoom button.udmd-tile-button {
+    cursor: zoom-in;
 }
 
 .udmd-grid > .udmd-tile-button {
@@ -744,7 +764,7 @@
     transition: scale var(--udmd-duration);
 }
 
-.udmd .udmd-tile-button:hover img {
+.udmd button.udmd-tile-button:hover img {
     scale: var(--udmd-zoom);
 }
 
@@ -752,10 +772,11 @@
 .udmd-lightbox {
     --yarl__color_backdrop: var(--udmd-backdrop);
     --yarl__thumbnails_container_background_color: var(--udmd-backdrop);
-    --yarl__thumbnails_thumbnail_border: var(--udmd-line-width);
+    --yarl__thumbnails_thumbnail_border: var(--udmd-ring-width);
     --yarl__thumbnails_thumbnail_border_color: transparent;
     --yarl__thumbnails_thumbnail_active_border_color: var(--udmd-on-overlay);
-    --yarl__slide_captions_container_background: transparent;
+    /* a long description reaches over the picture */
+    --yarl__slide_captions_container_background: var(--udmd-overlay);
     /* the title stands at the top left */
     --yarl__counter_top: auto;
     --yarl__counter_bottom: 0;
@@ -779,7 +800,17 @@
     stroke: none;
 }
 
-/* ---- New-UDImageCompare ------------------------------------------------------------------------- */
+/* ---- New-UDImageCompare and New-UDVideo --------------------------------------------------------- */
+/* as wide as the greatest height allows: nothing is cut off a picture, no black beside a film */
+.udmd:is(.udmd-compare, .udmd-video):not(:has(.udmd-fixed)) {
+    max-width: calc(var(--udmd-max-height) * (var(--udmd-image-ratio)));
+}
+
+/* a flex row would give them no more than their controls need */
+.udmd:is(.udmd-gallery, .udmd-compare, .udmd-video) {
+    width: 100%;
+}
+
 .udmd-slider {
     aspect-ratio: var(--udmd-image-ratio);
 }
@@ -801,9 +832,16 @@
     object-fit: cover;
 }
 
+/* the description of a missing picture stands at the outer edge, where the other picture covers it last */
 .udmd-side > .udmd-missing {
+    justify-items: start;
     height: 100%;
+    max-height: none;
     aspect-ratio: auto;
+}
+
+.udmd-side > .udmd-missing:has(+ .udmd-side-after) {
+    justify-items: end;
 }
 
 .udmd-side-label {

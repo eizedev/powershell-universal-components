@@ -18,7 +18,7 @@ export default function Lightbox({ images, index, labels, reduced, onClose, onVi
         <YetAnotherLightbox
             className="udmd udmd-lightbox"
             open={index >= 0} index={Math.max(index, 0)} close={onClose} on={{ view: ({ index: i }) => onView(i) }}
-            slides={images.map((image) => ({ src: image.source, alt: image.alt || "", title: image.title, description: image.text }))}
+            slides={images.map((image) => ({ src: image.source, thumbnail: image.small, alt: image.alt || "", title: image.title, description: image.text }))}
             plugins={images.length > 1 ? ALL : ONE}
             // the row of small pictures then stands in its order
             carousel={{ finite: true }}

@@ -5,6 +5,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { localeOf } from "./labels.js";
 import { lengthOf, numberParts, trendOf } from "./numberParts.js";
+import { useReducedMotion } from "./useReducedMotion.js";
 import { useSeen } from "./useSeen.js";
 
 /** A number that rolls to its value, or the text of a value that cannot. */
@@ -13,7 +14,9 @@ function Rolling({ value, format, locale, seen, animate, sign }) {
     if (parts.text !== undefined) return <>{parts.text}</>;
     // it starts at 0 and rolls to the value once the reader sees it
     const shown = animate && !seen ? 0 : parts.value;
-    return <NumberFlow value={shown} locales={locale} format={{ ...parts.options, ...(sign ? { signDisplay: "exceptZero" } : {}) }} animated={animate} />;
+    const options = { ...parts.options, ...(sign ? { signDisplay: "exceptZero" } : {}) };
+    // a screen reader says the value from the beginning
+    return <NumberFlow value={shown} locales={locale} format={options} animated={animate} aria-label={shown === parts.value ? undefined : new Intl.NumberFormat(locale, options).format(parts.value)} />;
 }
 
 const GO = "M9 6l6 6-6 6";
@@ -38,7 +41,8 @@ export default function NumberTile(props) {
     const [root, seen] = useSeen();
     const latest = useLatest(props);
     const locale = localeOf(props.locale);
-    const animate = props.animate !== false;
+    const reduced = useReducedMotion();
+    const animate = props.animate !== false && !reduced;
     useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({ id: latest.current.id, value: latest.current.value ?? null, change: latest.current.change ?? null })), [props.id, latest]);
     const rolling = { locale, seen, animate };
     const content = (

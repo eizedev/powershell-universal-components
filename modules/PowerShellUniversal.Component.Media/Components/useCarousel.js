@@ -3,6 +3,7 @@ import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { slideIndex } from "./carouselOptions.js";
+import { useAutoPlay } from "./useAutoPlay.js";
 
 // PSU remounts the component on a light/dark switch and when a modal opens: the reader's slide stays
 const handOver = createHandOver();
@@ -12,60 +13,78 @@ function hideUnseen(swiper) {
     for (const slide of swiper.slides) slide.toggleAttribute("inert", !slide.classList.contains("swiper-slide-visible"));
 }
 
-const stateOf = (swiper) => ({ index: swiper.activeIndex, first: swiper.isBeginning, last: swiper.isEnd });
-const isSame = (a, b) => a.index === b.index && a.first === b.first && a.last === b.last;
+/**
+ * index: the first slide in view, until: the last one that is whole in view. Where several stand side by
+ * side, the last ones never come first, so there are fewer positions than slides.
+ */
+function stateOf(swiper) {
+    const whole = [...swiper.slides].findLastIndex((slide) => slide.classList.contains("swiper-slide-fully-visible"));
+    return {
+        index: swiper.activeIndex, until: Math.max(whole, swiper.activeIndex), first: swiper.isBeginning, last: swiper.isEnd,
+        position: swiper.snapIndex, positions: swiper.snapGrid.length
+    };
+}
+const isSame = (a, b) => Object.keys(a).every((key) => a[key] === b[key]);
 
 /**
  * The state of one carousel and what moves it.
  * @param {object} props New-UDCarousel's props
  * @param {object[]} slides
- * @param {boolean} autoplay
+ * @param {number} delay milliseconds between two slides, 0 without -AutoPlay
  */
-export function useCarousel(props, slides, autoplay) {
+export function useCarousel(props, slides, delay) {
     const swiper = useRef(null);
     const latest = useLatest({ props, slides });
-    const [at, setAt] = useState(() => ({ index: slideIndex(props.index, slides.length), first: true, last: false }));
-    const [playing, setPlaying] = useState(autoplay);
+    const [at, setAt] = useState(() => {
+        const index = slideIndex(props.index, slides.length);
+        return { index, until: index, first: true, last: false, position: index, positions: slides.length };
+    });
+    const next = useCallback(() => {
+        const s = swiper.current;
+        if (s?.isEnd) s.slideTo(0);
+        else s?.slideNext();
+    }, []);
+    const { playing, setPlaying, touch, watch } = useAutoPlay(delay, at, next);
     const shown = useLatest(at.index);
-
-    useEffect(() => {
-        const kept = handOver.take(props.id);
-        if (kept !== null) swiper.current?.slideTo(slideIndex(kept, latest.current.slides.length), 0);
-        const keep = () => handOver.give(props.id, shown.current);
-        return keep;
-    }, [props.id, latest, shown]);
-    // Set-UDElement -Properties @{ index = 2 }
-    useEffect(() => {
-        if (props.index !== undefined && props.index !== null) swiper.current?.slideTo(slideIndex(props.index, latest.current.slides.length));
-    }, [props.index, latest]);
-    useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({
-        id: props.id, index: shown.current, value: latest.current.slides[shown.current]?.value ?? null, count: latest.current.slides.length
-    })), [props.id, latest, shown]);
+    const left = useLatest(playing);
+    const given = useRef(props.index);
 
     const update = useCallback((s) => {
         hideUnseen(s);
         const now = stateOf(s);
         setAt((before) => (isSame(before, now) ? before : now));
     }, []);
+
+    useEffect(() => {
+        const kept = handOver.take(props.id);
+        if (kept !== null && swiper.current) {
+            // without the events: the reader did not move
+            swiper.current.slideTo(slideIndex(kept.index, latest.current.slides.length), 0, false);
+            update(swiper.current);
+            if (!kept.playing) setPlaying(false);
+        }
+        const keep = () => handOver.give(props.id, { index: shown.current, playing: left.current });
+        return keep;
+    }, [props.id, latest, shown, left, update, setPlaying]);
+    // Set-UDElement -Properties @{ index = 2 }
+    useEffect(() => {
+        if (given.current === props.index) return;
+        given.current = props.index;
+        if (props.index !== undefined && props.index !== null) swiper.current?.slideTo(slideIndex(props.index, latest.current.slides.length));
+    }, [props.index, latest]);
+    useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({
+        id: props.id, index: shown.current, value: latest.current.slides[shown.current]?.value ?? null, count: latest.current.slides.length
+    })), [props.id, latest, shown]);
+
     const changed = useCallback((s) => {
         update(s);
         const { props: p, slides: all } = latest.current;
         if (s.previousIndex !== s.activeIndex) p.onChange?.({ id: p.id, index: s.activeIndex, value: all[s.activeIndex]?.value ?? null });
     }, [latest, update]);
     const step = (by) => (by < 0 ? swiper.current?.slidePrev() : swiper.current?.slideNext());
-    const toggle = () => {
-        if (playing) swiper.current?.autoplay.stop();
-        else swiper.current?.autoplay.start();
-        setPlaying(!playing);
-    };
-    // a slide does not leave a reader who is in it with the keyboard; a click moves the focus too, but does not count
-    const focus = {
-        onFocus: (e) => { if (playing && e.target.matches(":focus-visible")) swiper.current?.autoplay.pause(); },
-        onBlur: (e) => { if (playing && !e.currentTarget.contains(e.relatedTarget)) swiper.current?.autoplay.resume(); }
-    };
     return {
-        ...at, playing, step, toggle, focus,
+        ...at, playing, step, watch, toggle: () => setPlaying(!playing),
         go: (index) => swiper.current?.slideTo(index),
-        handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update }
+        handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
     };
 }

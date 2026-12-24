@@ -1,4 +1,4 @@
-import { A11y, Autoplay, EffectCards, EffectCoverflow, FreeMode, Thumbs } from "swiper/modules";
+import { A11y, EffectCards, EffectCoverflow, FreeMode, Thumbs } from "swiper/modules";
 
 /*
  * What each -Type means for Swiper. rewind instead of loop: loop moves the slides' elements around in the
@@ -24,9 +24,8 @@ export const isWide = (type) => type === "slides" || type === "thumbnails";
  * @param {{ reduced: boolean, gap: number }} view
  */
 export function carouselOptions(props, { reduced, gap }) {
-    const seconds = Number(props.autoPlay) || 0;
     return {
-        modules: [A11y, Autoplay, EffectCards, EffectCoverflow, Thumbs],
+        modules: [A11y, EffectCards, EffectCoverflow, Thumbs],
         ...(TYPES[props.carouselType] || TYPES.slides),
         spaceBetween: isWide(props.carouselType) || props.carouselType === "stack" ? 0 : gap,
         rewind: Boolean(props.loop),
@@ -38,10 +37,12 @@ export function carouselOptions(props, { reduced, gap }) {
         // a stylesheet or a grid may change the size without a resize of the window
         observer: true,
         resizeObserver: true,
-        autoplay: seconds > 0 && !reduced ? { delay: seconds * 1000, pauseOnMouseEnter: true, disableOnInteraction: false } : false,
         a11y: { enabled: false }
     };
 }
+
+/** The milliseconds until the next slide comes by itself; 0 for never. */
+export const autoPlayDelay = (seconds, reduced) => (reduced || !(Number(seconds) > 0) ? 0 : Number(seconds) * 1000);
 
 export const THUMBNAILS = { modules: [FreeMode, Thumbs], slidesPerView: "auto", freeMode: true, watchSlidesProgress: true };
 

@@ -14,6 +14,7 @@ const OPTIONS = {
     compact: () => ({ notation: "compact", maximumFractionDigits: 1 }),
     compactcurrency: (arg) => ({ ...currency(arg), notation: "compact", maximumFractionDigits: 1 })
 };
+const DATES = ["date", "datetime", "time"];
 
 function knownOptions(options, locale) {
     try {
@@ -32,6 +33,8 @@ function knownOptions(options, locale) {
  */
 export function numberParts(value, format, locale) {
     const spec = parseFormat(format) || { name: "number" };
+    // a date arrives as ISO text
+    if (DATES.includes(spec.name) && value) return { text: formatter(format, locale)(value) };
     const number = value === null || value === undefined || value === "" ? NaN : Number(value);
     if (!Number.isFinite(number)) return { text: value === null || value === undefined || value === "" ? "–" : String(value) };
     const decimals = /^\d+$/.test(spec.arg ?? "") ? Number(spec.arg) : undefined;

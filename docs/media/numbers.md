@@ -7,7 +7,7 @@ description: "New-UDNumber shows a key figure that rolls to its value, with a fo
 
 `New-UDNumber` shows one value large, with a label and what has changed. The number rolls from zero when it comes into
 view, and from the old to the new value when it changes. `New-UDNumberGroup` puts several side by side in equal columns,
-as many as fit, and below each other on a phone. The [start page of this module](index.md) shows a group.
+as many as fit, four of them two by two where a row is too narrow, and below each other on a phone. The [start page of this module](index.md) shows a group.
 
 ## What did the servers cost in December?
 

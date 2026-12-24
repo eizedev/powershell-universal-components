@@ -28,10 +28,15 @@ function Add-UDMediaProp {
         [System.Management.Automation.PSCmdlet]$Cmdlet
     )
     foreach ($parameter in $Name + $Endpoint) {
-        if (-not $Bound.ContainsKey($parameter) -or $null -eq $Bound[$parameter]) { continue }
+        if (-not $Bound.ContainsKey($parameter)) { continue }
+        # also an empty list is a limit: only the app's own server
+        if ($parameter -eq 'AllowedUrl') { $Component.allowedUrl = @($Bound.AllowedUrl | Where-Object { $_ }); continue }
+        if ($null -eq $Bound[$parameter]) { continue }
         $value = $Bound[$parameter]
         $prop = $parameter.Substring(0, 1).ToLowerInvariant() + $parameter.Substring(1)
         if ($parameter -in $Endpoint) { $null = $value.Register(('{0}-{1}' -f $Component.id, $prop), $Cmdlet) }
+        # DBNull and dates of a data row
+        if ($parameter -eq 'Value') { $value = ConvertTo-PSUComponentValue $value }
         $Component[$prop] = $value -is [switch] ? $value.IsPresent : $value
     }
 }

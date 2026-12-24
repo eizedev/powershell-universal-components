@@ -37,6 +37,11 @@ Describe 'Every component' {
         @{ Command = 'New-UDVideo'; Values = @{ Source = '/a.mp4' } }
     ) {
         (& $Command @Values -AllowedUrl 'https://cdn.example.com/').allowedUrl -is [array] | Should -BeTrue
+        # a list built from data may be empty, and is still a limit
+        $none = & $Command @Values -AllowedUrl @()
+        $none.ContainsKey('allowedUrl') | Should -BeTrue
+        $none.allowedUrl.Count | Should -Be 0
+        (& $Command @Values).ContainsKey('allowedUrl') | Should -BeFalse
         { & $Command @Values -AllowedUrl 'cdn.example.com' } | Should -Throw
     }
     It '<Command> knows the keys of labels.js that it uses, and refuses others' -ForEach @(

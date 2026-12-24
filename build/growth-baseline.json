@@ -2,9 +2,9 @@
     "docs": {
         "pages": {
             "README.md": [140],
-            "docs/index.md": [160]
+            "docs/index.md": [181]
         },
-        "totalLines": 8826
+        "totalLines": 8859
     },
     "javascript": {
         "complexity": {

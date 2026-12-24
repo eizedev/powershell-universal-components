@@ -27,7 +27,8 @@ function New-UDImageCompare {
         The height as CSS, such as 320px. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
         The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
-        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
+        allows the app's own server only.
     .PARAMETER NoCard
         Leaves out the card around the pictures, such as inside a card of the app.
     .PARAMETER Locale
@@ -74,7 +75,6 @@ function New-UDImageCompare {
         after    = $After
         card     = -not $NoCard
     }
-    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, Labels, ClassName, Style
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, Labels, ClassName, Style
     $component
 }

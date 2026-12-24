@@ -10,25 +10,28 @@ function IconButton({ icon, label, ...rest }) {
 // more dots than this are no help: a phone has no room for them
 const MOST_DOTS = 12;
 
-function Position({ count, index, labels, go, dots }) {
-    if (!dots || count > MOST_DOTS) return <span className="udmd-count">{index + 1} / {count}</span>;
+function Position({ count, carousel, labels, dots }) {
+    const { index, until, position, positions, go } = carousel;
+    if (!dots || positions > MOST_DOTS) return <span className="udmd-count">{until > index ? `${index + 1}–${until + 1}` : index + 1} / {count}</span>;
     return (
         <span className="udmd-dots">
-            {Array.from({ length: count }, (_, i) => (
-                <button key={i} type="button" className="udmd-dot" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === index ? "true" : undefined} onClick={() => go(i)}><span /></button>
+            {Array.from({ length: positions }, (_, i) => (
+                <button key={i} type="button" className="udmd-dot" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === position ? "true" : undefined} onClick={() => go(i)}><span /></button>
             ))}
         </span>
     );
 }
 
-/** The arrows, the position as dots or as a count, and the pause button of a carousel, below its slides or over them. */
-export default function Controls({ carousel, labels, count, dots, loop, autoplay }) {
-    const { index, first, last, playing, go, step, toggle } = carousel;
+/** The arrows, the position as dots or as a count, and the pause button of a carousel, below its slides or over them; with -Controls None only the pause button, which moving slides must have. */
+export default function Controls({ carousel, labels, count, dots, loop, autoplay, only }) {
+    const { first, last, playing, step, toggle } = carousel;
+    const pause = autoplay ? <IconButton icon={playing ? "pause" : "play"} label={playing ? labels.pause : labels.play} onClick={toggle} /> : null;
+    if (only === "pause") return <div className="udmd-controls">{pause}</div>;
     return (
         <div className="udmd-controls">
             <IconButton icon="previous" label={labels.previous} disabled={!loop && first} onClick={() => step(-1)} />
-            <Position count={count} index={index} labels={labels} go={go} dots={dots} />
-            {autoplay ? <IconButton icon={playing ? "pause" : "play"} label={playing ? labels.pause : labels.play} onClick={toggle} /> : null}
+            <Position count={count} carousel={carousel} labels={labels} dots={dots} />
+            {pause}
             <IconButton icon="next" label={labels.next} disabled={!loop && last} onClick={() => step(1)} />
         </div>
     );
