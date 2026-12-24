@@ -31,7 +31,7 @@ Describe 'Demo module' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.EventCalendar.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
         $readme | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.EventCalendar\.Demo/Apps/Showcase\.ps1\)'
-        Join-Path $built.FullName 'Apps' 'Showcase.ps1' | Should -Exist
+        foreach ($file in 'Showcase.ps1', 'Read-RoomBooking.ps1') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
@@ -172,6 +172,13 @@ Describe 'Demo module' {
                 $global:EventCalendarDemoToasts[-1] | Should -Match 'at most 50'
             } finally {
                 $Session:EventCalendarRooms = $saved
+            }
+        }
+        It 'hands the room handlers values only, no script blocks' {
+            foreach ($handler in 'onCreate', 'onChange', 'onDelete') {
+                $names = $script:pages.Rooms.$handler.ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.VariableExpressionAst] }, $true).VariablePath.UserPath | Sort-Object -Unique
+                $names | Should -Not -BeNullOrEmpty
+                foreach ($name in $names) { Get-Variable -Name $name -ValueOnly -ErrorAction Ignore | Should -Not -BeOfType [scriptblock] -Because "$handler uses $name" }
             }
         }
         It 'moves a booking to a free room and back where it was when the room is taken' {

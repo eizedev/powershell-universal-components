@@ -53,4 +53,6 @@ Details:
 
 The source of the app is
 [Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/Apps/Showcase.ps1);
-copy parts of it into your own apps.
+copy parts of it into your own apps. The Rooms page also needs
+[Apps/Read-RoomBooking.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/Apps/Read-RoomBooking.ps1)
+in the same folder: its handlers load the check of a booking from there.
