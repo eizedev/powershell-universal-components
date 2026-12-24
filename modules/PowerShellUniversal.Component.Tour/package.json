@@ -1,0 +1,23 @@
+{
+  "name": "powershelluniversal-component-tour",
+  "private": true,
+  "description": "Guided tours, highlights, hints and checklists for PowerShell Universal apps",
+  "license": "MIT",
+  "scripts": {
+    "build": "webpack"
+  },
+  "dependencies": {
+    "driver.js": "1.14.0",
+    "universal-dashboard": "1.1.2"
+  },
+  "devDependencies": {
+    "@babel/core": "8.1.5",
+    "@babel/preset-env": "8.1.5",
+    "@babel/preset-react": "8.1.5",
+    "babel-loader": "10.1.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.1"
+  }
+}
