@@ -18,10 +18,12 @@ function hideUnseen(swiper) {
  * side, the last ones never come first, so there are fewer positions than slides.
  */
 function stateOf(swiper) {
+    const positions = swiper.snapGrid.length;
     const whole = [...swiper.slides].findLastIndex((slide) => slide.classList.contains("swiper-slide-fully-visible"));
     return {
         index: swiper.activeIndex, until: Math.max(whole, swiper.activeIndex), first: swiper.isBeginning, last: swiper.isEnd,
-        position: swiper.snapIndex, positions: swiper.snapGrid.length
+        // not snapIndex, which stays behind when a slide is chosen while the last one still moves
+        position: swiper.isEnd ? positions - 1 : Math.min(swiper.activeIndex, positions - 1), positions
     };
 }
 const isSame = (a, b) => Object.keys(a).every((key) => a[key] === b[key]);
@@ -85,6 +87,6 @@ export function useCarousel(props, slides, delay) {
     return {
         ...at, playing, step, watch, toggle: () => setPlaying(!playing),
         go: (index) => swiper.current?.slideTo(index),
-        handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
+        handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTransitionEnd: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
     };
 }
