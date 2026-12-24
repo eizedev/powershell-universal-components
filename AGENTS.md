@@ -143,6 +143,7 @@ pivot module before pivotkit merges it:
 - Behaviour is documented on the site pages in `docs/`; the root README and the module READMEs stay
   short (what it is, install, a quick example, links to the pages). Where pivotkit's docs own a topic
   (how readers use the report, the view format), link them instead of copying.
+- Docs are British English, in short sentences.
 - Docs describe the current state and name no release of pivotkit or a module, only minimum versions;
   history belongs in `CHANGELOG.md`, commits and pull requests.
 - An entry from a contributor's pull request ends with the pull request and the name, after any issue link:
@@ -196,8 +197,11 @@ pivot module before pivotkit merges it:
   asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. An independent review is done by a person or a
   separate AI session that did not write the change. A maintainer's AI-written change gets one
-  before the pull request; for outside contributors it is strongly recommended
+  before it is pushed; for outside contributors it is strongly recommended
   ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
+- Another review round is due when a finding of medium severity or worse was fixed since the last
+  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
+  go on, or, while none is available, the agent that leads the work.
 - A larger feature gets reviews as reader, app author and developer, run with the built module on a
   PSU instance.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
@@ -205,6 +209,10 @@ pivot module before pivotkit merges it:
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
   maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
   `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
+- CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
+  reading the update. Check that the head commit is the one you read, and add `run-ci` after any
+  other label: a later label starts a run without it. Each new commit on it, your own included,
+  needs the label again: remove it and add it. Until then `done` fails: do not merge the update.
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
 - Maintainers' issues and pull requests (also those their agents open) each have one text: the
   description, kept current. It says the problem, how to reproduce it, the cause, the decision with
