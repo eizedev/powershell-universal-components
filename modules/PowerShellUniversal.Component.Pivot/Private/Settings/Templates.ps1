@@ -40,7 +40,8 @@ $Script:MaxTemplates = 500
 # the default caps of a template store
 $Script:DefaultMaxUserViews = 50
 $Script:DefaultMaxSharedViews = 200
-$Script:StoreLockTimeoutSec = 30
+# below the 30 seconds the browser waits for an answer (ENDPOINT_TIMEOUT_MS in prepare.js)
+$Script:StoreLockTimeoutSec = 15
 # the stores of the reports, for the event handlers the module registers for them: PSU runs a handler
 # in a runspace of its own, which does not see the module's state of the page's runspace, but the same
 # process. Process-wide, keyed by a hash of the app, the report and its settings.

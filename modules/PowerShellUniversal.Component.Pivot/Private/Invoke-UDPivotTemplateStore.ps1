@@ -59,8 +59,8 @@ function Invoke-UDPivotTemplateStore {
     $schemaArgument = @{}
     if ($PSBoundParameters.ContainsKey('SchemaUrl')) { $schemaArgument['SchemaUrl'] = Get-UDPivotSchemaUrl -SchemaUrl $SchemaUrl -Given }
     # list and write as one step, so two saves of a new name at the same moment neither store it twice nor go
-    # over the limit. A custom store runs one action at a time for all readers, also a list: its script
-    # blocks belong to the app script and have one set of variables
+    # over the limit. All custom stores run one action at a time, also a list: their script blocks run
+    # in the runspace of the app script
     $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { 'custom store' }
     if ($Action -eq 'List') {
         $list = { Get-UDPivotStoredView -Context $context | Where-Object { Test-UDPivotListedView -Entry $_ -ReportData $reportData } }

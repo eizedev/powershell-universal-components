@@ -24,7 +24,7 @@ BeforeAll {
 }
 
 Describe 'The calls of a store of the app''s own' {
-    It 'eight readers save, list, publish and delete: each finds their own views' {
+    It 'saves, lists, publishes and deletes from several runspaces' {
         $path = $script:path
         $store = $script:store
         $wrong = 1..8 | ForEach-Object -ThrottleLimit 8 -Parallel {

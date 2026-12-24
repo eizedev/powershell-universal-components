@@ -51,7 +51,7 @@ function New-UDPivotTemplateStore {
             param($Request)
             $path = Join-Path 'D:\PivotViews' $Request.Key
             $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path)
-            Set-Content -LiteralPath $path -Value $Request.Json
+            Set-Content -LiteralPath $path -Value $Request.Json -ErrorAction Stop
         } -Delete {
             param($Request)
             Remove-Item -LiteralPath (Join-Path 'D:\PivotViews' $Request.Key) -ErrorAction Ignore
