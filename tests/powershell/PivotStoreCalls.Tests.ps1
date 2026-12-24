@@ -49,16 +49,20 @@ Describe 'The calls of a store of the app''s own' {
         $script:rows.Count | Should -Be 0
     }
 
-    It 'a call that gets no turn says so; a report''s list answers busy at once' {
+    It 'a call that gets no turn says so; a report''s list answers busy at once, also of a folder' {
+        $lists = & $script:module { $Script:MaxFolderLists; $Script:MaxFolderLists = 1 }
+        $files = New-UDPivotFileTemplateStore -Path (Join-Path $TestDrive 'views')
         $timeout = & $script:module { $Script:StoreLockTimeoutSec; $Script:StoreLockTimeoutSec = 0.2 }
         $held = [System.Threading.ManualResetEventSlim]::new($false)
         $done = [System.Threading.ManualResetEventSlim]::new($false)
         $shell = [powershell]::Create()
         try {
-            foreach ($v in @{ Path = $script:path; Held = $held; Done = $done }.GetEnumerator()) { $shell.Runspace.SessionStateProxy.SetVariable($v.Key, $v.Value) }
+            foreach ($v in @{ Path = $script:path; Held = $held; Done = $done; Folder = $files.Path }.GetEnumerator()) { $shell.Runspace.SessionStateProxy.SetVariable($v.Key, $v.Value) }
             $null = $shell.AddScript({
                     $hold = { $Held.Set(); $Done.Wait(10000) }
-                    & (Import-Module $Path -PassThru) { Invoke-UDPivotStoreLock -Name 'custom store' -ScriptBlock $args[0] } $hold
+                    $lock = { Invoke-UDPivotStoreLock -Name $args[0] -ScriptBlock $args[1] }
+                    $module = Import-Module $Path -PassThru
+                    & $module $lock 'custom store' { & $module $lock "list 0 of $Folder" $hold }
                 })
             $call = $shell.BeginInvoke()
             $held.Wait(10000) | Should -BeTrue
@@ -67,15 +71,17 @@ Describe 'The calls of a store of the app''s own' {
             }
             & $script:module { $Script:StoreLockTimeoutSec = 15 }
             $clock = [System.Diagnostics.Stopwatch]::StartNew()
-            $answer = & $script:module { param($s) Get-UDPivotStoreView -Store $s -UserName 'alex' -SourceId 'tickets' } $script:store
+            foreach ($store in $script:store, $files) {
+                $answer = & $script:module { param($s) Get-UDPivotStoreView -Store $s -UserName 'alex' -SourceId 'tickets' } $store
+                $answer.Keys | Should -Be @('busy')
+            }
             $clock.Elapsed.TotalSeconds | Should -BeLessThan 5
-            $answer.Keys | Should -Be @('busy')
         }
         finally {
             $done.Set()
             if ($call) { $null = $shell.EndInvoke($call) }
             $shell.Dispose()
-            & $script:module { param($t) $Script:StoreLockTimeoutSec = $t } $timeout
+            & $script:module { param($t, $l) $Script:StoreLockTimeoutSec = $t; $Script:MaxFolderLists = $l } $timeout $lists
         }
     }
 }

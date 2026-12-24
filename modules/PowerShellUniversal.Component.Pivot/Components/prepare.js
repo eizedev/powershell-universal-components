@@ -908,14 +908,17 @@ export function storeTexts(locale) {
 /*
  * The labels for a report whose template store's views are loading or missing (status, as in
  * useStoreViews): the Views menu says so where it lists My views, and next to the title of the shared
- * views, as pivotkit leaves My views out of a menu that has shared views and no Save. ownViews: My views
- * come from the store too, not from the browser.
+ * views, as pivotkit leaves My views out of a menu that has shared views and no Save. inBrowser: My views
+ * are kept in the browser; hasShared: the menu has shared views. Without them it has no title for the
+ * shared views, so My views says it.
  */
-export function storeLabels(labels, status, locale, ownViews) {
+export function storeLabels(labels, status, locale, { inBrowser, hasShared }) {
     if (status === "ready") return labels;
     const words = storeTexts(locale);
     const text = status === "failed" ? words.missing : words.loading;
-    return { ...labels, ...(ownViews ? { noViews: text } : {}), sharedViews: `${labels?.sharedViews ?? words.shared} \u00b7 ${text}` };
+    const sharedViews = `${labels?.sharedViews ?? words.shared} \u00b7 ${text}`;
+    const myViews = inBrowser ? !hasShared && { noViewsStore: sharedViews, storeNote: sharedViews } : { noViews: text };
+    return { ...labels, ...myViews, sharedViews };
 }
 
 // the notice above a report whose view (from a link) needs fields the server held back

@@ -47,6 +47,8 @@ $Script:StoreLockTimeoutSec = 15
 # the app's environment (25 by default) from every other page and event. The browser asks again
 # (listStoreViews in prepare.js).
 $Script:StoreListLockTimeoutSec = 0.1
+# how many lists of one folder of view files run at once: a share that hangs keeps no more runspaces
+$Script:MaxFolderLists = 4
 $Script:StoreBusyText = 'The view store is busy; try again.'
 # the lock all stores of New-UDPivotTemplateStore share (Invoke-UDPivotTemplateStore)
 $Script:CustomStoreLockName = 'custom store'

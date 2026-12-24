@@ -25,7 +25,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
       `-TemplatePath` are still in `templates`; read stored views from your storage.
 - A store made with `New-UDPivotTemplateStore` runs one call at a time. A save waits up to 15 seconds for its turn, then
-  it fails with a text that says so ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+  it fails with a text that says so. With a slow storage and many reports opened at once, some may need **Try again**
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
 
 ### Fixed
 

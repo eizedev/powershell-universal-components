@@ -24,8 +24,12 @@ export function useTemplateEndpoints(props, latestRef, fileShown) {
         setSaved([]);
         setDeleted(new Set());
     }
-    // a shared view of the store takes the place of a shipped one of its name (an admin saved over it)
-    const templates = useMemo(() => mergeTemplates(mergeTemplates(serverTemplates, store.views, new Set()), saved, deleted), [serverTemplates, store.views, saved, deleted]);
+    // a shared view of the store takes the place of a shipped one of its name (an admin saved over it),
+    // which is back when the store's is deleted
+    const templates = useMemo(
+        () => (store.onServer ? mergeTemplates(serverTemplates, mergeTemplates(store.views, saved, deleted), new Set()) : mergeTemplates(serverTemplates, saved, deleted)),
+        [store.onServer, serverTemplates, store.views, saved, deleted]
+    );
     // while a file is shown, "My views" are the browser's views of that file: the reader's own views of
     // the app's data on the server stay out (they cannot be saved over or deleted from here)
     const shownTemplates = useMemo(() => (fileShown ? templates.filter((t) => t.scope !== "user") : templates), [fileShown, templates]);

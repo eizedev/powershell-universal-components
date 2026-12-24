@@ -63,7 +63,8 @@ export default function PsuPivotReport(props) {
     const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
     // where My views are kept: in the browser, or on the server
     const templateStore = fileShown || String(props.templateStore || "").toLowerCase() === "browser" ? "browser" : undefined;
-    const menuLabels = useMemo(() => storeLabels(labels, store.status, props.locale, !templateStore), [labels, store.status, props.locale, templateStore]);
+    const hasShared = shownTemplates.some((t) => t.scope === "shared");
+    const menuLabels = useMemo(() => storeLabels(labels, store.status, props.locale, { inBrowser: Boolean(templateStore), hasShared }), [labels, store.status, props.locale, templateStore, hasShared]);
     const loadingIndicator = useLoadingIndicator(props.loadingIndicator, props.render);
 
     // ---- clicks ----------------------------------------------------------------------------------

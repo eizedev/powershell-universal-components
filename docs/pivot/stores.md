@@ -99,8 +99,8 @@ What a script block can rely on:
   set to an instance of an object".
 - Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
   user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
-- To refuse a save or delete, throw a text (`throw 'Not on weekends.'`); the reader sees it. An error of `-Get` or of a
-  .NET method goes to the app's log. Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
+- To refuse a save, publish or delete, throw a text (`throw 'Not on weekends.'`); the reader sees it, also one from the
+  `-Get` that runs before it, so put no details of your server into it. An error of a .NET method goes to the app's log. Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
 What `-Get` returns is checked again, like a file. One store serves several reports, as in the file store. The examples
 are sketches: check them against your own servers and the current documentation of the modules they use.
