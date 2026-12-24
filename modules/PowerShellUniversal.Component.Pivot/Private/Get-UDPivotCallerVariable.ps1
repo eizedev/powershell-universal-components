@@ -17,7 +17,8 @@ function Get-UDPivotCallerVariable {
     $variables = @{}
     foreach ($frame in Get-PSCallStack) {
         if ($frame.InvocationInfo.MyCommand.Module) { continue }
-        foreach ($variable in $frame.GetFrameVariables().Values) { if (-not $variables.ContainsKey($variable.Name)) { $variables[$variable.Name] = $variable } }
+        # get_Values(), not .Values, which is an entry of that name when the app has a $values
+        foreach ($variable in $frame.GetFrameVariables().get_Values()) { if (-not $variables.ContainsKey($variable.Name)) { $variables[$variable.Name] = $variable } }
     }
     $variables
 }

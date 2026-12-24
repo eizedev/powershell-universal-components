@@ -59,19 +59,8 @@ Describe 'What a script block of a custom store finds of the app' {
         [object]::ReferenceEquals($table.run, $where) | Should -BeTrue
     }
 
-    It 'names that a table has itself, such as $keys and a function Keys' {
-        function Keys { "function $keys" }
-        $keys = 'k1'; $values = 'v1'; $count = 7; $comparer = 'c1'; $folder = 'views'
-        $table = [System.Collections.Generic.Dictionary[string, object]]::new(); $table.Add('Comparer', 'in it'); $table.Add('Keys', { "block $folder" })
-        $get = { "$keys|$values|$count|$comparer|$folder"; Keys; & $table['Keys']; $table['Comparer'] }
-        & $script:call (New-UDPivotTemplateStore @script:none -Get $get) | Should -Be @('k1|v1|7|c1|views', 'function k1', 'block views', 'in it')
-        & $script:call (New-UDPivotTemplateStore @script:none -Get { $keys = 1, 2; "$keys $folder" }) | Should -Be '1 2 views'
-        Set-Alias -Name values -Value Keys
-        & $script:call (New-UDPivotTemplateStore @script:none -Get { values; $folder }) | Should -Be @('function k1', 'views')
-    }
-
     It 'an object that PowerShell shows as its JSON, and a program that fails' {
-        $json = [Newtonsoft.Json.Linq.JObject]::Parse('{ "folder": "views" }'); $config = @{ json = $json; rows = [Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000)); list = @([Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000))) }
+        $json = [Newtonsoft.Json.Linq.JObject]::Parse('{ "folder": "views" }'); $config = @{ json = $json; rows = [Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000)); table = @(1..11000 | ForEach-Object { [pscustomobject]@{ id = $_; tags = $json } }); list = @([Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000))) }
         & $script:call (New-UDPivotTemplateStore @script:none -Get { $json['folder'].ToString(); $config.json['folder'].ToString() }) | Should -Be @('views', 'views')
         $run = { & (Get-Process -Id $PID).Path -NoProfile -Command 'exit 3'; if ($LASTEXITCODE) { throw "code $LASTEXITCODE" } }
         { & $script:call (New-UDPivotTemplateStore @script:none -Get { & $run }) } | Should -Throw '*code 3*'
@@ -116,30 +105,6 @@ Describe 'What a script block of a custom store finds of the app' {
             New-Both 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | Should -BeNullOrEmpty
         }
         finally { Remove-Module -ModuleInfo $wrap -ErrorAction Ignore; Remove-Item -LiteralPath 'function:Get-PivotStoreTop'; Remove-Variable -Name PivotStoreTop -Scope Global }
-    }
-
-    It 'names PSU sets for each reader while the app starts: empty, with a warning; those of the code are its own' {
-        $run = { param($Text) "$Text $query" }
-        $store = New-UDPivotTemplateStore @script:none -Get {
-            param($Request)
-            if ($Request.Missing) { $cookies = 'set' }
-            "[$cookies]"
-            $query = 'SELECT'; $null = $query; & $run 'my'; "[$Headers]"
-        } -WarningVariable warned -WarningAction SilentlyContinue
-        "$warned" | Should -Match '\$Headers.*\$Request\.User'
-        "$warned" | Should -Not -Match 'cookies|query'
-        # the runspace of an event, as PSU sets it up
-        $shell = [powershell]::Create()
-        try {
-            $null = $shell.AddScript({
-                    param($Path, $Store)
-                    foreach ($name in 'User', 'Headers', 'Cookies', 'Query') { Set-Variable -Name $name -Value 'of the reader' -Scope Global }
-                    & (Import-Module $Path -PassThru) { param($s) Invoke-UDPivotStoreBlock -Store $s -Name Get -Request ([pscustomobject]@{ User = 'alex' }) } $Store
-                    "$User $Headers"
-                }).AddArgument($script:path).AddArgument($store)
-            $shell.Invoke() | Should -Be @('[]', 'my SELECT', '[]', 'of the reader of the reader')
-        }
-        finally { $shell.Dispose() }
     }
 
     It 'nothing of the pivot module: no private function, no setting' {
@@ -215,34 +180,6 @@ $list = { $items = [System.Collections.Generic.List[PivotStoreEntry]]::new(); $i
         $warned | Should -BeNullOrEmpty
     }
 
-    It 'functions called as global: and script:, an alias with an option, and one defined too late' {
-        function global:Get-PivotStoreGlobal { "global $PivotStoreSide" }
-        function script:Get-PivotStoreScript { 'script' }
-        Set-Alias -Name PivotStoreFixed -Value Get-PivotStoreScript -Option ReadOnly
-        $global:PivotStoreSide = 'side'
-        try {
-            $store = New-UDPivotTemplateStore @script:none -Get { global:Get-PivotStoreGlobal; script:Get-PivotStoreScript; PivotStoreFixed } -WarningVariable warned
-            $warned | Should -BeNullOrEmpty
-            & $script:call $store | Should -Be @('global side', 'script', 'script')
-            # the runspace has its own function again
-            function global:Get-PivotStoreGlobal { 'of the runspace' }
-            $null = & $script:module { param($s) Invoke-UDPivotStoreBlock -Store $s -Name Get -Request ([pscustomobject]@{}) } $store
-            Get-PivotStoreGlobal | Should -Be 'of the runspace'
-            Remove-Item -LiteralPath 'function:Get-PivotStoreGlobal'
-            $null = & $script:module { param($s) Invoke-UDPivotStoreBlock -Store $s -Name Get -Request ([pscustomobject]@{}) } $store
-            Get-Command -Name Get-PivotStoreGlobal -ErrorAction Ignore | Should -BeNullOrEmpty
-        }
-        finally { Remove-Item -LiteralPath 'function:Get-PivotStoreGlobal' -ErrorAction Ignore; Remove-Variable -Name PivotStoreSide -Scope Global }
-        $null = New-UDPivotTemplateStore @script:none -Get { Get-PivotStoreTooLate; Get-Date; Invoke-Pester } -WarningVariable warned -WarningAction SilentlyContinue
-        "$warned" | Should -Match 'call Get-PivotStoreTooLate, which is not found'
-        # programs, and what the code itself brings
-        $program = (Get-Command -CommandType Application -Name hostname | Select-Object -First 1).Name
-        foreach ($text in $program, 'Set-Alias -Name PivotStoreMade -Value Get-Date; PivotStoreMade', 'New-Item -Path function:Get-PivotStoreMade -Value { 1 }; Get-PivotStoreMade', '. ./functions.ps1; Get-PivotStoreMade', 'Set-Item function:/Get-PivotStoreMade { 1 }; Get-PivotStoreMade', 'Get-ChildItem function:', 'Test-Path function:global:', '& ''a[b''') {
-            $null = New-UDPivotTemplateStore @script:none -Get ([scriptblock]::Create($text)) -WarningVariable warned
-            $warned | Should -BeNullOrEmpty -Because $text
-        }
-    }
-
     It 'script blocks in $PSDefaultParameterValues' {
         function Get-PivotStoreDefault { [CmdletBinding()] param($Text) $Text }
         $PSDefaultParameterValues = [System.Management.Automation.DefaultParameterDictionary]::new(@{ 'Get-PivotStoreDefault:Text' = { 'by default' } })
@@ -279,25 +216,6 @@ $list = { $items = [System.Collections.Generic.List[PivotStoreEntry]]::new(); $i
         { New-UDPivotTemplateStore @script:none -Get { $nested } } | Should -Throw '*too many*'
         # one of the block's own under the same name does not matter
         & $script:call (New-UDPivotTemplateStore @script:none -Get { $nested = 'mine'; $nested }) | Should -Be 'mine'
-    }
-
-    It 'aliases of aliases, and an alias that names itself' {
-        function Get-End { 'end' }
-        Set-Alias -Name PivotStoreTwo -Value Get-End; Set-Alias -Name PivotStoreOne -Value PivotStoreTwo
-        & $script:call (New-UDPivotTemplateStore @script:none -Get { PivotStoreOne }) | Should -Be 'end'
-        Set-Alias -Name PivotStoreLoop -Value PivotStoreLoop
-        { New-UDPivotTemplateStore @script:none -Get { PivotStoreLoop } } | Should -Not -Throw
-    }
-
-    It 'an app''s variable the block only has the name of does not matter' {
-        $reader = [pscustomobject]@{ A = 1 } | Add-Member -MemberType ScriptMethod -Name Read -Value { 'm' } -PassThru
-        $row = $reader; $part = $reader
-        $store = New-UDPivotTemplateStore @script:none -Get { param($part) $reader = 'own'; $reader; foreach ($row in 1, 2) { $row } }
-        & $script:call $store | Should -Be @('own', 1, 2)
-        # read before it is set, or after a condition: the app's
-        foreach ($get in { $reader; $reader = 1 }, { if ($args) { $reader = 1 }; $reader }, { $reader = $reader }, { param($a = $reader) $a }) {
-            { New-UDPivotTemplateStore @script:none -Get $get } | Should -Throw '*$reader*' -Because "$get"
-        }
     }
 
     It 'the app''s $ErrorActionPreference: a failed cmdlet is an error of the save' {

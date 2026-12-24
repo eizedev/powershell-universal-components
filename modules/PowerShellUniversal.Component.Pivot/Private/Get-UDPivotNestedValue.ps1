@@ -16,7 +16,7 @@ function Get-UDPivotNestedValue {
     $type = $object.GetType()
     # Newtonsoft's JSON is data, however large
     $isJson = { $args[0].GetType().Namespace -eq 'Newtonsoft.Json.Linq' }
-    $isPlain = { $null -eq $item -or $item -is [string] -or ($item -is [valuetype] -and $item -isnot [System.Collections.DictionaryEntry] -and -not $item.GetType().IsGenericType) }
+    $isPlain = { $null -eq $item -or $item -is [string] -or (& $isJson $item) -or ($item -is [valuetype] -and $item -isnot [System.Collections.DictionaryEntry] -and -not $item.GetType().IsGenericType) }
     if ($object -is [type] -or (& $isJson $object) -or ($type.IsArray -and $type.GetElementType().IsPrimitive)) { return }
     $held = [System.Collections.Generic.List[object]]::new()
     # GetEnumerator, not .Values, which is an entry of that name when there is one
@@ -29,7 +29,7 @@ function Get-UDPivotNestedValue {
     $kinds = if (Test-UDPivotAppClass -Type $type) { 'NoteProperty,Property' } else { 'NoteProperty' }
     foreach ($property in $object.PSObject.Members.Match('*', $kinds)) { if ($property.IsInstance -or $property.MemberType -eq 'Property') { $held.Add($property.Value) } }
     foreach ($item in $held) {
-        if ((& $isPlain) -or (& $isJson $item)) { continue }
+        if (& $isPlain) { continue }
         # data comes as many rows: the one kind of object that is looked through here at once
         if ($item -is [System.Management.Automation.PSCustomObject]) {
             $row = $item
