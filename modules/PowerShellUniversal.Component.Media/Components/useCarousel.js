@@ -4,6 +4,7 @@ import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { slideIndex } from "./carouselOptions.js";
 import { useAutoPlay } from "./useAutoPlay.js";
+import { useSetElement } from "./useSetElement.js";
 
 // PSU remounts the component on a light/dark switch and when a modal opens: the reader's slide stays
 const handOver = createHandOver();
@@ -50,6 +51,7 @@ export function useCarousel(props, slides, delay) {
     const shown = useLatest(at.index);
     const left = useLatest(playing);
     const given = useRef(props.index);
+    const restoring = useRef(false);
 
     const update = useCallback((s) => {
         hideUnseen(s);
@@ -60,15 +62,18 @@ export function useCarousel(props, slides, delay) {
     useEffect(() => {
         const kept = handOver.take(props.id);
         if (kept !== null && swiper.current) {
-            // without the events: the reader did not move
-            swiper.current.slideTo(slideIndex(kept.index, latest.current.slides.length), 0, false);
+            // without -OnChange: the reader did not move, but Swiper tells of it all the same
+            restoring.current = true;
+            swiper.current.slideTo(slideIndex(kept.index, latest.current.slides.length), 0);
+            restoring.current = false;
             update(swiper.current);
             if (!kept.playing) setPlaying(false);
         }
         const keep = () => handOver.give(props.id, { index: shown.current, playing: left.current });
         return keep;
     }, [props.id, latest, shown, left, update, setPlaying]);
-    // Set-UDElement -Properties @{ index = 2 }
+    useSetElement(props.id, "index", (index) => swiper.current?.slideTo(slideIndex(index, latest.current.slides.length)));
+    // another -Index from the command, such as in a New-UDDynamic
     useEffect(() => {
         if (given.current === props.index) return;
         given.current = props.index;
@@ -81,7 +86,8 @@ export function useCarousel(props, slides, delay) {
     const changed = useCallback((s) => {
         update(s);
         const { props: p, slides: all } = latest.current;
-        if (s.previousIndex !== s.activeIndex) p.onChange?.({ id: p.id, index: s.activeIndex, value: all[s.activeIndex]?.value ?? null });
+        // Swiper tells of the first slide too, when -Index names another than the first
+        if (s.initialized && !restoring.current && s.previousIndex !== s.activeIndex) p.onChange?.({ id: p.id, index: s.activeIndex, value: all[s.activeIndex]?.value ?? null });
     }, [latest, update]);
     const step = (by) => (by < 0 ? swiper.current?.slidePrev() : swiper.current?.slideNext());
     return {

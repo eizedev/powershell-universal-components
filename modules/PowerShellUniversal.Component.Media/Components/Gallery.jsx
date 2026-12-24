@@ -56,7 +56,7 @@ function Album({ layout, images, open, nameOf }) {
             onClick={open && (({ index }) => open(index))}
             componentsProps={{ wrapper: { className: "udmd-tile-button" }, button: ({ index }) => ({ className: "udmd-tile-button", "aria-label": nameOf(images[index], index) }) }}
             render={{
-                image: ({ className, style }, { photo }) => <Picture className={className} style={style} source={photo.src} alt={photo.alt} missing={photo.image.title} />,
+                image: ({ className, style }, { photo }) => <Picture className={className} style={{ ...style, aspectRatio: `${photo.width} / ${photo.height}` }} source={photo.src} alt={photo.alt} missing={photo.image.title} />,
                 extras: (_, { photo }) => <TileTitle image={photo.image} />
             }}
         /></div>
@@ -84,7 +84,7 @@ export default function Gallery(props) {
 
     const enlarge = props.lightbox !== false;
     const nameOf = (image, i) => {
-        const name = image.title || image.alt || fill(labels.position, { number: i + 1, count: images.length });
+        const name = [...new Set([image.title, image.alt])].filter(Boolean).join(", ") || fill(labels.position, { number: i + 1, count: images.length });
         return enlarge ? fill(labels.open, { name }) : name;
     };
     const open = (i) => {

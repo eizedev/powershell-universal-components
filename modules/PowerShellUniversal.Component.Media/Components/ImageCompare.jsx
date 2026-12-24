@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ReactCompareSlider } from "react-compare-slider";
+import { ReactCompareSlider, useReactCompareSliderContext } from "react-compare-slider";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { createHandOver } from "../../../shared/js/handOver.js";
 import Frame from "./Frame";
 import { labelsOf } from "./labels.js";
 import Picture from "./Picture";
 import { mediaSource } from "./sources.js";
+import { useSetElement } from "./useSetElement.js";
 
 function Side({ address, alt, label, side, props, labels }) {
     return (
@@ -16,9 +17,14 @@ function Side({ address, alt, label, side, props, labels }) {
     );
 }
 
-/** The line and its grip. The slider around it is the library's, which names it in English only. */
-function Handle({ vertical, label }) {
+/**
+ * The line and its grip. The slider around it is the library's, which names it in English only. Only what
+ * stands in the slider can move it, so the handle hands that function out.
+ */
+function Handle({ vertical, label, connect }) {
     const line = useRef(null);
+    const { setPosition } = useReactCompareSliderContext();
+    useLayoutEffect(() => connect(setPosition), [connect, setPosition]);
     useLayoutEffect(() => line.current?.closest("[role=slider]")?.setAttribute("aria-label", label), [label]);
     return (
         <span ref={line} className={`udmd-handle${vertical ? " udmd-handle-vertical" : ""}`}>
@@ -30,43 +36,51 @@ function Handle({ vertical, label }) {
 // PSU remounts the component on a light/dark switch and when a modal opens: the reader's place stays
 const handOver = createHandOver();
 
-/** Where the line begins, with a new key each time the app or a remount moves it, and where the reader left it. */
+/** The line's place: where the command puts it, where the reader leaves it, and what moves it. */
 function usePlace(id, start) {
+    const [first] = useState(start);
     const at = useRef(start);
     const given = useRef(start);
-    const [place, setPlace] = useState({ position: start, key: 0 });
-    const move = (position) => {
+    const slider = useRef(null);
+    const move = useCallback((position) => {
         at.current = position;
-        setPlace((before) => ({ position, key: before.key + 1 }));
-    };
+        slider.current?.(position);
+    }, []);
+    // PSU's Paper may draw the slider later than the component around it
+    const connect = useCallback((setPosition) => {
+        slider.current = setPosition;
+        if (at.current !== first) setPosition(at.current);
+    }, [first]);
     useEffect(() => {
         const kept = handOver.take(id);
-        if (kept !== null) queueMicrotask(() => move(kept));
+        if (kept !== null) move(kept);
         const keep = () => handOver.give(id, at.current);
         return keep;
-    }, [id]);
+    }, [id, move]);
+    useSetElement(id, "position", (position) => { if (Number.isFinite(Number(position))) move(Number(position)); });
+    // another -Position from the command, such as in a New-UDDynamic
     useEffect(() => {
         if (given.current === start) return;
         given.current = start;
         move(start);
-    }, [start]);
-    return { place, at: useCallback(() => at.current, []), moved: (position) => { at.current = position; } };
+    }, [start, move]);
+    useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => ({ id, position: Math.round(at.current) })), [id]);
+    return { first, connect, moved: (position) => { at.current = position; } };
 }
 
 /** New-UDImageCompare: two pictures over each other, with a divider the reader moves. */
 export default function ImageCompare(props) {
     const labels = labelsOf(props.locale, props.labels);
     const start = Number.isFinite(Number(props.position ?? 50)) ? Number(props.position ?? 50) : 50;
-    const { place, at, moved } = usePlace(props.id, start);
-    useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({ id: props.id, position: Math.round(at()) })), [props.id, at]);
+    const { first, connect, moved } = usePlace(props.id, start);
     return (
         <Frame props={props} kind="compare" flush>
             <div className={`udmd-stage${props.height ? " udmd-fixed" : ""}`} style={props.height ? { "--udmd-height": props.height } : undefined}>
                 <ReactCompareSlider
-                    key={place.key} className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={place.position} portrait={Boolean(props.vertical)}
+                    className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={first} portrait={Boolean(props.vertical)}
                     // the library sets its own on the element, which wins over a stylesheet
                     style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} onlyHandleDraggable={false}
-                    onPositionChange={moved} handle={<Handle vertical={props.vertical} label={labels.divider} />}
+                    onPositionChange={moved} handle={<Handle vertical={props.vertical} label={labels.divider} connect={connect} />}
                     itemOne={<Side address={props.before} alt={props.beforeAlt} label={props.beforeLabel || labels.before} side="before" props={props} labels={labels} />}
                     itemTwo={<Side address={props.after} alt={props.afterAlt} label={props.afterLabel || labels.after} side="after" props={props} labels={labels} />}
                 />

@@ -52,7 +52,7 @@ function New-UDGallery {
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoLightbox,
         [switch]$NoCard,
-        [string]$Locale,
+        [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [hashtable]$Labels,
         [string]$ClassName,
         [hashtable]$Style,

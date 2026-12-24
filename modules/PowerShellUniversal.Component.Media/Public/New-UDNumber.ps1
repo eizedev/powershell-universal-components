@@ -78,7 +78,7 @@ function New-UDNumber {
         [ValidateSet('Small', 'Medium', 'Large')][string]$Size = 'Medium',
         [switch]$NoAnimation,
         [switch]$NoCard,
-        [string]$Locale,
+        [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [string]$ClassName,
         [hashtable]$Style,
         [Endpoint]$OnClick

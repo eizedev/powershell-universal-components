@@ -2283,6 +2283,121 @@ test("Media: every dot of a row of cards leads somewhere, and the last one ends 
     }
 });
 
+// PSU around one example of the media module: set() is another value from the command, setElement() is
+// Set-UDElement, state() is Get-UDElement, remount() what PSU does on a theme switch. calls counts events.
+async function openInPsu(page, path, name, component) {
+    await page.addInitScript(() => {
+        const topics = new Map();
+        window.UniversalDashboard = {
+            subscribe: (topic, run) => {
+                const token = { topic, run };
+                topics.set(topic, [...(topics.get(topic) || []), token]);
+                return token;
+            },
+            unsubscribe: (token) => topics.set(token.topic, topics.get(token.topic).filter((t) => t !== token)),
+            publish: (topic, event) => (topics.get(topic) || []).forEach((t) => t.run(topic, event))
+        };
+    });
+    await openPage(page, path);
+    const example = page.locator(`[data-example="${name}"]`);
+    await example.locator(`.udmd-${component}`).evaluate((root) => {
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        const { setState, id } = fiber.memoizedProps;
+        const outer = fiber.return.memoizedProps;
+        const calls = {};
+        const counted = (events) => Object.fromEntries(events.map((e) => [e, () => { calls[e] = (calls[e] || 0) + 1; }]));
+        window.psu = {
+            calls, set: setState, count: (...events) => setState(counted(events)),
+            setElement: (state) => { window.UniversalDashboard.publish(id, { type: "setState", state }); setState(state); },
+            state: () => { let answer; window.UniversalDashboard.publish(id, { type: "requestState", callback: (s) => { answer = s; } }); return answer; },
+            remount: () => {
+                const { Component } = outer;
+                outer.Component = (props) => Component(props);
+                setState({});
+            }
+        };
+    });
+    return { example, psu: (method, ...args) => page.evaluate(([m, a]) => window.psu[m](...a), [method, args]), calls: () => page.evaluate(() => window.psu.calls) };
+}
+
+test("Media: Set-UDElement moves a carousel each time, and a remount keeps the slide and the stop without an event", async ({ page }) => {
+    const { example, psu, calls } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const at = async () => (await psu("state")).index;
+    const pause = example.getByRole("button", { name: "Stop automatic change" });
+    await pause.click();
+    for (let i = 0; i < 2; i += 1) {
+        await psu("setElement", { index: 1 });
+        await expect.poll(at).toBe(1);
+        await example.getByRole("button", { name: "Next slide" }).click();
+        await expect.poll(at).toBe(2);
+        await expect(example.locator("[aria-live=polite]")).toContainText("Slide 3 of 3");
+    }
+    await psu("count", "onChange");
+    await psu("remount");
+    await expect.poll(at).toBe(2);
+    await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    expect(await calls()).toEqual({});
+});
+
+test("Media: slides that change by themselves wait for the mouse, and stand still for less motion", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const at = async () => (await psu("state")).index;
+    await page.mouse.move(0, 0);
+    await psu("set", { autoPlay: 0.6 });
+    await expect.poll(at).toBeGreaterThan(0);
+    // over the controls, not only over a slide
+    await example.getByRole("button", { name: "Next slide" }).hover();
+    const held = await at();
+    await page.waitForTimeout(1500);
+    expect(await at()).toBe(held);
+    await page.mouse.move(0, 0);
+    await expect.poll(at).not.toBe(held);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(example.getByRole("button", { name: /automatic change/ })).toHaveCount(0);
+});
+
+test("Media: the line between two pictures goes back to the same place each time, and stays through a remount", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    const at = async () => (await psu("state")).position;
+    const line = example.getByRole("slider");
+    const start = await at();
+    for (let i = 0; i < 2; i += 1) {
+        await line.focus();
+        await page.keyboard.press("ArrowRight");
+        await expect.poll(at).toBeGreaterThan(start);
+        if (i) break;
+        await psu("setElement", { position: start });
+        await expect.poll(at).toBe(start);
+    }
+    const moved = await at();
+    await psu("remount");
+    await expect.poll(async () => Math.round(Number(await line.getAttribute("aria-valuenow")))).toBe(moved);
+});
+
+test("Media: a film goes on after a remount without a second -OnPlay, and a stopped one stays stopped", async ({ page, browserName }) => {
+    test.skip(browserName === "webkit", "Playwright's WebKit does not start the example's film");
+    const { example, psu, calls } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const playing = async () => [(await psu("state")).playing, !(await film.evaluate((v) => v.paused))];
+    await psu("count", "onPlay", "onPause");
+    await psu("set", { muted: true, loop: true });
+    await film.evaluate((v) => { v.play(); });
+    await expect.poll(playing).toEqual([true, true]);
+    for (let i = 0; i < 2; i += 1) {
+        await psu("remount");
+        await expect.poll(playing).toEqual([true, true]);
+    }
+    expect(await calls()).toEqual({ onPlay: 1 });
+    await film.evaluate((v) => v.pause());
+    await expect.poll(playing).toEqual([false, false]);
+    await psu("set", { autoPlay: true });
+    await film.evaluate((v) => v.pause());
+    await psu("remount");
+    await page.waitForTimeout(800);
+    expect(await playing()).toEqual([false, false]);
+});
+
 test("Media: a number sends its click, and a long one fits a narrow card", async ({ page }) => {
     await openPage(page, "/media/");
     await page.locator('[data-example="how-are-the-servers-doing-today"] button.udmd-clickable').first().click();

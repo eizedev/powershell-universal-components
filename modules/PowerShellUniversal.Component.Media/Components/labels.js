@@ -8,6 +8,7 @@ const ENGLISH = Object.freeze({
     next: "Next slide",
     goTo: "Go to slide {number}",
     slide: "Slide {number} of {count}",
+    slideRole: "Slide",
     play: "Start automatic change",
     pause: "Stop automatic change",
     empty: "No slides.",
@@ -37,6 +38,7 @@ const GERMAN = Object.freeze({
     next: "Nächste Folie",
     goTo: "Zu Folie {number}",
     slide: "Folie {number} von {count}",
+    slideRole: "Folie",
     play: "Automatischen Wechsel starten",
     pause: "Automatischen Wechsel anhalten",
     empty: "Keine Folien.",
@@ -63,8 +65,16 @@ const GERMAN = Object.freeze({
 /** The names -Labels takes. */
 export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH));
 
-/** The locale of a component: -Locale, or the browser's. */
-export const localeOf = (locale) => locale || (typeof navigator !== "undefined" && navigator.language) || "en-US";
+function isLocale(locale) {
+    try {
+        return Boolean(locale) && Intl.getCanonicalLocales(locale).length === 1;
+    } catch {
+        return false;
+    }
+}
+
+/** The locale of a component: -Locale, or the browser's when there is none or it is not one. */
+export const localeOf = (locale) => (isLocale(locale) ? locale : (typeof navigator !== "undefined" && navigator.language) || "en-US");
 
 /** The texts for a locale, with those of -Labels, whose keys PSU may send in any case. */
 export function labelsOf(locale, own) {

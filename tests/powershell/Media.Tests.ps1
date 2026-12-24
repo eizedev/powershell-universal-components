@@ -12,6 +12,10 @@ BeforeAll {
 }
 
 Describe 'Every component' {
+    It 'refuses a -Locale that is none, such as de_DE' {
+        { New-UDNumber -Value 1 -Locale 'de_DE' } | Should -Throw
+        (New-UDNumber -Value 1 -Locale 'de-DE').locale | Should -Be 'de-DE'
+    }
     It '<Type> carries its type, asset and id, stands on a card, and leaves it out with -NoCard' -ForEach @(
         @{ Type = 'ud-carousel'; New = { param($More) New-UDCarousel -Id 'x' -Slides { } @More } }
         @{ Type = 'ud-gallery'; New = { param($More) New-UDGallery -Id 'x' -Images { } @More } }

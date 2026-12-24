@@ -14,7 +14,8 @@ link, or any PSU components.
 --8<-- "examples/what-do-our-sites-look-like.md"
 
 With `-AutoPlay`, the slides change by themselves after that many seconds. A button stops and starts them, and they wait
-while the mouse or the keyboard focus is in the carousel. With `-Loop`, the first slide follows the last.
+while the mouse or the keyboard focus is in the carousel. After the last slide comes
+the first one. With `-Loop`, the arrows do the same.
 
 ## The five types
 

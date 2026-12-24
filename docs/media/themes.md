@@ -80,7 +80,7 @@ values of the app's stylesheet.
 | `--psu-media-row-height`, `--psu-media-masonry-column` | `200px`, `240px` | the rows and columns of the gallery's layouts `Rows` and `Masonry`, in `px` |
 | `--psu-media-zoom` | `1.04` | how much a picture of the gallery grows under the mouse |
 | `--psu-media-line-width`, `--psu-media-line-shadow` | `2px`, `0 0 3px rgba(0, 0, 0, 0.6)` | the line between two pictures |
-| `--psu-media-ring-width` | `2px` | the ring around a number with the focus and around the current small picture |
+| `--psu-media-ring-width` | `2px` | the ring around a number with the focus and around the current small picture; twice as wide around every other control with the focus |
 | `--psu-media-tile` | `180px` | the smallest square of the gallery; on a phone, two stand side by side |
 | `--psu-media-space-1`, `--psu-media-space-2`, `--psu-media-space-3`, `--psu-media-space-4` | `4px`, `8px`, `12px`, `16px` | the spacing |
 

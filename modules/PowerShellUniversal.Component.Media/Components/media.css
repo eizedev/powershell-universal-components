@@ -195,9 +195,24 @@
     cursor: pointer;
 }
 
+/* for a screen reader and the keyboard only */
+.udmd .udmd-sr {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* the ring of such a button stands around its slide */
+.udmd .swiper-slide:has(> .udmd-sr:focus-visible) .udmd-slide,
 .udmd :focus-visible {
-    outline: var(--udmd-space-1) solid var(--udmd-accent);
-    outline-offset: calc(-1 * var(--udmd-space-1));
+    outline: calc(2 * var(--udmd-ring-width)) solid var(--udmd-accent);
+    outline-offset: calc(-2 * var(--udmd-ring-width));
 }
 
 .udmd svg {
@@ -689,6 +704,22 @@
     aspect-ratio: var(--udmd-image-ratio);
     border-radius: var(--udmd-radius);
     background: var(--udmd-field);
+    object-fit: cover;
+}
+
+.udmd-thumbnail > button {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.udmd-thumbnail > button > * {
+    width: 100%;
+    height: 100%;
+    padding: 0;
     object-fit: cover;
 }
 

@@ -22,6 +22,8 @@ function useVideo(props) {
     const latest = useLatest(props);
     // the player empties the element before React removes it, so its place is noted while it plays
     const at = useRef({ time: 0, playing: false });
+    // going on after a remount is no start: it runs no -OnPlay
+    const resuming = useRef(false);
     // before the refs of what replaces this component are set, which take the place over
     useLayoutEffect(() => {
         const keep = () => handOver.give(id, { ...at.current, source: latest.current.source });
@@ -34,22 +36,29 @@ function useVideo(props) {
         unwatch.current = video && watchSubtitles(video);
         const before = video && handOver.take(id);
         if (!before || before.source !== source) return;
+        at.current = { time: before.time, playing: before.playing };
         video.currentTime = before.time;
-        if (before.playing) video.play().catch(() => {});
+        // a film the reader stopped stays stopped, also with -AutoPlay
+        video.autoplay = false;
+        resuming.current = before.playing;
+        if (before.playing) video.play().catch(() => { at.current.playing = resuming.current = false; });
     }, [id, source]);
     useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => {
         const duration = element.current?.duration;
         return { id, time: Math.round(at.current.time), duration: Number.isFinite(duration) ? Math.round(duration) : null, playing: at.current.playing };
     }), [id]);
     const note = (event, playing, name) => {
-        // an element without its film: the player is being taken down
-        if (!event.target.isConnected || !event.target.readyState) return;
+        // an element without its film stops when the player is taken down; a start may come before the film
+        if (!event.target.isConnected || (!playing && !event.target.readyState)) return;
         at.current = { time: event.target.currentTime, playing };
         if (name) latest.current[name]?.({ id, time: Math.round(event.target.currentTime) });
     };
     return {
         ref: attach,
-        onPlay: (event) => note(event, true, "onPlay"),
+        onPlay: (event) => {
+            note(event, true, resuming.current ? undefined : "onPlay");
+            resuming.current = false;
+        },
         onPause: (event) => { if (!event.target.ended) note(event, false, "onPause"); },
         onEnded: (event) => note(event, false, "onEnd"),
         onTimeUpdate: (event) => { if (event.target.readyState) at.current.time = event.target.currentTime; }

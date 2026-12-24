@@ -22,7 +22,7 @@ function New-UDCarousel {
     .PARAMETER Index
         The slide to begin with, counted from 0.
     .PARAMETER Loop
-        After the last slide comes the first one again.
+        The arrows go on from the last slide to the first one, and back. -AutoPlay does so in any case.
     .PARAMETER AutoPlay
         Seconds after which the next slide comes by itself. It waits while the mouse or the keyboard focus is in
         the carousel and has a pause button, also with -Controls None. For readers who asked their system for less motion it stays off.
@@ -40,7 +40,8 @@ function New-UDCarousel {
     .PARAMETER Locale
         The language of the controls, such as de-DE. Without it, the browser's.
     .PARAMETER Labels
-        Texts of the controls to replace: carousel, previous, next, goTo, slide, play, pause, empty, blocked.
+        Texts of the controls to replace: carousel, previous, next, goTo, slide, slideRole,
+        play, pause, empty, blocked.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style
@@ -76,14 +77,14 @@ function New-UDCarousel {
         [string]$Label,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoCard,
-        [string]$Locale,
+        [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [hashtable]$Labels,
         [string]$ClassName,
         [hashtable]$Style,
         [Endpoint]$OnClick,
         [Endpoint]$OnChange
     )
-    Assert-UDMediaLabel -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'play', 'pause', 'empty', 'blocked'
+    Assert-UDMediaLabel -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
     $component = @{
         type         = 'ud-carousel'
         id           = $Id
