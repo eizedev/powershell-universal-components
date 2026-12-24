@@ -23,11 +23,11 @@ function Position({ count, carousel, labels, most }) {
     );
 }
 
-/** The arrows, the position as dots or as a count, and the pause button of a carousel, below its slides or over them; with -Controls None only the pause button, which moving slides must have. */
-export default function Controls({ carousel, labels, slides, dots, loop, autoplay, place }) {
+/** The arrows, the position as dots or as a count, and the pause button of a carousel, below its slides or over them; with -Controls None only the pause button. */
+export default function Controls({ carousel, labels, slides, dots, loop, pausable, place }) {
     const [root, height] = usePictureHeight(slides);
     const { first, last, playing, step, toggle } = carousel;
-    const pause = autoplay ? <IconButton icon={playing ? "pause" : "play"} label={playing ? labels.pause : labels.play} onClick={toggle} /> : null;
+    const pause = pausable ? <IconButton icon={playing ? "pause" : "play"} label={playing ? labels.pause : labels.play} onClick={toggle} /> : null;
     if (place === "none") return <div className="udmd-controls">{pause}</div>;
     return (
         <div ref={root} className={`udmd-controls${height ? " udmd-on-picture" : ""}`} style={height ? { "--udmd-picture-height": `${height}px` } : undefined}>

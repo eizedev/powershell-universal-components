@@ -3,7 +3,7 @@ function New-UDGallery {
     .SYNOPSIS
         Shows pictures side by side, and each one in full size after a click.
     .DESCRIPTION
-        In full size, the reader pages with the arrow keys or by touch, zooms and sees the texts. The gallery
+        In full size, the reader pages with the arrow keys or by touch, zooms, sees the texts and can fill the whole screen. The gallery
         stands on PSU's own New-UDPaper, as a table does; -NoCard leaves it out.
 
         Get-UDElement returns count, open, and index and value of the enlarged picture.
@@ -12,8 +12,8 @@ function New-UDGallery {
     .PARAMETER Id
         The component's id.
     .PARAMETER Layout
-        Grid (default): squares, cut to fit. Rows: whole pictures in rows of about one height. Masonry: whole
-        pictures in columns. Rows and Masonry need the width and height of each picture and load the pictures
+        Grid (default): squares, cut to fit. Rows: whole pictures in rows of about one height. Columns:
+        whole pictures in columns of one height. Masonry: whole pictures in columns, each as high as it gets. All but Grid need the width and height of each picture and load the pictures
         that come without them first.
     .PARAMETER AllowedUrl
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
@@ -21,13 +21,24 @@ function New-UDGallery {
         allows the app's own server only.
     .PARAMETER NoLightbox
         A click only runs -OnClick and enlarges nothing.
+    .PARAMETER Tools
+        What a picture in full size offers: Zoom, FullScreen, Counter and Thumbnails (these four by default),
+        Slideshow, Download and Rotate. An empty list leaves the arrows and the close button.
+    .PARAMETER Loop
+        In full size, the first picture follows the last one.
+    .PARAMETER Interval
+        Seconds each picture of the slideshow stays: 3 without it.
+    .PARAMETER FullWidth
+        Lets the gallery reach from edge to edge of the page, over its padding, and without a card. Put it directly
+        on the page, not into a card, a column or a tab.
     .PARAMETER NoCard
         Leaves out the card around the gallery, such as inside a card of the app.
     .PARAMETER Locale
         The language of the controls, such as de-DE. Without it, the browser's.
     .PARAMETER Labels
         Texts of the controls to replace: blocked, noImages, image, open, lightbox, position, previousImage, nextImage,
-        close, zoomIn, zoomOut, thumbnails, showCaptions, hideCaptions.
+        close, zoomIn, zoomOut, fullScreen, exitFullScreen,
+        playSlideshow, pauseSlideshow, download, rotateLeft, rotateRight, thumbnails, showCaptions, hideCaptions.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style
@@ -48,9 +59,13 @@ function New-UDGallery {
     param(
         [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Images,
         [string]$Id = [guid]::NewGuid().ToString(),
-        [ValidateSet('Grid', 'Rows', 'Masonry')][string]$Layout = 'Grid',
+        [ValidateSet('Grid', 'Rows', 'Columns', 'Masonry')][string]$Layout = 'Grid',
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoLightbox,
+        [AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
+        [switch]$Loop,
+        [ValidateRange(1, 3600)][double]$Interval,
+        [switch]$FullWidth,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [hashtable]$Labels,
@@ -58,7 +73,7 @@ function New-UDGallery {
         [hashtable]$Style,
         [Endpoint]$OnClick
     )
-    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
+    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'fullScreen', 'exitFullScreen', 'playSlideshow', 'pauseSlideshow', 'download', 'rotateLeft', 'rotateRight', 'thumbnails', 'showCaptions', 'hideCaptions'
     $component = @{
         type     = 'ud-gallery'
         id       = $Id
@@ -67,8 +82,9 @@ function New-UDGallery {
         images   = Get-UDMediaPart -InputObject $Images -Kind 'galleryImage' -Hint 'New-UDGallery: -Images takes the pictures of New-UDGalleryImage.'
         layout   = $Layout.ToLowerInvariant()
         lightbox = -not $NoLightbox
-        card     = -not $NoCard
+        tools    = @($Tools | ForEach-Object ToLowerInvariant)
+        card     = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Loop, Interval, Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
     $component
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { MasonryPhotoAlbum, RowsPhotoAlbum } from "react-photo-album";
+import { ColumnsPhotoAlbum, MasonryPhotoAlbum, RowsPhotoAlbum } from "react-photo-album";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
@@ -42,17 +42,19 @@ function Grid({ images, open, nameOf, note }) {
     return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={open && (() => open(i))}><Picture source={image.small} alt={image.alt} title={image.title} note={note} /><TileTitle image={image} /></Tile>)}</div>;
 }
 
-/** Rows and Masonry: every picture in its own shape, placed by react-photo-album. */
+const ALBUMS = { rows: RowsPhotoAlbum, columns: ColumnsPhotoAlbum, masonry: MasonryPhotoAlbum };
+
+/** Rows, Columns and Masonry: every picture in its own shape, placed by react-photo-album. */
 function Album({ layout, images, open, nameOf, note }) {
     const [root, sizes] = useTokenSizes(SIZES);
     const sized = useImageSizes(images, true);
     const photos = useMemo(() => sized?.map((image) => ({ src: image.small, width: image.width, height: image.height, alt: image.alt || "", key: String(image.index), image })), [sized]);
     if (!photos) return <div ref={root} className="udmd-grid" aria-busy="true">{images.map((image) => <span key={image.index} className="udmd-tile-button" />)}</div>;
-    const Layout = layout === "masonry" ? MasonryPhotoAlbum : RowsPhotoAlbum;
+    const Layout = ALBUMS[layout];
     return (
         <div ref={root}><Layout
             photos={photos} spacing={sizes["--udmd-space-2"]}
-            {...(layout === "masonry" ? { columns: columnsFor(sizes["--udmd-masonry-column"]) } : { targetRowHeight: rowHeight(sizes["--udmd-row-height"]), rowConstraints: { singleRowMaxHeight: 2 * sizes["--udmd-row-height"] } })}
+            {...(layout !== "rows" ? { columns: columnsFor(sizes["--udmd-masonry-column"]) } : { targetRowHeight: rowHeight(sizes["--udmd-row-height"]), rowConstraints: { singleRowMaxHeight: 2 * sizes["--udmd-row-height"] } })}
             onClick={open && (({ index }) => open(index))}
             componentsProps={{ wrapper: { className: "udmd-tile-button" }, button: ({ index }) => ({ className: "udmd-tile-button", "aria-label": nameOf(images[index], index) }) }}
             render={{
@@ -92,11 +94,11 @@ export default function Gallery(props) {
         props.onClick?.({ id: props.id, index: image.index, value: image.value ?? null, title: image.title ?? null });
         if (enlarge) setShown(i);
     };
-    const View = props.layout === "rows" || props.layout === "masonry" ? Album : Grid;
+    const View = ALBUMS[props.layout] ? Album : Grid;
     return (
         <Frame props={props} kind="gallery">
             {images.length ? <div className={enlarge ? "udmd-zoom" : undefined}><View layout={props.layout} images={images} open={enlarge || props.onClick ? open : undefined} nameOf={nameOf} note={labels.blocked} /></div> : <p className="udmd-empty">{labels.noImages}</p>}
-            <Lightbox images={images} index={shown} labels={labels} reduced={reduced} onClose={() => setShown(-1)} onView={setShown} />
+            <Lightbox images={images} index={shown} tools={listOf(props.tools)} loop={props.loop} interval={props.interval} labels={labels} reduced={reduced} onClose={() => setShown(-1)} onView={setShown} />
         </Frame>
     );
 }

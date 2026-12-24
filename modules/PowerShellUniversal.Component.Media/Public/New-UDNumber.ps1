@@ -40,6 +40,8 @@ function New-UDNumber {
         Small, Medium (default) or Large.
     .PARAMETER NoAnimation
         Shows each value at once.
+    .PARAMETER Duration
+        How long a number rolls to its value, in milliseconds: 900 without it.
     .PARAMETER NoCard
         Leaves out the card around the figure, such as inside a card of the app.
     .PARAMETER Locale
@@ -77,6 +79,7 @@ function New-UDNumber {
         [object]$Icon,
         [ValidateSet('Small', 'Medium', 'Large')][string]$Size = 'Medium',
         [switch]$NoAnimation,
+        [ValidateRange(1, 10000)][int]$Duration,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [string]$ClassName,
@@ -98,6 +101,6 @@ function New-UDNumber {
         animate  = -not $NoAnimation
         card     = -not $NoCard
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Label, Format, Prefix, Suffix, ChangeFormat, ChangeText, LowerIsBetter, Text, Icon, Locale, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Label, Format, Prefix, Suffix, ChangeFormat, ChangeText, LowerIsBetter, Text, Icon, Duration, Locale, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
     $component
 }

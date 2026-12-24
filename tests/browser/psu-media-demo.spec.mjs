@@ -9,6 +9,22 @@ const base = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
 test.describe("media demo showcase on PSU", () => {
     test.skip(!base, "PSU_MEDIA_DEMO_URL is not set");
 
+    test("Start page: the carousel reaches the edges of the page, in a wide and a narrow window", async ({ page }) => {
+        await page.goto(`${base}/start`);
+        const hero = page.locator("#hero");
+        await hero.waitFor({ timeout: 30000 });
+        const gaps = () => hero.evaluate((el) => {
+            const [own, main] = [el.getBoundingClientRect(), el.closest("main").getBoundingClientRect()];
+            return [own.left - main.left, main.right - own.right, own.top - main.top, document.documentElement.scrollWidth - document.documentElement.clientWidth].map(Math.round);
+        });
+        for (const width of [1440, 700, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expect.poll(gaps, { message: `${width} pixels` }).toEqual([0, 0, 0, 0]);
+        }
+        await hero.locator(".swiper-slide-active .udmd-title").click();
+        await expect(page.getByText(/^News: /)).toBeVisible();
+    });
+
     test("Key figures: a click reaches PowerShell, and a number inside a card brings none of its own", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/numbers`);

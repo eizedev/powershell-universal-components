@@ -198,6 +198,11 @@
     cursor: pointer;
 }
 
+/* -FullWidth: from edge to edge, with the texts on the line of the page's own */
+.udmd-full .udmd-caption {
+    padding-inline: max(var(--udmd-gutter, 0px), var(--udmd-space-4));
+}
+
 /* for a screen reader and the keyboard only */
 .udmd .udmd-sr {
     position: absolute;
@@ -468,8 +473,8 @@
     background: var(--udmd-surface);
 }
 
-.udmd:not(.udmd-carded) .udmd-type-slides .swiper,
-.udmd:not(.udmd-carded) .udmd-type-thumbnails .swiper {
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-slides .swiper,
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-thumbnails .swiper {
     border-radius: var(--udmd-radius);
 }
 
@@ -932,7 +937,7 @@
 
 /* ---- New-UDImageCompare and New-UDVideo --------------------------------------------------------- */
 /* as wide as the greatest height allows: nothing is cut off a picture, no black beside a film */
-.udmd:is(.udmd-compare, .udmd-video):not(:has(.udmd-fixed)) {
+.udmd:is(.udmd-compare, .udmd-video):not(.udmd-full, :has(.udmd-fixed)) {
     max-width: calc(var(--udmd-max-height) * (var(--udmd-image-ratio)));
 }
 
@@ -943,6 +948,11 @@
 
 .udmd-slider {
     aspect-ratio: var(--udmd-image-ratio);
+}
+
+.udmd-full .udmd-slider {
+    width: 100%;
+    max-height: var(--udmd-max-height);
 }
 
 .udmd-fixed .udmd-slider {
@@ -1088,7 +1098,7 @@
     max-height: var(--udmd-max-height);
 }
 
-.udmd-video:not(.udmd-carded) .udmd-player {
+.udmd-video:not(.udmd-carded, .udmd-full) .udmd-player {
     --media-border-radius: var(--udmd-radius);
 }
 

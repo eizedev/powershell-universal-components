@@ -79,7 +79,7 @@ export default function ImageCompare(props) {
                 <ReactCompareSlider
                     className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={first} portrait={Boolean(props.vertical)}
                     // the library sets its own on the element, which wins over a stylesheet
-                    style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} onlyHandleDraggable={false}
+                    style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} onlyHandleDraggable={Boolean(props.handleOnly)} changePositionOnHover={Boolean(props.moveOnHover)}
                     onPositionChange={moved} handle={<Handle vertical={props.vertical} label={labels.divider} connect={connect} />}
                     itemOne={<Side address={props.before} alt={props.beforeAlt} label={props.beforeLabel || labels.before} side="before" props={props} labels={labels} />}
                     itemTwo={<Side address={props.after} alt={props.afterAlt} label={props.afterLabel || labels.after} side="after" props={props} labels={labels} />}

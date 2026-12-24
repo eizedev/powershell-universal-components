@@ -1,6 +1,6 @@
 <#
     Showcase app for PowerShellUniversal.Component.Media: key figures, carousels, galleries, two pictures to
-    compare and a video. The figures are invented; the pictures and the film are drawings that come with the
+    compare, a video and a start page. The figures are invented; the pictures and the film are drawings that come with the
     module.
 
     In an app of your own, publish a folder with your pictures (New-PSUPublishedFolder) and give their
@@ -47,7 +47,28 @@ $heading = @{ Variant = 'h6'; Style = @{ margin = '24px 8px 4px'; fontSize = '18
 $sentence = @{ Variant = 'body2'; Style = @{ margin = '0 8px 8px' } }
 
 New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
-    New-UDPage -Name 'Key figures' -Url '/numbers' -DefaultHomePage -Content {
+    New-UDPage -Name 'Start page' -Url '/start' -DefaultHomePage -Content {
+        New-UDCarousel -Id 'hero' -Label 'News' -FullWidth -Height '440px' -Controls Over -Loop -AutoPlay 6 -ShowClickHint -Slides {
+            New-UDCarouselSlide -Image $sites[0].Picture -Alt 'Drawing of Berlin' -Title 'Welcome to infrastructure' -Text 'Servers, backups and requests in one place.' -Value 'Welcome'
+            New-UDCarouselSlide -Image $sites[3].Picture -Alt 'Drawing of Oslo' -Title 'Oslo is live' -Text 'The new site is cooled with air from outside.' -Value 'Oslo'
+            New-UDCarouselSlide -Image $sites[5].Picture -Alt 'Drawing of Madrid' -Title 'Madrid gets its own backup' -Text 'From January, its files stay in the building.' -Value 'Madrid'
+        } -OnClick { Show-UDToast -Message "News: $($EventData.value)" }
+        New-UDNumberGroup -Id 'start-figures' -Style @{ marginTop = '16px' } -Content {
+            New-UDNumber -Value 127 -Suffix '/ 128' -Label 'Servers running' -Icon (New-UDIcon -Icon Server)
+            New-UDNumber -Value 0.9991 -Format 'percent:2' -Label 'Availability' -Text 'this month' -Icon (New-UDIcon -Icon Heartbeat)
+            New-UDNumber -Value 4 -Label 'Open incidents' -Change -2 -LowerIsBetter -ChangeText 'since yesterday' -Icon (New-UDIcon -Icon Bell)
+        }
+        New-UDGrid -Container -Content {
+            foreach ($card in @(
+                    @{ Title = 'Order a server'; Text = 'Ready within a day.'; Image = $sites[1].Picture }
+                    @{ Title = 'Restore a file'; Text = 'From the last 30 days.'; Image = $sites[4].Picture }
+                    @{ Title = 'Report a fault'; Text = 'We answer within an hour.'; Image = $sites[2].Picture }
+                )) {
+                New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content { New-UDCard @card }
+            }
+        }
+    }
+    New-UDPage -Name 'Key figures' -Url '/numbers' -Content {
         New-UDTypography @heading -Text 'How are the servers doing?'
         New-UDTypography @sentence -Text 'The figures change every five seconds. Click one.'
         New-UDDynamic -Id 'figures' -AutoRefresh -AutoRefreshInterval 5 -Content {

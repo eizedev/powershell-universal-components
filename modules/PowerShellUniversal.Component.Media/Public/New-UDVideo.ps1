@@ -38,6 +38,9 @@ function New-UDVideo {
         app's own server. Without it, they may come from anywhere. Give it when the addresses come from data
         others write. An empty list
         allows the app's own server only.
+    .PARAMETER FullWidth
+        Lets the video reach from edge to edge of the page, over its padding, and without a card. Put it directly
+        on the page, not into a card, a column or a tab.
     .PARAMETER NoCard
         Leaves out the card around the video, such as inside a card of the app.
     .PARAMETER Locale
@@ -76,6 +79,7 @@ function New-UDVideo {
         [switch]$Loop,
         [string]$Height,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$FullWidth,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [hashtable]$Labels,
@@ -98,8 +102,8 @@ function New-UDVideo {
                 if (-not $track.source -or -not $track.language) { Stop-UDMedia -Id 'Captions' -Message 'New-UDVideo: each entry of -Captions needs a source, the address of a WebVTT file, and a language, such as de.' }
                 @{ source = [string]$track.source; language = [string]$track.language; label = [string]$track.label }
             })
-        card     = -not $NoCard
+        card     = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Title, Text, Poster, ShowCaptions, AutoPlay, Muted, Loop, Height, Locale, Labels, ClassName, Style -Endpoint OnPlay, OnPause, OnEnd -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Title, Text, Poster, ShowCaptions, AutoPlay, Muted, Loop, Height, Locale, Labels, ClassName, Style -Endpoint OnPlay, OnPause, OnEnd -Cmdlet $PSCmdlet
     $component
 }

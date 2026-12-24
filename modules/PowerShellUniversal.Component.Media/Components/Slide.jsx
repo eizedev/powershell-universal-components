@@ -13,7 +13,7 @@ function SlideLink({ slide }) {
 
 /** One slide of New-UDCarouselSlide: PSU components, or a picture with a title, a text and a link. */
 export default function Slide({ slide, props, labels, eager }) {
-    const mark = props.onClick ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg> : null;
+    const mark = props.onClick && props.showClickHint ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg> : null;
     const caption = slide.title || slide.text || slide.href ? (
         <div className="udmd-caption">
             {slide.title ? <div className="udmd-title">{slide.title}{mark}</div> : null}

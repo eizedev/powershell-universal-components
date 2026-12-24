@@ -24,7 +24,8 @@ pages of a video service such as YouTube, and converts nothing. What the reader'
   [Apple asks for these parts](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/CreatingVideoforSafarioniPhone/CreatingVideoforSafarioniPhone.html).
   A published folder is enough for a short film. Put a long one, or one for iPhones, on a web server that answers with parts.
 
-Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for.
+Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for. With
+[`-FullWidth`](carousel.md#a-start-page), the player fills the width, with black beside the film where it is not as wide.
 
 `-Poster` names a picture to show before the start. Without it, a computer shows the
 first frame and an iPhone a black area.

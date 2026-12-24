@@ -13,7 +13,7 @@ try {
     registerHooks({
         resolve: (name, context, next) => (name === "swiper/modules" ? { url: "stub:swiper", shortCircuit: true } : next(name, context)),
         load: (url, context, next) => (url === "stub:swiper"
-            ? { format: "module", shortCircuit: true, source: ["A11y", "Autoplay", "EffectCards", "EffectCoverflow", "FreeMode", "Thumbs"].map((n) => `export const ${n} = "${n}";`).join("\n") }
+            ? { format: "module", shortCircuit: true, source: ["A11y", "EffectCards", "EffectCoverflow", "EffectFade", "EffectFlip", "FreeMode", "Mousewheel", "Thumbs"].map((n) => `export const ${n} = "${n}";`).join("\n") }
             : next(url, context))
     });
 }
@@ -22,7 +22,7 @@ const { mediaSource } = await import(`${components}/sources.js`);
 const { lengthOf, numberParts, trendOf } = await import(`${components}/numberParts.js`);
 const { autoPlayDelay, carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
 const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
-const { lightboxLabels } = await import(`${components}/lightboxOptions.js`);
+const { fileName, lightboxLabels } = await import(`${components}/lightboxOptions.js`);
 
 const BASE = "https://psu.example.com/app/page";
 
@@ -107,6 +107,22 @@ test("the texts are English and German, complete in both, and -Labels replaces t
 
 test("the lightbox's position keeps the placeholders it fills in itself", () => {
     assert.equal(lightboxLabels(labelsOf("de-DE"))["{index} of {total}"], "{index} von {total}");
+});
+
+test("a downloaded picture keeps the name of its file, and one inside the page gets its title", () => {
+    assert.equal(fileName({ source: "https://psu.example.com/assets/Rack%201.jpg?v=2", title: "Rack" }), "Rack 1.jpg");
+    assert.equal(fileName({ source: "data:image/svg+xml;base64,AA==", title: "Berlin" }), "Berlin.svg");
+    assert.equal(fileName({ source: "https://psu.example.com/", title: undefined }), "image");
+    assert.equal(fileName({ source: "/a/100%.jpg" }), "100%.jpg");
+});
+
+test("an effect holds for one wide slide only, and -Speed not for less motion", () => {
+    const view = { reduced: false, gap: 16 };
+    assert.equal(carouselOptions({ effect: "fade" }, view).effect, "fade");
+    assert.equal(carouselOptions({ carouselType: "coverflow", effect: "fade" }, view).effect, "coverflow");
+    assert.equal(carouselOptions({ carouselType: "cards", effect: "fade" }, view).effect, undefined);
+    assert.equal(carouselOptions({ speed: 900 }, view).speed, 900);
+    assert.equal(carouselOptions({ speed: 900 }, { ...view, reduced: true }).speed, 0);
 });
 
 test("lengthOf counts what a number shows, and leaves out what can wrap", () => {

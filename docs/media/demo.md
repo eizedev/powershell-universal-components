@@ -1,6 +1,6 @@
 ---
 title: Media showcase app
-description: "PowerShellUniversal.Component.Media.Demo - the showcase app of the media module: key figures, carousels, a gallery, before and after, and a video."
+description: "PowerShellUniversal.Component.Media.Demo - the showcase app of the media module: key figures, carousels, a gallery, before and after, a video, and a start page."
 ---
 
 # Media showcase app
@@ -25,6 +25,7 @@ New-UDMediaShowcase
 
 | Page | What it answers |
 | --- | --- |
+| Start page | What does a start page look like? News from edge to edge, key figures and cards. |
 | Key figures | How are the servers doing? Four numbers change every five seconds. One more stands in a card of the app. |
 | Carousel | What do the sites look like, and how many servers do they have? All five types, one with buttons in its slides. |
 | With PSU components | Do PSU's tables, charts, forms and tabs work in a slide? Can a select steer a carousel? The new components in tabs and in a window. |

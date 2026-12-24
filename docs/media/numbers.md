@@ -17,7 +17,7 @@ as many as fit, four of them two by two where a row is too narrow, and below eac
 
 `-Format` takes the same names as the [charts](../echarts/formats.md), such as `percent:1`, `currency:EUR`, `bytes` or
 `compact`. The language of the separators comes from `-Locale`, or from the browser. A value that is a text or a size in
-bytes appears at once, without rolling.
+bytes appears at once, without rolling. `-Duration` sets how long it rolls, in milliseconds, and `-NoAnimation` switches it off.
 
 `-Prefix` and `-Suffix` put a text of your own before and after the value.
 

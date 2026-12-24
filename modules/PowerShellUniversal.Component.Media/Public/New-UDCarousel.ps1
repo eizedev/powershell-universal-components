@@ -16,6 +16,12 @@ function New-UDCarousel {
         Slides (default): one slide over the whole width. Cards: as many beside each other as fit. Coverflow: a
         row in depth with the current slide in front. Stack: a pile of cards. Thumbnails: Slides with a
         strip of small pictures below.
+    .PARAMETER Effect
+        How one slide gives way to the next with the types Slides and Thumbnails: Slide (default), Fade or Flip.
+    .PARAMETER Speed
+        How long that takes, in milliseconds: 400 without it.
+    .PARAMETER MouseWheel
+        The mouse wheel turns the slides too. At the first and the last one, the page scrolls on.
     .PARAMETER Controls
         Where arrows and dots stand: Below the slides (default), Over them (types Slides and
         Thumbnails; the others show them below), or None. Touch, mouse and
@@ -26,7 +32,10 @@ function New-UDCarousel {
         The arrows go on from the last slide to the first one, and back. -AutoPlay does so in any case.
     .PARAMETER AutoPlay
         Seconds after which the next slide comes by itself. It waits while the mouse or the keyboard focus is in
-        the carousel and has a pause button, also with -Controls None. For readers who asked their system for less motion it stays off.
+        the carousel and has a pause button, also with -Controls None; -NoPauseButton leaves it out. For readers who asked their system for less motion it stays off.
+    .PARAMETER NoPauseButton
+        Leaves out the pause button of -AutoPlay, such as on a wall screen without mouse and keyboard. Keep it where
+        people read the page: some need to stop what moves.
     .PARAMETER Height
         The height of the slides as CSS, such as 320px, or 320 for pixels. Without it, a picture is as high as its width asks for
         and other slides as their content.
@@ -36,6 +45,9 @@ function New-UDCarousel {
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
         allows the app's own server only.
+    .PARAMETER FullWidth
+        Lets the carousel reach from edge to edge of the page, over its padding, and without a card. Put it directly
+        on the page, not into a card, a column or a tab.
     .PARAMETER NoCard
         Leaves out the card around the carousel, such as inside a card of the app.
     .PARAMETER Locale
@@ -49,6 +61,8 @@ function New-UDCarousel {
         CSS for the outer element.
     .PARAMETER OnClick
         Runs when the reader clicks a slide. $EventData has index, value and title.
+    .PARAMETER ShowClickHint
+        Shows a small arrow on each slide when -OnClick is set, so that readers see without a mouse that a click does something.
     .PARAMETER OnChange
         Runs when another slide is shown. $EventData has index and value.
     .EXAMPLE
@@ -70,18 +84,24 @@ function New-UDCarousel {
         [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Slides,
         [string]$Id = [guid]::NewGuid().ToString(),
         [ValidateSet('Slides', 'Cards', 'Coverflow', 'Stack', 'Thumbnails')][string]$Type = 'Slides',
+        [ValidateSet('Slide', 'Fade', 'Flip')][string]$Effect = 'Slide',
+        [ValidateRange(0, 10000)][int]$Speed,
+        [switch]$MouseWheel,
         [ValidateSet('Below', 'Over', 'None')][string]$Controls = 'Below',
         [ValidateRange(0, [int]::MaxValue)][int]$Index,
         [switch]$Loop,
         [ValidateRange(1, 3600)][double]$AutoPlay,
+        [switch]$NoPauseButton,
         [string]$Height,
         [string]$Label,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$FullWidth,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [hashtable]$Labels,
         [string]$ClassName,
         [hashtable]$Style,
+        [switch]$ShowClickHint,
         [Endpoint]$OnClick,
         [Endpoint]$OnChange
     )
@@ -94,9 +114,10 @@ function New-UDCarousel {
         slides       = Get-UDMediaPart -InputObject $Slides -Kind 'slide' -Hint 'New-UDCarousel: -Slides takes the slides of New-UDCarouselSlide. Put another component into one with New-UDCarouselSlide -Content { ... }.'
         # "type" names the component itself
         carouselType = $Type.ToLowerInvariant()
+        effect       = $Effect.ToLowerInvariant()
         controls     = $Controls.ToLowerInvariant()
-        card         = -not $NoCard
+        card         = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, Index, Loop, AutoPlay, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Speed, MouseWheel, Index, Loop, AutoPlay, NoPauseButton, ShowClickHint, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
     $component
 }

@@ -17,19 +17,40 @@ In full size, readers page with the arrow keys or a finger, zoom into a picture 
 with the wheel or two fingers, and leave with Escape.
 `-NoLightbox` switches that off, for a gallery whose `-OnClick` opens something of your own.
 
+### What the full size offers
+
+`-Tools` names the buttons and parts around a picture in full size. Without it, the first four are there:
+
+| Tool | Does |
+| --- | --- |
+| `Zoom` | zooms in and out |
+| `FullScreen` | fills the whole screen, where the browser allows it |
+| `Counter` | says which picture of how many it is |
+| `Thumbnails` | shows all pictures as a row of small ones |
+| `Slideshow` | shows the next picture every three seconds, or after `-Interval` seconds |
+| `Download` | saves the picture; one of another server that does not permit it opens in a new tab |
+| `Rotate` | turns the picture to the left and right |
+
+```powershell
+New-UDGallery -Images $pictures -Loop -Interval 5 -Tools Zoom, FullScreen, Slideshow, Download
+```
+
+With `-Loop`, the first picture follows the last one.
+
 ### Layouts
 
 | `-Layout` | Shows | Needs sizes |
 | --- | --- | --- |
 | `Grid` (default) | squares, cut to fit | no |
 | `Rows` | whole pictures in rows of about one height | yes |
-| `Masonry` | whole pictures in columns | yes |
+| `Columns` | whole pictures in columns of one height | yes |
+| `Masonry` | whole pictures in columns, each as high as it gets | yes |
 
 #### How do whole pictures stand side by side?
 
 --8<-- "examples/how-do-whole-pictures-stand-side-by-side.md"
 
-`Rows` and `Masonry` need the width and height of each picture. Without `-Width` and `-Height`, the browser loads all
+`Rows`, `Columns` and `Masonry` need the width and height of each picture. Without `-Width` and `-Height`, the browser loads all
 pictures first and reads their sizes, so the gallery appears later.
 
 For many or large pictures, give each one a small `-Thumbnail`. The full picture then loads only after a click.
@@ -47,6 +68,8 @@ New-UDGallery -Images {
 }
 ```
 
+[`-FullWidth`](carousel.md#a-start-page) lets the gallery reach from edge to edge of the page.
+
 ### Events and state
 
 `-OnClick` gets `index`, `value` and `title` in `$EventData`. `Get-UDElement` returns `count`, `open`, and `index` and
@@ -61,9 +84,10 @@ New-UDGallery -Images {
 --8<-- "examples/what-did-the-weekend-change-in-the-server-room.md"
 
 - `-Vertical` moves the line up and down.
+- `-MoveOnHover` lets the line follow the mouse. With `-HandleOnly`, only its grip moves it.
 - `-Position` sets where it begins, in percent. `Set-UDElement -Id 'room' -Properties @{ position = 50 }` moves it later.
 - `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high, and the card is as
-  wide as that asks for.
+  wide as that asks for. With [`-FullWidth`](carousel.md#a-start-page), they fill the width and are cut to that height.
 
 ## Where pictures may come from
 

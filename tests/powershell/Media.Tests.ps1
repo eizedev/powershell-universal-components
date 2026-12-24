@@ -48,6 +48,17 @@ Describe 'Every component' {
         (& $Command @Values).ContainsKey('allowedUrl') | Should -BeFalse
         { & $Command @Values -AllowedUrl 'cdn.example.com' } | Should -Throw
     }
+    It '<Command> -FullWidth stands without a card' -ForEach @(
+        @{ Command = 'New-UDCarousel'; Values = @{ Slides = $null } }
+        @{ Command = 'New-UDGallery'; Values = @{ Images = $null } }
+        @{ Command = 'New-UDImageCompare'; Values = @{ Before = '/a.png'; After = '/b.png' } }
+        @{ Command = 'New-UDVideo'; Values = @{ Source = '/a.mp4' } }
+    ) {
+        $wide = & $Command @Values -FullWidth
+        $wide.fullWidth | Should -BeTrue
+        $wide.card | Should -BeFalse
+        (& $Command @Values).ContainsKey('fullWidth') | Should -BeFalse
+    }
     It 'takes a bare number of a size as pixels, and leaves other sizes as they are' {
         (New-UDCarousel -Slides @() -Height 320).height | Should -Be '320px'
         (New-UDVideo '/a.mp4' -Height '50vh').height | Should -Be '50vh'
@@ -146,6 +157,12 @@ Describe 'New-UDCarousel' {
 }
 
 Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
+    It 'New-UDGallery sends the tools of the full size, also one or none' {
+        (New-UDGallery -Images @()).tools | Should -Be 'zoom', 'fullscreen', 'counter', 'thumbnails'
+        (New-UDGallery -Images @() -Tools Download).tools -is [array] | Should -BeTrue
+        (New-UDGallery -Images @() -Tools @()).tools.Count | Should -Be 0
+        { New-UDGallery -Images @() -Tools Share } | Should -Throw
+    }
     It 'sends the pictures, their layout and whether a click enlarges them' {
         $gallery = New-UDGallery -Layout Rows -NoLightbox -Images { New-UDGalleryImage -Image '/a.png' -Alt 'A' -Width 4 -Height 3 }
         $gallery.images | Should -HaveCount 1

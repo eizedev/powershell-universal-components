@@ -2603,7 +2603,7 @@ test("Media: the text of a slide covers neither the components below its picture
     await expect(example.locator(".udmd-controls-below")).toHaveCount(1);
 });
 
-test("Media: a slide that can be clicked shows it, with and without a title", async ({ page }) => {
+test("Media: a slide that can be clicked shows it with -ShowClickHint, with and without a title", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
     const image = await example.locator("img.udmd-image").first().getAttribute("src");
     const content = [{ type: "ud-number", id: "in-slide", value: 42, label: "Servers" }];
@@ -2612,6 +2612,9 @@ test("Media: a slide that can be clicked shows it, with and without a title", as
     await psu("set", { autoPlay: 0, index: 0, slides: [{ image, title: "Berlin" }] });
     await expect(example.locator(marks)).toHaveCount(0);
     await psu("count", "onClick");
+    await expect(example.locator(".swiper-slide-active.udmd-clickable")).toHaveCount(1);
+    await expect(example.locator(marks)).toHaveCount(0);
+    await psu("set", { showClickHint: true });
     for (const slide of kinds) {
         await psu("set", { slides: [slide] });
         const mark = example.locator(marks);
@@ -2620,6 +2623,96 @@ test("Media: a slide that can be clicked shows it, with and without a title", as
         // nothing lies over it
         await expect.poll(() => mark.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return el.parentElement.contains(document.elementFromPoint(x + width / 2, y + height / 2)); }), JSON.stringify(Object.keys(slide))).toBe(true);
     }
+});
+
+test("Media: the pause button goes with -NoPauseButton, and the slides still change", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const pause = example.getByRole("button", { name: "Stop automatic change" });
+    await psu("set", { controls: "none" });
+    await expect(pause).toHaveCount(1);
+    await psu("set", { noPauseButton: true, autoPlay: 1 });
+    await expect(pause).toHaveCount(0);
+    await expect(example.locator(".udmd-controls")).toHaveCount(0);
+    await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
+});
+
+test("Media: every effect shows the whole next slide, and the wheel turns the slides up to the last one", async ({ page, browserName }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "which-effect-suits-a-start-page", "carousel");
+    const active = example.locator(".swiper-slide-active");
+    for (const effect of ["fade", "flip"]) {
+        await psu("setElement", { index: 0 });
+        await expect.poll(async () => (await psu("state")).index).toBe(0);
+        // a carousel takes its effect when it is drawn
+        await psu("set", { effect, speed: 50 });
+        await psu("remount");
+        await expect(example.locator(`.swiper-${effect}`)).toHaveCount(1);
+        await expect(active).toContainText("Oslo");
+        await example.getByRole("button", { name: "Next slide" }).click();
+        await expect(active).toContainText("Madrid");
+        // nothing of the slide before lies over it
+        await expect.poll(() => active.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(x + width / 2, y + height / 2)); }), effect).toBe(true);
+    }
+    // Playwright's WebKit sends no wheel to a page
+    if (browserName === "webkit") return;
+    await psu("setElement", { index: 0 });
+    await expect.poll(async () => (await psu("state")).index).toBe(0);
+    await psu("set", { effect: "slide", mouseWheel: true });
+    await psu("remount");
+    await active.scrollIntoViewIfNeeded();
+    await active.hover();
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(async () => (await psu("state")).index).toBe(1);
+    // Swiper counts another turn of the wheel only after a pause
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
+test("Media: a picture in full size offers the tools of -Tools, and full screen ends with it", async ({ page, browserName }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    const box = page.locator(".udmd-lightbox");
+    const button = (name) => box.getByRole("button", { name, exact: true });
+    const open = () => example.locator(".udmd-tile-button").first().click();
+    await open();
+    await expect(button("Zoom in")).toHaveCount(1);
+    await expect(button("Download")).toHaveCount(0);
+    // the browsers of the tests do not all allow it
+    if (browserName === "chromium") {
+        await button("Full screen").click();
+        await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+        await button("Exit full screen").click();
+        await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+    }
+    await button("Close").click();
+    await expect(box).toHaveCount(0);
+    await psu("set", { tools: ["slideshow", "download", "rotate"], interval: 1 });
+    await open();
+    await expect(button("Zoom in")).toHaveCount(0);
+    await button("Rotate right").click();
+    const [file] = await Promise.all([page.waitForEvent("download"), button("Download").click()]);
+    expect(file.suggestedFilename()).toBe("berlin.svg");
+    await button("Start slideshow").click();
+    await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
+    await button("Close").click();
+    await expect(box).toHaveCount(0);
+    await psu("set", { tools: [] });
+    await open();
+    await expect(box.getByRole("button")).toHaveText(["", "", ""]);
+});
+
+test("Media: with -HandleOnly a click beside the line leaves it, and with -MoveOnHover it follows the mouse", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    const slider = example.locator(".udmd-slider");
+    await slider.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await slider.boundingBox();
+    const at = async () => (await psu("state")).position;
+    await psu("set", { handleOnly: true });
+    await page.mouse.click(x + width * 0.2, y + height / 2);
+    expect(await at()).toBe(50);
+    await psu("set", { handleOnly: false, moveOnHover: true });
+    await page.mouse.move(x + width * 0.3, y + height / 2, { steps: 4 });
+    await expect.poll(at).toBeLessThan(35);
 });
 
 test("Media: a finger hits a button of the carousel beside its drawing", async ({ browser, browserName }) => {

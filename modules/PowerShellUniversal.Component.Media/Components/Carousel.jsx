@@ -62,6 +62,7 @@ export default function Carousel(props) {
     const type = props.carouselType || "slides";
     if (!slides.length) return <Frame props={props} kind="carousel"><p className="udmd-empty">{labels.empty}</p></Frame>;
 
+    const pausable = delay > 0 && !props.noPauseButton;
     const click = (slide, index) => props.onClick?.({ id: props.id, index, value: slide.value ?? null, title: slide.title ?? null });
     // over slides side by side, the arrows would lie on what a reader wants to read
     const controls = props.controls === "over" && !isWide(type) ? "below" : props.controls || "below";
@@ -86,7 +87,7 @@ export default function Carousel(props) {
                 </Swiper>
                 {/* says the slide a reader went to; not while they change by themselves */}
                 <p className="udmd-sr" aria-live={carousel.moving ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
-                {carousel.positions < 2 || (controls === "none" && !delay) ? null : <Controls place={controls} carousel={carousel} labels={labels} slides={slides} dots={type !== "thumbnails"} loop={props.loop} autoplay={delay > 0} />}
+                {carousel.positions < 2 || (controls === "none" && !pausable) ? null : <Controls place={controls} carousel={carousel} labels={labels} slides={slides} dots={type !== "thumbnails"} loop={props.loop} pausable={pausable} />}
             </section>
             {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} onSwiper={setThumbs} /> : null}
         </Frame>

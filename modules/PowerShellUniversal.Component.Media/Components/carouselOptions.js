@@ -1,4 +1,4 @@
-import { A11y, EffectCards, EffectCoverflow, FreeMode, Thumbs } from "swiper/modules";
+import { A11y, EffectCards, EffectCoverflow, EffectFade, EffectFlip, FreeMode, Mousewheel, Thumbs } from "swiper/modules";
 
 /*
  * What each -Type means for Swiper. rewind instead of loop: loop moves the slides' elements around in the
@@ -13,6 +13,12 @@ const TYPES = {
     },
     stack: { effect: "cards", slidesPerView: 1, cardsEffect: { slideShadows: false, perSlideOffset: 10, perSlideRotate: 2 } },
     thumbnails: { slidesPerView: 1 }
+};
+
+// how one wide slide gives way to the next: -Effect
+const EFFECTS = {
+    fade: { effect: "fade", fadeEffect: { crossFade: true } },
+    flip: { effect: "flip", flipEffect: { slideShadows: false } }
 };
 
 /** The fields of a form that may stand in a slide; PSU draws some without a form element. They keep the arrow keys. */
@@ -31,11 +37,14 @@ export const isWide = (type) => type === "slides" || type === "thumbnails";
  */
 export function carouselOptions(props, { reduced, gap }) {
     return {
-        modules: [A11y, EffectCards, EffectCoverflow, Thumbs],
+        modules: [A11y, EffectCards, EffectCoverflow, EffectFade, EffectFlip, Mousewheel, Thumbs],
         ...(TYPES[props.carouselType] || TYPES.slides),
+        ...(isWide(props.carouselType || "slides") ? EFFECTS[props.effect] : undefined),
         spaceBetween: isWide(props.carouselType) || props.carouselType === "stack" ? 0 : gap,
         rewind: Boolean(props.loop),
-        speed: reduced ? 0 : 400,
+        speed: reduced ? 0 : props.speed ?? 400,
+        // at the first and the last slide the page scrolls on
+        mousewheel: props.mouseWheel ? { releaseOnEdges: true } : false,
         watchSlidesProgress: true,
         grabCursor: true,
         // Swiper cancels the pointer event of all others, so they get no mousedown, which MUI's select opens on

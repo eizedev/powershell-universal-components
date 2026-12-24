@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { numericFontSize } from "../../../shared/js/fontSize.js";
+import { useFullWidth } from "./useFullWidth.js";
 
 /*
  * The outer element of every component of this module: the id, -ClassName and -Style, and inside it PSU's
@@ -20,13 +21,14 @@ function Paper({ id, render }) {
 }
 
 export default function Frame({ props, kind, flush = false, children }) {
-    const { id, card, className, style, render } = props;
+    const { id, card, className, style, render, fullWidth } = props;
     const root = useRef(null);
     const [fontSize, setFontSize] = useState(undefined);
     useLayoutEffect(() => setFontSize(numericFontSize(root.current, "--psu-media-font-size")), []);
-    const classes = ["udmd", `udmd-${kind}`, card ? "udmd-carded" : "", card && flush ? "udmd-flush" : "", className || ""].filter(Boolean).join(" ");
+    const wide = useFullWidth(root, Boolean(fullWidth) && typeof render === "function");
+    const classes = ["udmd", `udmd-${kind}`, fullWidth ? "udmd-full" : "", card ? "udmd-carded" : "", card && flush ? "udmd-flush" : "", className || ""].filter(Boolean).join(" ");
     return (
-        <div id={id} ref={root} className={classes} style={{ ...(fontSize ? { "--udmd-font-size": fontSize } : {}), ...(style || {}) }}>
+        <div id={id} ref={root} className={classes} style={{ ...(fontSize ? { "--udmd-font-size": fontSize } : {}), ...wide, ...(style || {}) }}>
             {card ? <Content.Provider value={children}><Paper id={id} render={render} /></Content.Provider> : children}
         </div>
     );
