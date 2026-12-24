@@ -32,10 +32,10 @@ function useVideo(props) {
     const attach = useCallback((video) => {
         element.current = video;
         unwatch.current?.();
-        unwatch.current = video && watchSubtitles(video, latest);
+        unwatch.current = video && watchSubtitles(video, latest, at);
         const before = video && handOver.take(id);
         if (!before || before.source !== source) return;
-        at.current = { time: before.time, playing: before.playing, started: before.started };
+        at.current = { time: before.time, playing: before.playing, started: before.started, subtitles: before.subtitles };
         if (before.time) video.currentTime = before.time;
         if (!before.started) return;
         // a film the reader stopped stays stopped, also with -AutoPlay
@@ -50,7 +50,7 @@ function useVideo(props) {
     const note = (event, playing, name) => {
         // an element without its film stops when the player is taken down; a start may come before the film
         if (!event.target.isConnected || (!playing && !event.target.readyState)) return;
-        at.current = { time: event.target.currentTime, playing, started: true };
+        at.current = { ...at.current, time: event.target.currentTime, playing, started: true };
         if (name) latest.current[name]?.({ id, time: Math.round(event.target.currentTime) });
     };
     return {
@@ -73,10 +73,12 @@ export default function Video(props) {
     const reduced = useReducedMotion();
     const video = useVideo(props);
     const [failed, setFailed] = useState(null);
-    // an iPhone refuses a film that has subtitles before it is loaded, so they follow it
+    // a real iPhone, unlike the simulator and a Mac, refuses a film that has subtitles before it is loaded: they follow it
     const [loaded, setLoaded] = useState(null);
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
     const source = address(props.source);
+    // a film the app comes back to is loaded anew
+    if (loaded && loaded !== source) setLoaded(null);
     if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
     const tracks = listOf(props.captions).filter((track) => address(track.source));
     // without it, a browser loads no subtitles from another server; the video then needs that permission too
@@ -95,7 +97,7 @@ export default function Video(props) {
                             onError={() => setFailed(source)}
                             onLoadedMetadata={() => setLoaded(source)}
                         >
-                            {loaded === source && tracks.map((track) => (
+                            {loaded && tracks.map((track) => (
                                 <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} />
                             ))}
                         </video>

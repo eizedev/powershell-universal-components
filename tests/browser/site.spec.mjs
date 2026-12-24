@@ -2933,32 +2933,44 @@ test("Media: a finger hits a button of the carousel beside its drawing", async (
     await context.close();
 });
 
-test("Media: -ShowCaptions switches the first subtitles on, and only with it", async ({ page }) => {
-    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
-    const modes = () => example.locator("video").evaluate((el) => (el.readyState ? [...el.textTracks].map((track) => track.mode === "showing") : null));
-    for (const showCaptions of [true, false]) {
-        await example.locator("video").evaluate((el) => { el.dataset.before = ""; });
+for (const showCaptions of [true, false]) {
+    test(`Media: the first subtitles are ${showCaptions ? "on with" : "off without"} -ShowCaptions, and the reader's own choice stays after a remount`, async ({ page }) => {
+        const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+        const film = example.locator("video");
+        const showing = () => film.evaluate((el) => (el.readyState && !("before" in el.dataset) ? [...el.textTracks].map((track) => track.mode === "showing") : null));
+        const remount = async () => {
+            await film.evaluate((el) => { el.dataset.before = ""; });
+            await psu("remount");
+        };
         await psu("set", { showCaptions });
-        await psu("remount");
-        await expect(example.locator("video:not([data-before])")).toHaveCount(1);
-        await expect.poll(modes).toEqual([showCaptions, false]);
-        // the reader's own choice stays
-        await example.locator("video").evaluate((el, on) => { el.textTracks[0].mode = on ? "disabled" : "showing"; return el.play(); }, showCaptions);
+        await remount();
+        await expect.poll(showing).toEqual([showCaptions, false]);
+        await film.evaluate((el, on) => { el.textTracks[0].mode = on ? "disabled" : "showing"; return el.play(); }, showCaptions);
         await page.waitForTimeout(500);
-        expect(await modes()).toEqual([!showCaptions, false]);
-    }
-});
+        expect(await showing()).toEqual([!showCaptions, false]);
+        await remount();
+        await expect.poll(showing).toEqual([!showCaptions, false]);
+    });
+}
 
-test("Media: the subtitles follow the film, which an iPhone refuses with them", async ({ page }) => {
+test("Media: the subtitles follow the film, also one the app comes back to, as an iPhone refuses it with them", async ({ page }) => {
     await page.addInitScript(() => {
         window.tracksAtStart = [];
         document.addEventListener("loadstart", (event) => { if (event.target.localName === "video") window.tracksAtStart.push(event.target.querySelectorAll("track").length); }, true);
     });
-    await openPage(page, "/media/video/");
-    const film = page.locator('[data-example="what-is-in-the-server-room"] video');
-    await expect.poll(() => film.evaluate((el) => el.textTracks.length)).toBe(2);
+    // a film that never answers
+    await page.route(/\?slow$/, () => {});
+    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const tracks = () => film.evaluate((el) => el.textTracks.length);
+    await expect.poll(tracks).toBe(2);
+    const source = await film.getAttribute("src");
+    await psu("set", { source: `${source}?slow` });
+    await expect.poll(tracks).toBe(0);
+    await psu("set", { source });
+    await expect.poll(tracks).toBe(2);
     const atStart = await page.evaluate(() => window.tracksAtStart);
-    expect(atStart.length).toBeGreaterThan(0);
+    expect(atStart.length).toBeGreaterThan(1);
     expect(atStart.every((count) => count === 0)).toBe(true);
 });
 

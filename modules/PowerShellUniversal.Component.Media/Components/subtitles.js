@@ -40,17 +40,40 @@ function keepLifted(video) {
 }
 
 /**
- * Keeps the subtitles of a video above its controls, also in full screen, and switches the first one on when
- * the latest props have `showCaptions`. Returns what ends it.
+ * Shows the subtitles the reader chose before (`subtitles` in `at`: a language, or null for none), else the first
+ * one with `showCaptions`, and notes what the reader chooses. Returns what ends it.
  */
-export function watchSubtitles(video, latest) {
-    // each browser picks subtitles in its own way as they are added, Safari none: this comes after its choice and
-    // before the reader's
-    const pick = () => { if (latest.current.showCaptions) [...video.textTracks].forEach((track, i) => { track.mode = i ? "disabled" : "showing"; }); };
+function keepChoice(video, latest, at) {
+    // the language this function shows itself, which is no choice of the reader
+    let own = null;
+    const wanted = (tracks) => {
+        const { subtitles } = at.current;
+        return tracks.find((track) => track.language === subtitles) || (subtitles !== null && latest.current.showCaptions ? tracks[0] : undefined);
+    };
+    // each browser picks subtitles in its own way as they are added, Safari none: this comes after its choice
+    const pick = () => {
+        if (at.current.subtitles === undefined && !latest.current.showCaptions) return;
+        const tracks = [...video.textTracks];
+        const shown = wanted(tracks);
+        own = shown?.language ?? null;
+        for (const track of tracks) track.mode = track === shown ? "showing" : "disabled";
+    };
+    const note = () => {
+        const tracks = [...video.textTracks];
+        const shown = tracks.find((track) => track.mode === "showing")?.language ?? null;
+        if (tracks.length && (shown !== own || at.current.subtitles !== undefined)) at.current.subtitles = shown;
+    };
     video.textTracks.addEventListener("addtrack", pick);
-    const drop = CSS.supports("-moz-appearance", "none") ? keepLifted(video) : undefined;
+    video.textTracks.addEventListener("change", note);
     return () => {
         video.textTracks.removeEventListener("addtrack", pick);
-        drop?.();
+        video.textTracks.removeEventListener("change", note);
     };
+}
+
+/** Keeps the subtitles of a video above its controls, also in full screen, and the reader's choice of them. Returns what ends it. */
+export function watchSubtitles(video, latest, at) {
+    const ends = [keepChoice(video, latest, at)];
+    if (CSS.supports("-moz-appearance", "none")) ends.push(keepLifted(video));
+    return () => ends.forEach((end) => end());
 }
