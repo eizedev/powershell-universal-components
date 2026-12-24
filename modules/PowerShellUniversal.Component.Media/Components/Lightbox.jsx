@@ -9,6 +9,7 @@ import Slideshow from "yet-another-react-lightbox/plugins/slideshow";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import { fileName, lightboxLabels } from "./lightboxOptions.js";
+import ToolbarHeight from "./ToolbarHeight";
 
 // the names of -Tools, in the order of their buttons
 const TOOLS = { counter: Counter, slideshow: Slideshow, rotate: Rotate, zoom: Zoom, download: Download, fullscreen: Fullscreen, thumbnails: Thumbnails };
@@ -31,6 +32,7 @@ export default function Lightbox({ images, index, tools, loop, interval = 5, lab
             carousel={{ finite: !loop }}
             slideshow={{ delay: interval * 1000 }}
             captions={{ showToggle: tools.includes("captions") }}
+            toolbar={{ buttons: [<ToolbarHeight key="height" />, "close"] }}
             controller={{ closeOnBackdropClick: true }}
             animation={reduced ? { fade: 0, swipe: 0, navigation: 0, zoom: 0 } : undefined}
             labels={lightboxLabels(labels)}

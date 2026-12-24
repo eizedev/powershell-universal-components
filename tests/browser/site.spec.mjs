@@ -2648,24 +2648,36 @@ test("Media: a carousel within a carousel looks the same whatever the outer one 
     const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
     const image = await example.locator(".udmd-image").first().getAttribute("src");
     const inner = { type: "ud-carousel", id: "inner", card: true, slides: [{ image, title: "One", text: "With a picture" }, { title: "Two", text: "Without one" }] };
+    const compare = { type: "ud-image-compare", id: "compare", card: false, before: image, after: image };
     const plain = { autoPlay: 0, index: 0, card: true, carouselType: "slides", controls: "below", height: undefined, fullWidth: false, style: { "--udmd-gutter": "60px" } };
-    const look = () => example.locator("#inner .udmd-stage").evaluate((stage) => [stage, ...stage.querySelectorAll(".swiper *, .udmd-controls, .udmd-controls *")].map((el) => {
+    const look = () => example.locator("#inner .udmd-stage").evaluate((stage) => [stage, ...stage.querySelectorAll(".swiper *, .udmd-controls, .udmd-controls *"), ...document.querySelectorAll("#compare .udmd-slider")].map((el) => {
         const css = getComputedStyle(el);
         return `${el.className?.baseVal ?? el.className}: ${["position", "display", "padding", "min-height", "max-height", "aspect-ratio", "overflow", "pointer-events", "border-width", "border-radius", "flex", "align-self", "grid-area", "background-color", "color"].map((name) => css.getPropertyValue(name)).join(" | ")}`;
     }));
     // the inner one as wide each time: from 600 pixels on, its text stands on the picture
     for (const width of ["640px", "300px"]) {
-        const slides = [{ content: [{ ...inner, style: { width } }] }, { image, title: "Second" }];
+        const slides = [{ content: [{ ...inner, style: { width } }, { ...compare, style: { width } }] }, { image, title: "Second" }];
         await psu("set", { ...plain, slides });
         await expect(example.locator("#inner")).toHaveCSS("width", width);
         const alone = await look();
         for (const carouselType of ["slides", "thumbnails", "cards", "coverflow", "stack"]) {
-            for (const outer of [{ controls: "over", height: "600px" }, { controls: "none", autoPlay: 60 }, { card: false, fullWidth: true }, { effect: "fade" }, { effect: "flip" }]) {
+            for (const outer of [{ controls: "over", height: "600px" }, { controls: "none", autoPlay: 60 }, { card: false, fullWidth: true }, { effect: "fade" }, { effect: "flip" }, { height: "300px" }]) {
                 await psu("set", { ...plain, slides, effect: "slide", carouselType, ...outer });
                 await expect.poll(look, `${width} ${carouselType} ${JSON.stringify(outer)}`).toEqual(alone);
             }
         }
     }
+    // a slide a click does something with
+    await psu("set", { ...plain, slides: [{ content: [{ ...inner, style: { width: "300px" } }] }, { image, title: "Second" }] });
+    await expect(example.locator("#inner")).toHaveCSS("width", "300px");
+    const before = await look();
+    await psu("count", "onClick");
+    const button = example.locator(".udmd-stage").first().locator("> .swiper > .swiper-wrapper > .swiper-slide > .udmd-sr").first();
+    await expect(button).toBeAttached();
+    await page.keyboard.press("Tab");
+    await button.focus();
+    expect(await look()).toEqual(before);
+    await expect(example.locator("#inner .udmd-slide").first()).toHaveCSS("outline-style", "none");
     // the arrows of the outer one follow its own pictures
     await psu("set", { ...plain, controls: "over" });
     const outer = example.locator(".udmd-stage").first();
@@ -2693,22 +2705,27 @@ test("Media: dragging the row of small pictures never turns a carousel around it
 });
 
 test("Media: on a phone, all tools of the full size and the title stand on the screen", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
-    await psu("set", { tools: ["zoom", "fullscreen", "counter", "thumbnails", "slideshow", "download", "rotate", "captions"] });
-    await example.locator("button.udmd-tile-button").first().click();
-    const buttons = page.locator(".udmd-lightbox .yarl__toolbar button");
-    await expect(buttons.first()).toBeVisible();
-    expect(await buttons.count()).toBeGreaterThan(7);
-    for (const button of await buttons.all()) {
-        const { x, width } = await button.boundingBox();
-        expect(x).toBeGreaterThanOrEqual(0);
-        expect(x + width).toBeLessThanOrEqual(390);
+    const [toolbar, title] = [page.locator(".udmd-lightbox .yarl__toolbar"), page.locator(".udmd-lightbox .yarl__slide_title").first()];
+    const all = ["zoom", "fullscreen", "counter", "thumbnails", "slideshow", "download", "rotate", "captions"];
+    for (const [width, tools] of [[390, all], [390, ["zoom", "fullscreen", "download"]], [320, ["zoom", "fullscreen", "download"]], [320, []]]) {
+        await page.setViewportSize({ width, height: 844 });
+        await psu("set", { tools });
+        await example.locator("button.udmd-tile-button").first().click();
+        await expect(title).toBeVisible();
+        for (const button of await toolbar.getByRole("button").all()) {
+            const box = await button.boundingBox();
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+        }
+        // whole, and right below the tools
+        expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        const gap = async () => { const [bar, text] = [await toolbar.boundingBox(), await title.boundingBox()]; return text.y - bar.y - bar.height; };
+        await expect.poll(gap).toBeGreaterThanOrEqual(-1);
+        expect(await gap()).toBeLessThan(20);
+        await page.keyboard.press("Escape");
+        await expect(toolbar).toHaveCount(0);
     }
-    const title = page.locator(".udmd-lightbox .yarl__slide_title").first();
-    const [text, bar] = [await title.boundingBox(), await page.locator(".udmd-lightbox .yarl__toolbar").boundingBox()];
-    expect(text.width).toBeGreaterThan(40);
-    expect(text.y).toBeGreaterThanOrEqual(bar.y + bar.height - 8);
 });
 
 test("Media: a button on the picture stays readable under the mouse", async ({ page }) => {

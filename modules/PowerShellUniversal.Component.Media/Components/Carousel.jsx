@@ -23,11 +23,11 @@ function onArrowKey(event, step) {
     step(by);
 }
 
-/** Whether an element can still scroll by these distances, in the direction of the larger one. */
-function canScroll(element, { deltaX, deltaY }) {
+/** Whether an element can still scroll that way: in the direction of the larger distance, and sideways with Shift. */
+function canScroll(element, { deltaX, deltaY, shiftKey }) {
     const { overflowX, overflowY } = getComputedStyle(element);
-    const [delta, overflow, at, most] = Math.abs(deltaX) > Math.abs(deltaY)
-        ? [deltaX, overflowX, element.scrollLeft, element.scrollWidth - element.clientWidth]
+    const [delta, overflow, at, most] = shiftKey || Math.abs(deltaX) > Math.abs(deltaY)
+        ? [deltaX || deltaY, overflowX, element.scrollLeft, element.scrollWidth - element.clientWidth]
         : [deltaY, overflowY, element.scrollTop, element.scrollHeight - element.clientHeight];
     return /auto|scroll/.test(overflow) && (delta < 0 ? at : most - at) >= 1;
 }

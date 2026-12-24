@@ -378,7 +378,7 @@
     color: var(--udmd-muted);
 }
 
-.udmd-clickable :is(.udmd-change, .udmd-text) {
+.udmd-tile.udmd-clickable :is(.udmd-change, .udmd-text) {
     padding-inline-end: var(--udmd-icon-size);
 }
 
@@ -438,7 +438,7 @@
 }
 
 /* the effects of Swiper reach into a carousel in a slide: its own slides show and answer as without them */
-.udmd-content .swiper:not(.swiper-fade, .swiper-flip, .swiper-cards, .swiper-coverflow) > .swiper-wrapper > .swiper-slide {
+.udmd-content :is(.udmd-stage > .swiper, .udmd-thumbnails):not(.swiper-fade, .swiper-flip, .swiper-cards, .swiper-coverflow) > .swiper-wrapper > .swiper-slide {
     overflow: visible;
     pointer-events: inherit;
 }
@@ -943,20 +943,24 @@
     opacity: var(--udmd-thumbnail-opacity);
 }
 
-/* on a phone, many -Tools need a second row, and the title stands below them */
-.udmd-lightbox .yarl__toolbar {
-    flex-wrap: wrap;
-    max-width: 100%;
-    box-sizing: border-box;
-}
-
+/* on a phone, the title stands below the tools, which may need two rows */
 @media (max-width: 600px) {
-    .udmd-lightbox:has(.yarl__toolbar > :nth-child(6)) {
-        --yarl__slide_title_container_top: calc(2 * (var(--udmd-control-size) + var(--udmd-space-4)));
+    .udmd-lightbox {
+        --yarl__slide_title_container_top: calc(var(--udmd-toolbar-height, 0px) - var(--udmd-space-4));
     }
 
-    .udmd-lightbox:has(.yarl__toolbar > :nth-child(6)) .yarl__slide_title {
+    .udmd-lightbox .yarl__toolbar {
+        flex-wrap: wrap;
         max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .udmd-lightbox .yarl__slide_title {
+        max-width: 100%;
+    }
+
+    .udmd-lightbox .yarl__slide {
+        padding-top: calc(var(--udmd-toolbar-height, 0px) + var(--udmd-control-size));
     }
 }
 
@@ -980,11 +984,6 @@
 
 .udmd-slider {
     aspect-ratio: var(--udmd-image-ratio);
-}
-
-.udmd-full > .udmd-stage > .udmd-slider {
-    width: 100%;
-    max-height: var(--udmd-max-height);
 }
 
 .udmd-fixed > .udmd-slider {

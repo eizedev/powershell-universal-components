@@ -39,7 +39,7 @@ New-UDPage -Name 'Start' -DefaultHomePage -Content {
 ![Start page in the light theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-light.png#only-light)
 ![Start page in the dark theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-dark.png#only-dark)
 
-Put it directly on the page: [the rule for `-FullWidth`](index.md#what-all-commands-share).
+A carousel with `-FullWidth` stands directly on the page: [What all commands share](index.md#what-all-commands-share).
 
 A carousel takes its width from what stands around it. In a modal, it needs `Show-UDModal -FullWidth`.
 
