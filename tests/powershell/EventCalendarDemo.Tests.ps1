@@ -211,6 +211,15 @@ Describe 'Demo module' {
             $booking.Room | Should -Be 'boreal'
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
         }
+        It 'says that a booking is gone after the session ended' {
+            $saved = $Session:EventCalendarRooms
+            try {
+                $Session:EventCalendarRooms = $null
+                $global:EventData = [pscustomobject]@{ id = 'b1'; start = '2026-01-05T08:00:00'; end = '2026-01-05T09:00:00'; resourceId = 'atlas' }
+                & $script:pages.Rooms.onChange.ScriptBlock
+                $global:EventCalendarDemoToasts[-1] | Should -Match 'is gone'
+            } finally { $Session:EventCalendarRooms = $saved }
+        }
         It 'deletes a booking, and an empty list stays empty' {
             $global:EventData = [pscustomobject]@{ id = 'b3' }
             & $script:pages.Rooms.onDelete.ScriptBlock

@@ -296,7 +296,8 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
         } -OnChange {
             $ErrorActionPreference = 'Stop'
             . $bookingCheck
-            $booking = $Session:EventCalendarRooms[[string]$EventData.id]
+            # a session that ended has no bookings any more
+            $booking = if ($Session:EventCalendarRooms) { $Session:EventCalendarRooms[[string]$EventData.id] }
             $room = if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }
             $moved = if ($booking) { Read-RoomBooking -Data $EventData -Room $room -Rooms $rooms.Id -MaxHours $maxBookingHours }
             $taken = if ($moved -and $moved -isnot [string]) {
