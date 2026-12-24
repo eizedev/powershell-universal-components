@@ -174,12 +174,27 @@ Describe 'Demo module' {
                 $Session:EventCalendarRooms = $saved
             }
         }
-        It 'hands the room handlers values only, no script blocks' {
-            foreach ($handler in 'onCreate', 'onChange', 'onDelete') {
-                $names = $script:pages.Rooms.$handler.ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.VariableExpressionAst] }, $true).VariablePath.UserPath | Sort-Object -Unique
-                $names | Should -Not -BeNullOrEmpty
-                foreach ($name in $names) { Get-Variable -Name $name -ValueOnly -ErrorAction Ignore | Should -Not -BeOfType [scriptblock] -Because "$handler uses $name" }
+        It 'books and moves nothing for a list as the room, or without the check of a booking' {
+            $roomsPage = $script:pages.Rooms
+            $booking = $Session:EventCalendarRooms['b1']
+            $before = $Session:EventCalendarRooms.Count
+            $free = $booking.Start.Date.AddDays(3)
+            $list = [pscustomobject]@{ id = 'b1'; start = $free.AddHours(8).ToString('s'); end = $free.AddHours(9).ToString('s'); resourceId = @('atlas', 'boreal') }
+            $good = [pscustomobject]@{ id = 'b1'; start = $list.start; end = $list.end; resourceId = 'atlas' }
+            $state = $booking | ConvertTo-Json
+            $global:EventData = $list
+            foreach ($handler in 'onCreate', 'onChange') {
+                & $roomsPage.$handler.ScriptBlock
+                $global:EventCalendarDemoToasts[-1] | Should -Match 'Pick a room' -Because $handler
             }
+            $saved = $bookingCheck
+            try {
+                $bookingCheck = Join-Path $TestDrive 'missing.ps1'
+                $global:EventData = $good
+                foreach ($handler in 'onCreate', 'onChange') { { & $roomsPage.$handler.ScriptBlock } | Should -Throw -Because $handler }
+            } finally { $bookingCheck = $saved }
+            $Session:EventCalendarRooms.Count | Should -Be $before
+            $booking | ConvertTo-Json | Should -Be $state
         }
         It 'moves a booking to a free room and back where it was when the room is taken' {
             $roomsPage = $script:pages.Rooms

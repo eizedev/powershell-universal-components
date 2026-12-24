@@ -197,7 +197,8 @@ $bookingColumns = @{ Resource = 'Room'; Subtitle = 'By'; Type = 'Kind' }
 # $maxBookingHours long, and while the session has fewer than $maxBookings bookings.
 $maxBookingHours = 10
 $maxBookings = 50
-# the check of a booking is a function in a file of its own; each handler that checks one loads that file
+# the check of a booking is a function in a file of its own; each handler that checks one loads that file.
+# $ErrorActionPreference = 'Stop' in these handlers: when the check fails, nothing is booked or moved.
 $bookingCheck = Join-Path $PSScriptRoot 'Read-RoomBooking.ps1'
 #endregion
 
@@ -273,6 +274,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
         New-UDEventCalendar @calendar -OnCreate {
+            $ErrorActionPreference = 'Stop'
             . $bookingCheck
             $new = Read-RoomBooking -Data $EventData -Room $EventData.resourceId -Rooms $rooms.Id -MaxHours $maxBookingHours
             $taken = if ($new -isnot [string]) {
@@ -292,6 +294,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             }
             Set-UDEventCalendarData -Id 'rooms' -Events ($Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns)
         } -OnChange {
+            $ErrorActionPreference = 'Stop'
             . $bookingCheck
             $booking = $Session:EventCalendarRooms[[string]$EventData.id]
             $room = if ($EventData.resourceId) { $EventData.resourceId } else { $booking.Room }
