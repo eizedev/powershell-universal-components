@@ -2347,7 +2347,7 @@ test("Media: Set-UDElement moves a carousel each time, and a remount keeps the s
     expect(await calls()).toEqual({});
 });
 
-test("Media: the mouse selects text in a table of a slide and does not page", async ({ page }) => {
+test("Media: dragging in a table, an image comparison or a part with the class for it does not page", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
     const drag = async (target) => {
         const box = await target.boundingBox();
@@ -2357,17 +2357,19 @@ test("Media: the mouse selects text in a table of a slide and does not page", as
         await page.mouse.up();
     };
     const content = example.locator(".udmd-content").first();
-    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table>"));
+    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table><div class='udmd-compare'>Compare</div><div class='swiper-no-swiping'>Map</div>"));
     await example.scrollIntoViewIfNeeded();
-    await drag(page.locator("#in-slide td"));
-    await page.waitForTimeout(500);
-    expect((await psu("state")).index).toBe(0);
+    for (const part of ["#in-slide td", ".udmd-compare", ".swiper-no-swiping"]) {
+        await drag(content.locator(part));
+        await page.waitForTimeout(500);
+        expect((await psu("state")).index, part).toBe(0);
+    }
     await drag(content.locator(".udmd-number"));
     await expect.poll(async () => (await psu("state")).index).toBeGreaterThan(0);
 });
 
-test("Media: a select box in a slide gets the press of the mouse it opens on", async ({ page }) => {
-    const { example } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
+test("Media: a select box in a slide gets the press of the mouse it opens on, and keeps the arrow keys", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
     await example.locator(".udmd-content").first().evaluate((el) => {
         // the elements of PSU's New-UDSelect (MUI)
         el.insertAdjacentHTML("beforeend", "<div class='MuiInputBase-root'><div id='select-in-slide' role='combobox' tabindex='0'>Berlin</div></div>");
@@ -2375,6 +2377,9 @@ test("Media: a select box in a slide gets the press of the mouse it opens on", a
     });
     await page.locator("#select-in-slide").click();
     await expect(page.locator("#select-in-slide")).toHaveAttribute("data-pressed", "true");
+    await page.locator("#select-in-slide").press("ArrowRight");
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
 });
 
 test("Media: a number keeps what Set-UDElement set through a remount, and a new value from the command wins", async ({ page }) => {

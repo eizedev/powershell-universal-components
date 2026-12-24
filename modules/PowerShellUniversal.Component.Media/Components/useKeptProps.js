@@ -8,8 +8,8 @@ const without = (values, names) => Object.fromEntries(Object.entries(values).fil
 
 /**
  * The props with what Set-UDElement changed in them. PSU merges those changes into the props but loses them when it
- * mounts the component again (shared/js/handOver.js), so the old component leaves them for the new one. A value from a
- * command that ran again, or a newer Set-UDElement, wins.
+ * mounts the component again (shared/js/handOver.js), so the old component leaves them for the new one. A newer
+ * Set-UDElement wins, and so does another value from a command that ran again.
  * @param {string[]} names the props to keep, all of them plain values
  */
 export function useKeptProps(props, names) {

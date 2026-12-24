@@ -977,7 +977,8 @@
 }
 
 /* what does not fit is cut at a line */
-.udmd :is(.udmd-side, .udmd-grid) .udmd-missing > span {
+.udmd .udmd-side .udmd-missing > span,
+.udmd.udmd-gallery .udmd-missing > span {
     display: -webkit-box;
     overflow: hidden;
     min-width: 0;

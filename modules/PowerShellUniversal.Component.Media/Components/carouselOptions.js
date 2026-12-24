@@ -15,6 +15,9 @@ const TYPES = {
     thumbnails: { slidesPerView: 1 }
 };
 
+/** The fields of a form that may stand in a slide; PSU draws some without a form element. They keep the mouse and the arrow keys. */
+export const FIELDS = "input, textarea, select, [contenteditable], [role=combobox], [role=slider]";
+
 /** Whether the whole width belongs to one slide. */
 export const isWide = (type) => type === "slides" || type === "thumbnails";
 
@@ -32,9 +35,9 @@ export function carouselOptions(props, { reduced, gap }) {
         speed: reduced ? 0 : 400,
         watchSlidesProgress: true,
         grabCursor: true,
-        // A slide may hold a form: these keep the mouse to themselves. Swiper cancels the pointer event of all others,
-        // so they get no mousedown, which MUI's select opens on.
-        noSwipingSelector: "input, textarea, select, table, .MuiInputBase-root, [role=combobox], .ud-mu-slider, .MuiSlider-root, [contenteditable]",
+        // These keep the mouse to themselves. Swiper cancels the pointer event of all others, so they get no
+        // mousedown, which MUI's select opens on. The last one is Swiper's own class, for the parts of an app.
+        noSwipingSelector: `${FIELDS}, table, .MuiInputBase-root, .ud-mu-slider, .MuiSlider-root, .udmd-compare, .swiper-no-swiping`,
         // a stylesheet or a grid may change the size without a resize of the window
         observer: true,
         resizeObserver: true,

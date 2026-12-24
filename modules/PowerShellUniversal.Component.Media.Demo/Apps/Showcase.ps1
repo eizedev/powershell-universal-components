@@ -93,7 +93,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
     }
     New-UDPage -Name 'With PSU components' -Url '/psu' -Content {
         New-UDTypography @heading -Text 'What can stand in a slide?'
-        New-UDTypography @sentence -Text 'Everything PSU has. Sort the table, move the slider, send the form: the slide stays where it is.'
+        New-UDTypography @sentence -Text 'Here a table, a chart, a form and tabs. Sort the table, move the slider, send the form: the slide stays where it is.'
         New-UDCarousel -Id 'parts' -Label 'PSU components in slides' -Slides {
             New-UDCarouselSlide -Value 'table' -Content {
                 New-UDTable -Id 'parts-table' -Title 'Servers per site' -Data ($sites | Select-Object Name, Servers, Contact) -ShowSort -ShowSearch -ShowPagination -PageSize 5 -RemoveCard -Columns @(
@@ -137,7 +137,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
             Set-UDElement -Id 'steered-servers' -Properties @{ value = $sites[$EventData.index].Servers; label = "Servers in $($EventData.value)" }
         }
         New-UDTypography @heading -Text 'How do they look side by side?'
-        New-UDTypography @sentence -Text 'Left a number of this module, right a card of PSU. Paging above changes the number.'
+        New-UDTypography @sentence -Text 'Left a number of this module, right a card of PSU. Paging above changes only the number.'
         New-UDGrid -Container -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDNumber -Id 'steered-servers' -Value $sites[0].Servers -Label 'Servers in Berlin' -Icon (New-UDIcon -Icon Server) }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDCard -Id 'plain-card' -Title 'Servers in Berlin' -Content { New-UDTypography -Variant h4 -Text "$($sites[0].Servers)" } }

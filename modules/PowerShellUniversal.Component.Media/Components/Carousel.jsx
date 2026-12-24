@@ -4,7 +4,7 @@ import Controls from "./Controls";
 import Frame from "./Frame";
 import Picture from "./Picture";
 import Slide from "./Slide";
-import { autoPlayDelay, carouselOptions, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
+import { autoPlayDelay, carouselOptions, FIELDS, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
 import { fill, labelsOf } from "./labels.js";
 import { listOf } from "./listOf.js";
 import { mediaSource } from "./sources.js";
@@ -18,13 +18,12 @@ const GAP = { "--udmd-space-4": 16 };
 /** The arrow keys turn the slides while the carousel has the focus, but not while the reader types in one. */
 function onArrowKey(event, step) {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!by || event.defaultPrevented || event.target.closest("input, textarea, select, [contenteditable], [role=slider], [role=tablist], [role=listbox], [role=grid]")) return;
+    if (!by || event.defaultPrevented || event.target.closest(`${FIELDS}, [role=tablist], [role=listbox], [role=grid]`)) return;
     event.preventDefault();
     step(by);
 }
 
-// PSU draws some of its fields without a form element
-const CONTROLS = "a, button, input, textarea, select, label, [contenteditable], [role=button], [role=combobox], [role=slider], [role=tab], [role=option]";
+const CONTROLS = `${FIELDS}, a, button, label, [role=button], [role=tab], [role=option]`;
 
 /**
  * What makes a slide a target for the mouse; what stands in it keeps its own clicks, also a list that PSU
