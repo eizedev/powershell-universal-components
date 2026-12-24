@@ -2403,8 +2403,7 @@ test("Media: the line between two pictures goes back to the same place each time
     }
 });
 
-test("Media: a film goes on after a remount without a second -OnPlay, and a stopped one stays stopped", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "Playwright's WebKit never starts a WebM file with preload=metadata, also in a plain video element");
+test("Media: a film goes on after a remount without a second -OnPlay, and a stopped one stays stopped", async ({ page }) => {
     const { example, psu, calls } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
     const film = example.locator("video");
     const playing = async () => [(await psu("state")).playing, !(await film.evaluate((v) => v.paused))];

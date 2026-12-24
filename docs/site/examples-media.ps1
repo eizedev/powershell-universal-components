@@ -96,7 +96,7 @@
                 @{ source = '/assets/media/tour.en.vtt'; language = 'en'; label = 'English' }
                 @{ source = '/assets/media/tour.de.vtt'; language = 'de'; label = 'Deutsch' }
             )
-            New-UDVideo -Source '/assets/media/tour.webm' -Title 'A walk through the server room' -Captions $subtitles -ShowCaptions -OnEnd {
+            New-UDVideo -Source '/assets/media/tour.mp4' -Poster '/assets/media/tour.jpg' -Title 'A walk through the server room' -Captions $subtitles -ShowCaptions -OnEnd {
                 Show-UDToast -Message 'Seen to the end.'
             }
         }

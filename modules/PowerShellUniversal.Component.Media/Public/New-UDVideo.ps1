@@ -3,7 +3,7 @@ function New-UDVideo {
     .SYNOPSIS
         Plays a video file in the Video.js player.
     .DESCRIPTION
-        For files the browser can play, such as MP4 and WebM, from the app's own server or a web address. The
+        For files the browser can play, best MP4 with H.264, from the app's own server or a web address. The
         player stands on PSU's own New-UDPaper, as a table does; -NoCard leaves it out.
 
         Get-UDElement returns time and duration in seconds, and playing.
@@ -18,7 +18,7 @@ function New-UDVideo {
     .PARAMETER Label
         What the video shows, for screen readers. Without it, the title.
     .PARAMETER Poster
-        The address of a picture to show before the start.
+        The address of a picture to show before the start. Without it, an iPhone shows a black area.
     .PARAMETER Captions
         Subtitles as WebVTT files: hashtables with source, language (such as de) and label.
     .PARAMETER ShowCaptions

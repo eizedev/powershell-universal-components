@@ -14,7 +14,7 @@
 $media = @((Join-Path $PSScriptRoot '..' 'Media'), (Join-Path $PSScriptRoot '..' '..' '..' 'docs' 'assets' 'media')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 # -Width cuts a drawing of 1280 x 720 to its middle, for pictures of several shapes
 function Get-ShowcaseFile([string]$Name, [int]$Width) {
-    $type = @{ '.svg' = 'image/svg+xml'; '.webm' = 'video/webm'; '.vtt' = 'text/vtt' }[[System.IO.Path]::GetExtension($Name)]
+    $type = @{ '.svg' = 'image/svg+xml'; '.mp4' = 'video/mp4'; '.jpg' = 'image/jpeg'; '.vtt' = 'text/vtt' }[[System.IO.Path]::GetExtension($Name)]
     $bytes = [System.IO.File]::ReadAllBytes((Join-Path $media $Name))
     if ($Width) { $bytes = [System.Text.Encoding]::UTF8.GetBytes([System.Text.Encoding]::UTF8.GetString($bytes).Replace('width="1280" height="720" viewBox="0 0 1280 720"', "width=""$Width"" height=""720"" viewBox=""$((1280 - $Width) / 2) 0 $Width 720""")) }
     'data:{0};base64,{1}' -f $type, [Convert]::ToBase64String($bytes)
@@ -37,7 +37,8 @@ foreach ($site in $sites) {
 # read here and not on the pages: PSU gives a page this script's variables, but not its functions
 $racks = @{ Before = Get-ShowcaseFile 'rack-before.svg'; After = Get-ShowcaseFile 'rack-after.svg' }
 $film = @{
-    Source   = Get-ShowcaseFile 'tour.webm'
+    Source   = Get-ShowcaseFile 'tour.mp4'
+    Poster   = Get-ShowcaseFile 'tour.jpg'
     Captions = @{ source = Get-ShowcaseFile 'tour.en.vtt'; language = 'en'; label = 'English' }, @{ source = Get-ShowcaseFile 'tour.de.vtt'; language = 'de'; label = 'Deutsch' }
 }
 

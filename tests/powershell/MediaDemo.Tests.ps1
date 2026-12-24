@@ -26,7 +26,7 @@ Describe 'Demo module' {
         [version]$required.ModuleVersion | Should -BeLessOrEqual ([version]$module.ModuleVersion)
     }
     It 'is built with its pictures and film, and links that work outside the repository' {
-        Join-Path $script:built.FullName 'Media' 'tour.webm' | Should -Exist
+        Join-Path $script:built.FullName 'Media' 'tour.mp4' | Should -Exist
         Join-Path $script:built.FullName 'Media' 'berlin.svg' | Should -Exist
         Get-Content -LiteralPath (Join-Path $script:built.FullName 'README.md') -Raw | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Media\.Demo/Apps/Showcase\.ps1\)'
     }

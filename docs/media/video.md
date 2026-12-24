@@ -14,12 +14,13 @@ screen, with the mouse, a finger or the keyboard.
 
 ## Files
 
-The file must be one the reader's browser can play. MP4 with H.264 plays in all common browsers, WebM in most. The module
-converts nothing. It takes files, not pages of a video service such as YouTube.
+The file must be one the reader's browser can play. MP4 with H.264 plays in all common browsers. A WebM file, such
+as a recording from a browser, may stay black on an iPhone. The module converts nothing. It takes files, not pages of a video service such as YouTube.
 
 Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for.
 
-`-Poster` names a picture to show before the start. Without it, the browser shows the first frame.
+`-Poster` names a picture to show before the start. Without it, a computer shows the
+first frame and an iPhone a black area.
 
 ## Subtitles
 
