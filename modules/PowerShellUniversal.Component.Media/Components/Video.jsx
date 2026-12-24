@@ -35,8 +35,10 @@ function useVideo(props) {
         unwatch.current?.();
         unwatch.current = video && watchSubtitles(video, latest, at);
         const before = video && handOver.take(id);
-        if (!before || before.source !== source) return;
-        at.current = { time: before.time, playing: before.playing, started: before.started, subtitles: before.subtitles };
+        if (!before) return;
+        at.current.subtitles = before.subtitles;
+        if (before.source !== source) return;
+        at.current = { ...at.current, time: before.time, playing: before.playing, started: before.started };
         if (before.time) video.currentTime = before.time;
         if (!before.started) return;
         // a film the reader stopped stays stopped, also with -AutoPlay
@@ -78,7 +80,7 @@ export default function Video(props) {
     const [loaded, setLoaded] = useState(null);
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
     const source = address(props.source);
-    // a film the app comes back to is loaded anew
+    // forgotten with another film, whose subtitles would else be there before it is loaded
     if (loaded && loaded !== source) setLoaded(null);
     if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
     const tracks = listOf(props.captions).filter((track) => address(track.source));

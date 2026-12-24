@@ -2968,6 +2968,13 @@ test("Media: a film without the subtitles the reader chose does not change the c
     await page.waitForTimeout(300);
     await psu("set", { source, captions });
     await expect.poll(showing).toEqual(["de"]);
+    // PSU remounts with the film of the command
+    await psu("setElement", { source: `${source}?other` });
+    await expect.poll(showing).toEqual(["de"]);
+    await film.evaluate((el) => { el.dataset.before = ""; });
+    await psu("remount");
+    await expect(example.locator("video:not([data-before])")).toHaveAttribute("src", source);
+    await expect.poll(showing).toEqual(["de"]);
 });
 
 test("Media: the subtitles follow the film, also one the app comes back to, as an iPhone refuses it with them", async ({ page }) => {

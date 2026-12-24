@@ -23,7 +23,7 @@ function New-UDVideo {
     .PARAMETER Captions
         Subtitles as WebVTT files: hashtables with source, language (such as de) and label.
     .PARAMETER ShowCaptions
-        Starts with the first subtitles switched on. Only with -Captions.
+        Starts with the first subtitles switched on. What the reader chooses wins. Only with -Captions.
     .PARAMETER AutoPlay
         Starts by itself, without sound, since browsers allow it only so. For readers who asked their system
         for less motion it stays off.
