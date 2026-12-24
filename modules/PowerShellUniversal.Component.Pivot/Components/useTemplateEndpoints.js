@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { callEndpoint, mergeTemplates, readTemplates, templateKey } from "./prepare";
+import { useStoreViews } from "./useStoreViews";
 
 /*
  * The Views menu's templates (-Templates and a template store) and the endpoints that save, delete and
@@ -14,13 +15,15 @@ export function useTemplateEndpoints(props, latestRef, fileShown) {
     const [deleted, setDeleted] = useState(() => new Set());
     // new templates from the server include what was saved and leave out what was deleted: reset during
     // the render that brings them (react.dev/learn/you-might-not-need-an-effect), not in an effect after it
-    const [keptFor, setKeptFor] = useState(templatesKey);
-    if (keptFor !== templatesKey) {
-        setKeptFor(templatesKey);
+    const store = useStoreViews(props, latestRef);
+    const [keptFor, setKeptFor] = useState({ templatesKey, views: store.views });
+    if (keptFor.templatesKey !== templatesKey || keptFor.views !== store.views) {
+        setKeptFor({ templatesKey, views: store.views });
         setSaved([]);
         setDeleted(new Set());
     }
-    const templates = useMemo(() => mergeTemplates(serverTemplates, saved, deleted), [serverTemplates, saved, deleted]);
+    // a shared view of the store takes the place of a shipped one of its name (an admin saved over it)
+    const templates = useMemo(() => mergeTemplates(mergeTemplates(serverTemplates, store.views, new Set()), saved, deleted), [serverTemplates, store.views, saved, deleted]);
     // while a file is shown, "My views" are the browser's views of that file: the reader's own views of
     // the app's data on the server stay out (they cannot be saved over or deleted from here)
     const shownTemplates = useMemo(() => (fileShown ? templates.filter((t) => t.scope !== "user") : templates), [fileShown, templates]);
@@ -37,7 +40,8 @@ export function useTemplateEndpoints(props, latestRef, fileShown) {
         });
     }, []);
     // a file's views are kept by the browser's store (pivotkit keeps them per file), not by the server
-    const serverSaves = !fileShown;
+    // Without the store's list nothing is saved either: a view of the same name would be replaced unasked
+    const serverSaves = !fileShown && store.status === "ready";
     const onSaveTemplate = serverSaves && typeof props.onSaveTemplate === "function"
         ? async (name, current) => {
               await callEndpoint(latestRef.current.onSaveTemplate, { name, view: current, json: JSON.stringify(current), scope: "user" });
@@ -58,5 +62,5 @@ export function useTemplateEndpoints(props, latestRef, fileShown) {
               keep({ name, view: current, scope: "shared", deletable: true });
           }
         : undefined;
-    return { shownTemplates, onSaveTemplate, onDeleteTemplate, onPublishTemplate };
+    return { shownTemplates, store, onSaveTemplate, onDeleteTemplate, onPublishTemplate };
 }

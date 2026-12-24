@@ -238,6 +238,54 @@ test("endpointError: PSU's error answer, a deliberate refusal, and success", () 
     }
 });
 
+test("listStoreViews: the store's views, asked for again while it is busy or the page is built anew", async () => {
+    const views = JSON.stringify([{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }]);
+    // PSU's answer: JSON text of an array with the script block's hashtable
+    // {}: the server does not know the page, for a moment after Sync-UDElement
+    const answers = ['[{"busy":true}]', "{}", JSON.stringify([{ templates: views, failed: false }])];
+    let asked = 0;
+    const list = await mod.listStoreViews(() => async () => answers[asked++]);
+    assert.equal(asked, 3);
+    assert.deepEqual(list, { templates: [{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }], failed: false });
+});
+
+test("listStoreViews: missing views are said, never thrown; a page the server forgot asks for a reload", async () => {
+    const run = (answer, ms) => mod.listStoreViews(() => async () => answer, undefined, ms);
+    const missing = { templates: [], failed: true, reload: false };
+    assert.deepEqual(await run('[{"busy":true}]', 300), missing);
+    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), undefined, 20), missing);
+    assert.deepEqual(await run('[{"type":"error","errorRecords":[{"location":""}]}]'), missing);
+    assert.deepEqual(await run("[]"), missing);
+    assert.deepEqual(await run('[{"templates":"not json"}]'), missing);
+    // a part of the views was read
+    assert.deepEqual(await run([{ templates: '[{"name":"A","view":{"rows":["x"]},"scope":"shared"}]', failed: true }]), { templates: [{ name: "A", view: { rows: ["x"] }, scope: "shared", deletable: false }], failed: true });
+    assert.deepEqual(await run("{}", 300), { ...missing, reload: true });
+    // the text the server refuses with is the one the browser knows
+    const server = readFileSync(new URL("../../modules/PowerShellUniversal.Component.Pivot/Public/Invoke-UDPivotTemplateRequest.ps1", import.meta.url), "utf8");
+    const [, gone] = server.match(/error = '(This page is out of date[^']*)'/);
+    assert.deepEqual(await run([{ error: gone }]), { ...missing, reload: true });
+    // nobody waits for the answer any more: no further question
+    let asked = 0;
+    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0);
+    assert.equal(asked, 1);
+});
+
+test("storeLabels: the Views menu says that saved views load or are missing; an app's own titles stay", () => {
+    const own = { sharedViews: "Team views", undo: "Back" };
+    assert.equal(mod.storeLabels(own, "ready"), own);
+    assert.equal(mod.storeLabels(undefined, "ready"), undefined);
+    assert.deepEqual(mod.storeLabels(own, "loading", "en-US"), { undo: "Back", noViews: "Loading saved views…", noViewsStore: "Loading saved views…", sharedViews: "Team views · Loading saved views…" });
+    assert.equal(mod.storeLabels(undefined, "failed", "de-AT").sharedViews, "Gemeinsame Ansichten · Gespeicherte Ansichten konnten nicht geladen werden.");
+});
+
+test("mergeTemplates: the store's views next to the shipped ones, a shared one in the place of its name", () => {
+    const entry = (name, scope, deletable, field) => ({ name, scope, deletable, view: { rows: [field] } });
+    const shipped = [entry("First", "shared", false, "app"), entry("Team view", "shared", false, "app"), entry("team view", "shared", false, "app"), entry("Mine", "user", true, "app")];
+    const store = [entry("Team view", "shared", true, "store"), entry("Mine", "shared", true, "store"), entry("Own", "user", true, "store")];
+    const merged = mod.mergeTemplates(shipped, store, new Set());
+    assert.deepEqual(merged.map((t) => `${t.scope}:${t.name}:${t.view.rows[0]}`), ["shared:First:app", "shared:Team view:store", "shared:team view:app", "user:Mine:app", "shared:Mine:store", "user:Own:store"]);
+});
+
 test("callEndpoint: resolves on success, rejects with the server's message or on timeout", async () => {
     assert.equal(await mod.callEndpoint(async () => "[]", {}), "[]");
     await assert.rejects(mod.callEndpoint(async () => '{"error":"too big"}', {}), /too big/);

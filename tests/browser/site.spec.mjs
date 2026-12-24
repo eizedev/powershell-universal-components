@@ -239,8 +239,11 @@ test("Pivot: in the app example a saved view is listed under My views, its $Even
     const report = example.locator(".pk-root");
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("windows-server");
     // the reader has the role of -AdminRole
-    await expect(example.locator("[data-testid=pivot-admin]")).toBeVisible();
+    const admin = example.locator("[data-testid=pivot-admin]");
+    await admin.locator("summary").click();
+    await expect(admin).toContainText("0 templates, store: File");
     await saveView(report, "Mine");
+    await expect(admin).toContainText("1 templates, store: File");
     // the store's own event handler, registered by the module
     await expect(page.locator('[data-example="a-report-app-with-loading-views-per-reader-and-roles"] + .psu-event')).toContainText("-OnSaveTemplate");
     const menu = await openViews(report);

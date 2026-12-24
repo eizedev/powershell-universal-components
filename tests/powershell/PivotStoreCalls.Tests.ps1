@@ -49,7 +49,7 @@ Describe 'The calls of a store of the app''s own' {
         $script:rows.Count | Should -Be 0
     }
 
-    It 'a call that gets no turn says so, also a list' {
+    It 'a call that gets no turn says so; a report''s list answers busy at once' {
         $timeout = & $script:module { $Script:StoreLockTimeoutSec; $Script:StoreLockTimeoutSec = 0.2 }
         $held = [System.Threading.ManualResetEventSlim]::new($false)
         $done = [System.Threading.ManualResetEventSlim]::new($false)
@@ -65,6 +65,11 @@ Describe 'The calls of a store of the app''s own' {
             foreach ($action in 'List', 'Save') {
                 { & $script:module { param($s, $a) Invoke-UDPivotTemplateStore -Store $s -Action $a -Scope user -UserName 'alex' -Name 'Mine' -View @{ rows = @('Team') } } $script:store $action } | Should -Throw '*busy; try again*'
             }
+            & $script:module { $Script:StoreLockTimeoutSec = 15 }
+            $clock = [System.Diagnostics.Stopwatch]::StartNew()
+            $answer = & $script:module { param($s) Get-UDPivotStoreView -Store $s -UserName 'alex' -SourceId 'tickets' } $script:store
+            $clock.Elapsed.TotalSeconds | Should -BeLessThan 5
+            $answer.Keys | Should -Be @('busy')
         }
         finally {
             $done.Set()

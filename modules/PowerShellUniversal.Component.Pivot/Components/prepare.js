@@ -495,16 +495,8 @@ export const PAGE_GONE = "the server no longer knows this page. Reload it, then 
  * A script block's output is always inside an array: [] without output, [{}] for an empty hashtable. */
 const isPageGone = (response) => JSON.stringify(response) === "{}" || String(response).trim() === "{}";
 
-/*
- * The answer of a PSU endpoint (-OnSaveTemplate, -OnDeleteTemplate) as an error message, or null when
- * it succeeded. PSU answers with the script block's output as JSON text; a script block that throws
- * answers with an error object, and one that returns @{ error = '...' } (or a hashtable with
- * success = $false and a message) refuses on purpose with that message.
- */
-export function endpointError(response) {
-    if (isPageGone(response)) {
-        return PAGE_GONE;
-    }
+/* The one object a script block returned, as a reader of its keys in any case; null for anything else. */
+function answerOf(response) {
     let value = response;
     if (typeof value === "string") {
         try {
@@ -516,10 +508,23 @@ export function endpointError(response) {
     if (Array.isArray(value)) {
         value = value.length === 1 ? value[0] : null;
     }
-    if (!value || typeof value !== "object") {
+    return value && typeof value === "object" ? (key) => value[Object.keys(value).find((k) => k.toLowerCase() === key)] : null;
+}
+
+/*
+ * The answer of a PSU endpoint (-OnSaveTemplate, -OnDeleteTemplate) as an error message, or null when
+ * it succeeded. PSU answers with the script block's output as JSON text; a script block that throws
+ * answers with an error object, and one that returns @{ error = '...' } (or a hashtable with
+ * success = $false and a message) refuses on purpose with that message.
+ */
+export function endpointError(response) {
+    if (isPageGone(response)) {
+        return PAGE_GONE;
+    }
+    const get = answerOf(response);
+    if (!get) {
         return null;
     }
-    const get = (key) => value[Object.keys(value).find((k) => k.toLowerCase() === key)];
     // a script block that threw: PSU answers [{ "type": "error", "errorRecords": [{ "location": "" }] }]
     // without the message (measured on PSU 2026.3.4); the message is in the PSU log
     if (get("type") === "error" || Array.isArray(get("errorrecords"))) {
@@ -568,6 +573,49 @@ export function callEndpoint(endpoint, payload, timeoutMs = ENDPOINT_TIMEOUT_MS)
                 }
             );
     });
+}
+
+// what the server answers when it no longer knows the report's store (Invoke-UDPivotTemplateRequest)
+const STORE_GONE = "This page is out of date (the app was restarted); reload it.";
+// the pauses between two questions for the views of a store that is busy: the first
+// one and the longest; each varies a little
+const STORE_FIRST_PAUSE_MS = 400;
+const STORE_LONGEST_PAUSE_MS = 2500;
+
+// one question for the store's views; PAGE_GONE as an answer, any other failure rejects
+function ask(endpoint, timeoutMs) {
+    return callEndpoint(endpoint, {}, timeoutMs).catch((e) => {
+        if (e.message === PAGE_GONE) return PAGE_GONE;
+        throw e;
+    });
+}
+
+/*
+ * The views of the report's template store (-TemplateStore): { templates, failed }, failed when some or
+ * all could not be read, and reload when the page has to be loaded anew. Asks again until timeoutMs is
+ * over while the store is busy, and while the server does not know the page: PSU 2026.3
+ * answers so for a moment after Sync-UDElement, until the region's new content is there. endpoint: gives
+ * the current handler; stopped: whether the answer is still wanted. Never rejects.
+ */
+export async function listStoreViews(endpoint, stopped = () => false, timeoutMs = ENDPOINT_TIMEOUT_MS) {
+    const end = Date.now() + timeoutMs;
+    let reload = false;
+    try {
+        for (let pause = STORE_FIRST_PAUSE_MS; !stopped(); pause = Math.min(pause * 1.5, STORE_LONGEST_PAUSE_MS)) {
+            const response = await ask(endpoint(), end - Date.now());
+            reload = response === PAGE_GONE;
+            const get = reload ? null : answerOf(response);
+            if (get && get("busy") !== true) {
+                return { templates: readTemplates(JSON.parse(get("templates"))), failed: get("failed") === true };
+            }
+            const wait = pause * (0.5 + Math.random());
+            if ((!get && !reload) || Date.now() + wait >= end) break;
+            await new Promise((resolve) => setTimeout(resolve, wait));
+        }
+    } catch (e) {
+        reload = e.message === STORE_GONE;
+    }
+    return { templates: [], failed: true, reload };
 }
 
 // on a phone the zones stack above the table: the report takes almost the whole window there (the
@@ -829,6 +877,44 @@ const WITHHELD_TEXTS = {
     en: "This view needs {list}, which the report service does not hand out to you. The report leaves {it} out. The operator of the report service decides which fields you may see.",
     de: "Diese Ansicht braucht {list}, {rel} der Berichtsdienst Ihnen nicht herausgibt. Der Bericht lässt {it} weg. Welche Felder Sie sehen dürfen, entscheidet der Betreiber des Berichtsdienstes."
 };
+
+const STORE_TEXTS = {
+    en: {
+        loading: "Loading saved views…",
+        missing: "Saved views could not be loaded.",
+        goOn: "You can keep working with the report.",
+        reload: "Reload the page to see them.",
+        again: "Try again",
+        close: "Close",
+        shared: "Shared views"
+    },
+    de: {
+        loading: "Gespeicherte Ansichten werden geladen…",
+        missing: "Gespeicherte Ansichten konnten nicht geladen werden.",
+        goOn: "Sie können mit dem Bericht weiterarbeiten.",
+        reload: "Laden Sie die Seite neu, um sie zu sehen.",
+        again: "Erneut versuchen",
+        close: "Schließen",
+        shared: "Gemeinsame Ansichten"
+    }
+};
+
+// the words for the views of a template store while they load and when they are missing
+export function storeTexts(locale) {
+    return STORE_TEXTS[languageOf(locale)];
+}
+
+/*
+ * The labels for a report whose template store's views are loading or missing (status, as in
+ * useStoreViews): the Views menu says so where it lists My views, and next to the title of the shared
+ * views, as pivotkit leaves My views out of a menu that has shared views and no Save.
+ */
+export function storeLabels(labels, status, locale) {
+    if (status === "ready") return labels;
+    const words = storeTexts(locale);
+    const text = status === "failed" ? words.missing : words.loading;
+    return { ...labels, noViews: text, noViewsStore: text, sharedViews: `${labels?.sharedViews ?? words.shared} \u00b7 ${text}` };
+}
 
 // the notice above a report whose view (from a link) needs fields the server held back
 export function withheldText(fields, locale) {

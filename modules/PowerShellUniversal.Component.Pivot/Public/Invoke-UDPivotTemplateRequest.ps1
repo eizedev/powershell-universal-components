@@ -1,13 +1,14 @@
 function Invoke-UDPivotTemplateRequest {
     <#
     .SYNOPSIS
-        Saves, publishes or deletes a view for the report's event handlers; decides on the server who
-        may do it.
+        Lists, saves, publishes or deletes views for the report's event handlers; decides on the server
+        who may do it.
     .DESCRIPTION
         New-UDPivotReport -TemplateStore registers event handlers that call this function with the
-        $EventData of the report and the $User and $Roles PSU sets for the event. A reader saves and
-        deletes their own views; publishing and deleting shared views needs a role of -AdminRole, checked
-        here with the event's $Roles - never with anything the browser sends. Returns nothing on success,
+        $EventData of the report and the $User and $Roles PSU sets for the event. A list gives the shared
+        views and the reader's own. A reader saves and deletes their own views; publishing and deleting shared views needs a role of -AdminRole, checked
+        here with the event's $Roles - never with anything the browser sends. A list returns the views
+        (Get-UDPivotStoreView), any other action nothing on success, and
         @{ error = '...' } when it refuses (the report shows the text). Only the module's own refusals
         reach the browser (a name, a limit, a busy store, rights); any other error, such as a folder the
         server cannot write, goes to the app's log as a warning, and the reader gets a general text, so
@@ -15,7 +16,7 @@ function Invoke-UDPivotTemplateRequest {
     .PARAMETER Key
         The key of the report's store (Register-UDPivotTemplateStore).
     .PARAMETER Action
-        Save, Publish or Delete.
+        List, Save, Publish or Delete.
     .PARAMETER EventData
         The report's $EventData: name, view, scope.
     .PARAMETER UserName
@@ -25,7 +26,7 @@ function Invoke-UDPivotTemplateRequest {
     .EXAMPLE
         Invoke-UDPivotTemplateRequest -Key $key -Action Save -EventData $EventData -UserName $User -Roles $Roles
     .OUTPUTS
-        System.Collections.Hashtable on refusal.
+        System.Collections.Hashtable: the views of a list, else only a refusal.
     .LINK
         https://powershell-universal-components.eize.dev/pivot/templates/
     #>
@@ -33,7 +34,7 @@ function Invoke-UDPivotTemplateRequest {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{32}$')][string]$Key,
-        [Parameter(Mandatory)][ValidateSet('Save', 'Publish', 'Delete')][string]$Action,
+        [Parameter(Mandatory)][ValidateSet('List', 'Save', 'Publish', 'Delete')][string]$Action,
         [AllowNull()][object]$EventData,
         [AllowNull()][AllowEmptyString()][string]$UserName,
         [AllowNull()][AllowEmptyCollection()][string[]]$Roles
@@ -49,6 +50,7 @@ function Invoke-UDPivotTemplateRequest {
     $data = if ($null -ne $EventData) { $EventData } else { @{} }
     $scope = if ($Action -eq 'Delete' -and (Get-UDPivotEntryValue -InputObject $data -Name 'scope') -eq 'shared') { 'shared' } elseif ($Action -eq 'Publish') { 'shared' } else { 'user' }
     $isAdmin = Test-UDPivotRole -Roles $Roles -AdminRole $settings.AdminRole
+    if ($Action -eq 'List') { return Get-UDPivotStoreView -Store $settings.Store -UserName $UserName -SourceId $settings.SourceId -IsAdmin $isAdmin }
     if ($scope -eq 'shared' -and -not $isAdmin) { return @{ error = 'Only admins can change shared views.' } }
     if ($scope -eq 'user' -and [string]::IsNullOrWhiteSpace($UserName)) { return @{ error = 'Sign in to keep your own views.' } }
     try {

@@ -13,7 +13,8 @@ import { useTemplateEndpoints } from "./useTemplateEndpoints";
 import { useReportOptions } from "./useReportOptions";
 import { useLoadingIndicator } from "./useLoadingIndicator";
 import AdminPanel from "./AdminPanel";
-import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, restoreRows, switchOf, themeOf, zonesOf } from "./prepare";
+import StoreNotice from "./StoreNotice";
+import { cellEvent, problemOf, problemText, recordsOf, withheldFieldsOf, withheldText, fieldListOf, heightOf, importLimitsOf, restoreRows, storeLabels, switchOf, themeOf, zonesOf } from "./prepare";
 
 // the reader plugins of -AllowImport (CSV, TSV, text and JSON are built into pivotkit)
 const IMPORT_PLUGINS = [xlsxReader];
@@ -58,8 +59,9 @@ export default function PsuPivotReport(props) {
     // the view, a file the reader loaded, the templates and the settings, in this order (hooks.js and use*.js)
     const { view, setView, remember, fileRef, hostView, shownKey } = useStoredView(props, latest);
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
-    const { shownTemplates, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
+    const { shownTemplates, store, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
     const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
+    const menuLabels = useMemo(() => storeLabels(labels, store.status, props.locale), [labels, store.status, props.locale]);
     const loadingIndicator = useLoadingIndicator(props.loadingIndicator, props.render);
 
     // ---- clicks ----------------------------------------------------------------------------------
@@ -85,6 +87,7 @@ export default function PsuPivotReport(props) {
     return (
         <div id={props.id} className={["ud-pivot-report", props.className].filter(Boolean).join(" ")} style={{ width: "100%", minWidth: 0, ...(props.style || {}) }}>
             {withheld.length ? <div className="ud-pivot-withheld" role="status">{withheldText(withheld, props.locale)}</div> : null}
+            <StoreNotice store={store} locale={props.locale} />
             <Report
                 data={rows}
                 view={view}
@@ -129,7 +132,7 @@ export default function PsuPivotReport(props) {
                 // component (address bar and sessionStorage), so pivotkit's persistView and shareLink stay off
                 storageKey={props.storageKey || props.id}
                 label={props.label || undefined}
-                labels={labels}
+                labels={menuLabels}
                 locale={props.locale || "en-US"}
                 timeZone={props.timeZone || "UTC"}
                 theme={themeOf(props.theme)}
@@ -138,7 +141,7 @@ export default function PsuPivotReport(props) {
                 loadingIndicator={loadingIndicator}
                 fileName={props.fileName || "pivot"}
             />
-            {props.admin ? <AdminPanel admin={props.admin} view={view} rows={rows} locale={props.locale} timeZone={props.timeZone || "UTC"} /> : null}
+            {props.admin ? <AdminPanel admin={props.admin} templates={shownTemplates.length} view={view} rows={rows} locale={props.locale} timeZone={props.timeZone || "UTC"} /> : null}
         </div>
     );
 }

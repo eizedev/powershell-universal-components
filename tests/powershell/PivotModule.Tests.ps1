@@ -11,15 +11,7 @@ BeforeAll {
     & $script:module { $Script:AssetId = 'asset-under-test' }
 }
 
-Describe 'New-UDPivotReport: the admin panel' {
-    It 'counts the templates the report gets: none, and three' {
-        $views = @(foreach ($i in 1..3) { @{ Name = "View $i"; View = @{ rows = @('A') } } })
-        foreach ($case in @{ Templates = @(); Count = 0 }, @{ Templates = $views; Count = 3 }) {
-            $c = New-UDPivotReport -Data @([pscustomobject]@{ A = 1 }) -Templates $case.Templates -AdminRole 'Admin' -Roles 'Admin'
-            $c.admin.templates | Should -Be $case.Count
-        }
-    }
-
+Describe 'New-UDPivotReport' {
     It 'takes an empty -Id' {
         $c = New-UDPivotReport -Id '' -Data @([pscustomobject]@{ A = 1 })
         $c.id | Should -Be ''

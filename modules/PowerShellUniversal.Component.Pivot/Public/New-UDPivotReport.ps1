@@ -119,15 +119,17 @@ function New-UDPivotReport {
         reader's views under their $User, and lets readers with a role of -AdminRole publish and delete
         shared views - checked on the server with $Roles of each event. In an app without sign-in the
         server cannot tell readers apart: their own views then stay in the browser, shared views come
-        from the store.
+        from the store. The report opens at once and loads the views of the store afterwards; when that
+        fails, a line above the report says so and offers to try again.
     .PARAMETER AdminRole
         Roles ($Roles) that may publish views as shared views and delete shared views (with
         -TemplateStore, or -OnPublishTemplate), and that see the admin panel under the report (the view as
         JSON, the columns and their types, timings).
     .PARAMETER UserName
-        The signed-in user the page shows views for. Default: $User of the page. Pass $User when the call
+        The signed-in user; without one, own views stay in the browser. Default: $User of the page. Pass $User when the call
         runs in a script block or function defined in the app script, which does not see it (measured on
-        PSU 2026.2.5 and 2026.3.4). The event handlers use $User of the event.
+        PSU 2026.2.5 and 2026.3.4). Views are listed, saved and
+        deleted for $User of the event.
     .PARAMETER Roles
         The roles of the user, for -AdminRole. Default: $Roles of the page; pass $Roles where -UserName
         has to be passed.

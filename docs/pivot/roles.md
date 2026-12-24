@@ -23,7 +23,7 @@ from claims mapping. A reader with one of them gets:
   entries, so the panel is the module's own, collapsed until it is opened.
 
 The browser only shows what the server allows. The checks that count run on the server, in the event
-handlers the module registers for the store: every save, publish and delete reads `$User` and
+handlers the module registers for the store: every list, save, publish and delete reads `$User` and
 `$Roles` of that event (set by PSU per request) and refuses a shared view without the role, whatever
 the browser sends: "Only admins can change shared views." A reader's own views are found by their
 `$User` only. Without a signed-in user (an app without authentication: `$User` is not defined there,
@@ -32,8 +32,7 @@ measured) the server cannot tell readers apart: their own views then stay in the
 
 ### $User and $Roles of the page
 
-`New-UDPivotReport` reads `$User` and `$Roles` of the code that calls it to list the reader's views and
-to decide what the menu offers. That works in page code, `New-UDDynamic` and event handlers. A script
+`New-UDPivotReport` reads `$User` and `$Roles` of the code that calls it to decide what the menu offers. That works in page code, `New-UDDynamic` and event handlers. A script
 block or function defined in the app script does not see them (it runs in the session state it was
 created in; measured on PSU 2026.2.5 and 2026.3.4): call the report there with `-UserName $User -Roles $Roles`,
 taken from the page that calls the function.
@@ -43,7 +42,8 @@ function Show-Tickets { param($UserName, $Roles) New-UDPivotReport -Id 'tickets'
 New-UDPage -Name 'Tickets' -Content { Show-Tickets -UserName $User -Roles $Roles }
 ```
 
-The event handlers always use the event's own `$User` and `$Roles`, not these parameters. A store keeps
+The event handlers, also the one that lists the views, always use the event's own `$User` and `$Roles`, not these
+parameters. A store keeps
 what the module registered for it in the PSU process (keyed by app, report and settings), so the
 handlers of a page find it after it was rendered; after a restart of the app the reader reloads the
 page ("This page is out of date (the app was restarted); reload it.").

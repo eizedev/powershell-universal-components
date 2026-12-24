@@ -4,7 +4,7 @@
             "README.md": [138],
             "docs/index.md": [163]
         },
-        "totalLines": 8137
+        "totalLines": 8229
     },
     "javascript": {
         "complexity": {
@@ -28,7 +28,7 @@
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [506],
             "tests/powershell/PivotReport.Tests.ps1": [1408],
-            "tests/powershell/PivotTemplates.Tests.ps1": [669]
+            "tests/powershell/PivotTemplates.Tests.ps1": [650]
         },
         "functions": {
             "New-UDEChart": [130]

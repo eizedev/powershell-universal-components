@@ -14,8 +14,14 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
     - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
       install an environment with 7.6 or later before you update.
-- A store made with `New-UDPivotTemplateStore` runs one call at a time. A call waits up to 15 seconds for its turn;
-  then a save fails with a text that says so, and a report opens without the stored views ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+- A report with a store on the server opens at once and loads the saved views afterwards: a slow store held up the whole
+  page. If they cannot be loaded, a line above the report says so and offers to try again
+  ([docs](https://powershell-universal-components.eize.dev/pivot/templates/#while-the-views-of-a-store-load)).
+    - The list is made for the signed-in user of the event, as saving already was, no longer for `-UserName` and `-Roles`.
+    - A script that reads `templates` of the object `New-UDPivotReport` returns finds only the views of `-Templates` and
+      `-TemplatePath` there.
+- A store made with `New-UDPivotTemplateStore` runs one call at a time. A save waits up to 15 seconds for its turn, then
+  it fails with a text that says so ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
 
 ### Fixed
 
