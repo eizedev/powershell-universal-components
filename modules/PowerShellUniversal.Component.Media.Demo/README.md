@@ -13,8 +13,8 @@ App content (admin console > Apps > create, or a script):
 New-UDMediaShowcase
 ```
 
-Six pages: key figures that change while you watch, carousels, the module together with PSU's own components, a
-gallery in three layouts, two pictures to compare, and a video with subtitles. The figures are invented. The drawings
+Seven pages: a start page, key figures that change while you watch, carousels, the module together with PSU's own components, a
+gallery in four layouts, two pictures to compare, and a video with subtitles. The figures are invented. The drawings
 and the film come with the module, so the app loads nothing from the internet. It writes nothing to disk and has no
 sign-in.
 

@@ -113,6 +113,7 @@ function New-UDCarousel {
     if (-not $AutoPlay) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Interval, NoPauseButton -Because 'without -AutoPlay' }
     if (-not $OnClick) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name ShowClickHint -Because 'without -OnClick' }
     if ($Type -notin 'Slides', 'Thumbnails') { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Effect -Because "with -Type $Type" }
+    if ($Controls -eq 'Over' -and $Type -notin 'Slides', 'Thumbnails') { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Controls -Because "with -Type $Type, which shows them below" }
     $component = @{
         type         = 'ud-carousel'
         id           = $Id

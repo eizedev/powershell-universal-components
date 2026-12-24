@@ -412,31 +412,32 @@
 }
 
 /* ---- New-UDCarousel ----------------------------------------------------------------------------- */
+/* the styles of a -Type, of -Height and of -Controls name each step down to their own slides: one of them may hold another carousel */
 .udmd-stage {
     position: relative;
     min-width: 0;
 }
 
-.udmd-stage .swiper-slide {
+.udmd-stage > .swiper > * > .swiper-slide {
     height: auto;
 }
 
 /* on a phone, the edge of the next slide says that there are more */
-.udmd-type-cards .swiper-slide,
-.udmd-type-coverflow .swiper-slide {
+.udmd-type-cards > .swiper > * > .swiper-slide,
+.udmd-type-coverflow > .swiper > * > .swiper-slide {
     width: min(80%, var(--udmd-slide-width));
 }
 
 /* the side slides stand behind the plane of their wrapper, which would take their clicks */
-.udmd-type-coverflow .swiper-wrapper {
+.udmd-type-coverflow > .swiper > .swiper-wrapper {
     pointer-events: none;
 }
 
-.udmd-type-coverflow .swiper-slide {
+.udmd-type-coverflow > .swiper > * > .swiper-slide {
     pointer-events: auto;
 }
 
-.udmd-type-stack .swiper {
+.udmd-type-stack > .swiper {
     width: min(80%, var(--udmd-stack-width));
     overflow: visible;
 }
@@ -448,7 +449,7 @@
 
 /* the turned slides fade out at the edges, where there is room beside the current one */
 @container (min-width: 600px) {
-    .udmd-type-coverflow .swiper {
+    .udmd-type-coverflow > .swiper {
         mask-image: linear-gradient(to right, transparent, currentColor var(--udmd-control-size), currentColor calc(100% - var(--udmd-control-size)), transparent);
     }
 }
@@ -464,17 +465,17 @@
     height: 100%;
 }
 
-.udmd-type-cards .udmd-slide,
-.udmd-type-coverflow .udmd-slide,
-.udmd-type-stack .udmd-slide {
+.udmd-type-cards > .swiper > * > .swiper-slide > .udmd-slide,
+.udmd-type-coverflow > .swiper > * > .swiper-slide > .udmd-slide,
+.udmd-type-stack > .swiper > * > .swiper-slide > .udmd-slide {
     overflow: hidden;
     border: 1px solid var(--udmd-border);
     border-radius: var(--udmd-radius);
     background: var(--udmd-surface);
 }
 
-.udmd:not(.udmd-carded, .udmd-full) .udmd-type-slides .swiper,
-.udmd:not(.udmd-carded, .udmd-full) .udmd-type-thumbnails .swiper {
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-slides > .swiper,
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-thumbnails > .swiper {
     border-radius: var(--udmd-radius);
 }
 
@@ -494,21 +495,21 @@
     flex-direction: column;
 }
 
-.udmd-fixed .udmd-picture {
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
     flex: 1 0 auto;
 }
 
-.udmd-fixed .udmd-picture + .udmd-content {
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture + .udmd-content {
     flex: none;
 }
 
 /* a long text makes the slide higher and leaves the picture half of -Height */
-.udmd-fixed .udmd-slide {
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide {
     min-height: var(--udmd-height);
 }
 
-.udmd-fixed .udmd-image,
-.udmd-fixed .udmd-missing {
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image,
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-missing {
     flex: 1 1 0;
     min-height: calc(var(--udmd-height) / 2);
     max-height: none;
@@ -535,26 +536,26 @@
 /* on a wide picture the text stands over it, on a phone below it */
 @container (min-width: 600px) {
     /* both in one cell: a text longer than the picture makes the slide higher */
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-picture {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
         display: grid;
     }
 
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-picture > :is(.udmd-image, .udmd-caption) {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > :is(.udmd-image, .udmd-caption) {
         grid-area: 1 / 1;
         min-width: 0;
     }
 
-    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-picture {
+    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
         min-height: calc(var(--udmd-height) / 2);
     }
 
-    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-image {
+    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image {
         position: absolute;
         inset: 0;
         height: 100%;
     }
 
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-image ~ .udmd-caption {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image ~ .udmd-caption {
         z-index: 1;
         align-self: end;
         padding-top: calc(3 * var(--udmd-space-4));
@@ -562,7 +563,7 @@
         color: var(--udmd-on-overlay);
     }
 
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-image ~ .udmd-caption :is(.udmd-text, .udmd-link) {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image ~ .udmd-caption :is(.udmd-text, .udmd-link) {
         color: inherit;
     }
 }
@@ -572,11 +573,11 @@
     vertical-align: middle;
 }
 
-.udmd .swiper-slide.udmd-clickable:hover .udmd-title {
+.udmd .swiper-slide.udmd-clickable:hover > .udmd-slide > :is(.udmd-picture, .udmd-caption) .udmd-title {
     text-decoration: underline;
 }
 
-.udmd .swiper-slide.udmd-clickable:hover .udmd-slide::after {
+.udmd .swiper-slide.udmd-clickable:hover > .udmd-slide::after {
     position: absolute;
     inset: 0;
     background: color-mix(in srgb, var(--udmd-accent) var(--udmd-tint), transparent);
@@ -698,7 +699,7 @@
 }
 
 /* -Controls Over: arrows at the sides in the middle of the picture, the position at the top */
-.udmd-controls-over .udmd-controls {
+.udmd-controls-over > .udmd-controls {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -706,27 +707,27 @@
     pointer-events: none;
 }
 
-.udmd-controls-over .udmd-controls > * {
+.udmd-controls-over > .udmd-controls > * {
     pointer-events: auto;
 }
 
-.udmd-controls-over .udmd-controls > :is(.udmd-previous, .udmd-next) {
+.udmd-controls-over > .udmd-controls > :is(.udmd-previous, .udmd-next) {
     align-self: center;
 }
 
 /* in the middle of the picture: below it stand its components, and on a phone its text */
-.udmd-controls-over .udmd-on-picture > :is(.udmd-previous, .udmd-next) {
+.udmd-controls-over > .udmd-on-picture > :is(.udmd-previous, .udmd-next) {
     align-self: flex-start;
     margin-top: calc((var(--udmd-picture-height) - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
 }
 
 /* a slide without a picture stands between the arrows */
-.udmd-controls-over:has(.udmd-controls) .udmd-slide:not(:has(.udmd-picture)) {
+.udmd-controls-over:has(> .udmd-controls) > .swiper > * > .swiper-slide > .udmd-slide:not(:has(> .udmd-picture)) {
     padding-inline: calc(var(--udmd-control-size) + var(--udmd-space-2));
 }
 
 /* -Controls None with -AutoPlay: only the pause button, in the corner */
-.udmd-controls-none .udmd-controls {
+.udmd-controls-none > .udmd-controls {
     position: absolute;
     top: 0;
     right: 0;
@@ -734,37 +735,37 @@
 }
 
 /* a slide without a picture begins below them */
-.udmd-stage:is(.udmd-controls-over, .udmd-controls-none):has(.udmd-controls) .udmd-slide:not(:has(.udmd-picture)) {
+.udmd-stage:is(.udmd-controls-over, .udmd-controls-none):has(> .udmd-controls) > .swiper > * > .swiper-slide > .udmd-slide:not(:has(> .udmd-picture)) {
     padding-top: calc(var(--udmd-control-size) + var(--udmd-space-2));
 }
 
-:is(.udmd-controls-over, .udmd-controls-none) .udmd-controls > * {
+:is(.udmd-controls-over, .udmd-controls-none) > .udmd-controls > * {
     background: var(--udmd-overlay);
     border-color: transparent;
     color: var(--udmd-on-overlay);
 }
 
-:is(.udmd-controls-over, .udmd-controls-none) .udmd-controls > .udmd-button:hover:not(:disabled) {
+:is(.udmd-controls-over, .udmd-controls-none) > .udmd-controls > .udmd-button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--udmd-on-overlay) var(--udmd-tint), var(--udmd-overlay));
 }
 
-.udmd-controls-over :is(.udmd-dots, .udmd-count) {
+.udmd-controls-over > .udmd-controls :is(.udmd-dots, .udmd-count) {
     align-content: center;
     min-height: var(--udmd-control-size);
     padding-inline: var(--udmd-space-2);
     border-radius: var(--udmd-control-size);
 }
 
-.udmd-controls-over .udmd-previous {
+.udmd-controls-over > .udmd-controls .udmd-previous {
     margin-inline-end: auto;
 }
 
-.udmd-controls-over .udmd-next {
+.udmd-controls-over > .udmd-controls .udmd-next {
     margin-inline-start: auto;
 }
 
-.udmd-controls-over .udmd-dot span,
-.udmd-controls-over .udmd-dot[aria-current] span {
+.udmd-controls-over > .udmd-controls .udmd-dot span,
+.udmd-controls-over > .udmd-controls .udmd-dot[aria-current] span {
     background: var(--udmd-on-overlay);
 }
 
@@ -930,6 +931,13 @@
 
 .udmd-lightbox .yarl__thumbnails_thumbnail:not(.yarl__thumbnails_thumbnail_active, :hover) img {
     opacity: var(--udmd-thumbnail-opacity);
+}
+
+/* on a phone, many -Tools need a second row */
+.udmd-lightbox .yarl__toolbar {
+    flex-wrap: wrap;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .udmd-lightbox svg {

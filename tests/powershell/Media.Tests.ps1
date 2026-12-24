@@ -166,6 +166,8 @@ Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
             { New-UDGallery -Images @() -Interval 6 }, '-Interval does nothing without Slideshow in -Tools'
             { New-UDGallery -Images @() -NoLightbox -Tools Zoom }, '-Tools does nothing with -NoLightbox'
             { New-UDImageCompare -Before '/a.jpg' -After '/b.jpg' -MoveOnHover -HandleOnly }, '-HandleOnly does nothing with -MoveOnHover'
+            { New-UDCarousel -Slides @() -Type Stack -Controls Over }, '-Controls does nothing with -Type Stack*'
+            { New-UDVideo -Source '/a.mp4' -ShowCaptions }, '-ShowCaptions does nothing without -Captions'
             { New-UDNumber -Value 1 -NoAnimation -Direction Up }, '-Direction does nothing with -NoAnimation'
         )
         for ($i = 0; $i -lt $cases.Count; $i += 2) {

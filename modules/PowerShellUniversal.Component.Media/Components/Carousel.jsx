@@ -23,11 +23,19 @@ function onArrowKey(event, step) {
     step(by);
 }
 
+/** Whether an element can still scroll by these distances, in the direction of the larger one. */
+function canScroll(element, { deltaX, deltaY }) {
+    const { overflowX, overflowY } = getComputedStyle(element);
+    const [delta, overflow, at, most] = Math.abs(deltaX) > Math.abs(deltaY)
+        ? [deltaX, overflowX, element.scrollLeft, element.scrollWidth - element.clientWidth]
+        : [deltaY, overflowY, element.scrollTop, element.scrollHeight - element.clientHeight];
+    return /auto|scroll/.test(overflow) && (delta < 0 ? at : most - at) >= 1;
+}
+
 /** With -MouseWheel, a part of a slide that can still scroll that way does so before the slide turns. */
 function onWheel(event) {
     for (let at = event.target; at && at !== event.currentTarget; at = at.parentElement) {
-        const room = event.deltaY < 0 ? at.scrollTop : at.scrollHeight - at.clientHeight - at.scrollTop;
-        if (room >= 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return event.stopPropagation();
+        if (canScroll(at, event)) return event.stopPropagation();
     }
 }
 
@@ -42,11 +50,11 @@ const clickable = (act) => ({
     onClick: (e) => { if (e.currentTarget.contains(e.target) && !e.target.closest(CONTROLS)) act(); }
 });
 
-function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
+function Thumbnails({ slides, props, labels, carousel, swiper, nested, onSwiper }) {
     // the row does not scroll by itself (media.css), so Swiper brings what gets the focus into view
     const reach = ({ target }, i) => { if (target.matches(":focus-visible") && !target.closest(".swiper-slide-fully-visible")) swiper?.slideTo(i); };
     return (
-        <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper}>
+        <Swiper {...THUMBNAILS} nested={nested} className="udmd-thumbnails" onSwiper={onSwiper}>
             {slides.map((slide, i) => {
                 const source = mediaSource(slide.thumbnail || slide.image, props.allowedUrl, document.baseURI);
                 return <SwiperSlide key={slide.id ?? i} className="udmd-thumbnail">
@@ -63,7 +71,8 @@ export default function Carousel(props) {
     const labels = labelsOf(props.locale, props.labels);
     const reduced = useReducedMotion();
     const [root, sizes] = useTokenSizes(GAP);
-    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"], nested: Boolean(useSwiperSlide()) });
+    const nested = Boolean(useSwiperSlide());
+    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"], nested });
     const delay = autoPlayDelay(props.autoPlay, reduced);
     const carousel = useCarousel(props, slides, delay);
     const [thumbs, setThumbs] = useState(null);
@@ -97,7 +106,7 @@ export default function Carousel(props) {
                 <p className="udmd-sr" aria-live={carousel.moving ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
                 {carousel.positions < 2 || (controls === "none" && !pausable) ? null : <Controls place={controls} carousel={carousel} labels={labels} slides={slides} dots={type !== "thumbnails"} loop={props.loop} pausable={pausable} />}
             </section>
-            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} onSwiper={setThumbs} /> : null}
+            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} nested={nested} onSwiper={setThumbs} /> : null}
         </Frame>
     );
 }

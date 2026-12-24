@@ -37,8 +37,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 - **The card.** Every component stands on PSU's own
   [`New-UDPaper`](https://docs.devolutions.net/powershell-universal/apps/components/surfaces/paper), as PSU's tables
   do. Inside a card of your app, `-NoCard` leaves it out.
-- **The full width.** `-FullWidth` lets a carousel, a gallery, a comparison or a video reach from edge to edge of the page:
-  [A start page](carousel.md#a-start-page).
+- **The full width.** `-FullWidth` lets a carousel, a gallery, a comparison or a video reach from edge to edge of the page.
+  Put it directly on the page, not into a card, a column or a tab. [A start page](carousel.md#a-start-page) shows one.
 - **Addresses.** A picture or film can come from a published folder of the app, such as `/assets/berlin.jpg`, or from a
   web address. Script addresses are never loaded. `-AllowedUrl` limits the servers:
   [Where pictures may come from](pictures.md#where-pictures-may-come-from).

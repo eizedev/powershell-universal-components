@@ -83,12 +83,12 @@ New-UDGallery -Images {
 --8<-- "examples/what-did-the-weekend-change-in-the-server-room.md"
 
 - `-Vertical` moves the line up and down.
-- `-MoveOnHover` lets the line follow the mouse. With `-HandleOnly`, only its grip moves it, as on a
-  touch screen, where a finger beside it scrolls the page.
+- `-MoveOnHover` lets the line follow the mouse without a click.
+- `-HandleOnly` lets only its grip move it, not a click beside it. On a touch screen that is always so: a finger beside it scrolls the page.
 - `-KeyboardStep` sets how far an arrow key moves it, in percent.
 - `-Position` sets where it begins, in percent. `Set-UDElement -Id 'room' -Properties @{ position = 50 }` moves it later.
 - `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high, and the card is as
-  wide as that asks for. With [`-FullWidth`](carousel.md#a-start-page), they fill the width and are cut to that height.
+  wide as that asks for. With [`-FullWidth`](index.md#what-all-commands-share), they fill the width and are cut to that height.
 
 ## Where pictures may come from
 

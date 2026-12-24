@@ -90,6 +90,7 @@ function New-UDVideo {
         [Endpoint]$OnEnd
     )
     Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
+    if (-not $PSBoundParameters.ContainsKey('Captions')) { Write-UDMediaUnused -Command 'New-UDVideo' -Bound $PSBoundParameters -Name ShowCaptions -Because 'without -Captions' }
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'
