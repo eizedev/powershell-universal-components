@@ -47,11 +47,12 @@ export function useCarousel(props, slides, delay) {
         if (s?.isEnd) s.slideTo(0);
         else s?.slideNext();
     }, []);
-    const { playing, setPlaying, touch, watch } = useAutoPlay(delay, at, next);
+    const { playing, setPlaying, moving, touch, watch } = useAutoPlay(delay, at, next);
     const shown = useLatest(at.index);
     const left = useLatest(playing);
     const given = useRef(props.index);
     const restoring = useRef(false);
+    const kept = useRef(null);
 
     const update = useCallback((s) => {
         hideUnseen(s);
@@ -59,19 +60,25 @@ export function useCarousel(props, slides, delay) {
         setAt((before) => (isSame(before, now) ? before : now));
     }, []);
 
+    // PSU's Paper may draw the slides later than the component around them, so what is kept waits for them
+    const restore = useCallback(() => {
+        const s = swiper.current;
+        if (!kept.current || !s?.initialized) return;
+        const { index } = kept.current;
+        kept.current = null;
+        // without -OnChange: the reader did not move, but Swiper tells of it all the same
+        restoring.current = true;
+        s.slideTo(slideIndex(index, latest.current.slides.length), 0);
+        restoring.current = false;
+        update(s);
+    }, [latest, update]);
     useEffect(() => {
-        const kept = handOver.take(props.id);
-        if (kept !== null && swiper.current) {
-            // without -OnChange: the reader did not move, but Swiper tells of it all the same
-            restoring.current = true;
-            swiper.current.slideTo(slideIndex(kept.index, latest.current.slides.length), 0);
-            restoring.current = false;
-            update(swiper.current);
-            if (!kept.playing) setPlaying(false);
-        }
-        const keep = () => handOver.give(props.id, { index: shown.current, playing: left.current });
+        kept.current = handOver.take(props.id);
+        if (kept.current && !kept.current.playing) setPlaying(false);
+        restore();
+        const keep = () => handOver.give(props.id, kept.current || { index: shown.current, playing: left.current });
         return keep;
-    }, [props.id, latest, shown, left, update, setPlaying]);
+    }, [props.id, shown, left, restore, setPlaying]);
     useSetElement(props.id, "index", (index) => swiper.current?.slideTo(slideIndex(index, latest.current.slides.length)));
     // another -Index from the command, such as in a New-UDDynamic
     useEffect(() => {
@@ -91,8 +98,8 @@ export function useCarousel(props, slides, delay) {
     }, [latest, update]);
     const step = (by) => (by < 0 ? swiper.current?.slidePrev() : swiper.current?.slideNext());
     return {
-        ...at, playing, step, watch, toggle: () => setPlaying(!playing),
+        ...at, playing, moving, step, watch, toggle: () => setPlaying(!playing),
         go: (index) => swiper.current?.slideTo(index),
-        handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTransitionEnd: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
+        handlers: { onAfterInit: (s) => { swiper.current = s; update(s); restore(); }, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update, onTransitionEnd: update, onTouchStart: () => touch(true), onTouchEnd: () => touch(false) }
     };
 }

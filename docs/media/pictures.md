@@ -59,7 +59,7 @@ New-UDGallery -Images {
 --8<-- "examples/what-did-the-weekend-change-in-the-server-room.md"
 
 - `-Vertical` moves the line up and down.
-- `-Position` sets where it begins, in percent.
+- `-Position` sets where it begins, in percent. `Set-UDElement -Id 'room' -Properties @{ position = 50 }` moves it later.
 - `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high, and the card is as
   wide as that asks for.
 

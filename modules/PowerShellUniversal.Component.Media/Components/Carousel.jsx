@@ -36,13 +36,15 @@ const clickable = (act) => ({
     onClick: (e) => { if (e.currentTarget.contains(e.target) && !e.target.closest(CONTROLS)) act(); }
 });
 
-function Thumbnails({ slides, props, labels, carousel, onSwiper }) {
+function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
+    // the row does not scroll by itself (media.css), so Swiper brings what gets the focus into view
+    const reach = (event, i) => { if (event.target.matches(":focus-visible")) swiper?.slideTo(i); };
     return (
         <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper}>
             {slides.map((slide, i) => {
                 const source = mediaSource(slide.thumbnail || slide.image, props.allowedUrl, document.baseURI);
                 return <SwiperSlide key={slide.id ?? i} className="udmd-thumbnail">
-                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onClick={() => carousel.go(i)}><Picture source={source} missing={slide.title || i + 1} /></button>
+                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onFocus={(e) => reach(e, i)} onClick={() => carousel.go(i)}><Picture source={source} missing={slide.title || i + 1} /></button>
                 </SwiperSlide>;
             })}
         </Swiper>
@@ -84,10 +86,10 @@ export default function Carousel(props) {
                     ))}
                 </Swiper>
                 {/* says the slide a reader went to; not while they change by themselves */}
-                <p className="udmd-sr" aria-live={carousel.playing ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
+                <p className="udmd-sr" aria-live={carousel.moving ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
                 {carousel.positions < 2 || (controls === "none" && !delay) ? null : <Controls only={controls === "none" ? "pause" : null} carousel={carousel} labels={labels} count={slides.length} dots={type !== "thumbnails"} loop={props.loop} autoplay={delay > 0} />}
             </section>
-            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} onSwiper={setThumbs} /> : null}
+            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} onSwiper={setThumbs} /> : null}
         </Frame>
     );
 }

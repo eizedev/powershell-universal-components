@@ -65,7 +65,9 @@ function usePlace(id, start) {
         move(start);
     }, [start, move]);
     useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => ({ id, position: Math.round(at.current) })), [id]);
-    return { first, connect, moved: (position) => { at.current = position; } };
+    // the same function each time: with another one, the slider goes back to where it began
+    const moved = useCallback((position) => { at.current = position; }, []);
+    return { first, connect, moved };
 }
 
 /** New-UDImageCompare: two pictures over each other, with a divider the reader moves. */

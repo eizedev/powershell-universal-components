@@ -21,6 +21,7 @@ function New-UDImageCompare {
         The text on the second picture. Without it, "After" in the reader's language.
     .PARAMETER Position
         Where the divider begins, in percent from the left or the top. Without it, 50.
+        Set-UDElement -Properties @{ position = 50 } moves it later.
     .PARAMETER Vertical
         The divider moves up and down.
     .PARAMETER Height

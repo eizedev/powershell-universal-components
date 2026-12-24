@@ -40,8 +40,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 - **Addresses.** A picture or film can come from a published folder of the app, such as `/assets/berlin.jpg`, or from a
   web address. Script addresses are never loaded. `-AllowedUrl` limits the servers:
   [Where pictures may come from](pictures.md#where-pictures-may-come-from).
-- **Events.** `-OnClick` and the others run a script in PowerShell with `$EventData`. `Get-UDElement` reads the state,
-  and `Set-UDElement -Properties` changes it.
+- **Events.** `-OnClick` and the others run a script in PowerShell with `$EventData`. `Get-UDElement` reads the state.
+  `Set-UDElement -Properties` sets `index` of a carousel, `position` of a comparison and `value` of a number.
 - **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery, the
   comparison and the video replaces their texts.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.

@@ -21,7 +21,7 @@ function useVideo(props) {
     const unwatch = useRef(null);
     const latest = useLatest(props);
     // the player empties the element before React removes it, so its place is noted while it plays
-    const at = useRef({ time: 0, playing: false });
+    const at = useRef({ time: 0, playing: false, started: false });
     // going on after a remount is no start: it runs no -OnPlay
     const resuming = useRef(false);
     // before the refs of what replaces this component are set, which take the place over
@@ -35,8 +35,8 @@ function useVideo(props) {
         unwatch.current?.();
         unwatch.current = video && watchSubtitles(video);
         const before = video && handOver.take(id);
-        if (!before || before.source !== source) return;
-        at.current = { time: before.time, playing: before.playing };
+        if (!before?.started || before.source !== source) return;
+        at.current = { time: before.time, playing: before.playing, started: true };
         video.currentTime = before.time;
         // a film the reader stopped stays stopped, also with -AutoPlay
         video.autoplay = false;
@@ -50,7 +50,7 @@ function useVideo(props) {
     const note = (event, playing, name) => {
         // an element without its film stops when the player is taken down; a start may come before the film
         if (!event.target.isConnected || (!playing && !event.target.readyState)) return;
-        at.current = { time: event.target.currentTime, playing };
+        at.current = { time: event.target.currentTime, playing, started: true };
         if (name) latest.current[name]?.({ id, time: Math.round(event.target.currentTime) });
     };
     return {

@@ -2303,7 +2303,7 @@ async function openInPsu(page, path, name, component) {
     await example.locator(`.udmd-${component}`).evaluate((root) => {
         let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
         while (!fiber.memoizedProps?.setState) fiber = fiber.return;
-        const { setState, id } = fiber.memoizedProps;
+        const { setState, id, render } = fiber.memoizedProps;
         const outer = fiber.return.memoizedProps;
         const calls = {};
         const counted = (events) => Object.fromEntries(events.map((e) => [e, () => { calls[e] = (calls[e] || 0) + 1; }]));
@@ -2311,10 +2311,12 @@ async function openInPsu(page, path, name, component) {
             calls, set: setState, count: (...events) => setState(counted(events)),
             setElement: (state) => { window.UniversalDashboard.publish(id, { type: "setState", state }); setState(state); },
             state: () => { let answer; window.UniversalDashboard.publish(id, { type: "requestState", callback: (s) => { answer = s; } }); return answer; },
-            remount: () => {
+            // late: PSU's Paper draws what stands on it a moment after the component around it
+            remount: (late) => {
                 const { Component } = outer;
                 outer.Component = (props) => Component(props);
-                setState({});
+                setState(late ? { render: () => null } : {});
+                if (late) setTimeout(() => setState({ render }), 100);
             }
         };
     });
@@ -2334,10 +2336,28 @@ test("Media: Set-UDElement moves a carousel each time, and a remount keeps the s
         await expect(example.locator("[aria-live=polite]")).toContainText("Slide 3 of 3");
     }
     await psu("count", "onChange");
-    await psu("remount");
-    await expect.poll(at).toBe(2);
-    await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await expect(example.locator(".swiper-slide:not([inert]) .udmd-title")).toHaveText("Oslo");
+        await expect.poll(at).toBe(2);
+        await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    }
     expect(await calls()).toEqual({});
+});
+
+test("Media: the small pictures follow the keyboard, and the row stays whole", async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="where-is-the-picture-i-look-for"]');
+    const small = example.locator(".udmd-thumbnail button");
+    await small.first().focus();
+    // Safari goes to buttons with Option and Tab
+    for (let i = 1; i < await small.count(); i += 1) await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(small.last()).toBeFocused();
+    await expect(small.last()).toBeInViewport({ ratio: 0.9 });
+    expect(await example.locator(".udmd-thumbnails").evaluate((e) => e.scrollLeft)).toBe(0);
+    await page.keyboard.press("Enter");
+    await expect(small.last()).toHaveAttribute("aria-current", "true");
 });
 
 test("Media: slides that change by themselves wait for the mouse, and stand still for less motion", async ({ page }) => {
@@ -2349,6 +2369,7 @@ test("Media: slides that change by themselves wait for the mouse, and stand stil
     // over the controls, not only over a slide
     await example.getByRole("button", { name: "Next slide" }).hover();
     const held = await at();
+    await expect(example.locator("p[aria-live]")).toHaveAttribute("aria-live", "polite");
     await page.waitForTimeout(1500);
     expect(await at()).toBe(held);
     await page.mouse.move(0, 0);
@@ -2361,15 +2382,18 @@ test("Media: the line between two pictures goes back to the same place each time
     const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
     const at = async () => (await psu("state")).position;
     const line = example.getByRole("slider");
-    const start = await at();
     for (let i = 0; i < 2; i += 1) {
+        await psu("setElement", { position: 80 });
+        await expect.poll(at).toBe(80);
         await line.focus();
         await page.keyboard.press("ArrowRight");
-        await expect.poll(at).toBeGreaterThan(start);
-        if (i) break;
-        await psu("setElement", { position: start });
-        await expect.poll(at).toBe(start);
+        await expect.poll(at).toBeGreaterThan(80);
     }
+    // drawn anew with the same values, as New-UDDynamic does
+    const left = await at();
+    await psu("set", {});
+    await page.waitForTimeout(200);
+    expect(await at()).toBe(left);
     const moved = await at();
     await psu("remount");
     await expect.poll(async () => Math.round(Number(await line.getAttribute("aria-valuenow")))).toBe(moved);

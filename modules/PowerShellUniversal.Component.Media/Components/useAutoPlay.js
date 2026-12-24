@@ -24,7 +24,7 @@ export function useAutoPlay(delay, at, next) {
         return () => clearTimeout(timer);
     }, [delay, playing, waits, at, next]);
     return {
-        playing, setPlaying,
+        playing, setPlaying, moving: playing && !waits,
         touch: (value) => set("touch", value),
         // a click moves the focus too, but only the keyboard's counts
         watch: {

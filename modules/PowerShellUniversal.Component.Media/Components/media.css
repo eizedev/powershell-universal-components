@@ -667,9 +667,6 @@
     background: var(--udmd-on-overlay);
 }
 
-.udmd-controls-over .udmd-dot:not([aria-current]) span {
-    opacity: var(--udmd-thumbnail-opacity);
-}
 
 .udmd-thumbnails {
     padding: var(--udmd-space-2);
@@ -705,6 +702,11 @@
     border-radius: var(--udmd-radius);
     background: var(--udmd-field);
     object-fit: cover;
+}
+
+/* with hidden, the browser would scroll to a focused picture, which Swiper does not know of */
+.udmd .udmd-thumbnails {
+    overflow: clip;
 }
 
 .udmd-thumbnail > button {
