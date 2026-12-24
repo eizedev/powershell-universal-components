@@ -20,8 +20,8 @@ App content (admin console > Apps > create, or a script):
 New-UDMediaShowcase
 ```
 
-![Carousel page in the light theme: a drawing of Berlin over the whole width with its title and dots, and cards with the number of servers per site](../assets/media-showcase-carousel-light.png#only-light)
-![Carousel page in the dark theme: a drawing of Berlin over the whole width with its title and dots, and cards with the number of servers per site](../assets/media-showcase-carousel-dark.png#only-dark)
+![Start page in the light theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-light.png#only-light)
+![Start page in the dark theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-dark.png#only-dark)
 
 | Page | What it answers |
 | --- | --- |
@@ -32,6 +32,12 @@ New-UDMediaShowcase
 | Gallery | Which pictures are there? The same six in each of the four layouts. |
 | Before and after | What did the weekend change in the server room? |
 | Video | Has everyone seen the safety film? A message appears at its end. |
+
+![Gallery page in the light theme: six drawings of cities as squares, and below them the same six in one row of one height](../assets/media-showcase-gallery-light.png#only-light)
+![Gallery page in the dark theme: six drawings of cities as squares, and below them the same six in one row of one height](../assets/media-showcase-gallery-dark.png#only-dark)
+
+![Key figures page in the light theme: four numbers in cards with icons, and the costs in December in a card of the app](../assets/media-showcase-numbers-light.png#only-light)
+![Key figures page in the dark theme: four numbers in cards with icons, and the costs in December in a card of the app](../assets/media-showcase-numbers-dark.png#only-dark)
 
 The figures are invented. The drawings and the film come with the module, so the app loads nothing from the internet. It
 writes nothing to disk and has no sign-in.

@@ -28,7 +28,7 @@
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
 //
-// The Media showcase app's pages for docs/media/demo.md (media-showcase-*): set PSU_MEDIA_DEMO_URL to the
+// The Media showcase app's pages for docs/media/demo.md and carousel.md (media-showcase-*): set PSU_MEDIA_DEMO_URL to the
 // app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
 //
 //   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
@@ -347,7 +347,9 @@ async function surveyDemoShots(browser) {
 async function mediaDemoShots(browser) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
     try {
-        for (const [path, name] of [["carousel", "media-showcase-carousel"]]) {
+        for (const [path, height] of [["start", 900], ["numbers", 640], ["gallery", 872]]) {
+            const name = `media-showcase-${path}`;
+            await page.setViewportSize({ width: 1200, height });
             for (const mode of ["light", "dark"]) {
                 await page.goto(`${mediaDemo}/${path}`);
                 await page.locator(".udmd").first().waitFor({ timeout: 30000 });
