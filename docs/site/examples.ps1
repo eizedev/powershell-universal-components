@@ -565,7 +565,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Pivot'; Title = 'A report app with loading, views per reader and roles'; App = 'Release cycles'; Source = $endoflife; Text = 'The report in New-UDDynamic with New-UDPivotReportPlaceholder while the server asks the API; readers keep their own views on the server (New-UDPivotFileTemplateStore), readers with the role of -AdminRole publish shared views and see the admin panel, and -OnCellClick runs on the server. The app needs authentication and the role -AdminRole names: without a signed-in $User the readers'' own views stay in the browser, and without that role in $Roles there is no Publish and no admin panel. On this page the report appears at once, the reader is signed in with the role Administrator, and the page shows the $EventData the server would get.'; Code = {
             $products = 'python', 'nodejs', 'postgresql', 'ubuntu', 'debian', 'powershell', 'dotnet', 'mssqlserver', 'windows-server'
             # view files next to the PSU repository: users/<hash>/ for each reader, shared/ for everyone
-            $store = New-UDPivotFileTemplateStore -MaxUserViews 20
+            $store = New-UDPivotFileTemplateStore -MaxUserViews 20 -LoadTimeoutSec 5
             New-UDDynamic -Id 'release-cycles-report' -LoadingComponent {
                 New-UDPivotReportPlaceholder -Height 640px -Locale en-GB -Label 'Release cycles'
             } -Content {

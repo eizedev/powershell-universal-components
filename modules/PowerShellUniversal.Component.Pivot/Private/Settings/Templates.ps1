@@ -35,12 +35,25 @@ $Script:MaxTemplateNameLength = 120
 # what a reader reads when the store fails for a reason of the server (a folder it cannot write): the
 # reason itself goes to the app's log, since it holds paths (Invoke-UDPivotTemplateRequest)
 $Script:StoreFailedText = 'The server could not change the views. The app''s log says why; ask the app''s owner.'
-# templates the report gets in all (pivotkit-core's TEMPLATE_LIMITS.count)
+# templates of an app, and views of a store, that a report gets (pivotkit-core's TEMPLATE_LIMITS.count)
 $Script:MaxTemplates = 500
 # the default caps of a template store
 $Script:DefaultMaxUserViews = 50
 $Script:DefaultMaxSharedViews = 200
-$Script:StoreLockTimeoutSec = 10
+# how long a report waits for the views of a template store before it says that they are missing
+$Script:DefaultLoadTimeoutSec = 10
+# how long a save or a delete waits for its turn: below the 30 seconds the browser waits for an answer
+# (ENDPOINT_TIMEOUT_MS in prepare.js)
+$Script:StoreLockTimeoutSec = 15
+# how long a report's list waits: next to nothing, since a call that waits keeps one of the runspaces of
+# the app's environment (25 by default) from every other page and event. The browser asks again
+# (listStoreViews in prepare.js).
+$Script:StoreListLockTimeoutSec = 0.1
+# how many lists of one folder of view files run at once: a share that hangs keeps no more runspaces
+$Script:MaxFolderLists = 4
+$Script:StoreBusyText = 'The view store is busy; try again.'
+# the lock all stores of New-UDPivotTemplateStore share (Invoke-UDPivotTemplateStore)
+$Script:CustomStoreLockName = 'custom store'
 # the stores of the reports, for the event handlers the module registers for them: PSU runs a handler
 # in a runspace of its own, which does not see the module's state of the page's runspace, but the same
 # process. Process-wide, keyed by a hash of the app, the report and its settings.

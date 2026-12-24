@@ -1395,6 +1395,17 @@ const auth = {
     admin: { user: process.env.PSU_PIVOT_ADMIN_USER, password: process.env.PSU_PIVOT_ADMIN_PASSWORD }
 };
 
+// goes to the report with "go" and waits until it is shown and has the views of the store, which it asks
+// for afterwards (the answer of a busy store has none yet, and it asks again)
+async function openReport(page, go) {
+    const listed = page.waitForResponse(async (r) => /onListTemplates/.test(r.url()) && (await r.text()).includes("templates"), { timeout: 60000 });
+    await go();
+    const report = page.locator(REPORT);
+    await expect(report).toBeVisible({ timeout: 30000 });
+    await listed;
+    return report;
+}
+
 async function signIn(browser, who) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -1405,10 +1416,8 @@ async function signIn(browser, who) {
         await page.locator("input[type=password]:visible").first().fill(who.password);
         await page.getByRole("button", { name: /^Login$/ }).first().click();
         await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
-        if (!page.url().includes("/requests")) await page.goto(`${auth.url}/requests`);
     }
-    const report = page.locator(REPORT);
-    await expect(report).toBeVisible({ timeout: 30000 });
+    const report = await openReport(page, () => page.goto(`${auth.url}/requests`));
     return { context, page, report, errors };
 }
 
@@ -1444,9 +1453,7 @@ async function load(signedIn, name) {
 }
 
 async function reloadReport(signedIn) {
-    await signedIn.page.reload();
-    signedIn.report = signedIn.page.locator(REPORT);
-    await expect(signedIn.report).toBeVisible({ timeout: 30000 });
+    signedIn.report = await openReport(signedIn.page, () => signedIn.page.reload());
 }
 
 // deletes every view of these names the signed-in user may delete; for the end of a test, also after
@@ -1523,8 +1530,7 @@ test.describe("pivot templates with sign-in on PSU", () => {
         await expect(reader.report.locator(".pk-toast-dock")).toContainText("Only admins can change shared views.", { timeout: 15000 });
         await reader.page.unroute(/onDeleteTemplate/);
         // after a reload both are still there: the own view from the server, the shared one untouched
-        await reader.page.reload();
-        await expect(reader.page.locator(REPORT)).toBeVisible({ timeout: 30000 });
+        await reloadReport(reader);
         menu = await openViews(reader.page.locator(REPORT));
         await expect(menu.locator(`[data-testid='saved-view-${shared}']`)).toBeVisible();
         await menu.locator(`[data-testid='delete-view-${own}']`).click();
@@ -1532,8 +1538,7 @@ test.describe("pivot templates with sign-in on PSU", () => {
         await expect(reader.page.locator(`${REPORT} .pk-toast-dock`)).toContainText(`“${own}” deleted`, { timeout: 15000 });
 
         // the admin deletes the shared view and the own one
-        await admin.page.reload();
-        await expect(admin.page.locator(REPORT)).toBeVisible({ timeout: 30000 });
+        await reloadReport(admin);
         // the shared view and the admin's own one have the same name: one after the other
         for (const left of [1, 0]) {
             menu = await openViews(admin.page.locator(REPORT));
@@ -1546,8 +1551,7 @@ test.describe("pivot templates with sign-in on PSU", () => {
             await admin.page.keyboard.press("Escape");
         }
         // gone on the server too
-        await admin.page.reload();
-        await expect(admin.page.locator(REPORT)).toBeVisible({ timeout: 30000 });
+        await reloadReport(admin);
         menu = await openViews(admin.page.locator(REPORT));
         await expect(menu.locator(`[data-testid='saved-view-${shared}']`)).toHaveCount(0);
         expect(admin.errors).toEqual([]);
@@ -1631,6 +1635,51 @@ test.describe("pivot templates with sign-in on PSU", () => {
         } finally {
             await removeViews(admin, [name]);
             await admin.context.close();
+        }
+    });
+
+    test("the report is usable while its saved views load and when they cannot be loaded; Try again gets them", async ({ browser }) => {
+        const name = `Loaded later ${test.info().project.name} ${Date.now()}`;
+        const reader = await signIn(browser, auth.reader);
+        const notice = reader.page.getByTestId("pivot-store-notice");
+        try {
+            await saveAs(reader, name);
+            // the store answers late, then with an error
+            let answerNow;
+            const asked = new Promise((resolve) => (answerNow = resolve));
+            await reader.page.route(/onListTemplates/, async (route) => {
+                await asked;
+                await route.fulfill({ contentType: "application/json", body: JSON.stringify([{ templates: "[]", failed: true }]) });
+            });
+            await reader.page.reload();
+            await expect(reader.report).toBeVisible({ timeout: 30000 });
+            let menu = await openViews(reader.report);
+            await expect(menu).toContainText("Loading saved views");
+            // without the list a view of the same name would be replaced unasked
+            await expect(menu.locator("[data-testid=save-as]")).toHaveCount(0);
+            await expect(notice).toHaveCount(0);
+            await reader.page.keyboard.press("Escape");
+            answerNow();
+            await expect(notice).toContainText("Saved views could not be loaded. You can keep working with the report.");
+            await reader.report.locator("[data-testid=show-chart]").click();
+            await expect(reader.report.locator("[data-testid=show-chart]")).toHaveAttribute("aria-selected", "true");
+            menu = await openViews(reader.report);
+            await expect(menu).toContainText("Saved views could not be loaded.");
+            await expect(menu.locator("[data-testid=save-as]")).toHaveCount(0);
+            await reader.page.keyboard.press("Escape");
+            // the store works again; the reader's own view of the report stays as it is
+            await reader.page.unroute(/onListTemplates/);
+            await notice.getByRole("button", { name: "Try again" }).click();
+            await expect(notice).toHaveCount(0, { timeout: 30000 });
+            await expect(reader.report.locator("[data-testid=show-chart]")).toHaveAttribute("aria-selected", "true");
+            menu = await openViews(reader.report);
+            await expect(entries(menu, name)).toHaveCount(1);
+            await expect(menu.locator("[data-testid=save-as]")).toBeVisible();
+            expect(reader.errors).toEqual([]);
+        } finally {
+            await reader.page.unroute(/onListTemplates/);
+            await removeViews(reader, [name]);
+            await reader.context.close();
         }
     });
 

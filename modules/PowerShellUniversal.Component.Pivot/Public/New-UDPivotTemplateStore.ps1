@@ -25,7 +25,8 @@ function New-UDPivotTemplateStore {
         Throw to refuse: the reader sees the message. The script blocks run in the runspace of the app
         script that defined them and do not see $User or $Roles: use $Request. PSU runs event handlers
         in runspaces of their own, so a script block needs every module and variable it uses (Import-Module
-        inside it).
+        inside it). The module makes one call at a time. Use foreach in a block: Where-Object { } and
+        ForEach-Object { } fail there.
     .PARAMETER Get
         Returns the views of one scope (and user).
     .PARAMETER Save
@@ -38,18 +39,22 @@ function New-UDPivotTemplateStore {
         The most views a reader keeps. Default: 50.
     .PARAMETER MaxSharedViews
         The most shared views. Default: 200.
+    .PARAMETER LoadTimeoutSec
+        How long a report waits for its saved views, 1 to 300 seconds. After that the reader is told that they could
+        not be loaded and can try again, and the app's log has a warning. Default: 10.
     .EXAMPLE
         # one file per view under a folder (the stores page has SQL Server, Valkey and S3)
         $store = New-UDPivotTemplateStore -Get {
             param($Request)
             $folder = if ($Request.Scope -eq 'shared') { 'shared' } else { 'users/' + $Request.UserKey }
-            Get-ChildItem -Path (Join-Path 'D:\PivotViews' $folder) -Filter '*.pivotkit.json' -ErrorAction Ignore |
-                ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }
+            foreach ($file in Get-ChildItem -Path (Join-Path 'D:\PivotViews' $folder) -Filter '*.pivotkit.json' -ErrorAction Ignore) {
+                Get-Content -LiteralPath $file.FullName -Raw
+            }
         } -Save {
             param($Request)
             $path = Join-Path 'D:\PivotViews' $Request.Key
             $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path)
-            Set-Content -LiteralPath $path -Value $Request.Json
+            Set-Content -LiteralPath $path -Value $Request.Json -ErrorAction Stop
         } -Delete {
             param($Request)
             Remove-Item -LiteralPath (Join-Path 'D:\PivotViews' $Request.Key) -ErrorAction Ignore
@@ -69,7 +74,8 @@ function New-UDPivotTemplateStore {
         [Parameter(Mandatory)][scriptblock]$Delete,
         [scriptblock]$Publish,
         [ValidateRange(1, 500)][int]$MaxUserViews = $Script:DefaultMaxUserViews,
-        [ValidateRange(1, 500)][int]$MaxSharedViews = $Script:DefaultMaxSharedViews
+        [ValidateRange(1, 500)][int]$MaxSharedViews = $Script:DefaultMaxSharedViews,
+        [ValidateRange(1, 300)][int]$LoadTimeoutSec = $Script:DefaultLoadTimeoutSec
     )
     # -ErrorVariable gets the error itself, not each step it took through the module
     $errorMark = Get-UDPivotErrorMark -Cmdlet $PSCmdlet
@@ -84,5 +90,6 @@ function New-UDPivotTemplateStore {
         Publish        = $Publish
         MaxUserViews   = $MaxUserViews
         MaxSharedViews = $MaxSharedViews
+        LoadTimeoutSec = $LoadTimeoutSec
     }
 }

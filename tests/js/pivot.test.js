@@ -227,11 +227,91 @@ test("endpointError: PSU's error answer, a deliberate refusal, and success", () 
     // measured on PSU 2026.3.4: a script block that throws
     assert.equal(mod.endpointError('[{"errorRecords":[{"location":""}],"type":"error","refreshInterval":0}]'), mod.SERVER_ERROR);
     assert.equal(mod.endpointError('{"error":"Name taken"}'), "Name taken");
+    // PSU found no handler and ran nothing: {}; an empty hashtable of a script block arrives as [{}]
+    assert.equal(mod.endpointError("{}"), mod.PAGE_GONE);
+    assert.equal(mod.endpointError({}), mod.PAGE_GONE);
+    assert.equal(mod.endpointError("[{}]"), null);
     assert.equal(mod.endpointError('[{"Error":"Name taken"}]'), "Name taken");
     assert.equal(mod.endpointError({ success: false, message: "No" }), "No");
     for (const ok of ["", "[]", "null", '{"name":"x"}', "plain text", undefined, '[{"a":1},{"b":2}]']) {
         assert.equal(mod.endpointError(ok), null, String(ok));
     }
+});
+
+test("listStoreViews: the store's views, asked for again while it is busy or the page is built anew", async () => {
+    const views = JSON.stringify([{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }]);
+    // PSU's answer: JSON text of an array with the script block's hashtable
+    // {}: the server does not know the page, for a moment after Sync-UDElement
+    const answers = ['[{"busy":true}]', "{}", JSON.stringify([{ templates: views, failed: false }])];
+    let asked = 0;
+    const list = await mod.listStoreViews(() => async () => answers[asked++], () => false, 10);
+    assert.equal(asked, 3);
+    assert.deepEqual(list, { templates: [{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }], failed: false });
+});
+
+test("listStoreViews: missing views are said, never thrown; a page the server forgot asks for a reload", async () => {
+    const run = (answer, sec = 10) => mod.listStoreViews(() => async () => answer, () => false, sec);
+    const missing = { templates: [], failed: true, reload: false };
+    assert.deepEqual(await run('[{"busy":true}]', 0.3), missing);
+    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), () => false, 0.02), missing);
+    assert.deepEqual(await run('[{"type":"error","errorRecords":[{"location":""}]}]'), missing);
+    assert.deepEqual(await run("[]"), missing);
+    assert.deepEqual(await run('[{"templates":"not json"}]'), missing);
+    // a part of the views was read
+    assert.deepEqual(await run([{ templates: '[{"name":"A","view":{"rows":["x"]},"scope":"shared"}]', failed: true }]), { templates: [{ name: "A", view: { rows: ["x"] }, scope: "shared", deletable: false }], failed: true });
+    assert.deepEqual(await run("{}", 0.3), { ...missing, reload: true });
+    // the text the server refuses with is the one the browser knows
+    const server = readFileSync(new URL("../../modules/PowerShellUniversal.Component.Pivot/Public/Invoke-UDPivotTemplateRequest.ps1", import.meta.url), "utf8");
+    const [, gone] = server.match(/error = '(This page is out of date[^']*)'/);
+    assert.deepEqual(await run([{ error: gone }]), { ...missing, reload: true });
+    // nobody waits for the answer any more: no further question
+    let asked = 0;
+    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0, 10);
+    assert.equal(asked, 1);
+});
+
+test("listStoreViews: when the time is over it tells the server, for the app's log; not after an answer", async () => {
+    const told = async (answer) => {
+        const events = [];
+        await mod.listStoreViews(() => (event) => { events.push(event); return answer(); }, () => false, 0.05);
+        return events.filter((e) => e.late).length;
+    };
+    assert.equal(await told(() => new Promise(() => {})), 1, "no answer");
+    assert.equal(await told(async () => '[{"busy":true}]'), 1, "busy to the end");
+    assert.equal(await told(async () => "{}"), 0, "the page is gone, not the store");
+    assert.equal(await told(async () => [{ templates: "[]", failed: true }]), 0, "the server knows");
+});
+
+test("listStoreViews: a busy store is asked until the seconds are over, not only until the next pause is too long", async (t) => {
+    t.mock.method(Math, "random", () => 0.999);
+    const start = Date.now();
+    await mod.listStoreViews(() => async () => '[{"busy":true}]', () => false, 2);
+    const took = Date.now() - start;
+    assert.ok(took >= 1550, `${took} ms`);
+});
+
+test("listStoreViews: a page the server forgot asks for a reload, also when the last answer comes too late", async () => {
+    let asked = 0;
+    const list = await mod.listStoreViews(() => () => (asked++ ? new Promise(() => {}) : Promise.resolve("{}")), () => false, 1);
+    assert.deepEqual(list, { templates: [], failed: true, reload: true });
+});
+
+test("storeLabels: the Views menu says that saved views load or are missing; an app's own titles stay", () => {
+    const own = { sharedViews: "Team views", undo: "Back" };
+    assert.equal(mod.storeLabels(own, "ready", "en-US", {}), own);
+    assert.equal(mod.storeLabels(undefined, "ready", "en-US", {}), undefined);
+    assert.deepEqual(mod.storeLabels(own, "loading", "en-US", { inBrowser: true, hasShared: true }), { undo: "Back", sharedViews: "Team views · Loading saved views…" }, "My views are the browser's");
+    assert.equal(mod.storeLabels(own, "loading", "en-US", { inBrowser: true, hasShared: false }).noViewsStore, "Team views · Loading saved views…", "no title for shared views to say it");
+    assert.equal(mod.storeLabels(own, "loading", "en-US", { inBrowser: false }).noViews, "Loading saved views…");
+    assert.equal(mod.storeLabels(undefined, "failed", "de-AT", {}).sharedViews, "Gemeinsame Ansichten · Gespeicherte Ansichten konnten nicht geladen werden.");
+});
+
+test("mergeTemplates: the store's views next to the shipped ones, a shared one in the place of its name", () => {
+    const entry = (name, scope, deletable, field) => ({ name, scope, deletable, view: { rows: [field] } });
+    const shipped = [entry("First", "shared", false, "app"), entry("Team view", "shared", false, "app"), entry("team view", "shared", false, "app"), entry("Mine", "user", true, "app")];
+    const store = [entry("Team view", "shared", true, "store"), entry("Mine", "shared", true, "store"), entry("Own", "user", true, "store")];
+    const merged = mod.mergeTemplates(shipped, store, new Set());
+    assert.deepEqual(merged.map((t) => `${t.scope}:${t.name}:${t.view.rows[0]}`), ["shared:First:app", "shared:Team view:store", "shared:team view:app", "user:Mine:app", "shared:Mine:store", "user:Own:store"]);
 });
 
 test("callEndpoint: resolves on success, rejects with the server's message or on timeout", async () => {

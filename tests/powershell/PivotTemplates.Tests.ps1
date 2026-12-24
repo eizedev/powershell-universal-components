@@ -11,6 +11,14 @@ BeforeAll {
     $script:rows = @([pscustomobject]@{ Team = 'Ops'; Hours = 2 })
     $script:view = @{ rows = @('Team'); values = @(@{ field = 'Hours'; agg = 'sum' }) }
     # the key the generated handler carries
+    # the store's views as the report gets them after it is shown: OnListTemplates with the event's user and roles
+    $script:listOf = {
+        param($Report, $User, $Roles)
+        $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $Report.onListTemplates) -Action List -UserName $User -Roles $Roles
+        $answer.failed | Should -BeFalse
+        @($answer.templates | ConvertFrom-Json)
+    }
+    $script:lines = { process { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } }
     $script:keyOf = { param($Endpoint) [regex]::Match($Endpoint.ScriptBlock.ToString(), "'([0-9a-f]{32})'").Groups[1].Value }
     $script:newFolder = { Join-Path ([System.IO.Path]::GetTempPath()) ('pivot-tests-{0}' -f [guid]::NewGuid().ToString('n')) }
 }
@@ -298,8 +306,7 @@ Describe 'Save over a stored view (upsert by name): <Kind> store' -ForEach @(@{ 
         $shared = @(& $script:stored | Where-Object { $_ -like 'shared/*' })
         $shared.Count | Should -Be 1
         (ConvertFrom-UDPivotViewFile -InputObject (& $script:readStored $shared[0])).View.cols | Should -Be @('Hours')
-        $again = New-UDPivotReport -Id 'tickets' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'alex' -Roles 'Reader'
-        @($again.templates | ForEach-Object { '{0}|{1}' -f $_.name, $_.scope }) | Should -Be @('Team view|shared')
+        & $script:listOf $report 'alex' 'Reader' | & $script:lines | Should -Be @('Team view|shared|False')
     }
 
     It 'keeps two users'' views of the same name apart' {
@@ -439,16 +446,15 @@ Describe 'New-UDPivotReport -TemplateStore and -AdminRole' {
         (Invoke-UDPivotTemplateRequest -Key $key -Action Save -EventData @{ name = 'Bad'; view = 'not json' } -UserName 'alex' -Roles 'Reader').error | Should -BeLike '*JSON*'
         (Invoke-UDPivotTemplateRequest -Key ('0' * 32) -Action Save -EventData @{ name = 'X'; view = $script:view } -UserName 'alex').error | Should -BeLike '*reload*'
 
-        # the next render lists them, the shared ones deletable for admins only
-        $again = New-UDPivotReport -Id 'r' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'alex' -Roles 'Reader'
-        $again.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|False', 'Mine|user|True')
+        # the list has them, the shared ones deletable for admins only, own views for a signed-in user
+        & $script:listOf $reader 'alex' 'Reader' | & $script:lines | Should -Be @('Team view|shared|False', 'Mine|user|True')
         $admin = New-UDPivotReport -Id 'r' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'ADMIN'
-        $admin.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|True')
+        & $script:listOf $admin 'boss' 'ADMIN' | & $script:lines | Should -Be @('Team view|shared|True')
+        & $script:listOf $admin '' @() | & $script:lines | Should -Be @('Team view|shared|False')
         $admin.canPublish | Should -BeTrue
         $admin.onPublishTemplate.RegisteredId | Should -Be 'r-onPublishTemplate'
         $admin.admin.store | Should -Be 'File'
         $admin.admin.rows | Should -Be 1
-        $admin.admin.templates | Should -Be 1
         Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $admin.onDeleteTemplate) -Action Delete -EventData @{ name = 'Team view'; scope = 'shared' } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
         @(Get-ChildItem (Join-Path $script:folder 'shared')).Count | Should -Be 0
     }
@@ -458,7 +464,7 @@ Describe 'New-UDPivotReport -TemplateStore and -AdminRole' {
         $c.templateStore | Should -Be 'browser'
         $c.ContainsKey('onSaveTemplate') | Should -BeFalse
         $c.ContainsKey('onDeleteTemplate') | Should -BeFalse
-        $c.templates.Count | Should -Be 0
+        $c.onListTemplates.RegisteredId | Should -Be 'anon-onListTemplates'
     }
 
     It 'reads $User and $Roles of the caller when they are not passed' {
@@ -470,47 +476,12 @@ Describe 'New-UDPivotReport -TemplateStore and -AdminRole' {
         $c.ContainsKey('templateStore') | Should -BeFalse
     }
 
-    It 'a shared view of the store wins over a -TemplatePath file of the same name, so a published change shows' {
-        $files = & $script:newFolder
-        New-Item -ItemType Directory -Path $files | Out-Null
-        try {
-            $shipped = @{ rows = @('Team'); values = @(@{ field = 'Hours'; agg = 'count' }) }
-            Set-Content -LiteralPath (Join-Path $files 'a.pivotkit.json') -Value (ConvertTo-UDPivotViewFile -View $shipped -Name 'Team view')
-            Set-Content -LiteralPath (Join-Path $files 'b.pivotkit.json') -Value (ConvertTo-UDPivotViewFile -View $shipped -Name 'team view')
-            Set-Content -LiteralPath (Join-Path $files 'c.pivotkit.json') -Value (ConvertTo-UDPivotViewFile -View $shipped -Name 'Only in the file')
-            $render = { New-UDPivotReport -Id 'r' -Data $script:rows -TemplatePath $files -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin' }
-            $before = & $render
-            $before.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|False', 'team view|shared|False', 'Only in the file|shared|False')
-
-            # an admin publishes a change of the shipped view under its name (Save on a shared view)
-            Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $before.onPublishTemplate) -Action Publish -EventData @{ name = 'Team view'; view = $script:view } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
-            $after = & $render
-            # one entry of the name, the store's in the file's place (deletable for the admin, with the
-            # published view); names compare as in pivotkit's Views menu, so "team view" is another view
-            $after.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|True', 'team view|shared|False', 'Only in the file|shared|False')
-            $published = @($after.templates | Where-Object name -CEQ 'Team view')
-            $published.view.values[0].agg | Should -Be 'sum'
-            # a reader sees the same single entry, read-only
-            $reader = New-UDPivotReport -Id 'r' -Data $script:rows -TemplatePath $files -TemplateStore $script:store -AdminRole 'Admin' -UserName 'alex' -Roles 'Reader'
-            @($reader.templates | Where-Object name -CEQ 'Team view').Count | Should -Be 1
-            # once the admin deletes the store's view, the shipped file is offered again
-            Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $after.onDeleteTemplate) -Action Delete -EventData @{ name = 'Team view'; scope = 'shared' } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
-            (& $render).templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|False', 'team view|shared|False', 'Only in the file|shared|False')
-        }
-        finally { Remove-Item -LiteralPath $files -Recurse -Force }
-    }
-
-    It 'a shared view the store keeps for other data does not hide a -TemplatePath file of the same name' {
-        $files = & $script:newFolder
-        New-Item -ItemType Directory -Path $files | Out-Null
-        try {
-            Set-Content -LiteralPath (Join-Path $files 'a.pivotkit.json') -Value (ConvertTo-UDPivotViewFile -View $script:view -Name 'Team view')
-            $sales = New-UDPivotReport -Id 'sales' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin'
-            Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $sales.onPublishTemplate) -Action Publish -EventData @{ name = 'Team view'; view = $script:view } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
-            $tickets = New-UDPivotReport -Id 'tickets' -Data $script:rows -TemplatePath $files -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin'
-            $tickets.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('Team view|shared|False')
-        }
-        finally { Remove-Item -LiteralPath $files -Recurse -Force }
+    It 'lists no shared view the store keeps for other data' {
+        $sales = New-UDPivotReport -Id 'sales' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin'
+        Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $sales.onPublishTemplate) -Action Publish -EventData @{ name = 'Team view'; view = $script:view } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
+        $tickets = New-UDPivotReport -Id 'tickets' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin'
+        & $script:listOf $tickets 'boss' 'Admin' | Should -BeNullOrEmpty
+        & $script:listOf $sales 'boss' 'Admin' | & $script:lines | Should -Be @('Team view|shared|True')
     }
 
     It '-TemplatePath lists the files made for the report''s data and those that name no data (#90)' {
@@ -529,24 +500,28 @@ Describe 'New-UDPivotReport -TemplateStore and -AdminRole' {
         finally { Remove-Item -LiteralPath $files -Recurse -Force }
     }
 
-    It 'a shared -Templates entry with the name of a store shared view shows once, the store''s in its place (#91)' {
-        $shipped = @{ rows = @('Team'); values = @(@{ field = 'Hours'; agg = 'count' }) }
-        $render = {
-            New-UDPivotReport -Id 'tpl91' -Data $script:rows -TemplateStore $script:store -AdminRole 'Admin' -UserName 'boss' -Roles 'Admin' -Templates @(
-                @{ Name = 'First'; View = $shipped }
-                @{ Name = 'Team view'; View = $shipped }
-                @{ Name = 'team view'; View = $shipped }
-                @{ Name = 'Mine'; View = $shipped; Scope = 'user'; Deletable = $true }
-            )
-        }
-        $before = & $render
-        Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $before.onPublishTemplate) -Action Publish -EventData @{ name = 'Team view'; view = $script:view } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
-        # a shared view of the store named like the app's own user entry replaces nothing
-        Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $before.onPublishTemplate) -Action Publish -EventData @{ name = 'Mine'; view = $script:view } -UserName 'boss' -Roles 'Admin' | Should -BeNullOrEmpty
-        $after = & $render
-        # names compare as in pivotkit's Views menu: "team view" is another view; a user entry is not shared
-        $after.templates | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.scope, $_.deletable } | Should -Be @('First|shared|False', 'Team view|shared|True', 'team view|shared|False', 'Mine|user|True', 'Mine|shared|True')
-        @($after.templates | Where-Object name -CEQ 'Team view')[0].view.values[0].agg | Should -Be 'sum'
+    It 'does not read the store while the page is built; shipped views come with the report' {
+        $calls = [System.Collections.Generic.List[string]]::new()
+        $store = New-UDPivotTemplateStore -Get { param($Request) $calls.Add($Request.Scope); throw 'the storage is down' }.GetNewClosure() -Save { } -Delete { }
+        $report = New-UDPivotReport -Id 'down' -Data $script:rows -TemplateStore $store -UserName 'alex' -Templates @(@{ Name = 'Shipped'; View = $script:view }) -WarningVariable warnings
+        $calls | Should -BeNullOrEmpty
+        $warnings | Should -BeNullOrEmpty
+        $report.templates | & $script:lines | Should -Be @('Shipped|shared|False')
+        # the reader's browser asks then: it learns that views are missing, the log says why
+        $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onListTemplates) -Action List -UserName 'alex' -WarningVariable warnings -WarningAction SilentlyContinue
+        $answer.failed | Should -BeTrue
+        $answer.templates | Should -Be '[]'
+        $calls | Should -Be @('shared', 'user')
+        "$warnings" | Should -BeLike '*the storage is down*'
+    }
+
+    It 'keeps the shared views when only the reader''s own cannot be read' {
+        $file = ConvertTo-UDPivotViewFile -View $script:view -Name 'Team view'
+        $store = New-UDPivotTemplateStore -Get { param($Request) if ($Request.Scope -eq 'user') { throw 'no own views' }; $file }.GetNewClosure() -Save { } -Delete { }
+        $report = New-UDPivotReport -Id 'half' -Data $script:rows -TemplateStore $store -UserName 'alex'
+        $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onListTemplates) -Action List -UserName 'alex' -WarningAction SilentlyContinue
+        $answer.failed | Should -BeTrue
+        $answer.templates | ConvertFrom-Json | & $script:lines | Should -Be @('Team view|shared|False')
     }
 
     It '-TemplateStore Browser, and the combinations it refuses' {

@@ -103,6 +103,8 @@ function withEvents(source, el) {
             props[key] = (data) => showEvent(el, name, data);
         }
     }
+    // -TemplateStore: no server here, so the store holds nothing yet
+    if (props.onListTemplates) props.onListTemplates = async () => [{ templates: "[]", failed: false }];
     return props;
 }
 
