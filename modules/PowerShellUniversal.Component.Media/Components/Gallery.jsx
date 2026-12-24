@@ -6,6 +6,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import Lightbox from "./Lightbox";
 import { fill, labelsOf } from "./labels.js";
+import { listOf } from "./listOf.js";
 import Picture from "./Picture";
 import { mediaSource } from "./sources.js";
 import { useTokenSizes } from "./tokens.js";
@@ -23,8 +24,7 @@ const handOver = createHandOver();
 
 /** The pictures the page may load, with their place in -Images. */
 function usableImages(props) {
-    const list = Array.isArray(props.images) ? props.images : props.images ? [props.images] : [];
-    return list.flatMap((image, index) => {
+    return listOf(props.images).flatMap((image, index) => {
         const source = mediaSource(image.image, props.allowedUrl, document.baseURI);
         return source ? [{ ...image, index, source, small: mediaSource(image.thumbnail, props.allowedUrl, document.baseURI) || source }] : [];
     });

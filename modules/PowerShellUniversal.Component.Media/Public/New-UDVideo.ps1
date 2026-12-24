@@ -33,7 +33,7 @@ function New-UDVideo {
     .PARAMETER Height
         The height as CSS, such as 320px. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
-        The beginnings of the web addresses the video, its picture and subtitles may come from, besides the
+        The web addresses the video, its picture and subtitles may come from, each with everything below it, besides the
         app's own server. Without it, they may come from anywhere. Give it when the addresses come from data
         others write. An empty list
         allows the app's own server only.
@@ -84,7 +84,7 @@ function New-UDVideo {
         [Endpoint]$OnPause,
         [Endpoint]$OnEnd
     )
-    Assert-UDMediaLabel -Labels $Labels -Known 'videoFailed'
+    Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'
@@ -94,7 +94,7 @@ function New-UDVideo {
         source   = $Source
         label    = $Label ? $Label : $Title
         captions = @(foreach ($track in $Captions) {
-                if (-not $track.source) { throw 'New-UDVideo: each entry of -Captions needs a source, the address of a WebVTT file.' }
+                if (-not $track.source -or -not $track.language) { Stop-UDMedia -Id 'Captions' -Message 'New-UDVideo: each entry of -Captions needs a source, the address of a WebVTT file, and a language, such as de.' }
                 @{ source = [string]$track.source; language = [string]$track.language; label = [string]$track.label }
             })
         card     = -not $NoCard

@@ -17,7 +17,8 @@ app's theme. Everything inside comes from CSS custom properties. For each value,
 
 --8<-- "examples/how-do-key-figures-take-my-colours.md"
 
-To set all components of an app, put the properties into its stylesheet:
+To set all components of an app, put the properties into its stylesheet
+([Adding the stylesheet to an app](../pivot/themes.md#adding-the-stylesheet-to-an-app)):
 
 ```css
 :root {
@@ -60,7 +61,7 @@ values of the app's stylesheet.
 | `--psu-media-digit-width` | `0.62` | the widest digit as a part of the font size; a long number gets smaller to fit its card |
 | `--psu-media-line-height` | `1.4` | text |
 | `--psu-media-line-height-number` | `1.15` | numbers |
-| `--psu-media-radius` | `4px` | the corners of slides, pictures and buttons |
+| `--psu-media-radius` | `4px` | the corners of slides, pictures and buttons; the card's come from PSU's theme |
 | `--psu-media-control-size` | `36px` | the buttons of the carousel, the grip between two pictures |
 | `--psu-media-icon-size` | `20px` | the icons in the buttons |
 | `--psu-media-icon-size-number` | `20px` | the icon beside a number |

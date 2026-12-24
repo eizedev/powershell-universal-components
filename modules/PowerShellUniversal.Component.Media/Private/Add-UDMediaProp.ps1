@@ -37,6 +37,8 @@ function Add-UDMediaProp {
         if ($parameter -in $Endpoint) { $null = $value.Register(('{0}-{1}' -f $Component.id, $prop), $Cmdlet) }
         # DBNull and dates of a data row
         if ($parameter -eq 'Value') { $value = ConvertTo-PSUComponentValue $value }
+        # a bare number in a CSS size is pixels, as in New-UDPivotReport; a picture's -Height is a number
+        if ($parameter -in 'Height', 'MinimumWidth' -and $value -is [string] -and $value -match '^\d+(\.\d+)?$') { $value += 'px' }
         $Component[$prop] = $value -is [switch] ? $value.IsPresent : $value
     }
 }

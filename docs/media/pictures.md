@@ -70,7 +70,7 @@ This holds for every command of this module.
 | Address | Loaded |
 | --- | --- |
 | of the app's own server, such as `/assets/berlin.jpg` | always |
-| a web address, such as `https://cdn.example.com/berlin.jpg` | yes; with `-AllowedUrl`, only if it begins with one of its entries |
+| a web address, such as `https://cdn.example.com/berlin.jpg` | yes; with `-AllowedUrl`, only if it is one of its entries or lies below one |
 | `data:` with a picture, a film or WebVTT subtitles | always |
 | `javascript:` and every other kind | never |
 
@@ -79,6 +79,12 @@ from data that others write, such as tickets. An allowed server can still redire
 An empty `-AllowedUrl` allows the app's own server only.
 
 In place of a picture that may not or does not load stands its description. A gallery leaves out one that may not load.
+The browser's console names every address `-AllowedUrl` blocked.
 
-To publish a folder of the PSU server, see
-[Published folders](https://docs.devolutions.net/powershell-universal/platform/published-folders).
+The drawings and the film of the examples belong to this site. For your own files, publish a folder of the PSU server
+([Published folders](https://docs.devolutions.net/powershell-universal/platform/published-folders)):
+
+```powershell
+# publishedFolders.ps1
+New-PSUPublishedFolder -RequestPath '/assets' -Path 'C:\ProgramData\UniversalAutomation\Assets'
+```

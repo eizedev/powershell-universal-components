@@ -24,7 +24,7 @@ first frame and an iPhone a black area.
 
 ## Subtitles
 
-`-Captions` takes one hashtable per language, with `source`, `language` and `label`. The files are
+`-Captions` takes one hashtable per language, with `source`, `language` and, for the menu, `label`. The files are
 [WebVTT](https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API). `-ShowCaptions` switches the first one on.
 
 From the app's own server, subtitles need no permission. From another server, both the subtitles and the video need the

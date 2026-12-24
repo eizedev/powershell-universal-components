@@ -37,6 +37,13 @@ test("-AllowedUrl leaves the app's own server and what it names", () => {
     for (const bad of ["https://cdn.example.net/other/a.jpg", "https://cdn.example.net.evil.example/photos/a.jpg", "//evil.example/a.jpg", "https://cdn.example.net/photos/%2e%2e/a.jpg", "javascript:alert(1)"]) assert.equal(mediaSource(bad, allowed, BASE), null, bad);
 });
 
+test("a blocked address is named once in the console, for the app's author", (t) => {
+    const warn = t.mock.method(console, "warn", () => {});
+    for (let i = 0; i < 2; i++) mediaSource("https://other.example/once.jpg", ["https://cdn.example.net/"], BASE);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.match(warn.mock.calls[0].arguments[0], /once\.jpg.*-AllowedUrl/);
+});
+
 test("a number rolls with the options of its format, everything else is a text", () => {
     const shown = (value, format, locale = "en-US") => {
         const parts = numberParts(value, format, locale);

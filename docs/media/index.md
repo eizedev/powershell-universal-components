@@ -42,8 +42,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   [Where pictures may come from](pictures.md#where-pictures-may-come-from).
 - **Events.** `-OnClick` and the others run a script in PowerShell with `$EventData`. `Get-UDElement` reads the state.
   `Set-UDElement -Properties` sets `index` of a carousel, `position` of a comparison and `value` and `change` of a number.
-- **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery, the
-  comparison and the video replaces their texts.
+- **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
+  and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.
 
 ## Next to PSU's own components

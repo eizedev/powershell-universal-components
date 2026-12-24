@@ -14,4 +14,7 @@ foreach ($file in $public + $private) { . $file.FullName }
 # the bundle's asset id for the hashtable PSU renders (shared/powershell/Register-PSUComponentAsset.ps1)
 $Script:AssetId = Register-PSUComponentAsset -Path $PSScriptRoot
 
+# the names of shared/js/formatters.js with their argument, for -Format and -ChangeFormat
+$Script:FormatPattern = '^(number|integer|currency|compactcurrency|percent|percent100|compact|bytes|duration|date|datetime|time|text)(:[A-Za-z0-9]+)?$'
+
 Export-ModuleMember -Function $public.BaseName

@@ -11,7 +11,7 @@ New-UDNumberGroup -Content {
 }
 New-UDCarousel -Label 'Sites' -Slides {
     New-UDCarouselSlide -Image '/assets/berlin.jpg' -Alt 'The data center in Berlin' -Title 'Berlin'
-    New-UDCarouselSlide -Content { New-UDTable -Data $servers }
+    New-UDCarouselSlide -Content { New-UDTypography -Text 'Backups run every night at two.' }
 }
 ```
 

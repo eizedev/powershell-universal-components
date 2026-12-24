@@ -32,7 +32,7 @@ function New-UDCarousel {
     .PARAMETER Label
         What the carousel shows, for screen readers.
     .PARAMETER AllowedUrl
-        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
         allows the app's own server only.
     .PARAMETER NoCard
@@ -84,7 +84,7 @@ function New-UDCarousel {
         [Endpoint]$OnClick,
         [Endpoint]$OnChange
     )
-    Assert-UDMediaLabel -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
+    Assert-UDMediaLabel -Command 'New-UDCarousel' -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
     $component = @{
         type         = 'ud-carousel'
         id           = $Id

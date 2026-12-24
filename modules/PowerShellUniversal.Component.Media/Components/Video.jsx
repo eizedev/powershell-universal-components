@@ -5,6 +5,7 @@ import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { labelsOf, localeOf } from "./labels.js";
+import { listOf } from "./listOf.js";
 import { mediaSource } from "./sources.js";
 import { watchSubtitles } from "./subtitles.js";
 import { useReducedMotion } from "./useReducedMotion.js";
@@ -12,7 +13,6 @@ import { useReducedMotion } from "./useReducedMotion.js";
 // PSU remounts the component on a light/dark switch and when a modal opens: the film goes on where it was
 const handOver = createHandOver();
 
-const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
 /** The video element, what the app gets of it, and the place it goes on from after a remount. */
 function useVideo(props) {

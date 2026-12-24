@@ -6,6 +6,10 @@
 @(
     #region Numbers
     @{ Section = 'Numbers'; Title = 'How are the servers doing today?'; Text = 'The numbers roll to their value when they come into view. Click one.'; Code = {
+            $servers = @(
+                [pscustomobject]@{ Name = 'web01'; Site = 'Berlin' }
+                [pscustomobject]@{ Name = 'db01'; Site = 'Hamburg' }
+            )
             New-UDNumberGroup -Content {
                 New-UDNumber -Value 128 -Label 'Servers' -Change 5 -ChangeText 'since yesterday' -OnClick { Show-UDModal -Content { New-UDTable -Data $servers } }
                 New-UDNumber -Value 0.9997 -Label 'Availability' -Format 'percent:2' -Text 'this month'

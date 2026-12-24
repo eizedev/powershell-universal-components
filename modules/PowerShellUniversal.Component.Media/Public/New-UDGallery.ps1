@@ -16,7 +16,7 @@ function New-UDGallery {
         pictures in columns. Rows and Masonry need the width and height of each picture and load the pictures
         that come without them first.
     .PARAMETER AllowedUrl
-        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
         allows the app's own server only.
     .PARAMETER NoLightbox
@@ -58,7 +58,7 @@ function New-UDGallery {
         [hashtable]$Style,
         [Endpoint]$OnClick
     )
-    Assert-UDMediaLabel -Labels $Labels -Known 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
+    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
     $component = @{
         type     = 'ud-gallery'
         id       = $Id

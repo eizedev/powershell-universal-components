@@ -6,6 +6,7 @@ import Picture from "./Picture";
 import Slide from "./Slide";
 import { autoPlayDelay, carouselOptions, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
 import { fill, labelsOf } from "./labels.js";
+import { listOf } from "./listOf.js";
 import { mediaSource } from "./sources.js";
 import { useTokenSizes } from "./tokens.js";
 import { useCarousel } from "./useCarousel.js";
@@ -14,7 +15,6 @@ import { useReducedMotion } from "./useReducedMotion.js";
 // the space between two slides
 const GAP = { "--udmd-space-4": 16 };
 
-const listOf = (slides) => (Array.isArray(slides) ? slides : slides ? [slides] : []);
 
 /** The arrow keys turn the slides while the carousel has the focus, but not while the reader types in one. */
 function onArrowKey(event, step) {

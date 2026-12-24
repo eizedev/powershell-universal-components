@@ -48,6 +48,18 @@ Describe 'Every component' {
         (& $Command @Values).ContainsKey('allowedUrl') | Should -BeFalse
         { & $Command @Values -AllowedUrl 'cdn.example.com' } | Should -Throw
     }
+    It 'takes a bare number of a size as pixels, and leaves other sizes as they are' {
+        (New-UDCarousel -Slides @() -Height 320).height | Should -Be '320px'
+        (New-UDVideo '/a.mp4' -Height '50vh').height | Should -Be '50vh'
+        (New-UDNumberGroup { } -MinimumWidth 160).minimumWidth | Should -Be '160px'
+    }
+    It 'gives each error an id of its own' -ForEach @(
+        @{ Id = 'UDMedia.Parts'; Run = { New-UDCarousel -Slides { New-UDNumber 1 } } }
+        @{ Id = 'UDMedia.Labels'; Run = { New-UDGallery -Images @() -Labels @{ nothing = 'x' } } }
+        @{ Id = 'UDMedia.Captions'; Run = { New-UDVideo '/a.mp4' -Captions @{ source = '/de.vtt'; lang = 'de' } } }
+    ) {
+        $Run | Should -Throw -ErrorId $Id
+    }
     It '<Command> knows the keys of labels.js that it uses, and refuses others' -ForEach @(
         @{ Command = 'New-UDCarousel'; Values = @{ Slides = $null }; Files = 'Carousel.jsx', 'Controls.jsx', 'Slide.jsx', 'useCarousel.js', 'carouselOptions.js' }
         @{ Command = 'New-UDGallery'; Values = @{ Images = $null }; Files = 'Gallery.jsx', 'Lightbox.jsx', 'lightboxOptions.js' }
@@ -72,6 +84,11 @@ Describe 'New-UDNumber' {
         $number.size | Should -Be 'large'
         $number.animate | Should -BeTrue
         (New-UDNumber 1 -NoAnimation).animate | Should -BeFalse
+    }
+    It 'refuses a format shared/js/formatters.js does not have' {
+        foreach ($format in 'percent:2', 'currency:EUR', 'bytes', 'date') { (New-UDNumber 1 -Format $format).format | Should -Be $format }
+        { New-UDNumber 1 -Format 'percnt:2' } | Should -Throw '*is no format*'
+        { New-UDNumber 1 -Change 1 -ChangeFormat 'nonsense' } | Should -Throw '*is no format*'
     }
     It 'takes nothing, an empty cell of a table, and a negative change written as text' {
         (New-UDNumber -Value $null).value | Should -BeNullOrEmpty

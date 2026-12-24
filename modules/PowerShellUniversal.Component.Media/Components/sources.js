@@ -3,6 +3,14 @@ import { addressRule } from "../../../shared/js/address.js";
 /** A picture, film or subtitles that are in the text itself: no address, and nothing a browser runs. */
 const isInline = (source) => /^data:(?:(?:image|video)\/[a-z0-9.+-]+|text\/vtt)[;,]/i.test(source);
 
+// each blocked address is named once in the browser's console, for the app's author
+const named = new Set();
+function blocked(source) {
+    if (!named.has(source)) console.warn(`The media module does not load ${source}: no entry of -AllowedUrl covers it.`);
+    named.add(source);
+    return null;
+}
+
 /**
  * The address of a picture or video as the page may load it, or null. Like New-UDImage, a component loads
  * from any web server; with -AllowedUrl only from the app's own server and what it names. A script address
@@ -16,7 +24,7 @@ export function mediaSource(address, allowedUrl, base) {
     const source = address.trim();
     if (isInline(source)) return source;
     // an empty list allows the app's own server only: a list built from data must not lose its limit
-    if (allowedUrl) return addressRule(allowedUrl, base)(source) ? source : null;
+    if (allowedUrl) return addressRule(allowedUrl, base)(source) ? source : blocked(source);
     try {
         return /^https?:$/.test(new URL(source, base).protocol) ? source : null;
     } catch {

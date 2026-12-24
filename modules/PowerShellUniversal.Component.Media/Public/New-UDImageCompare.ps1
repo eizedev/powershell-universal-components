@@ -27,7 +27,7 @@ function New-UDImageCompare {
     .PARAMETER Height
         The height as CSS, such as 320px. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
-        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
         allows the app's own server only.
     .PARAMETER NoCard
@@ -66,7 +66,7 @@ function New-UDImageCompare {
         [string]$ClassName,
         [hashtable]$Style
     )
-    Assert-UDMediaLabel -Labels $Labels -Known 'before', 'after', 'divider', 'blocked'
+    Assert-UDMediaLabel -Command 'New-UDImageCompare' -Labels $Labels -Known 'before', 'after', 'divider', 'blocked'
     $component = @{
         type     = 'ud-image-compare'
         id       = $Id

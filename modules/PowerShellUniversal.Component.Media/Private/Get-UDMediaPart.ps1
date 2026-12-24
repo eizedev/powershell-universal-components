@@ -19,7 +19,7 @@ function Get-UDMediaPart {
     if ($InputObject -is [scriptblock]) { $InputObject = & $InputObject }
     $parts = @($InputObject | Where-Object { $null -ne $_ })
     foreach ($part in $parts) {
-        if ($part -isnot [System.Collections.IDictionary] -or $part['part'] -ne $Kind) { throw $Hint }
+        if ($part -isnot [System.Collections.IDictionary] -or $part['part'] -ne $Kind) { Stop-UDMedia -Id 'Parts' -Message $Hint }
     }
     , $parts
 }
