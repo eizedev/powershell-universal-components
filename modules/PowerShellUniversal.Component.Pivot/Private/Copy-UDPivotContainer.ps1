@@ -23,6 +23,6 @@ function Copy-UDPivotContainer {
     if ($object -is [System.Management.Automation.DefaultParameterDictionary]) { return , [System.Management.Automation.DefaultParameterDictionary]::new($object) }
     if ($object -is [System.ICloneable]) { return , $object.Clone() }
     $type = $object.GetType()
-    if ($object -is [System.Collections.IDictionary]) { return $type::new($object, $object.Comparer) }
+    if ($object -is [System.Collections.IDictionary]) { return $type::new($object, $object.get_Comparer()) }
     , $type::new($object)
 }

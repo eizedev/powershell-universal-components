@@ -27,7 +27,7 @@ function New-UDPivotTemplateStore {
         Each call runs a copy of the script block, in the runspace of the reader's page or event. It gets
         the app's variables and functions the block names, also through helper blocks and functions, with
         the values they have when this command runs: set them before. A variable a block assigns is gone
-        after the call; an object is shared by all calls, not copied, unless it holds script blocks. The reader is $Request.User, not $User. Import the modules a block uses inside it. This
+        after the call; an object is shared by all calls, not copied, unless it holds script blocks; other objects in it are shared. The reader is $Request.User, not $User. Import the modules a block uses inside it. This
         command stops with an error for the few things a copy cannot use; the docs page on a store of your own lists them.
     .PARAMETER Get
         Returns the views of one scope (and user).
@@ -82,7 +82,7 @@ function New-UDPivotTemplateStore {
     $code = Get-UDPivotStoreCode -Block $block -SessionState $PSCmdlet.SessionState
     $list = { ($args[0] | ForEach-Object { "`$$_" }) -join ', ' }
     if ($code.Assigned.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks change {0}. Each call works on its own copy, so the app and the next call do not see the new value.' -f (& $list $code.Assigned)) }
-    if ($code.Shared.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks write to {0}, which all readers share: what one call writes, the others see. Make it inside the script block, or keep it in a ConcurrentDictionary with a key of its own for each reader ($Request.UserKey).' -f ($code.Shared -join ', ')) }
+    if ($code.Shared.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks write to {0}, which all readers share: what one call writes, the others see. Make it inside the script block, or keep it in a ConcurrentDictionary with a key of its own for each reader ($Request.UserKey, which is $null for shared views).' -f ($code.Shared -join ', ')) }
     if ($code.Empty.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks use {0}, which the app has not set here; empty in each call. The reader is $Request.User.' -f (& $list $code.Empty)) }
     if ($code.Missing.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks call {0}, which is not found here. Define a function before the store is made, and with "function global:" when a function of a module makes the store; install a program on the PSU server.' -f ($code.Missing -join ', ')) }
     if ($code.Unread.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks make objects of {0}, a class of another file. What its methods use of the app is not found there: pass it to the constructor.' -f ($code.Unread -join ', ')) }

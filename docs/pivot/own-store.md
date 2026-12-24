@@ -54,7 +54,7 @@ helper blocks and functions use, taken when `New-UDPivotTemplateStore` runs:
   `New-UDPivotTemplateStore` warns when a block writes `$table.name = 1`, `$table['name'] = 1` or `$list.Add(1)`,
   but not for a synchronized or concurrent collection, a method of another object, or a write like `$table.a.b = 1`.
 - A hashtable, array, list, dictionary or `[pscustomobject]` that holds script blocks is the exception: each
-  call gets a copy of it, with a warning when a block writes straight into it. Put the script blocks in before you make the
+  call gets a copy of it, with a warning when a block writes straight into it. Other objects in it stay shared. Put the script blocks in before you make the
   store: one added later does not get the app's variables, runs in the app, or stops the call with an error.
 - Names must stand in the code as `$name`, as a command or as `[Class]`. `Get-Variable -Name name`,
   `& $name` with a text and `New-Object` with the name of a class find nothing of the app. The methods of
@@ -127,7 +127,7 @@ WHEN NOT MATCHED THEN INSERT (Scope, UserKey, FileName, Json) VALUES (@Scope, @U
 ### Valkey or Redis
 
 One hash per scope and user (`pivot:users:<UserKey>`, `pivot:shared`), the file name as the field.
-The sketch calls `valkey-cli` (or `redis-cli`), which must be on the PSU server; a .NET client such as
+The sketch calls `valkey-cli` (or `redis-cli` 6.2 or later), which must be on the PSU server; a .NET client such as
 StackExchange.Redis works the same way. The CLI prints one value per line, so each view is stored as one line of JSON.
 
 ```powershell

@@ -90,7 +90,7 @@ function Get-UDPivotStoreCode {
             else { foreach ($write in $use.Written) { if ($write.Name -eq $path -and (Test-UDPivotSharedTarget -Value ([ref]$found.Variable.Value) -IsCall:$write.IsCall)) { [void]$code.Shared.Add("`$$path") } } }
         }
     }
-    $known = @($defined) + @(foreach ($origin in $code.Origins) { $origin.Functions.Keys; $origin.Aliases.Keys }) -replace '^global:'
+    $known = @($defined) + @(foreach ($origin in $code.Origins) { $origin.Functions.get_Keys(); $origin.Aliases.get_Keys() }) -replace '^global:'
     if (-not $loads) { $code.Missing.UnionWith([string[]]@(Get-UDPivotMissingCommand -Name @($calls) -Known $known)) }
     foreach ($read in $notOfApp) {
         $key = $read.Found.Key

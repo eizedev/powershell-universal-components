@@ -23,7 +23,8 @@ function Get-UDPivotLocalName {
         $uses[$name].Add($node)
     }
     $isIn = { param($Node, $Outer) $Node.Extent.StartOffset -ge $Outer.Extent.StartOffset -and $Node.Extent.EndOffset -le $Outer.Extent.EndOffset }
-    foreach ($name in @($uses.Keys)) {
+    # get_Keys(), not .Keys, which is an entry of that name when the code has a $keys
+    foreach ($name in @($uses.get_Keys())) {
         $nodes = $uses[[object]$name]
         $first = $nodes | Sort-Object { $_.Extent.StartOffset } | Select-Object -First 1
         $use = Get-UDPivotVariableUse -Node $first

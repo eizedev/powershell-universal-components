@@ -107,6 +107,8 @@ Describe 'The stores of docs/pivot/own-store.md' {
         # the server of each example; the app defines it, so the example's code finds it as its own
         $rows = [System.Collections.Concurrent.ConcurrentDictionary[string, string]]::new()
         function valkey-cli {
+            # a program sets it with each call, a function does not
+            $global:LASTEXITCODE = 0
             $words = @(foreach ($word in $args) { if ($word -notlike '-*') { $word } }); $words = $words[1..($words.Count - 1)]
             switch ($words[0]) {
                 'HVALS' { foreach ($k in $rows.Keys) { if ($k.StartsWith("$($words[1])|")) { $rows[$k] } } }

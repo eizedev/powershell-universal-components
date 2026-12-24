@@ -59,8 +59,19 @@ Describe 'What a script block of a custom store finds of the app' {
         [object]::ReferenceEquals($table.run, $where) | Should -BeTrue
     }
 
+    It 'names that a table has itself, such as $keys and a function Keys' {
+        function Keys { "function $keys" }
+        $keys = 'k1'; $values = 'v1'; $count = 7; $comparer = 'c1'; $folder = 'views'
+        $table = [System.Collections.Generic.Dictionary[string, object]]::new(); $table.Add('Comparer', 'in it'); $table.Add('Keys', { "block $folder" })
+        $get = { "$keys|$values|$count|$comparer|$folder"; Keys; & $table['Keys']; $table['Comparer'] }
+        & $script:call (New-UDPivotTemplateStore @script:none -Get $get) | Should -Be @('k1|v1|7|c1|views', 'function k1', 'block views', 'in it')
+        & $script:call (New-UDPivotTemplateStore @script:none -Get { $keys = 1, 2; "$keys $folder" }) | Should -Be '1 2 views'
+        Set-Alias -Name values -Value Keys
+        & $script:call (New-UDPivotTemplateStore @script:none -Get { values; $folder }) | Should -Be @('function k1', 'views')
+    }
+
     It 'an object that PowerShell shows as its JSON, and a program that fails' {
-        $json = [Newtonsoft.Json.Linq.JObject]::Parse('{ "folder": "views" }'); $config = @{ json = $json; rows = [Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000)) }
+        $json = [Newtonsoft.Json.Linq.JObject]::Parse('{ "folder": "views" }'); $config = @{ json = $json; rows = [Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000)); list = @([Newtonsoft.Json.Linq.JArray]::FromObject([int[]](1..11000))) }
         & $script:call (New-UDPivotTemplateStore @script:none -Get { $json['folder'].ToString(); $config.json['folder'].ToString() }) | Should -Be @('views', 'views')
         $run = { & (Get-Process -Id $PID).Path -NoProfile -Command 'exit 3'; if ($LASTEXITCODE) { throw "code $LASTEXITCODE" } }
         { & $script:call (New-UDPivotTemplateStore @script:none -Get { & $run }) } | Should -Throw '*code 3*'
