@@ -159,9 +159,9 @@ Describe 'New-UDCarousel' {
 Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
     It 'refuses parameters that do not go together' {
         $cases = @(
-            { New-UDCarousel -Slides @() -Interval 6 }, 'MissingMandatoryParameter,New-UDCarousel'
-            { New-UDCarousel -Slides @() -NoPauseButton }, 'MissingMandatoryParameter,New-UDCarousel'
-            { New-UDVideo -Source '/a.mp4' -ShowCaptions }, 'MissingMandatoryParameter,New-UDVideo'
+            { New-UDCarousel -Slides @() -Interval 6 }, 'UDMedia.Parameters*'
+            { New-UDCarousel -Slides @() -NoPauseButton }, 'UDMedia.Parameters*'
+            { New-UDVideo -Source '/a.mp4' -ShowCaptions }, 'UDMedia.Parameters*'
             { New-UDGallery -Images @() -NoLightbox -Tools Zoom }, 'AmbiguousParameterSet,New-UDGallery'
             { New-UDImageCompare -Before '/a.jpg' -After '/b.jpg' -MoveOnHover -HandleOnly }, 'AmbiguousParameterSet,New-UDImageCompare'
             { New-UDNumber -Value 1 -NoAnimation -Direction Up }, 'AmbiguousParameterSet,New-UDNumber'
@@ -170,7 +170,6 @@ Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
             { New-UDCarousel -Slides @() -Type Stack -Controls Over }, 'UDMedia.Parameters*'
             { New-UDGallery -Images @() -Interval 6 }, 'UDMedia.Parameters*'
         )
-        # with -NonInteractive, as in PSU, a missing parameter is an error instead of a question
         for ($i = 0; $i -lt $cases.Count; $i += 2) { $cases[$i] | Should -Throw -ErrorId $cases[$i + 1] }
     }
 

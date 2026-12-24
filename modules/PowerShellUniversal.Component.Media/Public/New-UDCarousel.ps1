@@ -92,7 +92,7 @@ function New-UDCarousel {
         [ValidateSet('Below', 'Over', 'None')][string]$Controls = 'Below',
         [ValidateRange(0, [int]::MaxValue)][int]$Index,
         [switch]$Loop,
-        [Parameter(Mandatory, ParameterSetName = 'AutoPlay')][switch]$AutoPlay,
+        [Parameter(ParameterSetName = 'AutoPlay')][switch]$AutoPlay,
         [Parameter(ParameterSetName = 'AutoPlay')][ValidateRange(1, 3600)][double]$Interval = 5,
         [Parameter(ParameterSetName = 'AutoPlay')][switch]$NoPauseButton,
         [string]$Height,
@@ -109,6 +109,8 @@ function New-UDCarousel {
         [Endpoint]$OnChange
     )
     Assert-UDMediaLabel -Command 'New-UDCarousel' -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
+    # not a mandatory parameter: PSU would ask the reader of the app for it in a dialog
+    if ($PSCmdlet.ParameterSetName -eq 'AutoPlay' -and -not $PSBoundParameters.ContainsKey('AutoPlay')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -Interval and -NoPauseButton need -AutoPlay.' }
     # what depends on a value, a parameter set cannot say
     if ($ShowClickHint -and -not $OnClick) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -ShowClickHint needs -OnClick.' }
     if ($Type -notin 'Slides', 'Thumbnails') {

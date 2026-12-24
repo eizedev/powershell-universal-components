@@ -47,7 +47,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 - **Errors.** Wrong parts, labels or captions stop a command with a fixed error id: `UDMedia.Parts` for `-Slides` and `-Images`,
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`.
 - **Parameters that belong together.** Parameter sets say which ones do, such as `-Interval` with `-AutoPlay`. `Get-Help` shows them, and
-  any other combination is an error, with the id `UDMedia.Parameters` where it depends on a value.
+  any other combination is an error, with the id `UDMedia.Parameters` where the message comes from the module.
 - **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.

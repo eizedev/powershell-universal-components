@@ -72,7 +72,7 @@ function New-UDVideo {
         [string]$Text,
         [string]$Label,
         [string]$Poster,
-        [Parameter(Mandatory, ParameterSetName = 'Captions')][AllowNull()][AllowEmptyCollection()][hashtable[]]$Captions,
+        [Parameter(ParameterSetName = 'Captions')][hashtable[]]$Captions,
         [Parameter(ParameterSetName = 'Captions')][switch]$ShowCaptions,
         [switch]$AutoPlay,
         [switch]$Muted,
@@ -90,6 +90,8 @@ function New-UDVideo {
         [Endpoint]$OnEnd
     )
     Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
+    # not a mandatory parameter: PSU would ask the reader of the app for it in a dialog
+    if ($PSCmdlet.ParameterSetName -eq 'Captions' -and -not $PSBoundParameters.ContainsKey('Captions')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -ShowCaptions needs -Captions.' }
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'
