@@ -709,18 +709,10 @@
     align-self: center;
 }
 
-/* below the picture stand its components, and on a phone its text */
-.udmd-controls-over:not(.udmd-fixed):has(.udmd-picture) .udmd-controls > :is(.udmd-previous, .udmd-next) {
+/* in the middle of the picture: below it stand its components, and on a phone its text */
+.udmd-controls-over .udmd-on-picture > :is(.udmd-previous, .udmd-next) {
     align-self: flex-start;
-    margin-top: calc((min(100cqw / (var(--udmd-image-ratio)), var(--udmd-max-height)) - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
-}
-
-/* with -Height, the picture has at least the upper half */
-@container (max-width: 599.98px) {
-    .udmd-controls-over.udmd-fixed:has(.udmd-picture) .udmd-controls > :is(.udmd-previous, .udmd-next) {
-        align-self: flex-start;
-        margin-top: calc((var(--udmd-height) / 2 - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
-    }
+    margin-top: calc((var(--udmd-picture-height) - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
 }
 
 /* a slide without a picture stands between the arrows */
@@ -961,6 +953,7 @@
 .udmd-side {
     position: relative;
     height: 100%;
+    container-type: size;
 }
 
 .udmd-side-image {
@@ -983,16 +976,20 @@
     padding-inline: calc(50% + var(--udmd-control-size)) var(--udmd-space-4);
 }
 
-/* what does not fit is cut at a line; a screen reader has all of it */
-.udmd-side > .udmd-missing > span {
+/* what does not fit is cut at a line */
+.udmd :is(.udmd-side, .udmd-grid) .udmd-missing > span {
     display: -webkit-box;
     overflow: hidden;
+    min-width: 0;
+    overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }
 
-.udmd-slider-vertical .udmd-side > .udmd-missing > span {
-    -webkit-line-clamp: 1;
+@container (min-height: 280px) {
+    .udmd .udmd-side > .udmd-missing > span {
+        -webkit-line-clamp: 5;
+    }
 }
 
 .udmd-slider-vertical .udmd-side > .udmd-missing {
@@ -1005,6 +1002,22 @@
 .udmd-slider-vertical .udmd-side > .udmd-missing:has(+ .udmd-side-after) {
     align-content: end;
     padding: 0 var(--udmd-space-4) calc(var(--udmd-control-size) + var(--udmd-space-2));
+}
+
+/* no room between a label and the line: only the sign, beside the label */
+@container (max-height: 200px) {
+    .udmd-slider-vertical .udmd-side > .udmd-missing {
+        justify-content: end;
+        padding-block: var(--udmd-space-4);
+    }
+
+    .udmd-slider-vertical .udmd-side > .udmd-missing:has(+ .udmd-side-after) {
+        justify-content: start;
+    }
+
+    .udmd-slider-vertical .udmd-side > .udmd-missing > span {
+        display: none;
+    }
 }
 
 /* a long label wraps in its half */

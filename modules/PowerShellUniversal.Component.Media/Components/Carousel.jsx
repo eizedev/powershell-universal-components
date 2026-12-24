@@ -87,7 +87,7 @@ export default function Carousel(props) {
                 </Swiper>
                 {/* says the slide a reader went to; not while they change by themselves */}
                 <p className="udmd-sr" aria-live={carousel.moving ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
-                {carousel.positions < 2 || (controls === "none" && !delay) ? null : <Controls only={controls === "none" ? "pause" : null} carousel={carousel} labels={labels} count={slides.length} dots={type !== "thumbnails"} loop={props.loop} autoplay={delay > 0} />}
+                {carousel.positions < 2 || (controls === "none" && !delay) ? null : <Controls place={controls} carousel={carousel} labels={labels} slides={slides} dots={type !== "thumbnails"} loop={props.loop} autoplay={delay > 0} />}
             </section>
             {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} onSwiper={setThumbs} /> : null}
         </Frame>

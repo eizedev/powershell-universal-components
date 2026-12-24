@@ -2499,9 +2499,9 @@ test("Media: the text of a slide covers neither the components below its picture
     expect(title.top).toBeGreaterThanOrEqual(stage.y);
     // on a phone the text stands below the picture, and the arrows stay on the picture
     const next = example.getByRole("button", { name: "Next slide" });
-    for (const width of [1280, 390]) {
+    for (const [width, height, shown] of [[1280, undefined, slide], [390, undefined, slide], [1280, "360px", slide], [390, "360px", slide], [390, "360px", { image }]]) {
         await page.setViewportSize({ width, height: 900 });
-        await psu("set", { slides: [slide, slide] });
+        await psu("set", { height, slides: [shown, shown] });
         await expect.poll(async () => Math.abs(await middle(next) - await middle(example.locator(".swiper-slide-active img.udmd-image")))).toBeLessThan(2);
     }
     // cards stand side by side: nothing lies over them
