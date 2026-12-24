@@ -2957,6 +2957,8 @@ test("Media: a film without the subtitles the reader chose does not change the c
     const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
     const film = example.locator("video");
     const showing = () => film.evaluate((el) => [...el.textTracks].filter((track) => track.mode === "showing").map((track) => track.language));
+    // the subtitles follow the film
+    await expect(film.locator("track")).toHaveCount(2);
     const source = await film.getAttribute("src");
     const captions = await film.locator("track").evaluateAll((all) => all.map((track) => ({ source: track.getAttribute("src"), language: track.srclang, label: track.label })));
     expect(captions.map((track) => track.language)).toEqual(["en", "de"]);
