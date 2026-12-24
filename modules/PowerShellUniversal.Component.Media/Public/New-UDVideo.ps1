@@ -92,7 +92,7 @@ function New-UDVideo {
     Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
     # not a mandatory parameter: PSU would ask the reader of the app for it in a dialog
     if ($ShowCaptions -and -not $PSBoundParameters.ContainsKey('Captions')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -ShowCaptions needs -Captions.' }
-    if ($Loop -and $OnEnd) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -OnEnd never runs with -Loop.' }
+    if ($Loop -and $OnEnd) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -OnEnd never runs with -Loop. Leave one of them out.' }
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'

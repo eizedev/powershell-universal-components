@@ -2789,9 +2789,10 @@ test("Media: every effect shows the whole next slide, and the wheel turns the sl
     await active.scrollIntoViewIfNeeded();
     await active.hover();
     const before = await page.evaluate(() => window.scrollY);
+    // Swiper counts no turn of the wheel in its first 60 milliseconds, and another one only after a pause
+    await page.waitForTimeout(100);
     await page.mouse.wheel(0, 120);
     await expect.poll(async () => (await psu("state")).index).toBe(1);
-    // Swiper counts another turn of the wheel only after a pause
     await page.waitForTimeout(700);
     await page.mouse.wheel(0, 120);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
@@ -2816,12 +2817,16 @@ test("Media: every effect shows the whole next slide, and the wheel turns the sl
     await page.locator("#long-list").evaluate((el) => { el.scrollTop = 0; el.innerHTML = '<div style="width:4000px;height:20px">A wide table</div>'; });
     await page.mouse.wheel(120, 0);
     await expect.poll(() => page.locator("#long-list").evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-    // and with Shift, which turns a wheel sideways
-    await page.locator("#long-list").evaluate((el) => { el.scrollLeft = 0; });
+    // and with Shift, which turns a wheel sideways; Playwright's wheel scrolls nothing with it, on no page
+    await page.locator("#long-list").evaluate((el) => {
+        el.scrollLeft = 0;
+        window.addEventListener("wheel", (e) => setTimeout(() => { window.wheel = { shift: e.shiftKey, prevented: e.defaultPrevented }; }), { capture: true, once: true });
+    });
     await page.waitForTimeout(700);
     await page.keyboard.down("Shift");
     await page.mouse.wheel(0, 120);
     await page.keyboard.up("Shift");
+    await expect.poll(() => page.evaluate(() => window.wheel)).toEqual({ shift: true, prevented: false });
     await page.waitForTimeout(500);
     expect((await psu("state")).index).toBe(0);
 });

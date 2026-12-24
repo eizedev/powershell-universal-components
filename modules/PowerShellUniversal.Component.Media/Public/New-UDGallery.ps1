@@ -24,8 +24,9 @@ function New-UDGallery {
     .PARAMETER Tools
         What a picture in full size offers: Zoom, FullScreen, Counter and Thumbnails (these four by default),
         Slideshow, Download, Rotate and Captions, a button that hides and shows the texts. An empty list leaves the arrows and the close button.
+        Not together with -NoLightbox.
     .PARAMETER Loop
-        In full size, the first picture follows the last one.
+        In full size, the first picture follows the last one. Not together with -NoLightbox.
     .PARAMETER Interval
         Seconds each picture stays in the slideshow: 5 without it. Only with Slideshow in -Tools.
     .PARAMETER FullWidth

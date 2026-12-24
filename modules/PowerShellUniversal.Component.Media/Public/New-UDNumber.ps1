@@ -27,11 +27,11 @@ function New-UDNumber {
     .PARAMETER Change
         By how much the number changed, such as -3. A rise is shown green with an arrow up, a fall red.
     .PARAMETER ChangeFormat
-        How to write the change. Without it, as -Format says.
+        How to write the figure of -Change. Without it, as -Format says.
     .PARAMETER ChangeText
         What the change compares with, such as "since yesterday".
     .PARAMETER LowerIsBetter
-        A fall is good news and green, such as for errors or costs.
+        A fall in -Change is good news and green, such as for errors or costs.
     .PARAMETER Text
         A small text below.
     .PARAMETER Icon
@@ -41,9 +41,10 @@ function New-UDNumber {
     .PARAMETER NoAnimation
         Shows each value at once. Not together with -Duration and -Direction.
     .PARAMETER Duration
-        How long a number rolls to its value, in milliseconds: 900 without it.
+        How long a number rolls to its value, in milliseconds: 900 without it. Not together with -NoAnimation.
     .PARAMETER Direction
         Which way the digits roll: Auto (default), up for a rise and down for a fall, or always Up or Down.
+        Not together with -NoAnimation.
     .PARAMETER NoCard
         Leaves out the card around the figure, such as inside a card of the app.
     .PARAMETER Locale
