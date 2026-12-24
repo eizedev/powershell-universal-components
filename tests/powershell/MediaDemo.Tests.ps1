@@ -33,6 +33,7 @@ Describe 'Demo module' {
 
     Context 'Pages' {
         BeforeAll {
+            $script:plain = 'New-UDTable', 'New-UDTableColumn', 'New-UDElement', 'New-UDChartJS', 'New-UDForm', 'New-UDStack', 'New-UDSelect', 'New-UDSelectOption', 'New-UDTextbox', 'New-UDSlider', 'New-UDSwitch'
             # the stubs draw nothing but what stands inside them; the media commands are the real ones
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, [switch]$DefaultHomePage, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
@@ -40,20 +41,23 @@ Describe 'Demo module' {
             function global:New-UDCard { param($Id, $Title, $Content) & $Content }
             function global:New-UDTypography { param($Variant, $Style, $Text) }
             function global:New-UDIcon { param($Icon) @{ type = 'icon' } }
-            function global:New-UDButton { param($Id, $Text, $Style, $OnClick) @{ type = 'mu-button' } }
+            function global:New-UDButton { param($Id, $Text, $Variant, $Style, $OnClick) @{ type = 'mu-button' } }
+            foreach ($name in $script:plain) { Set-Item -Path "function:global:$name" -Value { @{ type = 'mu-part' } } }
+            foreach ($name in 'New-UDGrid', 'New-UDTabs', 'New-UDTab') { Set-Item -Path "function:global:$name" -Value { param([switch]$Container, [switch]$Item, $ExtraSmallSize, $MediumSize, $Id, $Text, $Tabs, $Content) & ($Tabs ?? $Content) } }
             # dot-sourced: PSU gives a page the script's variables, so the pages find them in this scope
             $script:app = . (Join-Path $script:built.FullName 'Apps' 'Showcase.ps1')
             $script:pages = @{}
             foreach ($page in $script:app.Pages) { $script:pages[$page.Name] = @(. $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -like 'ud-*' }) }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'New-UDDynamic', 'New-UDCard', 'New-UDTypography', 'New-UDIcon', 'New-UDButton') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+            foreach ($name in $script:plain + 'New-UDGrid', 'New-UDTabs', 'New-UDTab', 'New-UDApp', 'New-UDPage', 'New-UDDynamic', 'New-UDCard', 'New-UDTypography', 'New-UDIcon', 'New-UDButton') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
         }
 
         It 'shows every component of the module' {
-            $script:app.Pages.Name | Should -Be 'Key figures', 'Carousel', 'Gallery', 'Before and after', 'Video'
+            $script:app.Pages.Name | Should -Be 'Key figures', 'Carousel', 'With PSU components', 'Gallery', 'Before and after', 'Video'
             $script:pages['Key figures'].type | Should -Be 'ud-number-group', 'ud-number'
             $script:pages['Carousel'].carouselType | Should -Be 'slides', 'cards', 'coverflow', 'stack', 'thumbnails'
+            $script:pages['With PSU components'].type | Should -Be 'ud-carousel', 'ud-carousel', 'ud-number', 'ud-gallery'
             $script:pages['Gallery'].layout | Should -Be 'grid', 'rows', 'masonry'
             $script:pages['Before and after'].type | Should -Be 'ud-image-compare'
             $script:pages['Video'].type | Should -Be 'ud-media-video'

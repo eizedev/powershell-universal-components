@@ -16,7 +16,8 @@ screen, with the mouse, a finger or the keyboard.
 
 The film above belongs to this site: [use your own](pictures.md#where-pictures-may-come-from). The file must be one the
 reader's browser can play. MP4 with H.264 plays in all common browsers. A WebM file, such
-as a recording from a browser, may stay black on an iPhone. The module converts nothing. It takes files, not pages of a video service such as YouTube.
+as a recording from a browser, may stay black on an iPhone. An iPhone may also refuse a film in a `data:` address: give the address of a
+file. The module converts nothing. It takes files, not pages of a video service such as YouTube.
 
 Without `-Height`, the video is 16 to 9 and at most 480 pixels high, and its card is as wide as that asks for.
 

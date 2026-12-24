@@ -91,6 +91,73 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
         New-UDTypography @sentence -Text 'Thumbnails: all slides as small pictures below, here with the controls over the picture.'
         New-UDCarousel -Id 'thumbnails' -Label 'Sites, thumbnails' -Type Thumbnails -Controls Over -Height '360px' -Slides $slides
     }
+    New-UDPage -Name 'With PSU components' -Url '/psu' -Content {
+        New-UDTypography @heading -Text 'What can stand in a slide?'
+        New-UDTypography @sentence -Text 'Everything PSU has. Sort the table, move the slider, send the form: the slide stays where it is.'
+        New-UDCarousel -Id 'parts' -Label 'PSU components in slides' -Slides {
+            New-UDCarouselSlide -Value 'table' -Content {
+                New-UDTable -Id 'parts-table' -Title 'Servers per site' -Data ($sites | Select-Object Name, Servers, Contact) -ShowSort -ShowSearch -ShowPagination -PageSize 5 -RemoveCard -Columns @(
+                    New-UDTableColumn -Property Name -Title 'Site' -ShowSort -IncludeInSearch
+                    New-UDTableColumn -Property Servers -Title 'Servers' -ShowSort
+                    New-UDTableColumn -Property Contact -Title 'Contact' -ShowSort -IncludeInSearch
+                )
+            }
+            New-UDCarouselSlide -Value 'chart' -Content {
+                New-UDTypography -Variant h6 -Text 'Servers per site, as a chart'
+                New-UDElement -Tag 'div' -Attributes @{ style = @{ height = '320px' } } -Content {
+                    New-UDChartJS -Id 'parts-chart' -Type bar -Data $sites -DataProperty Servers -LabelProperty Name -DatasetLabel 'Servers' -BackgroundColor '#1976d2' -Options @{ maintainAspectRatio = $false }
+                }
+            }
+            New-UDCarouselSlide -Value 'form' -Content {
+                New-UDTypography -Variant h6 -Text 'Order servers for a site'
+                New-UDForm -Id 'parts-form' -SubmitText 'Order' -ButtonVariant contained -Content {
+                    New-UDStack -Direction column -Spacing 2 -Content {
+                        New-UDSelect -Id 'order-site' -Label 'Site' -DefaultValue 'Berlin' -FullWidth -Option { foreach ($site in $sites) { New-UDSelectOption -Name $site.Name -Value $site.Name } }
+                        New-UDTextbox -Id 'order-reason' -Label 'Reason' -FullWidth
+                        New-UDSlider -Id 'order-count' -Minimum 1 -Maximum 10 -Value 3 -Marks
+                        New-UDSwitch -Id 'order-urgent' -Label 'Urgent'
+                    }
+                } -OnSubmit { Show-UDToast -Message "Ordered for $($EventData.'order-site'): $($EventData.'order-count')" }
+            }
+            New-UDCarouselSlide -Value 'tabs' -Content {
+                New-UDTabs -Id 'parts-tabs' -Tabs {
+                    foreach ($site in $sites[0..2]) { New-UDTab -Text $site.Name -Content { New-UDTypography -Style @{ margin = '16px' } -Text "$($site.Text) Contact: $($site.Contact)." } }
+                }
+            }
+        }
+        New-UDTypography @heading -Text 'Can PSU components steer the new ones?'
+        New-UDTypography @sentence -Text 'Choose a site, or page through the slides: each side follows the other.'
+        New-UDSelect -Id 'steer' -Label 'Site' -DefaultValue 'Berlin' -Option { foreach ($site in $sites) { New-UDSelectOption -Name $site.Name -Value $site.Name } } -OnChange {
+            Set-UDElement -Id 'steered' -Properties @{ index = [array]::IndexOf($sites.Name, "$EventData") }
+        }
+        New-UDCarousel -Id 'steered' -Label 'Chosen site' -Height '320px' -Slides {
+            foreach ($site in $sites) { New-UDCarouselSlide -Image $site.Picture -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Value $site.Name }
+        } -OnChange {
+            Set-UDElement -Id 'steer' -Properties @{ value = $EventData.value }
+            Set-UDElement -Id 'steered-servers' -Properties @{ value = $sites[$EventData.index].Servers; label = "Servers in $($EventData.value)" }
+        }
+        New-UDTypography @heading -Text 'How do they look side by side?'
+        New-UDTypography @sentence -Text 'Left a number of this module, right a card of PSU. Paging above changes the number.'
+        New-UDGrid -Container -Content {
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDNumber -Id 'steered-servers' -Value $sites[0].Servers -Label 'Servers in Berlin' -Icon (New-UDIcon -Icon Server) }
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content { New-UDCard -Id 'plain-card' -Title 'Servers in Berlin' -Content { New-UDTypography -Variant h4 -Text "$($sites[0].Servers)" } }
+        }
+        New-UDTypography @heading -Text 'Do the new ones work inside PSU components?'
+        New-UDTypography @sentence -Text 'Here in tabs, and in a window that a button opens.'
+        New-UDButton -Id 'open-compare' -Text 'Compare the racks' -Variant contained -Style @{ margin = '0 8px 8px' } -OnClick {
+            Show-UDModal -MaxWidth md -FullWidth -Header { New-UDTypography -Variant h6 -Text 'Friday and Monday' } -Content {
+                New-UDImageCompare -Id 'modal-racks' @racks -NoCard -BeforeLabel 'Friday' -AfterLabel 'Monday' -BeforeAlt 'Three racks with cables across each other' -AfterAlt 'The same racks with cables along the sides'
+            }
+        }
+        New-UDTabs -Id 'media-tabs' -Tabs {
+            New-UDTab -Text 'Text' -Content { New-UDTypography -Style @{ margin = '16px' } -Text 'The next tab holds a gallery.' }
+            New-UDTab -Text 'Gallery' -Content {
+                New-UDGallery -Id 'tab-gallery' -Layout Rows -NoCard -Images {
+                    foreach ($site in $sites) { New-UDGalleryImage -Image $site.Cut -Alt "Drawing of $($site.Name)" -Title $site.Name -Width $site.Width -Height 720 }
+                }
+            }
+        }
+    }
     New-UDPage -Name 'Gallery' -Url '/gallery' -Content {
         $pictures = {
             foreach ($site in $sites) { New-UDGalleryImage -Image $site.Cut -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Width $site.Width -Height 720 -Value $site.Name }

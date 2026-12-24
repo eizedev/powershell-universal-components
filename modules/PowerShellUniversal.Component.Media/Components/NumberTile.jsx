@@ -5,6 +5,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { localeOf } from "./labels.js";
 import { lengthOf, numberParts, trendOf } from "./numberParts.js";
+import { useKeptProps } from "./useKeptProps.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 import { useSeen } from "./useSeen.js";
 
@@ -36,8 +37,12 @@ function Change({ props, locale, seen, animate }) {
     );
 }
 
+// what a script sets later
+const CHANGING = ["value", "change", "changeText", "label", "text"];
+
 /** New-UDNumber: one key figure with its label, and how it changed. */
-export default function NumberTile(props) {
+export default function NumberTile(given) {
+    const props = useKeptProps(given, CHANGING);
     const [root, seen] = useSeen();
     const latest = useLatest(props);
     const locale = localeOf(props.locale);

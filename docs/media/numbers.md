@@ -39,7 +39,8 @@ New-UDDynamic -AutoRefresh -AutoRefreshInterval 10 -Content {
 
 Give the number a fixed `-Id`. Without one, each refresh draws a new number, which rolls from zero.
 
-A script can also set the value: `Set-UDElement -Id 'jobs' -Properties @{ value = 12 }`.
+A script can also set the value: `Set-UDElement -Id 'jobs' -Properties @{ value = 12 }`. In the same way it sets `change`, `changeText`,
+`label` and `text`.
 
 ## Inside your own card
 

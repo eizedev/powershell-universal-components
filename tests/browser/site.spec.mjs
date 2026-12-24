@@ -2284,7 +2284,8 @@ test("Media: every dot of a row of cards leads somewhere, and the last one ends 
 });
 
 // PSU around one example of the media module: set() is another value from the command, setElement() is
-// Set-UDElement, state() is Get-UDElement, remount() what PSU does on a theme switch. calls counts events.
+// Set-UDElement, state() is Get-UDElement, remount() what PSU does on a theme switch: a new component with the
+// props of the command, without what Set-UDElement set. calls counts events.
 async function openInPsu(page, path, name, component) {
     await page.addInitScript(() => {
         const topics = new Map();
@@ -2303,19 +2304,20 @@ async function openInPsu(page, path, name, component) {
     await example.locator(`.udmd-${component}`).evaluate((root) => {
         let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
         while (!fiber.memoizedProps?.setState) fiber = fiber.return;
-        const { setState, id, render } = fiber.memoizedProps;
+        const { setState, id, render, ...first } = fiber.memoizedProps;
+        const lost = {};
         const outer = fiber.return.memoizedProps;
         const calls = {};
         const counted = (events) => Object.fromEntries(events.map((e) => [e, () => { calls[e] = (calls[e] || 0) + 1; }]));
         window.psu = {
             calls, set: setState, count: (...events) => setState(counted(events)),
-            setElement: (state) => { window.UniversalDashboard.publish(id, { type: "setState", state }); setState(state); },
+            setElement: (state) => { for (const name of Object.keys(state)) lost[name] = first[name]; window.UniversalDashboard.publish(id, { type: "setState", state }); setState(state); },
             state: () => { let answer; window.UniversalDashboard.publish(id, { type: "requestState", callback: (s) => { answer = s; } }); return answer; },
             // late: PSU's Paper draws what stands on it a moment after the component around it
             remount: (late) => {
                 const { Component } = outer;
                 outer.Component = (props) => Component(props);
-                setState(late ? { render: () => null } : {});
+                setState({ ...lost, ...(late ? { render: () => null } : {}) });
                 if (late) setTimeout(() => setState({ render }), 100);
             }
         };
@@ -2343,6 +2345,42 @@ test("Media: Set-UDElement moves a carousel each time, and a remount keeps the s
         await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
     }
     expect(await calls()).toEqual({});
+});
+
+test("Media: the mouse selects text in a table of a slide and does not page", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
+    const drag = async (target) => {
+        const box = await target.boundingBox();
+        await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x - 200, box.y + box.height / 2, { steps: 8 });
+        await page.mouse.up();
+    };
+    const content = example.locator(".udmd-content").first();
+    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table>"));
+    await example.scrollIntoViewIfNeeded();
+    await drag(page.locator("#in-slide td"));
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+    await drag(content.locator(".udmd-number"));
+    await expect.poll(async () => (await psu("state")).index).toBeGreaterThan(0);
+});
+
+test("Media: a number keeps what Set-UDElement set through a remount, and a new value from the command wins", async ({ page }) => {
+    const { psu } = await openInPsu(page, "/media/numbers/", "what-did-the-servers-cost-in-december", "number");
+    const value = async () => (await psu("state")).value;
+    await psu("setElement", { value: 28 });
+    await expect.poll(value).toBe(28);
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await expect.poll(value).toBe(28);
+    }
+    await psu("setElement", { value: 7 });
+    await expect.poll(value).toBe(7);
+    await psu("remount");
+    await expect.poll(value).toBe(7);
+    await psu("set", { value: 99 });
+    await expect.poll(value).toBe(99);
 });
 
 test("Media: the small pictures follow the keyboard, and the row stays whole", async ({ page, browserName }) => {

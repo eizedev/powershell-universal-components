@@ -34,6 +34,7 @@ the first one. With `-Loop`, the arrows do the same.
 --8<-- "examples/how-many-servers-does-each-site-have.md"
 
 `-Content` takes any PSU command, such as a table, a button or a chart. Buttons and fields in a slide keep working.
+A table in a slide does not page with the mouse or a finger, so readers can select its text or scroll it.
 
 ### Coverflow
 

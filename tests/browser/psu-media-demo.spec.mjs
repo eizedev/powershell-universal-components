@@ -28,6 +28,27 @@ test.describe("media demo showcase on PSU", () => {
         await expect(flow.locator(".swiper-slide-active")).toContainText("Oslo");
     });
 
+    test("With PSU components: fields and a table work in a slide, and both sides steer each other", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/psu`);
+        const parts = page.locator("#parts");
+        await parts.locator("table").waitFor({ timeout: 30000 });
+        await parts.getByRole("button", { name: "Next slide" }).click();
+        await parts.getByRole("button", { name: "Next slide" }).click();
+        await parts.locator(".MuiSlider-root input").press("ArrowRight");
+        await expect(parts.locator(".swiper-slide-active #order-count, .swiper-slide-active .MuiSlider-root")).toHaveCount(1);
+        await parts.getByRole("button", { name: "Order" }).click();
+        await expect(page.getByText("Ordered for Berlin: 4")).toBeVisible();
+        await page.locator("#steered").getByRole("button", { name: "Next slide" }).click();
+        await expect(page.locator("#steered-servers")).toContainText("Servers in Hamburg");
+        await expect(page.getByRole("combobox", { name: "Site" }).last()).toHaveText("Hamburg");
+        // PSU mounts the page again when a window opens
+        await page.locator("#open-compare").click();
+        await expect(page.locator("#modal-racks")).toBeVisible();
+        await expect(page.locator("#steered-servers")).toContainText("Servers in Hamburg");
+        expect(errors).toEqual([]);
+    });
+
     test("Video: the end of the film runs a script", async ({ page }) => {
         await page.goto(`${base}/video`);
         const film = page.locator("#tour video");

@@ -33,7 +33,7 @@ export function carouselOptions(props, { reduced, gap }) {
         watchSlidesProgress: true,
         grabCursor: true,
         // a slide may hold a form: these keep the mouse to themselves
-        noSwipingSelector: "input, textarea, select, .ud-mu-slider, .MuiSlider-root, [contenteditable]",
+        noSwipingSelector: "input, textarea, select, table, .ud-mu-slider, .MuiSlider-root, [contenteditable]",
         // a stylesheet or a grid may change the size without a resize of the window
         observer: true,
         resizeObserver: true,

@@ -27,6 +27,7 @@ New-UDMediaShowcase
 | --- | --- |
 | Key figures | How are the servers doing? Four numbers change every five seconds. One more stands in a card of the app. |
 | Carousel | What do the sites look like, and how many servers do they have? All five types, one with buttons in its slides. |
+| With PSU components | Do PSU's tables, charts, forms and tabs work in a slide? Can a select steer a carousel? The new components in tabs and in a window. |
 | Gallery | Which pictures are there? The same six in each of the three layouts. |
 | Before and after | What did the weekend change in the server room? |
 | Video | Has everyone seen the safety film? A message appears at its end. |
