@@ -50,11 +50,11 @@ const clickable = (act) => ({
     onClick: (e) => { if (e.currentTarget.contains(e.target) && !e.target.closest(CONTROLS)) act(); }
 });
 
-function Thumbnails({ slides, props, labels, carousel, swiper, nested, onSwiper }) {
+function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
     // the row does not scroll by itself (media.css), so Swiper brings what gets the focus into view
     const reach = ({ target }, i) => { if (target.matches(":focus-visible") && !target.closest(".swiper-slide-fully-visible")) swiper?.slideTo(i); };
     return (
-        <Swiper {...THUMBNAILS} nested={nested} className="udmd-thumbnails" onSwiper={onSwiper}>
+        <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper}>
             {slides.map((slide, i) => {
                 const source = mediaSource(slide.thumbnail || slide.image, props.allowedUrl, document.baseURI);
                 return <SwiperSlide key={slide.id ?? i} className="udmd-thumbnail">
@@ -71,8 +71,7 @@ export default function Carousel(props) {
     const labels = labelsOf(props.locale, props.labels);
     const reduced = useReducedMotion();
     const [root, sizes] = useTokenSizes(GAP);
-    const nested = Boolean(useSwiperSlide());
-    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"], nested });
+    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"], nested: Boolean(useSwiperSlide()) });
     const delay = autoPlayDelay(props.autoPlay, reduced);
     const carousel = useCarousel(props, slides, delay);
     const [thumbs, setThumbs] = useState(null);
@@ -106,7 +105,7 @@ export default function Carousel(props) {
                 <p className="udmd-sr" aria-live={carousel.moving ? "off" : "polite"}>{[fill(labels.slide, { number: carousel.index + 1, count: slides.length }), slides[carousel.index]?.title].filter(Boolean).join(": ")}</p>
                 {carousel.positions < 2 || (controls === "none" && !pausable) ? null : <Controls place={controls} carousel={carousel} labels={labels} slides={slides} dots={type !== "thumbnails"} loop={props.loop} pausable={pausable} />}
             </section>
-            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} nested={nested} onSwiper={setThumbs} /> : null}
+            {type === "thumbnails" ? <Thumbnails slides={slides} props={props} labels={labels} carousel={carousel} swiper={thumbs} onSwiper={setThumbs} /> : null}
         </Frame>
     );
 }

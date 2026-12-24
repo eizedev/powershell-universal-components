@@ -2644,32 +2644,55 @@ test("Media: in a carousel within a carousel, the mouse and the arrow keys turn 
     expect((await psu("state")).index).toBe(0);
 });
 
-test("Media: a carousel within a carousel keeps its own look, and its row of small pictures turns only itself", async ({ page }) => {
+test("Media: a carousel within a carousel looks the same whatever the outer one is set to", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
-    const slides = Array.from({ length: 12 }, (_, i) => ({ title: `Slide ${i + 1}`, text: "Of the inner carousel" }));
-    const show = (inner, outer) => psu("set", { autoPlay: 0, index: 0, slides: [{ content: [{ type: "ud-carousel", id: "inner", noCard: true, slides, ...inner }] }, { title: "Second" }], ...outer });
-    await show({ controls: "below" }, { controls: "over", height: "600px" });
-    const inner = example.locator("#inner");
-    await expect(inner.locator(".udmd-controls")).toHaveCSS("position", "static");
-    await expect(inner.locator(".udmd-slide").first()).toHaveCSS("min-height", "0px");
-    await expect(example.locator(".udmd-stage").first().locator("> .udmd-controls")).toHaveCSS("position", "absolute");
-    await expect(example.locator(".udmd-slide").first()).toHaveCSS("min-height", "600px");
-
-    await show({ id: "inner", carouselType: "thumbnails" }, { controls: "below", height: undefined });
-    const row = inner.locator(".udmd-thumbnails");
-    await row.scrollIntoViewIfNeeded();
-    const { x, y, width, height } = await row.boundingBox();
-    await page.mouse.move(x + width * 0.8, y + height / 2);
-    await page.mouse.down();
-    // less than the row can scroll: at its end, the outer carousel goes on
-    await page.mouse.move(x + width * 0.5, y + height / 2, { steps: 10 });
-    await page.mouse.up();
-    await page.waitForTimeout(500);
-    expect(await row.evaluate((el) => el.swiper.translate)).toBeLessThan(0);
-    expect((await psu("state")).index).toBe(0);
+    const image = await example.locator(".udmd-image").first().getAttribute("src");
+    const inner = { type: "ud-carousel", id: "inner", card: true, slides: [{ image, title: "One", text: "With a picture" }, { title: "Two", text: "Without one" }] };
+    const plain = { autoPlay: 0, index: 0, card: true, carouselType: "slides", controls: "below", height: undefined, fullWidth: false, style: { "--udmd-gutter": "60px" } };
+    const look = () => example.locator("#inner .udmd-stage").evaluate((stage) => [stage, ...stage.querySelectorAll(".swiper *, .udmd-controls, .udmd-controls *")].map((el) => {
+        const css = getComputedStyle(el);
+        return `${el.className?.baseVal ?? el.className}: ${["position", "display", "padding", "min-height", "max-height", "aspect-ratio", "overflow", "pointer-events", "border-width", "border-radius", "flex", "align-self", "grid-area", "background-color", "color"].map((name) => css.getPropertyValue(name)).join(" | ")}`;
+    }));
+    // the inner one as wide each time: from 600 pixels on, its text stands on the picture
+    for (const width of ["640px", "300px"]) {
+        const slides = [{ content: [{ ...inner, style: { width } }] }, { image, title: "Second" }];
+        await psu("set", { ...plain, slides });
+        await expect(example.locator("#inner")).toHaveCSS("width", width);
+        const alone = await look();
+        for (const carouselType of ["slides", "thumbnails", "cards", "coverflow", "stack"]) {
+            for (const outer of [{ controls: "over", height: "600px" }, { controls: "none", autoPlay: 60 }, { card: false, fullWidth: true }, { effect: "fade" }, { effect: "flip" }]) {
+                await psu("set", { ...plain, slides, effect: "slide", carouselType, ...outer });
+                await expect.poll(look, `${width} ${carouselType} ${JSON.stringify(outer)}`).toEqual(alone);
+            }
+        }
+    }
+    // the arrows of the outer one follow its own pictures
+    await psu("set", { ...plain, controls: "over" });
+    const outer = example.locator(".udmd-stage").first();
+    const own = outer.locator("> .swiper > .swiper-wrapper > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image");
+    await expect.poll(async () => parseFloat(await outer.locator("> .udmd-controls").evaluate((el) => el.style.getPropertyValue("--udmd-picture-height")))).toBe(await own.evaluate((el) => el.offsetHeight));
 });
 
-test("Media: on a phone, all tools of the full size stand on the screen", async ({ page }) => {
+test("Media: dragging the row of small pictures never turns a carousel around it", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    for (const count of [3, 14]) {
+        const slides = Array.from({ length: count }, (_, i) => ({ title: `Slide ${i + 1}` }));
+        await psu("set", { autoPlay: 0, index: 0, slides: [{ content: [{ type: "ud-carousel", id: `inner-${count}`, carouselType: "thumbnails", card: false, slides }] }, { title: "Second" }] });
+        const row = example.locator(`#inner-${count} .udmd-thumbnails`);
+        await expect(row).toBeVisible();
+        await row.scrollIntoViewIfNeeded();
+        const { x, y, width, height } = await row.boundingBox();
+        await page.mouse.move(x + width * 0.6, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width * 0.1, y + height / 2, { steps: 10 });
+        await page.mouse.up();
+        await page.waitForTimeout(500);
+        expect((await psu("state")).index).toBe(0);
+        if (count > 3) expect(await row.evaluate((el) => el.swiper.translate)).toBeLessThan(0);
+    }
+});
+
+test("Media: on a phone, all tools of the full size and the title stand on the screen", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
     await psu("set", { tools: ["zoom", "fullscreen", "counter", "thumbnails", "slideshow", "download", "rotate", "captions"] });
@@ -2682,6 +2705,10 @@ test("Media: on a phone, all tools of the full size stand on the screen", async 
         expect(x).toBeGreaterThanOrEqual(0);
         expect(x + width).toBeLessThanOrEqual(390);
     }
+    const title = page.locator(".udmd-lightbox .yarl__slide_title").first();
+    const [text, bar] = [await title.boundingBox(), await page.locator(".udmd-lightbox .yarl__toolbar").boundingBox()];
+    expect(text.width).toBeGreaterThan(40);
+    expect(text.y).toBeGreaterThanOrEqual(bar.y + bar.height - 8);
 });
 
 test("Media: a button on the picture stays readable under the mouse", async ({ page }) => {

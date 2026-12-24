@@ -25,7 +25,7 @@ const EFFECTS = {
 export const FIELDS = "input, textarea, select, [contenteditable], [role=combobox], [role=slider]";
 
 /** What keeps the mouse and a finger to itself, so that it neither pages nor counts as a click on the slide. The last one is Swiper's own class, for the parts of an app. */
-export const OWN_POINTER = `${FIELDS}, table, .MuiInputBase-root, .ud-mu-slider, .MuiSlider-root, .udmd-compare, .swiper-no-swiping`;
+export const OWN_POINTER = `${FIELDS}, table, .MuiInputBase-root, .ud-mu-slider, .MuiSlider-root, .udmd-compare, .udmd-thumbnails, .swiper-no-swiping`;
 
 /** Whether the whole width belongs to one slide. */
 export const isWide = (type) => type === "slides" || type === "thumbnails";

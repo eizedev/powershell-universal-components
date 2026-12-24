@@ -199,7 +199,7 @@
 }
 
 /* -FullWidth: from edge to edge, with the texts on the line of the page's own */
-.udmd-full .udmd-caption {
+.udmd-full .udmd-caption:not(.udmd-content .udmd-caption) {
     padding-inline: max(var(--udmd-gutter, 0px), var(--udmd-space-4));
 }
 
@@ -217,7 +217,7 @@
 }
 
 /* the ring of such a button stands around its slide */
-.udmd .swiper-slide:has(> .udmd-sr:focus-visible) .udmd-slide,
+.udmd .swiper-slide:has(> .udmd-sr:focus-visible) > .udmd-slide,
 .udmd :focus-visible {
     outline: calc(2 * var(--udmd-ring-width)) solid var(--udmd-accent);
     outline-offset: calc(-2 * var(--udmd-ring-width));
@@ -437,6 +437,16 @@
     pointer-events: auto;
 }
 
+/* the effects of Swiper reach into a carousel in a slide: its own slides show and answer as without them */
+.udmd-content .swiper:not(.swiper-fade, .swiper-flip, .swiper-cards, .swiper-coverflow) > .swiper-wrapper > .swiper-slide {
+    overflow: visible;
+    pointer-events: inherit;
+}
+
+:is(.swiper-fade, .swiper-flip) > .swiper-wrapper > .swiper-slide:not(.swiper-slide-active) .swiper-coverflow > .swiper-wrapper > .swiper-slide {
+    pointer-events: none;
+}
+
 .udmd-type-stack > .swiper {
     width: min(80%, var(--udmd-stack-width));
     overflow: visible;
@@ -454,7 +464,7 @@
     }
 }
 
-.udmd-carded:not(.udmd-flush) .udmd-controls {
+.udmd-carded:not(.udmd-flush) > .udmd-paper > .udmd-stage > .udmd-controls {
     padding-bottom: 0;
 }
 
@@ -933,11 +943,21 @@
     opacity: var(--udmd-thumbnail-opacity);
 }
 
-/* on a phone, many -Tools need a second row */
+/* on a phone, many -Tools need a second row, and the title stands below them */
 .udmd-lightbox .yarl__toolbar {
     flex-wrap: wrap;
     max-width: 100%;
     box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+    .udmd-lightbox:has(.yarl__toolbar > :nth-child(6)) {
+        --yarl__slide_title_container_top: calc(2 * (var(--udmd-control-size) + var(--udmd-space-4)));
+    }
+
+    .udmd-lightbox:has(.yarl__toolbar > :nth-child(6)) .yarl__slide_title {
+        max-width: 100%;
+    }
 }
 
 .udmd-lightbox svg {
@@ -962,12 +982,12 @@
     aspect-ratio: var(--udmd-image-ratio);
 }
 
-.udmd-full .udmd-slider {
+.udmd-full > .udmd-stage > .udmd-slider {
     width: 100%;
     max-height: var(--udmd-max-height);
 }
 
-.udmd-fixed .udmd-slider {
+.udmd-fixed > .udmd-slider {
     height: var(--udmd-height);
     aspect-ratio: auto;
 }

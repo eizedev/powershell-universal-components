@@ -39,7 +39,7 @@ New-UDPage -Name 'Start' -DefaultHomePage -Content {
 ![Start page in the light theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-light.png#only-light)
 ![Start page in the dark theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-dark.png#only-dark)
 
-[What all commands share](index.md#what-all-commands-share) says where it may stand.
+Put it directly on the page: [the rule for `-FullWidth`](index.md#what-all-commands-share).
 
 A carousel takes its width from what stands around it. In a modal, it needs `Show-UDModal -FullWidth`.
 
@@ -60,7 +60,8 @@ A carousel takes its width from what stands around it. In a modal, it needs `Sho
 `-Content` takes any PSU command, such as a table, a button or a chart. Buttons and fields in a slide keep working.
 Dragging a slide turns the page, except on a field, a table or an image comparison. Give any other part that needs
 dragging, such as a map, the class `swiper-no-swiping`, for example with `New-UDElement` around it. In a carousel
-that stands in a slide of another one, dragging and the arrow keys turn the inner one.
+that stands in a slide of another one, dragging and the arrow keys turn the inner one. Dragging on past its first or
+last slide turns the outer one.
 
 ### Coverflow
 

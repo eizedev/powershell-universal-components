@@ -14,7 +14,8 @@ export function usePictureHeight(slides) {
         const seen = new Set();
         const observer = new ResizeObserver(measure);
         function measure() {
-            const pictures = [...stage.querySelectorAll(".udmd-picture > .udmd-image")];
+            // not those of a carousel in a slide
+            const pictures = [...stage.querySelectorAll(".udmd-picture > .udmd-image")].filter((picture) => picture.closest(".udmd-stage") === stage);
             // a sign takes the place of a picture that does not load
             for (const picture of pictures) if (!seen.has(picture)) { seen.add(picture); observer.observe(picture); }
             const heights = pictures.map((picture) => picture.offsetHeight).filter(Boolean);
