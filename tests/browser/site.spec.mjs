@@ -2366,6 +2366,17 @@ test("Media: the mouse selects text in a table of a slide and does not page", as
     await expect.poll(async () => (await psu("state")).index).toBeGreaterThan(0);
 });
 
+test("Media: a select box in a slide gets the press of the mouse it opens on", async ({ page }) => {
+    const { example } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
+    await example.locator(".udmd-content").first().evaluate((el) => {
+        // the elements of PSU's New-UDSelect (MUI)
+        el.insertAdjacentHTML("beforeend", "<div class='MuiInputBase-root'><div id='select-in-slide' role='combobox' tabindex='0'>Berlin</div></div>");
+        el.querySelector("#select-in-slide").addEventListener("mousedown", (event) => { event.target.dataset.pressed = "true"; });
+    });
+    await page.locator("#select-in-slide").click();
+    await expect(page.locator("#select-in-slide")).toHaveAttribute("data-pressed", "true");
+});
+
 test("Media: a number keeps what Set-UDElement set through a remount, and a new value from the command wins", async ({ page }) => {
     const { psu } = await openInPsu(page, "/media/numbers/", "what-did-the-servers-cost-in-december", "number");
     const value = async () => (await psu("state")).value;

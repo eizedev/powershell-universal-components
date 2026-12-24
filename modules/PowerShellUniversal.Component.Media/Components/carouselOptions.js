@@ -32,8 +32,9 @@ export function carouselOptions(props, { reduced, gap }) {
         speed: reduced ? 0 : 400,
         watchSlidesProgress: true,
         grabCursor: true,
-        // a slide may hold a form: these keep the mouse to themselves
-        noSwipingSelector: "input, textarea, select, table, .ud-mu-slider, .MuiSlider-root, [contenteditable]",
+        // A slide may hold a form: these keep the mouse to themselves. Swiper cancels the pointer event of all others,
+        // so they get no mousedown, which MUI's select opens on.
+        noSwipingSelector: "input, textarea, select, table, .MuiInputBase-root, [role=combobox], .ud-mu-slider, .MuiSlider-root, [contenteditable]",
         // a stylesheet or a grid may change the size without a resize of the window
         observer: true,
         resizeObserver: true,

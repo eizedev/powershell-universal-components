@@ -35,10 +35,12 @@ test.describe("media demo showcase on PSU", () => {
         await parts.locator("table").waitFor({ timeout: 30000 });
         await parts.getByRole("button", { name: "Next slide" }).click();
         await parts.getByRole("button", { name: "Next slide" }).click();
+        await parts.locator(".swiper-slide-active").getByRole("combobox").click();
+        await page.getByRole("option", { name: "Oslo" }).click();
         await parts.locator(".MuiSlider-root input").press("ArrowRight");
         await expect(parts.locator(".swiper-slide-active #order-count, .swiper-slide-active .MuiSlider-root")).toHaveCount(1);
         await parts.getByRole("button", { name: "Order" }).click();
-        await expect(page.getByText("Ordered for Berlin: 4")).toBeVisible();
+        await expect(page.getByText("Ordered for Oslo: 4")).toBeVisible();
         await page.locator("#steered").getByRole("button", { name: "Next slide" }).click();
         await expect(page.locator("#steered-servers")).toContainText("Servers in Hamburg");
         await expect(page.getByRole("combobox", { name: "Site" }).last()).toHaveText("Hamburg");
