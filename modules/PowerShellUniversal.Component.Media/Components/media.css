@@ -56,19 +56,27 @@
     --psu-default-media-thumbnail-opacity: 0.6;
     /* a slide of the types Cards and Coverflow */
     --psu-default-media-slide-width: 280px;
-    --psu-default-media-stack-width: 320px;
+    --psu-default-media-stack-width: 420px;
     --psu-default-media-image-ratio: 16 / 9;
+    /* so that a picture over the whole width leaves room for the rest of the page */
+    --psu-default-media-max-height: 480px;
     --psu-default-media-thumbnail-width: 96px;
     /* the narrowest column of New-UDNumberGroup */
     --psu-default-media-column: 200px;
     /* the divider of two pictures */
     --psu-default-media-line-width: 2px;
+    --psu-default-media-line-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
     /* how long a colour or a size takes to change under the mouse */
     --psu-default-media-duration: 0.2s;
     /* the smallest square of the gallery's grid */
     --psu-default-media-tile: 180px;
+    /* the gallery's layouts Rows and Masonry */
+    --psu-default-media-row-height: 200px;
+    --psu-default-media-masonry-column: 240px;
+    /* how much a picture grows under the mouse */
+    --psu-default-media-zoom: 1.04;
     /* the page behind an enlarged picture */
-    --psu-default-media-backdrop: rgba(0, 0, 0, 0.96);
+    --psu-default-media-backdrop: #000000;
     color-scheme: light;
 }
 
@@ -126,6 +134,11 @@
     --udmd-slide-width: var(--psu-media-slide-width, var(--psu-default-media-slide-width));
     --udmd-stack-width: var(--psu-media-stack-width, var(--psu-default-media-stack-width));
     --udmd-image-ratio: var(--psu-media-image-ratio, var(--psu-default-media-image-ratio));
+    --udmd-max-height: var(--psu-media-max-height, var(--psu-default-media-max-height));
+    --udmd-line-shadow: var(--psu-media-line-shadow, var(--psu-default-media-line-shadow));
+    --udmd-row-height: var(--psu-media-row-height, var(--psu-default-media-row-height));
+    --udmd-masonry-column: var(--psu-media-masonry-column, var(--psu-default-media-masonry-column));
+    --udmd-zoom: var(--psu-media-zoom, var(--psu-default-media-zoom));
     --udmd-thumbnail-width: var(--psu-media-thumbnail-width, var(--psu-default-media-thumbnail-width));
     --udmd-column: var(--psu-media-column, var(--psu-default-media-column));
     --udmd-line-width: var(--psu-media-line-width, var(--psu-default-media-line-width));
@@ -212,6 +225,23 @@
     flex: 1;
 }
 
+/* the whole card is the button, with its focus ring around the text and not on it */
+.udmd-number.udmd-carded > .udmd-paper,
+.udmd-number:not(.udmd-carded) > .udmd-tile {
+    position: relative;
+}
+
+.udmd-number .udmd-clickable::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.udmd .udmd-tile:focus-visible {
+    outline-width: var(--udmd-line-width);
+    outline-offset: var(--udmd-space-2);
+}
+
 /* PSU's Paper sets its ground in the theme; the tint lies over it */
 .udmd-number:has(> .udmd-paper > .udmd-clickable:hover) > .udmd-paper,
 .udmd-number:not(.udmd-carded) > .udmd-clickable:hover {
@@ -221,6 +251,11 @@
 .udmd-group {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--udmd-column)), 1fr));
+}
+
+/* four numbers stand four or two in a row, never three and one: below four columns, half the width is the least */
+.udmd-group:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--udmd-column), min(50%, 999 * (4 * var(--udmd-column) - 100%)))), 1fr));
 }
 
 .udmd-tile {
@@ -304,6 +339,23 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* no change has no arrow */
+.udmd-change-value:not(:has(svg)) {
+    padding-inline: var(--udmd-space-2);
+}
+
+/* says without the mouse that a number can be clicked */
+.udmd svg.udmd-go {
+    position: absolute;
+    right: var(--udmd-space-3);
+    bottom: var(--udmd-space-3);
+    color: var(--udmd-muted);
+}
+
+.udmd-clickable :is(.udmd-change, .udmd-text) {
+    padding-inline-end: var(--udmd-icon-size);
+}
+
 .udmd-good .udmd-change-value {
     color: var(--udmd-good);
 }
@@ -343,9 +395,10 @@
     height: auto;
 }
 
+/* on a phone, the edge of the next slide says that there are more */
 .udmd-type-cards .swiper-slide,
 .udmd-type-coverflow .swiper-slide {
-    width: min(100%, var(--udmd-slide-width));
+    width: min(80%, var(--udmd-slide-width));
 }
 
 /* the side slides stand behind the plane of their wrapper, which would take their clicks */
@@ -367,9 +420,11 @@
     padding-block: var(--udmd-space-3);
 }
 
-/* the turned slides fade out at the edges */
-.udmd-type-coverflow .swiper {
-    mask-image: linear-gradient(to right, transparent, currentColor var(--udmd-control-size), currentColor calc(100% - var(--udmd-control-size)), transparent);
+/* the turned slides fade out at the edges, where there is room beside the current one */
+@container (min-width: 600px) {
+    .udmd-type-coverflow .swiper {
+        mask-image: linear-gradient(to right, transparent, currentColor var(--udmd-control-size), currentColor calc(100% - var(--udmd-control-size)), transparent);
+    }
 }
 
 .udmd-carded:not(.udmd-flush) .udmd-controls {
@@ -402,18 +457,21 @@
     display: block;
     width: 100%;
     aspect-ratio: var(--udmd-image-ratio);
+    max-height: var(--udmd-max-height);
     object-fit: cover;
     background: var(--udmd-field);
 }
 
+/* a long text makes the slide higher and leaves the picture half of -Height */
 .udmd-fixed .udmd-slide {
-    height: var(--udmd-height);
+    min-height: var(--udmd-height);
 }
 
 .udmd-fixed .udmd-image,
 .udmd-fixed .udmd-missing {
     flex: 1 1 0;
-    min-height: 0;
+    min-height: calc(var(--udmd-height) / 2);
+    max-height: none;
     aspect-ratio: auto;
 }
 
@@ -439,8 +497,8 @@
         right: 0;
         bottom: 0;
         left: 0;
-        padding-top: calc(3 * var(--udmd-space-4));
-        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 3 * var(--udmd-space-4)), transparent);
+        padding-top: calc(5 * var(--udmd-space-4));
+        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 5 * var(--udmd-space-4)), color-mix(in srgb, var(--udmd-overlay), transparent) calc(100% - 3 * var(--udmd-space-4)), transparent);
         color: var(--udmd-on-overlay);
     }
 
@@ -642,6 +700,7 @@
     border-radius: var(--udmd-radius);
     background: var(--udmd-field);
     cursor: zoom-in;
+    font: inherit;
 }
 
 .udmd-grid > .udmd-tile-button {
@@ -661,14 +720,19 @@
     aspect-ratio: auto;
 }
 
+/* the description already stands in the place of a picture that is missing */
+.udmd-missing + .udmd-tile-title {
+    display: none;
+}
+
 .udmd-tile-title {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
     overflow: hidden;
-    padding: var(--udmd-space-4) var(--udmd-space-2) var(--udmd-space-2);
-    background: linear-gradient(to top, var(--udmd-overlay) calc(100% - var(--udmd-space-4)), transparent);
+    padding: calc(2 * var(--udmd-space-4)) var(--udmd-space-2) var(--udmd-space-2);
+    background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 2 * var(--udmd-space-4)), transparent);
     color: var(--udmd-on-overlay);
     font-size: var(--udmd-font-size-small);
     text-align: start;
@@ -681,13 +745,31 @@
 }
 
 .udmd .udmd-tile-button:hover img {
-    scale: 1.04;
+    scale: var(--udmd-zoom);
 }
 
 /* the lightbox stands on the page's body; its own buttons keep their size and drawing */
 .udmd-lightbox {
     --yarl__color_backdrop: var(--udmd-backdrop);
     --yarl__thumbnails_container_background_color: var(--udmd-backdrop);
+    --yarl__thumbnails_thumbnail_border: var(--udmd-line-width);
+    --yarl__thumbnails_thumbnail_border_color: transparent;
+    --yarl__thumbnails_thumbnail_active_border_color: var(--udmd-on-overlay);
+    --yarl__slide_captions_container_background: transparent;
+    /* the title stands at the top left */
+    --yarl__counter_top: auto;
+    --yarl__counter_bottom: 0;
+    --yarl__counter_left: auto;
+    --yarl__counter_right: 0;
+}
+
+/* the picture stands between the title and the description */
+.udmd-lightbox .yarl__slide {
+    padding-block: calc(var(--udmd-control-size) + var(--udmd-space-4));
+}
+
+.udmd-lightbox .yarl__thumbnails_thumbnail:not(.yarl__thumbnails_thumbnail_active, :hover) img {
+    opacity: var(--udmd-thumbnail-opacity);
 }
 
 .udmd-lightbox svg {
@@ -752,6 +834,7 @@
     width: var(--udmd-control-size);
     height: 100%;
     background: linear-gradient(var(--udmd-on-overlay), var(--udmd-on-overlay)) center / var(--udmd-line-width) 100% no-repeat;
+    filter: drop-shadow(var(--udmd-line-shadow));
 }
 
 .udmd-handle-vertical {
@@ -768,7 +851,6 @@
     border-radius: 50%;
     background: var(--udmd-on-overlay);
     color: var(--udmd-overlay);
-    box-shadow: var(--udmd-shadow);
 }
 
 .udmd-handle-vertical .udmd-handle-grip svg {
@@ -785,6 +867,7 @@
     display: block;
     width: 100%;
     aspect-ratio: var(--udmd-image-ratio);
+    max-height: var(--udmd-max-height);
 }
 
 .udmd-video:not(.udmd-carded) .udmd-player {
@@ -795,6 +878,11 @@
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* the player's own rule stands in its shadow root and does not reach the video: subtitles above the controls */
+.udmd-player video::-webkit-media-text-track-container {
+    translate: 0 var(--media-caption-track-y, 0);
 }
 
 .udmd-video .udmd-missing {

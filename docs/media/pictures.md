@@ -60,7 +60,7 @@ New-UDGallery -Images {
 
 - `-Vertical` moves the line up and down.
 - `-Position` sets where it begins, in percent.
-- `-Height` sets the height. Without it, the pictures are 16 to 9.
+- `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high.
 
 ## Where pictures may come from
 

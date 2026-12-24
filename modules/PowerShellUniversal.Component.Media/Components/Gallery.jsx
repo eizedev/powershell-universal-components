@@ -7,14 +7,15 @@ import Lightbox from "./Lightbox";
 import { fill, labelsOf } from "./labels.js";
 import Picture from "./Picture";
 import { mediaSource } from "./sources.js";
+import { useTokenSizes } from "./tokens.js";
 import { useImageSizes } from "./useImageSizes.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 
-const GAP = 8;
+const SIZES = { "--udmd-space-2": 8, "--udmd-row-height": 200, "--udmd-masonry-column": 240 };
 // lower rows on a phone, so that two pictures still stand side by side
-const rowHeight = (width) => (width < 600 ? 120 : 200);
-// about one column per 240 pixels, at least two on a phone
-const columnsFor = (width) => Math.max(2, Math.round(width / 240));
+const rowHeight = (height) => (width) => (width < 600 ? height * 0.6 : height);
+// at least two columns on a phone
+const columnsFor = (column) => (width) => Math.max(2, Math.round(width / column));
 
 /** The pictures the page may load, with their place in -Images. */
 function usableImages(props) {
@@ -35,16 +36,18 @@ function Grid({ images, open, nameOf }) {
 
 /** Rows and Masonry: every picture in its own shape, placed by react-photo-album. */
 function Album({ layout, images, open, nameOf }) {
+    const [root, sizes] = useTokenSizes(SIZES);
     const sized = useImageSizes(images, true);
     const photos = useMemo(() => sized?.map((image) => ({ src: image.small, width: image.width, height: image.height, alt: image.alt || "", key: String(image.index), image })), [sized]);
-    if (!photos) return <div className="udmd-grid" aria-busy="true">{images.map((image) => <span key={image.index} className="udmd-tile-button" />)}</div>;
+    if (!photos) return <div ref={root} className="udmd-grid" aria-busy="true">{images.map((image) => <span key={image.index} className="udmd-tile-button" />)}</div>;
     const Layout = layout === "masonry" ? MasonryPhotoAlbum : RowsPhotoAlbum;
     return (
-        <Layout
-            photos={photos} spacing={GAP} {...(layout === "masonry" ? { columns: columnsFor } : { targetRowHeight: rowHeight, rowConstraints: { singleRowMaxHeight: 400 } })}
+        <div ref={root}><Layout
+            photos={photos} spacing={sizes["--udmd-space-2"]}
+            {...(layout === "masonry" ? { columns: columnsFor(sizes["--udmd-masonry-column"]) } : { targetRowHeight: rowHeight(sizes["--udmd-row-height"]), rowConstraints: { singleRowMaxHeight: 2 * sizes["--udmd-row-height"] } })}
             onClick={({ index }) => open(index)}
             componentsProps={{ button: ({ index }) => ({ className: "udmd-tile-button", "aria-label": nameOf(images[index], index) }), image: { loading: "lazy", draggable: false } }}
-        />
+        /></div>
     );
 }
 

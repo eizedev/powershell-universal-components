@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { ReactCompareSlider } from "react-compare-slider";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import Frame from "./Frame";
@@ -15,11 +15,16 @@ function Side({ address, alt, label, side, props, labels }) {
     );
 }
 
-const Handle = ({ vertical }) => (
-    <span className={`udmd-handle${vertical ? " udmd-handle-vertical" : ""}`}>
-        <span className="udmd-handle-grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg></span>
-    </span>
-);
+/** The line and its grip. The slider around it is the library's, which names it in English only. */
+function Handle({ vertical, label }) {
+    const line = useRef(null);
+    useLayoutEffect(() => line.current?.closest("[role=slider]")?.setAttribute("aria-label", label), [label]);
+    return (
+        <span ref={line} className={`udmd-handle${vertical ? " udmd-handle-vertical" : ""}`}>
+            <span className="udmd-handle-grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg></span>
+        </span>
+    );
+}
 
 /** New-UDImageCompare: two pictures over each other, with a divider the reader moves. */
 export default function ImageCompare(props) {
@@ -31,8 +36,10 @@ export default function ImageCompare(props) {
         <Frame props={props} kind="compare" flush>
             <div className={`udmd-stage${props.height ? " udmd-fixed" : ""}`} style={props.height ? { "--udmd-height": props.height } : undefined}>
                 <ReactCompareSlider
-                    key={start} className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={start} portrait={Boolean(props.vertical)} onlyHandleDraggable={false}
-                    onPositionChange={(position) => { at.current = position; }} handle={<Handle vertical={props.vertical} />}
+                    key={start} className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={start} portrait={Boolean(props.vertical)}
+                    // the library sets its own on the element, which wins over a stylesheet
+                    style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} onlyHandleDraggable={false}
+                    onPositionChange={(position) => { at.current = position; }} handle={<Handle vertical={props.vertical} label={labels.divider} />}
                     itemOne={<Side address={props.before} alt={props.beforeAlt} label={props.beforeLabel || labels.before} side="before" props={props} labels={labels} />}
                     itemTwo={<Side address={props.after} alt={props.afterAlt} label={props.afterLabel || labels.after} side="after" props={props} labels={labels} />}
                 />

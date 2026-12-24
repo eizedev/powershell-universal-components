@@ -12,6 +12,8 @@ const PREFIX = "--psu-default-media-";
 const LIGHT = defaultsOf(CSS, ".udmd", PREFIX);
 const DARK = { ...LIGHT, ...defaultsOf(CSS, ':root[data-theme="dark"] .udmd', PREFIX) };
 
+const SIZES = new Set(["Gallery.jsx", "Carousel.jsx"].flatMap((file) => [...read(`modules/PowerShellUniversal.Component.Media/Components/${file}`).matchAll(/"(--udmd-[a-z0-9-]+)": \d/g)].map((m) => m[1])));
+
 test("the stylesheet sets every visual value from a token: literals only in the default declarations", () => {
     // 0px and not 0: NumberFlow calculates with it, so it needs its unit
     assert.deepEqual(literals(CSS, PREFIX, ".udmd-sr").filter((l) => !l.includes("--number-flow-mask-height: 0px")), []);
@@ -23,7 +25,8 @@ test("every token has a default, is used, and stands on the themes page", () => 
     for (const name of resolved) {
         const token = name.slice("--udmd-".length);
         assert.ok(token in LIGHT, `${PREFIX}${token}`);
-        assert.ok(CSS.includes(`var(${name})`), `${name} is used`);
+        // a size a library takes as a number is read by the component
+        assert.ok(CSS.includes(`var(${name})`) || SIZES.has(name), `${name} is used`);
         assert.ok(page.includes(`--psu-media-${token}\``), `--psu-media-${token} on the themes page`);
     }
     for (const token of Object.keys(LIGHT)) assert.ok(resolved.has(`--udmd-${token}`), `${PREFIX}${token} is resolved`);

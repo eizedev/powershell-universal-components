@@ -12,9 +12,12 @@
 
 # the built module carries the files in Media/; in the source tree they lie with the documentation site
 $media = @((Join-Path $PSScriptRoot '..' 'Media'), (Join-Path $PSScriptRoot '..' '..' '..' 'docs' 'assets' 'media')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-function Get-ShowcaseFile([string]$Name) {
+# -Width cuts a drawing of 1280 x 720 to its middle, for pictures of several shapes
+function Get-ShowcaseFile([string]$Name, [int]$Width) {
     $type = @{ '.svg' = 'image/svg+xml'; '.webm' = 'video/webm'; '.vtt' = 'text/vtt' }[[System.IO.Path]::GetExtension($Name)]
-    'data:{0};base64,{1}' -f $type, [Convert]::ToBase64String([System.IO.File]::ReadAllBytes((Join-Path $media $Name)))
+    $bytes = [System.IO.File]::ReadAllBytes((Join-Path $media $Name))
+    if ($Width) { $bytes = [System.Text.Encoding]::UTF8.GetBytes([System.Text.Encoding]::UTF8.GetString($bytes).Replace('width="1280" height="720" viewBox="0 0 1280 720"', "width=""$Width"" height=""720"" viewBox=""$((1280 - $Width) / 2) 0 $Width 720""")) }
+    'data:{0};base64,{1}' -f $type, [Convert]::ToBase64String($bytes)
 }
 
 $sites = @(
@@ -25,7 +28,11 @@ $sites = @(
     [pscustomobject]@{ Name = 'Rome'; Servers = 9; Contact = 'Team Windows'; Text = 'The smallest server room.' }
     [pscustomobject]@{ Name = 'Madrid'; Servers = 7; Contact = 'Team Linux'; Text = 'New since this autumn.' }
 )
-foreach ($site in $sites) { $site | Add-Member -NotePropertyName Picture -NotePropertyValue (Get-ShowcaseFile "$($site.Name.ToLowerInvariant()).svg") }
+$widths = @{ Berlin = 1280; Hamburg = 720; Paris = 540; Oslo = 960; Rome = 1280; Madrid = 720 }
+foreach ($site in $sites) {
+    $file = "$($site.Name.ToLowerInvariant()).svg"
+    $site | Add-Member -NotePropertyMembers @{ Picture = Get-ShowcaseFile $file; Cut = Get-ShowcaseFile $file -Width $widths[$site.Name]; Width = $widths[$site.Name] }
+}
 
 # read here and not on the pages: PSU gives a page this script's variables, but not its functions
 $racks = @{ Before = Get-ShowcaseFile 'rack-before.svg'; After = Get-ShowcaseFile 'rack-after.svg' }
@@ -41,12 +48,12 @@ $sentence = @{ Variant = 'body2'; Style = @{ margin = '0 8px 8px' } }
 New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Key figures' -Url '/numbers' -DefaultHomePage -Content {
         New-UDTypography @heading -Text 'How are the servers doing?'
-        New-UDTypography @sentence -Text 'The figures change every five seconds and roll to their new value. Click one.'
+        New-UDTypography @sentence -Text 'The figures change every five seconds. Click one.'
         New-UDDynamic -Id 'figures' -AutoRefresh -AutoRefreshInterval 5 -Content {
             $running = Get-Random -Minimum 120 -Maximum 129
             $chosen = { Show-UDToast -Message "$($EventData.label): $($EventData.value)" }
             New-UDNumberGroup -Id 'today' -Content {
-                New-UDNumber -Id 'running' -Value $running -Label 'Servers running' -Change ($running - 128) -ChangeText 'of 128' -Icon (New-UDIcon -Icon Server) -OnClick $chosen
+                New-UDNumber -Id 'running' -Value $running -Suffix '/ 128' -Label 'Servers running' -Text 'right now' -Icon (New-UDIcon -Icon Server) -OnClick $chosen
                 New-UDNumber -Id 'available' -Value (Get-Random -Minimum 0.9985 -Maximum 0.9999) -Label 'Availability' -Format 'percent:2' -Text 'this month' -Icon (New-UDIcon -Icon Heartbeat) -OnClick $chosen
                 New-UDNumber -Id 'incidents' -Value (Get-Random -Minimum 1 -Maximum 9) -Label 'Open incidents' -Change -2 -LowerIsBetter -ChangeText 'since yesterday' -Icon (New-UDIcon -Icon Bell) -OnClick $chosen
                 New-UDNumber -Id 'backup' -Value (Get-Random -Minimum 1.4e12 -Maximum 1.7e12) -Label 'Backups' -Format 'bytes' -Text 'last night' -Icon (New-UDIcon -Icon Database) -OnClick $chosen
@@ -62,11 +69,11 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
         $slides = {
             foreach ($site in $sites) { New-UDCarouselSlide -Image $site.Picture -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Value $site.Name }
         }
-        New-UDTypography @heading -Text 'One slide after the other'
+        New-UDTypography @heading -Text 'What do our sites look like?'
         New-UDTypography @sentence -Text 'It changes by itself every five seconds and stops while the mouse is on it.'
         New-UDCarousel -Id 'wide' -Label 'Sites' -Height '360px' -Loop -AutoPlay 5 -Slides $slides
-        New-UDTypography @heading -Text 'PSU components in the slides'
-        New-UDTypography @sentence -Text 'A slide can hold a table, a number or a button.'
+        New-UDTypography @heading -Text 'Who looks after which site?'
+        New-UDTypography @sentence -Text 'The slides hold PSU components, here a number and a button.'
         New-UDCarousel -Id 'cards' -Label 'Servers per site' -Type Cards -Slides {
             foreach ($site in $sites) {
                 New-UDCarouselSlide -Value $site.Name -Content {
@@ -75,7 +82,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
                 }
             }
         }
-        New-UDTypography @heading -Text 'Three more ways to show the same slides'
+        New-UDTypography @heading -Text 'Which type of carousel fits my page?'
         New-UDTypography @sentence -Text 'Coverflow, a stack, and thumbnails below the slide.'
         New-UDCarousel -Id 'coverflow' -Label 'Sites, coverflow' -Type Coverflow -Index 2 -Slides $slides
         New-UDCarousel -Id 'stack' -Label 'Sites, stack' -Type Stack -Slides $slides
@@ -83,11 +90,11 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
     }
     New-UDPage -Name 'Gallery' -Url '/gallery' -Content {
         $pictures = {
-            foreach ($site in $sites) { New-UDGalleryImage -Image $site.Picture -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Width 1280 -Height 720 -Value $site.Name }
+            foreach ($site in $sites) { New-UDGalleryImage -Image $site.Cut -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Width $site.Width -Height 720 -Value $site.Name }
         }
+        New-UDTypography @heading -Text 'Which pictures do we have of each site?'
         foreach ($layout in 'Grid', 'Rows', 'Masonry') {
-            New-UDTypography @heading -Text $layout
-            New-UDTypography @sentence -Text @{ Grid = 'Squares, cut to fit. Click a picture to see all of it.'; Rows = 'Whole pictures in rows of one height.'; Masonry = 'Whole pictures in columns.' }[$layout]
+            New-UDTypography @sentence -Text @{ Grid = 'Grid: squares, cut to fit. Click a picture to see all of it.'; Rows = 'Rows: whole pictures in rows of about one height.'; Masonry = 'Masonry: whole pictures in columns.' }[$layout]
             New-UDGallery -Id "gallery-$layout" -Layout $layout -Images $pictures
         }
     }

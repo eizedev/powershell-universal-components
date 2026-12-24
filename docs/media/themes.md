@@ -44,13 +44,13 @@ values of the app's stylesheet.
 | `--psu-media-good`, `--psu-media-bad` | `--psu-chart-rise`, `--psu-chart-fall` | the change of a number |
 | `--psu-media-overlay`, `--psu-media-on-overlay` | | the ground and the text over a picture |
 | `--psu-media-backdrop` | | the ground behind a picture in full size |
-| `--psu-media-shadow` | | the shadow of controls over a picture |
+| `--psu-media-shadow` | | the shadow of the card outside PSU |
 
 ## Sizes and fonts
 
 | Property | Default | Used for |
 | --- | --- | --- |
-| `--psu-media-font-size` (falls back to `--psu-chart-font-size`) | the app's | text |
+| `--psu-media-font-size` (falls back to `--psu-chart-font-size`) | `14px` | text |
 | `--psu-media-font-size-small` | `12px` | the title on a picture of the gallery |
 | `--psu-media-font-size-title` | `18px` | the title of a slide or a video |
 | `--psu-media-font-size-number`, `--psu-media-font-size-number-small`, `--psu-media-font-size-number-large` | `32px`, `22px`, `48px` | the number, by its `-Size` |
@@ -71,11 +71,14 @@ values of the app's stylesheet.
 | `--psu-media-disabled-opacity` | `0.38` | a button that leads nowhere |
 | `--psu-media-thumbnail-opacity` | `0.6` | the small pictures that are not current |
 | `--psu-media-slide-width` | `280px` | a slide of `Cards` and `Coverflow` |
-| `--psu-media-stack-width` | `320px` | a slide of `Stack` |
+| `--psu-media-stack-width` | `420px` | a slide of `Stack` |
 | `--psu-media-image-ratio` | `16 / 9` | pictures and videos without `-Height` |
 | `--psu-media-thumbnail-width` | `96px` | the small pictures below the slides |
 | `--psu-media-column` | `200px` | the narrowest column of `New-UDNumberGroup` |
-| `--psu-media-line-width` | `2px` | the line between two pictures |
+| `--psu-media-max-height` | `480px` | the greatest height of pictures and videos without `-Height` |
+| `--psu-media-row-height`, `--psu-media-masonry-column` | `200px`, `240px` | the rows and columns of the gallery's layouts `Rows` and `Masonry`, in `px` |
+| `--psu-media-zoom` | `1.04` | how much a picture of the gallery grows under the mouse |
+| `--psu-media-line-width`, `--psu-media-line-shadow` | `2px`, `0 0 3px rgba(0, 0, 0, 0.6)` | the line between two pictures |
 | `--psu-media-tile` | `180px` | the smallest square of the gallery; on a phone, two stand side by side |
 | `--psu-media-space-1`, `--psu-media-space-2`, `--psu-media-space-3`, `--psu-media-space-4` | `4px`, `8px`, `12px`, `16px` | the spacing |
 

@@ -20,6 +20,9 @@ App content (admin console > Apps > create, or a script):
 New-UDMediaShowcase
 ```
 
+![Carousel page in the light theme: a drawing of Berlin over the whole width with its title and dots, and cards with the number of servers per site](../assets/media-showcase-carousel-light.png#only-light)
+![Carousel page in the dark theme: a drawing of Berlin over the whole width with its title and dots, and cards with the number of servers per site](../assets/media-showcase-carousel-dark.png#only-dark)
+
 | Page | What it answers |
 | --- | --- |
 | Key figures | How are the servers doing? Four numbers change every five seconds. One more stands in a card of the app. |

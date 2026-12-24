@@ -6,6 +6,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { labelsOf, localeOf } from "./labels.js";
 import { mediaSource } from "./sources.js";
+import { liftSubtitles } from "./subtitles.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 
 // PSU remounts the component on a light/dark switch and when a modal opens: the film goes on where it was
@@ -28,6 +29,8 @@ function useVideo(props) {
     // a function and not an effect: PSU's Paper may draw the element later than the component around it
     const attach = useCallback((video) => {
         element.current = video;
+        // the load event of a track, which React does not hand on and which does not bubble
+        video?.addEventListener("load", liftSubtitles, true);
         const before = video && handOver.take(id);
         if (!before || before.source !== source) return;
         video.currentTime = before.time;
@@ -52,6 +55,8 @@ function useVideo(props) {
     };
 }
 
+const Caption = ({ title, text }) => (title || text ? <div className="udmd-caption">{title ? <div className="udmd-title">{title}</div> : null}{text ? <div className="udmd-text">{text}</div> : null}</div> : null);
+
 /** New-UDVideo: a video file in the Video.js player. */
 export default function Video(props) {
     const labels = labelsOf(props.locale, props.labels);
@@ -60,13 +65,13 @@ export default function Video(props) {
     const [failed, setFailed] = useState(null);
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
     const source = address(props.source);
-    if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div></Frame>;
+    if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
     const autoPlay = Boolean(props.autoPlay) && !reduced;
     return (
         <Frame props={props} kind="video" flush>
             <media-i18n lang={localeOf(props.locale)}>
                 <video-player poster={address(props.poster)}>
-                    <video-skin class="udmd-player" style={props.height ? { height: props.height, aspectRatio: "auto" } : undefined}>
+                    <video-skin class="udmd-player" style={props.height ? { height: props.height, maxHeight: "none", aspectRatio: "auto" } : undefined}>
                         <video
                             src={source} {...video} playsInline preload="metadata" aria-label={props.label || undefined}
                             // browsers start a film by themselves only without sound
@@ -80,7 +85,7 @@ export default function Video(props) {
                     </video-skin>
                 </video-player>
             </media-i18n>
-            {props.title || props.text ? <div className="udmd-caption">{props.title ? <div className="udmd-title">{props.title}</div> : null}{props.text ? <div className="udmd-text">{props.text}</div> : null}</div> : null}
+            <Caption title={props.title} text={props.text} />
         </Frame>
     );
 }

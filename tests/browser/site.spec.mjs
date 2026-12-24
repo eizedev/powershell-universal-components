@@ -46,6 +46,8 @@ function examplesState(page) {
         if (el.querySelector(".udsv")) {
             return el.querySelector(".udsv .sd-question") ? { id, survey: true } : { id, pending: true };
         }
+        // the media components: drawn at once
+        if (el.querySelector(".udmd")) return { id, media: true };
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
             return { id, error: el.querySelector(".psu-example-error") ? el.textContent : null, pending: true };
@@ -112,7 +114,7 @@ async function saveView(report, name) {
 }
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -129,9 +131,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(5);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(5);
+    expect(count).toBe(6);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(6);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -524,7 +526,7 @@ test("every example on every page renders and draws values, without errors", asy
         await openPage(page, path);
         for (const e of await examplesState(page)) {
             shown.add(e.id);
-            if (e.perspective || e.placeholder || e.calendar || e.survey) continue;
+            if (e.perspective || e.placeholder || e.calendar || e.survey || e.media) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -2249,3 +2251,59 @@ test("Pivot: the tab's own view with 60 filters stays whole after a reload; only
     expect(errors).toEqual([]);
 });
 
+test("Media: the carousel goes on with a button and an arrow key, and its other slides stay out of reach", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="what-do-our-sites-look-like"]');
+    const current = example.locator(".swiper-slide:not([inert]) .udmd-title");
+    await expect(current).toHaveText("Berlin");
+    await example.getByRole("button", { name: "Stop automatic change" }).click();
+    await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    const next = example.getByRole("button", { name: "Next slide" });
+    await next.click();
+    await expect(current).toHaveText("Hamburg");
+    // Safari gives a button no focus after a click
+    await next.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(current).toHaveText("Oslo");
+    expect(errors).toEqual([]);
+});
+
+test("Media: a number sends its click, and a long one fits a narrow card", async ({ page }) => {
+    await openPage(page, "/media/");
+    await page.locator('[data-example="how-are-the-servers-doing-today"] button.udmd-clickable').first().click();
+    await expect(page.locator(".psu-event")).toContainText("-OnClick");
+    await openPage(page, "/media/numbers/");
+    const value = page.locator('[data-example="what-did-the-servers-cost-in-december"] .udmd-value');
+    await page.setViewportSize({ width: 320, height: 700 });
+    const overflow = () => value.evaluate((el) => el.firstElementChild.getBoundingClientRect().width - el.getBoundingClientRect().width);
+    await expect.poll(overflow).toBeLessThanOrEqual(0);
+});
+
+test("Media: a picture opens in full size, and Escape gives the focus back; the arrow keys move the line between two", async ({ page }) => {
+    await openPage(page, "/media/pictures/");
+    const tile = page.locator('[data-example="which-pictures-do-we-have-of-each-site"]').getByRole("button", { name: "Enlarge: Hamburg" });
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".yarl__portal_open")).toBeVisible();
+    await expect(page.locator(".yarl__counter")).toHaveText("2 / 6");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".yarl__portal")).toHaveCount(0);
+    await expect(tile).toBeFocused();
+    const line = page.locator('[data-example="what-did-the-weekend-change-in-the-server-room"]').getByRole("slider", { name: "Line between the pictures" });
+    await line.focus();
+    const before = Number(await line.getAttribute("aria-valuenow"));
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => Number(await line.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
+});
+
+test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
+    await openPage(page, "/media/video/");
+    const film = page.locator('[data-example="what-is-in-the-server-room"] video');
+    await expect.poll(() => film.evaluate((el) => el.textTracks.length)).toBe(2);
+    await film.evaluate((el) => { el.textTracks[0].mode = "showing"; });
+    await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(0);
+    await film.hover();
+    if (browserName === "firefox") await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues[0].line)).toBeLessThan(-3);
+    else await expect.poll(() => film.evaluate((el) => getComputedStyle(el).getPropertyValue("--media-caption-track-y"))).toContain("-16");
+});

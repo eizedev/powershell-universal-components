@@ -10,8 +10,8 @@ function IconButton({ icon, label, ...rest }) {
 // more dots than this are no help: a phone has no room for them
 const MOST_DOTS = 12;
 
-function Position({ count, index, labels, go }) {
-    if (count > MOST_DOTS) return <span className="udmd-count">{index + 1} / {count}</span>;
+function Position({ count, index, labels, go, dots }) {
+    if (!dots || count > MOST_DOTS) return <span className="udmd-count">{index + 1} / {count}</span>;
     return (
         <span className="udmd-dots">
             {Array.from({ length: count }, (_, i) => (
@@ -21,13 +21,13 @@ function Position({ count, index, labels, go }) {
     );
 }
 
-/** The arrows, the position and the pause button of a carousel, below its slides or over them. */
-export default function Controls({ carousel, labels, count, loop, autoplay }) {
+/** The arrows, the position as dots or as a count, and the pause button of a carousel, below its slides or over them. */
+export default function Controls({ carousel, labels, count, dots, loop, autoplay }) {
     const { index, first, last, playing, go, step, toggle } = carousel;
     return (
         <div className="udmd-controls">
             <IconButton icon="previous" label={labels.previous} disabled={!loop && first} onClick={() => step(-1)} />
-            <Position count={count} index={index} labels={labels} go={go} />
+            <Position count={count} index={index} labels={labels} go={go} dots={dots} />
             {autoplay ? <IconButton icon={playing ? "pause" : "play"} label={playing ? labels.pause : labels.play} onClick={toggle} /> : null}
             <IconButton icon="next" label={labels.next} disabled={!loop && last} onClick={() => step(1)} />
         </div>

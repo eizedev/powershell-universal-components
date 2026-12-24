@@ -79,6 +79,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The event calendar screenshots (`eventcalendar-month-*`, `eventcalendar-operations-*`) | `PSU_EVENTCALENDAR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEventCalendarShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The survey showcase screenshots (`survey-showcase-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The media showcase screenshots (`media-showcase-*`) | `PSU_MEDIA_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDMediaShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 

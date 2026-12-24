@@ -58,8 +58,13 @@ export function useCarousel(props, slides, autoplay) {
         else swiper.current?.autoplay.start();
         setPlaying(!playing);
     };
+    // a slide does not leave a reader who is in it with the keyboard; a click moves the focus too, but does not count
+    const focus = {
+        onFocus: (e) => { if (playing && e.target.matches(":focus-visible")) swiper.current?.autoplay.pause(); },
+        onBlur: (e) => { if (playing && !e.currentTarget.contains(e.relatedTarget)) swiper.current?.autoplay.resume(); }
+    };
     return {
-        ...at, playing, step, toggle,
+        ...at, playing, step, toggle, focus,
         go: (index) => swiper.current?.slideTo(index),
         handlers: { onSwiper: (s) => { swiper.current = s; }, onAfterInit: update, onSlideChange: changed, onProgress: update, onSlidesUpdated: update, onUpdate: update }
     };

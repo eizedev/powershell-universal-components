@@ -32,48 +32,40 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/echarts-weather-dark.png"><img src="docs/assets/echarts-weather-light.png" alt="ECharts: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider" width="100%"></picture>
 
-[Try ECharts live in your browser](https://powershell-universal-components.eize.dev/try/#echarts)
-
 `New-UDEChart` draws 32 [Apache ECharts](https://echarts.apache.org/) chart types, from bars and lines to gantt
 charts, network graphs, and KPI matrices. Clicks filter other elements. Readers zoom, export, and go full screen.
 
-- [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)
+- [Try it live](https://powershell-universal-components.eize.dev/try/#echarts) · [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)
 - Showcase app with 14 pages of examples: [Docs](https://powershell-universal-components.eize.dev/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)
 
 ### Pivot
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city of six cities as a colour scale from blue to orange, with the tabs Table, Chart and Both" width="100%"></picture>
 
-[Try Pivot live in your browser](https://powershell-universal-components.eize.dev/try/#pivot)
-
 `New-UDPivotReport` is a pivot report builder on [pivotkit](https://pivotkit.eize.dev/) ([live demo](https://pivotkit.eize.dev/demo/)). Readers drag
 fields into rows, columns, values and filters and get a table or a chart. They save views and export to Excel.
 
-- [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)
+- [Try it live](https://powershell-universal-components.eize.dev/try/#pivot) · [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)
 - Showcase app with weather data, your own files and a ticket report: [Docs](https://powershell-universal-components.eize.dev/pivot/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)
 
 ### Event calendar
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-month-dark.png"><img src="docs/assets/eventcalendar-month-light.png" alt="Event calendar: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel" width="100%"></picture>
 
-[Try the event calendar live in your browser](https://powershell-universal-components.eize.dev/try/#event-calendar)
-
 `New-UDEventCalendar` is a planning calendar on [EventCalendar](https://github.com/vkurko/calendar): a resource
 timeline, week, month, and list. A click opens a detail panel. Readers search, filter types, and export to JSON, CSV, XLSX, and ICS.
 
-- [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
+- [Try it live](https://powershell-universal-components.eize.dev/try/#event-calendar) · [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
 - Showcase app with operations, team and rooms pages: [Docs](https://powershell-universal-components.eize.dev/eventcalendar/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)
 
 ### Perspective
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-weather-dark.png"><img src="docs/assets/perspective-weather-light.png" alt="Perspective: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart" width="100%"></picture>
 
-[Try Perspective live in your browser](https://powershell-universal-components.eize.dev/try/#perspective)
-
 `New-UDPerspective` is the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table, and WebGL
 charts in one. Readers group, split, filter, and sort. A WebAssembly engine handles large row counts.
 
-- [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
+- [Try it live](https://powershell-universal-components.eize.dev/try/#perspective) · [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
 
 ### Survey
 

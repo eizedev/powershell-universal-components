@@ -24,7 +24,7 @@ function New-UDImageCompare {
     .PARAMETER Vertical
         The divider moves up and down.
     .PARAMETER Height
-        The height as CSS, such as 320px. Without it, 16 to 9 of the width.
+        The height as CSS, such as 320px. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
         The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
@@ -32,6 +32,8 @@ function New-UDImageCompare {
         Leaves out the card around the pictures, such as inside a card of the app.
     .PARAMETER Locale
         The language of the texts, such as de-DE. Without it, the browser's.
+    .PARAMETER Labels
+        Texts to replace: before, after, divider (the name of the line for a screen reader), blocked.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style
@@ -58,9 +60,11 @@ function New-UDImageCompare {
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoCard,
         [string]$Locale,
+        [hashtable]$Labels,
         [string]$ClassName,
         [hashtable]$Style
     )
+    Assert-UDMediaLabel -Labels $Labels -Known 'before', 'after', 'divider', 'blocked'
     $component = @{
         type     = 'ud-image-compare'
         id       = $Id
@@ -71,6 +75,6 @@ function New-UDImageCompare {
         card     = -not $NoCard
     }
     if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, ClassName, Style
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, Labels, ClassName, Style
     $component
 }

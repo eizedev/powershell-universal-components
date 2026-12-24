@@ -16,7 +16,8 @@ function Rolling({ value, format, locale, seen, animate, sign }) {
     return <NumberFlow value={shown} locales={locale} format={{ ...parts.options, ...(sign ? { signDisplay: "exceptZero" } : {}) }} animated={animate} />;
 }
 
-const ARROWS = { up: "M12 5l7 8h-4v6H9v-6H5z", down: "M12 19l-7-8h4V5h6v6h4z", same: "M4 10h16v4H4z" };
+const GO = "M9 6l6 6-6 6";
+const ARROWS = { up: "M12 5l7 8h-4v6H9v-6H5z", down: "M12 19l-7-8h4V5h6v6h4z" };
 
 function Change({ props, locale, seen, animate }) {
     if (props.change === null || props.change === undefined || props.change === "") return props.changeText ? <span className="udmd-change"><span className="udmd-change-text">{props.changeText}</span></span> : null;
@@ -24,7 +25,7 @@ function Change({ props, locale, seen, animate }) {
     return (
         <span className={`udmd-change udmd-${tone}`}>
             <span className="udmd-change-value">
-                <svg className="udmd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={ARROWS[direction]} /></svg>
+                {ARROWS[direction] ? <svg className="udmd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d={ARROWS[direction]} /></svg> : null}
                 <Rolling value={props.change} format={props.changeFormat || props.format} locale={locale} seen={seen} animate={animate} sign />
             </span>
             {props.changeText ? <span className="udmd-change-text">{props.changeText}</span> : null}
@@ -55,6 +56,7 @@ export default function NumberTile(props) {
                 <Change props={props} {...rolling} />
                 {props.text ? <span className="udmd-text">{props.text}</span> : null}
             </span>
+            {props.onClick ? <svg className="udmd-go" viewBox="0 0 24 24" aria-hidden="true"><path d={GO} /></svg> : null}
         </>
     );
     const className = `udmd-tile udmd-size-${props.size || "medium"}`;

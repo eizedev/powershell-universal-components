@@ -6,11 +6,12 @@ import Slide from "./Slide";
 import { carouselOptions, isWide, slideIndex, THUMBNAILS } from "./carouselOptions.js";
 import { fill, labelsOf } from "./labels.js";
 import { mediaSource } from "./sources.js";
+import { useTokenSizes } from "./tokens.js";
 import { useCarousel } from "./useCarousel.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 
-// the space between two slides, in pixels as Swiper takes it
-const GAP = 16;
+// the space between two slides
+const GAP = { "--udmd-space-4": 16 };
 
 const listOf = (slides) => (Array.isArray(slides) ? slides : slides ? [slides] : []);
 
@@ -46,7 +47,8 @@ export default function Carousel(props) {
     const slides = listOf(props.slides);
     const labels = labelsOf(props.locale, props.labels);
     const reduced = useReducedMotion();
-    const options = carouselOptions(props, { reduced, gap: GAP });
+    const [root, sizes] = useTokenSizes(GAP);
+    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"] });
     const carousel = useCarousel(props, slides, Boolean(options.autoplay));
     const [thumbs, setThumbs] = useState(null);
     const type = props.carouselType || "slides";
@@ -57,10 +59,11 @@ export default function Carousel(props) {
     return (
         <Frame props={props} kind="carousel" flush={isWide(type)}>
             <section
+                ref={root}
                 className={`udmd-stage udmd-type-${type} udmd-controls-${controls}${props.height ? " udmd-fixed" : ""}`}
                 style={props.height ? { "--udmd-height": props.height } : undefined}
                 aria-roledescription="carousel" aria-label={props.label || labels.carousel}
-                onKeyDown={(e) => onArrowKey(e, carousel.step)}
+                onKeyDown={(e) => onArrowKey(e, carousel.step)} {...carousel.focus}
             >
                 <Swiper {...options} {...carousel.handlers} initialSlide={slideIndex(props.index, slides.length)} thumbs={{ swiper: thumbs && !thumbs.destroyed ? thumbs : null }}>
                     {slides.map((slide, i) => (
@@ -69,7 +72,7 @@ export default function Carousel(props) {
                         </SwiperSlide>
                     ))}
                 </Swiper>
-                {controls === "none" || slides.length < 2 ? null : <Controls carousel={carousel} labels={labels} count={slides.length} loop={props.loop} autoplay={Boolean(options.autoplay)} />}
+                {controls === "none" || slides.length < 2 ? null : <Controls carousel={carousel} labels={labels} count={slides.length} dots={type !== "thumbnails"} loop={props.loop} autoplay={Boolean(options.autoplay)} />}
             </section>
             {type === "thumbnails" ? <Thumbnails slides={slides} props={props} onSwiper={setThumbs} /> : null}
         </Frame>

@@ -27,6 +27,7 @@ const ENGLISH = Object.freeze({
     hideCaptions: "Hide the texts",
     before: "Before",
     after: "After",
+    divider: "Line between the pictures",
     videoFailed: "This video could not be loaded."
 });
 
@@ -55,6 +56,7 @@ const GERMAN = Object.freeze({
     hideCaptions: "Texte ausblenden",
     before: "Vorher",
     after: "Nachher",
+    divider: "Linie zwischen den Bildern",
     videoFailed: "Dieses Video konnte nicht geladen werden."
 });
 

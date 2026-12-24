@@ -1,11 +1,12 @@
 import React from "react";
 import YetAnotherLightbox from "yet-another-react-lightbox";
 import Captions from "yet-another-react-lightbox/plugins/captions";
+import Counter from "yet-another-react-lightbox/plugins/counter";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import { lightboxLabels } from "./lightboxOptions.js";
 
-const ALL = [Captions, Thumbnails, Zoom];
+const ALL = [Captions, Counter, Thumbnails, Zoom];
 const ONE = [Captions, Zoom];
 
 /**
@@ -19,7 +20,8 @@ export default function Lightbox({ images, index, labels, reduced, onClose, onVi
             open={index >= 0} index={Math.max(index, 0)} close={onClose} on={{ view: ({ index: i }) => onView(i) }}
             slides={images.map((image) => ({ src: image.source, alt: image.alt || "", title: image.title, description: image.text }))}
             plugins={images.length > 1 ? ALL : ONE}
-            carousel={{ finite: images.length < 2 }}
+            // the row of small pictures then stands in its order
+            carousel={{ finite: true }}
             controller={{ closeOnBackdropClick: true }}
             animation={reduced ? { fade: 0, swipe: 0, navigation: 0, zoom: 0 } : undefined}
             labels={lightboxLabels(labels)}

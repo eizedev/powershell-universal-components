@@ -96,3 +96,19 @@ test("lengthOf counts what a number shows, and leaves out what can wrap", () => 
     assert.equal(lengthOf({ value: 7, prefix: "~", suffix: " kW" }, "en-US"), 5);
     assert.equal(lengthOf({ value: "Healthy" }, "en-US"), undefined);
 });
+
+test("a subtitle begins high enough above the controls, a longer one higher", async () => {
+    const { lineAbove } = await import("../../modules/PowerShellUniversal.Component.Media/Components/subtitles.js");
+    assert.equal(lineAbove(480, "one"), -4);
+    assert.equal(lineAbove(480, "one\ntwo"), -5);
+    // on a phone a line is lower, so it takes more of them
+    assert.equal(lineAbove(220, "one"), -7);
+});
+
+test("a size of the stylesheet counts in pixels only", async () => {
+    const { pixels } = await import("../../modules/PowerShellUniversal.Component.Media/Components/tokens.js");
+    assert.equal(pixels(" 12px"), 12);
+    assert.equal(pixels("1.5px"), 1.5);
+    assert.equal(pixels("1rem"), undefined);
+    assert.equal(pixels(""), undefined);
+});

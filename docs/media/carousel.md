@@ -48,7 +48,7 @@ while the mouse is on them. With `-Loop`, the first slide follows the last.
 
 ## Size and controls
 
-`-Height` sets the height of the pictures as CSS, such as `360px`. Without it, a picture is 16 to 9. It is cut to fill
+`-Height` sets the height of the pictures as CSS, such as `360px`. Without it, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
 its place, so keep what matters away from the edge.
 
 `-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. Without controls, the

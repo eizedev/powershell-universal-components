@@ -7,6 +7,7 @@ import "react-photo-album/rows.css";
 import "react-photo-album/masonry.css";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
+import "yet-another-react-lightbox/plugins/counter.css";
 import "yet-another-react-lightbox/plugins/thumbnails.css";
 import "@videojs/html/video/skin.css";
 import "./media.css";

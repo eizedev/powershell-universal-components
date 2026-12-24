@@ -24,6 +24,9 @@ works the other way: a reader fills it in, and your script gets the answers.
 
 </div>
 
+Each module installs on its own, for example `Install-PSResource -Name PowerShellUniversal.Component.ECharts`. All names, with
+their pages in the PowerShell Gallery: [how to install one](getting-started.md).
+
 The examples on this site run live in your browser, without a PowerShell Universal server. A script block meant for
 the server shows its `$EventData` instead of running.
 
@@ -33,12 +36,6 @@ the server shows its `$EventData` instead of running.
 lines to gantt, rankings, radial bars, network graphs, trees and KPI matrices; zoom, range selection,
 click events that filter other elements, linked charts, trends with forecast, CSV/Excel/PNG export,
 full screen, light and dark theme, corporate themes.
-
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.ECharts
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
 
 ![ECharts in the light theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-light.png#only-light)
 ![ECharts in the dark theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-dark.png#only-dark)
@@ -113,12 +110,6 @@ The month view of the same calendar, with a backup job selected:
 and WebGL charts in one into an app; readers group, split, filter and sort themselves, and a
 WebAssembly engine keeps large row counts fast.
 
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.Perspective
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
-
 ![The Perspective viewer in the light theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-light.png#only-light)
 ![The Perspective viewer in the dark theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-dark.png#only-dark)
 
@@ -130,12 +121,6 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 `New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One
 request can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
 
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.Survey
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
-
 ![A survey form in the light theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-light.png#only-light)
 ![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
 
@@ -146,12 +131,6 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 
 The media module shows pictures, films and key figures: a carousel, a gallery, before and after, a video player, and
 numbers that roll to their value. Each is one command and needs no card or style around it.
-
-```powershell
-Install-PSResource -Name PowerShellUniversal.Component.Media
-```
-
-In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
 
 ![Media in the light theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-light.png#only-light)
 ![Media in the dark theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-dark.png#only-dark)
