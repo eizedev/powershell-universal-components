@@ -188,6 +188,10 @@
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
+}
+
+/* without its card, a number may stand above a button or a text in the same box */
+.udmd-number.udmd-carded {
     min-height: 100%;
 }
 
@@ -409,6 +413,7 @@
 
 .udmd-content {
     flex: 1;
+    padding: var(--udmd-space-4);
     min-width: 0;
 }
 

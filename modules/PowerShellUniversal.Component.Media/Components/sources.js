@@ -1,4 +1,7 @@
-import { addressRule, isPicture } from "../../../shared/js/address.js";
+import { addressRule } from "../../../shared/js/address.js";
+
+/** A picture, film or subtitles that are in the text itself: no address, and nothing a browser runs. */
+const isInline = (source) => /^data:(?:(?:image|video)\/[a-z0-9.+-]+|text\/vtt)[;,]/i.test(source);
 
 /**
  * The address of a picture or video as the page may load it, or null. Like New-UDImage, a component loads
@@ -11,7 +14,7 @@ import { addressRule, isPicture } from "../../../shared/js/address.js";
 export function mediaSource(address, allowedUrl, base) {
     if (typeof address !== "string" || !address.trim()) return null;
     const source = address.trim();
-    if (isPicture(source)) return source;
+    if (isInline(source)) return source;
     if (allowedUrl?.length) return addressRule(allowedUrl, base)(source) ? source : null;
     try {
         return /^https?:$/.test(new URL(source, base).protocol) ? source : null;

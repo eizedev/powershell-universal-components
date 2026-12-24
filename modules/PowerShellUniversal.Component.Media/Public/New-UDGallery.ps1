@@ -57,6 +57,7 @@ function New-UDGallery {
         [hashtable]$Style,
         [Endpoint]$OnClick
     )
+    Assert-UDMediaLabel -Labels $Labels -Known 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
     $component = @{
         type     = 'ud-gallery'
         id       = $Id

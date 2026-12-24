@@ -1,0 +1,92 @@
+// The media module's own logic: which addresses it loads, how a value rolls, the carousel's options and the
+// texts of its controls. Run: node --test tests/js/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { createRequire, registerHooks } from "node:module";
+
+// carouselOptions.js names Swiper's parts, which are installed in the module only: names are enough here
+const swiper = createRequire(fileURLToPath(import.meta.url));
+try {
+    swiper.resolve("swiper/modules");
+} catch {
+    registerHooks({
+        resolve: (name, context, next) => (name === "swiper/modules" ? { url: "stub:swiper", shortCircuit: true } : next(name, context)),
+        load: (url, context, next) => (url === "stub:swiper"
+            ? { format: "module", shortCircuit: true, source: ["A11y", "Autoplay", "EffectCards", "EffectCoverflow", "FreeMode", "Thumbs"].map((n) => `export const ${n} = "${n}";`).join("\n") }
+            : next(url, context))
+    });
+}
+const components = "../../modules/PowerShellUniversal.Component.Media/Components";
+const { mediaSource } = await import(`${components}/sources.js`);
+const { numberParts, trendOf } = await import(`${components}/numberParts.js`);
+const { carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
+const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
+const { lightboxLabels } = await import(`${components}/lightboxOptions.js`);
+
+const BASE = "https://psu.example.com/app/page";
+
+test("a picture may come from any web address, and never from a script address", () => {
+    for (const good of ["/assets/a.jpg", "a.jpg", "https://cdn.example.net/a.jpg", "data:image/svg+xml;base64,AAAA", "data:video/webm;base64,AAAA", "data:text/vtt;base64,AAAA"]) assert.equal(mediaSource(good, undefined, BASE), good);
+    for (const bad of ["javascript:alert(1)", " java\tscript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:x", "file:///etc/passwd", "blob:https://psu.example.com/1", "", "  ", null, undefined, 5, "https://"]) assert.equal(mediaSource(bad, undefined, BASE), null, String(bad));
+});
+
+test("-AllowedUrl leaves the app's own server and what it names", () => {
+    const allowed = ["https://cdn.example.net/photos"];
+    for (const good of ["/assets/a.jpg", "https://cdn.example.net/photos/a.jpg", "data:image/png;base64,AAAA"]) assert.equal(mediaSource(good, allowed, BASE), good);
+    for (const bad of ["https://cdn.example.net/other/a.jpg", "https://cdn.example.net.evil.example/photos/a.jpg", "//evil.example/a.jpg", "https://cdn.example.net/photos/%2e%2e/a.jpg", "javascript:alert(1)"]) assert.equal(mediaSource(bad, allowed, BASE), null, bad);
+});
+
+test("a number rolls with the options of its format, everything else is a text", () => {
+    const shown = (value, format, locale = "en-US") => {
+        const parts = numberParts(value, format, locale);
+        return parts.text ?? new Intl.NumberFormat(locale, parts.options).format(parts.value);
+    };
+    assert.equal(shown(1234.567), "1,234.57");
+    assert.equal(shown("128"), "128");
+    assert.equal(shown(0.9997, "percent:2"), "99.97%");
+    assert.equal(shown(42, "percent100:0"), "42%");
+    assert.equal(shown(1200, "currency:EUR", "de-DE"), "1.200,00\u00a0€");
+    assert.match(shown(1649267441664, "bytes"), /^1\.5/);
+    assert.equal(shown("n/a"), "n/a");
+    for (const nothing of [null, undefined, ""]) assert.equal(shown(nothing), "–");
+    // a currency nobody knows falls back to a text and does not break the page
+    assert.doesNotThrow(() => shown(5, "currency:NOPE"));
+});
+
+test("a change is good or bad news by its direction and -LowerIsBetter", () => {
+    assert.deepEqual(trendOf(5, false), { direction: "up", tone: "good" });
+    assert.deepEqual(trendOf(5, true), { direction: "up", tone: "bad" });
+    assert.deepEqual(trendOf("-2", true), { direction: "down", tone: "good" });
+    for (const none of [0, null, "x"]) assert.deepEqual(trendOf(none, false), { direction: "same", tone: "neutral" });
+});
+
+test("a carousel changes by itself only when asked to, and never for readers who want less motion", () => {
+    const view = { reduced: false, gap: 16 };
+    assert.equal(carouselOptions({ carouselType: "slides" }, view).autoplay, false);
+    assert.equal(carouselOptions({ carouselType: "slides", autoPlay: 4 }, view).autoplay.delay, 4000);
+    const calm = carouselOptions({ carouselType: "slides", autoPlay: 4 }, { ...view, reduced: true });
+    assert.equal(calm.autoplay, false);
+    assert.equal(calm.speed, 0);
+    // rewind and not loop: loop moves elements React owns
+    for (const type of ["slides", "cards", "coverflow", "stack", "thumbnails"]) assert.equal(carouselOptions({ carouselType: type, loop: true }, view).loop, undefined);
+});
+
+test("the first slide is one that exists", () => {
+    assert.deepEqual([slideIndex(2, 5), slideIndex(9, 5), slideIndex(-1, 5), slideIndex("1", 5), slideIndex(undefined, 5), slideIndex(3, 0)], [2, 4, 0, 1, 0, 0]);
+});
+
+test("the texts are English and German, complete in both, and -Labels replaces them in any case", () => {
+    const english = labelsOf("en-US");
+    const german = labelsOf("de-DE");
+    assert.deepEqual(Object.keys(german), [...LABEL_KEYS]);
+    // the placeholders of a text are the same in both languages
+    for (const key of LABEL_KEYS) assert.deepEqual(german[key].match(/\{\w+\}/g), english[key].match(/\{\w+\}/g), key);
+    assert.equal(labelsOf("fr-FR").next, english.next);
+    assert.equal(labelsOf("en-US", { goto: "Jump to {number}", unknown: "x" }).goTo, "Jump to {number}");
+    assert.equal(fill("{number} of {count}", { number: 2, count: 5 }), "2 of 5");
+});
+
+test("the lightbox's position keeps the placeholders it fills in itself", () => {
+    assert.equal(lightboxLabels(labelsOf("de-DE"))["{index} of {total}"], "{index} von {total}");
+});

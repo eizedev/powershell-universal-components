@@ -82,6 +82,7 @@ function New-UDCarousel {
         [Endpoint]$OnClick,
         [Endpoint]$OnChange
     )
+    Assert-UDMediaLabel -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'play', 'pause', 'empty', 'blocked'
     $component = @{
         type         = 'ud-carousel'
         id           = $Id
