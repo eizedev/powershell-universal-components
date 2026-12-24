@@ -38,19 +38,17 @@ const handOver = createHandOver();
 
 /** The line's place: where the command puts it, where the reader leaves it, and what moves it. */
 function usePlace(id, start) {
-    const [first] = useState(start);
+    const [first, setFirst] = useState(start);
     const at = useRef(start);
     const given = useRef(start);
     const slider = useRef(null);
     const move = useCallback((position) => {
         at.current = position;
         slider.current?.(position);
+        // PSU's Paper may draw the slider later than the component around it: it then begins here
+        queueMicrotask(() => setFirst(position));
     }, []);
-    // PSU's Paper may draw the slider later than the component around it
-    const connect = useCallback((setPosition) => {
-        slider.current = setPosition;
-        if (at.current !== first) setPosition(at.current);
-    }, [first]);
+    const connect = useCallback((setPosition) => { slider.current = setPosition; }, []);
     useEffect(() => {
         const kept = handOver.take(id);
         if (kept !== null) move(kept);

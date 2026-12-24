@@ -79,7 +79,10 @@ export function useCarousel(props, slides, delay) {
         const keep = () => handOver.give(props.id, kept.current || { index: shown.current, playing: left.current });
         return keep;
     }, [props.id, shown, left, restore, setPlaying]);
-    useSetElement(props.id, "index", (index) => swiper.current?.slideTo(slideIndex(index, latest.current.slides.length)));
+    useSetElement(props.id, "index", (index) => {
+        if (kept.current) kept.current = { ...kept.current, index };
+        else swiper.current?.slideTo(slideIndex(index, latest.current.slides.length));
+    });
     // another -Index from the command, such as in a New-UDDynamic
     useEffect(() => {
         if (given.current === props.index) return;

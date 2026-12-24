@@ -35,9 +35,10 @@ function useVideo(props) {
         unwatch.current?.();
         unwatch.current = video && watchSubtitles(video);
         const before = video && handOver.take(id);
-        if (!before?.started || before.source !== source) return;
-        at.current = { time: before.time, playing: before.playing, started: true };
-        video.currentTime = before.time;
+        if (!before || before.source !== source) return;
+        at.current = { time: before.time, playing: before.playing, started: before.started };
+        if (before.time) video.currentTime = before.time;
+        if (!before.started) return;
         // a film the reader stopped stays stopped, also with -AutoPlay
         video.autoplay = false;
         resuming.current = before.playing;

@@ -38,7 +38,7 @@ const clickable = (act) => ({
 
 function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
     // the row does not scroll by itself (media.css), so Swiper brings what gets the focus into view
-    const reach = (event, i) => { if (event.target.matches(":focus-visible")) swiper?.slideTo(i); };
+    const reach = ({ target }, i) => { if (target.matches(":focus-visible") && !target.closest(".swiper-slide-fully-visible")) swiper?.slideTo(i); };
     return (
         <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper}>
             {slides.map((slide, i) => {

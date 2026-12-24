@@ -2395,19 +2395,30 @@ test("Media: the line between two pictures goes back to the same place each time
     await page.waitForTimeout(200);
     expect(await at()).toBe(left);
     const moved = await at();
-    await psu("remount");
-    await expect.poll(async () => Math.round(Number(await line.getAttribute("aria-valuenow")))).toBe(moved);
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await page.waitForTimeout(300);
+        await expect.poll(async () => Math.round(Number(await line.getAttribute("aria-valuenow")))).toBe(moved);
+        expect(await at()).toBe(moved);
+    }
 });
 
 test("Media: a film goes on after a remount without a second -OnPlay, and a stopped one stays stopped", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "Playwright's WebKit does not start the example's film");
+    test.skip(browserName === "webkit", "Playwright's WebKit never starts a WebM file with preload=metadata, also in a plain video element");
     const { example, psu, calls } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
     const film = example.locator("video");
     const playing = async () => [(await psu("state")).playing, !(await film.evaluate((v) => v.paused))];
     await psu("count", "onPlay", "onPause");
     await psu("set", { muted: true, loop: true });
-    await film.evaluate((v) => { v.play(); });
+    // moved ahead before the first start: the place stays, and nothing counts as stopped by the reader
+    await film.evaluate((v) => new Promise((done) => { v.addEventListener("timeupdate", done, { once: true }); v.currentTime = 1; }));
+    await psu("remount");
+    await expect.poll(() => film.evaluate((v) => Math.round(v.currentTime))).toBe(1);
+    await psu("set", { autoPlay: true });
+    await psu("remount");
     await expect.poll(playing).toEqual([true, true]);
+    expect(await calls()).toEqual({ onPlay: 1 });
+    await psu("set", { autoPlay: false });
     for (let i = 0; i < 2; i += 1) {
         await psu("remount");
         await expect.poll(playing).toEqual([true, true]);
