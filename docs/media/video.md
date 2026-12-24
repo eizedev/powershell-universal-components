@@ -18,7 +18,6 @@ The film above belongs to this site: [use your own](pictures.md#where-pictures-m
 pages of a video service such as YouTube, and converts nothing. What the reader's browser plays depends on the file:
 
 - MP4 with H.264 plays in all common browsers. A WebM file, such as a recording from a browser, may stay black on an iPhone.
-- An iPhone may refuse a film in a `data:` address: give the address of a file.
 - The server should answer requests for a part of a file (HTTP `Range`). PSU's published folders send the whole file
   (checked with PSU 2027.1.2). In Chrome and Edge, a reader cannot jump within such a film, and an iPhone may refuse it:
   [Apple asks for these parts](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/CreatingVideoforSafarioniPhone/CreatingVideoforSafarioniPhone.html).

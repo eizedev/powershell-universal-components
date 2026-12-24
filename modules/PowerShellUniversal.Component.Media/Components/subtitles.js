@@ -26,9 +26,8 @@ function liftSubtitles(video) {
     }
 }
 
-/** Keeps the subtitles of a video above its controls, also in full screen. Returns what ends it. */
-export function watchSubtitles(video) {
-    if (!CSS.supports("-moz-appearance", "none")) return () => {};
+/** Lifts the subtitles while they load and the video changes its size. Returns what ends it. */
+function keepLifted(video) {
     const lift = () => liftSubtitles(video);
     // the load event of a track, which React does not hand on and which does not bubble
     video.addEventListener("load", lift, true);
@@ -37,5 +36,21 @@ export function watchSubtitles(video) {
     return () => {
         video.removeEventListener("load", lift, true);
         observer.disconnect();
+    };
+}
+
+/**
+ * Keeps the subtitles of a video above its controls, also in full screen, and switches the first one on when
+ * the latest props have `showCaptions`. Returns what ends it.
+ */
+export function watchSubtitles(video, latest) {
+    // each browser picks subtitles in its own way as they are added, Safari none: this comes after its choice and
+    // before the reader's
+    const pick = () => { if (latest.current.showCaptions) [...video.textTracks].forEach((track, i) => { track.mode = i ? "disabled" : "showing"; }); };
+    video.textTracks.addEventListener("addtrack", pick);
+    const drop = CSS.supports("-moz-appearance", "none") ? keepLifted(video) : undefined;
+    return () => {
+        video.textTracks.removeEventListener("addtrack", pick);
+        drop?.();
     };
 }

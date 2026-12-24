@@ -32,7 +32,7 @@ function useVideo(props) {
     const attach = useCallback((video) => {
         element.current = video;
         unwatch.current?.();
-        unwatch.current = video && watchSubtitles(video);
+        unwatch.current = video && watchSubtitles(video, latest);
         const before = video && handOver.take(id);
         if (!before || before.source !== source) return;
         at.current = { time: before.time, playing: before.playing, started: before.started };
@@ -42,7 +42,7 @@ function useVideo(props) {
         video.autoplay = false;
         resuming.current = before.playing;
         if (before.playing) video.play().catch(() => { at.current.playing = resuming.current = false; });
-    }, [id, source]);
+    }, [id, source, latest]);
     useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => {
         const duration = element.current?.duration;
         return { id, time: Math.round(at.current.time), duration: Number.isFinite(duration) ? Math.round(duration) : null, playing: at.current.playing };
@@ -73,6 +73,8 @@ export default function Video(props) {
     const reduced = useReducedMotion();
     const video = useVideo(props);
     const [failed, setFailed] = useState(null);
+    // an iPhone refuses a film that has subtitles before it is loaded, so they follow it
+    const [loaded, setLoaded] = useState(null);
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
     const source = address(props.source);
     if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
@@ -91,11 +93,10 @@ export default function Video(props) {
                             autoPlay={autoPlay} muted={autoPlay || Boolean(props.muted)} loop={Boolean(props.loop)}
                             crossOrigin={elsewhere ? "anonymous" : undefined}
                             onError={() => setFailed(source)}
-                            // Safari leaves captions off that are only marked as default
-                            onLoadedMetadata={(event) => { if (props.showCaptions && event.target.textTracks[0]) event.target.textTracks[0].mode = "showing"; }}
+                            onLoadedMetadata={() => setLoaded(source)}
                         >
-                            {tracks.map((track, i) => (
-                                <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} default={i === 0 && Boolean(props.showCaptions)} />
+                            {loaded === source && tracks.map((track) => (
+                                <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} />
                             ))}
                         </video>
                     </video-skin>

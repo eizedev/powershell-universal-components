@@ -2949,6 +2949,19 @@ test("Media: -ShowCaptions switches the first subtitles on, and only with it", a
     }
 });
 
+test("Media: the subtitles follow the film, which an iPhone refuses with them", async ({ page }) => {
+    await page.addInitScript(() => {
+        window.tracksAtStart = [];
+        document.addEventListener("loadstart", (event) => { if (event.target.localName === "video") window.tracksAtStart.push(event.target.querySelectorAll("track").length); }, true);
+    });
+    await openPage(page, "/media/video/");
+    const film = page.locator('[data-example="what-is-in-the-server-room"] video');
+    await expect.poll(() => film.evaluate((el) => el.textTracks.length)).toBe(2);
+    const atStart = await page.evaluate(() => window.tracksAtStart);
+    expect(atStart.length).toBeGreaterThan(0);
+    expect(atStart.every((count) => count === 0)).toBe(true);
+});
+
 test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
     await openPage(page, "/media/video/");
     const film = page.locator('[data-example="what-is-in-the-server-room"] video');
