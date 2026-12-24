@@ -1,0 +1,76 @@
+function New-UDImageCompare {
+    <#
+    .SYNOPSIS
+        Lays two pictures over each other, with a divider the reader moves: before and after.
+    .DESCRIPTION
+        The divider follows the mouse, a finger and the arrow keys. The component stands on PSU's own
+        New-UDPaper, as a table does; -NoCard leaves it out. Get-UDElement returns the divider's position.
+    .PARAMETER Before
+        The address of the picture on the left, or on top with -Vertical.
+    .PARAMETER After
+        The address of the picture on the right, or below.
+    .PARAMETER Id
+        The component's id.
+    .PARAMETER BeforeAlt
+        What the first picture shows, for readers who cannot see it. Without it, its label.
+    .PARAMETER AfterAlt
+        What the second picture shows.
+    .PARAMETER BeforeLabel
+        The text on the first picture. Without it, "Before" in the reader's language.
+    .PARAMETER AfterLabel
+        The text on the second picture. Without it, "After" in the reader's language.
+    .PARAMETER Position
+        Where the divider begins, in percent from the left or the top. Without it, 50.
+    .PARAMETER Vertical
+        The divider moves up and down.
+    .PARAMETER Height
+        The height as CSS, such as 320px. Without it, 16 to 9 of the width.
+    .PARAMETER AllowedUrl
+        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+    .PARAMETER NoCard
+        Leaves out the card around the pictures, such as inside a card of the app.
+    .PARAMETER Locale
+        The language of the texts, such as de-DE. Without it, the browser's.
+    .PARAMETER ClassName
+        A CSS class for the outer element.
+    .PARAMETER Style
+        CSS for the outer element.
+    .EXAMPLE
+        New-UDImageCompare -Before '/assets/rack-old.jpg' -After '/assets/rack-new.jpg' -BeforeAlt 'Loose cables' -AfterAlt 'Cables in ducts'
+    .OUTPUTS
+        System.Collections.Hashtable
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory, Position = 0)][string]$Before,
+        [Parameter(Mandatory, Position = 1)][string]$After,
+        [string]$Id = [guid]::NewGuid().ToString(),
+        [string]$BeforeAlt,
+        [string]$AfterAlt,
+        [string]$BeforeLabel,
+        [string]$AfterLabel,
+        [ValidateRange(0, 100)][int]$Position,
+        [switch]$Vertical,
+        [string]$Height,
+        [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$NoCard,
+        [string]$Locale,
+        [string]$ClassName,
+        [hashtable]$Style
+    )
+    $component = @{
+        type     = 'ud-image-compare'
+        id       = $Id
+        assetId  = $Script:AssetId
+        isPlugin = $true
+        before   = $Before
+        after    = $After
+        card     = -not $NoCard
+    }
+    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, ClassName, Style
+    $component
+}

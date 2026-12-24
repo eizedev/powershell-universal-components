@@ -1,15 +1,19 @@
 {
   "name": "powershelluniversal-component-media",
   "private": true,
-  "description": "Carousels and animated numbers for PowerShell Universal apps",
+  "description": "Carousels, galleries, videos and animated numbers for PowerShell Universal apps",
   "license": "MIT",
   "scripts": {
     "build": "webpack"
   },
   "dependencies": {
     "@number-flow/react": "0.6.2",
+    "@videojs/html": "10.10.0",
+    "react-compare-slider": "4.0.0",
+    "react-photo-album": "3.6.2",
     "swiper": "14.5.0",
-    "universal-dashboard": "1.1.2"
+    "universal-dashboard": "1.1.2",
+    "yet-another-react-lightbox": "3.33.2"
   },
   "devDependencies": {
     "@babel/core": "8.1.5",

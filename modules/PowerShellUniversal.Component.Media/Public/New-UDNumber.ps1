@@ -59,6 +59,7 @@ function New-UDNumber {
     .OUTPUTS
         System.Collections.Hashtable
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(

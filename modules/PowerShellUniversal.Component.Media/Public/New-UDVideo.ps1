@@ -1,0 +1,100 @@
+function New-UDVideo {
+    <#
+    .SYNOPSIS
+        Plays a video file in the Video.js player.
+    .DESCRIPTION
+        For files the browser can play, such as MP4 and WebM, from the app's own server or a web address. The
+        player stands on PSU's own New-UDPaper, as a table does; -NoCard leaves it out.
+
+        Get-UDElement returns time and duration in seconds, and playing.
+    .PARAMETER Source
+        The address of the video file, such as /assets/tour.mp4.
+    .PARAMETER Id
+        The component's id.
+    .PARAMETER Title
+        A heading below the video.
+    .PARAMETER Text
+        A text below the heading.
+    .PARAMETER Label
+        What the video shows, for screen readers. Without it, the title.
+    .PARAMETER Poster
+        The address of a picture to show before the start.
+    .PARAMETER Captions
+        Subtitles as WebVTT files: hashtables with source, language (such as de) and label.
+    .PARAMETER ShowCaptions
+        Starts with the first subtitles switched on.
+    .PARAMETER AutoPlay
+        Starts by itself, without sound, since browsers allow it only so. For readers who asked their system
+        for less motion it stays off.
+    .PARAMETER Muted
+        Starts without sound.
+    .PARAMETER Loop
+        Begins again at the end.
+    .PARAMETER Height
+        The height as CSS, such as 320px. Without it, 16 to 9 of the width.
+    .PARAMETER AllowedUrl
+        The beginnings of the web addresses the video, its picture and subtitles may come from, besides the
+        app's own server. Without it, they may come from anywhere. Give it when the addresses come from data
+        others write.
+    .PARAMETER NoCard
+        Leaves out the card around the video, such as inside a card of the app.
+    .PARAMETER Locale
+        The language of the player, such as de-DE. Without it, the browser's. English and German are included.
+    .PARAMETER ClassName
+        A CSS class for the outer element.
+    .PARAMETER Style
+        CSS for the outer element.
+    .PARAMETER OnPlay
+        Runs when the video starts or goes on. $EventData has id and time.
+    .PARAMETER OnPause
+        Runs when the reader stops the video. $EventData has id and time.
+    .PARAMETER OnEnd
+        Runs when the video has reached its end, such as to note that a training was seen.
+    .EXAMPLE
+        New-UDVideo -Source '/assets/tour.mp4' -Title 'A tour of the data center' -Poster '/assets/tour.jpg' -Captions @{ source = '/assets/tour.de.vtt'; language = 'de'; label = 'Deutsch' }
+    .OUTPUTS
+        System.Collections.Hashtable
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory, Position = 0)][string]$Source,
+        [string]$Id = [guid]::NewGuid().ToString(),
+        [string]$Title,
+        [string]$Text,
+        [string]$Label,
+        [string]$Poster,
+        [hashtable[]]$Captions,
+        [switch]$ShowCaptions,
+        [switch]$AutoPlay,
+        [switch]$Muted,
+        [switch]$Loop,
+        [string]$Height,
+        [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$NoCard,
+        [string]$Locale,
+        [string]$ClassName,
+        [hashtable]$Style,
+        [Endpoint]$OnPlay,
+        [Endpoint]$OnPause,
+        [Endpoint]$OnEnd
+    )
+    $component = @{
+        # PSU has a player of its own under the type video
+        type     = 'ud-media-video'
+        id       = $Id
+        assetId  = $Script:AssetId
+        isPlugin = $true
+        source   = $Source
+        label    = $Label ? $Label : $Title
+        captions = @(foreach ($track in $Captions) {
+                if (-not $track.source) { throw 'New-UDVideo: each entry of -Captions needs a source, the address of a WebVTT file.' }
+                @{ source = [string]$track.source; language = [string]$track.language; label = [string]$track.label }
+            })
+        card     = -not $NoCard
+    }
+    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Title, Text, Poster, ShowCaptions, AutoPlay, Muted, Loop, Height, Locale, ClassName, Style -Endpoint OnPlay, OnPause, OnEnd -Cmdlet $PSCmdlet
+    $component
+}

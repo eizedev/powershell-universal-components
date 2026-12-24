@@ -20,6 +20,7 @@ function New-UDNumberGroup {
     .OUTPUTS
         System.Collections.Hashtable
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(

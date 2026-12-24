@@ -31,7 +31,8 @@ export function useCarousel(props, slides, autoplay) {
     useEffect(() => {
         const kept = handOver.take(props.id);
         if (kept !== null) swiper.current?.slideTo(slideIndex(kept, latest.current.slides.length), 0);
-        return () => handOver.give(props.id, shown.current);
+        const keep = () => handOver.give(props.id, shown.current);
+        return keep;
     }, [props.id, latest, shown]);
     // Set-UDElement -Properties @{ index = 2 }
     useEffect(() => {

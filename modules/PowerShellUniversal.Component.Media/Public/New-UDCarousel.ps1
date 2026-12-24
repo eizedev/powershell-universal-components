@@ -60,6 +60,7 @@ function New-UDCarousel {
     .OUTPUTS
         System.Collections.Hashtable
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
@@ -81,20 +82,16 @@ function New-UDCarousel {
         [Endpoint]$OnClick,
         [Endpoint]$OnChange
     )
-    $given = if ($Slides -is [scriptblock]) { & $Slides } else { $Slides }
     $component = @{
         type         = 'ud-carousel'
         id           = $Id
         assetId      = $Script:AssetId
         isPlugin     = $true
-        slides       = @($given | Where-Object { $null -ne $_ })
+        slides       = Get-UDMediaPart -InputObject $Slides -Kind 'slide' -Hint 'New-UDCarousel: -Slides takes the slides of New-UDCarouselSlide. Put another component into one with New-UDCarouselSlide -Content { ... }.'
         # "type" names the component itself
         carouselType = $Type.ToLowerInvariant()
         controls     = $Controls.ToLowerInvariant()
         card         = -not $NoCard
-    }
-    foreach ($slide in $component.slides) {
-        if ($slide -isnot [System.Collections.IDictionary] -or $slide['slide'] -ne $true) { throw 'New-UDCarousel: -Slides takes the slides of New-UDCarouselSlide. Put another component into one with New-UDCarouselSlide -Content { ... }.' }
     }
     if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
     Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Index, Loop, AutoPlay, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet

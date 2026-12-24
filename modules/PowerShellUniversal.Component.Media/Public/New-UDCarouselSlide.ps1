@@ -25,6 +25,7 @@ function New-UDCarouselSlide {
     .OUTPUTS
         System.Collections.Hashtable
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
@@ -39,7 +40,7 @@ function New-UDCarouselSlide {
         [object]$Value
     )
     if ($Image -and -not $PSBoundParameters.ContainsKey('Alt')) { Write-Warning ('New-UDCarouselSlide: "{0}" has no -Alt. Say what the picture shows, or give an empty text when it only decorates.' -f $Image) }
-    $slide = @{ slide = $true }
+    $slide = @{ part = 'slide' }
     Add-UDMediaProp -Component $slide -Bound $PSBoundParameters -Name Image, Alt, Title, Text, Href, LinkText, Thumbnail, Value
     if ($Content) { $slide.content = @(& $Content) }
     $slide

@@ -1,0 +1,73 @@
+function New-UDGallery {
+    <#
+    .SYNOPSIS
+        Shows pictures side by side, and each one in full size after a click.
+    .DESCRIPTION
+        In full size, the reader pages with the arrow keys or by touch, zooms and sees the texts. The gallery
+        stands on PSU's own New-UDPaper, as a table does; -NoCard leaves it out.
+
+        Get-UDElement returns count, open, and index and value of the enlarged picture.
+    .PARAMETER Images
+        The pictures of New-UDGalleryImage, or a script block that returns them.
+    .PARAMETER Id
+        The component's id.
+    .PARAMETER Layout
+        Grid (default): squares, cut to fit. Rows: whole pictures in rows of about one height. Masonry: whole
+        pictures in columns. Rows and Masonry need the width and height of each picture and load the pictures
+        that come without them first.
+    .PARAMETER AllowedUrl
+        The beginnings of the web addresses pictures may come from, besides the app's own server. Without it,
+        they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write.
+    .PARAMETER NoLightbox
+        A click only runs -OnClick and enlarges nothing.
+    .PARAMETER NoCard
+        Leaves out the card around the gallery, such as inside a card of the app.
+    .PARAMETER Locale
+        The language of the controls, such as de-DE. Without it, the browser's.
+    .PARAMETER Labels
+        Texts of the controls to replace: noImages, image, open, lightbox, position, previousImage, nextImage,
+        close, zoomIn, zoomOut, thumbnails, showCaptions, hideCaptions.
+    .PARAMETER ClassName
+        A CSS class for the outer element.
+    .PARAMETER Style
+        CSS for the outer element.
+    .PARAMETER OnClick
+        Runs when the reader clicks a picture. $EventData has index, value and title.
+    .EXAMPLE
+        New-UDGallery -Images {
+            New-UDGalleryImage -Image '/assets/rack-1.jpg' -Alt 'Rack 1 from the front' -Title 'Rack 1'
+            New-UDGalleryImage -Image '/assets/rack-2.jpg' -Alt 'Rack 2 from the front' -Title 'Rack 2'
+        }
+    .OUTPUTS
+        System.Collections.Hashtable
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Images,
+        [string]$Id = [guid]::NewGuid().ToString(),
+        [ValidateSet('Grid', 'Rows', 'Masonry')][string]$Layout = 'Grid',
+        [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
+        [switch]$NoLightbox,
+        [switch]$NoCard,
+        [string]$Locale,
+        [hashtable]$Labels,
+        [string]$ClassName,
+        [hashtable]$Style,
+        [Endpoint]$OnClick
+    )
+    $component = @{
+        type     = 'ud-gallery'
+        id       = $Id
+        assetId  = $Script:AssetId
+        isPlugin = $true
+        images   = Get-UDMediaPart -InputObject $Images -Kind 'galleryImage' -Hint 'New-UDGallery: -Images takes the pictures of New-UDGalleryImage.'
+        layout   = $Layout.ToLowerInvariant()
+        lightbox = -not $NoLightbox
+        card     = -not $NoCard
+    }
+    if ($AllowedUrl) { $component.allowedUrl = @($AllowedUrl) }
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
+    $component
+}

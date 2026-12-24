@@ -11,7 +11,23 @@ const ENGLISH = Object.freeze({
     play: "Start automatic change",
     pause: "Stop automatic change",
     empty: "No slides.",
-    blocked: "This picture could not be loaded."
+    blocked: "This picture could not be loaded.",
+    noImages: "No pictures.",
+    image: "Picture",
+    open: "Enlarge: {name}",
+    lightbox: "Pictures",
+    position: "{number} of {count}",
+    previousImage: "Previous picture",
+    nextImage: "Next picture",
+    close: "Close",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    thumbnails: "Small pictures",
+    showCaptions: "Show the texts",
+    hideCaptions: "Hide the texts",
+    before: "Before",
+    after: "After",
+    videoFailed: "This video could not be loaded."
 });
 
 const GERMAN = Object.freeze({
@@ -23,7 +39,23 @@ const GERMAN = Object.freeze({
     play: "Automatischen Wechsel starten",
     pause: "Automatischen Wechsel anhalten",
     empty: "Keine Folien.",
-    blocked: "Dieses Bild konnte nicht geladen werden."
+    blocked: "Dieses Bild konnte nicht geladen werden.",
+    noImages: "Keine Bilder.",
+    image: "Bild",
+    open: "Vergrößern: {name}",
+    lightbox: "Bilder",
+    position: "{number} von {count}",
+    previousImage: "Vorheriges Bild",
+    nextImage: "Nächstes Bild",
+    close: "Schließen",
+    zoomIn: "Vergrößern",
+    zoomOut: "Verkleinern",
+    thumbnails: "Kleine Bilder",
+    showCaptions: "Texte zeigen",
+    hideCaptions: "Texte ausblenden",
+    before: "Vorher",
+    after: "Nachher",
+    videoFailed: "Dieses Video konnte nicht geladen werden."
 });
 
 /** The names -Labels takes. */
