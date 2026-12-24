@@ -73,10 +73,9 @@ New-UDPivotReport -Id 'tickets' -Data $tickets -TemplatePath (Join-Path $PSScrip
 ### While the views of a store load
 
 A report with a store on the server opens at once and asks the store for its views afterwards, so a slow or broken
-store does not hold up the page. Until they are there, the Views menu says "Loading saved views…" and
-offers no Save, Delete or Publish for the store, because it could not ask before it replaces a view of the same name.
-The views of `-Templates` and
-`-TemplatePath` come with the report.
+store does not hold up the page. Until they are there, the Views menu says "Loading saved views…" and offers no Save,
+Delete or Publish for the store, because it could not ask before it replaces a view of the same name. The views of
+`-Templates` and `-TemplatePath` come with the report.
 
 When the store fails or does not answer within 30 seconds, a line above the report says "Saved views could not be
 loaded. You can keep working with the report." with a button to try again. An error of the store is a warning in the
