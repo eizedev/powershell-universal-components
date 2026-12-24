@@ -27,7 +27,7 @@ function New-UDImageCompare {
     .PARAMETER HandleOnly
         Only the grip moves the line, not a click elsewhere on the pictures. On a touch screen that is always so.
     .PARAMETER MoveOnHover
-        The line follows the mouse without a click.
+        The line follows the mouse without a click. Not together with -HandleOnly.
     .PARAMETER KeyboardStep
         How far an arrow key moves the line, in percent: 5 without it.
     .PARAMETER Height
@@ -55,7 +55,7 @@ function New-UDImageCompare {
         System.Collections.Hashtable
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Drag')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Before,
@@ -67,8 +67,8 @@ function New-UDImageCompare {
         [string]$AfterLabel,
         [ValidateRange(0, 100)][int]$Position,
         [switch]$Vertical,
-        [switch]$HandleOnly,
-        [switch]$MoveOnHover,
+        [Parameter(ParameterSetName = 'Drag')][switch]$HandleOnly,
+        [Parameter(Mandatory, ParameterSetName = 'MoveOnHover')][switch]$MoveOnHover,
         [ValidateRange(1, 100)][int]$KeyboardStep,
         [string]$Height,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
@@ -80,7 +80,6 @@ function New-UDImageCompare {
         [hashtable]$Style
     )
     Assert-UDMediaLabel -Command 'New-UDImageCompare' -Labels $Labels -Known 'before', 'after', 'divider', 'blocked'
-    if ($MoveOnHover) { Write-UDMediaUnused -Command 'New-UDImageCompare' -Bound $PSBoundParameters -Name HandleOnly -Because 'with -MoveOnHover' }
     $component = @{
         type     = 'ud-image-compare'
         id       = $Id

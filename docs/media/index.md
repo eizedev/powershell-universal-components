@@ -46,8 +46,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   `Set-UDElement -Properties` sets `index` of a carousel, `position` of a comparison and the [figures and texts](numbers.md#a-value-that-stays-current) of a number.
 - **Errors.** Wrong parts, labels or captions stop a command with a fixed error id: `UDMedia.Parts` for `-Slides` and `-Images`,
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`.
-- **Parameters without effect.** A parameter that does nothing with the others, such as `-Interval` without `-AutoPlay`, is a warning
-  in PSU's log.
+- **Parameters that belong together.** Parameter sets say which ones do, such as `-Interval` with `-AutoPlay`. `Get-Help` shows them, and
+  any other combination is an error, with the id `UDMedia.Parameters` where it depends on a value.
 - **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.

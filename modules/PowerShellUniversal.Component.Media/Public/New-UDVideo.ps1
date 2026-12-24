@@ -23,7 +23,7 @@ function New-UDVideo {
     .PARAMETER Captions
         Subtitles as WebVTT files: hashtables with source, language (such as de) and label.
     .PARAMETER ShowCaptions
-        Starts with the first subtitles switched on.
+        Starts with the first subtitles of -Captions switched on.
     .PARAMETER AutoPlay
         Starts by itself, without sound, since browsers allow it only so. For readers who asked their system
         for less motion it stays off.
@@ -63,7 +63,7 @@ function New-UDVideo {
         System.Collections.Hashtable
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'NoCaptions')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Source,
@@ -72,8 +72,8 @@ function New-UDVideo {
         [string]$Text,
         [string]$Label,
         [string]$Poster,
-        [hashtable[]]$Captions,
-        [switch]$ShowCaptions,
+        [Parameter(Mandatory, ParameterSetName = 'Captions')][AllowNull()][AllowEmptyCollection()][hashtable[]]$Captions,
+        [Parameter(ParameterSetName = 'Captions')][switch]$ShowCaptions,
         [switch]$AutoPlay,
         [switch]$Muted,
         [switch]$Loop,
@@ -90,7 +90,6 @@ function New-UDVideo {
         [Endpoint]$OnEnd
     )
     Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
-    if (-not $PSBoundParameters.ContainsKey('Captions')) { Write-UDMediaUnused -Command 'New-UDVideo' -Bound $PSBoundParameters -Name ShowCaptions -Because 'without -Captions' }
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'

@@ -20,14 +20,14 @@ function New-UDGallery {
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
         allows the app's own server only.
     .PARAMETER NoLightbox
-        A click only runs -OnClick and enlarges nothing.
+        A click only runs -OnClick and enlarges nothing. Not together with -Tools, -Loop and -Interval.
     .PARAMETER Tools
         What a picture in full size offers: Zoom, FullScreen, Counter and Thumbnails (these four by default),
         Slideshow, Download, Rotate and Captions, a button that hides and shows the texts. An empty list leaves the arrows and the close button.
     .PARAMETER Loop
         In full size, the first picture follows the last one.
     .PARAMETER Interval
-        Seconds each picture stays in the slideshow of -Tools: 5 without it.
+        Seconds each picture stays in the slideshow: 5 without it. Only with Slideshow in -Tools.
     .PARAMETER FullWidth
         Lets the gallery reach from edge to edge of the page, over its padding, and without a card. Put it directly
         on the page, not into a card, a column or a tab.
@@ -54,17 +54,17 @@ function New-UDGallery {
         System.Collections.Hashtable
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Lightbox')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Images,
         [string]$Id = [guid]::NewGuid().ToString(),
         [ValidateSet('Grid', 'Rows', 'Columns', 'Masonry')][string]$Layout = 'Grid',
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
-        [switch]$NoLightbox,
-        [AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate', 'Captions')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
-        [switch]$Loop,
-        [ValidateRange(1, 3600)][double]$Interval = 5,
+        [Parameter(Mandatory, ParameterSetName = 'NoLightbox')][switch]$NoLightbox,
+        [Parameter(ParameterSetName = 'Lightbox')][AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate', 'Captions')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
+        [Parameter(ParameterSetName = 'Lightbox')][switch]$Loop,
+        [Parameter(ParameterSetName = 'Lightbox')][ValidateRange(1, 3600)][double]$Interval = 5,
         [switch]$FullWidth,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
@@ -74,8 +74,7 @@ function New-UDGallery {
         [Endpoint]$OnClick
     )
     Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'fullScreen', 'exitFullScreen', 'playSlideshow', 'pauseSlideshow', 'download', 'rotateLeft', 'rotateRight', 'thumbnails', 'showCaptions', 'hideCaptions'
-    if ($NoLightbox) { Write-UDMediaUnused -Command 'New-UDGallery' -Bound $PSBoundParameters -Name Tools, Loop, Interval -Because 'with -NoLightbox' }
-    elseif ('Slideshow' -notin $Tools) { Write-UDMediaUnused -Command 'New-UDGallery' -Bound $PSBoundParameters -Name Interval -Because 'without Slideshow in -Tools' }
+    if ($PSBoundParameters.ContainsKey('Interval') -and 'Slideshow' -notin $Tools) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDGallery: -Interval needs Slideshow in -Tools.' }
     $component = @{
         type     = 'ud-gallery'
         id       = $Id

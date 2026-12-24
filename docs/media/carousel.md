@@ -90,8 +90,8 @@ last slide turns the outer one.
 below the picture, it takes a part of that height. A long text makes the slide higher. Without `-Height`, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
 its place, so keep what matters away from the edge.
 
-`-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. `Over` works for `Slides` and
-`Thumbnails`. The other types show several slides at once, so their controls stay below. Without controls, the
+`-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. `Over` goes only with `Slides` and
+`Thumbnails`. The other types show several slides at once, and the arrows would cover them. Without controls, the
 arrow keys and a finger still work, and with `-AutoPlay` the pause button stays, unless `-NoPauseButton` leaves it out.
 
 With `-MouseWheel`, the wheel turns the slides too, and the page scrolls on at the first and the last one. A long
@@ -103,7 +103,7 @@ later slide.
 ## Events and state
 
 - `-OnClick` runs for a click on a slide, but not for one on a link, a button, a video or a part that does not turn the page.
-  Under the mouse, such a slide is tinted. `-ShowClickHint` also puts a small arrow on it, which readers see without a mouse.
+  Under the mouse, such a slide is tinted. `-ShowClickHint`, together with `-OnClick`, also puts a small arrow on it, which readers see without a mouse.
 - `-OnChange` runs when another slide has come to the front.
 - Both get `index`, from 0. Where several slides stand side by side, `-OnChange` counts the first one in view.
 - Both also get `value`, the `-Value` of the slide, in `$EventData`.

@@ -17,15 +17,14 @@ function New-UDCarousel {
         row in depth with the current slide in front. Stack: a pile of cards. Thumbnails: Slides with a
         strip of small pictures below.
     .PARAMETER Effect
-        How one slide gives way to the next with the types Slides and Thumbnails: Slide (default), Fade or Flip.
+        How one slide gives way to the next, only with the types Slides and Thumbnails: Slide (default), Fade or Flip.
     .PARAMETER Duration
         How long that takes, in milliseconds: 400 without it.
     .PARAMETER MouseWheel
         The mouse wheel turns the slides too. A part of a slide that scrolls does so first, and at the first and the last slide the page scrolls on.
     .PARAMETER Controls
-        Where arrows and dots stand: Below the slides (default), Over them (types Slides and
-        Thumbnails; the others show them below), or None. Touch, mouse and
-        arrow keys work in every case.
+        Where arrows and dots stand: Below the slides (default), Over them (only with the types Slides and
+        Thumbnails), or None. Touch, mouse and arrow keys work in every case.
     .PARAMETER Index
         The slide to begin with, counted from 0.
     .PARAMETER Loop
@@ -65,7 +64,7 @@ function New-UDCarousel {
     .PARAMETER OnClick
         Runs when the reader clicks a slide. $EventData has index, value and title.
     .PARAMETER ShowClickHint
-        Shows a small arrow on each slide when -OnClick is set, so that readers see without a mouse that a click does something.
+        Shows a small arrow on each slide, only together with -OnClick, so that readers see without a mouse that a click does something.
     .PARAMETER OnChange
         Runs when another slide is shown. $EventData has index and value.
     .EXAMPLE
@@ -81,7 +80,7 @@ function New-UDCarousel {
         System.Collections.Hashtable
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Manual')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyCollection()][object]$Slides,
@@ -93,9 +92,9 @@ function New-UDCarousel {
         [ValidateSet('Below', 'Over', 'None')][string]$Controls = 'Below',
         [ValidateRange(0, [int]::MaxValue)][int]$Index,
         [switch]$Loop,
-        [switch]$AutoPlay,
-        [ValidateRange(1, 3600)][double]$Interval = 5,
-        [switch]$NoPauseButton,
+        [Parameter(Mandatory, ParameterSetName = 'AutoPlay')][switch]$AutoPlay,
+        [Parameter(ParameterSetName = 'AutoPlay')][ValidateRange(1, 3600)][double]$Interval = 5,
+        [Parameter(ParameterSetName = 'AutoPlay')][switch]$NoPauseButton,
         [string]$Height,
         [string]$Label,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
@@ -110,10 +109,12 @@ function New-UDCarousel {
         [Endpoint]$OnChange
     )
     Assert-UDMediaLabel -Command 'New-UDCarousel' -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
-    if (-not $AutoPlay) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Interval, NoPauseButton -Because 'without -AutoPlay' }
-    if (-not $OnClick) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name ShowClickHint -Because 'without -OnClick' }
-    if ($Type -notin 'Slides', 'Thumbnails') { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Effect -Because "with -Type $Type" }
-    if ($Controls -eq 'Over' -and $Type -notin 'Slides', 'Thumbnails') { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Controls -Because "with -Type $Type, which shows them below" }
+    # what depends on a value, a parameter set cannot say
+    if ($ShowClickHint -and -not $OnClick) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -ShowClickHint needs -OnClick.' }
+    if ($Type -notin 'Slides', 'Thumbnails') {
+        if ($Effect -ne 'Slide') { Stop-UDMedia -Id 'Parameters' -Message "New-UDCarousel: -Effect $Effect needs -Type Slides or Thumbnails, not $Type." }
+        if ($Controls -eq 'Over') { Stop-UDMedia -Id 'Parameters' -Message "New-UDCarousel: -Controls Over needs -Type Slides or Thumbnails, not $Type." }
+    }
     $component = @{
         type         = 'ud-carousel'
         id           = $Id

@@ -39,7 +39,7 @@ function New-UDNumber {
     .PARAMETER Size
         Small, Medium (default) or Large.
     .PARAMETER NoAnimation
-        Shows each value at once.
+        Shows each value at once. Not together with -Duration and -Direction.
     .PARAMETER Duration
         How long a number rolls to its value, in milliseconds: 900 without it.
     .PARAMETER Direction
@@ -64,7 +64,7 @@ function New-UDNumber {
         System.Collections.Hashtable
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Animation')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][AllowNull()][AllowEmptyString()][object]$Value,
@@ -80,9 +80,9 @@ function New-UDNumber {
         [string]$Text,
         [object]$Icon,
         [ValidateSet('Small', 'Medium', 'Large')][string]$Size = 'Medium',
-        [switch]$NoAnimation,
-        [ValidateRange(1, 10000)][int]$Duration,
-        [ValidateSet('Auto', 'Up', 'Down')][string]$Direction = 'Auto',
+        [Parameter(Mandatory, ParameterSetName = 'NoAnimation')][switch]$NoAnimation,
+        [Parameter(ParameterSetName = 'Animation')][ValidateRange(1, 10000)][int]$Duration,
+        [Parameter(ParameterSetName = 'Animation')][ValidateSet('Auto', 'Up', 'Down')][string]$Direction = 'Auto',
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [string]$ClassName,
@@ -92,7 +92,6 @@ function New-UDNumber {
     # -Change -0.5 on the command line arrives as text
     $parsed = 0.0
     if ($Change -is [string] -and [double]::TryParse($Change, 'Float', [cultureinfo]::InvariantCulture, [ref]$parsed)) { $Change = $parsed }
-    if ($NoAnimation) { Write-UDMediaUnused -Command 'New-UDNumber' -Bound $PSBoundParameters -Name Duration, Direction -Because 'with -NoAnimation' }
     $component = @{
         type     = 'ud-number'
         id       = $Id
