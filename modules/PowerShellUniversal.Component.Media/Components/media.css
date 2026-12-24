@@ -24,6 +24,8 @@
     --psu-default-media-on-overlay: #ffffff;
     /* of a card outside PSU's own Paper */
     --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    /* how much of a colour the ground behind an icon, a change and a number under the mouse takes */
+    --psu-default-media-tint: 8%;
     --psu-default-media-font-size: 14px;
     --psu-default-media-font-size-small: 12px;
     --psu-default-media-font-size-title: 18px;
@@ -32,10 +34,12 @@
     --psu-default-media-font-size-number-small: 22px;
     --psu-default-media-font-size-number-large: 48px;
     --psu-default-media-font-weight-title: 600;
-    --psu-default-media-font-weight-number: 700;
+    --psu-default-media-font-weight-number: 600;
+    /* the widest digit, as a part of the font size: makes a long number fit its card */
+    --psu-default-media-digit-width: 0.62;
     --psu-default-media-line-height: 1.4;
     --psu-default-media-line-height-number: 1.15;
-    --psu-default-media-radius: 8px;
+    --psu-default-media-radius: 4px;
     --psu-default-media-space-1: 4px;
     --psu-default-media-space-2: 8px;
     --psu-default-media-space-3: 12px;
@@ -43,11 +47,12 @@
     --psu-default-media-control-size: 36px;
     --psu-default-media-icon-size: 20px;
     /* the icon beside a number */
-    --psu-default-media-icon-size-number: 36px;
+    --psu-default-media-icon-size-number: 20px;
     --psu-default-media-dot-size: 8px;
     /* what a finger can hit around a dot */
     --psu-default-media-dot-target: 24px;
     --psu-default-media-disabled-opacity: 0.38;
+    --psu-default-media-dot-opacity: 0.75;
     --psu-default-media-thumbnail-opacity: 0.6;
     /* a slide of the types Cards and Coverflow */
     --psu-default-media-slide-width: 280px;
@@ -58,10 +63,12 @@
     --psu-default-media-column: 200px;
     /* the divider of two pictures */
     --psu-default-media-line-width: 2px;
+    /* how long a colour or a size takes to change under the mouse */
+    --psu-default-media-duration: 0.2s;
     /* the smallest square of the gallery's grid */
-    --psu-default-media-tile: 130px;
+    --psu-default-media-tile: 180px;
     /* the page behind an enlarged picture */
-    --psu-default-media-backdrop: rgba(0, 0, 0, 0.92);
+    --psu-default-media-backdrop: rgba(0, 0, 0, 0.96);
     color-scheme: light;
 }
 
@@ -91,6 +98,7 @@
     --udmd-overlay: var(--psu-media-overlay, var(--psu-default-media-overlay));
     --udmd-on-overlay: var(--psu-media-on-overlay, var(--psu-default-media-on-overlay));
     --udmd-shadow: var(--psu-media-shadow, var(--psu-default-media-shadow));
+    --udmd-tint: var(--psu-media-tint, var(--psu-default-media-tint));
     --udmd-font-size: var(--psu-media-font-size, var(--psu-chart-font-size, var(--psu-default-media-font-size)));
     --udmd-font-size-small: var(--psu-media-font-size-small, var(--psu-default-media-font-size-small));
     --udmd-font-size-title: var(--psu-media-font-size-title, var(--psu-default-media-font-size-title));
@@ -99,6 +107,7 @@
     --udmd-font-size-number-large: var(--psu-media-font-size-number-large, var(--psu-default-media-font-size-number-large));
     --udmd-font-weight-title: var(--psu-media-font-weight-title, var(--psu-default-media-font-weight-title));
     --udmd-font-weight-number: var(--psu-media-font-weight-number, var(--psu-default-media-font-weight-number));
+    --udmd-digit-width: var(--psu-media-digit-width, var(--psu-default-media-digit-width));
     --udmd-line-height: var(--psu-media-line-height, var(--psu-default-media-line-height));
     --udmd-line-height-number: var(--psu-media-line-height-number, var(--psu-default-media-line-height-number));
     --udmd-radius: var(--psu-media-radius, var(--psu-default-media-radius));
@@ -112,6 +121,7 @@
     --udmd-dot-size: var(--psu-media-dot-size, var(--psu-default-media-dot-size));
     --udmd-dot-target: var(--psu-media-dot-target, var(--psu-default-media-dot-target));
     --udmd-disabled-opacity: var(--psu-media-disabled-opacity, var(--psu-default-media-disabled-opacity));
+    --udmd-dot-opacity: var(--psu-media-dot-opacity, var(--psu-default-media-dot-opacity));
     --udmd-thumbnail-opacity: var(--psu-media-thumbnail-opacity, var(--psu-default-media-thumbnail-opacity));
     --udmd-slide-width: var(--psu-media-slide-width, var(--psu-default-media-slide-width));
     --udmd-stack-width: var(--psu-media-stack-width, var(--psu-default-media-stack-width));
@@ -119,12 +129,15 @@
     --udmd-thumbnail-width: var(--psu-media-thumbnail-width, var(--psu-default-media-thumbnail-width));
     --udmd-column: var(--psu-media-column, var(--psu-default-media-column));
     --udmd-line-width: var(--psu-media-line-width, var(--psu-default-media-line-width));
+    --udmd-duration: var(--psu-media-duration, var(--psu-default-media-duration));
     --udmd-tile: var(--psu-media-tile, var(--psu-default-media-tile));
     --udmd-backdrop: var(--psu-media-backdrop, var(--psu-default-media-backdrop));
 }
 
 /* ---- every component ---------------------------------------------------------------------------- */
 .udmd {
+    /* the margin of PSU's Paper stays inside, so all stand at the same distance */
+    display: flow-root;
     box-sizing: border-box;
     min-width: 0;
     color: var(--udmd-text);
@@ -199,6 +212,12 @@
     flex: 1;
 }
 
+/* PSU's Paper sets its ground in the theme; the tint lies over it */
+.udmd-number:has(> .udmd-paper > .udmd-clickable:hover) > .udmd-paper,
+.udmd-number:not(.udmd-carded) > .udmd-clickable:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--udmd-accent) var(--udmd-tint), transparent) 0 100%);
+}
+
 .udmd-group {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--udmd-column)), 1fr));
@@ -233,19 +252,32 @@
 }
 
 .udmd-value {
-    font-size: var(--udmd-font-size-number);
+    --udmd-figure: var(--udmd-font-size-number);
+    font-size: var(--udmd-figure);
     font-weight: var(--udmd-font-weight-number);
     font-variant-numeric: tabular-nums;
     line-height: var(--udmd-line-height-number);
     overflow-wrap: anywhere;
 }
 
+/* A number cannot wrap, so a long one gets smaller until it fits its card. Without a
+   width from its parent, it asks for the one it needs. */
+.udmd-value[style] {
+    contain-intrinsic-inline-size: calc(var(--udmd-figure) * var(--udmd-digit-width) * var(--udmd-length));
+    container-type: inline-size;
+}
+
+.udmd-value[style] .udmd-figure {
+    font-size: min(var(--udmd-figure), calc(100cqi / (var(--udmd-digit-width) * var(--udmd-length))));
+    white-space: nowrap;
+}
+
 .udmd-size-small .udmd-value {
-    font-size: var(--udmd-font-size-number-small);
+    --udmd-figure: var(--udmd-font-size-number-small);
 }
 
 .udmd-size-large .udmd-value {
-    font-size: var(--udmd-font-size-number-large);
+    --udmd-figure: var(--udmd-font-size-number-large);
 }
 
 .udmd-affix {
@@ -258,12 +290,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--udmd-space-2);
+    align-items: center;
 }
 
 .udmd-change-value {
     display: inline-flex;
     gap: var(--udmd-space-1);
     align-items: center;
+    padding: calc(var(--udmd-space-1) / 2) var(--udmd-space-2) calc(var(--udmd-space-1) / 2) var(--udmd-space-1);
+    border-radius: var(--udmd-radius);
+    background: color-mix(in srgb, currentColor var(--udmd-tint), transparent);
     font-weight: var(--udmd-font-weight-title);
     font-variant-numeric: tabular-nums;
 }
@@ -284,8 +320,14 @@
 }
 
 .udmd-icon {
+    display: grid;
     flex: none;
+    place-items: center;
     order: 1;
+    width: var(--udmd-control-size);
+    height: var(--udmd-control-size);
+    border-radius: var(--udmd-radius);
+    background: color-mix(in srgb, currentColor var(--udmd-tint), transparent);
     color: var(--udmd-accent);
     font-size: var(--udmd-icon-size-number);
     line-height: 1;
@@ -322,7 +364,16 @@
 
 .udmd-type-stack {
     overflow: hidden;
-    padding-block: var(--udmd-space-4);
+    padding-block: var(--udmd-space-3);
+}
+
+/* the turned slides fade out at the edges */
+.udmd-type-coverflow .swiper {
+    mask-image: linear-gradient(to right, transparent, currentColor var(--udmd-control-size), currentColor calc(100% - var(--udmd-control-size)), transparent);
+}
+
+.udmd-carded:not(.udmd-flush) .udmd-controls {
+    padding-bottom: 0;
 }
 
 .udmd-slide {
@@ -383,16 +434,17 @@
 
 /* on a wide picture the text stands over it, on a phone below it */
 @container (min-width: 600px) {
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-with-image .udmd-caption {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-image ~ .udmd-caption {
         position: absolute;
         right: 0;
         bottom: 0;
         left: 0;
-        background: var(--udmd-overlay);
+        padding-top: calc(3 * var(--udmd-space-4));
+        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 3 * var(--udmd-space-4)), transparent);
         color: var(--udmd-on-overlay);
     }
 
-    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-with-image :is(.udmd-text, .udmd-link) {
+    :is(.udmd-type-slides, .udmd-type-thumbnails) .udmd-image ~ .udmd-caption :is(.udmd-text, .udmd-link) {
         color: inherit;
     }
 }
@@ -437,6 +489,7 @@
     background: var(--udmd-surface);
     color: var(--udmd-text);
     cursor: pointer;
+    transition: background-color var(--udmd-duration);
 }
 
 .udmd-button:hover:not(:disabled) {
@@ -469,14 +522,20 @@
 .udmd-dot span {
     width: var(--udmd-dot-size);
     height: var(--udmd-dot-size);
-    border-radius: 50%;
+    border-radius: var(--udmd-dot-size);
     background: var(--udmd-muted);
+    opacity: var(--udmd-dot-opacity);
+    transition: width var(--udmd-duration), background-color var(--udmd-duration);
+}
+
+.udmd-dot:hover span {
+    opacity: 1;
 }
 
 .udmd-dot[aria-current] span {
-    width: calc(2 * var(--udmd-dot-size));
-    border-radius: var(--udmd-dot-size);
+    width: calc(2.5 * var(--udmd-dot-size));
     background: var(--udmd-accent);
+    opacity: 1;
 }
 
 .udmd-count {
@@ -491,6 +550,11 @@
     right: 0;
     left: 0;
     z-index: 1;
+}
+
+/* a slide without a picture begins below them */
+.udmd-controls-over .udmd-slide:not(.udmd-with-image) {
+    padding-top: calc(var(--udmd-control-size) + var(--udmd-space-2));
 }
 
 .udmd-controls-over .udmd-controls > * {
@@ -530,10 +594,21 @@
     padding-inline-end: var(--udmd-space-2);
     opacity: var(--udmd-thumbnail-opacity);
     cursor: pointer;
+    transition: opacity var(--udmd-duration);
 }
 
-.udmd-thumbnails .swiper-slide-thumb-active {
+/* a row that fits stands in the middle */
+.udmd-thumbnails .swiper-wrapper {
+    justify-content: safe center;
+}
+
+.udmd-thumbnails :is(.swiper-slide-thumb-active, .udmd-thumbnail:hover) {
     opacity: 1;
+}
+
+.udmd-thumbnails .swiper-slide-thumb-active > * {
+    outline: var(--udmd-line-width) solid var(--udmd-accent);
+    outline-offset: calc(-1 * var(--udmd-line-width));
 }
 
 .udmd-thumbnail > * {
@@ -554,7 +629,7 @@
 /* ---- New-UDGallery ------------------------------------------------------------------------------ */
 .udmd-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--udmd-tile)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100% / 2 - var(--udmd-space-2), var(--udmd-tile)), 1fr));
     gap: var(--udmd-space-2);
 }
 
@@ -581,19 +656,32 @@
     object-fit: cover;
 }
 
+.udmd-grid .udmd-missing {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
 .udmd-tile-title {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
     overflow: hidden;
-    padding: var(--udmd-space-1) var(--udmd-space-2);
-    background: var(--udmd-overlay);
+    padding: var(--udmd-space-4) var(--udmd-space-2) var(--udmd-space-2);
+    background: linear-gradient(to top, var(--udmd-overlay) calc(100% - var(--udmd-space-4)), transparent);
     color: var(--udmd-on-overlay);
     font-size: var(--udmd-font-size-small);
     text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.udmd .udmd-tile-button img {
+    transition: scale var(--udmd-duration);
+}
+
+.udmd .udmd-tile-button:hover img {
+    scale: 1.04;
 }
 
 /* the lightbox stands on the page's body; its own buttons keep their size and drawing */
@@ -712,4 +800,11 @@
 .udmd-video .udmd-missing {
     aspect-ratio: auto;
     min-height: var(--udmd-tile);
+}
+
+/* last, so it wins over the rules above */
+@media (prefers-reduced-motion: reduce) {
+    .udmd * {
+        transition: none;
+    }
 }

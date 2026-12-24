@@ -5,6 +5,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import Lightbox from "./Lightbox";
 import { fill, labelsOf } from "./labels.js";
+import Picture from "./Picture";
 import { mediaSource } from "./sources.js";
 import { useImageSizes } from "./useImageSizes.js";
 import { useReducedMotion } from "./useReducedMotion.js";
@@ -28,10 +29,8 @@ function Tile({ image, open, label, children, ...rest }) {
     return <button {...rest} type="button" className={`udmd-tile-button ${rest.className || ""}`} onClick={open} aria-label={label} title={image.title || undefined}>{children}</button>;
 }
 
-const Picture = ({ image }) => <img src={image.small} alt={image.alt || ""} loading="lazy" decoding="async" draggable="false" />;
-
 function Grid({ images, open, nameOf }) {
-    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={() => open(i)}><Picture image={image} />{image.title ? <span className="udmd-tile-title" aria-hidden="true">{image.title}</span> : null}</Tile>)}</div>;
+    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={() => open(i)}><Picture source={image.small} alt={image.alt} missing={image.title} />{image.title ? <span className="udmd-tile-title" aria-hidden="true">{image.title}</span> : null}</Tile>)}</div>;
 }
 
 /** Rows and Masonry: every picture in its own shape, placed by react-photo-album. */

@@ -4,7 +4,7 @@ import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { localeOf } from "./labels.js";
-import { numberParts, trendOf } from "./numberParts.js";
+import { lengthOf, numberParts, trendOf } from "./numberParts.js";
 import { useSeen } from "./useSeen.js";
 
 /** A number that rolls to its value, or the text of a value that cannot. */
@@ -45,10 +45,12 @@ export default function NumberTile(props) {
             {props.icon ? <span className="udmd-icon" aria-hidden="true">{props.render ? props.render(props.icon) : null}</span> : null}
             <span className="udmd-number-body">
                 {props.label ? <span className="udmd-label">{props.label}</span> : null}
-                <span className="udmd-value">
-                    {props.prefix ? <span className="udmd-affix">{props.prefix}</span> : null}
-                    <Rolling value={props.value} format={props.format} {...rolling} />
-                    {props.suffix ? <span className="udmd-affix">{props.suffix}</span> : null}
+                <span className="udmd-value" style={{ "--udmd-length": lengthOf(props, locale) }}>
+                    <span className="udmd-figure">
+                        {props.prefix ? <span className="udmd-affix">{props.prefix}</span> : null}
+                        <Rolling value={props.value} format={props.format} {...rolling} />
+                        {props.suffix ? <span className="udmd-affix">{props.suffix}</span> : null}
+                    </span>
                 </span>
                 <Change props={props} {...rolling} />
                 {props.text ? <span className="udmd-text">{props.text}</span> : null}

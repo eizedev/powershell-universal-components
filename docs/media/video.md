@@ -1,0 +1,49 @@
+---
+title: Video
+description: "New-UDVideo plays a video file in the Video.js player, with subtitles, a poster and events for start, pause and end."
+---
+
+# Video
+
+`New-UDVideo` plays a video file in the [Video.js](https://videojs.org/) player: play, volume, speed, subtitles and full
+screen, with the mouse, a finger or the keyboard.
+
+## What is in the server room?
+
+--8<-- "examples/what-is-in-the-server-room.md"
+
+## Files
+
+The file must be one the reader's browser can play. MP4 with H.264 plays in all common browsers, WebM in most. The module
+converts nothing. It takes files, not pages of a video service such as YouTube.
+
+`-Poster` names a picture to show before the start. Without it, the browser shows the first frame.
+
+## Subtitles
+
+`-Captions` takes one hashtable per language, with `source`, `language` and `label`. The files are
+[WebVTT](https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API). `-ShowCaptions` switches the first one on.
+
+A file from another server needs that server's permission (CORS). From the app's own server it needs none.
+
+## Starting by itself
+
+With `-AutoPlay` the video starts without sound, because browsers allow it only so. It stays off for readers who asked
+their system for less motion.
+
+## Events and state
+
+| Event | Runs when |
+| --- | --- |
+| `-OnPlay` | the video starts or goes on |
+| `-OnPause` | the reader stops it |
+| `-OnEnd` | it has reached its end |
+
+`$EventData` has `id` and `time`, in seconds. `Get-UDElement` returns `time`, `duration` and `playing`.
+
+The events come from the reader's browser, and a reader can jump to the end. They are no proof that someone has watched
+the video.
+
+## Language
+
+The player is in English and German. In every other language it is in English.

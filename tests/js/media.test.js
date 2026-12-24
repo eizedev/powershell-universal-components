@@ -90,3 +90,9 @@ test("the texts are English and German, complete in both, and -Labels replaces t
 test("the lightbox's position keeps the placeholders it fills in itself", () => {
     assert.equal(lightboxLabels(labelsOf("de-DE"))["{index} of {total}"], "{index} von {total}");
 });
+
+test("lengthOf counts what a number shows, and leaves out what can wrap", () => {
+    assert.equal(lengthOf({ value: 1234567890.12, format: "currency:EUR" }, "en-US"), "€1,234,567,890.12".length);
+    assert.equal(lengthOf({ value: 7, prefix: "~", suffix: " kW" }, "en-US"), 5);
+    assert.equal(lengthOf({ value: "Healthy" }, "en-US"), undefined);
+});

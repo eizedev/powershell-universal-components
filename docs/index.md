@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, and forms that hand their answers to PowerShell.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, and carousels, galleries, key figures and videos.
 ---
 
 # Components for PowerShell Universal apps
@@ -20,6 +20,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
+- [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
 
 </div>
 
@@ -140,6 +141,23 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 
 [Survey overview](survey/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](survey/demo.md){ .md-button }
+
+## Media
+
+The media module shows pictures, films and key figures: a carousel, a gallery, before and after, a video player, and
+numbers that roll to their value. Each is one command and needs no card or style around it.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Media
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
+
+![Media in the light theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-light.png#only-light)
+![Media in the dark theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-dark.png#only-dark)
+
+[Media overview](media/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](media/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

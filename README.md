@@ -9,7 +9,7 @@
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
   charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell, and forms that hand their answers to your script.
+  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, and carousels, galleries, key figures and videos.
 </p>
 
 <p align="center">
@@ -84,6 +84,16 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
 - Showcase app with a server request, an order of several servers, a form from a table and a form from a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
+
+### Media
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-numbers-dark.png"><img src="docs/assets/media-numbers-light.png" alt="Media: four key figures of a server room, with the servers up by five and the open incidents down by two" width="100%"></picture>
+
+`New-UDNumber` shows key figures that roll to their value. `New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and
+`New-UDVideo` show pictures, PSU components and films. Each needs no card or style around it.
+
+- [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
+- Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
 
 ## Quick start
 

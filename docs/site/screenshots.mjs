@@ -44,7 +44,7 @@ const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
 // what shows that an example has drawn: the pivot report's table, a chart's canvas, Perspective's grid
-const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question" };
+const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question", media: ".udmd-number" };
 // the form a reader has filled in up to its last step: vc-prod, Hamburg, its only cluster and a name
 async function fillMachine(example) {
     const press = (name) => example.getByRole("button", { name, exact: true }).click();
@@ -64,6 +64,7 @@ const SHOTS = [
     ["/perspective/view/", "temperature-per-city", "perspective-weather", "perspective"],
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
     ["/survey/dependencies/", "which-cluster-can-take-the-new-machine", "survey-machine", "survey", fillMachine],
+    ["/media/", "how-are-the-servers-doing-today", "media-numbers", "media"],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;

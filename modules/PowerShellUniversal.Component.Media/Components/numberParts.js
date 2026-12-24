@@ -40,6 +40,13 @@ export function numberParts(value, format, locale) {
     return { value: spec.name === "percent100" ? number / 100 : number, options };
 }
 
+/** How many characters the value and the texts around it take, for the size that fits its card; undefined for a text, which wraps. */
+export function lengthOf({ value, format, prefix = "", suffix = "" }, locale) {
+    const parts = numberParts(value, format, locale);
+    if (parts.text !== undefined) return undefined;
+    return `${prefix ?? ""}${new Intl.NumberFormat(locale, parts.options).format(parts.value)}${suffix ?? ""}`.length;
+}
+
 /** "up", "down" or "same", and whether that is good news. */
 export function trendOf(change, lowerIsBetter) {
     const n = Number(change);

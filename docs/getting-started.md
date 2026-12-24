@@ -14,9 +14,10 @@ Install-PSResource -Name PowerShellUniversal.Component.Pivot
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
 Install-PSResource -Name PowerShellUniversal.Component.Survey
+Install-PSResource -Name PowerShellUniversal.Component.Media
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -103,6 +104,14 @@ New-UDSurvey -Content {
 
 What a form can do: [Survey](survey/index.md).
 
+A key figure needs its value and a label:
+
+```powershell
+New-UDNumber -Value 128 -Label 'Servers' -Change 5 -ChangeText 'since yesterday'
+```
+
+Carousels, galleries and videos: [Media](media/index.md).
+
 ### How the modules convert data
 
 Every module that shows data converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more
@@ -122,3 +131,4 @@ Each showcase app is a module. Install it with `Install-PSResource`, and use its
 | [Pivot](pivot/demo.md): weather data, your own files, a ticket report | [PowerShellUniversal.Component.Pivot.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo) | `New-UDPivotShowcase` |
 | [Event calendar](eventcalendar/demo.md): operations, team and rooms pages | [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo) | `New-UDEventCalendarShowcase` |
 | [Survey](survey/demo.md): a server request, an order of several servers, a form from a table, a form from a file | [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo) | `New-UDSurveyShowcase` |
+| [Media](media/demo.md): key figures, carousels, galleries, before and after, a video | [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo) | `New-UDMediaShowcase` |

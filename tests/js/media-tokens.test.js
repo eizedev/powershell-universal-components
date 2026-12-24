@@ -39,6 +39,9 @@ for (const [mode, v] of [["light", LIGHT], ["dark", DARK]]) {
         };
         for (const colour of ["text", "muted", "accent", "good", "bad"]) check(v[colour], v.surface);
         for (const colour of ["text", "muted"]) check(v[colour], v.field);
+        // a change stands on a tint of its own colour, an icon on one of the accent
+        const tint = (colour) => { const [red, green, blue] = rgba(colour); return `rgba(${red}, ${green}, ${blue}, ${parseFloat(v.tint) / 100})`; };
+        for (const colour of ["accent", "good", "bad"]) check(v[colour], tint(v[colour]), v.surface);
         // the worst picture behind a white text is a white one
         check(v["on-overlay"], v.overlay, "#ffffff");
         assert.deepEqual(failures, []);

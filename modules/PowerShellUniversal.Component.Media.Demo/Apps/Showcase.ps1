@@ -71,7 +71,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
             foreach ($site in $sites) {
                 New-UDCarouselSlide -Value $site.Name -Content {
                     New-UDNumber -Id "servers-$($site.Name)" -Value $site.Servers -Label $site.Name -Text $site.Contact -NoCard
-                    New-UDButton -Id "call-$($site.Name)" -Text 'Contact' -OnClick { Show-UDToast -Message "Contact: $($site.Contact)" }
+                    New-UDButton -Id "call-$($site.Name)" -Text 'Contact' -Style @{ margin = '8px 0 0' } -OnClick { Show-UDToast -Message "Contact: $($site.Contact)" }
                 }
             }
         }

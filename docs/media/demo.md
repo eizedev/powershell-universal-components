@@ -1,0 +1,40 @@
+---
+title: Media showcase app
+description: "PowerShellUniversal.Component.Media.Demo - the showcase app of the media module: key figures, carousels, a gallery, before and after, and a video."
+---
+
+# Media showcase app
+
+`PowerShellUniversal.Component.Media.Demo` is the showcase app of the [media module](index.md) as a module. Install it, and
+an app needs one line.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Media.Demo   # installs the media module too
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo).
+
+App content (admin console > Apps > create, or a script):
+
+```powershell
+New-UDMediaShowcase
+```
+
+| Page | What it answers |
+| --- | --- |
+| Key figures | How are the servers doing? Four numbers change every five seconds. One more stands in a card of the app. |
+| Carousel | What do the sites look like, and how many servers do they have? All five types, one with buttons in its slides. |
+| Gallery | Which pictures are there? The same six in each of the three layouts. |
+| Before and after | What did the weekend change in the server room? |
+| Video | Has everyone seen the safety film? A message appears at its end. |
+
+The figures are invented. The drawings and the film come with the module, so the app loads nothing from the internet. It
+writes nothing to disk and has no sign-in.
+
+## Before you copy it
+
+The app puts its pictures into the page as `data:` addresses, because a module cannot publish a folder. In your own app,
+publish a folder and use addresses such as `/assets/berlin.jpg`: the page stays small, and the browser keeps the pictures.
+
+The source is
+[Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Media.Demo/Apps/Showcase.ps1).
