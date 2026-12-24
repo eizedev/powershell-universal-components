@@ -31,7 +31,7 @@ function New-UDVideo {
     .PARAMETER Loop
         Begins again at the end.
     .PARAMETER Height
-        The height as CSS, such as 320px. Without it, 16 to 9 of the width, at most 480px.
+        The height as CSS, such as 320px, or 320 for pixels. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
         The web addresses the video, its picture and subtitles may come from, each with everything below it, besides the
         app's own server. Without it, they may come from anywhere. Give it when the addresses come from data

@@ -38,12 +38,12 @@ function Tile({ image, open, label, children }) {
 
 const TileTitle = ({ image }) => (image.title ? <span className="udmd-tile-title" aria-hidden="true">{image.title}</span> : null);
 
-function Grid({ images, open, nameOf }) {
-    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={open && (() => open(i))}><Picture source={image.small} alt={image.alt} missing={image.title} /><TileTitle image={image} /></Tile>)}</div>;
+function Grid({ images, open, nameOf, note }) {
+    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={open && (() => open(i))}><Picture source={image.small} alt={image.alt} note={note} /><TileTitle image={image} /></Tile>)}</div>;
 }
 
 /** Rows and Masonry: every picture in its own shape, placed by react-photo-album. */
-function Album({ layout, images, open, nameOf }) {
+function Album({ layout, images, open, nameOf, note }) {
     const [root, sizes] = useTokenSizes(SIZES);
     const sized = useImageSizes(images, true);
     const photos = useMemo(() => sized?.map((image) => ({ src: image.small, width: image.width, height: image.height, alt: image.alt || "", key: String(image.index), image })), [sized]);
@@ -56,7 +56,7 @@ function Album({ layout, images, open, nameOf }) {
             onClick={open && (({ index }) => open(index))}
             componentsProps={{ wrapper: { className: "udmd-tile-button" }, button: ({ index }) => ({ className: "udmd-tile-button", "aria-label": nameOf(images[index], index) }) }}
             render={{
-                image: ({ className, style }, { photo }) => <Picture className={className} style={{ ...style, aspectRatio: `${photo.width} / ${photo.height}` }} source={photo.src} alt={photo.alt} missing={photo.image.title} />,
+                image: ({ className, style }, { photo }) => <Picture className={className} style={{ ...style, aspectRatio: `${photo.width} / ${photo.height}` }} source={photo.src} alt={photo.alt} note={note} />,
                 extras: (_, { photo }) => <TileTitle image={photo.image} />
             }}
         /></div>
@@ -95,7 +95,7 @@ export default function Gallery(props) {
     const View = props.layout === "rows" || props.layout === "masonry" ? Album : Grid;
     return (
         <Frame props={props} kind="gallery">
-            {images.length ? <div className={enlarge ? "udmd-zoom" : undefined}><View layout={props.layout} images={images} open={enlarge || props.onClick ? open : undefined} nameOf={nameOf} /></div> : <p className="udmd-empty">{labels.noImages}</p>}
+            {images.length ? <div className={enlarge ? "udmd-zoom" : undefined}><View layout={props.layout} images={images} open={enlarge || props.onClick ? open : undefined} nameOf={nameOf} note={labels.blocked} /></div> : <p className="udmd-empty">{labels.noImages}</p>}
             <Lightbox images={images} index={shown} labels={labels} reduced={reduced} onClose={() => setShown(-1)} onView={setShown} />
         </Frame>
     );

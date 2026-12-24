@@ -13,6 +13,8 @@ link, or any PSU components.
 
 --8<-- "examples/what-do-our-sites-look-like.md"
 
+The pictures belong to this site: [use your own](pictures.md#where-pictures-may-come-from).
+
 With `-AutoPlay`, the slides change by themselves after that many seconds. A button stops and starts them, and they wait
 while the mouse or the keyboard focus is in the carousel. After the last slide comes
 the first one. With `-Loop`, the arrows do the same.
@@ -49,8 +51,8 @@ the first one. With `-Loop`, the arrows do the same.
 
 ## Size and controls
 
-`-Height` sets the height of the slides as CSS, such as `360px`. Where the text stands below the picture, it takes a part of
-that height, and a long text makes the slide higher. Without `-Height`, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
+`-Height` sets the height of the slides as CSS, such as `360px`. A bare number is pixels. Where the text stands
+below the picture, it takes a part of that height. A long text makes the slide higher. Without `-Height`, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
 its place, so keep what matters away from the edge.
 
 `-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. Without controls, the

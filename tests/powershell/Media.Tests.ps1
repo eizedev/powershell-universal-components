@@ -86,7 +86,12 @@ Describe 'New-UDNumber' {
         (New-UDNumber 1 -NoAnimation).animate | Should -BeFalse
     }
     It 'refuses a format shared/js/formatters.js does not have' {
+        $names = [regex]::Matches((Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'shared' 'js' 'formatters.js') -Raw), 'case "(\w+)":').ForEach({ $_.Groups[1].Value }) | Sort-Object
+        $taken = [regex]::Match((& $script:module { $Script:FormatPattern }), '\((.+?)\)').Groups[1].Value -split '\|' | Sort-Object
+        $taken | Should -Be $names
         foreach ($format in 'percent:2', 'currency:EUR', 'bytes', 'date') { (New-UDNumber 1 -Format $format).format | Should -Be $format }
+        # an empty cell of a table
+        { New-UDNumber 1 -Format '' -ChangeFormat $null } | Should -Not -Throw
         { New-UDNumber 1 -Format 'percnt:2' } | Should -Throw '*is no format*'
         { New-UDNumber 1 -Change 1 -ChangeFormat 'nonsense' } | Should -Throw '*is no format*'
     }

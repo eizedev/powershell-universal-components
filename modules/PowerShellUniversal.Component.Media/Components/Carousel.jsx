@@ -15,7 +15,6 @@ import { useReducedMotion } from "./useReducedMotion.js";
 // the space between two slides
 const GAP = { "--udmd-space-4": 16 };
 
-
 /** The arrow keys turn the slides while the carousel has the focus, but not while the reader types in one. */
 function onArrowKey(event, step) {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -44,7 +43,7 @@ function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
             {slides.map((slide, i) => {
                 const source = mediaSource(slide.thumbnail || slide.image, props.allowedUrl, document.baseURI);
                 return <SwiperSlide key={slide.id ?? i} className="udmd-thumbnail">
-                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onFocus={(e) => reach(e, i)} onClick={() => carousel.go(i)}><Picture source={source} missing={slide.title || i + 1} /></button>
+                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onFocus={(e) => reach(e, i)} onClick={() => carousel.go(i)}><Picture source={source} note={slide.title || i + 1} /></button>
                 </SwiperSlide>;
             })}
         </Swiper>

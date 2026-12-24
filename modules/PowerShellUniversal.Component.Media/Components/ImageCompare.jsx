@@ -11,7 +11,7 @@ import { useSetElement } from "./useSetElement.js";
 function Side({ address, alt, label, side, props, labels }) {
     return (
         <div className="udmd-side">
-            <Picture className="udmd-side-image" source={mediaSource(address, props.allowedUrl, document.baseURI)} alt={alt || label} missing={labels.blocked} eager />
+            <Picture className="udmd-side-image" source={mediaSource(address, props.allowedUrl, document.baseURI)} alt={alt || label} note={labels.blocked} eager />
             {label ? <span className={`udmd-side-label udmd-side-${side}`}>{label}</span> : null}
         </div>
     );

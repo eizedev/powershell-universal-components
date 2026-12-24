@@ -26,7 +26,7 @@ function New-UDGallery {
     .PARAMETER Locale
         The language of the controls, such as de-DE. Without it, the browser's.
     .PARAMETER Labels
-        Texts of the controls to replace: noImages, image, open, lightbox, position, previousImage, nextImage,
+        Texts of the controls to replace: blocked, noImages, image, open, lightbox, position, previousImage, nextImage,
         close, zoomIn, zoomOut, thumbnails, showCaptions, hideCaptions.
     .PARAMETER ClassName
         A CSS class for the outer element.
@@ -58,7 +58,7 @@ function New-UDGallery {
         [hashtable]$Style,
         [Endpoint]$OnClick
     )
-    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
+    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'thumbnails', 'showCaptions', 'hideCaptions'
     $component = @{
         type     = 'ud-gallery'
         id       = $Id

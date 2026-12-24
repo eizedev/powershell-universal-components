@@ -27,7 +27,7 @@ function New-UDCarousel {
         Seconds after which the next slide comes by itself. It waits while the mouse or the keyboard focus is in
         the carousel and has a pause button, also with -Controls None. For readers who asked their system for less motion it stays off.
     .PARAMETER Height
-        The height of the slides as CSS, such as 320px. Without it, a picture is as high as its width asks for
+        The height of the slides as CSS, such as 320px, or 320 for pixels. Without it, a picture is as high as its width asks for
         and other slides as their content.
     .PARAMETER Label
         What the carousel shows, for screen readers.

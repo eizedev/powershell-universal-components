@@ -7,7 +7,7 @@ function New-UDNumberGroup {
     .PARAMETER Id
         The component's id.
     .PARAMETER MinimumWidth
-        The narrowest a column may get, as CSS, such as 160px. Without it, 200px.
+        The narrowest a column may get, as CSS, such as 160px, or 160 for pixels. Without it, 200px.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style

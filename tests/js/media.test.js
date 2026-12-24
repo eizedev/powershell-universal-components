@@ -41,7 +41,11 @@ test("a blocked address is named once in the console, for the app's author", (t)
     const warn = t.mock.method(console, "warn", () => {});
     for (let i = 0; i < 2; i++) mediaSource("https://other.example/once.jpg", ["https://cdn.example.net/"], BASE);
     assert.equal(warn.mock.callCount(), 1);
-    assert.match(warn.mock.calls[0].arguments[0], /once\.jpg.*-AllowedUrl/);
+    assert.match(warn.mock.calls[0].arguments[0], /other\.example\/once\.jpg:.*-AllowedUrl/);
+    mediaSource("https://user:secret@other.example/b.jpg?token=secret", [], BASE);
+    mediaSource("data:text/html,secret", [], BASE);
+    assert.equal(warn.mock.callCount(), 3);
+    for (const { arguments: [text] } of warn.mock.calls) assert.doesNotMatch(text, /secret/);
 });
 
 test("a number rolls with the options of its format, everything else is a text", () => {

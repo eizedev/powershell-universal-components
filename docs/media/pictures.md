@@ -36,9 +36,10 @@ For many or large pictures, give each one a small `-Thumbnail`. The full picture
 
 ### A gallery from a folder
 
-`$folder` is a folder that the app publishes under `/assets`:
+`$folder` is a folder [published](#where-pictures-may-come-from) under `/assets`:
 
 ```powershell
+$folder = 'C:\ProgramData\UniversalAutomation\Assets'
 New-UDGallery -Images {
     Get-ChildItem -Path $folder -Filter *.jpg | ForEach-Object {
         New-UDGalleryImage -Image "/assets/$([uri]::EscapeDataString($_.Name))" -Alt $_.BaseName -Title $_.BaseName

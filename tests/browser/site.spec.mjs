@@ -2460,25 +2460,68 @@ test("Media: a picture opens in full size, and Escape gives the focus back; the 
     await expect.poll(async () => Number(await line.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
 });
 
+const box = (locator) => locator.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); const { left, right, top, bottom } = range.getBoundingClientRect(); return { left, right, top, bottom }; });
+
 test("Media: two missing pictures and long labels each stay in their half on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const { example } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
-    await expect(example.locator(".udmd-side-image")).toHaveCount(2);
-    await example.evaluate((el) => {
-        for (const label of el.querySelectorAll(".udmd-side-label")) label.textContent = "A label with more words than half of the picture has room for";
-        for (const image of el.querySelectorAll("img.udmd-side-image")) image.dispatchEvent(new Event("error"));
-    });
-    await expect(example.locator(".udmd-side .udmd-missing svg")).toHaveCount(2);
-    const parts = await example.evaluate((el) => {
-        const slider = el.querySelector(".udmd-slider").getBoundingClientRect();
-        const textOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
-        return { middle: slider.x + slider.width / 2, all: [".udmd-side-label", ".udmd-side .udmd-missing"].flatMap((name) => [...el.querySelectorAll(name)].map((node) => [node.closest(".udmd-side").querySelector(".udmd-side-before") ? "before" : "after", textOf(node).left, textOf(node).right])) };
-    });
-    expect(parts.all).toHaveLength(4);
-    for (const [side, left, right] of parts.all) {
-        if (side === "before") expect(right).toBeLessThanOrEqual(parts.middle);
-        else expect(left).toBeGreaterThanOrEqual(parts.middle);
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    for (const [vertical, start, end] of [[false, "left", "right"], [true, "top", "bottom"]]) {
+        const label = vertical ? "Label" : "A label with more words than half of the picture has room for";
+        await psu("set", { vertical, before: "javascript:0", after: "javascript:0", beforeLabel: label, afterLabel: label });
+        await expect(example.locator(".udmd-side .udmd-missing svg")).toHaveCount(2);
+        await expect.poll(() => example.locator(".udmd-slider-vertical").count()).toBe(vertical ? 1 : 0);
+        const slider = await example.locator(".udmd-slider").boundingBox();
+        const middle = vertical ? slider.y + slider.height / 2 : slider.x + slider.width / 2;
+        for (const part of [".udmd-side-label", ".udmd-missing"]) {
+            const side = (name) => box(example.locator(`.udmd-side:has(.udmd-side-${name}) ${part}`));
+            expect((await side("before"))[end], `${part}, vertical ${vertical}`).toBeLessThanOrEqual(middle);
+            expect((await side("after"))[start], `${part}, vertical ${vertical}`).toBeGreaterThanOrEqual(middle);
+        }
     }
+});
+
+test("Media: the text of a slide covers neither the components below its picture nor itself, and the arrows stand at its sides", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    const slide = { image, alt: "Berlin", title: "Berlin", text: "The main data center.", content: [{ type: "ud-number", id: "in-slide", value: 42, label: "Servers" }] };
+    for (const height of [undefined, "360px"]) {
+        await psu("set", { controls: "over", height, slides: [slide, slide] });
+        const number = example.locator(".swiper-slide-active .udmd-number");
+        await expect(number).toBeVisible();
+        const caption = example.locator(".swiper-slide-active .udmd-caption").first();
+        await expect.poll(async () => (await number.boundingBox()).y - (await caption.boundingBox()).y - (await caption.boundingBox()).height).toBeGreaterThanOrEqual(0);
+    }
+    // longer than the picture is high: the slide grows, and nothing is cut off at the top
+    await psu("set", { height: undefined, slides: [{ ...slide, content: undefined, text: "One sentence about the data center. ".repeat(140) }, slide] });
+    const stage = await example.locator(".udmd-stage").boundingBox();
+    const title = await box(example.locator(".swiper-slide-active .udmd-title").first());
+    expect(title.top).toBeGreaterThanOrEqual(stage.y);
+    const arrow = await example.getByRole("button", { name: "Next slide" }).boundingBox();
+    expect(Math.abs(arrow.y + arrow.height / 2 - stage.y - stage.height / 2)).toBeLessThan(2);
+});
+
+test("Media: a slide that can be clicked shows it, with and without a title", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    await psu("set", { slides: [{ image, alt: "Berlin", title: "Berlin" }, { image, alt: "Oslo" }] });
+    await expect(example.locator(".udmd-slide :is(.udmd-title, .udmd-mark) svg")).toHaveCount(0);
+    await psu("count", "onClick");
+    await expect(example.locator(".udmd-title svg")).toHaveCount(1);
+    await expect(example.locator(".udmd-mark svg")).toHaveCount(1);
+});
+
+test("Media: a finger hits a button of the carousel beside its drawing", async ({ browser, browserName }) => {
+    test.skip(browserName === "firefox", "Playwright's Firefox has no touch screen");
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openPage(page, "/media/carousel/");
+    const next = page.locator('[data-example="what-do-our-sites-look-like"]').getByRole("button", { name: "Next slide" });
+    await next.scrollIntoViewIfNeeded();
+    expect(await next.evaluate((el) => {
+        const { left, top, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(left - 3, top + height / 2));
+    })).toBe(true);
+    await context.close();
 });
 
 test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
