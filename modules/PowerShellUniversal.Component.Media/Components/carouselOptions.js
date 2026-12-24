@@ -33,15 +33,17 @@ export const isWide = (type) => type === "slides" || type === "thumbnails";
 /**
  * The options of the carousel's Swiper.
  * @param {object} props New-UDCarousel's props
- * @param {{ reduced: boolean, gap: number }} view
+ * @param {{ reduced: boolean, gap: number, nested: boolean }} view
  */
-export function carouselOptions(props, { reduced, gap }) {
+export function carouselOptions(props, { reduced, gap, nested }) {
     return {
         modules: [A11y, EffectCards, EffectCoverflow, EffectFade, EffectFlip, Mousewheel, Thumbs],
         ...(TYPES[props.carouselType] || TYPES.slides),
         ...(isWide(props.carouselType || "slides") ? EFFECTS[props.effect] : undefined),
         spaceBetween: isWide(props.carouselType) || props.carouselType === "stack" ? 0 : gap,
         rewind: Boolean(props.loop),
+        // in a slide of another carousel: gets the mouse and a finger before the outer one
+        nested,
         speed: reduced ? 0 : props.speed ?? 400,
         // at the first and the last slide the page scrolls on
         mousewheel: props.mouseWheel ? { releaseOnEdges: true } : false,

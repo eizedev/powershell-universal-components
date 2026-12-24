@@ -38,7 +38,7 @@ Describe 'Demo module' {
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, [switch]$DefaultHomePage, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
             function global:New-UDDynamic { param($Id, [switch]$AutoRefresh, $AutoRefreshInterval, $Content) & $Content }
-            function global:New-UDCard { param($Id, $Title, $Content) & $Content }
+            function global:New-UDCard { param($Id, $Title, $Text, $Image, $Content) if ($Content) { & $Content } }
             function global:New-UDTypography { param($Variant, $Style, $Text) }
             function global:New-UDIcon { param($Icon) @{ type = 'icon' } }
             function global:New-UDButton { param($Id, $Text, $Variant, $Style, $OnClick) @{ type = 'mu-button' } }
@@ -54,7 +54,8 @@ Describe 'Demo module' {
         }
 
         It 'shows every component of the module' {
-            $script:app.Pages.Name | Should -Be 'Key figures', 'Carousel', 'With PSU components', 'Gallery', 'Before and after', 'Video'
+            $script:app.Pages.Name | Should -Be 'Start page', 'Key figures', 'Carousel', 'With PSU components', 'Gallery', 'Before and after', 'Video'
+            $script:pages['Start page'].type | Should -Be 'ud-carousel', 'ud-number-group'
             $script:pages['Key figures'].type | Should -Be 'ud-number-group', 'ud-number'
             $script:pages['Carousel'].carouselType | Should -Be 'slides', 'cards', 'coverflow', 'stack', 'thumbnails'
             $script:pages['With PSU components'].type | Should -Be 'ud-carousel', 'ud-carousel', 'ud-number', 'ud-gallery'

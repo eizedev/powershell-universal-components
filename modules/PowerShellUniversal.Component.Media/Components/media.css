@@ -744,6 +744,10 @@
     color: var(--udmd-on-overlay);
 }
 
+:is(.udmd-controls-over, .udmd-controls-none) .udmd-controls > .udmd-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--udmd-on-overlay) var(--udmd-tint), var(--udmd-overlay));
+}
+
 .udmd-controls-over :is(.udmd-dots, .udmd-count) {
     align-content: center;
     min-height: var(--udmd-control-size);

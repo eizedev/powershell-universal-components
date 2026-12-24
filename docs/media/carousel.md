@@ -60,8 +60,8 @@ A carousel takes its width from what stands around it. In a modal, it needs `Sho
 
 `-Content` takes any PSU command, such as a table, a button or a chart. Buttons and fields in a slide keep working.
 Dragging a slide turns the page, except on a field, a table or an image comparison. Give any other part that needs
-dragging, such as a map, the class `swiper-no-swiping`, for example with `New-UDElement` around it. A carousel in a slide
-of another carousel is not supported.
+dragging, such as a map, the class `swiper-no-swiping`, for example with `New-UDElement` around it. In a carousel
+that stands in a slide of another one, dragging and the arrow keys turn the inner one.
 
 ### Coverflow
 

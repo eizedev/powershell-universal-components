@@ -2625,6 +2625,44 @@ test("Media: a slide that can be clicked shows it with -ShowClickHint, with and 
     }
 });
 
+test("Media: in a carousel within a carousel, the mouse and the arrow keys turn the inner one", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const inner = { type: "ud-carousel", id: "inner", noCard: true, slides: ["One", "Two", "Three"].map((title) => ({ title, text: "A slide of the inner carousel" })) };
+    await psu("set", { autoPlay: 0, index: 0, slides: [{ content: [inner] }, { title: "Second" }] });
+    const active = example.locator("#inner .swiper-slide-active");
+    await expect(active).toContainText("One");
+    await active.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await active.boundingBox();
+    await page.mouse.move(x + width * 0.8, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width * 0.2, y + height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(active).toContainText("Two");
+    await example.locator("#inner .udmd-previous").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(active).toContainText("Three");
+    expect((await psu("state")).index).toBe(0);
+});
+
+test("Media: a button on the picture stays readable under the mouse", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    await psu("set", { controls: "over", autoPlay: 60 });
+    for (const name of ["Next slide", "Stop automatic change"]) {
+        const button = example.getByRole("button", { name });
+        await button.hover();
+        await page.waitForTimeout(300);
+        const light = await button.evaluate((el) => {
+            const context = document.createElement("canvas").getContext("2d");
+            return ["color", "backgroundColor"].map((key) => {
+                context.fillStyle = getComputedStyle(el)[key];
+                context.fillRect(0, 0, 1, 1);
+                return context.getImageData(0, 0, 1, 1).data[1];
+            });
+        });
+        expect(light[0] - light[1], name).toBeGreaterThan(120);
+    }
+});
+
 test("Media: the pause button goes with -NoPauseButton, and the slides still change", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
     const pause = example.getByRole("button", { name: "Stop automatic change" });

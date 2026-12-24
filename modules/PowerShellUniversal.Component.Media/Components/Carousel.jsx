@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Swiper, SwiperSlide } from "swiper/react";
+import { Swiper, SwiperSlide, useSwiperSlide } from "swiper/react";
 import Controls from "./Controls";
 import Frame from "./Frame";
 import Picture from "./Picture";
@@ -55,7 +55,7 @@ export default function Carousel(props) {
     const labels = labelsOf(props.locale, props.labels);
     const reduced = useReducedMotion();
     const [root, sizes] = useTokenSizes(GAP);
-    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"] });
+    const options = carouselOptions(props, { reduced, gap: sizes["--udmd-space-4"], nested: Boolean(useSwiperSlide()) });
     const delay = autoPlayDelay(props.autoPlay, reduced);
     const carousel = useCarousel(props, slides, delay);
     const [thumbs, setThumbs] = useState(null);
