@@ -89,16 +89,16 @@ that fails there is a warning in the app's log, not an error for a save that wor
 
 What a script block can rely on:
 
-- **It runs in the runspace of the app script that defined it**, for every reader. It does not see `$User` or `$Roles`
+- It runs in the runspace of the app script that defined it, for every reader. It does not see `$User` or `$Roles`
   (use `$Request`), and imports the modules it uses itself, because PSU runs event handlers in runspaces of their own.
-- **It runs alone**: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
+- It runs alone: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
   seconds of waiting, a save or delete fails with "The view store is busy; try again.", and a report opens without the
   stored views and logs a warning. Keep the blocks fast, and give your storage's client a timeout below 15 seconds.
-- **Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`**: they fail in a block with "Object reference not
+- Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`: they fail in a block with "Object reference not
   set to an instance of an object".
-- **Several PSU nodes** do not wait for each other: two saves of a new name can both add it. A unique key on scope,
+- Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
   user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
-- **To refuse, throw a text** (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method (a database
+- To refuse, throw a text (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method (a database
   that is down) goes to the app's log. Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
 What `-Get` returns is checked again, like a file. A report lists the views made for its `-SourceId` and those that name
