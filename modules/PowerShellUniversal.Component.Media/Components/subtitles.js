@@ -44,8 +44,10 @@ function keepLifted(video) {
  * one with `showCaptions`, and notes what the reader chooses. Returns what ends it.
  */
 function keepChoice(video, latest, at) {
-    // the language this function shows itself, which is no choice of the reader
-    let own = null;
+    // a film can bring chapters as a track of its own, which stay as they are
+    const subtitlesOf = () => [...video.textTracks].filter((track) => track.kind === "captions" || track.kind === "subtitles");
+    // the language shown last, by this function or the reader: only what differs from it is a choice of the reader
+    let last = null;
     const wanted = (tracks) => {
         const { subtitles } = at.current;
         return tracks.find((track) => track.language === subtitles) || (subtitles !== null && latest.current.showCaptions ? tracks[0] : undefined);
@@ -53,15 +55,15 @@ function keepChoice(video, latest, at) {
     // each browser picks subtitles in its own way as they are added, Safari none: this comes after its choice
     const pick = () => {
         if (at.current.subtitles === undefined && !latest.current.showCaptions) return;
-        const tracks = [...video.textTracks];
+        const tracks = subtitlesOf();
         const shown = wanted(tracks);
-        own = shown?.language ?? null;
+        last = shown?.language ?? null;
         for (const track of tracks) track.mode = track === shown ? "showing" : "disabled";
     };
     const note = () => {
-        const tracks = [...video.textTracks];
+        const tracks = subtitlesOf();
         const shown = tracks.find((track) => track.mode === "showing")?.language ?? null;
-        if (tracks.length && (shown !== own || at.current.subtitles !== undefined)) at.current.subtitles = shown;
+        if (tracks.length && shown !== last) at.current.subtitles = last = shown;
     };
     video.textTracks.addEventListener("addtrack", pick);
     video.textTracks.addEventListener("change", note);

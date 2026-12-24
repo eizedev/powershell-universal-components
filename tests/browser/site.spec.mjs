@@ -2953,6 +2953,23 @@ for (const showCaptions of [true, false]) {
     });
 }
 
+test("Media: a film without the subtitles the reader chose does not change the choice", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const showing = () => film.evaluate((el) => [...el.textTracks].filter((track) => track.mode === "showing").map((track) => track.language));
+    const source = await film.getAttribute("src");
+    const captions = await film.locator("track").evaluateAll((all) => all.map((track) => ({ source: track.getAttribute("src"), language: track.srclang, label: track.label })));
+    expect(captions.map((track) => track.language)).toEqual(["en", "de"]);
+    await psu("set", { showCaptions: true });
+    await film.evaluate((el) => { el.textTracks[0].mode = "disabled"; el.textTracks[1].mode = "showing"; });
+    await page.waitForTimeout(300);
+    await psu("set", { source: `${source}?other`, captions: [captions[0]] });
+    await expect.poll(showing).toEqual(["en"]);
+    await page.waitForTimeout(300);
+    await psu("set", { source, captions });
+    await expect.poll(showing).toEqual(["de"]);
+});
+
 test("Media: the subtitles follow the film, also one the app comes back to, as an iPhone refuses it with them", async ({ page }) => {
     await page.addInitScript(() => {
         window.tracksAtStart = [];

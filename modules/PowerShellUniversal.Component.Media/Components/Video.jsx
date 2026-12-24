@@ -19,7 +19,8 @@ function useVideo(props) {
     const element = useRef(null);
     const unwatch = useRef(null);
     const latest = useLatest(props);
-    // the player empties the element before React removes it, so its place is noted while it plays
+    // the player empties the element before React removes it, so its place is noted while it plays; subtitles.js
+    // notes the reader's choice of subtitles here
     const at = useRef({ time: 0, playing: false, started: false });
     // going on after a remount is no start: it runs no -OnPlay
     const resuming = useRef(false);
