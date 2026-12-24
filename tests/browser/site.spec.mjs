@@ -2491,23 +2491,41 @@ test("Media: the text of a slide covers neither the components below its picture
         const caption = example.locator(".swiper-slide-active .udmd-caption").first();
         await expect.poll(async () => (await number.boundingBox()).y - (await caption.boundingBox()).y - (await caption.boundingBox()).height).toBeGreaterThanOrEqual(0);
     }
+    const middle = async (locator) => { const { y, height } = await locator.boundingBox(); return y + height / 2; };
     // longer than the picture is high: the slide grows, and nothing is cut off at the top
     await psu("set", { height: undefined, slides: [{ ...slide, content: undefined, text: "One sentence about the data center. ".repeat(140) }, slide] });
     const stage = await example.locator(".udmd-stage").boundingBox();
     const title = await box(example.locator(".swiper-slide-active .udmd-title").first());
     expect(title.top).toBeGreaterThanOrEqual(stage.y);
-    const arrow = await example.getByRole("button", { name: "Next slide" }).boundingBox();
-    expect(Math.abs(arrow.y + arrow.height / 2 - stage.y - stage.height / 2)).toBeLessThan(2);
+    // on a phone the text stands below the picture, and the arrows stay on the picture
+    const next = example.getByRole("button", { name: "Next slide" });
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await psu("set", { slides: [slide, slide] });
+        await expect.poll(async () => Math.abs(await middle(next) - await middle(example.locator(".swiper-slide-active img.udmd-image")))).toBeLessThan(2);
+    }
+    // cards stand side by side: nothing lies over them
+    await psu("set", { carouselType: "cards" });
+    await expect(example.locator(".udmd-controls-below")).toHaveCount(1);
 });
 
 test("Media: a slide that can be clicked shows it, with and without a title", async ({ page }) => {
     const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
     const image = await example.locator("img.udmd-image").first().getAttribute("src");
-    await psu("set", { slides: [{ image, alt: "Berlin", title: "Berlin" }, { image, alt: "Oslo" }] });
-    await expect(example.locator(".udmd-slide :is(.udmd-title, .udmd-mark) svg")).toHaveCount(0);
+    const content = [{ type: "ud-number", id: "in-slide", value: 42, label: "Servers" }];
+    const kinds = [{ image, title: "Berlin" }, { image, text: "The main data center." }, { image, href: "/x", linkText: "Open" }, { image }, { content }];
+    const marks = ".swiper-slide-active .udmd-slide :is(.udmd-title, .udmd-text, .udmd-mark) > svg";
+    await psu("set", { autoPlay: 0, index: 0, slides: [{ image, title: "Berlin" }] });
+    await expect(example.locator(marks)).toHaveCount(0);
     await psu("count", "onClick");
-    await expect(example.locator(".udmd-title svg")).toHaveCount(1);
-    await expect(example.locator(".udmd-mark svg")).toHaveCount(1);
+    for (const slide of kinds) {
+        await psu("set", { slides: [slide] });
+        const mark = example.locator(marks);
+        await expect(mark).toHaveCount(1);
+        await mark.scrollIntoViewIfNeeded();
+        // nothing lies over it
+        await expect.poll(() => mark.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return el.parentElement.contains(document.elementFromPoint(x + width / 2, y + height / 2)); }), JSON.stringify(Object.keys(slide))).toBe(true);
+    }
 });
 
 test("Media: a finger hits a button of the carousel beside its drawing", async ({ browser, browserName }) => {

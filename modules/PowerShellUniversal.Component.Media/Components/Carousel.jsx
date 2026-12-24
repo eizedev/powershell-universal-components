@@ -64,7 +64,8 @@ export default function Carousel(props) {
     if (!slides.length) return <Frame props={props} kind="carousel"><p className="udmd-empty">{labels.empty}</p></Frame>;
 
     const click = (slide, index) => props.onClick?.({ id: props.id, index, value: slide.value ?? null, title: slide.title ?? null });
-    const controls = props.controls || "below";
+    // over slides side by side, the arrows would lie on what a reader wants to read
+    const controls = props.controls === "over" && !isWide(type) ? "below" : props.controls || "below";
     return (
         <Frame props={props} kind="carousel" flush={isWide(type)}>
             <section

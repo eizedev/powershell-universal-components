@@ -17,20 +17,22 @@ export default function Slide({ slide, props, labels, eager }) {
     const caption = slide.title || slide.text || slide.href ? (
         <div className="udmd-caption">
             {slide.title ? <div className="udmd-title">{slide.title}{mark}</div> : null}
-            {slide.text ? <div className="udmd-text">{slide.text}</div> : null}
+            {slide.text ? <div className="udmd-text">{slide.text}{slide.title ? null : mark}</div> : null}
             <SlideLink slide={slide} />
         </div>
     ) : null;
+    const alone = mark && !slide.title && !slide.text ? <span className="udmd-mark">{mark}</span> : null;
     return (
         <article className="udmd-slide">
             {slide.image ? (
                 <div className="udmd-picture">
                     <Picture className="udmd-image" source={mediaSource(slide.image, props.allowedUrl, document.baseURI)} alt={slide.alt} note={labels.blocked} eager={eager} />
                     {caption}
-                    {mark && !slide.title ? <span className="udmd-mark">{mark}</span> : null}
+                    {alone}
                 </div>
             ) : caption}
             {slide.content && props.render ? <div className="udmd-content">{props.render(slide.content)}</div> : null}
+            {slide.image ? null : alone}
         </article>
     );
 }

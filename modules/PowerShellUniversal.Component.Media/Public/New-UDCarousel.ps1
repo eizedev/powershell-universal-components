@@ -17,7 +17,8 @@ function New-UDCarousel {
         row in depth with the current slide in front. Stack: a pile of cards. Thumbnails: Slides with a
         strip of small pictures below.
     .PARAMETER Controls
-        Where arrows and dots stand: Below the slides (default), Over them, or None. Touch, mouse and
+        Where arrows and dots stand: Below the slides (default), Over them (types Slides and
+        Thumbnails; the others show them below), or None. Touch, mouse and
         arrow keys work in every case.
     .PARAMETER Index
         The slide to begin with, counted from 0.

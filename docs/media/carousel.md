@@ -55,7 +55,8 @@ the first one. With `-Loop`, the arrows do the same.
 below the picture, it takes a part of that height. A long text makes the slide higher. Without `-Height`, a picture is 16 to 9 and at most 480 pixels high. It is cut to fill
 its place, so keep what matters away from the edge.
 
-`-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. Without controls, the
+`-Controls` sets where the arrows and dots stand: `Below` the slides, `Over` the picture, or `None`. `Over` works for `Slides` and
+`Thumbnails`. The other types show several slides at once, so their controls stay below. Without controls, the
 arrow keys and a finger still work, and with `-AutoPlay` the pause button stays.
 
 A carousel hides what is not in view, and few readers page to the end. Put what everyone must see on the page, not into a

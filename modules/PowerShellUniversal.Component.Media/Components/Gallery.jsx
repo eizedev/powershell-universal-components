@@ -39,7 +39,7 @@ function Tile({ image, open, label, children }) {
 const TileTitle = ({ image }) => (image.title ? <span className="udmd-tile-title" aria-hidden="true">{image.title}</span> : null);
 
 function Grid({ images, open, nameOf, note }) {
-    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={open && (() => open(i))}><Picture source={image.small} alt={image.alt} note={note} /><TileTitle image={image} /></Tile>)}</div>;
+    return <div className="udmd-grid">{images.map((image, i) => <Tile key={image.index} image={image} label={nameOf(image, i)} open={open && (() => open(i))}><Picture source={image.small} alt={image.alt} note={image.title || note} /><TileTitle image={image} /></Tile>)}</div>;
 }
 
 /** Rows and Masonry: every picture in its own shape, placed by react-photo-album. */
@@ -56,7 +56,7 @@ function Album({ layout, images, open, nameOf, note }) {
             onClick={open && (({ index }) => open(index))}
             componentsProps={{ wrapper: { className: "udmd-tile-button" }, button: ({ index }) => ({ className: "udmd-tile-button", "aria-label": nameOf(images[index], index) }) }}
             render={{
-                image: ({ className, style }, { photo }) => <Picture className={className} style={{ ...style, aspectRatio: `${photo.width} / ${photo.height}` }} source={photo.src} alt={photo.alt} note={note} />,
+                image: ({ className, style }, { photo }) => <Picture className={className} style={{ ...style, aspectRatio: `${photo.width} / ${photo.height}` }} source={photo.src} alt={photo.alt} note={photo.image.title || note} />,
                 extras: (_, { photo }) => <TileTitle image={photo.image} />
             }}
         /></div>

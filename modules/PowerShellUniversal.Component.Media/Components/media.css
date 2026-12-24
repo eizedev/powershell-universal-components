@@ -562,8 +562,8 @@
     }
 }
 
-/* a slide a click does something with: the arrow after its title, or on a picture without one, and the tint under the mouse, as on a number */
-.udmd-title svg {
+/* a slide a click does something with: the arrow after its title or its text, or by itself, and the tint under the mouse, as on a number */
+:is(.udmd-title, .udmd-text) svg {
     vertical-align: middle;
 }
 
@@ -580,14 +580,20 @@
 }
 
 .udmd-mark {
-    position: absolute;
-    right: var(--udmd-space-2);
-    bottom: var(--udmd-space-2);
+    z-index: 1;
     display: grid;
+    align-self: flex-end;
+    margin: var(--udmd-space-2);
     padding: var(--udmd-space-1);
     border-radius: 50%;
     background: var(--udmd-overlay);
     color: var(--udmd-on-overlay);
+}
+
+.udmd-picture > .udmd-mark {
+    position: absolute;
+    right: 0;
+    bottom: 0;
 }
 
 /* its width never comes from its slides, so in a flex row it must ask for one */
@@ -686,7 +692,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* -Controls Over: arrows in the middle of the sides, the position at the top, where no caption stands */
+/* -Controls Over: arrows at the sides in the middle of the picture, the position at the top */
 .udmd-controls-over .udmd-controls {
     position: absolute;
     inset: 0;
@@ -703,8 +709,22 @@
     align-self: center;
 }
 
-/* what fills the whole width without a picture stands between the arrows */
-.udmd-controls-over:is(.udmd-type-slides, .udmd-type-thumbnails):has(.udmd-controls) .udmd-slide:not(:has(.udmd-picture)) {
+/* below the picture stand its components, and on a phone its text */
+.udmd-controls-over:not(.udmd-fixed):has(.udmd-picture) .udmd-controls > :is(.udmd-previous, .udmd-next) {
+    align-self: flex-start;
+    margin-top: calc((min(100cqw / (var(--udmd-image-ratio)), var(--udmd-max-height)) - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
+}
+
+/* with -Height, the picture has at least the upper half */
+@container (max-width: 599.98px) {
+    .udmd-controls-over.udmd-fixed:has(.udmd-picture) .udmd-controls > :is(.udmd-previous, .udmd-next) {
+        align-self: flex-start;
+        margin-top: calc((var(--udmd-height) / 2 - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
+    }
+}
+
+/* a slide without a picture stands between the arrows */
+.udmd-controls-over:has(.udmd-controls) .udmd-slide:not(:has(.udmd-picture)) {
     padding-inline: calc(var(--udmd-control-size) + var(--udmd-space-2));
 }
 
@@ -963,6 +983,18 @@
     padding-inline: calc(50% + var(--udmd-control-size)) var(--udmd-space-4);
 }
 
+/* what does not fit is cut at a line; a screen reader has all of it */
+.udmd-side > .udmd-missing > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.udmd-slider-vertical .udmd-side > .udmd-missing > span {
+    -webkit-line-clamp: 1;
+}
+
 .udmd-slider-vertical .udmd-side > .udmd-missing {
     grid-auto-flow: column;
     align-content: start;
@@ -1073,6 +1105,10 @@
         position: absolute;
         inset: min(0%, (100% - var(--udmd-touch-target)) / 2);
         content: "";
+    }
+
+    .udmd-dots {
+        row-gap: calc(var(--udmd-touch-target) - var(--udmd-dot-target));
     }
 
     /* its neighbours begin where a dot ends */

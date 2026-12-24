@@ -9,7 +9,7 @@ function blocked(source, base) {
     const url = URL.canParse(source, base) ? new URL(source, base) : null;
     // no query, which may hold a token, and no text of a data: address
     const place = url && /^https?:$/.test(url.protocol) ? url.origin + url.pathname : `an address of the kind ${url?.protocol ?? "none"}`;
-    if (!named.has(source)) console.warn(`The media module does not load ${place}: it lies neither on the app's own server nor below an entry of -AllowedUrl.`);
+    if (!named.has(source)) console.warn(`The media module does not load ${place}: it lies neither on the app's own server nor below an entry of -AllowedUrl, or it holds a password or an encoded slash.`);
     named.add(source);
     return null;
 }

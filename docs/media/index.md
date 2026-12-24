@@ -42,7 +42,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   [Where pictures may come from](pictures.md#where-pictures-may-come-from).
 - **Events.** `-OnClick` and the others run a script in PowerShell with `$EventData`. `Get-UDElement` reads the state.
   `Set-UDElement -Properties` sets `index` of a carousel, `position` of a comparison and `value` and `change` of a number.
-- **Errors.** A command that cannot take its input stops with a fixed error id: `UDMedia.Parts` for `-Slides` and `-Images`,
+- **Errors.** Wrong parts, labels or captions stop a command with a fixed error id: `UDMedia.Parts` for `-Slides` and `-Images`,
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`.
 - **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
