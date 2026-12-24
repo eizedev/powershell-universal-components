@@ -597,12 +597,12 @@ function ask(endpoint, timeoutMs) {
  * The views of the report's template store (-TemplateStore): { templates, failed }, failed when some or
  * all could not be read, and reload when the page has to be loaded anew. Asks again while the store is
  * busy, and while the server does not know the page: PSU 2026.3 answers so for a moment after
- * Sync-UDElement, until the region's new content is there. After timeoutMs (-LoadTimeoutSec of the
- * store) it stops and tells the server, for a warning in the app's log. endpoint: gives
+ * Sync-UDElement, until the region's new content is there. After timeoutSec (-LoadTimeoutSec of
+ * the store) it stops and tells the server, for a warning in the app's log. endpoint: gives
  * the current handler; stopped: whether the answer is still wanted. Never rejects.
  */
-export async function listStoreViews(endpoint, stopped, timeoutMs) {
-    const end = Date.now() + timeoutMs;
+export async function listStoreViews(endpoint, stopped, timeoutSec) {
+    const end = Date.now() + timeoutSec * 1000;
     let reload = false;
     let late = false;
     try {
@@ -613,13 +613,14 @@ export async function listStoreViews(endpoint, stopped, timeoutMs) {
             if (get && get("busy") !== true) {
                 return { templates: readTemplates(JSON.parse(get("templates"))), failed: get("failed") === true };
             }
-            const wait = pause * (0.5 + Math.random());
             if (!get && !reload) break;
-            if (Date.now() + wait >= end) {
+            const left = end - Date.now();
+            if (left < STORE_FIRST_PAUSE_MS) {
                 late = !reload;
                 break;
             }
-            await new Promise((resolve) => setTimeout(resolve, wait));
+            // the last pauses get shorter, so that it asks until the time is over
+            await new Promise((resolve) => setTimeout(resolve, Math.min(pause * (0.5 + Math.random()), left / 2)));
         }
     } catch (e) {
         reload = e.message === STORE_GONE;

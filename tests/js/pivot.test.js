@@ -244,42 +244,49 @@ test("listStoreViews: the store's views, asked for again while it is busy or the
     // {}: the server does not know the page, for a moment after Sync-UDElement
     const answers = ['[{"busy":true}]', "{}", JSON.stringify([{ templates: views, failed: false }])];
     let asked = 0;
-    const list = await mod.listStoreViews(() => async () => answers[asked++], () => false, 10000);
+    const list = await mod.listStoreViews(() => async () => answers[asked++], () => false, 10);
     assert.equal(asked, 3);
     assert.deepEqual(list, { templates: [{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }], failed: false });
 });
 
 test("listStoreViews: missing views are said, never thrown; a page the server forgot asks for a reload", async () => {
-    const run = (answer, ms = 10000) => mod.listStoreViews(() => async () => answer, () => false, ms);
+    const run = (answer, sec = 10) => mod.listStoreViews(() => async () => answer, () => false, sec);
     const missing = { templates: [], failed: true, reload: false };
-    assert.deepEqual(await run('[{"busy":true}]', 300), missing);
-    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), () => false, 20), missing);
+    assert.deepEqual(await run('[{"busy":true}]', 0.3), missing);
+    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), () => false, 0.02), missing);
     assert.deepEqual(await run('[{"type":"error","errorRecords":[{"location":""}]}]'), missing);
     assert.deepEqual(await run("[]"), missing);
     assert.deepEqual(await run('[{"templates":"not json"}]'), missing);
     // a part of the views was read
     assert.deepEqual(await run([{ templates: '[{"name":"A","view":{"rows":["x"]},"scope":"shared"}]', failed: true }]), { templates: [{ name: "A", view: { rows: ["x"] }, scope: "shared", deletable: false }], failed: true });
-    assert.deepEqual(await run("{}", 300), { ...missing, reload: true });
+    assert.deepEqual(await run("{}", 0.3), { ...missing, reload: true });
     // the text the server refuses with is the one the browser knows
     const server = readFileSync(new URL("../../modules/PowerShellUniversal.Component.Pivot/Public/Invoke-UDPivotTemplateRequest.ps1", import.meta.url), "utf8");
     const [, gone] = server.match(/error = '(This page is out of date[^']*)'/);
     assert.deepEqual(await run([{ error: gone }]), { ...missing, reload: true });
     // nobody waits for the answer any more: no further question
     let asked = 0;
-    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0, 10000);
+    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0, 10);
     assert.equal(asked, 1);
 });
 
 test("listStoreViews: when the time is over it tells the server, for the app's log; not after an answer", async () => {
     const told = async (answer) => {
         const events = [];
-        await mod.listStoreViews(() => (event) => { events.push(event); return answer(); }, () => false, 50);
+        await mod.listStoreViews(() => (event) => { events.push(event); return answer(); }, () => false, 0.05);
         return events.filter((e) => e.late).length;
     };
     assert.equal(await told(() => new Promise(() => {})), 1, "no answer");
     assert.equal(await told(async () => '[{"busy":true}]'), 1, "busy to the end");
     assert.equal(await told(async () => "{}"), 0, "the page is gone, not the store");
     assert.equal(await told(async () => [{ templates: "[]", failed: true }]), 0, "the server knows");
+});
+
+test("listStoreViews: a busy store is asked until the seconds are over, not only until the next pause is too long", async () => {
+    const start = Date.now();
+    await mod.listStoreViews(() => async () => '[{"busy":true}]', () => false, 2);
+    const took = Date.now() - start;
+    assert.ok(took >= 1550 && took < 2400, `${took} ms`);
 });
 
 test("storeLabels: the Views menu says that saved views load or are missing; an app's own titles stay", () => {

@@ -57,6 +57,7 @@ Describe 'What a reader reads when the store fails' {
         $answer | Should -BeNullOrEmpty
         "$logged" | Should -Match 'tickets4.*within 3 seconds'
         $asked | Should -BeNullOrEmpty
+        (New-UDPivotFileTemplateStore -Path 'TestDrive:/views').LoadTimeoutSec | Should -Be 10
     }
 
     It 'a store of the app: its own refusal reaches the reader, an error of a .NET method does not' {

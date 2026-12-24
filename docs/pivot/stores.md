@@ -57,8 +57,8 @@ delete shared views; everyone else sees shared views read-only. The store keeps 
 - **Several reports** can share one store: each lists the views made for its data (`-SourceId`) and
   those that name no data, as pivotkit's browser store does; the same name in two reports is two views.
 - **Writes**: a new file replaces the old one, under a lock per folder: no half file, no count over the limit.
-- **Limits**: `-MaxUserViews` (default 50) and `-MaxSharedViews` (default 200); a save over the limit says so.
-  A report waits 10 seconds for its views; `-LoadTimeoutSec` changes that.
+- **Limits**: `-MaxUserViews` (default 50) and `-MaxSharedViews` (default 200); a save over the limit
+  says "At most 50 own views; delete one first." Every stored file is checked again when it is read.
 - **Errors of the server** (a folder it cannot write) go to the app's log; the reader reads a general text.
 - **Several PSU nodes**: use a folder all nodes share, or a database.
 
@@ -91,10 +91,10 @@ What a script block can rely on:
 - It runs in the runspace of the app script that defined it, for every reader. It does not see `$User` or `$Roles`
   (use `$Request`), and imports the modules it uses itself, because PSU runs event handlers in runspaces of their own.
 - It runs alone: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
-  seconds of waiting, a save or delete fails with "The view store is busy; try again.". A report calls
-  `-Get` twice and [waits 10 seconds](templates.md#while-the-views-of-a-store-load) for its views. Raise `-LoadTimeoutSec`
-  when many open reports at once on a slow storage. It does not end the call: give your storage's client a timeout below
-  15 seconds, as a call that never returns holds up all such stores until you restart PSU.
+  seconds of waiting, a save or delete fails with "The view store is busy; try again.". A report calls `-Get`
+  twice and [waits 10 seconds](templates.md#while-the-views-of-a-store-load) for its views: with 1 second per call, about
+  5 reports opened at once get them in time. For more, raise `-LoadTimeoutSec`. That setting does not end a call: give
+  your storage's client a timeout below 15 seconds. A call that never returns holds up all such stores until you restart PSU.
 - Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`: they fail in a block with "Object reference not
   set to an instance of an object".
 - Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,

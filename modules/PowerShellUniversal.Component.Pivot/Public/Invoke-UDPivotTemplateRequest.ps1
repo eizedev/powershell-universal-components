@@ -53,7 +53,7 @@ function Invoke-UDPivotTemplateRequest {
     $isAdmin = Test-UDPivotRole -Roles $Roles -AdminRole $settings.AdminRole
     if ($Action -eq 'List' -and (Get-UDPivotEntryValue -InputObject $data -Name 'late') -eq $true) {
         # the browser stopped waiting: only it knows, as a store that hangs reports nothing
-        Write-Warning ('Pivot template store: the saved views of report {0} did not load within {1} seconds.' -f $settings.Report, $settings.Store.LoadTimeoutSec)
+        Write-Warning ('Pivot template store: the saved views of report {0} in app {1} did not load within {2} seconds.' -f $settings.Report, $settings.App, $settings.Store.LoadTimeoutSec)
         return
     }
     if ($Action -eq 'List') { return Get-UDPivotStoreView -Store $settings.Store -UserName $UserName -SourceId $settings.SourceId -IsAdmin $isAdmin }
