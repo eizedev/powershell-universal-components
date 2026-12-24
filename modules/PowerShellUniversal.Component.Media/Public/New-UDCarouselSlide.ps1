@@ -13,7 +13,7 @@ function New-UDCarouselSlide {
     .PARAMETER Href
         A link: an app path such as /sites/berlin opens in the page, a web address in a new tab.
     .PARAMETER LinkText
-        The link's text. Without it, the title.
+        The link's text. Without it, the title. A slide without -Href has no link and shows no text for one.
     .PARAMETER Content
         PSU components, below picture and text when the slide has them.
     .PARAMETER Thumbnail

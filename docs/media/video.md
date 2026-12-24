@@ -49,7 +49,7 @@ their system for less motion.
 | --- | --- |
 | `-OnPlay` | the video starts or goes on |
 | `-OnPause` | the reader stops it |
-| `-OnEnd` | it has reached its end, but never with `-Loop` |
+| `-OnEnd` | it has reached its end; not together with `-Loop` |
 
 `$EventData` has `id` and `time`, in seconds. `Get-UDElement` returns `time`, `duration` and `playing`.
 

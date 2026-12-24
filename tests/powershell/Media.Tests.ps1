@@ -166,6 +166,7 @@ Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
             { New-UDImageCompare -Before '/a.jpg' -After '/b.jpg' -MoveOnHover -HandleOnly }, 'AmbiguousParameterSet,New-UDImageCompare'
             { New-UDNumber -Value 1 -NoAnimation -Direction Up }, 'AmbiguousParameterSet,New-UDNumber'
             { New-UDCarousel -Slides @() -ShowClickHint }, 'UDMedia.Parameters*'
+            { New-UDVideo -Source '/a.mp4' -Loop -OnEnd { 1 } }, 'UDMedia.Parameters*'
             { New-UDCarousel -Slides @() -Type Cards -Effect Fade }, 'UDMedia.Parameters*'
             { New-UDCarousel -Slides @() -Type Stack -Controls Over }, 'UDMedia.Parameters*'
             { New-UDGallery -Images @() -Interval 6 }, 'UDMedia.Parameters*'
@@ -176,9 +177,20 @@ Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
     It 'takes the same parameters where they go together' {
         (New-UDCarousel -Slides @() -AutoPlay -Interval 6 -NoPauseButton -Effect Fade).autoPlay | Should -Be 6
         (New-UDCarousel -Slides @() -AutoPlay:$false -Interval 6).ContainsKey('autoPlay') | Should -BeFalse
+        (New-UDCarousel -Slides @() -NoPauseButton:$false -ShowClickHint:$false).type | Should -Be 'ud-carousel'
+        (New-UDVideo -Source '/a.mp4' -ShowCaptions:$false -Loop).loop | Should -BeTrue
+        (New-UDGallery -Images @() -NoLightbox).type | Should -Be 'ud-gallery'
+        (New-UDImageCompare -Before '/a.jpg' -After '/b.jpg' -MoveOnHover).moveOnHover | Should -BeTrue
         (New-UDCarousel -Slides @() -Type Cards -Effect Slide -Controls None).controls | Should -Be 'none'
         (New-UDGallery -Images @() -Tools Slideshow -Interval 6).interval | Should -Be 6
         (New-UDVideo -Source '/a.mp4' -Captions @() -ShowCaptions).captions | Should -BeNullOrEmpty
+    }
+    It 'asks for nothing but what a component cannot do without' {
+        # PSU asks the reader of an app for a missing mandatory parameter, and the reference marks it as required
+        $required = foreach ($name in 'New-UDCarousel', 'New-UDGallery', 'New-UDImageCompare', 'New-UDNumber', 'New-UDVideo') {
+            (Get-Command $name).Parameters.Values.Where({ $_.Attributes.Mandatory -contains $true }).Name
+        }
+        $required | Should -Be 'Slides', 'Images', 'Before', 'After', 'Value', 'Source'
     }
     It 'New-UDGallery sends the tools of the full size, also one or none' {
         (New-UDGallery -Images @()).tools | Should -Be 'zoom', 'fullscreen', 'counter', 'thumbnails'

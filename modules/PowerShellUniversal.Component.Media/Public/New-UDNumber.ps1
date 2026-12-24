@@ -80,7 +80,7 @@ function New-UDNumber {
         [string]$Text,
         [object]$Icon,
         [ValidateSet('Small', 'Medium', 'Large')][string]$Size = 'Medium',
-        [Parameter(Mandatory, ParameterSetName = 'NoAnimation')][switch]$NoAnimation,
+        [Parameter(ParameterSetName = 'NoAnimation')][switch]$NoAnimation,
         [Parameter(ParameterSetName = 'Animation')][ValidateRange(1, 10000)][int]$Duration,
         [Parameter(ParameterSetName = 'Animation')][ValidateSet('Auto', 'Up', 'Down')][string]$Direction = 'Auto',
         [switch]$NoCard,

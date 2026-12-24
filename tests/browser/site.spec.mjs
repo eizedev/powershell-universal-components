@@ -2717,6 +2717,8 @@ test("Media: on a phone, all tools of the full size and the title stand on the s
         await psu("set", { tools });
         await example.locator("button.udmd-tile-button").first().click();
         await expect(title).toBeVisible();
+        // the one that closes, two for zoom, none for the counter
+        await expect(toolbar.getByRole("button")).toHaveCount(1 + tools.reduce((sum, tool) => sum + (tool === "zoom" ? 2 : tool === "counter" ? 0 : 1), 0));
         for (const button of await toolbar.getByRole("button").all()) {
             const box = await button.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);
@@ -2814,6 +2816,12 @@ test("Media: every effect shows the whole next slide, and the wheel turns the sl
     await page.locator("#long-list").evaluate((el) => { el.scrollTop = 0; el.innerHTML = '<div style="width:4000px;height:20px">A wide table</div>'; });
     await page.mouse.wheel(120, 0);
     await expect.poll(() => page.locator("#long-list").evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    // and with Shift, which turns a wheel sideways
+    await page.locator("#long-list").evaluate((el) => { el.scrollLeft = 0; });
+    await page.waitForTimeout(700);
+    await page.keyboard.down("Shift");
+    await page.mouse.wheel(0, 120);
+    await page.keyboard.up("Shift");
     await page.waitForTimeout(500);
     expect((await psu("state")).index).toBe(0);
 });

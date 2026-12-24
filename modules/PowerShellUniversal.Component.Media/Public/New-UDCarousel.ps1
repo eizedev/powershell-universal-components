@@ -34,10 +34,10 @@ function New-UDCarousel {
         has a pause button, also with -Controls None; -NoPauseButton leaves it out. For readers who asked their
         system for less motion it stays off.
     .PARAMETER Interval
-        Seconds each slide stays with -AutoPlay: 5 without it.
+        Seconds each slide stays: 5 without it. Only with -AutoPlay.
     .PARAMETER NoPauseButton
-        Leaves out the pause button of -AutoPlay, such as on a wall screen without mouse and keyboard. Keep it where
-        people read the page: some need to stop what moves.
+        Leaves out the pause button, such as on a wall screen without mouse and keyboard. Keep it where people read
+        the page: some need to stop what moves. Only with -AutoPlay.
     .PARAMETER Height
         The height of the slides as CSS, such as 320px, or 320 for pixels. Without it, a picture is as high as its width asks for
         and other slides as their content.
@@ -110,7 +110,7 @@ function New-UDCarousel {
     )
     Assert-UDMediaLabel -Command 'New-UDCarousel' -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
     # not a mandatory parameter: PSU would ask the reader of the app for it in a dialog
-    if ($PSCmdlet.ParameterSetName -eq 'AutoPlay' -and -not $PSBoundParameters.ContainsKey('AutoPlay')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -Interval and -NoPauseButton need -AutoPlay.' }
+    if (-not $PSBoundParameters.ContainsKey('AutoPlay') -and ($NoPauseButton -or $PSBoundParameters.ContainsKey('Interval'))) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -Interval and -NoPauseButton need -AutoPlay.' }
     # what depends on a value, a parameter set cannot say
     if ($ShowClickHint -and -not $OnClick) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDCarousel: -ShowClickHint needs -OnClick.' }
     if ($Type -notin 'Slides', 'Thumbnails') {

@@ -61,7 +61,7 @@ function New-UDGallery {
         [string]$Id = [guid]::NewGuid().ToString(),
         [ValidateSet('Grid', 'Rows', 'Columns', 'Masonry')][string]$Layout = 'Grid',
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
-        [Parameter(Mandatory, ParameterSetName = 'NoLightbox')][switch]$NoLightbox,
+        [Parameter(ParameterSetName = 'NoLightbox')][switch]$NoLightbox,
         [Parameter(ParameterSetName = 'Lightbox')][AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate', 'Captions')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
         [Parameter(ParameterSetName = 'Lightbox')][switch]$Loop,
         [Parameter(ParameterSetName = 'Lightbox')][ValidateRange(1, 3600)][double]$Interval = 5,

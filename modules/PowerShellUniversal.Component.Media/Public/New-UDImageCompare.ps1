@@ -26,6 +26,7 @@ function New-UDImageCompare {
         The divider moves up and down.
     .PARAMETER HandleOnly
         Only the grip moves the line, not a click elsewhere on the pictures. On a touch screen that is always so.
+        Not together with -MoveOnHover.
     .PARAMETER MoveOnHover
         The line follows the mouse without a click. Not together with -HandleOnly.
     .PARAMETER KeyboardStep
@@ -68,7 +69,7 @@ function New-UDImageCompare {
         [ValidateRange(0, 100)][int]$Position,
         [switch]$Vertical,
         [Parameter(ParameterSetName = 'Drag')][switch]$HandleOnly,
-        [Parameter(Mandatory, ParameterSetName = 'MoveOnHover')][switch]$MoveOnHover,
+        [Parameter(ParameterSetName = 'MoveOnHover')][switch]$MoveOnHover,
         [ValidateRange(1, 100)][int]$KeyboardStep,
         [string]$Height,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,

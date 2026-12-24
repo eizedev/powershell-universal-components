@@ -23,7 +23,7 @@ function New-UDVideo {
     .PARAMETER Captions
         Subtitles as WebVTT files: hashtables with source, language (such as de) and label.
     .PARAMETER ShowCaptions
-        Starts with the first subtitles of -Captions switched on.
+        Starts with the first subtitles switched on. Only with -Captions.
     .PARAMETER AutoPlay
         Starts by itself, without sound, since browsers allow it only so. For readers who asked their system
         for less motion it stays off.
@@ -56,7 +56,7 @@ function New-UDVideo {
     .PARAMETER OnPause
         Runs when the reader stops the video. $EventData has id and time.
     .PARAMETER OnEnd
-        Runs when the video has reached its end, such as to go on to the next step. Never with -Loop.
+        Runs when the video has reached its end, such as to go on to the next step. Not together with -Loop.
     .EXAMPLE
         New-UDVideo -Source '/assets/tour.mp4' -Title 'A tour of the data center' -Poster '/assets/tour.jpg' -Captions @{ source = '/assets/tour.de.vtt'; language = 'de'; label = 'Deutsch' }
     .OUTPUTS
@@ -91,7 +91,8 @@ function New-UDVideo {
     )
     Assert-UDMediaLabel -Command 'New-UDVideo' -Labels $Labels -Known 'videoFailed'
     # not a mandatory parameter: PSU would ask the reader of the app for it in a dialog
-    if ($PSCmdlet.ParameterSetName -eq 'Captions' -and -not $PSBoundParameters.ContainsKey('Captions')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -ShowCaptions needs -Captions.' }
+    if ($ShowCaptions -and -not $PSBoundParameters.ContainsKey('Captions')) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -ShowCaptions needs -Captions.' }
+    if ($Loop -and $OnEnd) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDVideo: -OnEnd never runs with -Loop.' }
     $component = @{
         # PSU has a player of its own under the type video
         type     = 'ud-media-video'
