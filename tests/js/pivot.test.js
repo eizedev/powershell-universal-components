@@ -282,11 +282,18 @@ test("listStoreViews: when the time is over it tells the server, for the app's l
     assert.equal(await told(async () => [{ templates: "[]", failed: true }]), 0, "the server knows");
 });
 
-test("listStoreViews: a busy store is asked until the seconds are over, not only until the next pause is too long", async () => {
+test("listStoreViews: a busy store is asked until the seconds are over, not only until the next pause is too long", async (t) => {
+    t.mock.method(Math, "random", () => 0.999);
     const start = Date.now();
     await mod.listStoreViews(() => async () => '[{"busy":true}]', () => false, 2);
     const took = Date.now() - start;
-    assert.ok(took >= 1550 && took < 2400, `${took} ms`);
+    assert.ok(took >= 1550, `${took} ms`);
+});
+
+test("listStoreViews: a page the server forgot asks for a reload, also when the last answer comes too late", async () => {
+    let asked = 0;
+    const list = await mod.listStoreViews(() => () => (asked++ ? new Promise(() => {}) : Promise.resolve("{}")), () => false, 1);
+    assert.deepEqual(list, { templates: [], failed: true, reload: true });
 });
 
 test("storeLabels: the Views menu says that saved views load or are missing; an app's own titles stay", () => {

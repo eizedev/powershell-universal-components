@@ -44,8 +44,7 @@ delete shared views; everyone else sees shared views read-only. The store keeps 
 - **Where**: without `-Path`, in `pivot-views` next to the PSU repository (`$Repository`, else
   `$env:Data__RepositoryPath`), never inside it: a repository synced with git would pick the files up,
   and PSU watches it. In PSU's Docker image that is `/data/pivot-views` with the repository in
-  `/data/Repository` (measured on PSU 2026.2.5 and 2026.3.4). The PSU service account needs to write
-  there.
+  `/data/Repository`. The PSU service account needs to write there.
 - **Names**: the file name comes from the view's name (lower case, accents dropped, everything else a
   `-`, plus a hash of the name and the report's `-SourceId`), so a name never leaves the folder. A user's
   folder is a hash of the user name: the name itself is not on disk.
@@ -93,8 +92,8 @@ What a script block can rely on:
 - It runs alone: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
   seconds of waiting, a save or delete fails with "The view store is busy; try again.". A report calls `-Get`
   twice and [waits 10 seconds](templates.md#while-the-views-of-a-store-load) for its views: with 1 second per call, about
-  5 reports opened at once get them in time. For more, raise `-LoadTimeoutSec`. That setting does not end a call: give
-  your storage's client a timeout below 15 seconds. A call that never returns holds up all such stores until you restart PSU.
+  3 reports opened at once get them in time. For more, raise `-LoadTimeoutSec`. That setting does not end a call: give
+  your storage's client a shorter timeout. A call that never returns holds up all such stores until you restart PSU.
 - Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`: they fail in a block with "Object reference not
   set to an instance of an object".
 - Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
@@ -103,7 +102,8 @@ What a script block can rely on:
   `-Get` that runs before it, so put no details of your server into it. An error of a .NET method goes to the app's log.
   Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
-What `-Get` returns is checked again, like a file. The examples are sketches: check them with your servers and modules.
+What `-Get` returns is checked again, like a file. One store can serve several reports. The examples are sketches:
+check them with your servers and the current documentation of the modules they use.
 
 ### SQL Server
 

@@ -623,8 +623,9 @@ export async function listStoreViews(endpoint, stopped, timeoutSec) {
             await new Promise((resolve) => setTimeout(resolve, Math.min(pause * (0.5 + Math.random()), left / 2)));
         }
     } catch (e) {
-        reload = e.message === STORE_GONE;
-        late = e.message === NO_ANSWER;
+        // no answer in the time that was left: a page that was gone before still is
+        reload = e.message === STORE_GONE || (reload && e.message === NO_ANSWER);
+        late = !reload && e.message === NO_ANSWER;
     }
     if (late && !stopped()) callEndpoint(endpoint(), { late }).catch(() => {});
     return { templates: [], failed: true, reload };
