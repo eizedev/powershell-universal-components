@@ -23,6 +23,14 @@ function onArrowKey(event, step) {
     step(by);
 }
 
+/** With -MouseWheel, a part of a slide that can still scroll that way does so before the slide turns. */
+function onWheel(event) {
+    for (let at = event.target; at && at !== event.currentTarget; at = at.parentElement) {
+        const room = event.deltaY < 0 ? at.scrollTop : at.scrollHeight - at.clientHeight - at.scrollTop;
+        if (room >= 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return event.stopPropagation();
+    }
+}
+
 const CONTROLS = `${OWN_POINTER}, .udmd-video, a, button, label, [role=button], [role=tab], [role=option]`;
 
 /**
@@ -73,7 +81,7 @@ export default function Carousel(props) {
                 className={`udmd-stage udmd-type-${type} udmd-controls-${controls}${props.height ? " udmd-fixed" : ""}`}
                 style={props.height ? { "--udmd-height": props.height } : undefined}
                 aria-roledescription={labels.carousel} aria-label={props.label || labels.carousel}
-                onKeyDown={(e) => onArrowKey(e, carousel.step)} {...carousel.watch}
+                onKeyDown={(e) => onArrowKey(e, carousel.step)} onWheelCapture={props.mouseWheel ? onWheel : undefined} {...carousel.watch}
                 // without a button in it, the arrow keys need a place to begin
                 tabIndex={controls === "none" ? 0 : undefined}
             >

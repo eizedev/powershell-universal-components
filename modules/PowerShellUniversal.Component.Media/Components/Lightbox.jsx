@@ -19,7 +19,7 @@ const FOR_SEVERAL = ["counter", "slideshow", "thumbnails"];
  * The pictures of a gallery in full size over the page. It stands on the page's body, outside the
  * gallery, so it carries the class with the tokens itself.
  */
-export default function Lightbox({ images, index, tools, loop, interval, labels, reduced, onClose, onView }) {
+export default function Lightbox({ images, index, tools, loop, interval = 5, labels, reduced, onClose, onView }) {
     const plugins = Object.keys(TOOLS).filter((name) => tools.includes(name) && (images.length > 1 || !FOR_SEVERAL.includes(name))).map((name) => TOOLS[name]);
     return (
         <YetAnotherLightbox
@@ -29,7 +29,8 @@ export default function Lightbox({ images, index, tools, loop, interval, labels,
             plugins={[Captions, ...plugins]}
             // without -Loop, the row of small pictures stands in its order
             carousel={{ finite: !loop }}
-            slideshow={interval ? { delay: interval * 1000 } : undefined}
+            slideshow={{ delay: interval * 1000 }}
+            captions={{ showToggle: tools.includes("captions") }}
             controller={{ closeOnBackdropClick: true }}
             animation={reduced ? { fade: 0, swipe: 0, navigation: 0, zoom: 0 } : undefined}
             labels={lightboxLabels(labels)}

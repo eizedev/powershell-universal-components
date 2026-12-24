@@ -44,7 +44,7 @@ export function carouselOptions(props, { reduced, gap, nested }) {
         rewind: Boolean(props.loop),
         // in a slide of another carousel: gets the mouse and a finger before the outer one
         nested,
-        speed: reduced ? 0 : props.speed ?? 400,
+        speed: reduced ? 0 : props.duration ?? 400,
         // at the first and the last slide the page scrolls on
         mousewheel: props.mouseWheel ? { releaseOnEdges: true } : false,
         watchSlidesProgress: true,

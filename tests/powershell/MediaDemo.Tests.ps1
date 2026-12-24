@@ -59,7 +59,7 @@ Describe 'Demo module' {
             $script:pages['Key figures'].type | Should -Be 'ud-number-group', 'ud-number'
             $script:pages['Carousel'].carouselType | Should -Be 'slides', 'cards', 'coverflow', 'stack', 'thumbnails'
             $script:pages['With PSU components'].type | Should -Be 'ud-carousel', 'ud-carousel', 'ud-number', 'ud-gallery'
-            $script:pages['Gallery'].layout | Should -Be 'grid', 'rows', 'masonry'
+            $script:pages['Gallery'].layout | Should -Be 'grid', 'rows', 'columns', 'masonry'
             $script:pages['Before and after'].type | Should -Be 'ud-image-compare'
             $script:pages['Video'].type | Should -Be 'ud-media-video'
         }

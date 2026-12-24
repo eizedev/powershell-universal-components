@@ -23,11 +23,11 @@ function New-UDGallery {
         A click only runs -OnClick and enlarges nothing.
     .PARAMETER Tools
         What a picture in full size offers: Zoom, FullScreen, Counter and Thumbnails (these four by default),
-        Slideshow, Download and Rotate. An empty list leaves the arrows and the close button.
+        Slideshow, Download, Rotate and Captions, a button that hides and shows the texts. An empty list leaves the arrows and the close button.
     .PARAMETER Loop
         In full size, the first picture follows the last one.
     .PARAMETER Interval
-        Seconds each picture of the slideshow stays: 3 without it.
+        Seconds each picture stays in the slideshow of -Tools: 5 without it.
     .PARAMETER FullWidth
         Lets the gallery reach from edge to edge of the page, over its padding, and without a card. Put it directly
         on the page, not into a card, a column or a tab.
@@ -62,9 +62,9 @@ function New-UDGallery {
         [ValidateSet('Grid', 'Rows', 'Columns', 'Masonry')][string]$Layout = 'Grid',
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$NoLightbox,
-        [AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
+        [AllowEmptyCollection()][ValidateSet('Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Download', 'Rotate', 'Captions')][string[]]$Tools = @('Zoom', 'FullScreen', 'Counter', 'Thumbnails'),
         [switch]$Loop,
-        [ValidateRange(1, 3600)][double]$Interval,
+        [ValidateRange(1, 3600)][double]$Interval = 5,
         [switch]$FullWidth,
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
@@ -74,6 +74,8 @@ function New-UDGallery {
         [Endpoint]$OnClick
     )
     Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'fullScreen', 'exitFullScreen', 'playSlideshow', 'pauseSlideshow', 'download', 'rotateLeft', 'rotateRight', 'thumbnails', 'showCaptions', 'hideCaptions'
+    if ($NoLightbox) { Write-UDMediaUnused -Command 'New-UDGallery' -Bound $PSBoundParameters -Name Tools, Loop, Interval -Because 'with -NoLightbox' }
+    elseif ('Slideshow' -notin $Tools) { Write-UDMediaUnused -Command 'New-UDGallery' -Bound $PSBoundParameters -Name Interval -Because 'without Slideshow in -Tools' }
     $component = @{
         type     = 'ud-gallery'
         id       = $Id
@@ -82,9 +84,10 @@ function New-UDGallery {
         images   = Get-UDMediaPart -InputObject $Images -Kind 'galleryImage' -Hint 'New-UDGallery: -Images takes the pictures of New-UDGalleryImage.'
         layout   = $Layout.ToLowerInvariant()
         lightbox = -not $NoLightbox
+        interval = $Interval
         tools    = @($Tools | ForEach-Object ToLowerInvariant)
         card     = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Loop, Interval, Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Loop, Locale, Labels, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet
     $component
 }

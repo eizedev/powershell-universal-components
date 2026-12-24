@@ -42,6 +42,8 @@ function New-UDNumber {
         Shows each value at once.
     .PARAMETER Duration
         How long a number rolls to its value, in milliseconds: 900 without it.
+    .PARAMETER Direction
+        Which way the digits roll: Auto (default), up for a rise and down for a fall, or always Up or Down.
     .PARAMETER NoCard
         Leaves out the card around the figure, such as inside a card of the app.
     .PARAMETER Locale
@@ -80,6 +82,7 @@ function New-UDNumber {
         [ValidateSet('Small', 'Medium', 'Large')][string]$Size = 'Medium',
         [switch]$NoAnimation,
         [ValidateRange(1, 10000)][int]$Duration,
+        [ValidateSet('Auto', 'Up', 'Down')][string]$Direction = 'Auto',
         [switch]$NoCard,
         [ValidatePattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$')][string]$Locale,
         [string]$ClassName,
@@ -89,6 +92,7 @@ function New-UDNumber {
     # -Change -0.5 on the command line arrives as text
     $parsed = 0.0
     if ($Change -is [string] -and [double]::TryParse($Change, 'Float', [cultureinfo]::InvariantCulture, [ref]$parsed)) { $Change = $parsed }
+    if ($NoAnimation) { Write-UDMediaUnused -Command 'New-UDNumber' -Bound $PSBoundParameters -Name Duration, Direction -Because 'with -NoAnimation' }
     $component = @{
         type     = 'ud-number'
         id       = $Id
@@ -99,6 +103,7 @@ function New-UDNumber {
         change   = ConvertTo-PSUComponentValue $Change
         size     = $Size.ToLowerInvariant()
         animate  = -not $NoAnimation
+        rolls    = $Direction.ToLowerInvariant()
         card     = -not $NoCard
     }
     Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name Label, Format, Prefix, Suffix, ChangeFormat, ChangeText, LowerIsBetter, Text, Icon, Duration, Locale, ClassName, Style -Endpoint OnClick -Cmdlet $PSCmdlet

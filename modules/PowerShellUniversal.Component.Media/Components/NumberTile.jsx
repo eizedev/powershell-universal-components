@@ -10,7 +10,7 @@ import { useReducedMotion } from "./useReducedMotion.js";
 import { useSeen } from "./useSeen.js";
 
 /** A number that rolls to its value, or the text of a value that cannot. */
-function Rolling({ value, format, locale, seen, animate, duration, sign }) {
+function Rolling({ value, format, locale, seen, animate, duration, trend, sign }) {
     const parts = numberParts(value, format, locale);
     if (parts.text !== undefined) return <>{parts.text}</>;
     // it starts at 0 and rolls to the value once the reader sees it
@@ -19,8 +19,11 @@ function Rolling({ value, format, locale, seen, animate, duration, sign }) {
     const { transformTiming } = NumberFlowElement.defaultProps;
     const timing = duration ? { ...transformTiming, duration } : transformTiming;
     // a screen reader says the value from the beginning
-    return <NumberFlow value={shown} locales={locale} format={options} animated={animate} transformTiming={timing} aria-label={shown === parts.value ? undefined : new Intl.NumberFormat(locale, options).format(parts.value)} />;
+    return <NumberFlow value={shown} locales={locale} format={options} animated={animate} transformTiming={timing} trend={trend} aria-label={shown === parts.value ? undefined : new Intl.NumberFormat(locale, options).format(parts.value)} />;
 }
+
+// -Direction; without it, NumberFlow follows the value
+const TRENDS = { up: 1, down: -1 };
 
 const GO = "M9 6l6 6-6 6";
 const ARROWS = { up: "M12 5l7 8h-4v6H9v-6H5z", down: "M12 19l-7-8h4V5h6v6h4z" };
@@ -51,7 +54,7 @@ export default function NumberTile(given) {
     const reduced = useReducedMotion();
     const animate = props.animate !== false && !reduced;
     useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => ({ id: latest.current.id, value: latest.current.value ?? null, change: latest.current.change ?? null })), [props.id, latest]);
-    const rolling = { locale, seen, animate, duration: props.duration };
+    const rolling = { locale, seen, animate, duration: props.duration, trend: TRENDS[props.rolls] };
     const content = (
         <>
             {props.icon ? <span className="udmd-icon" aria-hidden="true">{props.render ? props.render(props.icon) : null}</span> : null}

@@ -27,9 +27,10 @@ with the wheel or two fingers, and leave with Escape.
 | `FullScreen` | fills the whole screen, where the browser allows it |
 | `Counter` | says which picture of how many it is |
 | `Thumbnails` | shows all pictures as a row of small ones |
-| `Slideshow` | shows the next picture every three seconds, or after `-Interval` seconds |
+| `Slideshow` | shows the next picture every five seconds, or after `-Interval` seconds |
 | `Download` | saves the picture; one of another server that does not permit it opens in a new tab |
 | `Rotate` | turns the picture to the left and right |
+| `Captions` | hides and shows the title and text |
 
 ```powershell
 New-UDGallery -Images $pictures -Loop -Interval 5 -Tools Zoom, FullScreen, Slideshow, Download
@@ -68,8 +69,6 @@ New-UDGallery -Images {
 }
 ```
 
-[`-FullWidth`](carousel.md#a-start-page) lets the gallery reach from edge to edge of the page.
-
 ### Events and state
 
 `-OnClick` gets `index`, `value` and `title` in `$EventData`. `Get-UDElement` returns `count`, `open`, and `index` and
@@ -84,7 +83,9 @@ New-UDGallery -Images {
 --8<-- "examples/what-did-the-weekend-change-in-the-server-room.md"
 
 - `-Vertical` moves the line up and down.
-- `-MoveOnHover` lets the line follow the mouse. With `-HandleOnly`, only its grip moves it.
+- `-MoveOnHover` lets the line follow the mouse. With `-HandleOnly`, only its grip moves it, as on a
+  touch screen, where a finger beside it scrolls the page.
+- `-KeyboardStep` sets how far an arrow key moves it, in percent.
 - `-Position` sets where it begins, in percent. `Set-UDElement -Id 'room' -Properties @{ position = 50 }` moves it later.
 - `-Height` sets the height. Without it, the pictures are 16 to 9 and at most 480 pixels high, and the card is as
   wide as that asks for. With [`-FullWidth`](carousel.md#a-start-page), they fill the width and are cut to that height.

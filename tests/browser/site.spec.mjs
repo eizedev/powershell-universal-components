@@ -2681,7 +2681,7 @@ test("Media: every effect shows the whole next slide, and the wheel turns the sl
         await psu("setElement", { index: 0 });
         await expect.poll(async () => (await psu("state")).index).toBe(0);
         // a carousel takes its effect when it is drawn
-        await psu("set", { effect, speed: 50 });
+        await psu("set", { effect, duration: 50 });
         await psu("remount");
         await expect(example.locator(`.swiper-${effect}`)).toHaveCount(1);
         await expect(active).toContainText("Oslo");
@@ -2705,6 +2705,57 @@ test("Media: every effect shows the whole next slide, and the wheel turns the sl
     await page.waitForTimeout(700);
     await page.mouse.wheel(0, 120);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    // a part of a slide that scrolls comes first
+    await psu("setElement", { index: 0 });
+    await expect.poll(async () => (await psu("state")).index).toBe(0);
+    await active.scrollIntoViewIfNeeded();
+    await active.evaluate((el) => {
+        const list = document.createElement("div");
+        list.id = "long-list";
+        list.style.cssText = "position:absolute;inset:20px;overflow:auto;z-index:9";
+        list.innerHTML = '<div style="height:2000px">A long list</div>';
+        el.append(list);
+    });
+    await page.locator("#long-list").hover();
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => page.locator("#long-list").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+});
+
+test("Media: -FullWidth reaches from edge to edge of the page and stays in it", async ({ page }) => {
+    for (const [path, name, component] of [["/media/carousel/", "what-do-our-sites-look-like", "carousel"], ["/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare"]]) {
+        const { example, psu } = await openInPsu(page, path, name, component);
+        const root = example.locator(".udmd").first();
+        const edges = () => root.evaluate((el) => {
+            const [a, b] = [el.getBoundingClientRect(), el.closest("main").getBoundingClientRect()];
+            return [Math.round(a.left - b.left), Math.round(b.right - a.right)];
+        });
+        const inside = (await edges())[0];
+        expect(inside).toBeGreaterThan(0);
+        await psu("set", { fullWidth: true });
+        await expect.poll(edges).toEqual([0, 0]);
+        await page.setViewportSize({ width: 700, height: 800 });
+        await expect.poll(edges).toEqual([0, 0]);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await psu("set", { fullWidth: false });
+        await expect.poll(async () => (await edges())[0]).toBe(inside);
+    }
+});
+
+test("Media: a gallery in columns shows whole pictures, and its texts can be hidden in full size", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    await psu("set", { layout: "columns", tools: ["captions"] });
+    const pictures = example.locator(".udmd-tile-button img");
+    await expect.poll(() => pictures.count()).toBeGreaterThan(3);
+    await expect.poll(() => pictures.evaluateAll((all) => all.every((img) => img.naturalWidth && Math.abs(img.clientWidth / img.clientHeight - img.naturalWidth / img.naturalHeight) < 0.05))).toBe(true);
+    await pictures.first().click();
+    const box = page.locator(".udmd-lightbox");
+    const caption = box.locator(".yarl__slide_title").first();
+    await expect(caption).toBeVisible();
+    await box.getByRole("button", { name: "Hide the texts" }).click();
+    await expect(caption).toBeHidden();
 });
 
 test("Media: a picture in full size offers the tools of -Tools, and full screen ends with it", async ({ page, browserName }) => {
@@ -2719,11 +2770,10 @@ test("Media: a picture in full size offers the tools of -Tools, and full screen 
     if (browserName === "chromium") {
         await button("Full screen").click();
         await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
-        await button("Exit full screen").click();
-        await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
     }
     await button("Close").click();
     await expect(box).toHaveCount(0);
+    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
     await psu("set", { tools: ["slideshow", "download", "rotate"], interval: 1 });
     await open();
     await expect(button("Zoom in")).toHaveCount(0);
@@ -2748,7 +2798,13 @@ test("Media: with -HandleOnly a click beside the line leaves it, and with -MoveO
     await psu("set", { handleOnly: true });
     await page.mouse.click(x + width * 0.2, y + height / 2);
     expect(await at()).toBe(50);
-    await psu("set", { handleOnly: false, moveOnHover: true });
+    await psu("set", { handleOnly: false, keyboardStep: 20 });
+    // the library takes the new step a moment after the props
+    await page.waitForTimeout(200);
+    await example.getByRole("slider").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(at).toBe(70);
+    await psu("set", { moveOnHover: true });
     await page.mouse.move(x + width * 0.3, y + height / 2, { steps: 4 });
     await expect.poll(at).toBeLessThan(35);
 });

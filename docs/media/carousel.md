@@ -15,7 +15,7 @@ link, or any PSU components.
 
 The pictures belong to this site: [use your own](pictures.md#where-pictures-may-come-from).
 
-With `-AutoPlay`, the slides change by themselves after that many seconds. A button stops and starts them, and they wait
+With `-AutoPlay`, the slides change by themselves every five seconds, or after `-Interval` seconds. A button stops and starts them, and they wait
 while the mouse or the keyboard focus is in the carousel. After the last slide comes
 the first one. With `-Loop`, the arrows do the same.
 
@@ -28,7 +28,7 @@ On a wall screen without mouse and keyboard, `-NoPauseButton` leaves the button 
 
 ```powershell
 New-UDPage -Name 'Start' -DefaultHomePage -Content {
-    New-UDCarousel -FullWidth -Height 440 -Controls Over -AutoPlay 6 -Slides {
+    New-UDCarousel -FullWidth -Height 440 -Controls Over -AutoPlay -Slides {
         New-UDCarouselSlide -Image '/assets/berlin.jpg' -Alt 'The Berlin office' -Title 'Welcome to infrastructure' -Text 'Servers, backups and requests in one place.'
         New-UDCarouselSlide -Image '/assets/oslo.jpg' -Alt 'The Oslo server room' -Title 'Oslo is live'
     }
@@ -39,10 +39,7 @@ New-UDPage -Name 'Start' -DefaultHomePage -Content {
 ![Start page in the light theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-light.png#only-light)
 ![Start page in the dark theme: a drawing of Berlin from edge to edge with a title on it, below it three key figures and three cards](../assets/media-showcase-start-dark.png#only-dark)
 
-Put it directly on the page, not into a card, a column or a tab. The gallery, the image comparison and the video
-have the same switch.
-
-A carousel takes its width from what stands around it. In a modal, it needs `Show-UDModal -FullWidth`.
+Put it directly on the page, not into a card, a column or a tab. A carousel takes its width from what stands around it. In a modal, it needs `Show-UDModal -FullWidth`.
 
 ## The five types
 
@@ -77,10 +74,10 @@ that stands in a slide of another one, dragging and the arrow keys turn the inne
 
 `-Thumbnail` of a slide names a smaller picture for the row. Without it, the row uses the slide's own.
 
-### Effects
+## Effects
 
 `-Effect` changes how one slide gives way to the next with the types `Slides` and `Thumbnails`: `Slide` (default),
-`Fade` or `Flip`. `-Speed` sets how long that takes, in milliseconds.
+`Fade` or `Flip`. `-Duration` sets how long that takes, in milliseconds.
 
 --8<-- "examples/which-effect-suits-a-start-page.md"
 
@@ -94,7 +91,8 @@ its place, so keep what matters away from the edge.
 `Thumbnails`. The other types show several slides at once, so their controls stay below. Without controls, the
 arrow keys and a finger still work, and with `-AutoPlay` the pause button stays, unless `-NoPauseButton` leaves it out.
 
-With `-MouseWheel`, the wheel turns the slides too, and the page scrolls on at the first and the last one.
+With `-MouseWheel`, the wheel turns the slides too, and the page scrolls on at the first and the last one. A long
+table or text that scrolls in a slide does so first.
 
 A carousel hides what is not in view, and few readers page to the end. Put what everyone must see on the page, not into a
 later slide.

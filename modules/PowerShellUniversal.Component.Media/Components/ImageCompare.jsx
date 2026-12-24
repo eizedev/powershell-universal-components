@@ -79,7 +79,9 @@ export default function ImageCompare(props) {
                 <ReactCompareSlider
                     className={`udmd-slider${props.vertical ? " udmd-slider-vertical" : ""}`} defaultPosition={first} portrait={Boolean(props.vertical)}
                     // the library sets its own on the element, which wins over a stylesheet
-                    style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} onlyHandleDraggable={Boolean(props.handleOnly)} changePositionOnHover={Boolean(props.moveOnHover)}
+                    style={{ width: "100%", maxHeight: props.height ? "none" : "var(--udmd-max-height)" }} 
+                    // without -HandleOnly the library decides: on a touch screen only the grip, so that a finger still scrolls the page
+                    onlyHandleDraggable={props.handleOnly || undefined} changePositionOnHover={Boolean(props.moveOnHover)} keyboardIncrement={`${props.keyboardStep ?? 5}%`}
                     onPositionChange={moved} handle={<Handle vertical={props.vertical} label={labels.divider} connect={connect} />}
                     itemOne={<Side address={props.before} alt={props.beforeAlt} label={props.beforeLabel || labels.before} side="before" props={props} labels={labels} />}
                     itemTwo={<Side address={props.after} alt={props.afterAlt} label={props.afterLabel || labels.after} side="after" props={props} labels={labels} />}

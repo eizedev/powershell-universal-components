@@ -116,13 +116,13 @@ test("a downloaded picture keeps the name of its file, and one inside the page g
     assert.equal(fileName({ source: "/a/100%.jpg" }), "100%.jpg");
 });
 
-test("an effect holds for one wide slide only, and -Speed not for less motion", () => {
+test("an effect holds for one wide slide only, and -Duration not for less motion", () => {
     const view = { reduced: false, gap: 16 };
     assert.equal(carouselOptions({ effect: "fade" }, view).effect, "fade");
     assert.equal(carouselOptions({ carouselType: "coverflow", effect: "fade" }, view).effect, "coverflow");
     assert.equal(carouselOptions({ carouselType: "cards", effect: "fade" }, view).effect, undefined);
-    assert.equal(carouselOptions({ speed: 900 }, view).speed, 900);
-    assert.equal(carouselOptions({ speed: 900 }, { ...view, reduced: true }).speed, 0);
+    assert.equal(carouselOptions({ duration: 900 }, view).speed, 900);
+    assert.equal(carouselOptions({ duration: 900 }, { ...view, reduced: true }).speed, 0);
 });
 
 test("lengthOf counts what a number shows, and leaves out what can wrap", () => {

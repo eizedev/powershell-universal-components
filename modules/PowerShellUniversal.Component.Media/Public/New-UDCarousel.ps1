@@ -18,10 +18,10 @@ function New-UDCarousel {
         strip of small pictures below.
     .PARAMETER Effect
         How one slide gives way to the next with the types Slides and Thumbnails: Slide (default), Fade or Flip.
-    .PARAMETER Speed
+    .PARAMETER Duration
         How long that takes, in milliseconds: 400 without it.
     .PARAMETER MouseWheel
-        The mouse wheel turns the slides too. At the first and the last one, the page scrolls on.
+        The mouse wheel turns the slides too. A part of a slide that scrolls does so first, and at the first and the last slide the page scrolls on.
     .PARAMETER Controls
         Where arrows and dots stand: Below the slides (default), Over them (types Slides and
         Thumbnails; the others show them below), or None. Touch, mouse and
@@ -31,8 +31,11 @@ function New-UDCarousel {
     .PARAMETER Loop
         The arrows go on from the last slide to the first one, and back. -AutoPlay does so in any case.
     .PARAMETER AutoPlay
-        Seconds after which the next slide comes by itself. It waits while the mouse or the keyboard focus is in
-        the carousel and has a pause button, also with -Controls None; -NoPauseButton leaves it out. For readers who asked their system for less motion it stays off.
+        The next slide comes by itself. The change waits while the mouse or the keyboard focus is in the carousel and
+        has a pause button, also with -Controls None; -NoPauseButton leaves it out. For readers who asked their
+        system for less motion it stays off.
+    .PARAMETER Interval
+        Seconds each slide stays with -AutoPlay: 5 without it.
     .PARAMETER NoPauseButton
         Leaves out the pause button of -AutoPlay, such as on a wall screen without mouse and keyboard. Keep it where
         people read the page: some need to stop what moves.
@@ -85,12 +88,13 @@ function New-UDCarousel {
         [string]$Id = [guid]::NewGuid().ToString(),
         [ValidateSet('Slides', 'Cards', 'Coverflow', 'Stack', 'Thumbnails')][string]$Type = 'Slides',
         [ValidateSet('Slide', 'Fade', 'Flip')][string]$Effect = 'Slide',
-        [ValidateRange(0, 10000)][int]$Speed,
+        [ValidateRange(0, 10000)][int]$Duration,
         [switch]$MouseWheel,
         [ValidateSet('Below', 'Over', 'None')][string]$Controls = 'Below',
         [ValidateRange(0, [int]::MaxValue)][int]$Index,
         [switch]$Loop,
-        [ValidateRange(1, 3600)][double]$AutoPlay,
+        [switch]$AutoPlay,
+        [ValidateRange(1, 3600)][double]$Interval = 5,
         [switch]$NoPauseButton,
         [string]$Height,
         [string]$Label,
@@ -106,6 +110,9 @@ function New-UDCarousel {
         [Endpoint]$OnChange
     )
     Assert-UDMediaLabel -Command 'New-UDCarousel' -Labels $Labels -Known 'carousel', 'previous', 'next', 'goTo', 'slide', 'slideRole', 'play', 'pause', 'empty', 'blocked'
+    if (-not $AutoPlay) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Interval, NoPauseButton -Because 'without -AutoPlay' }
+    if (-not $OnClick) { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name ShowClickHint -Because 'without -OnClick' }
+    if ($Type -notin 'Slides', 'Thumbnails') { Write-UDMediaUnused -Command 'New-UDCarousel' -Bound $PSBoundParameters -Name Effect -Because "with -Type $Type" }
     $component = @{
         type         = 'ud-carousel'
         id           = $Id
@@ -118,6 +125,7 @@ function New-UDCarousel {
         controls     = $Controls.ToLowerInvariant()
         card         = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Speed, MouseWheel, Index, Loop, AutoPlay, NoPauseButton, ShowClickHint, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, Duration, MouseWheel, Index, Loop, NoPauseButton, ShowClickHint, Height, Label, Locale, Labels, ClassName, Style -Endpoint OnClick, OnChange -Cmdlet $PSCmdlet
+    if ($AutoPlay) { $component.autoPlay = $Interval }
     $component
 }

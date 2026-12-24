@@ -37,6 +37,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 - **The card.** Every component stands on PSU's own
   [`New-UDPaper`](https://docs.devolutions.net/powershell-universal/apps/components/surfaces/paper), as PSU's tables
   do. Inside a card of your app, `-NoCard` leaves it out.
+- **The full width.** `-FullWidth` lets a carousel, a gallery, a comparison or a video reach from edge to edge of the page:
+  [A start page](carousel.md#a-start-page).
 - **Addresses.** A picture or film can come from a published folder of the app, such as `/assets/berlin.jpg`, or from a
   web address. Script addresses are never loaded. `-AllowedUrl` limits the servers:
   [Where pictures may come from](pictures.md#where-pictures-may-come-from).
@@ -44,6 +46,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   `Set-UDElement -Properties` sets `index` of a carousel, `position` of a comparison and the [figures and texts](numbers.md#a-value-that-stays-current) of a number.
 - **Errors.** Wrong parts, labels or captions stop a command with a fixed error id: `UDMedia.Parts` for `-Slides` and `-Images`,
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`.
+- **Parameters without effect.** A parameter that does nothing with the others, such as `-Interval` without `-AutoPlay`, is a warning
+  in PSU's log.
 - **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.

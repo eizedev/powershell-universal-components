@@ -48,7 +48,7 @@ $sentence = @{ Variant = 'body2'; Style = @{ margin = '0 8px 8px' } }
 
 New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Start page' -Url '/start' -DefaultHomePage -Content {
-        New-UDCarousel -Id 'hero' -Label 'News' -FullWidth -Height '440px' -Controls Over -Loop -AutoPlay 6 -ShowClickHint -Slides {
+        New-UDCarousel -Id 'hero' -Label 'News' -FullWidth -Height '440px' -Controls Over -Effect Fade -Loop -AutoPlay -Interval 6 -ShowClickHint -Slides {
             New-UDCarouselSlide -Image $sites[0].Picture -Alt 'Drawing of Berlin' -Title 'Welcome to infrastructure' -Text 'Servers, backups and requests in one place.' -Value 'Welcome'
             New-UDCarouselSlide -Image $sites[3].Picture -Alt 'Drawing of Oslo' -Title 'Oslo is live' -Text 'The new site is cooled with air from outside.' -Value 'Oslo'
             New-UDCarouselSlide -Image $sites[5].Picture -Alt 'Drawing of Madrid' -Title 'Madrid gets its own backup' -Text 'From January, its files stay in the building.' -Value 'Madrid'
@@ -93,7 +93,7 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
         }
         New-UDTypography @heading -Text 'What do our sites look like?'
         New-UDTypography @sentence -Text 'It changes by itself every five seconds and stops while the mouse is on it.'
-        New-UDCarousel -Id 'wide' -Label 'Sites' -Height '360px' -Loop -AutoPlay 5 -Slides $slides
+        New-UDCarousel -Id 'wide' -Label 'Sites' -Height '360px' -Loop -AutoPlay -Slides $slides
         New-UDTypography @heading -Text 'Who looks after which site?'
         New-UDTypography @sentence -Text 'The slides hold PSU components, here a number and a button.'
         New-UDCarousel -Id 'cards' -Label 'Servers per site' -Type Cards -Slides {
@@ -184,9 +184,10 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
             foreach ($site in $sites) { New-UDGalleryImage -Image $site.Cut -Alt "Drawing of $($site.Name)" -Title $site.Name -Text $site.Text -Width $site.Width -Height 720 -Value $site.Name }
         }
         New-UDTypography @heading -Text 'Which pictures do we have of each site?'
-        foreach ($layout in 'Grid', 'Rows', 'Masonry') {
-            New-UDTypography @sentence -Text @{ Grid = 'Grid: squares, cut to fit. Click a picture to see all of it.'; Rows = 'Rows: whole pictures in rows of about one height.'; Masonry = 'Masonry: whole pictures in columns.' }[$layout]
-            New-UDGallery -Id "gallery-$layout" -Layout $layout -Images $pictures
+        foreach ($layout in 'Grid', 'Rows', 'Columns', 'Masonry') {
+            $more = $layout -eq 'Columns' ? @{ Tools = 'Zoom', 'FullScreen', 'Counter', 'Thumbnails', 'Slideshow', 'Rotate', 'Download'; Loop = $true } : @{}
+            New-UDTypography @sentence -Text @{ Grid = 'Grid: squares, cut to fit. Click a picture to see all of it.'; Rows = 'Rows: whole pictures in rows of about one height.'; Columns = 'Columns: whole pictures in columns of one height. In full size, they also run as a slideshow, turn and can be saved.'; Masonry = 'Masonry: whole pictures in columns.' }[$layout]
+            New-UDGallery -Id "gallery-$layout" -Layout $layout -Images $pictures @more
         }
     }
     New-UDPage -Name 'Before and after' -Url '/compare' -Content {

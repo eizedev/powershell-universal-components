@@ -25,9 +25,11 @@ function New-UDImageCompare {
     .PARAMETER Vertical
         The divider moves up and down.
     .PARAMETER HandleOnly
-        Only the grip moves the line, not a click or a finger elsewhere on the pictures.
+        Only the grip moves the line, not a click elsewhere on the pictures. On a touch screen that is always so.
     .PARAMETER MoveOnHover
         The line follows the mouse without a click.
+    .PARAMETER KeyboardStep
+        How far an arrow key moves the line, in percent: 5 without it.
     .PARAMETER Height
         The height as CSS, such as 320px, or 320 for pixels. Without it, 16 to 9 of the width, at most 480px.
     .PARAMETER AllowedUrl
@@ -67,6 +69,7 @@ function New-UDImageCompare {
         [switch]$Vertical,
         [switch]$HandleOnly,
         [switch]$MoveOnHover,
+        [ValidateRange(1, 100)][int]$KeyboardStep,
         [string]$Height,
         [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$FullWidth,
@@ -77,6 +80,7 @@ function New-UDImageCompare {
         [hashtable]$Style
     )
     Assert-UDMediaLabel -Command 'New-UDImageCompare' -Labels $Labels -Known 'before', 'after', 'divider', 'blocked'
+    if ($MoveOnHover) { Write-UDMediaUnused -Command 'New-UDImageCompare' -Bound $PSBoundParameters -Name HandleOnly -Because 'with -MoveOnHover' }
     $component = @{
         type     = 'ud-image-compare'
         id       = $Id
@@ -86,6 +90,6 @@ function New-UDImageCompare {
         after    = $After
         card     = -not ($NoCard -or $FullWidth)
     }
-    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, HandleOnly, MoveOnHover, BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, Labels, ClassName, Style
+    Add-UDMediaProp -Component $component -Bound $PSBoundParameters -Name AllowedUrl, FullWidth, HandleOnly, MoveOnHover, KeyboardStep, BeforeAlt, AfterAlt, BeforeLabel, AfterLabel, Position, Vertical, Height, Locale, Labels, ClassName, Style
     $component
 }

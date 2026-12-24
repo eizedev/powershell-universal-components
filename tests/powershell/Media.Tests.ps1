@@ -126,7 +126,7 @@ Describe 'New-UDNumber' {
 
 Describe 'New-UDCarousel' {
     It 'sends the slides, with components in them as a list' {
-        $carousel = New-UDCarousel -Type Cards -Controls Over -Index 0 -AutoPlay 5 -Slides {
+        $carousel = New-UDCarousel -Type Cards -Controls Over -Index 0 -AutoPlay -Slides {
             New-UDCarouselSlide -Image '/a.png' -Alt 'A' -Title 'One' -Value 7
             New-UDCarouselSlide -Content { New-UDNumber 1 }
         }
@@ -157,6 +157,27 @@ Describe 'New-UDCarousel' {
 }
 
 Describe 'New-UDGallery, New-UDImageCompare and New-UDVideo' {
+    It 'warns about a parameter that does nothing with the others, and only then' {
+        $cases = @(
+            { New-UDCarousel -Slides @() -Interval 6 }, '-Interval does nothing without -AutoPlay'
+            { New-UDCarousel -Slides @() -NoPauseButton }, '-NoPauseButton does nothing without -AutoPlay'
+            { New-UDCarousel -Slides @() -ShowClickHint }, '-ShowClickHint does nothing without -OnClick'
+            { New-UDCarousel -Slides @() -Type Cards -Effect Fade }, '-Effect does nothing with -Type Cards'
+            { New-UDGallery -Images @() -Interval 6 }, '-Interval does nothing without Slideshow in -Tools'
+            { New-UDGallery -Images @() -NoLightbox -Tools Zoom }, '-Tools does nothing with -NoLightbox'
+            { New-UDImageCompare -Before '/a.jpg' -After '/b.jpg' -MoveOnHover -HandleOnly }, '-HandleOnly does nothing with -MoveOnHover'
+            { New-UDNumber -Value 1 -NoAnimation -Direction Up }, '-Direction does nothing with -NoAnimation'
+        )
+        for ($i = 0; $i -lt $cases.Count; $i += 2) {
+            $null = & $cases[$i] 3>&1 | Tee-Object -Variable output
+            @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Message | Should -BeLike "*$($cases[$i + 1])*"
+        }
+        $quiet = & { New-UDCarousel -Slides @() -AutoPlay -Interval 6 -Effect Fade; New-UDGallery -Images @() -Tools Slideshow -Interval 6; New-UDCarousel -Slides @() -NoPauseButton:$false } 3>&1
+        $quiet | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | Should -BeNullOrEmpty
+        $quiet[0].autoPlay | Should -Be 6
+        $quiet[2].ContainsKey('autoPlay') | Should -BeFalse
+        $quiet[1].interval | Should -Be 6
+    }
     It 'New-UDGallery sends the tools of the full size, also one or none' {
         (New-UDGallery -Images @()).tools | Should -Be 'zoom', 'fullscreen', 'counter', 'thumbnails'
         (New-UDGallery -Images @() -Tools Download).tools -is [array] | Should -BeTrue

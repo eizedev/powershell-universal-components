@@ -25,7 +25,7 @@
     #endregion
     #region Carousel
     @{ Section = 'Carousel'; Title = 'What do our sites look like?'; Text = 'Go on with the arrows, the dots, the arrow keys or your finger.'; Code = {
-            New-UDCarousel -Label 'Sites' -Loop -AutoPlay 6 -Slides {
+            New-UDCarousel -Label 'Sites' -Loop -AutoPlay -Interval 6 -Slides {
                 New-UDCarouselSlide -Image '/assets/media/berlin.svg' -Alt 'Drawing of Berlin' -Title 'Berlin' -Text 'The main data center.' -Href '/sites/berlin' -LinkText 'Open the site'
                 New-UDCarouselSlide -Image '/assets/media/hamburg.svg' -Alt 'Drawing of Hamburg' -Title 'Hamburg' -Text 'Backups and the archive.' -Href '/sites/hamburg' -LinkText 'Open the site'
                 New-UDCarouselSlide -Image '/assets/media/oslo.svg' -Alt 'Drawing of Oslo' -Title 'Oslo' -Text 'Cooled with air from outside.' -Href '/sites/oslo' -LinkText 'Open the site'
@@ -68,7 +68,7 @@
         }
     }
     @{ Section = 'Carousel'; Title = 'Which effect suits a start page?'; Text = 'Go on: one picture fades into the next.'; Code = {
-            New-UDCarousel -Effect Fade -Speed 900 -Controls Over -Label 'News' -Slides {
+            New-UDCarousel -Effect Fade -Duration 900 -Controls Over -Label 'News' -Slides {
                 New-UDCarouselSlide -Image '/assets/media/oslo.svg' -Alt 'Drawing of Oslo' -Title 'Oslo is live' -Text 'The new site is cooled with air from outside.'
                 New-UDCarouselSlide -Image '/assets/media/madrid.svg' -Alt 'Drawing of Madrid' -Title 'Madrid gets its own backup' -Text 'From January, its files stay in the building.'
             }
