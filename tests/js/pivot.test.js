@@ -244,16 +244,16 @@ test("listStoreViews: the store's views, asked for again while it is busy or the
     // {}: the server does not know the page, for a moment after Sync-UDElement
     const answers = ['[{"busy":true}]', "{}", JSON.stringify([{ templates: views, failed: false }])];
     let asked = 0;
-    const list = await mod.listStoreViews(() => async () => answers[asked++]);
+    const list = await mod.listStoreViews(() => async () => answers[asked++], () => false, 10000);
     assert.equal(asked, 3);
     assert.deepEqual(list, { templates: [{ name: "Team", view: { rows: ["Team"] }, scope: "shared", deletable: false }], failed: false });
 });
 
 test("listStoreViews: missing views are said, never thrown; a page the server forgot asks for a reload", async () => {
-    const run = (answer, ms) => mod.listStoreViews(() => async () => answer, undefined, ms);
+    const run = (answer, ms = 10000) => mod.listStoreViews(() => async () => answer, () => false, ms);
     const missing = { templates: [], failed: true, reload: false };
     assert.deepEqual(await run('[{"busy":true}]', 300), missing);
-    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), undefined, 20), missing);
+    assert.deepEqual(await mod.listStoreViews(() => () => new Promise(() => {}), () => false, 20), missing);
     assert.deepEqual(await run('[{"type":"error","errorRecords":[{"location":""}]}]'), missing);
     assert.deepEqual(await run("[]"), missing);
     assert.deepEqual(await run('[{"templates":"not json"}]'), missing);
@@ -266,8 +266,20 @@ test("listStoreViews: missing views are said, never thrown; a page the server fo
     assert.deepEqual(await run([{ error: gone }]), { ...missing, reload: true });
     // nobody waits for the answer any more: no further question
     let asked = 0;
-    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0);
+    await mod.listStoreViews(() => async () => { asked++; return '[{"busy":true}]'; }, () => asked > 0, 10000);
     assert.equal(asked, 1);
+});
+
+test("listStoreViews: when the time is over it tells the server, for the app's log; not after an answer", async () => {
+    const told = async (answer) => {
+        const events = [];
+        await mod.listStoreViews(() => (event) => { events.push(event); return answer(); }, () => false, 50);
+        return events.filter((e) => e.late).length;
+    };
+    assert.equal(await told(() => new Promise(() => {})), 1, "no answer");
+    assert.equal(await told(async () => '[{"busy":true}]'), 1, "busy to the end");
+    assert.equal(await told(async () => "{}"), 0, "the page is gone, not the store");
+    assert.equal(await told(async () => [{ templates: "[]", failed: true }]), 0, "the server knows");
 });
 
 test("storeLabels: the Views menu says that saved views load or are missing; an app's own titles stay", () => {

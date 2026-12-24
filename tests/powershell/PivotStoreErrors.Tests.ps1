@@ -48,6 +48,17 @@ Describe 'What a reader reads when the store fails' {
         }
     }
 
+    It 'a report that stopped waiting for its views: a warning in the log, the store is not asked' {
+        $asked = [System.Collections.Generic.List[string]]::new()
+        $store = New-UDPivotTemplateStore -Get { $asked.Add('get') } -Save { } -Delete { } -LoadTimeoutSec 3
+        $report = New-UDPivotReport -Id 'tickets4' -Data $script:rows -TemplateStore $store -UserName 'alex'
+        $report.loadTimeoutSec | Should -Be 3
+        $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onListTemplates) -Action List -EventData @{ late = $true } -UserName 'alex' -WarningVariable logged -WarningAction SilentlyContinue
+        $answer | Should -BeNullOrEmpty
+        "$logged" | Should -Match 'tickets4.*within 3 seconds'
+        $asked | Should -BeNullOrEmpty
+    }
+
     It 'a store of the app: its own refusal reaches the reader, an error of a .NET method does not' {
         $refusing = New-UDPivotTemplateStore -Get { } -Save { throw 'Not on weekends.' } -Delete { }
         $report = New-UDPivotReport -Id 'tickets' -Data $script:rows -TemplateStore $refusing -UserName 'alex' -Roles 'Reader'

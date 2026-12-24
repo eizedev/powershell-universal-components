@@ -18,7 +18,8 @@ function Invoke-UDPivotTemplateRequest {
     .PARAMETER Action
         List, Save, Publish or Delete.
     .PARAMETER EventData
-        The report's $EventData: name, view, scope.
+        The report's $EventData: name, view, scope; for a list late, when the report stopped waiting for it:
+        then nothing is read, and the app's log gets a warning.
     .PARAMETER UserName
         $User of the event.
     .PARAMETER Roles
@@ -50,6 +51,11 @@ function Invoke-UDPivotTemplateRequest {
     $data = if ($null -ne $EventData) { $EventData } else { @{} }
     $scope = if ($Action -eq 'Delete' -and (Get-UDPivotEntryValue -InputObject $data -Name 'scope') -eq 'shared') { 'shared' } elseif ($Action -eq 'Publish') { 'shared' } else { 'user' }
     $isAdmin = Test-UDPivotRole -Roles $Roles -AdminRole $settings.AdminRole
+    if ($Action -eq 'List' -and (Get-UDPivotEntryValue -InputObject $data -Name 'late') -eq $true) {
+        # the browser stopped waiting: only it knows, as a store that hangs reports nothing
+        Write-Warning ('Pivot template store: the saved views of report {0} did not load within {1} seconds.' -f $settings.Report, $settings.Store.LoadTimeoutSec)
+        return
+    }
     if ($Action -eq 'List') { return Get-UDPivotStoreView -Store $settings.Store -UserName $UserName -SourceId $settings.SourceId -IsAdmin $isAdmin }
     if ($scope -eq 'shared' -and -not $isAdmin) { return @{ error = 'Only admins can change shared views.' } }
     if ($scope -eq 'user' -and [string]::IsNullOrWhiteSpace($UserName)) { return @{ error = 'Sign in to keep your own views.' } }

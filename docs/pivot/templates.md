@@ -77,10 +77,10 @@ store does not hold up the page. Until they are there, the Views menu says "Load
 Delete or Publish for the store, because it could not ask before it replaces a view of the same name. The views of
 `-Templates` and `-TemplatePath` come with the report.
 
-When the store fails or does not answer within 30 seconds, a line above the report says "Saved views could not be
-loaded. You can keep working with the report." with a button to try again; until that works, the menu offers no Save,
-Delete or Publish for the store. An error of the store is a warning in the
-app's log; a store that does not answer leaves none. A single broken view is only left out, with a warning.
+When the store fails or does not answer within 10 seconds (`-LoadTimeoutSec` of the store), a line above the report says
+"Saved views could not be loaded. You can keep working with the report." with a button to try again. The app's log has a
+warning. Until another try works, the menu offers no Save, Delete or Publish for the store. A single broken view is only
+left out, with a warning.
 
 Every file is checked before it reaches the page: at most 1,000,000 characters and 16 levels, a
 format version and a view version this module reads, a name of 1 to 120 characters of plain text, a

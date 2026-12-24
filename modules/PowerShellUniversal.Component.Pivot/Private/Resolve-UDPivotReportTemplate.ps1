@@ -59,6 +59,7 @@ function Resolve-UDPivotReportTemplate {
             SchemaUrl  = $SchemaUrl
         }
         $handlers = New-UDPivotStoreEndpoint -Settings $settings -UserName $user -IsAdmin $isAdmin
+        $props['loadTimeoutSec'] = $store.LoadTimeoutSec
         if (-not $user) { $props['templateStore'] = 'browser' }
     }
     elseif ($Bound['TemplateStore'] -eq 'Browser') { $props['templateStore'] = 'browser' }

@@ -548,6 +548,8 @@ export function endpointError(response) {
     return null;
 }
 
+const NO_ANSWER = "no answer from the server";
+
 /*
  * Calls a PSU endpoint and resolves when the server answered: rejects with the server's message when
  * endpointError finds one, or when no answer came within the timeout (PSU's promise resolves only on
@@ -555,7 +557,7 @@ export function endpointError(response) {
  */
 export function callEndpoint(endpoint, payload, timeoutMs = ENDPOINT_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("no answer from the server")), timeoutMs);
+        const timer = setTimeout(() => reject(new Error(NO_ANSWER)), timeoutMs);
         Promise.resolve()
             .then(() => endpoint(payload))
             .then(
@@ -593,14 +595,16 @@ function ask(endpoint, timeoutMs) {
 
 /*
  * The views of the report's template store (-TemplateStore): { templates, failed }, failed when some or
- * all could not be read, and reload when the page has to be loaded anew. Asks again until timeoutMs is
- * over while the store is busy, and while the server does not know the page: PSU 2026.3
- * answers so for a moment after Sync-UDElement, until the region's new content is there. endpoint: gives
+ * all could not be read, and reload when the page has to be loaded anew. Asks again while the store is
+ * busy, and while the server does not know the page: PSU 2026.3 answers so for a moment after
+ * Sync-UDElement, until the region's new content is there. After timeoutMs (-LoadTimeoutSec of the
+ * store) it stops and tells the server, for a warning in the app's log. endpoint: gives
  * the current handler; stopped: whether the answer is still wanted. Never rejects.
  */
-export async function listStoreViews(endpoint, stopped = () => false, timeoutMs = ENDPOINT_TIMEOUT_MS) {
+export async function listStoreViews(endpoint, stopped, timeoutMs) {
     const end = Date.now() + timeoutMs;
     let reload = false;
+    let late = false;
     try {
         for (let pause = STORE_FIRST_PAUSE_MS; !stopped(); pause = Math.min(pause * 1.5, STORE_LONGEST_PAUSE_MS)) {
             const response = await ask(endpoint(), end - Date.now());
@@ -610,12 +614,18 @@ export async function listStoreViews(endpoint, stopped = () => false, timeoutMs 
                 return { templates: readTemplates(JSON.parse(get("templates"))), failed: get("failed") === true };
             }
             const wait = pause * (0.5 + Math.random());
-            if ((!get && !reload) || Date.now() + wait >= end) break;
+            if (!get && !reload) break;
+            if (Date.now() + wait >= end) {
+                late = !reload;
+                break;
+            }
             await new Promise((resolve) => setTimeout(resolve, wait));
         }
     } catch (e) {
         reload = e.message === STORE_GONE;
+        late = e.message === NO_ANSWER;
     }
+    if (late && !stopped()) callEndpoint(endpoint(), { late }).catch(() => {});
     return { templates: [], failed: true, reload };
 }
 

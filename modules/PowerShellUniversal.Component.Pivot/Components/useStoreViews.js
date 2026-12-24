@@ -19,7 +19,7 @@ export function useStoreViews(props, latestRef) {
     useEffect(() => {
         if (!onServer) return undefined;
         let stopped = false;
-        listStoreViews(() => latestRef.current.onListTemplates, () => stopped).then(({ templates, failed, reload }) => {
+        listStoreViews(() => latestRef.current.onListTemplates, () => stopped, latestRef.current.loadTimeoutSec * 1000).then(({ templates, failed, reload }) => {
             if (stopped) return;
             // another try that got nothing takes away neither the views that were there nor a closed notice
             setState((s) => ({ sourceKey, status: failed ? "failed" : "ready", views: failed && !templates.length ? s.views : templates, reload, closed: s.closed }));

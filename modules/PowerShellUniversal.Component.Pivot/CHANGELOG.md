@@ -15,7 +15,8 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
     - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
       install an environment with 7.6 or later before you update.
 - A report with a store on the server opens at once and loads the saved views afterwards: a slow store held up the whole
-  page. If they cannot be loaded, a line above the report says so and offers to try again
+  page. If they are not there after 10 seconds, a line above the report says so and offers to try again, and the app's
+  log has a warning. `-LoadTimeoutSec` of `New-UDPivotTemplateStore` and `New-UDPivotFileTemplateStore` changes the time
   ([docs](https://powershell-universal-components.eize.dev/pivot/templates/#while-the-views-of-a-store-load)).
 - **Breaking:** the saved views of a store are listed for the signed-in user, as they already were saved, no longer for
   `-UserName` and `-Roles`, and the object `New-UDPivotReport` returns does not hold them

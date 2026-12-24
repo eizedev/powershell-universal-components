@@ -40,6 +40,8 @@ $Script:MaxTemplates = 500
 # the default caps of a template store
 $Script:DefaultMaxUserViews = 50
 $Script:DefaultMaxSharedViews = 200
+# how long a report waits for the views of a template store before it says that they are missing
+$Script:DefaultLoadTimeoutSec = 10
 # how long a save or a delete waits for its turn: below the 30 seconds the browser waits for an answer
 # (ENDPOINT_TIMEOUT_MS in prepare.js)
 $Script:StoreLockTimeoutSec = 15
