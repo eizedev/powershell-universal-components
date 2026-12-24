@@ -80,29 +80,30 @@ Saving a name the scope has replaces that view, as in the file store: the module
 new name `FileName` is `<name>-<hash>.pivotkit.json` (a hash of the name and the `-SourceId`), one no
 stored view has; when that one is taken, another (`<name>-<hash>.pivotkit.json` with another hash).
 
-Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it the module can only
-assume where a view is stored: the `FileName` a save of its name gives it. A view stored under another
-one - put there by hand or by another tool, or given another `FileName` because the first was taken -
-is then not found again: the next save of its name adds a second entry instead of replacing it, and a
-delete of its name leaves it.
+Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it the module assumes the `FileName` that
+a save of the name gives. A view stored under another one, by hand or because the first was taken, is then not found:
+the next save of its name adds a second entry, and a delete leaves it.
 
 After a save the module also removes a copy of the view stored under another `FileName`; a `-Delete`
 that fails there is a warning in the app's log, not an error for a save that worked.
 
-The lock the module holds while it lists and writes is a named mutex on one machine. With several PSU
-nodes, two saves of a new name on two nodes at the same moment can both add it: give the storage a
-unique key on scope, user and `FileName` (the SQL Server example's primary key), so the second
-replaces the first instead of adding a row.
+What a script block can rely on:
 
-Throw a text to refuse (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method
-(a database that is down) goes to the app's log instead, and the reader reads a general text. Like the file store, a report lists only the views made
-for its `-SourceId` and those that name no data, so one store serves several reports. The script blocks run in the runspace of the app script
-that defined them, for every reader: they do not see `$User` or `$Roles` (use `$Request`), and PSU
-runs the event handlers in runspaces of their own, so a script block imports the modules it uses
-itself. What `-Get` returns is checked again, like a file.
+- **It runs in the runspace of the app script that defined it**, for every reader. It does not see `$User` or `$Roles`
+  (use `$Request`), and imports the modules it uses itself, because PSU runs event handlers in runspaces of their own.
+- **It runs alone**: the module makes one call at a time on a machine, for all readers and all such stores. After 30
+  seconds of waiting, a save or delete fails with "The view store is busy; try again.", and a report opens without the
+  stored views and logs a warning. Keep the blocks fast, and give your storage's client a timeout below 30 seconds.
+- **Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`**: they fail in a block with "Object reference not
+  set to an instance of an object".
+- **Several PSU nodes** do not wait for each other: two saves of a new name can both add it. A unique key on scope,
+  user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
+- **To refuse, throw a text** (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method (a database
+  that is down) goes to the app's log, and the reader reads a general text.
 
-The examples below are sketches with no dependency of this module; check them against your own
-servers and the current documentation of the modules they use.
+What `-Get` returns is checked again, like a file. A report lists the views made for its `-SourceId` and those that name
+no data, so one store serves several reports. The examples are sketches: check them against your own servers and the
+current documentation of the modules they use.
 
 ### SQL Server
 
@@ -156,7 +157,7 @@ $cli = { param([string[]]$Arguments) & valkey-cli -h 'valkey.example.org' --no-a
 $hash = { param($Request) if ($Request.Scope -eq 'shared') { 'pivot:shared' } else { 'pivot:users:' + $Request.UserKey } }
 $store = New-UDPivotTemplateStore -Get {
     param($Request)
-    & $cli @('--raw', 'HVALS', (& $hash $Request)) | Where-Object { $_ }
+    foreach ($line in & $cli @('--raw', 'HVALS', (& $hash $Request))) { if ($line) { $line } }
 } -Save {
     param($Request)
     & $cli @('HSET', (& $hash $Request), $Request.FileName, ($Request.Json -replace '\r?\n\s*', '')) | Out-Null

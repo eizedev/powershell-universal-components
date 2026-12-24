@@ -487,6 +487,14 @@ export function dataLoadEvent(detail) {
 // what the reader sees when the server failed without saying why
 export const SERVER_ERROR = "the server reported an error";
 
+// what the reader sees when PSU no longer knows this page: a session keeps the 5 page loads used last
+// (PSU_APP_PAGE_MAX) and drops the handlers of the others, also of a tab that is still open
+export const PAGE_GONE = "the server no longer knows this page. Reload it, then try again";
+
+/* PSU found no handler, ran nothing and still answers 200, with {} (measured on PSU 2026.2.5 and 2026.3.5).
+ * A script block's output is always inside an array: [] without output, [{}] for an empty hashtable. */
+const isPageGone = (response) => JSON.stringify(response) === "{}" || String(response).trim() === "{}";
+
 /*
  * The answer of a PSU endpoint (-OnSaveTemplate, -OnDeleteTemplate) as an error message, or null when
  * it succeeded. PSU answers with the script block's output as JSON text; a script block that throws
@@ -494,14 +502,13 @@ export const SERVER_ERROR = "the server reported an error";
  * success = $false and a message) refuses on purpose with that message.
  */
 export function endpointError(response) {
+    if (isPageGone(response)) {
+        return PAGE_GONE;
+    }
     let value = response;
     if (typeof value === "string") {
-        const text = value.trim();
-        if (!text) {
-            return null;
-        }
         try {
-            value = JSON.parse(text);
+            value = JSON.parse(value);
         } catch {
             return null;
         }

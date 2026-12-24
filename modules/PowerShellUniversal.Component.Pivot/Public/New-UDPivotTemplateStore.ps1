@@ -25,7 +25,8 @@ function New-UDPivotTemplateStore {
         Throw to refuse: the reader sees the message. The script blocks run in the runspace of the app
         script that defined them and do not see $User or $Roles: use $Request. PSU runs event handlers
         in runspaces of their own, so a script block needs every module and variable it uses (Import-Module
-        inside it).
+        inside it). The module makes one call at a time. Use foreach in a block: Where-Object { } and
+        ForEach-Object { } fail there.
     .PARAMETER Get
         Returns the views of one scope (and user).
     .PARAMETER Save
@@ -43,8 +44,9 @@ function New-UDPivotTemplateStore {
         $store = New-UDPivotTemplateStore -Get {
             param($Request)
             $folder = if ($Request.Scope -eq 'shared') { 'shared' } else { 'users/' + $Request.UserKey }
-            Get-ChildItem -Path (Join-Path 'D:\PivotViews' $folder) -Filter '*.pivotkit.json' -ErrorAction Ignore |
-                ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }
+            foreach ($file in Get-ChildItem -Path (Join-Path 'D:\PivotViews' $folder) -Filter '*.pivotkit.json' -ErrorAction Ignore) {
+                Get-Content -LiteralPath $file.FullName -Raw
+            }
         } -Save {
             param($Request)
             $path = Join-Path 'D:\PivotViews' $Request.Key

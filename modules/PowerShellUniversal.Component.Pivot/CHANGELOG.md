@@ -5,6 +5,27 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** the module needs PowerShell 7.6 or later, before 7.4. PowerShell 7.4 and 7.5
+  have had no support from Microsoft since 2026-11-10 ([docs](https://powershell-universal-components.eize.dev/compatibility/#lowest-versions)).
+    - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
+    - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
+      install an environment with 7.6 or later before you update.
+- A store made with `New-UDPivotTemplateStore` runs one call at a time. A call waits up to 30 seconds for its turn;
+  then a save fails with a text that says so, and a report opens without the stored views ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+
+### Fixed
+
+- The help example of `New-UDPivotTemplateStore` and the Valkey example failed as soon as a view was stored: a script
+  block needs `foreach` instead of `Where-Object { }` or `ForEach-Object { }`
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+- Saving, publishing or deleting a view in a tab PSU no longer knows shows an error; it reported success though
+  nothing happened
+  ([docs](https://powershell-universal-components.eize.dev/pivot/saved-view/#when-psu-forgets-an-open-page)).
+
 ## [0.19.0] - 2026-12-23
 
 ### Security
