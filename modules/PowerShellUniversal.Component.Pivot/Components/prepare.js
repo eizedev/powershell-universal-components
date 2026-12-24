@@ -487,52 +487,61 @@ export function dataLoadEvent(detail) {
 // what the reader sees when the server failed without saying why
 export const SERVER_ERROR = "the server reported an error";
 
+// what the reader sees when PSU no longer knows this page. A session keeps the 5 page loads used
+// last (PSU_APP_PAGE_MAX) and drops the handlers of the others, also of a tab that is still open; a tab the
+// browser froze can lose its page too. The answer does not say which, so the text names no cause
+export const PAGE_GONE = "the server no longer knows this page. Reload it, then try again";
+
+const REFUSED = "the server refused";
+
+/* PSU's answer as a value: it arrives as JSON text or read already; any other text is no answer object. */
+function answerValue(response) {
+    if (typeof response !== "string") {
+        return response;
+    }
+    try {
+        return JSON.parse(response);
+    } catch {
+        return null;
+    }
+}
+
+/* The message of an error or answer object, or the fallback when it has none. */
+function messageOf(value, fallback) {
+    const message = value && typeof value === "object" ? value.message ?? value.Message : null;
+    return typeof message === "string" && message ? message : fallback;
+}
+
 /*
  * The answer of a PSU endpoint (-OnSaveTemplate, -OnDeleteTemplate) as an error message, or null when
  * it succeeded. PSU answers with the script block's output as JSON text; a script block that throws
  * answers with an error object, and one that returns @{ error = '...' } (or a hashtable with
- * success = $false and a message) refuses on purpose with that message.
+ * success = $false and a message) refuses on purpose with that message. An event whose handler PSU does
+ * not find ran nothing and still answers 200, with {} (measured on PSU 2026.2.5 and 2026.3.5); a script
+ * block's output is always inside an array: [] without output, [{}] for an empty hashtable.
  */
 export function endpointError(response) {
-    let value = response;
-    if (typeof value === "string") {
-        const text = value.trim();
-        if (!text) {
-            return null;
-        }
-        try {
-            value = JSON.parse(text);
-        } catch {
-            return null;
-        }
-    }
-    if (Array.isArray(value)) {
-        value = value.length === 1 ? value[0] : null;
-    }
-    if (!value || typeof value !== "object") {
+    const answer = answerValue(response);
+    const value = Array.isArray(answer) && answer.length === 1 ? answer[0] : answer;
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
         return null;
     }
-    const get = (key) => value[Object.keys(value).find((k) => k.toLowerCase() === key)];
+    const keys = Object.keys(value);
+    if (keys.length === 0) {
+        return value === answer ? PAGE_GONE : null;
+    }
+    const get = (key) => value[keys.find((k) => k.toLowerCase() === key)];
     // a script block that threw: PSU answers [{ "type": "error", "errorRecords": [{ "location": "" }] }]
     // without the message (measured on PSU 2026.3.4); the message is in the PSU log
-    if (get("type") === "error" || Array.isArray(get("errorrecords"))) {
-        const record = Array.isArray(get("errorrecords")) ? get("errorrecords")[0] : null;
-        const message = record && typeof record === "object" ? record.message ?? record.Message : null;
-        return typeof message === "string" && message ? message : SERVER_ERROR;
+    const records = get("errorrecords");
+    if (get("type") === "error" || Array.isArray(records)) {
+        return messageOf(Array.isArray(records) ? records[0] : null, SERVER_ERROR);
     }
     const error = get("error");
     if (error) {
-        if (typeof error === "string") {
-            return error;
-        }
-        const message = typeof error === "object" ? error.message ?? error.Message : null;
-        return typeof message === "string" && message ? message : "the server refused";
+        return typeof error === "string" ? error : messageOf(error, REFUSED);
     }
-    if (get("success") === false) {
-        const message = get("message");
-        return typeof message === "string" && message ? message : "the server refused";
-    }
-    return null;
+    return get("success") === false ? messageOf({ message: get("message") }, REFUSED) : null;
 }
 
 /*

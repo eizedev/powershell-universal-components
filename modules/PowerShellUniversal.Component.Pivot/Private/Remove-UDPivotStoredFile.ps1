@@ -21,5 +21,5 @@ function Remove-UDPivotStoredFile {
         $target = Join-Path $Context.Folder $FileName
         if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-Item -LiteralPath $target -Force }
     }
-    else { $null = & $Context.Store.Delete ([pscustomobject](Get-UDPivotStoreRequest -Context $Context -FileName $FileName)) }
+    else { $null = Invoke-UDPivotStoreBlock -Store $Context.Store -Name Delete -Request ([pscustomobject](Get-UDPivotStoreRequest -Context $Context -FileName $FileName)) }
 }
