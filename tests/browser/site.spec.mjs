@@ -2303,7 +2303,7 @@ test("Media: the subtitles stand above the player's controls", async ({ page, br
     await expect.poll(() => film.evaluate((el) => el.textTracks.length)).toBe(2);
     await film.evaluate((el) => { el.textTracks[0].mode = "showing"; });
     await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(0);
-    await film.hover();
+    await page.locator('[data-example="what-is-in-the-server-room"] video-skin').hover();
     if (browserName === "firefox") await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues[0].line)).toBeLessThan(-3);
     else await expect.poll(() => film.evaluate((el) => getComputedStyle(el).getPropertyValue("--media-caption-track-y"))).toContain("-16");
 });
