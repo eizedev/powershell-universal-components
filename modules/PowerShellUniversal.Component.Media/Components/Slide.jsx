@@ -19,7 +19,7 @@ export default function Slide({ slide, props, labels, eager }) {
             {slide.image ? <Picture className="udmd-image" source={mediaSource(slide.image, props.allowedUrl, document.baseURI)} alt={slide.alt} missing={labels.blocked} eager={eager} /> : null}
             {caption ? (
                 <div className="udmd-caption">
-                    {slide.title ? <div className="udmd-title">{slide.title}</div> : null}
+                    {slide.title ? <div className="udmd-title">{slide.title}{props.onClick ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg> : null}</div> : null}
                     {slide.text ? <div className="udmd-text">{slide.text}</div> : null}
                     <SlideLink slide={slide} />
                 </div>

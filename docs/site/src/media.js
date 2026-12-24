@@ -14,6 +14,7 @@ import rows from "react-photo-album/rows.css";
 import masonry from "react-photo-album/masonry.css";
 import lightbox from "yet-another-react-lightbox/styles.css";
 import captions from "yet-another-react-lightbox/plugins/captions.css";
+import counter from "yet-another-react-lightbox/plugins/counter.css";
 import thumbnails from "yet-another-react-lightbox/plugins/thumbnails.css";
 import player from "@videojs/html/video/skin.css";
 import media from "../../../modules/PowerShellUniversal.Component.Media/Components/media.css";
@@ -24,7 +25,7 @@ import NumberGroup from "../../../modules/PowerShellUniversal.Component.Media/Co
 import NumberTile from "../../../modules/PowerShellUniversal.Component.Media/Components/NumberTile.jsx";
 import Video from "../../../modules/PowerShellUniversal.Component.Media/Components/Video.jsx";
 
-export const pageStyles = [swiper, cards, coverflow, thumbs, rows, masonry, lightbox, captions, thumbnails, player, media];
+export const pageStyles = [swiper, cards, coverflow, thumbs, rows, masonry, lightbox, captions, counter, thumbnails, player, media];
 
 export const components = { "ud-carousel": Carousel, "ud-gallery": Gallery, "ud-image-compare": ImageCompare, "ud-number": NumberTile, "ud-number-group": NumberGroup, "ud-media-video": Video };
 

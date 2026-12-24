@@ -69,7 +69,7 @@
     }
     #endregion
     #region Pictures
-    @{ Section = 'Pictures'; Title = 'Which pictures do we have of each site?'; Text = 'Click a picture to see it in full size. Go on with the arrow keys, zoom with the wheel.'; Code = {
+    @{ Section = 'Pictures'; Title = 'Which pictures do we have of each site?'; Text = 'Click a picture to see it in full size. Go on with the arrow keys.'; Code = {
             New-UDGallery -Images {
                 foreach ($site in 'Berlin', 'Hamburg', 'Paris', 'Oslo', 'Rome', 'Madrid') {
                     New-UDGalleryImage -Image "/assets/media/$($site.ToLower()).svg" -Alt "Drawing of $site" -Title $site -Text 'Seen from the south.'

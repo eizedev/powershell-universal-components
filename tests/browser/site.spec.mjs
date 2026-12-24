@@ -2460,6 +2460,27 @@ test("Media: a picture opens in full size, and Escape gives the focus back; the 
     await expect.poll(async () => Number(await line.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
 });
 
+test("Media: two missing pictures and long labels each stay in their half on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { example } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    await expect(example.locator(".udmd-side-image")).toHaveCount(2);
+    await example.evaluate((el) => {
+        for (const label of el.querySelectorAll(".udmd-side-label")) label.textContent = "A label with more words than half of the picture has room for";
+        for (const image of el.querySelectorAll("img.udmd-side-image")) image.dispatchEvent(new Event("error"));
+    });
+    await expect(example.locator(".udmd-side .udmd-missing svg")).toHaveCount(2);
+    const parts = await example.evaluate((el) => {
+        const slider = el.querySelector(".udmd-slider").getBoundingClientRect();
+        const textOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+        return { middle: slider.x + slider.width / 2, all: [".udmd-side-label", ".udmd-side .udmd-missing"].flatMap((name) => [...el.querySelectorAll(name)].map((node) => [node.closest(".udmd-side").querySelector(".udmd-side-before") ? "before" : "after", textOf(node).left, textOf(node).right])) };
+    });
+    expect(parts.all).toHaveLength(4);
+    for (const [side, left, right] of parts.all) {
+        if (side === "before") expect(right).toBeLessThanOrEqual(parts.middle);
+        else expect(left).toBeGreaterThanOrEqual(parts.middle);
+    }
+});
+
 test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
     await openPage(page, "/media/video/");
     const film = page.locator('[data-example="what-is-in-the-server-room"] video');

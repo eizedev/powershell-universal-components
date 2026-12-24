@@ -13,7 +13,8 @@ description: "New-UDGallery shows pictures side by side and each one in full siz
 
 --8<-- "examples/which-pictures-do-we-have-of-each-site.md"
 
-In full size, readers page with the arrow keys or a finger, zoom with the wheel or two fingers, and leave with Escape.
+In full size, readers page with the arrow keys or a finger, zoom into a picture larger than the screen
+with the wheel or two fingers, and leave with Escape.
 `-NoLightbox` switches that off, for a gallery whose `-OnClick` opens something of your own.
 
 ### Layouts
@@ -78,7 +79,7 @@ The reader's browser loads the picture, so its server sees the reader's address.
 from data that others write, such as tickets. An allowed server can still redirect a picture elsewhere.
 An empty `-AllowedUrl` allows the app's own server only.
 
-In place of a picture that may not or does not load stands its description. A gallery leaves out one that may not load.
+In place of a picture that may not or does not load stands a sign with its description. A gallery leaves out one that may not load.
 The browser's console names every address `-AllowedUrl` blocked.
 
 The drawings and the film of the examples belong to this site. For your own files, publish a folder of the PSU server

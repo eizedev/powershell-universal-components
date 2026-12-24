@@ -84,10 +84,12 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
             }
         }
         New-UDTypography @heading -Text 'Which type of carousel fits my page?'
-        New-UDTypography @sentence -Text 'Coverflow, a stack, and thumbnails below the slide.'
+        New-UDTypography @sentence -Text 'Coverflow: the neighbours stand turned at the sides.'
         New-UDCarousel -Id 'coverflow' -Label 'Sites, coverflow' -Type Coverflow -Index 2 -Slides $slides
+        New-UDTypography @sentence -Text 'Stack: one slide on the others.'
         New-UDCarousel -Id 'stack' -Label 'Sites, stack' -Type Stack -Slides $slides
-        New-UDCarousel -Id 'thumbnails' -Label 'Sites, thumbnails' -Type Thumbnails -Height '360px' -Slides $slides
+        New-UDTypography @sentence -Text 'Thumbnails: all slides as small pictures below, here with the controls over the picture.'
+        New-UDCarousel -Id 'thumbnails' -Label 'Sites, thumbnails' -Type Thumbnails -Controls Over -Height '360px' -Slides $slides
     }
     New-UDPage -Name 'Gallery' -Url '/gallery' -Content {
         $pictures = {

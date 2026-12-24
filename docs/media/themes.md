@@ -66,7 +66,8 @@ values of the app's stylesheet.
 | `--psu-media-icon-size` | `20px` | the icons in the buttons |
 | `--psu-media-icon-size-number` | `20px` | the icon beside a number |
 | `--psu-media-dot-size` | `8px` | the dots of the carousel |
-| `--psu-media-dot-target` | `24px` | what a finger can hit around a dot |
+| `--psu-media-dot-target` | `24px` | the room around a dot |
+| `--psu-media-touch-target` | `44px` | the least a finger can hit of a button, a dot (in height) or a link |
 | `--psu-media-dot-opacity` | `0.75` | the dots that are not current |
 | `--psu-media-tint` | `8%` | the ground behind an icon and a change, and a number under the mouse |
 | `--psu-media-duration` | `0.2s` | how long a change under the mouse takes |
