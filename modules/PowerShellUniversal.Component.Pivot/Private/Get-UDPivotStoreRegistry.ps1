@@ -10,5 +10,20 @@ function Get-UDPivotStoreRegistry {
     [CmdletBinding()]
     [OutputType([System.Collections.Concurrent.ConcurrentDictionary[string, object]])]
     param()
-    , (Get-UDPivotProcessTable -Name $Script:StoreRegistryName -Type ([System.Collections.Concurrent.ConcurrentDictionary[string, object]]))
+    $domain = [System.AppDomain]::CurrentDomain
+    $registry = $domain.GetData($Script:StoreRegistryName)
+    if ($null -eq $registry) {
+        [System.Threading.Monitor]::Enter($domain)
+        try {
+            $registry = $domain.GetData($Script:StoreRegistryName)
+            if ($null -eq $registry) {
+                $registry = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new()
+                $domain.SetData($Script:StoreRegistryName, $registry)
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($domain)
+        }
+    }
+    , $registry
 }

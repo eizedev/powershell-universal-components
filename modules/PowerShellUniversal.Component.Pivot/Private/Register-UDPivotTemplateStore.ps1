@@ -14,14 +14,12 @@ function Register-UDPivotTemplateStore {
     [OutputType([string])]
     param([Parameter(Mandatory)][hashtable]$Settings)
     # the same report with the same settings gets the same key on every render; the entry is replaced,
-    # so the latest settings are the ones the handlers use
+    # so the latest store object (its script blocks) is the one the handlers use
     $identity = [ordered]@{
         App        = $Settings.App
         Report     = $Settings.Report
         Kind       = $Settings.Store.Kind
         Path       = $Settings.Store.Path
-        # a custom store made anew for each page has values of its own: a page keeps to its store
-        Store      = $Settings.Store.Id
         Max        = '{0}/{1}' -f $Settings.Store.MaxUserViews, $Settings.Store.MaxSharedViews
         AdminRole  = @($Settings.AdminRole) -join [char]1
         SourceId   = $Settings.SourceId
@@ -32,7 +30,10 @@ function Register-UDPivotTemplateStore {
     $registry = Get-UDPivotStoreRegistry
     $entry = [pscustomobject]@{ Settings = $Settings; Updated = [datetime]::UtcNow }
     $registry[$key] = $entry
-    # reports with a store created per render (a new key each time)
-    while ($registry.Count -gt $Script:MaxStoreRegistryEntries) { $removed = $null; [void]$registry.TryRemove((Get-UDPivotStoreRegistryExcess), [ref]$removed) }
+    if ($registry.Count -gt $Script:MaxStoreRegistryEntries) {
+        # reports with a store created per render (a new key each time): drop the oldest
+        $oldest = $registry.GetEnumerator() | Sort-Object { $_.Value.Updated } | Select-Object -First ($registry.Count - $Script:MaxStoreRegistryEntries)
+        foreach ($old in $oldest) { $removed = $null; [void]$registry.TryRemove($old.Key, [ref]$removed) }
+    }
     $key
 }

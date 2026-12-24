@@ -22,13 +22,10 @@ function New-UDPivotTemplateStore {
         - Publish (optional): as Save with Scope 'shared' and User the publisher. Without it, publishing
           calls Save with Scope 'shared'.
 
-        Throw to refuse: the reader sees the message.
-
-        Each call runs a copy of the script block, in the runspace of the reader's page or event. It gets
-        the app's variables and functions the block names, also through helper blocks and functions, with
-        the values they have when this command runs: set them before. A variable a block assigns is gone
-        after the call; an object is shared by all calls, not copied, unless it holds script blocks; other objects in it are shared. The reader is $Request.User, not $User. Import the modules a block uses inside it. This
-        command stops with an error for the few things a copy cannot use; the docs page on a store of your own lists them.
+        Throw to refuse: the reader sees the message. The script blocks run in the runspace of the app
+        script that defined them and do not see $User or $Roles: use $Request. PSU runs event handlers
+        in runspaces of their own, so a script block needs every module and variable it uses (Import-Module
+        inside it).
     .PARAMETER Get
         Returns the views of one scope (and user).
     .PARAMETER Save
@@ -42,7 +39,7 @@ function New-UDPivotTemplateStore {
     .PARAMETER MaxSharedViews
         The most shared views. Default: 200.
     .EXAMPLE
-        # one file per view under a folder (the docs have SQL Server, Valkey and S3)
+        # one file per view under a folder (the stores page has SQL Server, Valkey and S3)
         $store = New-UDPivotTemplateStore -Get {
             param($Request)
             $folder = if ($Request.Scope -eq 'shared') { 'shared' } else { 'users/' + $Request.UserKey }
@@ -60,7 +57,7 @@ function New-UDPivotTemplateStore {
     .OUTPUTS
         System.Management.Automation.PSCustomObject (UDPivotTemplateStore)
     .LINK
-        https://powershell-universal-components.eize.dev/pivot/own-store/
+        https://powershell-universal-components.eize.dev/pivot/stores/
     #>
     # describes a store; changes nothing itself, so no ShouldProcess
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
@@ -77,27 +74,15 @@ function New-UDPivotTemplateStore {
     # -ErrorVariable gets the error itself, not each step it took through the module
     $errorMark = Get-UDPivotErrorMark -Cmdlet $PSCmdlet
     trap { Reset-UDPivotErrorVariable -Mark $errorMark; throw $_ }
-    $block = @{ Get = $Get; Save = $Save; Delete = $Delete }
-    if ($Publish) { $block['Publish'] = $Publish }
-    $code = Get-UDPivotStoreCode -Block $block -SessionState $PSCmdlet.SessionState
-    $list = { ($args[0] | ForEach-Object { "`$$_" }) -join ', ' }
-    if ($code.Assigned.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks change {0}. Each call works on its own copy, so the app and the next call do not see the new value.' -f (& $list $code.Assigned)) }
-    if ($code.Shared.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks write to {0}, which all readers share: what one call writes, the others see. Make it inside the script block, or keep it in a ConcurrentDictionary with a key of its own for each reader ($Request.UserKey, which is $null for shared views).' -f ($code.Shared -join ', ')) }
-    if ($code.Empty.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks use {0}, which the app has not set here; empty in each call. The reader is $Request.User.' -f (& $list $code.Empty)) }
-    if ($code.Missing.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks call {0}, which is not found here. Define a function before the store is made, and with "function global:" when a function of a module makes the store; install a program on the PSU server.' -f ($code.Missing -join ', ')) }
-    if ($code.Unread.Count) { Write-Warning ('New-UDPivotTemplateStore: the script blocks make objects of {0}, a class of another file. What its methods use of the app is not found there: pass it to the constructor.' -f ($code.Unread -join ', ')) }
-    $id = [guid]::NewGuid().ToString('n')
-    (Get-UDPivotStoreCodeTable).Add($id, $code)
-    $store = [pscustomobject]@{
+    [pscustomobject]@{
         PSTypeName     = 'UDPivotTemplateStore'
         Kind           = 'Custom'
         Path           = $null
-        Id             = $id
+        Get            = $Get
+        Save           = $Save
+        Delete         = $Delete
+        Publish        = $Publish
         MaxUserViews   = $MaxUserViews
         MaxSharedViews = $MaxSharedViews
     }
-    # PowerShell builds an object's type names when they are first read, and not safely for two pages that
-    # do so at once: one of them would not know the store
-    $null = $store.PSObject.TypeNames.Count
-    $store
 }

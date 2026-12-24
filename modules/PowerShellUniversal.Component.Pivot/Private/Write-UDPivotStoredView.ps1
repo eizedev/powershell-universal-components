@@ -49,6 +49,6 @@ function Write-UDPivotStoredView {
     $save = Get-UDPivotStoreRequest -Context $Context -FileName $FileName
     $save['Json'] = $Json
     $save['View'] = $View
-    $block = if ($Publish -and (Get-UDPivotStoredCode -Store $Context.Store).Block['Publish']) { 'Publish' } else { 'Save' }
-    $null = Invoke-UDPivotStoreBlock -Store $Context.Store -Name $block -Request ([pscustomobject]$save)
+    if ($Publish -and $Context.Store.Publish) { $null = & $Context.Store.Publish ([pscustomobject]$save) }
+    else { $null = & $Context.Store.Save ([pscustomobject]$save) }
 }

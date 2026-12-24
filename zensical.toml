@@ -73,7 +73,6 @@ nav = [
       { "Several tabs and the reader's view" = "pivot/saved-view.md" },
       { "Links into a report" = "pivot/links.md" },
       { "Template stores" = "pivot/stores.md" },
-      { "Your own store" = "pivot/own-store.md" },
       { "Roles and your own code" = "pivot/roles.md" },
       { "The $schema of a view file" = "pivot/schema.md" },
       { "How ids and names are built" = "pivot/ids.md" },

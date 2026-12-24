@@ -19,7 +19,7 @@ function Get-UDPivotStoredView {
         return @(Get-UDPivotTemplateFile -Path $Context.Folder -MaxCount $Script:MaxTemplates)
     }
     $index = 0
-    @(foreach ($entry in @(Invoke-UDPivotStoreBlock -Store $Context.Store -Name Get -Request ([pscustomobject]$Context.Request))) {
+    @(foreach ($entry in @(& $Context.Store.Get ([pscustomobject]$Context.Request))) {
             $index++
             if ($null -eq $entry) { continue }
             if ($index -gt $Script:MaxTemplates) { Write-Warning ('Pivot template store: more than {0} {1} views; the rest is left out.' -f $Script:MaxTemplates, $Context.Scope); break }
