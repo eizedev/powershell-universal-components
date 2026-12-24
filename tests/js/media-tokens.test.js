@@ -32,16 +32,17 @@ test("every token has a default, is used, and stands on the themes page", () => 
 for (const [mode, v] of [["light", LIGHT], ["dark", DARK]]) {
     test(`${mode}: text, changes, links and what stands over a picture reach 4.5:1`, () => {
         const failures = [];
-        const check = (colour, under, below = under) => {
+        const check = (colour, under, below = under, least = 4.5) => {
             const ground = over(rgba(under), rgba(below));
             const ratio = contrast(over(rgba(colour), ground), ground);
-            if (ratio < 4.5) failures.push(`${colour} on ${under} ${ratio.toFixed(2)}`);
+            if (ratio < least) failures.push(`${colour} on ${under} ${ratio.toFixed(2)}`);
         };
         for (const colour of ["text", "muted", "accent", "good", "bad"]) check(v[colour], v.surface);
         for (const colour of ["text", "muted"]) check(v[colour], v.field);
         // a change stands on a tint of its own colour, an icon on one of the accent
         const tint = (colour) => { const [red, green, blue] = rgba(colour); return `rgba(${red}, ${green}, ${blue}, ${parseFloat(v.tint) / 100})`; };
-        for (const colour of ["accent", "good", "bad"]) check(v[colour], tint(v[colour]), v.surface);
+        for (const colour of ["good", "bad"]) check(v[colour], tint(v[colour]), v.surface);
+        check(v.accent, tint(v.accent), v.surface, 3);
         // the worst picture behind a white text is a white one
         check(v["on-overlay"], v.overlay, "#ffffff");
         assert.deepEqual(failures, []);

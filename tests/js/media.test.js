@@ -19,7 +19,7 @@ try {
 }
 const components = "../../modules/PowerShellUniversal.Component.Media/Components";
 const { mediaSource } = await import(`${components}/sources.js`);
-const { numberParts, trendOf } = await import(`${components}/numberParts.js`);
+const { lengthOf, numberParts, trendOf } = await import(`${components}/numberParts.js`);
 const { carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
 const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
 const { lightboxLabels } = await import(`${components}/lightboxOptions.js`);
