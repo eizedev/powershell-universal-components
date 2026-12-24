@@ -12,6 +12,8 @@ function Get-UDPivotTemplateFile {
         The folders.
     .PARAMETER MaxCount
         The most templates returned. Default: 500.
+    .PARAMETER Strict
+        Throw when a folder that exists cannot be read, instead of finding no files there.
     .EXAMPLE
         Get-UDPivotTemplateFile -Path (Join-Path $PSScriptRoot 'views')
     .OUTPUTS
@@ -19,10 +21,12 @@ function Get-UDPivotTemplateFile {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param([Parameter(Mandatory)][string[]]$Path, [int]$MaxCount = $Script:MaxTemplates)
+    param([Parameter(Mandatory)][string[]]$Path, [int]$MaxCount = $Script:MaxTemplates, [switch]$Strict)
     $count = 0
     foreach ($folder in $Path) {
         if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+        # Get-ChildItem with -Filter reports no error for a folder it cannot read, .NET does
+        if ($Strict) { [void][System.IO.Directory]::GetFiles($folder, '*.pivotkit.json') }
         $files = Get-ChildItem -LiteralPath $folder -Filter '*.pivotkit.json' -File -ErrorAction SilentlyContinue | Sort-Object Name
         foreach ($file in $files) {
             if ($count -ge $MaxCount) {

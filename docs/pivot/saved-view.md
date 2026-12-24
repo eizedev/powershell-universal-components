@@ -38,6 +38,20 @@ For a view that follows the reader to other devices, store it per `$User` (as a
 [template store](stores.md#template-stores-templatestore) does), either on every change or with an
 explicit "save as my default", and pass it as `-SavedView`.
 
+## When PSU forgets an open page
+
+PSU keeps the 5 page loads of a session that were used last. Every new tab and every reload counts. It
+also drops a page that was idle for too long. The older tab stays open, but its events no longer reach the app
+([Sessions](https://docs.devolutions.net/powershell-universal/apps/sessions#pages-within-a-session)).
+A reader who then saves, publishes or deletes a view on the server reads that the server no longer knows
+this page and that a reload helps. The tab keeps its view over the reload, also an unsaved one, unless the
+app then sends another `-View`. Other events, such as `-OnViewChange`, do not run and show nothing.
+
+To keep more pages, set the environment variable `PSU_APP_PAGE_MAX` of the PSU server to a higher number.
+Each page takes memory on the server.
+
+## Reports without `-Id`
+
 Without `-Id` the report is identified by its page and its place in the app script (the line of the
 `New-UDPivotReport` call) together with its column names, so two reports on one page keep their own
 views. Set `-Id` if reports are added or removed dynamically, or when one call builds several reports

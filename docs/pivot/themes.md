@@ -146,7 +146,8 @@ app's toggle without a reload, keeping the reader's view ([Views](views.md#the-s
 and redo start over. The theme it shows is `data-pk-theme="light"` or `"dark"` on its root, where the
 stylesheet above sets the values, so a report pinned with `-Theme Light` or `-Theme Dark` takes its own
 theme's values in either app mode. A property set only on `:root` reaches both modes: keep it to values
-both share, as corners, font weights and the font. The admin panel of `-AdminRole` sits outside the
-report's theme and takes `--psu-pivot-radius`, `--psu-pivot-radius-sm` and `--psu-pivot-weight-strong` from `:root`.
+both share, as corners, font weights and the font. The admin panel of `-AdminRole` and the notices above
+the report sit outside its theme and take `--psu-pivot-radius`, `--psu-pivot-radius-sm`
+and `--psu-pivot-weight-strong` from `:root`.
 
 Next: [Views](views.md), [Templates, view files and roles](templates.md), [Events, security and limits](events.md), [Reference](reference.md).

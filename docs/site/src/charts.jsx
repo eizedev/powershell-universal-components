@@ -102,6 +102,8 @@ function propsOf(example, el, listScripts) {
             props[key] = (data) => showEvent(el, name, data);
         }
     }
+    // -TemplateStore: no server here, so the store holds nothing yet
+    if (props.onListTemplates) props.onListTemplates = async () => [{ templates: "[]", failed: false }];
     return props;
 }
 

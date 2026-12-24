@@ -5,6 +5,45 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
+### Added
+
+- `-LoadTimeoutSec` of `New-UDPivotTemplateStore` and `New-UDPivotFileTemplateStore`: how long a report waits for its
+  saved views, 10 seconds by default
+  ([docs](https://powershell-universal-components.eize.dev/pivot/templates/#while-the-views-of-a-store-load)).
+
+### Changed
+
+- **Breaking:** the module needs PowerShell 7.6 or later, before 7.4. PowerShell 7.4 and 7.5
+  have had no support from Microsoft since 2026-11-10 ([docs](https://powershell-universal-components.eize.dev/compatibility/#lowest-versions)).
+    - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
+    - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
+      install an environment with 7.6 or later before you update.
+- A report with a store on the server opens at once and loads the saved views afterwards: a slow store held up the whole
+  page. If they are not there after 10 seconds, a line above the report says so and offers to try again, and the app's
+  log has a warning
+  ([docs](https://powershell-universal-components.eize.dev/pivot/templates/#while-the-views-of-a-store-load)).
+- **Breaking:** the saved views of a store are listed for the signed-in user, as they already were saved, no longer for
+  `-UserName` and `-Roles`, and the object `New-UDPivotReport` returns does not hold them
+  ([docs](https://powershell-universal-components.eize.dev/pivot/roles/#user-and-roles-of-the-page)).
+    - Who is affected: an app that passes a `-UserName` or `-Roles` other than the signed-in user's, for example to show a
+      colleague's views, and a script that reads stored views from `templates` of the object `New-UDPivotReport` returns.
+    - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
+      `-TemplatePath` are still in `templates`; read stored views from your storage.
+- A store made with `New-UDPivotTemplateStore` runs one call at a time. A save waits up to 15 seconds for its turn, then
+  it fails with a text that says so. With a slow storage and many reports opened at once, some may need **Try again**
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+
+### Fixed
+
+- The help example of `New-UDPivotTemplateStore` and the Valkey example failed as soon as a view was stored: a script
+  block needs `foreach` instead of `Where-Object { }` or `ForEach-Object { }`
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/#on-your-own-storage-new-udpivottemplatestore)).
+- Saving, publishing or deleting a view in a tab PSU no longer knows shows an error; it reported success though
+  nothing happened
+  ([docs](https://powershell-universal-components.eize.dev/pivot/saved-view/#when-psu-forgets-an-open-page)).
+
 ## [0.19.0] - 2026-12-23
 
 ### Security

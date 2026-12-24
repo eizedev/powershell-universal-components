@@ -4,8 +4,9 @@ function Resolve-UDPivotReportTemplate {
         The templates of New-UDPivotReport, its template store and who may change shared views.
     .DESCRIPTION
         Checks the template parameters, finds the reader and whether one of -AdminRole is theirs, lists
-        the store's views and the shipped ones, registers the store's event handlers and builds the
-        props the report gets for them.
+        the shipped views, registers the store's event handlers and builds the props the report gets for
+        them. The store itself is not read here: the report asks for its views once it is shown
+        (OnListTemplates), so a slow store does not hold up the page.
     .PARAMETER Bound
         New-UDPivotReport's $PSBoundParameters.
     .PARAMETER Cmdlet
@@ -22,7 +23,7 @@ function Resolve-UDPivotReportTemplate {
         $templates = Resolve-UDPivotReportTemplate -Bound $PSBoundParameters -Cmdlet $PSCmdlet -Source $dataSource -SchemaUrl $schemaAddress -StorageKey $storageKey
     .OUTPUTS
         PSCustomObject with Props (hashtable), Handlers (event parameter name to Endpoint), IsAdmin,
-        Count (templates) and StoreKind.
+        and StoreKind.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -44,8 +45,7 @@ function Resolve-UDPivotReportTemplate {
         $userRoles = if ($Bound.ContainsKey('Roles')) { $Bound['Roles'] } else { @($Cmdlet.SessionState.PSVariable.GetValue('Roles')) }
         $isAdmin = Test-UDPivotRole -Roles $userRoles -AdminRole $Bound['AdminRole']
     }
-    $storeViews = if ($store) { Get-UDPivotStoreView -Store $store -UserName $user -SourceId $Source.id -IsAdmin $isAdmin } else { @{ shared = @(); user = @() } }
-    $list = Merge-UDPivotTemplateList -Shipped (Get-UDPivotShippedTemplate -Bound $Bound -SourceId $Source.id) -StoreView $storeViews
+    $list = Get-UDPivotShippedTemplate -Bound $Bound -SourceId $Source.id
     $props = @{}
     $handlers = @{}
     if ($store) {
@@ -59,17 +59,17 @@ function Resolve-UDPivotReportTemplate {
             SchemaUrl  = $SchemaUrl
         }
         $handlers = New-UDPivotStoreEndpoint -Settings $settings -UserName $user -IsAdmin $isAdmin
+        $props['loadTimeoutSec'] = $store.LoadTimeoutSec
         if (-not $user) { $props['templateStore'] = 'browser' }
     }
     elseif ($Bound['TemplateStore'] -eq 'Browser') { $props['templateStore'] = 'browser' }
     Limit-UDPivotTemplateList -List $list
-    if ($Bound.ContainsKey('Templates') -or $Bound['TemplatePath'] -or $store) { $props['templates'] = $list.ToArray() }
+    if ($Bound.ContainsKey('Templates') -or $Bound['TemplatePath']) { $props['templates'] = $list.ToArray() }
     if ($isAdmin -and ($handlers['OnPublishTemplate'] -or $Bound['OnPublishTemplate'])) { $props['canPublish'] = $true }
     [pscustomobject]@{
         Props     = $props
         Handlers  = $handlers
         IsAdmin   = $isAdmin
-        Count     = $list.Count
         StoreKind = if ($store) { $store.Kind } elseif ($props['templateStore']) { 'Browser' } else { $null }
     }
 }

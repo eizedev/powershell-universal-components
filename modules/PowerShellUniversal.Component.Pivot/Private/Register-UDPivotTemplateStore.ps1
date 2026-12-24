@@ -21,6 +21,7 @@ function Register-UDPivotTemplateStore {
         Kind       = $Settings.Store.Kind
         Path       = $Settings.Store.Path
         Max        = '{0}/{1}' -f $Settings.Store.MaxUserViews, $Settings.Store.MaxSharedViews
+        Timeout    = $Settings.Store.LoadTimeoutSec
         AdminRole  = @($Settings.AdminRole) -join [char]1
         SourceId   = $Settings.SourceId
         SourceName = $Settings.SourceName

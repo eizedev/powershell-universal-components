@@ -1,8 +1,12 @@
 function Get-UDPivotStoreView {
     <#
     .SYNOPSIS
-        The views a template store holds for a report: the shared ones and the reader's own. A broken
-        store must not break the page: its views are left out with a warning.
+        The views a template store holds for a report, as the answer the report gets: the shared ones and
+        the reader's own.
+    .DESCRIPTION
+        One list at a time of all stores of New-UDPivotTemplateStore, which run one call at a time, and
+        a few of a folder of view files. While it is busy, the answer says so at once, and the browser asks again:
+        a call that waits here, or for a share that hangs, keeps a runspace of the app.
     .PARAMETER Store
         A store of New-UDPivotFileTemplateStore or New-UDPivotTemplateStore.
     .PARAMETER UserName
@@ -12,9 +16,9 @@ function Get-UDPivotStoreView {
     .PARAMETER IsAdmin
         The reader may delete shared views.
     .EXAMPLE
-        $storeViews = Get-UDPivotStoreView -Store $store -UserName $user -SourceId 'tickets' -IsAdmin:$false
+        Get-UDPivotStoreView -Store $store -UserName $user -SourceId 'tickets' -IsAdmin $false
     .OUTPUTS
-        System.Collections.Hashtable: shared and user, each a list of templates as the report takes them.
+        System.Collections.Hashtable: busy, or the answer of Read-UDPivotStoreView.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -24,15 +28,11 @@ function Get-UDPivotStoreView {
         [Parameter(Mandatory)][AllowEmptyString()][string]$SourceId,
         [bool]$IsAdmin
     )
-    $views = @{ shared = @(); user = @() }
-    foreach ($scope in 'shared', 'user') {
-        if ($scope -eq 'user' -and -not $UserName) { continue }
-        try {
-            $views[$scope] = @(foreach ($t in @(Invoke-UDPivotTemplateStore -Store $Store -Action List -Scope $scope -UserName $UserName -SourceId $SourceId)) {
-                    [pscustomobject]@{ name = $t.Name; view = $t.View; scope = $scope; deletable = ($scope -eq 'user' -or $IsAdmin) }
-                })
-        }
-        catch { Write-Warning ('Pivot template store ({0} views) left out: {1}' -f $scope, $_.Exception.Message) }
+    $request = @{ Store = $Store; UserName = $UserName; SourceId = $SourceId; IsAdmin = $IsAdmin }
+    $lockName = if ($Store.Kind -eq 'File') { 'list {0} of {1}' -f (Get-Random -Maximum $Script:MaxFolderLists), $Store.Path } else { $Script:CustomStoreLockName }
+    try { Invoke-UDPivotStoreLock -Name $lockName -TimeoutSec $Script:StoreListLockTimeoutSec -ScriptBlock { Read-UDPivotStoreView @request } }
+    catch {
+        if ($_.Exception.Message -ne $Script:StoreBusyText) { throw }
+        @{ busy = $true }
     }
-    $views
 }
