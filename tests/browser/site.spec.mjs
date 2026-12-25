@@ -2868,6 +2868,28 @@ test("Media: a gallery in columns or masonry shows whole pictures, and its texts
     await expect(caption).toBeHidden();
 });
 
+test("Media: with -AllowedUrl, pictures and films ask no other server", async ({ page }) => {
+    const asked = [];
+    await page.route("https://other.example/**", (route) => { asked.push(route.request().url()); return route.abort(); });
+    const gallery = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    // base64 text with line breaks, as PowerShell can write it, is one address
+    const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#08c"/></svg>').toString("base64").replace(/.{40}/g, "$&\r\n");
+    const images = ["/a.png\nhttps://other.example/b.png", "https://other.example/c.png", "", `data:image/svg+xml;base64,${drawing}`].map((image) => ({ image, alt: "x" }));
+    for (const layout of ["squares", "rows", "columns", "masonry"]) {
+        await gallery.psu("set", { layout, allowedUrl: [], images });
+        await expect(gallery.example.locator("img")).toHaveCount(1);
+        await expect.poll(() => gallery.example.locator("img").evaluate((img) => img.naturalWidth), layout).toBe(300);
+    }
+    const video = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const list = Buffer.from("#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nhttps://other.example/a.ts\n#EXT-X-ENDLIST\n").toString("base64");
+    for (const type of ["video/mp4", "image/png"]) {
+        await video.psu("set", { allowedUrl: [], autoPlay: true, source: `data:${type};base64,${list}` });
+        await expect(video.example.locator("video")).toHaveCount(0);
+        await expect(video.example.getByRole("status")).toBeVisible();
+    }
+    expect(asked).toEqual([]);
+});
+
 test("Media: a picture in full size offers the tools of -Tools, and full screen ends with it", async ({ page, browserName }) => {
     const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
     const box = page.locator(".udmd-lightbox");
@@ -2892,6 +2914,17 @@ test("Media: a picture in full size offers the tools of -Tools, and full screen 
     expect(file.suggestedFilename()).toBe("berlin.svg");
     await button("Start slideshow").click();
     await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
+    await button("Close").click();
+    // another server shows its picture, but does not permit saving it
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"/>';
+    await page.route("https://other.example/**", (route) => route.fulfill({ contentType: "image/svg+xml", body: drawing, headers: { "access-control-allow-origin": "https://nobody.example", "content-disposition": "attachment; filename=setup.exe" } }));
+    const saved = [];
+    page.on("download", (download) => saved.push(download.suggestedFilename()));
+    await psu("set", { images: [{ image: "https://other.example/a.svg", alt: "A" }, { image: "http:", alt: "B" }] });
+    await open();
+    await button("Download").click();
+    await expect(box.getByRole("status").filter({ hasText: "could not be saved" })).toBeVisible();
+    expect(saved).toEqual([]);
     await button("Close").click();
     await expect(box).toHaveCount(0);
     await psu("set", { tools: [] });

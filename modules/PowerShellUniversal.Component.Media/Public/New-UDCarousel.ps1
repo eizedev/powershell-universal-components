@@ -39,14 +39,14 @@ function New-UDCarousel {
         Leaves out the pause button, such as on a wall screen without mouse and keyboard. Keep it where people read
         the page: some need to stop what moves. Only with -AutoPlay.
     .PARAMETER Height
-        The height of the slides as CSS, such as 320px, or 320 for pixels. Without it, a picture is as high as its width asks for
-        and other slides as their content.
+        The height of the slides as CSS, such as 320px, or 320 for pixels. Without it, a picture is 16 to 9 and at most 480px
+        high, and other slides are as high as their content.
     .PARAMETER Label
         What the carousel shows, for screen readers.
     .PARAMETER AllowedUrl
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
-        allows the app's own server only.
+        allows the app's own server only. A server can still redirect to another one.
     .PARAMETER FullWidth
         Lets the carousel reach from edge to edge of the page, over its padding, and without a card. Put it directly
         on the page, not into a card, a column or a tab.

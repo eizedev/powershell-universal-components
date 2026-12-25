@@ -76,7 +76,7 @@ the most an Excel cell holds.
   ([What a definition may do](survey/schema.md#what-a-definition-may-do)). A form built with the commands calls only
   its app's own script blocks.
 - **Media**: the browser loads the pictures, videos and subtitles the app names, from any server unless
-  `-AllowedUrl` limits it ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
+  `-AllowedUrl` limits it; an allowed server may redirect elsewhere ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
   commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
   opens only when a reader clicks it.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public

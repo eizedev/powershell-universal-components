@@ -2,7 +2,7 @@
 
 Pictures, films and key figures for PowerShell Universal apps: numbers that roll to their value, carousels, picture
 galleries, before-and-after comparisons and a video player. Each is one command. It stands on PSU's own card, follows the
-app's light and dark theme and fits a phone, without a style around it.
+app's light and dark theme and fits narrow windows, without a style around it.
 
 ```powershell
 New-UDNumberGroup -Content {

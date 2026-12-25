@@ -148,9 +148,14 @@ Describe 'New-UDCarousel' {
     It 'names the way out for another component between the slides' {
         { New-UDCarousel -Slides { New-UDNumber 1 } } | Should -Throw '*New-UDCarouselSlide -Content*'
     }
+    It 'takes a picture whose address is empty, as a row without one has it' {
+        (New-UDGalleryImage -Image '' -Alt 'Rack').image | Should -BeExactly ''
+    }
     It 'warns about a picture without -Alt, not about one that is said to decorate' {
-        New-UDCarouselSlide -Image '/a.png' -WarningVariable missing -WarningAction SilentlyContinue | Out-Null
+        New-UDCarouselSlide -Image 'https://user:marker@cdn.example.com/a.png?sig=marker' -WarningVariable missing -WarningAction SilentlyContinue | Out-Null
         $missing | Should -HaveCount 1
+        $missing[0].Message | Should -Match 'in line [1-9]'
+        $missing[0].Message | Should -Not -Match 'marker'
         New-UDCarouselSlide -Image '/a.png' -Alt '' -WarningVariable none -WarningAction SilentlyContinue | Out-Null
         $none | Should -HaveCount 0
     }

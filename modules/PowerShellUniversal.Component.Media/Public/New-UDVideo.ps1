@@ -36,8 +36,8 @@ function New-UDVideo {
     .PARAMETER AllowedUrl
         The web addresses the video, its picture and subtitles may come from, each with everything below it, besides the
         app's own server. Without it, they may come from anywhere. Give it when the addresses come from data
-        others write. An empty list
-        allows the app's own server only.
+        others write. An empty list allows the app's own server only. With it, a video given as data: text is not
+        loaded. A server can still redirect to another one, and a video there can name others.
     .PARAMETER FullWidth
         Lets the video reach from edge to edge of the page, over its padding, and without a card. Put it directly
         on the page, not into a card, a column or a tab.

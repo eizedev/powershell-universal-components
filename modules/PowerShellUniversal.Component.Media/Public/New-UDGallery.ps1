@@ -18,7 +18,7 @@ function New-UDGallery {
     .PARAMETER AllowedUrl
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
-        allows the app's own server only.
+        allows the app's own server only. A server can still redirect to another one.
     .PARAMETER NoLightbox
         A click only runs -OnClick and enlarges nothing. Not together with -Tools, -Loop and -Interval.
     .PARAMETER Tools
@@ -39,7 +39,7 @@ function New-UDGallery {
     .PARAMETER Labels
         Texts of the controls to replace: blocked, noImages, image, open, lightbox, position, previousImage, nextImage,
         close, zoomIn, zoomOut, fullScreen, exitFullScreen,
-        playSlideshow, pauseSlideshow, download, rotateLeft, rotateRight, thumbnails, showCaptions, hideCaptions.
+        playSlideshow, pauseSlideshow, download, downloadFailed, rotateLeft, rotateRight, thumbnails, showCaptions, hideCaptions.
     .PARAMETER ClassName
         A CSS class for the outer element.
     .PARAMETER Style
@@ -74,7 +74,7 @@ function New-UDGallery {
         [hashtable]$Style,
         [Endpoint]$OnClick
     )
-    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'fullScreen', 'exitFullScreen', 'playSlideshow', 'pauseSlideshow', 'download', 'rotateLeft', 'rotateRight', 'thumbnails', 'showCaptions', 'hideCaptions'
+    Assert-UDMediaLabel -Command 'New-UDGallery' -Labels $Labels -Known 'blocked', 'noImages', 'image', 'open', 'lightbox', 'position', 'previousImage', 'nextImage', 'close', 'zoomIn', 'zoomOut', 'fullScreen', 'exitFullScreen', 'playSlideshow', 'pauseSlideshow', 'download', 'downloadFailed', 'rotateLeft', 'rotateRight', 'thumbnails', 'showCaptions', 'hideCaptions'
     if ($PSBoundParameters.ContainsKey('Interval') -and 'Slideshow' -notin $Tools) { Stop-UDMedia -Id 'Parameters' -Message 'New-UDGallery: -Interval needs Slideshow in -Tools.' }
     $component = @{
         type     = 'ud-gallery'
