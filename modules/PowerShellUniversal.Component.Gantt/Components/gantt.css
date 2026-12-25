@@ -1,0 +1,660 @@
+/*
+ * The Gantt chart's look: one framed surface on the PSU page (a toolbar band, the table with the chart
+ * and the detail panel), following PSU's light and dark theme and themable from the app's stylesheet.
+ * Every visual value is a token: colours, sizes, spacing, radii, fonts. Literals live only in the
+ * --psu-default-gantt-* declarations below (light, then dark); tests/js/gantt-tokens.test.js fails on
+ * any other, except hairlines (1px), 0, 50 % and 100 % shapes and the visually hidden helper. Three
+ * layers, the first one set wins:
+ *   1. --psu-gantt-*   set on :root by the app's stylesheet, for this module only;
+ *   2. --psu-chart-*   the properties the ECharts and pivot modules read (text, muted, grid, accent,
+ *                      font size, series colours 1-12), so one corporate palette themes them all;
+ *   3. --psu-default-gantt-* below: PSU's own look, per mode, the event calendar's values where both
+ *                      have one.
+ * The resolved values are --udgt-* on the component's root; the rules use only those. SVAR's parts get
+ * them through its --wx-* properties; the few rules on its wx-* classes stand in one block. The tokens
+ * are documented in docs/gantt/themes.md (tests/js/gantt-tokens.test.js keeps both in step).
+ *
+ * Task types take the colour slot of their position (shared/js/typeList.js): slot n is
+ * --psu-gantt-type-n, then --psu-chart-n, then a calm default. A bar is a tint of its colour, its done
+ * part a stronger one.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udgt {
+    --psu-default-gantt-background: #ffffff;
+    --psu-default-gantt-surface: #f5f6f8;
+    --psu-default-gantt-surface-hover: #eaecef;
+    --psu-default-gantt-text: rgba(0, 0, 0, 0.87);
+    --psu-default-gantt-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-gantt-border: #e0e0e0;
+    --psu-default-gantt-border-strong: #c4c4c4;
+    --psu-default-gantt-accent: #1976d2;
+    /* text and icons on an accent fill: the active view */
+    --psu-default-gantt-on-accent: #ffffff;
+    --psu-default-gantt-danger: #c62828;
+    --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-gantt-tint: 14%;
+    --psu-default-gantt-progress-tint: 38%;
+    --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 12%, var(--udgt-background));
+    --psu-default-gantt-today: #d84315;
+    --psu-default-gantt-marker: #5b6f82;
+    --psu-default-gantt-free-time: rgba(0, 0, 0, 0.035);
+    --psu-default-gantt-link: #7d8590;
+    --psu-default-gantt-summary: #57606a;
+    --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
+    --psu-default-gantt-type-1: #1769aa;
+    --psu-default-gantt-type-2: #b45309;
+    --psu-default-gantt-type-3: #2f7d55;
+    --psu-default-gantt-type-4: #57606a;
+    --psu-default-gantt-type-5: #7b4fb0;
+    --psu-default-gantt-type-6: #0f7c86;
+    --psu-default-gantt-type-7: #a3364a;
+    --psu-default-gantt-type-8: #6b6b16;
+    --psu-default-gantt-type-9: #375a9e;
+    --psu-default-gantt-type-10: #8a5a2b;
+    --psu-default-gantt-type-11: #5b6f82;
+    --psu-default-gantt-type-12: #9b4d96;
+    /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
+       font (the documentation site's grows on wide windows) while the panel and rows stay */
+    --psu-default-gantt-font-size: max(14px, 1em);
+    --psu-default-gantt-font-size-small: 13px;
+    --psu-default-gantt-font-size-title: 18px;
+    --psu-default-gantt-weight-strong: 600;
+    --psu-default-gantt-radius: 8px;
+    --psu-default-gantt-radius-small: 4px;
+    --psu-default-gantt-space-1: 4px;
+    --psu-default-gantt-space-2: 8px;
+    --psu-default-gantt-space-3: 12px;
+    --psu-default-gantt-space-4: 16px;
+    --psu-default-gantt-control-height: 36px;
+    --psu-default-gantt-height: 680px;
+    --psu-default-gantt-panel-width: 340px;
+    --psu-default-gantt-panel-collapsed-width: calc(var(--udgt-control-height) + 2 * var(--udgt-space-2));
+    /* the search field: its width where the row has room, and how far it shrinks and grows */
+    --psu-default-gantt-search-width: 22em;
+    --psu-default-gantt-search-min-width: 10em;
+    --psu-default-gantt-search-max-width: 28em;
+    /* the type filter's toggles: chips, lighter than the buttons */
+    --psu-default-gantt-filter-radius: 999px;
+    --psu-default-gantt-label-width: 6em;
+    --psu-default-gantt-swatch-size: 0.75em;
+    --psu-default-gantt-icon-size: 16px;
+    --psu-default-gantt-line-width: 1px;
+    --psu-default-gantt-focus-width: 2px;
+    --psu-default-gantt-selected-width: 2px;
+    --psu-default-gantt-scrollbar-size: 8px;
+    /* in pixels: SVAR takes the heights of rows and scales as numbers (useScale.js) */
+    --psu-default-gantt-row-height: 38px;
+    --psu-default-gantt-roadmap-row-height: 48px;
+    --psu-default-gantt-scale-height: 30px;
+    --psu-default-gantt-bar-radius: 4px;
+    --psu-default-gantt-today-width: 2px;
+    --psu-default-gantt-dialog-width: 420px;
+    --psu-default-gantt-form-width: 400px;
+    --psu-default-gantt-tip-width: 320px;
+    --psu-default-gantt-meter-width: 40px;
+    /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
+    --psu-default-gantt-enlarged-layer: 1250;
+    /* the Export menu over the chart's own layers */
+    --psu-default-gantt-menu-layer: 10;
+    /* a focused control over its neighbours: SVAR raises its bars and table to 3 */
+    --psu-default-gantt-focus-layer: 2;
+    color-scheme: light;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udgt {
+    --psu-default-gantt-background: #121212;
+    --psu-default-gantt-surface: #1a1a1a;
+    --psu-default-gantt-surface-hover: #262626;
+    --psu-default-gantt-text: rgba(255, 255, 255, 0.87);
+    --psu-default-gantt-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-gantt-border: #2e2e2e;
+    --psu-default-gantt-border-strong: #474747;
+    --psu-default-gantt-accent: #90caf9;
+    --psu-default-gantt-on-accent: #0b1a2b;
+    --psu-default-gantt-danger: #ef9a9a;
+    --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --psu-default-gantt-tint: 28%;
+    --psu-default-gantt-progress-tint: 58%;
+    --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
+    --psu-default-gantt-today: #ff8a65;
+    --psu-default-gantt-marker: #9fb3c6;
+    --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
+    --psu-default-gantt-link: #8b949e;
+    --psu-default-gantt-summary: #a0aab4;
+    --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
+    --psu-default-gantt-type-1: #5aa9e6;
+    --psu-default-gantt-type-2: #f0a04b;
+    --psu-default-gantt-type-3: #5cc58e;
+    --psu-default-gantt-type-4: #a0aab4;
+    --psu-default-gantt-type-5: #b893e8;
+    --psu-default-gantt-type-6: #4fc3cf;
+    --psu-default-gantt-type-7: #ec8a9c;
+    --psu-default-gantt-type-8: #c9c96a;
+    --psu-default-gantt-type-9: #8aa8e6;
+    --psu-default-gantt-type-10: #d4a373;
+    --psu-default-gantt-type-11: #9fb3c6;
+    --psu-default-gantt-type-12: #da99d4;
+    color-scheme: dark;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udgt {
+    --udgt-background: var(--psu-gantt-background, var(--psu-default-gantt-background));
+    --udgt-surface: var(--psu-gantt-surface, var(--psu-default-gantt-surface));
+    --udgt-surface-hover: var(--psu-gantt-surface-hover, var(--psu-default-gantt-surface-hover));
+    --udgt-text: var(--psu-gantt-text, var(--psu-chart-text, var(--psu-default-gantt-text)));
+    --udgt-muted: var(--psu-gantt-muted, var(--psu-chart-muted, var(--psu-default-gantt-muted)));
+    --udgt-border: var(--psu-gantt-border, var(--psu-chart-grid, var(--psu-default-gantt-border)));
+    --udgt-border-strong: var(--psu-gantt-border-strong, var(--psu-default-gantt-border-strong));
+    --udgt-frame: var(--psu-gantt-frame, var(--udgt-border));
+    --udgt-selected: var(--psu-gantt-selected, var(--udgt-text));
+    --udgt-toolbar: var(--psu-gantt-toolbar, var(--udgt-surface));
+    --udgt-accent: var(--psu-gantt-accent, var(--psu-chart-accent, var(--psu-default-gantt-accent)));
+    --udgt-on-accent: var(--psu-gantt-on-accent, var(--psu-default-gantt-on-accent));
+    --udgt-danger: var(--psu-gantt-danger, var(--psu-default-gantt-danger));
+    --udgt-shadow: var(--psu-gantt-shadow, var(--psu-default-gantt-shadow));
+    --udgt-scrollbar: var(--psu-gantt-scrollbar, var(--udgt-border-strong));
+    --udgt-font-size: var(--psu-gantt-font-size, var(--psu-chart-font-size, var(--psu-default-gantt-font-size)));
+    --udgt-font-size-small: var(--psu-gantt-font-size-small, var(--psu-default-gantt-font-size-small));
+    --udgt-font-size-title: var(--psu-gantt-font-size-title, var(--psu-default-gantt-font-size-title));
+    --udgt-weight-strong: var(--psu-gantt-weight-strong, var(--psu-default-gantt-weight-strong));
+    --udgt-radius: var(--psu-gantt-radius, var(--psu-default-gantt-radius));
+    --udgt-radius-small: var(--psu-gantt-radius-small, var(--psu-default-gantt-radius-small));
+    --udgt-space-1: var(--psu-gantt-space-1, var(--psu-default-gantt-space-1));
+    --udgt-space-2: var(--psu-gantt-space-2, var(--psu-default-gantt-space-2));
+    --udgt-space-3: var(--psu-gantt-space-3, var(--psu-default-gantt-space-3));
+    --udgt-space-4: var(--psu-gantt-space-4, var(--psu-default-gantt-space-4));
+    --udgt-control-height: var(--psu-gantt-control-height, var(--psu-default-gantt-control-height));
+    --udgt-height: var(--psu-gantt-height, var(--psu-default-gantt-height));
+    --udgt-panel-width: var(--psu-gantt-panel-width, var(--psu-default-gantt-panel-width));
+    --udgt-panel-collapsed-width: var(--psu-gantt-panel-collapsed-width, var(--psu-default-gantt-panel-collapsed-width));
+    --udgt-search-width: var(--psu-gantt-search-width, var(--psu-default-gantt-search-width));
+    --udgt-search-min-width: var(--psu-gantt-search-min-width, var(--psu-default-gantt-search-min-width));
+    --udgt-search-max-width: var(--psu-gantt-search-max-width, var(--psu-default-gantt-search-max-width));
+    --udgt-filter-radius: var(--psu-gantt-filter-radius, var(--psu-default-gantt-filter-radius));
+    --udgt-label-width: var(--psu-gantt-label-width, var(--psu-default-gantt-label-width));
+    --udgt-swatch-size: var(--psu-gantt-swatch-size, var(--psu-default-gantt-swatch-size));
+    --udgt-icon-size: var(--psu-gantt-icon-size, var(--psu-default-gantt-icon-size));
+    --udgt-line-width: var(--psu-gantt-line-width, var(--psu-default-gantt-line-width));
+    --udgt-focus-width: var(--psu-gantt-focus-width, var(--psu-default-gantt-focus-width));
+    --udgt-selected-width: var(--psu-gantt-selected-width, var(--psu-default-gantt-selected-width));
+    --udgt-scrollbar-size: var(--psu-gantt-scrollbar-size, var(--psu-default-gantt-scrollbar-size));
+    --udgt-enlarged-layer: var(--psu-gantt-enlarged-layer, var(--psu-default-gantt-enlarged-layer));
+    --udgt-menu-layer: var(--psu-gantt-menu-layer, var(--psu-default-gantt-menu-layer));
+    --udgt-focus-layer: var(--psu-gantt-focus-layer, var(--psu-default-gantt-focus-layer));
+    --udgt-tint: var(--psu-gantt-tint, var(--psu-default-gantt-tint));
+    --udgt-progress-tint: var(--psu-gantt-progress-tint, var(--psu-default-gantt-progress-tint));
+    --udgt-highlight: var(--psu-gantt-highlight, var(--psu-default-gantt-highlight));
+    --udgt-today: var(--psu-gantt-today, var(--psu-default-gantt-today));
+    --udgt-marker: var(--psu-gantt-marker, var(--psu-default-gantt-marker));
+    --udgt-free-time: var(--psu-gantt-free-time, var(--psu-default-gantt-free-time));
+    --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
+    --udgt-summary: var(--psu-gantt-summary, var(--psu-default-gantt-summary));
+    --udgt-backdrop: var(--psu-gantt-backdrop, var(--psu-default-gantt-backdrop));
+    --udgt-row-height: var(--psu-gantt-row-height, var(--psu-default-gantt-row-height));
+    --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
+    --udgt-scale-height: var(--psu-gantt-scale-height, var(--psu-default-gantt-scale-height));
+    --udgt-bar-radius: var(--psu-gantt-bar-radius, var(--psu-default-gantt-bar-radius));
+    --udgt-today-width: var(--psu-gantt-today-width, var(--psu-default-gantt-today-width));
+    --udgt-dialog-width: var(--psu-gantt-dialog-width, var(--psu-default-gantt-dialog-width));
+    --udgt-form-width: var(--psu-gantt-form-width, var(--psu-default-gantt-form-width));
+    --udgt-tip-width: var(--psu-gantt-tip-width, var(--psu-default-gantt-tip-width));
+    --udgt-meter-width: var(--psu-gantt-meter-width, var(--psu-default-gantt-meter-width));
+    --udgt-font-size-bar: var(--psu-gantt-font-size-bar, var(--udgt-font-size-small));
+    /* the height of a toolbar row: a control and the band's padding */
+    --udgt-bar-height: calc(var(--udgt-control-height) + 2 * var(--udgt-space-2));
+
+    /* the frame: one set-off surface that holds the toolbar, the chart and the panel */
+    container: udgt / inline-size;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: clip;
+    border: var(--udgt-line-width) solid var(--udgt-frame);
+    border-radius: var(--udgt-radius);
+    background: var(--udgt-background);
+    color: var(--udgt-text);
+    font-size: var(--udgt-font-size);
+}
+.udgt *, .udgt *::before, .udgt *::after { box-sizing: border-box; }
+.udgt :where(button, input) { font: inherit; color: inherit; }
+
+.udgt .udgt-type-1 { --udgt-type: var(--psu-gantt-type-1, var(--psu-chart-1, var(--psu-default-gantt-type-1))); }
+.udgt .udgt-type-2 { --udgt-type: var(--psu-gantt-type-2, var(--psu-chart-2, var(--psu-default-gantt-type-2))); }
+.udgt .udgt-type-3 { --udgt-type: var(--psu-gantt-type-3, var(--psu-chart-3, var(--psu-default-gantt-type-3))); }
+.udgt .udgt-type-4 { --udgt-type: var(--psu-gantt-type-4, var(--psu-chart-4, var(--psu-default-gantt-type-4))); }
+.udgt .udgt-type-5 { --udgt-type: var(--psu-gantt-type-5, var(--psu-chart-5, var(--psu-default-gantt-type-5))); }
+.udgt .udgt-type-6 { --udgt-type: var(--psu-gantt-type-6, var(--psu-chart-6, var(--psu-default-gantt-type-6))); }
+.udgt .udgt-type-7 { --udgt-type: var(--psu-gantt-type-7, var(--psu-chart-7, var(--psu-default-gantt-type-7))); }
+.udgt .udgt-type-8 { --udgt-type: var(--psu-gantt-type-8, var(--psu-chart-8, var(--psu-default-gantt-type-8))); }
+.udgt .udgt-type-9 { --udgt-type: var(--psu-gantt-type-9, var(--psu-chart-9, var(--psu-default-gantt-type-9))); }
+.udgt .udgt-type-10 { --udgt-type: var(--psu-gantt-type-10, var(--psu-chart-10, var(--psu-default-gantt-type-10))); }
+.udgt .udgt-type-11 { --udgt-type: var(--psu-gantt-type-11, var(--psu-chart-11, var(--psu-default-gantt-type-11))); }
+.udgt .udgt-type-12 { --udgt-type: var(--psu-gantt-type-12, var(--psu-chart-12, var(--psu-default-gantt-type-12))); }
+/* a task without a type: the accent */
+.udgt .udgt-type-0 { --udgt-type: var(--udgt-accent); }
+
+/* ---- scrollbars: slim and themed (scrollbar-color; ::-webkit-scrollbar where it does not apply) -- */
+.udgt, .udgt * { scrollbar-width: thin; scrollbar-color: var(--udgt-scrollbar) transparent; }
+.udgt ::-webkit-scrollbar { width: var(--udgt-scrollbar-size); height: var(--udgt-scrollbar-size); background: transparent; }
+.udgt ::-webkit-scrollbar-thumb { border-radius: var(--udgt-scrollbar-size); background: var(--udgt-scrollbar); }
+.udgt ::-webkit-scrollbar-thumb:hover { background: var(--udgt-muted); }
+
+/* ---- one control: every button and the search field --------------------------------------------- */
+.udgt .udgt-button, .udgt .udgt-type-toggle, .udgt .udgt-chip, .udgt .udgt-search input {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--udgt-space-2);
+    min-height: var(--udgt-control-height);
+    margin: 0;
+    padding: 0 var(--udgt-space-3);
+    border: var(--udgt-line-width) solid var(--udgt-border);
+    border-radius: var(--udgt-radius);
+    background: var(--udgt-background);
+    color: var(--udgt-text);
+    font-size: var(--udgt-font-size);
+    line-height: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.udgt :is(.udgt-button, .udgt-type-toggle, .udgt-chip):not(:disabled):hover { border-color: var(--udgt-border-strong); background: var(--udgt-surface-hover); color: var(--udgt-text); }
+.udgt .udgt-button[aria-expanded="true"] { border-color: var(--udgt-accent); background: var(--udgt-surface-hover); color: var(--udgt-text); }
+.udgt :is(.udgt-button):disabled { color: var(--udgt-muted); cursor: default; }
+/* one focus ring, whole: outside the control and above its neighbours. The search field stands apart
+   from :is(), whose specificity would else be that of `.udgt-search input` for every control */
+.udgt :is(.udgt-button, .udgt-type-toggle, .udgt-chip, .udgt-close, .udgt-panel-title):focus-visible,
+.udgt .udgt-search input:focus-visible {
+    outline: var(--udgt-focus-width) solid var(--udgt-accent);
+    outline-offset: var(--udgt-line-width);
+}
+.udgt :is(.udgt-button, .udgt-type-toggle, .udgt-chip, .udgt-close):focus-visible { position: relative; z-index: var(--udgt-focus-layer); }
+/* the search field's label rises, not the field (a flex item), so the magnifier stays above it */
+.udgt .udgt-search:focus-within { z-index: var(--udgt-focus-layer); }
+.udgt .udgt-button-danger { color: var(--udgt-danger); }
+
+/* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
+/* min-width too: WebKit leaves an inline SVG sized only by width out of the min-content width of the
+   button around it, so a toolbar row measured as fitting while its buttons cut their texts */
+.udgt .udgt-icon { flex: none; width: var(--udgt-icon-size); min-width: var(--udgt-icon-size); height: var(--udgt-icon-size); }
+.udgt:dir(rtl) .udgt-flip { transform: scaleX(-1); }
+
+/* ---- the toolbar: the data row over chart and panel, the display row over the
+   calendar beside the panel's head (shared/js/DataBar.jsx, PlanBar.jsx). A row whose buttons do not fit with their texts gets
+   data-compact (useRowFit.js); after that it wraps by whole groups. --------------------------------- */
+.udgt .udgt-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--udgt-space-2);
+    padding: var(--udgt-space-2) var(--udgt-space-3);
+    background: var(--udgt-toolbar);
+}
+.udgt .udgt-data-bar { padding-bottom: 0; }
+.udgt .udgt-view-bar { flex: none; min-height: var(--udgt-bar-height); border-bottom: var(--udgt-line-width) solid var(--udgt-border); }
+.udgt .udgt-group, .udgt .udgt-bar-end { display: flex; flex-wrap: nowrap; gap: var(--udgt-space-2); }
+.udgt .udgt-bar-end { justify-content: flex-end; margin-inline-start: auto; }
+.udgt .udgt-command { position: relative; }
+.udgt .udgt-icon-only { justify-content: center; min-width: var(--udgt-control-height); padding: 0; }
+/* the active view, filled */
+.udgt .udgt-views .udgt-button[aria-pressed="true"] { border-color: var(--udgt-accent); background: var(--udgt-accent); color: var(--udgt-on-accent); }
+/* a button's text as a tip, where only its icon shows: below it, clear of its focus ring, and from
+   the end edge at the row's end, so the frame does not cut it off. Its alternative text is empty: the
+   button's name already says it, and generated content would be read twice */
+.udgt .udgt-command::after {
+    content: attr(data-tip) / "";
+    position: absolute;
+    top: calc(100% + var(--udgt-space-2));
+    inset-inline-start: 0;
+    z-index: var(--udgt-menu-layer);
+    display: none;
+    padding: var(--udgt-space-1) var(--udgt-space-2);
+    border-radius: var(--udgt-radius-small);
+    background: var(--udgt-text);
+    color: var(--udgt-background);
+    font-size: var(--udgt-font-size-small);
+    font-weight: normal;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.udgt .udgt-bar-end .udgt-command::after { inset-inline-start: auto; inset-inline-end: 0; }
+/* a focused button rises to the focus layer, and its tip with it: the button whose tip shows takes the
+   tip's layer, so the chart below does not cover a tip shown by the keyboard */
+.udgt .udgt-command:focus-visible { z-index: var(--udgt-menu-layer); }
+.udgt .udgt-icon-only:is(:hover, :focus-visible)::after { display: block; }
+/* a compact row: its buttons show only their icon, the text as their name and tip; Today keeps its text */
+.udgt .udgt-bar[data-compact] .udgt-command:not(.udgt-today) { justify-content: center; min-width: var(--udgt-control-height); padding: 0; }
+.udgt .udgt-bar[data-compact] .udgt-command:not(.udgt-today):is(:hover, :focus-visible):not([aria-expanded="true"])::after { display: block; }
+.udgt .udgt-bar[data-compact] .udgt-command:not(.udgt-today) :is(.udgt-label, .udgt-caret) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.udgt .udgt-search { position: relative; display: flex; align-items: center; flex: 0 1 var(--udgt-search-width); min-width: var(--udgt-search-min-width); max-width: var(--udgt-search-max-width); }
+/* the magnifier inside the field, before the text */
+.udgt .udgt-search .udgt-icon { position: absolute; inset-inline-start: var(--udgt-space-3); color: var(--udgt-muted); pointer-events: none; }
+.udgt .udgt-search input { width: 100%; padding: 0 var(--udgt-space-3) 0 calc(2 * var(--udgt-space-3) + var(--udgt-icon-size)); appearance: none; cursor: text; }
+.udgt .udgt-search input::placeholder { color: var(--udgt-muted); opacity: 1; }
+.udgt .udgt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.udgt .udgt-types, .udgt .udgt-actions, .udgt .udgt-chips { display: flex; flex-wrap: wrap; gap: var(--udgt-space-2); }
+/* the Export menu: the formats with a hint each, under the button */
+.udgt .udgt-export { position: relative; }
+.udgt .udgt-menu {
+    position: absolute;
+    top: calc(100% + var(--udgt-space-1));
+    left: 0;
+    z-index: var(--udgt-menu-layer);
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    padding: var(--udgt-space-1);
+    border: var(--udgt-line-width) solid var(--udgt-border);
+    border-radius: var(--udgt-radius);
+    background: var(--udgt-background);
+    box-shadow: var(--udgt-shadow);
+}
+.udgt .udgt-menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--udgt-space-2) var(--udgt-space-3);
+    border: 0;
+    border-radius: var(--udgt-radius-small);
+    background: transparent;
+    color: var(--udgt-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.udgt .udgt-menu-item:is(:hover, :focus) { background: var(--udgt-surface-hover); outline: 0; }
+.udgt .udgt-menu-item:focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: calc(-1 * var(--udgt-focus-width)); }
+.udgt .udgt-menu-name { font-weight: var(--udgt-weight-strong); }
+.udgt .udgt-menu-hint { color: var(--udgt-muted); font-size: var(--udgt-font-size-small); }
+/* the type filter: chips in a tint of the type's colour with a dot, lighter than the buttons; off, a
+   dashed outline, a hollow dot and struck-through text (not colour alone) */
+.udgt .udgt-type-toggle { padding: 0 var(--udgt-space-3) 0 var(--udgt-space-2); border-color: transparent; border-radius: var(--udgt-filter-radius); background: color-mix(in srgb, var(--udgt-type) var(--udgt-tint), var(--udgt-background)); }
+.udgt .udgt-type-toggle .udgt-swatch { border-radius: 50%; }
+.udgt .udgt-type-toggle[aria-pressed="false"] { border-style: dashed; border-color: var(--udgt-border-strong); background: transparent; color: var(--udgt-muted); text-decoration: line-through; }
+.udgt .udgt-type-toggle[aria-pressed="false"] .udgt-swatch { background: transparent; }
+.udgt .udgt-swatch {
+    width: var(--udgt-swatch-size);
+    height: var(--udgt-swatch-size);
+    border: var(--udgt-line-width) solid var(--udgt-type);
+    border-radius: var(--udgt-radius-small);
+    background: var(--udgt-type);
+}
+
+/* ---- SVAR: its documented properties, on the root and on the layers it opens in it (menus, tooltips,
+   the edit form), which set SVAR's own theme again ------------------------------------------------------ */
+.udgt.wx-theme, .udgt :is(.wx-willow-theme, .wx-willow-dark-theme) {
+    --wx-color-primary: var(--udgt-accent);
+    --wx-color-primary-selected: var(--udgt-highlight);
+    --wx-color-primary-font: var(--udgt-on-accent);
+    --wx-color-secondary-hover: var(--udgt-surface-hover);
+    --wx-color-secondary-font: var(--udgt-text);
+    --wx-color-secondary-font-hover: var(--udgt-text);
+    --wx-color-secondary-border: var(--udgt-border);
+    --wx-color-secondary-border-disabled: var(--udgt-border);
+    --wx-color-danger: var(--udgt-danger);
+    --wx-color-disabled: var(--udgt-surface);
+    --wx-color-disabled-alt: var(--udgt-surface);
+    --wx-color-font: var(--udgt-text);
+    --wx-color-font-alt: var(--udgt-muted);
+    --wx-color-font-disabled: var(--udgt-muted);
+    --wx-background: var(--udgt-background);
+    --wx-background-alt: var(--udgt-surface);
+    --wx-background-hover: var(--udgt-surface-hover);
+    --wx-font-family: inherit;
+    --wx-font-size: var(--udgt-font-size);
+    --wx-font-size-md: var(--udgt-font-size);
+    --wx-font-size-hd: var(--udgt-font-size-title);
+    --wx-font-size-sm: var(--udgt-font-size-small);
+    --wx-font-weight-md: var(--udgt-weight-strong);
+    --wx-font-weight-b: var(--udgt-weight-strong);
+    --wx-icon-color: var(--udgt-muted);
+    --wx-border-color: var(--udgt-border);
+    --wx-border-radius: var(--udgt-radius-small);
+    --wx-radius-major: var(--udgt-radius);
+    --wx-border-medium: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-shadow-light: var(--udgt-shadow);
+    --wx-shadow-medium: var(--udgt-shadow);
+    --wx-box-shadow: var(--udgt-shadow);
+    --wx-box-shadow-strong: var(--udgt-shadow);
+    --wx-input-border: var(--udgt-line-width) solid var(--udgt-border-strong);
+    --wx-input-border-focus: var(--udgt-line-width) solid var(--udgt-accent);
+    --wx-input-border-radius: var(--udgt-radius);
+    --wx-input-height: var(--udgt-control-height);
+    --wx-button-height: var(--udgt-control-height);
+    --wx-button-background: var(--udgt-background);
+    --wx-button-border: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-button-border-radius: var(--udgt-radius);
+    --wx-button-pressed: var(--udgt-surface-hover);
+    --wx-popup-border: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-popup-border-radius: var(--udgt-radius);
+    --wx-modal-border-radius: var(--udgt-radius);
+    --wx-modal-backdrop: var(--udgt-backdrop);
+    --wx-modal-header-font-color: var(--udgt-text);
+    --wx-tooltip-font-color: var(--udgt-text);
+    --wx-tooltip-background: var(--udgt-background);
+    --wx-tooltip-border: var(--udgt-border);
+    --wx-tooltip-padding: var(--udgt-space-2) var(--udgt-space-3);
+    --wx-table-select-background: var(--udgt-highlight);
+    --wx-table-border: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-table-select-border: none;
+    --wx-table-header-background: var(--udgt-surface);
+    --wx-table-fixed-column-border: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-table-editor-dropdown-shadow: var(--udgt-shadow);
+    --wx-header-font-weight: var(--udgt-weight-strong);
+    --wx-gantt-border-color: var(--udgt-border);
+    --wx-gantt-border: var(--udgt-line-width) solid var(--udgt-border);
+    --wx-gantt-icon-color: var(--udgt-muted);
+    --wx-gantt-bar-border-radius: var(--udgt-bar-radius);
+    --wx-gantt-milestone-border-radius: var(--udgt-line-width);
+    --wx-gantt-select-color: var(--udgt-highlight);
+    --wx-gantt-link-color: var(--udgt-link);
+    --wx-gantt-link-color-hovered: var(--udgt-text);
+    --wx-gantt-link-marker-background: var(--udgt-background);
+    --wx-gantt-link-marker-color: var(--udgt-link);
+    --wx-gantt-progress-border-color: var(--udgt-border-strong);
+    --wx-gantt-bar-shadow: none;
+    --wx-gantt-holiday-background: var(--udgt-free-time);
+    --wx-gantt-holiday-color: var(--udgt-muted);
+    --wx-grid-header-text-transform: none;
+    --wx-grid-cell-padding-x: var(--udgt-space-3);
+    --wx-timescale-font-color: var(--udgt-muted);
+    --wx-sidebar-close-icon: var(--udgt-muted);
+}
+
+/* ---- SVAR: rules on its classes. tests/browser/site.spec.mjs fails when an update renames one ------- */
+/* its icons, drawn from the module's paths (svarIcons.css) instead of its font */
+.udgt [class*="wxi-"]::before {
+    content: "";
+    display: inline-block;
+    width: var(--udgt-icon-size);
+    height: var(--udgt-icon-size);
+    background: currentcolor;
+    /* an icon the module does not know stays empty */
+    mask: var(--udgt-svar-icon, linear-gradient(transparent, transparent)) center / contain no-repeat;
+    vertical-align: middle;
+}
+/* a bar: a tint of its type's colour with a line around it; the done part in a stronger tint */
+.udgt .wx-bar { --udgt-bar: var(--udgt-type, var(--udgt-accent)); }
+.udgt .wx-bar.wx-summary { --udgt-bar: var(--udgt-type, var(--udgt-summary)); }
+.udgt .wx-bar:is(.wx-task, .wx-summary) {
+    border: var(--udgt-line-width) solid var(--udgt-bar);
+    border-radius: var(--udgt-bar-radius);
+    background: color-mix(in srgb, var(--udgt-bar) var(--udgt-tint), var(--udgt-background));
+    color: var(--udgt-text);
+    font-size: var(--udgt-font-size-bar);
+}
+.udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
+.udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }
+.udgt .wx-bar.wx-milestone .wx-content { border: 0; background: var(--udgt-bar); }
+.udgt .wx-bar:has(.udgt-type-1) { --udgt-type: var(--psu-gantt-type-1, var(--psu-chart-1, var(--psu-default-gantt-type-1))); }
+.udgt .wx-bar:has(.udgt-type-2) { --udgt-type: var(--psu-gantt-type-2, var(--psu-chart-2, var(--psu-default-gantt-type-2))); }
+.udgt .wx-bar:has(.udgt-type-3) { --udgt-type: var(--psu-gantt-type-3, var(--psu-chart-3, var(--psu-default-gantt-type-3))); }
+.udgt .wx-bar:has(.udgt-type-4) { --udgt-type: var(--psu-gantt-type-4, var(--psu-chart-4, var(--psu-default-gantt-type-4))); }
+.udgt .wx-bar:has(.udgt-type-5) { --udgt-type: var(--psu-gantt-type-5, var(--psu-chart-5, var(--psu-default-gantt-type-5))); }
+.udgt .wx-bar:has(.udgt-type-6) { --udgt-type: var(--psu-gantt-type-6, var(--psu-chart-6, var(--psu-default-gantt-type-6))); }
+.udgt .wx-bar:has(.udgt-type-7) { --udgt-type: var(--psu-gantt-type-7, var(--psu-chart-7, var(--psu-default-gantt-type-7))); }
+.udgt .wx-bar:has(.udgt-type-8) { --udgt-type: var(--psu-gantt-type-8, var(--psu-chart-8, var(--psu-default-gantt-type-8))); }
+.udgt .wx-bar:has(.udgt-type-9) { --udgt-type: var(--psu-gantt-type-9, var(--psu-chart-9, var(--psu-default-gantt-type-9))); }
+.udgt .wx-bar:has(.udgt-type-10) { --udgt-type: var(--psu-gantt-type-10, var(--psu-chart-10, var(--psu-default-gantt-type-10))); }
+.udgt .wx-bar:has(.udgt-type-11) { --udgt-type: var(--psu-gantt-type-11, var(--psu-chart-11, var(--psu-default-gantt-type-11))); }
+.udgt .wx-bar:has(.udgt-type-12) { --udgt-type: var(--psu-gantt-type-12, var(--psu-chart-12, var(--psu-default-gantt-type-12))); }
+/* the title: inside the bar, beside it where the bar is too short (TaskBar.jsx) */
+.udgt .wx-bar .udgt-task { position: relative; z-index: 1; display: flex; align-items: center; height: 100%; min-width: 0; padding: 0 var(--udgt-space-2); pointer-events: none; }
+/* a long bar's title stays in sight while the chart scrolls sideways */
+.udgt .wx-bar .wx-content { overflow: clip; }
+.udgt .udgt-task-title { position: sticky; inset-inline-start: var(--udgt-space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.udgt .udgt-task.udgt-outside { position: absolute; inset-block: 0; inset-inline-start: 100%; }
+.udgt .udgt-outside .udgt-task-title { overflow: visible; }
+/* the selected task: a ring in the text colour, a shape and not only a colour */
+.udgt .wx-bar.wx-selected { outline: var(--udgt-selected-width) solid var(--udgt-selected); outline-offset: var(--udgt-line-width); }
+/* SVAR sets its fonts as one value with a family; the module's text keeps the page's family */
+.udgt .wx-scale .wx-cell { font-family: inherit; font-size: var(--udgt-font-size-small); }
+.udgt .wx-table :is(.wx-cell, .wx-text) { font-family: inherit; font-size: var(--udgt-font-size); }
+.udgt .wx-table .wx-header .wx-cell { font-weight: var(--udgt-weight-strong); }
+/* a period cut off by the chart's edge keeps one line; clip, not hidden: SVAR's label is sticky in it */
+.udgt .wx-scale .wx-cell { overflow: clip; white-space: nowrap; }
+/* the lines between the cells: SVAR paints them once, in the colour it found when it started; these follow
+   the theme. The cell's size comes from TimeLines.jsx */
+.udgt .wx-area > div:not([class]) {
+    background: linear-gradient(to left, var(--udgt-border) var(--udgt-line-width), transparent 0) 0 0 / var(--udgt-cell-width) 100%,
+        linear-gradient(to top, var(--udgt-border) var(--udgt-line-width), transparent 0) 0 0 / 100% var(--udgt-cell-height) !important;
+}
+/* free days are a shade behind the bars; a holiday's name stands in its cell of the scale */
+.udgt :is(.udgt-weekend, .udgt-holiday) { background: var(--udgt-free-time); }
+.udgt .wx-layout:focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: calc(-1 * var(--udgt-focus-width)); }
+/* clip, not hidden: the labels of the lines are sticky in the chart, which scrolls */
+.udgt .wx-chart .wx-area { position: relative; overflow: clip; }
+/* the table's progress, and the panel's */
+.udgt .udgt-meter { display: flex; align-items: center; gap: var(--udgt-space-2); font-variant-numeric: tabular-nums; }
+.udgt .udgt-meter-bar { flex: none; width: var(--udgt-meter-width); height: var(--udgt-space-1); overflow: hidden; border-radius: var(--udgt-space-1); background: var(--udgt-border); }
+.udgt .udgt-meter-bar i { display: block; height: 100%; background: var(--udgt-accent); }
+/* SVAR's tooltip */
+.udgt .udgt-tip { display: flex; flex-direction: column; max-width: var(--udgt-tip-width); font-size: var(--udgt-font-size-small); white-space: normal; }
+
+/* ---- the lines of today and of -Markers (TimeLines.jsx) ---------------------------------------------- */
+.udgt .udgt-line { position: absolute; inset-block: 0; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
+.udgt .udgt-line.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
+/* at the chart's bottom, where plans seldom reach; a label that would cover its neighbour stands higher. */
+.udgt .udgt-line-text { position: sticky; bottom: calc(1lh * var(--udgt-line-level, 0)); padding: 0 var(--udgt-space-1); background: var(--udgt-background); color: var(--udgt-text); font-size: var(--udgt-font-size-small); white-space: nowrap; }
+
+/* ---- the question before a delete (DeleteQuestion.jsx) ------------------------------------------------ */
+.udgt .udgt-dialog { width: min(var(--udgt-dialog-width), 100%); padding: var(--udgt-space-4); border: var(--udgt-line-width) solid var(--udgt-border); border-radius: var(--udgt-radius); background: var(--udgt-background); color: var(--udgt-text); box-shadow: var(--udgt-shadow); }
+.udgt .udgt-dialog::backdrop { background: var(--udgt-backdrop); }
+.udgt .udgt-dialog-title { margin: 0 0 var(--udgt-space-2); font-size: var(--udgt-font-size-title); font-weight: var(--udgt-weight-strong); overflow-wrap: anywhere; }
+.udgt .udgt-dialog .udgt-actions { justify-content: flex-end; }
+
+/* ---- layout: chart and panel side by side, the panel below in a narrow container ------------- */
+.udgt .udgt-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--udgt-panel-width);
+    min-width: 0;
+}
+.udgt .udgt-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udgt-panel-collapsed-width); }
+.udgt .udgt-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
+/* the display row and the chart; -Height sets their height (Gantt.jsx) */
+.udgt .udgt-chart { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.udgt .udgt-main { display: flex; flex-direction: column; height: var(--udgt-height); min-width: 0; }
+
+
+/* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the
+   Fullscreen API on the frame): the screen. In both the chart fills the height. */
+.udgt[data-enlarged] { position: fixed; inset: 0; z-index: var(--udgt-enlarged-layer); border-radius: 0; }
+.udgt:fullscreen { width: 100%; height: 100%; border: 0; border-radius: 0; }
+.udgt:is([data-enlarged], :fullscreen) .udgt-body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.udgt:is([data-enlarged], :fullscreen) .udgt-main { height: auto; }
+.udgt:is([data-enlarged], :fullscreen) .udgt-panel { max-height: none; }
+
+/* the width where the panel moves below the chart: a layout step (container queries take no var()) */
+@container udgt (max-width: 760px) {
+    .udgt .udgt-body, .udgt .udgt-body[data-collapsed] { grid-template-columns: minmax(0, 1fr); }
+    .udgt .udgt-panel { border-inline-start: 0; border-top: var(--udgt-line-width) solid var(--udgt-border); }
+    .udgt .udgt-panel-collapsed { flex-direction: row; }
+}
+
+/* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
+@container udgt (max-width: 30em) {
+    .udgt .udgt-search { flex-basis: 100%; max-width: none; }
+}
+
+/* ---- detail panel ------------------------------------------------------------------------------ */
+.udgt .udgt-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: var(--udgt-height);
+    border-inline-start: var(--udgt-line-width) solid var(--udgt-border);
+    background: var(--udgt-background);
+}
+.udgt .udgt-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--udgt-space-2);
+    min-height: var(--udgt-bar-height);
+    padding: 0 var(--udgt-space-2) 0 var(--udgt-space-3);
+    border-bottom: var(--udgt-line-width) solid var(--udgt-border);
+    background: var(--udgt-toolbar);
+    color: var(--udgt-muted);
+    font-weight: var(--udgt-weight-strong);
+}
+.udgt .udgt-panel-name { margin-inline-end: auto; }
+.udgt .udgt-panel-body { flex: 1; min-height: 0; overflow: auto; padding: var(--udgt-space-3); }
+/* collapsed: the strip holds only the head's toggle */
+.udgt .udgt-panel-collapsed { background: var(--udgt-toolbar); }
+.udgt .udgt-panel-collapsed .udgt-panel-head { justify-content: center; padding: 0; border-bottom: 0; }
+.udgt .udgt-panel-empty { color: var(--udgt-muted); }
+.udgt .udgt-panel-empty p { margin: 0; }
+.udgt .udgt-tag {
+    display: inline-block;
+    padding: 0 var(--udgt-space-2);
+    border-radius: var(--udgt-radius-small);
+    background: color-mix(in srgb, var(--udgt-type) var(--udgt-tint), var(--udgt-background));
+    font-size: var(--udgt-font-size-small);
+    font-weight: var(--udgt-weight-strong);
+}
+.udgt .udgt-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--udgt-control-height);
+    min-height: var(--udgt-control-height);
+    padding: 0;
+    border: 0;
+    border-radius: var(--udgt-radius);
+    background: transparent;
+    color: var(--udgt-muted);
+    font-size: var(--udgt-font-size-title);
+    cursor: pointer;
+}
+.udgt .udgt-close:hover { background: var(--udgt-surface-hover); color: var(--udgt-text); }
+.udgt .udgt-panel-title { margin: var(--udgt-space-2) 0 0; font-size: var(--udgt-font-size-title); font-weight: var(--udgt-weight-strong); }
+.udgt .udgt-fields { display: grid; grid-template-columns: minmax(var(--udgt-label-width), max-content) minmax(0, 1fr); gap: var(--udgt-space-2) var(--udgt-space-3); margin: var(--udgt-space-3) 0; }
+.udgt .udgt-fields dt { color: var(--udgt-muted); }
+.udgt .udgt-fields dd { margin: 0; overflow-wrap: anywhere; }
+.udgt .udgt-block { margin-top: var(--udgt-space-4); }
+.udgt .udgt-block-title { margin: 0 0 var(--udgt-space-2); color: var(--udgt-muted); font-size: var(--udgt-font-size-small); font-weight: var(--udgt-weight-strong); }
+.udgt .udgt-text { margin: 0; white-space: pre-line; }
+.udgt .udgt-list { margin: 0; padding-inline-start: var(--udgt-space-4); }
+/* a link the panel does not open: text, so that nobody takes it for a link */
+.udgt .udgt-chip-plain { align-self: center; }
+.udgt .udgt-chip { color: var(--udgt-accent); }
+.udgt .udgt-table-wrap { overflow-x: auto; }
+.udgt .udgt-table { width: 100%; border-collapse: collapse; font-size: var(--udgt-font-size-small); }
+.udgt .udgt-table th, .udgt .udgt-table td { padding: var(--udgt-space-1) var(--udgt-space-2); border-bottom: var(--udgt-line-width) solid var(--udgt-border); text-align: start; }
+.udgt .udgt-table th { color: var(--udgt-muted); font-weight: var(--udgt-weight-strong); }
+.udgt .udgt-detail-content { margin-top: var(--udgt-space-3); }
+/* a message over the chart (a failed -LoadTasks) or in the panel (a failed -DetailContent) */
+.udgt .udgt-status, .udgt .udgt-notice { margin: 0; color: var(--udgt-text); font-size: var(--udgt-font-size-small); }
+.udgt .udgt-status { padding: var(--udgt-space-2) var(--udgt-space-4); border-bottom: var(--udgt-line-width) solid var(--udgt-border); background: var(--udgt-surface); }
+.udgt .udgt-status:empty { padding: 0; border: 0; }
+.udgt .udgt-notice { margin-top: var(--udgt-space-3); color: var(--udgt-danger); }
+.udgt .udgt-actions { margin-top: var(--udgt-space-3); }
+
+
+/* ---- calm: SVAR's transitions stop for readers who asked for less motion ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    .udgt *, .udgt *::before, .udgt *::after { transition: none !important; animation: none !important; }
+}

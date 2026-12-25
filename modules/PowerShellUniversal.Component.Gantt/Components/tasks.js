@@ -1,0 +1,211 @@
+import { blockText, normalizeBlocks } from "../../../shared/js/blockData.js";
+import { typeOf } from "../../../shared/js/typeList.js";
+import { datesOf, isDay, parseDate, parseEnd } from "./dates.js";
+
+/*
+ * Tasks and links between PowerShell and SVAR. Rows come from ConvertTo-UDGanttData (camelCased by
+ * PSU): id, title, start, end, progress, parent, type, kind, dependsOn, hasChildren, fields, details.
+ * SVAR's own `type` is the kind of a task (task, summary, milestone); the app's type of -Types is
+ * `category` here, its detail blocks `blocks`, and what the search reads `search`.
+ */
+export const KINDS = Object.freeze(["task", "summary", "milestone"]);
+
+/** The names -Links takes and $EventData gives, and SVAR's names. */
+export const LINK_TYPES = Object.freeze({ FinishToStart: "e2s", StartToStart: "s2s", FinishToFinish: "e2e", StartToFinish: "s2e" });
+
+const str = (v) => (v === null || v === undefined ? "" : String(v));
+const rowsOf = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r === "object");
+const clamp = (n) => Math.min(100, Math.max(0, Math.round(Number(n)) || 0));
+
+/** The rows' parents as a Map id → parent id; a parent that is not in the plan, or is a row below it, counts as none. */
+function parentsOf(rows) {
+    const ids = new Set(rows.map((r) => str(r.id)));
+    const parents = new Map(rows.map((r) => [str(r.id), ids.has(str(r.parent)) ? str(r.parent) : ""]));
+    for (const id of parents.keys()) {
+        const seen = new Set([id]);
+        for (let up = parents.get(id); up; up = parents.get(up)) {
+            if (seen.has(up)) {
+                parents.set(id, "");
+                break;
+            }
+            seen.add(up);
+        }
+    }
+    return parents;
+}
+
+/** A row's kind: as given, a parent is a summary, and a row without an end is a milestone. */
+function kindOf(row, isParent) {
+    const given = str(row.kind).toLowerCase();
+    if (KINDS.includes(given)) return given;
+    if (isParent || row.hasChildren === true) return "summary";
+    return row.end ? "task" : "milestone";
+}
+
+/** What the search looks through: the title, the type's label, the extra columns and the details. */
+function searchText(row, type, details) {
+    return [str(row.title), type ? type.label : str(row.type), ...Object.values(row.fields || {}).map(str), blockText(details)].join(" ").toLowerCase();
+}
+
+function toTask(row, { parents, summaries, types, open }) {
+    const id = str(row.id);
+    const kind = kindOf(row, summaries.has(id));
+    const start = parseDate(row.start);
+    const end = parseEnd(row.end);
+    // a summary without dates gets those of its tasks from SVAR
+    if (!start && !(kind === "summary" && summaries.has(id))) return null;
+    const type = typeOf(types, row.type);
+    const details = normalizeBlocks(row.details);
+    const task = {
+        id, text: str(row.title) || id, type: kind, parent: parents.get(id) || 0,
+        category: type ? type.name : str(row.type), slot: type ? type.slot : 0,
+        progress: clamp(row.progress), blocks: details, fields: row.fields || {}, search: searchText(row, type, details)
+    };
+    if (kind === "milestone") task.start = isDay(row.start) ? parseEnd(row.start) : start;
+    else if (start) {
+        task.start = start;
+        // an end before the start, or none: one day
+        task.end = end && end > start ? end : parseEnd(row.start.slice(0, 10));
+    }
+    if (kind === "summary") {
+        task.open = open(id);
+        if (row.hasChildren === true && !summaries.has(id)) Object.assign(task, { lazy: true, open: false });
+    }
+    return task;
+}
+
+/**
+ * SVAR's tasks of the rows. Rows without an id or a start are left out, and so is a second row with the
+ * same id; a child whose parent is left out stands at the top.
+ * @param {unknown} rows
+ * @param {Array<{name: string, label: string, slot: number}>} types
+ * @param {(id: string) => boolean} open whether a branch starts open
+ */
+export function toTasks(rows, types, open = () => true) {
+    const seen = new Set();
+    const usable = rowsOf(rows).filter((r) => {
+        const id = str(r.id);
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+    });
+    const parents = parentsOf(usable);
+    const summaries = new Set(parents.values());
+    const tasks = usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean);
+    const kept = new Set(tasks.map((t) => t.id));
+    return tasks.map((t) => (t.parent && !kept.has(t.parent) ? { ...t, parent: 0 } : t));
+}
+
+/** The type name of -Links or SVAR's own, as SVAR's; anything else is finish to start. */
+function linkType(value) {
+    const name = Object.keys(LINK_TYPES).find((k) => k.toLowerCase() === str(value).toLowerCase());
+    return name ? LINK_TYPES[name] : LINK_TYPES.FinishToStart;
+}
+
+/**
+ * SVAR's links: those of -Links and one finish-to-start link per -DependsOn of a row. Links to a task
+ * that is not in the plan, to itself, and a second one between the same ends are left out.
+ */
+export function toLinks(links, rows, tasks) {
+    const known = new Set(tasks.map((t) => t.id));
+    const out = new Map();
+    const add = (id, source, target, type) => {
+        if (source === target || !known.has(source) || !known.has(target)) return;
+        const key = `${source}>${target}>${type}`;
+        if (!out.has(key)) out.set(key, { id: id || key, source, target, type });
+    };
+    for (const l of rowsOf(links)) add(str(l.id), str(l.source), str(l.target), linkType(l.type));
+    for (const r of rowsOf(rows)) for (const from of [r.dependsOn ?? []].flat()) add("", str(from), str(r.id), LINK_TYPES.FinishToStart);
+    return [...out.values()];
+}
+
+/** Whether every date of the plan is a whole day; a time of day anywhere makes hours the unit. */
+export function isWholeDays(rows) {
+    return rowsOf(rows).every((r) => (!r.start || isDay(r.start)) && (!r.end || isDay(r.end)));
+}
+
+/** What $EventData carries about a task: no details and no extra columns, they came from PowerShell. */
+export function taskPayload(task) {
+    if (!task) return null;
+    return {
+        id: str(task.id), title: str(task.text), ...datesOf(task), progress: clamp(task.progress),
+        kind: KINDS.find((k) => k === (task.kind ?? task.type)) ?? "task", type: str(task.category), parent: task.parent ? str(task.parent) : null
+    };
+}
+
+/** What $EventData carries about a link. */
+export function linkPayload(link) {
+    const type = Object.keys(LINK_TYPES).find((k) => LINK_TYPES[k] === link.type) ?? "FinishToStart";
+    return { id: str(link.id), source: str(link.source), target: str(link.target), type };
+}
+
+/** Whether a task passes the search and the type filter. */
+export function passes(task, query, hidden) {
+    if (hidden.size && hidden.has(str(task.category).toLowerCase())) return false;
+    return !query || str(task.search).includes(query);
+}
+
+/**
+ * The tasks of the Roadmap: the top `depth` levels. A branch of the last shown level becomes a plain
+ * bar with the dates and progress it has; `kind` keeps what it is in the plan.
+ */
+export function roadmapTasks(tasks, depth = 1) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const level = (t) => (t.parent ? 1 + level(byId.get(t.parent)) : 1);
+    return tasks.filter((t) => level(t) <= depth).map((t) => {
+        const last = level(t) === depth;
+        const [copy] = plainTasks([t]);
+        delete copy.lazy;
+        return { ...copy, type: t.type === "summary" && last ? "task" : t.type, kind: t.type, open: !last };
+    });
+}
+
+// what the module keeps of a task; the rest is SVAR's own ($x, $y, data, duration, ...)
+const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind"];
+
+/** SVAR's tasks as toTasks makes them, to give them back to SVAR later. */
+export function plainTasks(tasks) {
+    return tasks.map((t) => Object.fromEntries(KEPT.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])));
+}
+
+/**
+ * The parent and the place among its siblings of every task, by id.
+ * @returns {Map<string, {parent: string | number, index: number}>}
+ */
+export function placesOf(tasks) {
+    const count = new Map();
+    return new Map(tasks.map((t) => {
+        const parent = t.parent || 0;
+        const index = count.get(parent) ?? 0;
+        count.set(parent, index + 1);
+        return [t.id, { parent, index }];
+    }));
+}
+
+/** The ids of every task below one. */
+export function below(tasks, id) {
+    const inside = new Set([id]);
+    // a parent stands before its children
+    for (const t of tasks) if (inside.has(t.parent)) inside.add(t.id);
+    inside.delete(id);
+    return [...inside];
+}
+
+/**
+ * The ids the search and the type filter leave: the tasks that match, the ones below a match of the
+ * search, and every parent of one, so no task stands without its branch.
+ * @returns {Set<string> | null} null without a search or filter
+ */
+export function visibleIds(tasks, query, hidden) {
+    if (!query && !hidden.size) return null;
+    const visible = new Set();
+    const parents = new Map(tasks.map((t) => [t.id, t.parent]));
+    const found = new Set();
+    for (const t of tasks) {
+        if (passes(t, query, hidden) || (query && found.has(t.parent) && passes(t, "", hidden))) {
+            found.add(t.id);
+            for (let id = t.id; id && !visible.has(id); id = parents.get(id)) visible.add(id);
+        }
+    }
+    return visible;
+}

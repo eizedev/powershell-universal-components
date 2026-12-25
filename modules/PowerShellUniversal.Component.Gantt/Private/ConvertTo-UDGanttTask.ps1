@@ -1,0 +1,57 @@
+function ConvertTo-UDGanttTask {
+    <#
+    .SYNOPSIS
+        One task of ConvertTo-UDGanttData from its row; nothing for a row without an id.
+    .PARAMETER Row
+        The row, from ConvertTo-PSUComponentData.
+    .PARAMETER Map
+        The mapping parameters of ConvertTo-UDGanttData, by name.
+    .PARAMETER Fields
+        The further columns: name and column or script block.
+    .PARAMETER Problems
+        Counts what was left out, for Write-UDGanttProblem.
+    .PARAMETER ExclusiveEnd
+        The ends name the first moment after the task.
+    .EXAMPLE
+        ConvertTo-UDGanttTask -Row $row -Map $map -Fields ([ordered]@{}) -Problems $problems
+    .OUTPUTS
+        System.Management.Automation.PSCustomObject (type name UDGantt.Task)
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)][object]$Row,
+        [Parameter(Mandatory)][hashtable]$Map,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Fields,
+        [Parameter(Mandatory)][hashtable]$Problems,
+        [switch]$ExclusiveEnd
+    )
+    $value = @{}
+    foreach ($name in $Map.Keys) { $value[$name] = Get-PSUComponentField -Row $Row -Map $Map[$name] }
+    if ('' -eq [string]$value.Id) { $Problems.Id++; return }
+    $start = [string](ConvertTo-UDGanttDate $value.Start)
+    $end = ConvertTo-UDGanttEnd -Value $value.End -Start $start -Exclusive:$ExclusiveEnd
+    if ([string]$value.End -and -not $end) { $Problems.End++ }
+    # a list keeps ids with a comma; one text may name several
+    $before = if ($value.DependsOn -is [string]) { $value.DependsOn -split ',' } else { $value.DependsOn }
+    $further = [ordered]@{}
+    foreach ($name in $Fields.Keys) {
+        $field = Get-PSUComponentField -Row $Row -Map $Fields[$name]
+        $further[$name] = if ($null -eq $field -or $field -is [string] -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-PSUComponentText $_ }) -join ', ' }
+    }
+    [pscustomobject]@{
+        PSTypeName  = 'UDGantt.Task'
+        id          = [string]$value.Id
+        title       = [string]$value.Title
+        start       = $start ? $start : $null
+        end         = $end ? $end : $null
+        parent      = [string]$value.Parent
+        progress    = [double]($value.Progress -as [double])
+        type        = [string]$value.Type
+        kind        = [string]$value.Kind
+        dependsOn   = @($before | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+        hasChildren = $value.HasChildren -eq $true
+        fields      = [pscustomobject]$further
+        details     = @()
+    }
+}

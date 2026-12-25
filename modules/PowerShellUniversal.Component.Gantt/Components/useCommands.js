@@ -1,0 +1,72 @@
+import { useRef } from "react";
+import { exportPlan } from "./exportPlan.js";
+import { rangeOf } from "./scales.js";
+import { taskPayload, visibleIds } from "./tasks.js";
+import { scrollToDate } from "./timeline.js";
+
+/*
+ * What a click, a key and the toolbar do. Keys while the focus is in the chart or its table: the arrows
+ * up and down move the selection (SVAR), right and left open and close a branch, Enter does what a click
+ * does, Delete and Backspace ask to delete.
+ */
+export function useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
+    const { selected } = reader;
+    const down = useRef({ x: 0, y: 0 });
+    const open = (id) => {
+        const task = plan.task(id);
+        if (!task) return;
+        reader.setSelected(task);
+        reader.setNotice("");
+        say("");
+        if (frame.collapsed) frame.setCollapsed(false);
+        revealPanel(root.current, host.current);
+        props.onTaskClick?.(taskPayload(task));
+    };
+    return {
+        chart: {
+            onPointerDownCapture: (e) => { down.current = { x: e.clientX, y: e.clientY }; },
+            onClick: (e) => {
+                const id = e.target.closest?.("[data-id]")?.getAttribute("data-id")?.replace(/^:/, "");
+                // a drag ends with a click too, which is none
+                const dragged = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > 4;
+                if (id && !dragged && !e.target.closest("[data-action], [data-link-id]")) open(id);
+            },
+            onKeyDown: (e) => {
+                if (!selected || e.target.closest("input, textarea, select, button, [role=menu], [role=dialog]")) return;
+                const branch = selected.type === "summary" && { ArrowRight: true, ArrowLeft: false }[e.key];
+                if (e.key === "Enter") open(selected.id);
+                else if (e.key === "Delete" && can.onDelete) api?.exec("delete-task", { id: selected.id });
+                else if (typeof branch === "boolean" && e.key.startsWith("Arrow")) api?.exec("open-task", { id: selected.id, mode: branch });
+                else return;
+                e.preventDefault();
+            }
+        },
+        toolbar: {
+            add: plan.add,
+            openAll: plan.openAll,
+            // a narrow container shows the table or the chart, a wide one both
+            showTable: (show) => api?.exec("set-display-mode", { mode: show ? (api.getState()._compactMode ? "grid" : "all") : "chart" }),
+            zoom: (dir) => api?.exec("zoom-scale", { dir, offset: (api.getState()._chartWidth || 0) / 2 }),
+            fit: () => {
+                if (!api) return;
+                scale.fit(rangeOf(plan.read().tasks), api.getState()._chartWidth || scale.size.width);
+                requestAnimationFrame(() => api.exec("scroll-chart", { left: 0 }));
+            },
+            today: () => api && scrollToDate(api, new Date())
+        },
+        onExport: (format) => {
+            const now = roadmap || !plan.api() ? shown : plan.read();
+            const ids = visibleIds(now.tasks, reader.needle, reader.hidden);
+            exportPlan(format, ids ? now.tasks.filter((t) => ids.has(t.id)) : now.tasks, now.links, {
+                fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, now: new Date()
+            });
+        }
+    };
+}
+
+/** Below the chart (a narrow container) the panel can be out of sight: a click scrolls it into view. */
+function revealPanel(root, host) {
+    const panel = root?.querySelector(".udgt-panel");
+    if (!panel || !host || panel.getBoundingClientRect().top < host.getBoundingClientRect().bottom - 1) return;
+    requestAnimationFrame(() => panel.scrollIntoView?.({ block: "nearest" }));
+}

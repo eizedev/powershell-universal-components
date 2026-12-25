@@ -17,6 +17,14 @@ export function isError(parsed) {
     return Boolean(first && typeof first === "object" && first.type === "error" && "errorRecords" in first);
 }
 
+/**
+ * Whether PSU answered without running the script: a page it no longer knows (it keeps the pages of a
+ * session used last) gets an empty object. A script's own output always arrives inside an array.
+ */
+export function notRun(parsed) {
+    return Boolean(parsed && typeof parsed === "object" && !Array.isArray(parsed) && !Object.keys(parsed).length);
+}
+
 /** Whether the script of a called endpoint failed (PSU's error record); a rejected call counts as failed. */
 export function endpointFailed(call) {
     return Promise.resolve(call).then((answer) => isError(parseAnswer(answer)), () => true);

@@ -1,0 +1,109 @@
+import React, { useId, useMemo, useRef, useState } from "react";
+import DataBar from "../../../shared/js/DataBar";
+import { usePsuTheme } from "../../../shared/js/psuTheme.js";
+import { typeOf } from "../../../shared/js/typeList.js";
+import { useDetailContent } from "../../../shared/js/useDetailContent.js";
+import { useFrame } from "../../../shared/js/useFrame.js";
+import Chart from "./Chart";
+import { tableColumns } from "./columns";
+import DeleteQuestion from "./DeleteQuestion";
+import Icon from "./Icon";
+import { fill, labelsOf, localeOf } from "./labels.js";
+import Panel from "./Panel";
+import PlanBar from "./PlanBar";
+import { rangeOf } from "./scales.js";
+import { roadmapTasks, taskPayload } from "./tasks.js";
+import { useChartConfig, useLines, useSync } from "./useChart.js";
+import { useCommands } from "./useCommands.js";
+import { usePlan } from "./usePlan.js";
+import { HANDLERS, useAbilities, useReader } from "./useReader.js";
+import { useRows } from "./useRows.js";
+import { useScale } from "./useScale.js";
+import { svarWords } from "./words.js";
+
+/** What the shown view draws: the plan, or its top levels in the roadmap. */
+function useShown(data, roadmap, depth) {
+    return useMemo(() => {
+        if (!roadmap) return data;
+        const tasks = roadmapTasks(data.tasks, depth);
+        const ids = new Set(tasks.map((t) => t.id));
+        return { tasks, links: data.links.filter((l) => ids.has(l.source) && ids.has(l.target)) };
+    }, [roadmap, data, depth]);
+}
+
+/** The line over the chart: loading or a failure, an empty plan, a filter that hides everything. */
+function statusText({ rows, shown, matches, message, labels }) {
+    const empty = !shown.tasks.length;
+    return [
+        rows.state && labels[rows.state],
+        !rows.state && empty && labels.noTasks,
+        matches && !matches.size && !empty && fill(labels.noMatch, { count: shown.tasks.length }),
+        message
+    ].filter(Boolean).join(" ");
+}
+
+/*
+ * New-UDGantt: SVAR React Gantt with a toolbar (search, type filter, export, zoom, views) and a detail
+ * panel. The props are those of New-UDGantt, camelCased by PSU.
+ */
+export default function Gantt(props) {
+    const root = useRef(null);
+    const host = useRef(null);
+    const frame = useFrame(root);
+    const theme = usePsuTheme();
+    const questionId = useId();
+    const [mounted] = useState(() => ({ tasks: props.tasks, links: props.links, now: new Date() }));
+    const reader = useReader(props);
+    const roadmap = reader.view === "roadmap";
+    const locale = localeOf(props.locale);
+    const labels = useMemo(() => labelsOf(props.locale, props.labels), [props.locale, props.labels]);
+    const words = useMemo(() => svarWords(locale, labels, props.firstDay ?? 1), [locale, labels, props.firstDay]);
+
+    const rows = useRows(props);
+    const { types } = rows;
+    const shown = useShown(rows.data, roadmap, Number(props.roadmapDepth) || 1);
+    const columns = useMemo(() => tableColumns(roadmap ? [{ name: "title" }] : props.columns, { types, labels, locale }), [roadmap, props.columns, types, labels, locale]);
+    const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
+    const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
+    const { plan, api, svar, latest, resumed, switchView } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, host, questionId, mounted });
+    const can = useAbilities(props, roadmap);
+    const matches = useSync({ props, api, plan, shown, reader, latest, resumed, now: mounted.now });
+    const lines = useLines(props, mounted.now, labels);
+    const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
+    const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
+
+    const { selected, question } = reader;
+    const detail = useDetailContent(props.detailContent, selected ? taskPayload(selected) : null);
+    const withPanel = props.panel !== false;
+    const range = rangeOf(shown.tasks);
+    const context = { api, svar, host, lines, config, words, labels, locale, types, props, can, mode: theme.mode };
+
+    return (
+        <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
+            style={props.style} data-enlarged={frame.enlarged ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
+            <DataBar prefix="udgt" Icon={Icon} labels={labels} search={props.search === true} query={reader.query} onQuery={reader.setQuery}
+                types={props.typeFilter === true ? types : []} hidden={reader.hidden} onToggle={reader.toggle} formats={reader.formats} onExport={commands.onExport} frame={frame} />
+            <div className="udgt-body" data-collapsed={frame.collapsed && withPanel ? "" : undefined} data-panel={withPanel ? undefined : "none"}>
+                {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
+                <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
+                    <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
+                        branches={shown.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)} />
+                    {/* always in the page, so a screen reader announces a message when it appears */}
+                    <p className="udgt-status" role="status">{statusText({ rows, shown, matches, message: reader.message, labels })}</p>
+                    <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
+                        {config && <Chart key={reader.view} {...context} />}
+                    </div>
+                </div>
+                {withPanel && (
+                    <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} task={selected} type={selected ? typeOf(types, selected.category) : null}
+                        notice={reader.notice} labels={labels} locale={locale} actions={(Array.isArray(props.actions) ? props.actions : []).filter((a) => a && a.name)} detail={detail} render={props.render}
+                        onAction={(action) => props.onAction?.({ action, task: taskPayload(selected) })}
+                        onEdit={can.onChange && props.editor !== false ? () => api.exec("show-editor", { id: selected.id }) : null}
+                        onDelete={can.onDelete ? () => api.exec("delete-task", { id: selected.id }) : null}
+                        onClose={() => { reader.setSelected(null); reader.setNotice(""); }} />
+                )}
+            </div>
+            {question && <DeleteQuestion question={question} labels={labels} onAnswer={(yes) => { reader.setQuestion(null); if (yes) plan.remove(question.ids); }} />}
+        </div>
+    );
+}

@@ -1,0 +1,151 @@
+#Requires -Version 7.4
+# Pester tests for PowerShellUniversal.Component.Gantt.Demo outside PSU: its manifest, its build and its
+# pages, drawn with the real New-UDGantt and stubs for the PSU commands the app uses.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The stubs record what the app sends')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'The stubs take the parameters of the PSU commands')]
+param()
+
+BeforeAll {
+    . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
+    $script:repo = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
+    $script:demo = Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Gantt.Demo'
+    $script:gantt = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Gantt' 'PowerShellUniversal.Component.Gantt.psm1') -Force -PassThru
+    & $script:gantt { $Script:AssetId = 'asset-under-test' }
+}
+
+Describe 'Gantt demo module' {
+    It 'requires a Gantt module that exists, and its files parse' {
+        # read as data: Test-ModuleManifest would need the Gantt module installed (RequiredModules)
+        $manifest = Import-PowerShellDataFile -LiteralPath (Join-Path $script:demo 'PowerShellUniversal.Component.Gantt.Demo.psd1')
+        $manifest.FunctionsToExport | Should -Be 'New-UDGanttShowcase'
+        # the minimum version the demo asks for must exist: raise it when the showcase uses a new feature
+        $module = Import-PowerShellDataFile -LiteralPath (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Gantt' 'PowerShellUniversal.Component.Gantt.psd1')
+        $required = $manifest.RequiredModules | Where-Object ModuleName -EQ 'PowerShellUniversal.Component.Gantt'
+        [version]$required.ModuleVersion | Should -BeLessOrEqual ([version]$module.ModuleVersion)
+        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1') {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:demo 'Apps' $file), [ref]$null, [ref]$errors) | Out-Null
+            $errors | Should -BeNullOrEmpty -Because $file
+        }
+    }
+    It 'is built with both files and links that work outside the repository' {
+        $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.Gantt.Demo' -OutputPath (Join-Path $TestDrive 'out')
+        Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Gantt\.Demo/Apps/Showcase\.ps1\)'
+        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
+    }
+
+    Context 'Pages' {
+        BeforeAll {
+            # what PSU provides: $Session; the stubs draw nothing, New-UDGantt is the real one
+            if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
+            function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
+            function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
+            $global:GanttDemoToasts = [System.Collections.Generic.List[string]]::new()
+            function global:Show-UDToast { param($Message) $global:GanttDemoToasts.Add($Message) }
+            foreach ($name in 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn') { Set-Item -Path "function:global:$name" -Value { } }
+            function global:New-UDTable { param($Id, $Data) @{ Table = $Id; Data = $Data } }
+            & $script:gantt { function script:Set-UDElement { param($Id, $Properties) $global:GanttDemoSent = @{ Id = $Id; Properties = $Properties } } }
+            $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
+            $script:charts = @{}
+            foreach ($page in $script:app.Pages) {
+                # dot-sourced: the stub $Session keeps the plan in this scope, where the tests read it
+                $script:charts[$page.Name] = . $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-gantt' }
+            }
+            $script:plan = $Session:GanttMigration
+            function script:Invoke-Handler($Chart, [string]$Name, [hashtable]$Data) {
+                $global:EventData = [pscustomobject]$Data
+                . $Chart[$Name].ScriptBlock
+            }
+            # one entry of $EventData.changes, with the values a task has now
+            function script:Change([string]$Id, [hashtable]$With = @{}) {
+                $task = $script:plan.Tasks[$Id]
+                $siblings = @($script:plan.Tasks.Values | Where-Object Parent -EQ $task.Parent | Sort-Object Order)
+                $now = @{
+                    id = $Id; title = $task.Title; type = $task.Type; kind = $task.Kind; parent = $task.Parent; progress = $task.Progress; index = $siblings.IndexOf($task)
+                    start = $task.Start.ToString('yyyy-MM-dd'); end = $task.End ? $task.End.ToString('yyyy-MM-dd') : $null
+                }
+                foreach ($key in $With.Keys) { $now[$key] = $With[$key] }
+                [pscustomobject]$now
+            }
+        }
+        AfterAll {
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+            & $script:gantt { Remove-Item -Path 'function:Set-UDElement' -ErrorAction Ignore }
+            Remove-Variable -Scope Global -Name GanttDemoToasts, GanttDemoSent, EventData -ErrorAction Ignore
+            Remove-PSDrive -Name Session -ErrorAction Ignore
+        }
+
+        It 'draws one chart per page, with parents, links and types that exist' {
+            $script:app.Pages.Name | Should -Be 'Migration', 'Rollout', 'Roadmap'
+            foreach ($name in $script:charts.Keys) {
+                $chart = $script:charts[$name]
+                $chart | Should -HaveCount 1
+                $ids = @($chart.tasks.id)
+                $ids | Should -Not -BeNullOrEmpty
+                @($chart.tasks.parent | Where-Object { $_ -and $_ -notin $ids }) | Should -BeNullOrEmpty -Because $name
+                @($chart.links | Where-Object { $_.source -notin $ids -or $_.target -notin $ids }) | Should -BeNullOrEmpty -Because $name
+                @($chart.tasks.type | Where-Object { $_ -and $_ -notin $chart.types.name }) | Should -BeNullOrEmpty -Because $name
+            }
+        }
+        It 'is the app the module function returns' {
+            $module = Import-Module (Join-Path $script:demo 'PowerShellUniversal.Component.Gantt.Demo.psm1') -Force -PassThru
+            try { (New-UDGanttShowcase).Title | Should -Be 'Gantt charts for PowerShell Universal' } finally { Remove-Module $module }
+        }
+        It 'loads the sites of a ring, and a table of devices for a site' {
+            $chart = $script:charts.Rollout
+            $sites = Invoke-Handler $chart 'loadChildren' @{ id = 'ring1' }
+            $sites.title | Should -Be 'Headquarters', 'Harbour office'
+            Invoke-Handler $chart 'loadChildren' @{ id = 'nothing' } | Should -BeNullOrEmpty
+            (Invoke-Handler $chart 'detailContent' @{ id = 'ring1-1'; type = 'site'; progress = 40 }).Data.State | Should -Be 'Updated', 'Updated', 'Waiting', 'Waiting', 'Waiting'
+            Invoke-Handler $chart 'detailContent' @{ id = 'ring1'; type = 'ring' } | Should -BeNullOrEmpty
+        }
+        It 'saves a moved task and its place' {
+            Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @(Change 'rack' @{ start = '2027-01-04'; end = '2027-01-06'; index = 2 }) }
+            $script:plan.Tasks['rack'].Start | Should -Be ([datetime]'2027-01-04')
+            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'cluster', 'backup', 'rack', 'failover'
+        }
+        It 'refuses <why> and saves nothing of the change' -ForEach @(
+            @{ why = 'a date that is none'; with = @{ start = 'soon' } }
+            @{ why = 'an end before the start'; with = @{ start = '2027-02-05'; end = '2027-02-01' } }
+            @{ why = 'a task below itself'; with = @{ parent = 'rack' } }
+            @{ why = 'an unknown parent'; with = @{ parent = 'nowhere' } }
+            @{ why = 'an unknown type'; with = @{ type = 'party' } }
+            @{ why = 'a title without text'; with = @{ title = ' ' } }
+            @{ why = 'an unknown task'; with = @{ id = 'nowhere' } }
+        ) {
+            $before = $script:plan.Tasks['cluster'].Title
+            { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw
+            $script:plan.Tasks['cluster'].Title | Should -Be $before
+        }
+        It 'adds a task beside another one, copies one, and sends the plan back' {
+            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; start = '2027-01-04'; end = '2027-01-04'; parent = 'build'; target = 'cluster'; place = 'after' }
+            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'Copy'; start = '2027-01-04'; end = '2027-01-05'; parent = 'build'; target = 'cluster'; place = 'before'; copyOf = 'failover' }
+            $titles = @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Title
+            $titles[0..2] | Should -Be 'Copy', 'Set up the cluster', 'New'
+            ($script:plan.Tasks.Values | Where-Object Title -EQ 'Copy').Type | Should -Be 'test'
+            $global:GanttDemoSent.Id | Should -Be 'migration'
+            $global:GanttDemoSent.Properties.tasks | Should -HaveCount $script:plan.Tasks.Count
+        }
+        It 'keeps at most 100 tasks' {
+            $saved = $script:plan.Tasks
+            try {
+                $script:plan.Tasks = [ordered]@{}
+                foreach ($n in 1..100) { $script:plan.Tasks["$n"] = $saved['rack'] }
+                { Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; start = '2027-01-04' } } | Should -Throw '*at most 100*'
+            } finally { $script:plan.Tasks = $saved }
+        }
+        It 'adds, refuses and deletes a dependency' {
+            $chart = $script:charts.Migration
+            Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'rack'; target = 'pilot'; type = 'StartToStart' }
+            $script:plan.Links['n'].Type | Should -Be 'StartToStart'
+            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'rack'; target = 'nowhere'; type = 'StartToStart' } } | Should -Throw
+            Invoke-Handler $chart 'onLinkChange' @{ change = 'delete'; id = 'n' }
+            $script:plan.Links.Contains('n') | Should -BeFalse
+        }
+        It 'deletes a branch with its links' {
+            Invoke-Handler $script:charts.Migration 'onDelete' @{ id = 'move' }
+            foreach ($id in 'move', 'pilot', 'live') { $script:plan.Tasks.Contains($id) | Should -BeFalse -Because $id }
+            @($script:plan.Links.Values | Where-Object { $_.Source -notin $script:plan.Tasks.Keys -or $_.Target -notin $script:plan.Tasks.Keys }) | Should -BeNullOrEmpty
+        }
+    }
+}

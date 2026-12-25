@@ -13,7 +13,9 @@ import { useFrame } from "../../../shared/js/useFrame.js";
 import { useCommands } from "./useCommands.js";
 import { useDelete } from "./useDelete.js";
 import { useSelection } from "./useSelection.js";
-import { DataBar, ViewBar } from "./Toolbar";
+import DataBar from "../../../shared/js/DataBar";
+import Icon from "./Icon";
+import ViewBar from "./Toolbar";
 import { useNavigation } from "./useNavigation.js";
 import { useStatus } from "./useStatus.js";
 import Panel from "./Panel";
@@ -129,7 +131,7 @@ export default function EventCalendar(props) {
     return (
         <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")}
             style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
-            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery}
+            <DataBar prefix="udec" Icon={Icon} labels={labels} search={props.search === true} query={query} onQuery={setQuery}
                 types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle}
                 formats={formats} onExport={onExport} frame={frame} />
             <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined}
