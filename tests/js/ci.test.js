@@ -120,6 +120,20 @@ test("done passes only when every other job passed", () => {
     for (const result of ["failure", "cancelled", "skipped"]) assert.ok(!passes("success", result, "success"), `a job that ended with ${result}`);
 });
 
+// The browser tests run in one job per browser, each in its own project of playwright.config.mjs, so
+// the jobs run side by side and each takes a third of the time; one browser's failure does not cancel
+// the others
+test("the browser tests run in one job per browser", () => {
+    const job = jobOf("ci.yml", "browser");
+    const projects = [...readFileSync(new URL("playwright.config.mjs", root), "utf8").matchAll(/\{ name: "([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(projects.length > 0, "playwright.config.mjs names no project");
+    assert.deepEqual([...job.strategy.matrix.browser].sort(), [...projects].sort(), "the browser job's matrix is not the projects of playwright.config.mjs");
+    assert.equal(job.strategy["fail-fast"], false, "one browser's failure cancels the jobs of the other browsers");
+    const runs = job.steps.flatMap(commandsOf).filter((line) => line.includes("test:browser"));
+    assert.ok(runs.length > 0, "the browser job runs no browser tests");
+    for (const line of runs) assert.ok(line.endsWith("-- --project=${{ matrix.browser }}"), `the browser job runs all browsers in one job: ${line}`);
+});
+
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing
 test("the release runs on a pushed module tag or by hand, and publishes only for the tag", () => {
     const release = workflow("release.yml");
