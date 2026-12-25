@@ -97,8 +97,8 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
 | --- | --- |
 | Tour | `id`, `active`, `state` (`running`, `finished`, `closed`, `stopped` or `$null`), `step`, `index`, `count` |
 | Highlight | `id`, `active`, `element` |
-| Hint group | `visible`, `open`, `dismissed` |
-| Checklist | `open`, `completed`, `done`, `total` |
+| Hint group | `id`, `visible`, `open`, `dismissed` |
+| Checklist | `id`, `open`, `completed`, `done`, `total` |
 
 `state` is about this visit to the page, not about what the browser remembers.
 

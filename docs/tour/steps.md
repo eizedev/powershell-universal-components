@@ -18,11 +18,13 @@ without an id.
   `New-UDElement -Tag div -Id` and name that.
 
 `-Side` and `-Align` say where the window stands. It moves when there is no room. The page scrolls to the
-element: `-ScrollTo` says where it comes to rest.
+element: `-ScrollTo` says where it comes to rest, and `-SmoothScroll` lets it glide there. `-Focus Element` puts the
+cursor into the element instead of into the window. With `-NoAnimation`, the light and the window change without motion.
 
 An element may load later. The tour waits ten seconds for it, or as long as `-WaitForElement` says. After
 that the window shows in the middle of the page with Next, asks for no action, and `-OnCheck` does not run.
-`-WhenMissing Skip` leaves the step out instead.
+`-WhenMissing Skip` leaves the step out instead, and `Previous` or `PreviousAction` leads back to the step before or to
+the one whose action opens the element.
 
 ## Steps the reader does
 
@@ -44,7 +46,9 @@ that the window shows in the middle of the page with Next, asks for no action, a
   the first field counts.
 - Next is free, and the instruction gone, when the element of a `Change` or `Input` step holds the right value already,
   or when the reader did the step and went back to it. Without the button Next, the step still waits for the action.
-- Without `-Instruction`, the reader may go on without the action. A value that is wrong still holds them.
+- Without `-Instruction`, the reader may go on without the action. A `Change` or `Input` step with an expected value
+  still holds them until the value is right.
+- `-Strict` counts only what the reader does, not an event that a script on the page fires.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
@@ -52,7 +56,7 @@ that the window shows in the middle of the page with Next, asks for no action, a
 - The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and
   `-Interaction Page` opens the whole page.
 
-## Buttons and keys
+## Buttons
 
 ```powershell
 New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
@@ -65,10 +69,6 @@ New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
   With `-Buttons @()`, a step needs `-AdvanceOn` or `Step-UDTour`.
 - `-NextText`, `-PreviousText` and `-DoneText` word the buttons of one step. For the whole tour, use `-Labels`.
 - `-OverlayClick` says what a click on the dimmed page does: nothing, `Next` or `Close`.
-- `-Focus Element` puts the cursor into the field of a step instead of into the window.
-- `-Strict` counts only what the reader does, not an event that a script on the page fires.
-
-`-SmoothScroll` lets the page glide to the next element, and `-NoAnimation` stops all motion.
 
 ## Checks in PowerShell
 

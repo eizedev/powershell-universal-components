@@ -40,4 +40,4 @@ work. See [Security](https://powershell-universal-components.eize.dev/tour/event
 ## License
 
 MIT. Includes driver.js (MIT) and PSU's universal-dashboard helper (ISC); `THIRD-PARTY-NOTICES.txt` of the
-built module names both, with the licence text of driver.js. The helper ships none.
+built module names both, with the licence text of driver.js. The helper's package has no licence file.

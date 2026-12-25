@@ -61,8 +61,8 @@ nothing. So check:
 - `New-UDTour` has to be on the page that is open, and `Start-UDTour` takes its `-Id`.
 - `-AutoStart` starts it once, on the page of its first step. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
 - The window stands in the middle of the page? The page has no component with the step's `-Element`, or it is
-  hidden, such as in a closed tab. This also happens when it goes away during the step. If the reader had to do
-  something in that step, Next then stays off. So give a tour with `-NoClose` no step whose element can go away.
+  hidden, such as in a closed tab. This also happens when it goes away during the step. In a step
+  with `-Instruction`, Next then stays off. So in a tour with `-NoClose`, use no such step at an element that can go away.
 
 ## Where to read on
 

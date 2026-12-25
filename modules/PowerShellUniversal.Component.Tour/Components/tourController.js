@@ -7,7 +7,7 @@ import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
 import { isReady, isWrong, offerNext, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
-import { valueOf } from "./target.js";
+import { isShown, valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
@@ -186,9 +186,10 @@ class Tour {
         const { index } = run;
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
-        // while an instruction holds the reader, only a script gets here, and it may lead on
-        const isFree = run.isReady || !step?.instruction;
-        if (!run.isMissing && isFree && isWrong(run.driver.getActiveElement(), step)) {
+        const target = run.driver.getActiveElement();
+        // an instruction holds the reader by itself, and a script may lead on; nobody can correct a value that is out of sight
+        const isAsked = !run.isMissing && (run.isReady || !step?.instruction);
+        if (isAsked && isWrong(target, step) && isShown(target)) {
             this.#wrong(step, true);
             return;
         }

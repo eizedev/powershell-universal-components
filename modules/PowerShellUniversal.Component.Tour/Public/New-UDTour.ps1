@@ -48,7 +48,7 @@ function New-UDTour {
     .PARAMETER SmoothScroll
         The page glides to the next element instead of jumping.
     .PARAMETER NoAnimation
-        No motion. A reader who asked the system for less motion never sees any.
+        The light and the window change without motion. A reader who asked the system for less motion never sees any.
     .PARAMETER Duration
         How long the light takes to the next element, in milliseconds.
     .PARAMETER Side
