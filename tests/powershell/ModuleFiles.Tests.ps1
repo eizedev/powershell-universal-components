@@ -9,7 +9,7 @@ BeforeDiscovery {
     $script:splitModules = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '..' '..' 'modules' '*' 'Public') -Directory | ForEach-Object { @{ Name = $_.Parent.Name } })
     # not ECharts.Demo and Media.Demo: they call their blocks while a page is drawn, and Media's one handler in a
     # variable reads only $EventData
-    $script:demos = @('EventCalendar', 'Pivot', 'Survey' | ForEach-Object { @{ Name = "PowerShellUniversal.Component.$_.Demo" } })
+    $script:demos = @('EventCalendar', 'Pivot', 'Survey', 'Gantt', 'Tour' | ForEach-Object { @{ Name = "PowerShellUniversal.Component.$_.Demo" } })
 }
 
 BeforeAll {

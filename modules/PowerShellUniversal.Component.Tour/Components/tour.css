@@ -1,0 +1,647 @@
+/*
+ * The look of tours, highlights, hints and checklists: windows like PSU's own, with the app's accent on the
+ * one button that leads on. Every visual value is a token; literals live only in the --psu-default-tour-*
+ * declarations below (light, then dark); tests/js/tour-tokens.test.js fails on any other, except hairlines
+ * (1px), 0, 50 % and 100 % shapes. Three layers, the first one set wins:
+ *   1. --psu-tour-*   set on :root by the app's stylesheet, for this module only;
+ *   2. --psu-chart-*  the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-tour-* below: PSU's own look, per mode.
+ * The resolved values are --udtour-*. Every window, beacon and list the module draws has the class udtour, and
+ * so has the hidden element of each component, where tokens.js reads what driver.js takes as options.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udtour {
+    --psu-default-tour-accent: #176bc4;
+    /* text and icons on an accent fill */
+    --psu-default-tour-on-accent: #ffffff;
+    --psu-default-tour-text: rgba(0, 0, 0, 0.87);
+    --psu-default-tour-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-tour-border: #dcdfe4;
+    --psu-default-tour-background: #ffffff;
+    /* a row under the pointer */
+    --psu-default-tour-hover: #f3f5f8;
+    /* what the reader has to do now */
+    --psu-default-tour-instruction: #e8f1fb;
+    --psu-default-tour-warning: #a34700;
+    --psu-default-tour-success: #1b7a35;
+    --psu-default-tour-on-success: #ffffff;
+    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    --psu-default-tour-overlay: #000000;
+    --psu-default-tour-overlay-opacity: 0.55;
+    /* the line around the light, which a dark page needs */
+    --psu-default-tour-ring: transparent;
+    /* the same in both modes */
+    --psu-default-tour-ring-width: 2px;
+    --psu-default-tour-stage-padding: 6;
+    --psu-default-tour-stage-radius: 6;
+    --psu-default-tour-offset: 12;
+    --psu-default-tour-duration: 300;
+    --psu-default-tour-width: 360px;
+    --psu-default-tour-min-width: 260px;
+    /* PSU components in a step scroll beyond it */
+    --psu-default-tour-content-height: 50vh;
+    --psu-default-tour-checklist-width: 340px;
+    --psu-default-tour-font-size: 14px;
+    --psu-default-tour-title-size: 17px;
+    --psu-default-tour-small-size: 13px;
+    --psu-default-tour-title-weight: 600;
+    --psu-default-tour-button-weight: 500;
+    --psu-default-tour-line-height: 1.5;
+    --psu-default-tour-radius: 8px;
+    --psu-default-tour-radius-small: 4px;
+    --psu-default-tour-launcher-radius: 24px;
+    /* the checklist's button stands out like Next */
+    --psu-default-tour-launcher-background: var(--udtour-accent);
+    --psu-default-tour-launcher-text: var(--udtour-on-accent);
+    --psu-default-tour-launcher-border: transparent;
+    --psu-default-tour-space-1: 4px;
+    --psu-default-tour-space-2: 8px;
+    --psu-default-tour-space-3: 12px;
+    --psu-default-tour-space-4: 16px;
+    --psu-default-tour-control-height: 36px;
+    --psu-default-tour-touch-height: 44px;
+    --psu-default-tour-arrow: 7px;
+    --psu-default-tour-beacon-size: 24px;
+    --psu-default-tour-check-size: 18px;
+    --psu-default-tour-bar-height: 6px;
+    --psu-default-tour-focus-width: 2px;
+    /* above PSU's bars and drawers, below its modals */
+    --psu-default-tour-layer: 1250;
+    /* the open list covers the points of hints */
+    --psu-default-tour-checklist-layer: 1251;
+    /* a beacon at something inside a modal */
+    --psu-default-tour-modal-layer: 1350;
+    /* a tour's window: above the dimmed page (10000) */
+    --psu-default-tour-window-layer: 10001;
+    /* a step whose element is not there yet, a button that does nothing now */
+    --psu-default-tour-dim: 0.55;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udtour {
+    --psu-default-tour-accent: #90caf9;
+    --psu-default-tour-on-accent: #0b1a2b;
+    --psu-default-tour-text: rgba(255, 255, 255, 0.87);
+    --psu-default-tour-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-tour-border: #444444;
+    --psu-default-tour-background: #242424;
+    --psu-default-tour-hover: #303030;
+    --psu-default-tour-instruction: #22303c;
+    --psu-default-tour-warning: #fbbf24;
+    --psu-default-tour-success: #81c995;
+    --psu-default-tour-on-success: #0b2412;
+    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+    --psu-default-tour-overlay-opacity: 0.7;
+    --psu-default-tour-ring: var(--udtour-accent);
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udtour {
+    --udtour-accent: var(--psu-tour-accent, var(--psu-chart-accent, var(--psu-default-tour-accent)));
+    --udtour-on-accent: var(--psu-tour-on-accent, var(--psu-default-tour-on-accent));
+    --udtour-text: var(--psu-tour-text, var(--psu-chart-text, var(--psu-default-tour-text)));
+    --udtour-muted: var(--psu-tour-muted, var(--psu-chart-muted, var(--psu-default-tour-muted)));
+    --udtour-border: var(--psu-tour-border, var(--psu-default-tour-border));
+    --udtour-background: var(--psu-tour-background, var(--psu-default-tour-background));
+    --udtour-hover: var(--psu-tour-hover, var(--psu-default-tour-hover));
+    --udtour-instruction: var(--psu-tour-instruction, var(--psu-default-tour-instruction));
+    --udtour-warning: var(--psu-tour-warning, var(--psu-default-tour-warning));
+    --udtour-success: var(--psu-tour-success, var(--psu-default-tour-success));
+    --udtour-on-success: var(--psu-tour-on-success, var(--psu-default-tour-on-success));
+    --udtour-shadow: var(--psu-tour-shadow, var(--psu-default-tour-shadow));
+    --udtour-overlay: var(--psu-tour-overlay, var(--psu-default-tour-overlay));
+    --udtour-overlay-opacity: var(--psu-tour-overlay-opacity, var(--psu-default-tour-overlay-opacity));
+    --udtour-ring: var(--psu-tour-ring, var(--psu-default-tour-ring));
+    --udtour-ring-width: var(--psu-tour-ring-width, var(--psu-default-tour-ring-width));
+    --udtour-stage-padding: var(--psu-tour-stage-padding, var(--psu-default-tour-stage-padding));
+    --udtour-stage-radius: var(--psu-tour-stage-radius, var(--psu-default-tour-stage-radius));
+    --udtour-offset: var(--psu-tour-offset, var(--psu-default-tour-offset));
+    --udtour-duration: var(--psu-tour-duration, var(--psu-default-tour-duration));
+    --udtour-width: var(--psu-tour-width, var(--psu-default-tour-width));
+    --udtour-min-width: var(--psu-tour-min-width, var(--psu-default-tour-min-width));
+    --udtour-content-height: var(--psu-tour-content-height, var(--psu-default-tour-content-height));
+    --udtour-checklist-width: var(--psu-tour-checklist-width, var(--psu-default-tour-checklist-width));
+    --udtour-font-family: var(--psu-tour-font-family, inherit);
+    --udtour-font-size: var(--psu-tour-font-size, var(--psu-chart-font-size, var(--psu-default-tour-font-size)));
+    --udtour-title-size: var(--psu-tour-title-size, var(--psu-default-tour-title-size));
+    --udtour-small-size: var(--psu-tour-small-size, var(--psu-default-tour-small-size));
+    --udtour-title-weight: var(--psu-tour-title-weight, var(--psu-default-tour-title-weight));
+    --udtour-button-weight: var(--psu-tour-button-weight, var(--psu-default-tour-button-weight));
+    --udtour-line-height: var(--psu-tour-line-height, var(--psu-default-tour-line-height));
+    --udtour-radius: var(--psu-tour-radius, var(--psu-default-tour-radius));
+    --udtour-radius-small: var(--psu-tour-radius-small, var(--psu-default-tour-radius-small));
+    --udtour-launcher-radius: var(--psu-tour-launcher-radius, var(--psu-default-tour-launcher-radius));
+    --udtour-launcher-background: var(--psu-tour-launcher-background, var(--psu-default-tour-launcher-background));
+    --udtour-launcher-text: var(--psu-tour-launcher-text, var(--psu-default-tour-launcher-text));
+    --udtour-launcher-border: var(--psu-tour-launcher-border, var(--psu-default-tour-launcher-border));
+    --udtour-space-1: var(--psu-tour-space-1, var(--psu-default-tour-space-1));
+    --udtour-space-2: var(--psu-tour-space-2, var(--psu-default-tour-space-2));
+    --udtour-space-3: var(--psu-tour-space-3, var(--psu-default-tour-space-3));
+    --udtour-space-4: var(--psu-tour-space-4, var(--psu-default-tour-space-4));
+    --udtour-control-height: var(--psu-tour-control-height, var(--psu-default-tour-control-height));
+    --udtour-touch-height: var(--psu-tour-touch-height, var(--psu-default-tour-touch-height));
+    --udtour-arrow: var(--psu-tour-arrow, var(--psu-default-tour-arrow));
+    --udtour-beacon-size: var(--psu-tour-beacon-size, var(--psu-default-tour-beacon-size));
+    --udtour-check-size: var(--psu-tour-check-size, var(--psu-default-tour-check-size));
+    --udtour-bar-height: var(--psu-tour-bar-height, var(--psu-default-tour-bar-height));
+    --udtour-focus-width: var(--psu-tour-focus-width, var(--psu-default-tour-focus-width));
+    --udtour-layer: var(--psu-tour-layer, var(--psu-default-tour-layer));
+    --udtour-checklist-layer: var(--psu-tour-checklist-layer, var(--psu-default-tour-checklist-layer));
+    --udtour-modal-layer: var(--psu-tour-modal-layer, var(--psu-default-tour-modal-layer));
+    --udtour-window-layer: var(--psu-tour-window-layer, var(--psu-default-tour-window-layer));
+    --udtour-dim: var(--psu-tour-dim, var(--psu-default-tour-dim));
+}
+
+/* lists and pickers PSU opens at the end of the page: over the tour's window, which would cover them */
+:root {
+    --psu-default-tour-list-layer: 10002;
+    --udtour-list-layer: var(--psu-tour-list-layer, var(--psu-default-tour-list-layer));
+}
+
+.driver-active :is(.MuiPopover-root, .MuiPopper-root, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiDialogContent-root > .MuiPickersLayout-root)) {
+    z-index: var(--udtour-list-layer);
+}
+
+/* ---- windows of tours, highlights and hints ------------------------------------------------------ */
+.udtour.driver-popover {
+    --driver-popover-font-family: var(--udtour-font-family);
+    --driver-animation-duration: calc(var(--udtour-duration) * 1ms);
+    --driver-nudge-color: var(--udtour-warning);
+    --driver-nudge-distance: var(--udtour-space-1);
+    --driver-instruction-background: var(--udtour-instruction);
+    --driver-instruction-color: var(--udtour-text);
+    --driver-instruction-padding: var(--udtour-space-2) var(--udtour-space-3);
+    --driver-instruction-radius: var(--udtour-radius-small);
+    --driver-instruction-indicator-size: var(--udtour-space-2);
+    --driver-instruction-indicator-color: var(--udtour-accent);
+    --driver-instruction-done-background: var(--udtour-instruction);
+    --driver-instruction-done-color: var(--udtour-success);
+    --driver-feedback-color: var(--udtour-warning);
+    min-width: min(var(--udtour-min-width), calc(100vw - 2 * var(--udtour-space-3)));
+    max-width: min(var(--udtour-width), calc(100vw - 2 * var(--udtour-space-3)));
+    max-height: calc(100dvh - 2 * var(--udtour-space-3));
+    padding: var(--udtour-space-4);
+    overflow-wrap: anywhere;
+    font-family: var(--udtour-font-family);
+    font-size: var(--udtour-font-size);
+    line-height: var(--udtour-line-height);
+    color: var(--udtour-text);
+    background: var(--udtour-background);
+    border: 1px solid var(--udtour-border);
+    border-radius: var(--udtour-radius);
+    box-shadow: var(--udtour-shadow);
+}
+
+.udtour.driver-popover:not(.driver-hint-popover) {
+    z-index: var(--udtour-window-layer);
+}
+
+.udtour.driver-popover.driver-hint-popover {
+    filter: none;
+    box-shadow: var(--udtour-shadow);
+}
+
+.udtour .driver-popover-title {
+    padding-inline-end: calc(var(--udtour-control-height) - var(--udtour-space-2));
+    font-family: inherit;
+    font-size: var(--udtour-title-size);
+    font-weight: var(--udtour-title-weight);
+    line-height: var(--udtour-line-height);
+    color: inherit;
+}
+
+.udtour .driver-popover-description {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--udtour-muted);
+}
+
+.udtour .driver-popover-title:not([style*="none"]) + .driver-popover-description {
+    margin-top: var(--udtour-space-1);
+}
+
+/* without a title, the text must not run below the close button */
+.udtour .driver-popover-title[style*="none"] + .driver-popover-description {
+    padding-inline-end: calc(var(--udtour-control-height) - var(--udtour-space-2));
+}
+
+/* PSU components may be higher than the window */
+.udtour-content {
+    max-height: var(--udtour-content-height);
+    margin-top: var(--udtour-space-3);
+    overflow: auto;
+}
+
+/* links of PSU in a step; a link that looks like a button keeps its look */
+.udtour .udtour-content a:not([class*="MuiButton"]) {
+    color: var(--udtour-accent);
+    text-decoration: underline;
+}
+
+.udtour .driver-popover-instruction,
+.udtour .driver-popover-feedback {
+    margin-top: var(--udtour-space-3);
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.udtour .driver-popover-feedback {
+    margin-top: var(--udtour-space-2);
+    font-size: var(--udtour-small-size);
+}
+
+.udtour .driver-popover-footer {
+    gap: var(--udtour-space-2);
+    margin-top: var(--udtour-space-4);
+}
+
+.udtour .driver-popover-progress-text {
+    font-size: var(--udtour-small-size);
+    color: var(--udtour-muted);
+}
+
+/* takes the place of "2 of 5" while the tour waits */
+.udtour-status {
+    display: flex;
+    gap: var(--udtour-space-2);
+    align-items: center;
+    font-size: var(--udtour-small-size);
+    color: var(--udtour-text);
+}
+
+/* empty, it stays for screen readers but takes no gap */
+.udtour-status:empty {
+    margin-inline-end: calc(-1 * var(--udtour-space-2));
+}
+
+.udtour-status:not(:empty) ~ .driver-popover-progress-text {
+    display: none;
+}
+
+.udtour-status:not(:empty)::before {
+    width: var(--udtour-space-3);
+    height: var(--udtour-space-3);
+    content: "";
+    border: var(--udtour-focus-width) solid var(--udtour-border);
+    border-top-color: var(--udtour-accent);
+    border-radius: 50%;
+    animation: udtour-turn calc(3 * var(--udtour-duration) * 1ms) linear infinite;
+}
+
+@keyframes udtour-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .udtour-status::before {
+        animation: none;
+    }
+}
+
+.udtour .driver-popover-navigation-btns {
+    flex-wrap: wrap;
+    gap: var(--udtour-space-2);
+}
+
+.udtour .driver-popover-navigation-btns button + button {
+    margin-inline-start: 0;
+}
+
+.udtour .driver-popover-footer-btn {
+    min-height: var(--udtour-control-height);
+    padding: var(--udtour-space-1) var(--udtour-space-3);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: var(--udtour-button-weight);
+    line-height: inherit;
+    text-align: center;
+    color: var(--udtour-text);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--udtour-radius-small);
+}
+
+.udtour .driver-popover-footer-btn:is(:hover, :focus-visible) {
+    background: var(--udtour-hover);
+}
+
+.udtour:not(.driver-hint-popover) .driver-popover-next-btn,
+.udtour.driver-hint-popover .driver-popover-footer-btn {
+    color: var(--udtour-on-accent);
+    background: var(--udtour-accent);
+}
+
+.udtour .driver-popover-footer-btn:active {
+    transform: translateY(1px);
+}
+
+.udtour .driver-popover-footer .driver-popover-btn-disabled {
+    opacity: var(--udtour-dim);
+}
+
+/* an action step: "Next" waits until the reader did it */
+.udtour .driver-popover-footer .driver-popover-btn-disabled[aria-disabled] {
+    color: var(--udtour-muted);
+    background: var(--udtour-hover);
+    opacity: 1;
+    transform: none;
+}
+
+.udtour.driver-popover-instruction-done .driver-popover-footer .driver-popover-next-btn {
+    color: var(--udtour-on-success);
+    background: var(--udtour-success);
+    border-color: transparent;
+}
+
+.udtour[aria-busy="true"] .driver-popover-next-btn,
+.udtour.driver-popover-waiting :is(.driver-popover-title, .driver-popover-description, .driver-popover-navigation-btns) {
+    opacity: var(--udtour-dim);
+}
+
+/* the element went away meanwhile, see watchPage.js: the window in the middle; ring.js takes the light away */
+.udtour-lost .udtour.driver-popover:not(.driver-hint-popover) {
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%, -50%) !important;
+}
+
+.udtour-lost .udtour.driver-popover:not(.driver-hint-popover) .driver-popover-arrow {
+    display: none !important;
+}
+
+/* a highlight without a word only lights its element */
+.udtour.udtour-wordless {
+    display: none !important;
+}
+
+/* driver.js hides a footer without buttons, and with it the word that the window waits */
+.udtour .driver-popover-footer:has(> .udtour-status:not(:empty)) {
+    display: flex !important;
+}
+
+.udtour .driver-popover-close-btn {
+    top: var(--udtour-space-2);
+    inset-inline: auto var(--udtour-space-2);
+    width: var(--udtour-control-height);
+    height: var(--udtour-control-height);
+    font-size: var(--udtour-title-size);
+    color: var(--udtour-muted);
+    border-radius: 50%;
+}
+
+.udtour .driver-popover-close-btn:is(:hover, :focus-visible) {
+    color: var(--udtour-text);
+    background: var(--udtour-hover);
+}
+
+.udtour .driver-popover-arrow {
+    border-width: var(--udtour-arrow);
+}
+
+.udtour .driver-popover-arrow-side-left {
+    border-left-color: var(--udtour-background);
+}
+
+.udtour .driver-popover-arrow-side-right {
+    border-right-color: var(--udtour-background);
+}
+
+.udtour .driver-popover-arrow-side-top {
+    border-top-color: var(--udtour-background);
+}
+
+.udtour .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--udtour-background);
+}
+
+/* the line around the light, see ring.js */
+.udtour-ring {
+    pointer-events: none;
+    fill: none;
+    stroke: var(--udtour-ring);
+    stroke-width: var(--udtour-ring-width);
+}
+
+/* ---- beacons of hints ---------------------------------------------------------------------------- */
+.udtour.driver-hint {
+    --driver-hint-size: var(--udtour-beacon-size);
+    --driver-hint-color: var(--udtour-accent);
+    z-index: var(--udtour-layer);
+}
+
+.udtour.driver-hint.udtour-in-modal {
+    z-index: var(--udtour-modal-layer);
+}
+
+/* a small dot is easier to hit with a wider area around it */
+.udtour.driver-hint::before {
+    position: absolute;
+    inset: calc((var(--udtour-beacon-size) - var(--udtour-touch-height)) / 2);
+    content: "";
+}
+
+.udtour.driver-hint .driver-hint-dot {
+    border: 1px solid var(--udtour-background);
+}
+
+/* ---- the checklist ------------------------------------------------------------------------------- */
+.udtour.driver-checklist {
+    --driver-popover-font-family: var(--udtour-font-family);
+    --driver-checklist-color: var(--udtour-accent);
+    z-index: var(--udtour-checklist-layer);
+    gap: var(--udtour-space-3);
+    font-family: var(--udtour-font-family);
+    font-size: var(--udtour-font-size);
+    line-height: var(--udtour-line-height);
+    color: var(--udtour-text);
+}
+
+.udtour .driver-checklist-launcher {
+    max-width: min(100%, var(--udtour-checklist-width));
+    min-height: var(--udtour-touch-height);
+    gap: var(--udtour-space-2);
+    padding: var(--udtour-space-2) var(--udtour-space-4);
+    font-size: inherit;
+    font-weight: var(--udtour-button-weight);
+    color: var(--udtour-launcher-text);
+    background: var(--udtour-launcher-background);
+    border: 1px solid var(--udtour-launcher-border);
+    border-radius: var(--udtour-launcher-radius);
+    box-shadow: var(--udtour-shadow);
+}
+
+.udtour .driver-checklist-launcher-count {
+    font-size: var(--udtour-small-size);
+    color: inherit;
+}
+
+.udtour .driver-checklist-panel {
+    width: var(--udtour-checklist-width);
+    /* all of the window's height but the button's */
+    max-height: calc(100dvh - 2 * var(--driver-checklist-y) - var(--udtour-touch-height) - var(--udtour-space-3));
+    overflow-y: auto;
+    background: var(--udtour-background);
+    border: 1px solid var(--udtour-border);
+    border-radius: var(--udtour-radius);
+    box-shadow: var(--udtour-shadow);
+}
+
+.udtour .driver-checklist-header {
+    padding: var(--udtour-space-4) var(--udtour-space-4) var(--udtour-space-3);
+}
+
+.udtour .driver-checklist-title {
+    margin-inline-end: var(--udtour-control-height);
+    font-size: var(--udtour-title-size);
+    font-weight: var(--udtour-title-weight);
+    line-height: var(--udtour-line-height);
+}
+
+.udtour .driver-checklist-description {
+    margin-top: var(--udtour-space-1);
+    font-size: inherit;
+    color: var(--udtour-muted);
+}
+
+.udtour .driver-checklist-close-btn {
+    top: var(--udtour-space-2);
+    right: var(--udtour-space-2);
+    width: var(--udtour-control-height);
+    height: var(--udtour-control-height);
+    font-size: var(--udtour-title-size);
+    color: var(--udtour-muted);
+    border-radius: 50%;
+}
+
+.udtour .driver-checklist-close-btn:is(:hover, :focus-visible) {
+    color: var(--udtour-text);
+    background: var(--udtour-hover);
+}
+
+.udtour .driver-checklist-progress {
+    gap: var(--udtour-space-3);
+    margin-top: var(--udtour-space-3);
+}
+
+.udtour .driver-checklist-progress-bar {
+    height: var(--udtour-bar-height);
+    background: var(--udtour-border);
+    border-radius: var(--udtour-radius-small);
+}
+
+.udtour .driver-checklist-progress-text {
+    font-size: var(--udtour-small-size);
+    color: var(--udtour-muted);
+}
+
+/* the items scroll under the title and the progress; in a low window, all of it scrolls */
+.udtour .driver-checklist-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+.udtour .driver-checklist-header {
+    flex-shrink: 0;
+}
+
+/* a line at the lower edge says that there is more; the end of the list covers it */
+.udtour .driver-checklist-items {
+    min-height: 0;
+    padding: 0 var(--udtour-space-2) var(--udtour-space-2);
+    overflow-y: auto;
+    background:
+        linear-gradient(var(--udtour-background), var(--udtour-background)) bottom / 100% var(--udtour-space-1) no-repeat local,
+        linear-gradient(var(--udtour-border), var(--udtour-border)) bottom / 100% 1px no-repeat scroll;
+}
+
+@media (height <= 640px) {
+    .udtour .driver-checklist-items {
+        flex-shrink: 0;
+    }
+}
+
+.udtour .driver-checklist-item {
+    gap: var(--udtour-space-3);
+    padding: var(--udtour-space-2);
+    border-radius: var(--udtour-radius-small);
+}
+
+.udtour .driver-checklist-item:has(button.driver-checklist-item-trigger:hover, a.driver-checklist-item-trigger:hover, button.driver-checklist-check + div.driver-checklist-item-trigger:hover, .driver-checklist-item-trigger:focus-visible) {
+    background: var(--udtour-hover);
+}
+
+.udtour .driver-checklist-item-title {
+    font-size: inherit;
+    font-weight: var(--udtour-button-weight);
+    line-height: inherit;
+}
+
+.udtour .driver-checklist-item-description {
+    font-size: var(--udtour-small-size);
+    line-height: inherit;
+    color: var(--udtour-muted);
+}
+
+.udtour .driver-checklist-item-done .driver-checklist-item-title {
+    color: var(--udtour-muted);
+    /* struck through, it would look as if it could not be opened again */
+    text-decoration: none;
+}
+
+.udtour .driver-checklist-check {
+    width: var(--udtour-check-size);
+    height: var(--udtour-check-size);
+    margin-top: calc((1lh - var(--udtour-check-size)) / 2);
+    border-color: var(--udtour-muted);
+}
+
+/* driver.js draws the tick as a white picture; as a mask it takes the token */
+.udtour .driver-checklist-item-done .driver-checklist-check {
+    background: var(--udtour-success);
+    border-color: var(--udtour-success);
+}
+
+.udtour .driver-checklist-item-done .driver-checklist-check::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: var(--udtour-on-success);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.5l4.5-5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- all of them ----------------------------------------------------------------------------------- */
+.udtour :is(button, a, [tabindex]):focus-visible,
+.udtour.driver-hint:focus-visible {
+    outline: var(--udtour-focus-width) solid var(--udtour-accent);
+    outline-offset: var(--udtour-focus-width);
+}
+
+@media (pointer: coarse) {
+    .udtour .driver-popover-footer-btn {
+        min-height: var(--udtour-touch-height);
+    }
+
+    .udtour :is(.driver-popover-close-btn, .driver-checklist-close-btn) {
+        width: var(--udtour-touch-height);
+        height: var(--udtour-touch-height);
+    }
+
+    .udtour button.driver-checklist-check::before {
+        inset: calc((var(--udtour-check-size) - var(--udtour-touch-height)) / 2);
+    }
+}
+
+@media (forced-colors: active) {
+    .udtour .driver-popover-footer-btn,
+    .udtour .driver-checklist-launcher {
+        border-color: ButtonBorder;
+    }
+
+    .udtour.driver-hint .driver-hint-dot {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+}

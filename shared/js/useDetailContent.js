@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isError, parseAnswer } from "./answer.js";
+import { callEndpoint, isFailure } from "./endpointAnswer.js";
 
 /*
  * -DetailContent: an endpoint that returns PSU components for the selected item (New-UDTable,
@@ -19,10 +19,8 @@ export function useDetailContent(endpoint, payload) {
         const show = (content, failed) => {
             if (current) setAnswer({ id, content: failed ? null : content, failed });
         };
-        endpoint(payload).then((result) => {
-            const parsed = parseAnswer(result);
-            show(parsed, isError(parsed));
-        }, () => show(null, true));
+        // text is no component
+        callEndpoint(endpoint, payload).then((result) => show(typeof result === "string" ? null : result, isFailure(result)));
         return () => {
             current = false;
         };

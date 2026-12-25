@@ -8,7 +8,7 @@ import { typeList, typeOf } from "../../shared/js/typeList.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
-import { answerRows, parseAnswer } from "../../shared/js/answer.js";
+import { callEndpoint, isFailure, parseAnswer, rowsOf } from "../../shared/js/endpointAnswer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { isSpacer, spacersFor } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/spacers.js";
 import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
@@ -190,13 +190,13 @@ test("export: a cell that starts like a formula is written as text in CSV, and a
     assert.doesNotMatch(ics, /\r\nline two/);
 });
 
-test("endpoint answers: JSON text, nested arrays joined, anything else empty", () => {
+test("endpoint answers: JSON text, nested arrays joined, anything else no rows", () => {
     assert.deepEqual(parseAnswer('{"a":1}'), { a: 1 });
-    assert.equal(parseAnswer("not json"), null);
-    assert.deepEqual(answerRows('[[{"id":"1"},{"id":"2"}]]'), [{ id: "1" }, { id: "2" }]);
-    assert.deepEqual(answerRows([{ id: "1" }]), [{ id: "1" }]);
-    assert.deepEqual(answerRows('{"id":"1"}'), []);
-    assert.deepEqual(answerRows(undefined), []);
+    assert.equal(parseAnswer("not json"), "not json");
+    assert.deepEqual(rowsOf(parseAnswer('[[{"id":"1"},{"id":"2"}]]')), [{ id: "1" }, { id: "2" }]);
+    assert.deepEqual(rowsOf([{ id: "1" }]), [{ id: "1" }]);
+    assert.deepEqual(rowsOf(parseAnswer('{"id":"1"}')), []);
+    assert.deepEqual(rowsOf(parseAnswer("text")), []);
 });
 
 test("the default labels cover every control and -Labels overrides single words", () => {
@@ -411,20 +411,19 @@ test("a malformed -Locale falls back to the browser's language instead of stoppi
 });
 
 test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
-    const { isError } = await import("../../shared/js/answer.js");
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
-    assert.equal(isError(record), true);
-    assert.equal(isError(parseAnswer(JSON.stringify(record))), true);
-    assert.equal(isError([{ id: "1", type: "error" }]), false, "an event of the type error is an answer");
-    for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
+    assert.equal(isFailure(record), true);
+    assert.equal(isFailure(parseAnswer(JSON.stringify(record))), true);
+    assert.equal(isFailure([{ id: "1", type: "error" }]), false, "an event of the type error is an answer");
+    for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isFailure(answer), false);
 });
 
 test("a called endpoint failed when its script or the request failed, not when it answered or returned nothing", async () => {
-    const { endpointFailed } = await import("../../shared/js/answer.js");
+    const failed = (answer) => callEndpoint(() => answer).then(isFailure);
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
-    assert.equal(await endpointFailed(Promise.resolve(JSON.stringify(record))), true);
-    assert.equal(await endpointFailed(Promise.reject(new Error("offline"))), true);
-    for (const answer of [undefined, Promise.resolve(""), Promise.resolve([]), Promise.resolve('[{"id":"1"}]')]) assert.equal(await endpointFailed(answer), false);
+    assert.equal(await failed(Promise.resolve(JSON.stringify(record))), true);
+    assert.equal(await failed(Promise.reject(new Error("offline"))), true);
+    for (const answer of [undefined, Promise.resolve(""), Promise.resolve([]), Promise.resolve('[{"id":"1"}]')]) assert.equal(await failed(answer), false);
 });
 
 test("the help of -Labels names every label key except the view names", async () => {

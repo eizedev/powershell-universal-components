@@ -66,8 +66,10 @@ CHG-1042,Check the licences,Ticket system,prepare,0,5,Kim Vogt
 OPS-318,Open the firewall for the backup,DevOps board,build,4,12,Noa Berg
 CHG-1057,Move the print server,Ticket system,move,10,19,Sam Lind
 Row 12,Train the service desk,Excel file,move,12,12,Alex Roth
-'@ | ConvertFrom-Csv | Select-Object Id, Title, Source, Phase, Owner, @{ n = 'Start'; e = { $monday.AddDays(7 * [int]$_.Week) } },
-    @{ n = 'End'; e = { $monday.AddDays(7 * [int]$_.Week + [int]$_.Days - 1) } }
+'@ | ConvertFrom-Csv | ForEach-Object {
+    $start = $monday.AddDays(7 * [int]$_.Week)
+    [pscustomobject]@{ Id = $_.Id; Title = $_.Title; Source = $_.Source; Phase = $_.Phase; Owner = $_.Owner; Start = $start; End = $start.AddDays([int]$_.Days - 1) }
+}
 #endregion
 
 #region Rollout data

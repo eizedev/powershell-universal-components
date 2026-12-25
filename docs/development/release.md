@@ -42,9 +42,9 @@ Build the module from the merge commit (`./build/Build-Module.ps1`, or the zip o
 did not write them review the docs and the built module against the release. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
-before you tag: a published version cannot be changed. Then set, in the PowerShell Universal row's
-"Tested with" in [Compatibility](../compatibility.md), the version of the line the walk ran on (2026.2 or
-2026.3) to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
+before you tag: a published version cannot be changed. Then set, in "Tested with" of the
+module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
+2026.2, to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
 

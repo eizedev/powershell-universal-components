@@ -68,6 +68,9 @@ Each module wraps a library and offers what that library offers.
   - The form and the question before a delete are dialogs of the browser. They hold the focus and give it back.
   - A task whose dates do not fit its dependencies has a sign with a text, not only a colour.
   - Status lines say that a search found nothing, that a change is being saved, and that it failed.
+- **Tour**: `New-UDTour` moves the focus into its window with each step and back at the end. The arrow
+  keys lead through it, Escape ends it, and messages are marked up for screen readers
+  ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/tour/themes/#keyboard-and-screen-readers)).
 
 ## How it is checked
 
@@ -106,6 +109,7 @@ The PowerShell Universal versions and browsers under
 - The Gantt chart is not tested with a screen reader. Its right-click menu is for a pointer only; everything in it also has
   a key, a button or a field in the form.
 - On a phone, a long title in the Gantt chart's table is cut off. The detail panel shows it in full.
+- The tour module is not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier

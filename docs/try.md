@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel and a Gantt chart to click, filter and fill in."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel, a Gantt chart and a guided tour to click, filter and fill in."
 hide:
   - toc
 ---
@@ -91,3 +91,13 @@ the phases.
 [The code and how it works](gantt/index.md#what-has-to-happen-before-the-new-cluster-goes-live) · [Gantt overview](gantt/index.md)
 
 --8<-- "examples/more-gantt.md"
+
+## Tour
+
+How does a new colleague find their way around? Press Show me around. The arrow keys lead on, Escape ends it.
+
+<div class="psu-example" data-example="how-does-a-new-colleague-find-their-way-around"></div>
+
+[The code and how it works](tour/index.md#how-does-a-new-colleague-find-their-way-around) · [Tour overview](tour/index.md)
+
+--8<-- "examples/more-tour.md"

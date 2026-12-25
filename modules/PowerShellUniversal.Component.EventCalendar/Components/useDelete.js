@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "../../../shared/js/useLatest.js";
-import { endpointFailed } from "../../../shared/js/answer.js";
+import { callEndpoint, isFailure } from "../../../shared/js/endpointAnswer.js";
 import { timeZoneOf } from "./dates.js";
 import { eventPayload, overlaps } from "./events.js";
 import { isSpacer } from "./spacers.js";
@@ -55,7 +55,7 @@ export function useDelete({ props, rows, calendar, root, selected, setSelected, 
         setSelected(null);
         setDeleted(selected.id);
         setFailures([]);
-        const failed = endpointFailed(props.onDelete({ ...eventPayload(selected), timeZone: timeZoneOf(props.timeZone) }));
+        const failed = callEndpoint(props.onDelete, { ...eventPayload(selected), timeZone: timeZoneOf(props.timeZone) }).then(isFailure);
         watch({ event: selected, order, rows, reload: props.reload, failed });
     };
     // the reader is where they pressed Delete, and the button took the focus with it: the event's title

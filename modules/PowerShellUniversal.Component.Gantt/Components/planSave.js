@@ -1,4 +1,4 @@
-import { isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
+import { isFailure, notRun, parseAnswer } from "../../../shared/js/endpointAnswer.js";
 
 /*
  * How the reader's changes reach the app's handlers (plan.js): one save at a time. The chart shows a
@@ -15,7 +15,7 @@ export function saving({ latest, settle, forget }) {
     /** Calls a handler. @returns {Promise<"saved" | "failed" | "unknown">} unknown: no answer came, the script may have run */
     const call = ({ handler, payload }) => Promise.resolve(latest.current.props[handler](payload)).then((answer) => {
         const parsed = parseAnswer(answer);
-        return isError(parsed) || notRun(parsed) ? "failed" : "saved";
+        return isFailure(parsed) || notRun(parsed) ? "failed" : "saved";
     }, () => "unknown");
 
     const messageOf = ({ result, step }) => {

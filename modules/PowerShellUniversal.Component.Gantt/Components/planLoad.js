@@ -1,4 +1,4 @@
-import { answerRows, isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
+import { callEndpoint, isFailure, notRun, rowsOf } from "../../../shared/js/endpointAnswer.js";
 import { drawnLinks, withBranch } from "./given.js";
 import { createQuestions } from "./questions.js";
 import { below, taskPayload } from "./tasks.js";
@@ -6,11 +6,10 @@ import { below, taskPayload } from "./tasks.js";
 // the key of the whole plan; no task has an empty id
 const PLAN = "";
 
-/** The answer of a script; a failed one rejects, also when PSU reports the failure as an answer. */
-const answerOf = (call) => Promise.resolve(call).then((answer) => {
-    const parsed = parseAnswer(answer);
-    if (isError(parsed) || notRun(parsed)) throw new Error("The script failed.");
-    return answer;
+/** The rows a script returns; a failed one rejects, also when PSU reports the failure as an answer. */
+const rowsFrom = (endpoint, payload) => callEndpoint(endpoint, payload).then((answer) => {
+    if (isFailure(answer) || notRun(answer)) throw new Error("The script failed.");
+    return rowsOf(answer);
 });
 
 /** What -LoadTasks and -LoadChildren bring into the plan (plan.js); when they are asked is in questions.js. */
@@ -25,11 +24,11 @@ export function loading({ latest, api, task: taskOf, read, remember, quietly, de
         questions.ask(PLAN, {
             ask: () => {
                 const { props, sent } = latest.current;
-                return answerOf(props.loadTasks({})).then((answer) => ({ answer, sent }));
+                return rowsFrom(props.loadTasks, {}).then((rows) => ({ rows, sent }));
             },
-            show: ({ answer, sent }, last) => {
+            show: ({ rows, sent }, last) => {
                 latest.current.loading(last ? "" : "loading");
-                latest.current.loaded(answerRows(answer), sent);
+                latest.current.loaded(rows, sent);
             },
             fail: () => latest.current.loading("loadFailed")
         });
@@ -59,16 +58,16 @@ export function loading({ latest, api, task: taskOf, read, remember, quietly, de
         const over = () => latest.current.say((now) => (now === text("loading") ? "" : now));
         questions.ask(id, {
             ask: () => {
-                if (branch(id)) return answerOf(latest.current.props.loadChildren(taskPayload(branch(id))));
+                if (branch(id)) return rowsFrom(latest.current.props.loadChildren, taskPayload(branch(id)));
                 // deleted meanwhile, or another view is shown
                 over();
                 return null;
             },
-            show: (answer, last) => {
+            show: (rows, last) => {
                 if (last) over();
                 if (!branch(id)) return;
                 const { selectedId } = latest.current;
-                provide(id, answerRows(answer));
+                provide(id, rows);
                 if (selectedId && !api().getState().selected.includes(selectedId) && api().getTask(selectedId)) quietly("select-task", { id: selectedId });
                 remember();
                 derive();

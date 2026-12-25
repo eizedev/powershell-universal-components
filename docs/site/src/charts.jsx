@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart and the media module go into the page, as
- * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js and media.js say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart, the media module and the tour go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js, media.js and tour.jsx say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -31,7 +31,7 @@ const EVENTS = {
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media, tour) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -110,6 +110,8 @@ function withEvents(source, el) {
 
 function propsOf(example, el, { listScripts, renderer }) {
     const props = withEvents({ ...example.props, ...listScripts?.(example.props, example.answers) }, el);
+    // an example of the tour module holds several components, each with its own events
+    if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
     return renderer ? { ...props, render: renderer((part) => withEvents(part, el)) } : props;
 }
 
@@ -148,6 +150,10 @@ const COMPONENTS = {
     },
     gantt: async () => {
         const m = await import(/* webpackChunkName: "gantt" */ "./gantt.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    tour: async () => {
+        const m = await import(/* webpackChunkName: "tour" */ "./tour.jsx");
         return { Component: m.default, pageStyles: m.pageStyles };
     },
     pivot: async () => {
