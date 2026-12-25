@@ -69,7 +69,7 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 
 ### Survey
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-machine-dark.png"><img src="docs/assets/survey-machine-light.png" alt="Survey: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-showcase-server-dark.png"><img src="docs/assets/survey-showcase-server-light.png" alt="Survey: a request for a server in four steps, at the choice of the vCenter and the operating system, and below it the PowerShell code of a step that shows only when it applies" width="100%"></picture>
 
 `New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One request
 can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
