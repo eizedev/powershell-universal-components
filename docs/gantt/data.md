@@ -11,8 +11,8 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 
 - Each mapping parameter (`-Id`, `-Title`, `-Start`, `-End`, `-Parent`, `-Progress`, `-Type`, `-Kind`,
   `-DependsOn`, `-HasChildren`) names a column. Case does not matter.
-- A mapping can also be a script block. It computes the value from the row in `$_`. A date in `$_` is ISO 8601
-  text: `[datetime]$_.Due` makes a date of it.
+- A mapping can also be a script block. It computes the value from the row in `$_`. A `DateTime` of the row is
+  ISO 8601 text in `$_`: write `[datetime]$_.Due` to compare or format it.
 - Without a mapping, the command reads the column of the same name.
 
 `-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns. It takes several
@@ -103,7 +103,7 @@ New-UDGantt -Tasks $tasks -Columns ([ordered]@{
 ```
 
 The formats are those of the charts ([Formats](../echarts/formats.md)). A date without a format looks like the
-chart's own dates. A click on a column's head sorts, and the
+chart's own dates, and the search finds it as `2027-02-01`. A click on a column's head sorts, and the
 third click brings the order of the plan back. `-ColumnMenu` lets readers show and hide columns with a right-click on the head.
 
 ## Time scale
@@ -133,9 +133,6 @@ New-UDGantt -Id 'plan' -LoadTasks {
 }
 New-UDButton -Text 'Refresh' -OnClick { Set-UDGanttData -Id 'plan' -Reload }
 ```
-
-Let `ConvertTo-UDGanttData` be the last command of such a script, and filter the rows before it. PowerShell Universal
-sends the list it returns, but empties objects that a script returns one by one: the chart then shows no tasks.
 
 ## The reader's state: Get-UDElement
 

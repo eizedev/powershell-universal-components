@@ -5,8 +5,8 @@ function ConvertTo-UDGanttData {
     .DESCRIPTION
         Accepts a DataTable, objects (Invoke-RestMethod, Select-Object, Import-Csv), hashtables or a
         script block returning them. Each mapping parameter names a column, matched without regard to
-        case, or is a script block that computes the value from the row ($_). A date in $_ is ISO 8601 text:
-        [datetime]$_.Due makes a date of it.
+        case, or is a script block that computes the value from the row ($_). A [datetime] of the
+        row is ISO 8601 text in $_: write [datetime]$_.Due to compare or format it.
 
         Dates are shown as written: an offset in a text is dropped, not applied. Invoke-RestMethod and
         ConvertFrom-Json turn such a text into the server's time before this command sees it; ConvertFrom-Json
@@ -18,10 +18,10 @@ function ConvertTo-UDGanttData {
         ISO 8601 text (2026-12-14, 2026-12-14T22:00). A row without a start stays when other rows name it
         as their parent: it takes the dates of the tasks below it.
 
-        The tasks come back as one list, so a single task stays a list in the browser; a command behind it in the
-        pipeline gets them one by one. In a script of -LoadTasks or -LoadChildren, filter the rows before this
-        command: PowerShell Universal loses tasks that come from a command behind it. -Tasks also takes several of
-        these lists: -Tasks $servers, $clients. An id must be unique over all of them.
+        The tasks come back one by one, so Where-Object and Sort-Object work behind this command. A command that
+        makes new objects of them, such as Select-Object -Property, does not: the chart needs the tasks as they
+        are. -Tasks
+        also takes several results: -Tasks $servers, $clients. An id must be unique over all of them.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id
@@ -70,10 +70,10 @@ function ConvertTo-UDGanttData {
             }
         }
     .OUTPUTS
-        System.Management.Automation.PSCustomObject[] (type name UDGantt.Task)
+        UDGantt.Task, one per task
     #>
     [CmdletBinding()]
-    [OutputType([pscustomobject[]])]
+    [OutputType('UDGantt.Task')]
     param(
         [Parameter(Mandatory, ValueFromPipeline)][AllowNull()][object]$InputObject,
         [object]$Id = 'Id',
@@ -126,8 +126,7 @@ function ConvertTo-UDGanttData {
         # New-UDGantt and Set-UDGanttData look for ids that several lists share, and need not name these again
         foreach ($task in $twice.Group) { $task.PSObject.TypeNames.Add('UDGantt.Twice') }
         Write-UDGanttProblem -Problems $problems
-        # one list where the command ends the pipeline: PSU empties objects that a script such as -LoadTasks returns
-        # one by one. A command behind it gets the tasks one by one: a filter would let the whole list through
-        if ($MyInvocation.PipelinePosition -lt $MyInvocation.PipelineLength) { $placed } else { , $placed }
+        # one by one and never as one list: a filter behind it would let the whole list through
+        $placed
     }
 }

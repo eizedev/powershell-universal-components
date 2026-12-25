@@ -24,6 +24,11 @@ export function parseDate(v) {
     return y >= 100 && date.getMonth() === month - 1 && date.getDate() === d ? date : null;
 }
 
+const ISO = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/** parseDate for a value that may be any text: only a text that is a date and nothing else is one. */
+export const parseOnlyDate = (v) => (typeof v === "string" && ISO.test(v) ? parseDate(v) : null);
+
 /** @param {Date} date @param {number} days @returns {Date} the same time of day, days later */
 export function addDays(date, days) {
     const next = new Date(date);

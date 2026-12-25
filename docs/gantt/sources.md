@@ -28,6 +28,8 @@ New-UDTable -Data (Get-Issue -Label 'roadmap') -Columns @(
 )
 ```
 
+Convert the tasks as for the chart, with the same `-Fields` and `-Details`.
+
 A task needs a start, and an issue often has only an estimate. Let the app suggest the dates, for example from today
 for as many working days as the estimate says. In a chart with `-OnChange`, the reader then drags the bar or double-clicks it to
 set the real ones.

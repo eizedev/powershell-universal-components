@@ -21,7 +21,7 @@ function ConvertTo-UDGanttMarker {
     }
     else {
         foreach ($item in @($InputObject)) {
-            if ($item -is [datetime] -or $item -is [datetimeoffset] -or $item -is [string]) { [pscustomobject]@{ Date = $item; Text = '' } }
+            if ($item -is [datetime] -or $item -is [datetimeoffset] -or $item -is [DateOnly] -or $item -is [string]) { [pscustomobject]@{ Date = $item; Text = '' } }
             else { ConvertTo-PSUComponentData -InputObject $item }
         }
     }

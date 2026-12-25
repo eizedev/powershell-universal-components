@@ -86,8 +86,9 @@ Describe 'New-UDGantt' {
         (ToJson $c.columns) | Should -Be '[{"name":"title","label":"Step"},{"name":"cost","width":110,"align":"end","format":"currency:EUR"}]'
         (ToJson (New-UDGantt -Columns title, owner).columns) | Should -Be '[{"name":"title"},{"name":"owner"}]'
     }
-    It 'names the column whose width is no number' {
-        { New-UDGantt -Columns @{ cost = @{ width = 'wide' } } } | Should -Throw '-Columns: width of the column cost is a number of pixels.*'
+    It 'names the column whose width is no number above 0' {
+        { New-UDGantt -Columns @{ cost = @{ width = -5 } } } | Should -Throw '-Columns: width of the column cost*'
+        { New-UDGantt -Columns @{ cost = @{ width = 'wide' } } } | Should -Throw '-Columns: width of the column cost is a number of pixels above 0.*'
     }
     It 'keeps a further column of -Columns for rows it converts itself' {
         $c = New-UDGantt -Tasks (Row @{ Id = 1; Title = 'x'; Start = '2027-01-04'; Owner = 'Kim'; Secret = 'no' }) -Columns title, owner
@@ -96,7 +97,7 @@ Describe 'New-UDGantt' {
     }
     It 'sends markers and holidays from a dictionary, dates and rows' {
         (ToJson (New-UDGantt -Markers ([ordered]@{ '2026-12-18' = 'Freeze' })).markers) | Should -Be '[{"date":"2026-12-18","text":"Freeze"}]'
-        (ToJson (New-UDGantt -Holidays ([datetime]'2026-12-25'), '2026-12-26').holidays) | Should -Be '[{"date":"2026-12-25","text":""},{"date":"2026-12-26","text":""}]'
+        (ToJson (New-UDGantt -Holidays ([datetime]'2026-12-25'), ([DateOnly]'2026-12-26')).holidays) | Should -Be '[{"date":"2026-12-25","text":""},{"date":"2026-12-26","text":""}]'
         (ToJson (New-UDGantt -Markers (Row @{ Date = [datetime]'2026-12-18'; Text = 'Freeze' })).markers) | Should -Be '[{"date":"2026-12-18","text":"Freeze"}]'
     }
     It 'sends links with the kind in its own spelling' {
@@ -120,7 +121,7 @@ Describe 'New-UDGantt' {
         @{ name = 'two lists'; tasks = { (One | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'two lists with an empty one between them'; tasks = { (One | ConvertTo-UDGanttData), (@() | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'a filtered list and another'; tasks = { @(One | ConvertTo-UDGanttData | Where-Object id -EQ '1') + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
-        @{ name = 'two lists joined'; tasks = { (One | ConvertTo-UDGanttData) + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'two lists joined'; tasks = { @(One | ConvertTo-UDGanttData) + @(One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'a list and plain rows'; tasks = { @(One | ConvertTo-UDGanttData) + (One) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'one list'; tasks = { (One), (One) | ConvertTo-UDGanttData }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
         @{ name = 'plain rows'; tasks = { (One), (One) }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }

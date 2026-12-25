@@ -31,7 +31,7 @@ The panel shows data only, never markup or code. A script block, or a hashtable 
 is left out with a warning. A link with another kind of address shows as text, also with a warning.
 
 `-Actions` adds buttons for every task. A label can carry an icon:
-`@{ open = @{ text = 'Open ticket'; icon = 'open' } }`. Other icons are `check`, `edit`, `eye`, `list`, `search`,
+`@{ open = @{ text = 'Open ticket'; icon = 'open' } }`. Others are, for example, `check`, `edit`, `eye`, `list`, `search`,
 `tools`, `trash` and `warning`. `-OnAction` gets the name in `action` and the task
 in `task`.
 

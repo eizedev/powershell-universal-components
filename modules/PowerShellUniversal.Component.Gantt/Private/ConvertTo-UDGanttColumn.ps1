@@ -22,7 +22,7 @@ function ConvertTo-UDGanttColumn {
             if ($unknown) { throw (New-UDGanttError ('-Columns: {0} of the column {1} is unknown. A column takes label, width, align and format.' -f ($unknown -join ', '), $item.name) 'Columns') }
             if ($given['align'] -and $given['align'] -notin 'start', 'center', 'end') { throw (New-UDGanttError ('-Columns: align of the column {0} is start, center or end.' -f $item.name) 'Columns') }
             $width = $given['width'] -as [int]
-            if ($given['width'] -and $null -eq $width) { throw (New-UDGanttError ('-Columns: width of the column {0} is a number of pixels.' -f $item.name) 'Columns') }
+            if ($given['width'] -and $width -lt 1) { throw (New-UDGanttError ('-Columns: width of the column {0} is a number of pixels above 0.' -f $item.name) 'Columns') }
             if ($width) { $column.width = $width }
             if ($given['align']) { $column.align = ([string]$given['align']).ToLowerInvariant() }
             if ($given['format']) { $column.format = [string]$given['format'] }

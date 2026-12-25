@@ -24,7 +24,7 @@ function ConvertTo-UDGanttTaskList {
     if ($others.Count) {
         $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
         $arguments = if ($own.Count) { @{ Fields = $own } } else { @{} }
-        $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
+        $converted = @(ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments)
         $list = [object[]]@($list | Where-Object $isTask) + $converted
     }
     # an id twice in one list was named by ConvertTo-UDGanttData, which does not see the other lists

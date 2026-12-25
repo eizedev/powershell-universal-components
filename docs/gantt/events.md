@@ -13,10 +13,10 @@ A chart is read only until you give it a handler. Each handler switches on what 
 | `-OnDelete` | deleting | the task, `children` (ids of the tasks deleted with it), `notLoaded` and `changes` |
 | `-OnLinkChange` | drawing, changing and deleting dependencies | `change` (`add`, `update` or `delete`), id, source, target, type |
 
-The [showcase app](demo.md) has a whole script that saves every change.
-
 Two more report without changing anything: `-OnTaskClick` gets the clicked task, `-OnAction` an action
 ([Detail panel](panel.md)).
+
+The [showcase app](demo.md) has a whole script that saves every change.
 
 A task in `$EventData` has id, title, start, end, progress, kind, type and parent.
 
@@ -167,9 +167,8 @@ of its own about the failure.
 
 - Every task goes to the browser with its details and the columns of `-Fields`, also those a reader never
   opens. Leave out what readers must not see. A mapping you leave out takes the column of the same name.
-  In `-LoadTasks` and `-LoadChildren`, let `ConvertTo-UDGanttData` be the last command: hashtables returned
-  without it go to the browser with every key.
-- Filter the rows by what the reader may see before `ConvertTo-UDGanttData`, not the tasks behind it.
+  Rows that `-LoadTasks` or `-LoadChildren` returns without `ConvertTo-UDGanttData` can go to the browser with
+  every property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
 - `$EventData` comes from the browser. Treat it like user input: the reader chooses every value in it, ids
   included. The chart checks no rights. Your script does, before it writes anything. Pass values to a query as parameters.

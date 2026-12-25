@@ -14,14 +14,24 @@ Describe 'ConvertTo-UDGanttData' {
     It 'maps the default columns without regard to case, from objects, hashtables and a script block' {
         $expected = '[{"id":"1","title":"Copy","start":"2027-01-04","end":"2027-01-08","parent":"0","progress":40.0,"type":"work","kind":null,"dependsOn":["a","b"],"hasChildren":false,"fields":{},"details":[]}]'
         $row = @{ ID = 1; title = 'Copy'; START = '2027-01-04'; End = [datetime]'2027-01-08'; Parent = '0'; Progress = '40'; Type = 'work'; DependsOn = 'a, b' }
-        (ToJson ((Row $row) | ConvertTo-UDGanttData)) | Should -Be $expected
-        (ToJson (ConvertTo-UDGanttData -InputObject $row)) | Should -Be $expected
-        (ToJson (ConvertTo-UDGanttData -InputObject { [pscustomobject]$row }.GetNewClosure())) | Should -Be $expected
+        (ToJson @((Row $row) | ConvertTo-UDGanttData)) | Should -Be $expected
+        (ToJson @(ConvertTo-UDGanttData -InputObject $row)) | Should -Be $expected
+        (ToJson @(ConvertTo-UDGanttData -InputObject { [pscustomobject]$row }.GetNewClosure())) | Should -Be $expected
     }
-    It 'gives a filter behind it in the pipeline the tasks one by one' {
+    It 'gives a filter behind it the tasks one by one, also behind a function, a script block and brackets' {
         $rows = 'Kim', 'Sam', 'Noa' | ForEach-Object { Row @{ Id = $_; Start = '2027-01-04'; Owner = $_ } }
         ($rows | ConvertTo-UDGanttData -Fields Owner | Where-Object { $_.fields.owner -eq 'Sam' }).id | Should -Be 'Sam'
         ($rows | ConvertTo-UDGanttData | Where-Object id -NE 'Sam').id | Should -Be 'Kim', 'Noa'
+        function Get-Plan { $rows | ConvertTo-UDGanttData -Fields Owner }
+        (Get-Plan | Where-Object { $_.fields.owner -eq 'Sam' }).id | Should -Be 'Sam'
+        (& { $rows | ConvertTo-UDGanttData } | Where-Object id -EQ 'Sam').id | Should -Be 'Sam'
+        (@($rows | ConvertTo-UDGanttData) | Where-Object id -EQ 'Sam').id | Should -Be 'Sam'
+        @($rows | ConvertTo-UDGanttData) | Should -HaveCount 3
+    }
+    It 'makes tasks of a class: PowerShell Universal empties PSCustomObjects a script returns one by one' {
+        $task = Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData
+        $task.PSObject.BaseObject.GetType().FullName | Should -BeLike 'UDGantt.Task_*'
+        $null -eq $task.end -and $null -eq $task.parent -and $null -eq $task.progress | Should -BeTrue
     }
     It 'writes a date of the rows in the details and the further columns without its decimals' {
         $table = [System.Data.DataTable]::new()
@@ -43,6 +53,7 @@ Describe 'ConvertTo-UDGanttData' {
         foreach ($task in (ConvertTo-UDGanttData -InputObject $table), (Row @{ Id = 1; Start = [DateOnly]'2027-01-04'; End = [DateOnly]'2027-01-05' } | ConvertTo-UDGanttData)) {
             $task.start, $task.end | Should -Be '2027-01-04', '2027-01-05'
         }
+        (Row @{ Id = 1; Start = '2027-01-04T08:00'; End = [DateOnly]'2027-01-05' } | ConvertTo-UDGanttData).end | Should -Be '2027-01-05'
     }
     It 'takes a DataTable with DBNull' {
         $table = [System.Data.DataTable]::new()
@@ -199,8 +210,8 @@ Describe 'ConvertTo-UDGanttData' {
         $tasks[0].end | Should -BeLike '9999-12-31*'
         "$warned" | Should -BeLike '*1 row(s) left out whose start*2 row(s) with a year before 1901 or after 2199*'
     }
-    It 'returns an empty list for no rows' {
-        (ToJson (ConvertTo-UDGanttData -InputObject $null)) | Should -Be '[]'
-        (ToJson (ConvertTo-UDGanttData -InputObject @())) | Should -Be '[]'
+    It 'returns nothing for no rows' {
+        (ToJson @(ConvertTo-UDGanttData -InputObject $null)) | Should -Be '[]'
+        (ToJson @(ConvertTo-UDGanttData -InputObject @())) | Should -Be '[]'
     }
 }

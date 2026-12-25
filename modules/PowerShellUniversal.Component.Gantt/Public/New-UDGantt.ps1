@@ -29,8 +29,7 @@ function New-UDGantt {
         The tasks: the output of ConvertTo-UDGanttData, or rows with its default columns.
     .PARAMETER LoadTasks
         Loads the tasks when the chart opens and on Set-UDGanttData -Reload, in place of -Tasks. Return the
-        output of ConvertTo-UDGanttData, as the script's last command: PowerShell Universal empties objects a
-        script returns one by one, and hashtables reach the browser with every key.
+        output of ConvertTo-UDGanttData: other rows can reach the browser with every property.
     .PARAMETER LoadChildren
         Loads the tasks below a task with HasChildren when a reader opens it. $EventData: the task. Return
         the output of ConvertTo-UDGanttData. A phase cannot be moved until its tasks are loaded, and the
