@@ -552,7 +552,7 @@ const GANTT_SHOTS = [
     ["roadmap", "gantt-roadmap", (chart) => chart.locator(".wx-bar").nth(1).click()],
     ["migration", "gantt-phone", async (chart) => {
         await chart.locator(".wx-bar", { hasText: "Set up the cluster" }).first().click();
-    }, { width: 390, height: 900 }],
+    }, { width: 390, height: 1300 }],
 ];
 
 async function ganttShots(browser) {

@@ -111,7 +111,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
         $chart = @{
             Id = 'migration'; Tasks = ConvertTo-MigrationTask -Plan $Session:GanttMigration; Links = @($Session:GanttMigration.Links.Values)
-            Types = $migrationTypes; Columns = 'title', 'Owner', 'progress'; ColumnMenu = $true
+            Types = $migrationTypes; Columns = [ordered]@{ title = @{ width = 200 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }

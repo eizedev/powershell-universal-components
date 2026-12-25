@@ -108,6 +108,9 @@ The chart takes the width of its container and the height of `-Height`.
   tap on the bar shows it in full.
 - `-NoToolbar`, `-NoTooltip` and `-NoPanel` leave parts out.
 
+![The Gantt chart on a phone in the light theme: the chart with the selected task, and its details below](../assets/gantt-phone-light.png#only-light){ width="390" }
+![The Gantt chart on a phone in the dark theme: the chart with the selected task, and its details below](../assets/gantt-phone-dark.png#only-dark){ width="390" }
+
 `-ClassName` and `-Style` set one chart. The properties in the app's stylesheet set every chart.
 
 ## Language and texts
