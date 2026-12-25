@@ -47,12 +47,12 @@ export function followElement(driver, signal) {
         if (!element || element.id === "driver-dummy-element") return setLost(false);
         const { x, y, width, height } = element.getBoundingClientRect();
         if (!width && !height) {
+            // a scroll meanwhile takes the light away, so it has to be lit again also at the same place
+            last = "";
             timer ||= setTimeout(() => {
                 setLost(true);
                 driver.refresh();
                 hideLight();
-                // back at the same place, it still has to be lit again
-                last = "";
             }, PATIENCE);
             return;
         }

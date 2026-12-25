@@ -146,8 +146,8 @@ New-UDApp -Title 'Commands' -Content {
 }
 ```
 
-With your own data, each module is one call. Perspective, EventCalendar, Survey and Tour install the same way, as
-`PowerShellUniversal.Component.<Name>`:
+With your own data, each module is one call. Perspective, EventCalendar and Survey install the same way, as
+`PowerShellUniversal.Component.<Name>`. So does Tour, which needs no data:
 
 ```powershell
 $tickets = Invoke-Sqlcmd -Query 'SELECT Id, Team, Priority, Title, Opened, Due FROM Tickets'

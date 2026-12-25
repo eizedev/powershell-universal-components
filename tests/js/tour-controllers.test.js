@@ -323,7 +323,7 @@ test("the light of a tour follows its element, and goes out while the element is
     const away = { x: 0, y: 0, width: 0, height: 0 };
     assert.deepEqual(await after({ ...box, y: 60 }), { moves: ["refresh"], isLost: false });
     assert.deepEqual(await after(away), { moves: [], isLost: false }, "PSU may only draw it again");
-    assert.deepEqual(await after({ ...lit.getBoundingClientRect(), y: 60, width: 20, height: 20 }, 350), { moves: [], isLost: false });
+    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }, 350), { moves: ["refresh"], isLost: false }, "a scroll meanwhile took the light");
     assert.deepEqual(await after(away, 350), { moves: ["refresh"], isLost: true });
     assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), { moves: ["refresh"], isLost: false }, "back at the same place");
     assert.deepEqual(await after(away, 350), { moves: ["refresh"], isLost: true });

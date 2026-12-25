@@ -100,6 +100,8 @@ Describe 'What does not fit together' {
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
+        @{ Case = 'a control sign without its letter'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern 'a\c[b]' } }
+        @{ Case = 'a group named in quotes'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern "(?<a>x)\k'a'" } }
         @{ Case = 'a class that begins with its end'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '[a[]x[^]a]' } }
         @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
         @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=(a))*b' } }
@@ -117,7 +119,7 @@ Describe 'What does not fit together' {
 }
 
 Describe '-ExpectedPattern' {
-    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)', '(?<=x\)+)y', '(?<!\(a\)+)b', '[^\]]+', '[^\(]+', '[\]]', '[\[\]]', '^\[[^\]]+\]$' {
+    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)', '(?<=x\)+)y', '(?<!\(a\)+)b', '[^\]]+', '[^\(]+', '[\]]', '[\[\]]', '^\[[^\]]+\]$', '^\(?\d{3}\)?[- ]?\d{4}$', '^\[?INC-\d+\]?$', '^\\?\\?srv', '\b\(?x' {
         (New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern $_).expectedPattern | Should -Be $_
     }
 }

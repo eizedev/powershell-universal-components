@@ -13,7 +13,7 @@ export function hideLight(page = document.querySelector(".driver-overlay path"))
 /**
  * Draws the line around the light, which a dark page needs: black, dimmed, is still black. It is a second path in
  * driver.js' overlay, so nothing of the page clips or covers it, and it goes with the overlay. The overlay's own
- * path is the window's edge first, then the light. The line has the colour of the step's window.
+ * path is the window's edge first, then the light, which hideLight() takes out while the element is away. The line has the colour of the step's window.
  */
 export function drawRing() {
     const overlay = document.querySelector(".driver-overlay");

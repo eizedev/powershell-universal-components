@@ -362,7 +362,7 @@
     opacity: var(--udtour-dim);
 }
 
-/* the element went away meanwhile, see watchPage.js: no light, and the window in the middle */
+/* the element went away meanwhile, see watchPage.js: the window in the middle; ring.js takes the light away */
 .udtour-lost .udtour.driver-popover:not(.driver-hint-popover) {
     inset: 50% auto auto 50% !important;
     transform: translate(-50%, -50%) !important;
