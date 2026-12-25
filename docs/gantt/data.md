@@ -91,6 +91,7 @@ third click brings the order of the plan back. `-ColumnMenu` lets readers show a
   the default is today.
 - A line marks today (`-NoToday` leaves it out). `-Markers` adds lines with a text:
   `@{ '2026-12-18' = 'Change freeze' }`. The names stand under the chart.
+- Weeks start on Monday and carry their ISO 8601 number.
 - `-HighlightWeekend` and `-Holidays` shade days in the scales Day and Hour.
 
 ## The roadmap

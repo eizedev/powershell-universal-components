@@ -95,19 +95,7 @@ export function createPlan(latest) {
                 if (!quiet) latest.current.reveal(chosen);
             });
             api.on("open-task", ({ id, mode }) => { if (id) open.set(id, mode); });
-            // the third click on a column's head: the plan's own order, with rows given anew, since SVAR has no way back
-            api.intercept("sort-tasks", (e) => {
-                if (quiet || !order.endsWith(e)) return true;
-                const now = read();
-                order.sortBy(order.after(e, true));
-                latest.current.again(now);
-                return false;
-            });
-            api.on("sort-tasks", (e) => {
-                if (quiet) return;
-                order.sortBy(order.after(e, false));
-                remember();
-            });
+            order.listen(api, context);
             remember();
         },
         detach: () => { api = null; },

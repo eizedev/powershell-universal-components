@@ -27,6 +27,8 @@ export function svarWords(locale, labels) {
     return {
         lang: locale,
         calendar: {
+            // the scale shows ISO week numbers, which count from Monday
+            weekStart: 1,
             monthFull: names(locale, { month: "long" }, months), monthShort: names(locale, { month: "short" }, months),
             dayFull: names(locale, { weekday: "long" }, days), dayShort: names(locale, { weekday: "short" }, days)
         },

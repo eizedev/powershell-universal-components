@@ -21,13 +21,25 @@ export function planOrder() {
         const walk = (id) => (below.get(id) ?? []).flatMap((t) => [t, ...walk(t.id)]);
         return walk(0);
     };
-    return {
-        own,
-        sorting: () => sorting,
-        /** The columns that sort the table, the first one first: [{ key, order }]. */
-        sortBy: (columns) => { sorting = columns; },
-        /** A click on a column's head: ascending, descending, then the plan's own order again. */
-        endsWith: ({ key, order }) => order === "asc" && sorting.some((s) => s.key === key && s.order === "desc"),
-        after: ({ key, order, add }, ends) => [...(add ? sorting.filter((s) => s.key !== key) : []), ...(ends ? [] : [{ key, order }])]
+    /** The columns that sort the table, the first one first: [{ key, order }]. */
+    const sortBy = (columns) => { sorting = columns; };
+    /** A click on a column's head: ascending, descending, then the plan's own order again. */
+    const ends = ({ key, order }) => order === "asc" && sorting.some((s) => s.key === key && s.order === "desc");
+    const others = ({ key, add }) => (add ? sorting.filter((s) => s.key !== key) : []);
+    const listen = (api, { quiet, read, remember, latest }) => {
+        // the third click: the rows are given anew, since SVAR has no way back
+        api.intercept("sort-tasks", (e) => {
+            if (quiet() || !ends(e)) return true;
+            const now = read();
+            sortBy(others(e));
+            latest.current.again(now);
+            return false;
+        });
+        api.on("sort-tasks", (e) => {
+            if (quiet()) return;
+            sortBy([...others(e), { key: e.key, order: e.order }]);
+            remember();
+        });
     };
+    return { own, sortBy, listen, sorting: () => sorting };
 }

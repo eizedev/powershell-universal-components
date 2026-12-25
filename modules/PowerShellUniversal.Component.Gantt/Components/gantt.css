@@ -538,6 +538,8 @@
 }
 /* free days are a shade behind the bars; a holiday's name stands in its cell of the scale */
 .udgt :is(.udgt-weekend, .udgt-holiday) { background: var(--udgt-free-time); }
+/* SVAR places a shaded day by its left edge and leaves the rest to the stylesheet */
+.udgt .wx-gantt-holidays > * { position: absolute; top: 0; height: 100%; }
 .udgt .wx-layout:focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: calc(-1 * var(--udgt-focus-width)); }
 /* clip, not hidden: the labels of the lines are sticky in the chart, which scrolls */
 .udgt .wx-chart .wx-area { position: relative; overflow: clip; }

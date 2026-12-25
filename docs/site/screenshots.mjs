@@ -41,6 +41,11 @@
 // app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
 //
 //   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
+//
+// The Gantt chart alone for the README, the start page and its own pages (gantt-*), and a page of its showcase app
+// (gantt-showcase-*): set PSU_GANTT_DEMO_URL to the app on a PSU instance (New-UDGanttShowcase). Only those are taken then:
+//
+//   PSU_GANTT_DEMO_URL=https://psu.example.com/gantt node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -55,6 +60,7 @@ const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
 const echartsHighlights = (process.env.PSU_ECHARTS_HIGHLIGHTS_URL || "").replace(/\/$/, "");
 const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const mediaDemo = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
+const ganttDemo = (process.env.PSU_GANTT_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -532,6 +538,66 @@ async function mediaDemoShots(browser) {
     }
 }
 
+// ---- the Gantt showcase app on PSU -----------------------------------------------------------------
+const ganttRow = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
+
+// page, file name (without -light/-dark), what a reader has opened, and the window
+const GANTT_SHOTS = [
+    ["migration", "gantt-plan", (chart) => ganttRow(chart, "Set up the cluster").click()],
+    ["migration", "gantt-form", async (chart) => {
+        await ganttRow(chart, "Set up the cluster").click();
+        await chart.locator(".udgt-panel").getByRole("button", { name: "Edit" }).click();
+        await expect(chart.getByRole("dialog")).toBeVisible();
+    }],
+    ["roadmap", "gantt-roadmap", (chart) => chart.locator(".wx-bar").nth(1).click()],
+    ["migration", "gantt-phone", async (chart) => {
+        await chart.locator(".wx-bar", { hasText: "Set up the cluster" }).first().click();
+    }, { width: 390, height: 900 }],
+];
+
+async function ganttShots(browser) {
+    for (const [path, name, open, viewport = { width: 1280, height: 1000 }] of GANTT_SHOTS) {
+        const page = await browser.newPage({ viewport, deviceScaleFactor: 2, locale: "en-GB", hasTouch: viewport.width < 500 });
+        try {
+            for (const mode of ["light", "dark"]) {
+                await page.goto(`${ganttDemo}/${path}`);
+                const chart = page.locator(".udgt");
+                await chart.locator(".wx-bar").first().waitFor({ timeout: 30000 });
+                await setTheme(page, mode);
+                await chart.locator(".wx-bar").first().waitFor();
+                await open(chart);
+                await page.mouse.move(4, 80);
+                await page.waitForTimeout(1000);
+                await shotAlone(page, chart, `${name}-${mode}`, 8);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
+// the page with the rings: a site is opened, and the panel shows its devices in a table of PSU
+async function ganttDemoShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: "en-GB" });
+    try {
+        for (const mode of ["light", "dark"]) {
+            await page.goto(`${ganttDemo}/rollout`);
+            const chart = page.locator(".udgt");
+            await chart.locator(".wx-bar").first().waitFor({ timeout: 30000 });
+            await setTheme(page, mode);
+            await ganttRow(chart, "Ring 1").locator(".wx-toggle-icon").click();
+            await ganttRow(chart, "Harbour office").click();
+            await expect(chart.locator(".udgt-panel table")).toBeVisible();
+            await page.mouse.move(4, 80);
+            await page.waitForTimeout(1000);
+            await page.screenshot({ path: `${out}gantt-showcase-rollout-${mode}.png`, animations: "disabled" });
+            console.log(`gantt-showcase-rollout-${mode}.png`);
+        }
+    } finally {
+        await page.close();
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
@@ -547,7 +613,11 @@ try {
         await mediaCarouselShots(browser);
         await mediaDetailShots(browser);
     }
-    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo) await siteShots(browser);
+    if (ganttDemo) {
+        await ganttShots(browser);
+        await ganttDemoShots(browser);
+    }
+    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

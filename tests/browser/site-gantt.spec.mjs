@@ -116,7 +116,9 @@ async function openWithStore(page) {
 }
 
 async function drag(page, chart, title, from = 0.5) {
-    const box = await bar(chart, title).boundingBox();
+    let box;
+    // new rows may replace the bar just now
+    await expect(async () => { box = await bar(chart, title).boundingBox(); expect(box).not.toBeNull(); }).toPass({ timeout: 5000 });
     const [x, y] = [box.x + (from === 1 ? box.width - 3 : box.width * from), box.y + box.height / 2];
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -315,6 +317,20 @@ test("Gantt: a sorted table keeps the plan's order, and the third click brings i
     await row(chart, "Beta").click();
     await page.keyboard.press("Alt+Shift+ArrowUp");
     await expect.poll(async () => (await app.read()).tasks.map((t) => t.id).join("")).toBe("pbacd");
+});
+
+test("Gantt: a week starts on Monday, and a weekend is shaded over the whole chart", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [], { scale: "Week", highlightWeekend: true });
+    // the bar of a Monday stands at the left edge of its week
+    const week = chart.locator(".wx-scale .wx-cell", { hasText: /^W9$/ });
+    await expect.poll(async () => Math.abs((await week.boundingBox()).x - (await bar(chart, "Alpha").boundingBox()).x)).toBeLessThan(3);
+    await app.start(TASKS, [], { scale: "Day", highlightWeekend: true });
+    const shaded = chart.locator(".wx-gantt-holidays > *");
+    await expect(shaded.first()).toBeVisible();
+    const [head, body] = [await chart.locator(".wx-scale .udgt-weekend").first().boundingBox(), await shaded.first().boundingBox()];
+    expect(Math.abs(head.x - body.x)).toBeLessThan(2);
+    expect(body.height).toBeGreaterThan(100);
 });
 
 /** Numbers that look random and are the same in every run. */
