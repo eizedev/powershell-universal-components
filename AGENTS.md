@@ -32,6 +32,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - **Waiting times belong to the app author.** A waiting time or limit that depends on someone's server,
   network or data is a parameter with a sensible default, not a fixed number. A version may leave the
   parameter for later when that is decided on purpose: an issue on a milestone names it.
+  A limit that only protects against oversized or hostile input may stay fixed.
 
 ## Layout
 
