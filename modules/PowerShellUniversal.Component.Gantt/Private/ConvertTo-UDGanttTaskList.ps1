@@ -2,7 +2,8 @@ function ConvertTo-UDGanttTaskList {
     <#
     .SYNOPSIS
         The tasks for the browser: ConvertTo-UDGanttData's output as it is, other rows converted with its
-        default columns. Phases without a dated task anywhere in the list are left out with a warning.
+        default columns. Phases without a dated task anywhere in the list are left out with a warning. An id that
+        several rows have gets a warning.
     .PARAMETER InputObject
         The tasks of -Tasks (New-UDGantt, Set-UDGanttData).
     .PARAMETER Column
@@ -25,6 +26,11 @@ function ConvertTo-UDGanttTaskList {
         $arguments = if ($own.Count) { @{ Fields = $own } } else { @{} }
         $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
         $list = [object[]]@($list | Where-Object $isTask) + $converted
+    }
+    # ConvertTo-UDGanttData sees one list only
+    $twice = @($list.id | Group-Object -CaseSensitive -NoElement | Where-Object Count -GT 1)
+    if ($twice) {
+        Write-Warning ('-Tasks: ids that several rows have, of which the chart shows the first: {0}{1}. Lists shown together need ids of their own.' -f (@($twice.Name | Select-Object -First 5) -join ', '), ($twice.Count -gt 5 ? ', ...' : ''))
     }
     # phases and their tasks can come in lists of their own, so only the whole list tells which phase has no dates
     $spans = Get-UDGanttSpannedId -Tasks $list

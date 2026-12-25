@@ -141,11 +141,11 @@ for them, and catch errors whose text could tell too much, such as one from a da
         if ($null -ne $id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
     }
     foreach ($task in $EventData.changes) {
-        if (Test-ChangeFreeze -From $task.start -To $task.end) { throw 'No changes during the change freeze.' }
+        if (Test-ChangeFreeze -From $task.start -To ($task.end ?? $task.start)) { throw 'No changes during the change freeze.' }
     }
     try { Save-Step -Changes $EventData.changes }
     catch { throw 'The change could not be stored.' }
-    Show-UDToast -Message 'Saved.'    # the chart itself says nothing after a successful save
+    Show-UDToast -Message 'Saved.'    # the chart itself names only a move
 }
 ```
 

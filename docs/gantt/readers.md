@@ -16,7 +16,7 @@ or a menu entry you miss is switched off there. Try everything in the
 | see the details of a task | click it; **Show details** beside the chart opens the panel when it is closed |
 | move a task | drag the middle of its bar |
 | make a task longer or shorter | drag the left or right end of its bar |
-| change the progress | select the task, then drag the small tab under its bar |
+| change the progress | select the task, then drag the small tab under its bar; with a finger, hold it first |
 | change anything else, or type a date | double-click the task, or **Edit** in the details |
 | add a task | select the task it belongs below, then **Add task** |
 | let a task wait for another one | drag the dot at the end of the first bar to the second bar |
@@ -47,7 +47,7 @@ dependencies, and whether the task is shown as a task, a phase or a milestone. T
   Ctrl and the mouse wheel zoom too.
 - The search looks through titles and details. The coloured buttons beside it switch types off and on.
 - A click on a column's head sorts the table. The third click brings back the order of the plan.
-- **Roadmap** shows only the top level of the plan, over months and quarters.
+- **Roadmap** shows the top level of the plan, or as many levels as the app sets, over months and quarters.
 - On a phone, the first button opens the search and the tools, and the table lies behind the arrow at the left.
   Tap a task to select it, then hold its bar to drag it.
 

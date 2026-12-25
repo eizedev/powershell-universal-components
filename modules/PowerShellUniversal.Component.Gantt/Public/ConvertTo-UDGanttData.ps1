@@ -17,7 +17,7 @@ function ConvertTo-UDGanttData {
 
         The tasks come back as one list, so a single task stays a list in the browser. Pipe it through
         ForEach-Object or Where-Object after storing it in a variable. -Tasks also takes several of these
-        lists: -Tasks $servers, $clients.
+        lists: -Tasks $servers, $clients. An id must be unique over all of them.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id

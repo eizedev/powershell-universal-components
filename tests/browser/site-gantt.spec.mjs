@@ -663,6 +663,14 @@ test("Gantt: with a finger a hold moves only the bar of the selected task", asyn
     await context.close();
 });
 
+test("Gantt: a chart whose tasks cannot be changed shows no progress handle", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const handle = bar(chart, "Alpha").locator(".wx-progress-marker");
+    await expect(handle).toHaveCSS("display", "block");
+    await app.start(TASKS, [], { onChange: null });
+    await expect(handle).toHaveCSS("display", "none");
+});
+
 test("Gantt: the progress handle of a task takes no press in the row below", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     // the handle stands in the middle of the first bar, over the second

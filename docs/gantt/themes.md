@@ -50,7 +50,7 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
 | `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |
 | `--psu-gantt-summary` | | the bars of phases without a type |
-| `--psu-gantt-summary-lightness-min`, `--psu-gantt-summary-lightness-max` | | how light the fill of a phase may be, from 0 (black) to 100 (white): a lighter type colour is darkened, in the dark theme a darker one lightened, so that the title stays readable |
+| `--psu-gantt-summary-lightness-min`, `--psu-gantt-summary-lightness-max` | | how light the fill of a phase may be, from 0 (black) to 100 (white), without a percent sign: a lighter type colour is darkened, in the dark theme a darker one lightened, so that the title stays readable |
 | `--psu-gantt-summary-tint`, `--psu-gantt-summary-progress-tint` | | how much of its colour a phase's bar and its done part take (a percentage); the rest is the background's and the text's colour |
 | `--psu-gantt-on-summary` | `--psu-gantt-background` | the title on a phase's bar |
 | `--psu-gantt-link` | | the lines of dependencies |
