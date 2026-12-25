@@ -46,6 +46,9 @@ New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
 - `index` is the place of a task among those with the same parent, in the order you sent the tasks. A sorted
   table does not change it. Save it when `change` is `order`.
 - While a column sorts the table, readers cannot change the order, and the chart says why.
+- There is no undo. After a saved move, a line under the chart names the new and the old dates and how many
+  tasks moved along.
+- With a finger, a hold moves only the bar of the selected task.
 - When a reader empties the progress of a phase, the chart works it out from the tasks again.
 - When several people edit the same plan, compare `old` with what is stored, and refuse the change when
   they differ.
@@ -68,8 +71,8 @@ its own. The chart shows the task once you send the tasks back:
 ```
 
 The chart then selects the new task. `target` and `place` (`before`, `after` or `child`) say where the
-reader wanted it. `copyOf` holds the id of a copied task; the tasks below it, and the dependencies between them, are yours to copy. When the script
-sends no tasks back, the chart says that the task is saved but not in this chart yet.
+reader wanted it. `copyOf` holds the id of a copied task; the tasks below it, and the dependencies between them, are
+yours to copy. When the script sends no tasks back, the chart says that the task is saved but not in it yet.
 
 ## Delete a task
 
@@ -79,7 +82,7 @@ the question off.
 ## Draw a dependency
 
 With `-OnLinkChange`, each bar has a point at both ends. Drag from a point to another bar, or click a point
-and then one of the other task. On a phone, tap the bar first. The end of a bar to the start of the next one
+and then one of the other task. With a finger, tap the bar first. The end of a bar to the start of the next one
 is "finish to start". A drop on the bar itself counts as its start.
 
 A click on the line selects the dependency instead of a task. The panel then names it and has a button to
@@ -131,7 +134,8 @@ of its own about the failure.
 
 A double-click on a task, or **Edit** in the panel, opens the form. It holds the title, dates, progress,
 type, parent, dependencies and how the task is shown (its kind). `-NoEditor` leaves it out. A right-click opens a menu
-(`-NoContextMenu` leaves it out).
+(`-NoContextMenu` leaves it out). Without a mouse, **Add task** adds a task below the selected one, and the keys
+put it where it belongs.
 
 ![The Gantt chart in the light theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-light.png#only-light)
 ![The Gantt chart in the dark theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-dark.png#only-dark)
@@ -146,9 +150,6 @@ type, parent, dependencies and how the task is shown (its kind). `-NoEditor` lea
 | Ctrl + C, X, V (Cmd on a Mac) | copy, cut, paste |
 | Delete, Backspace | ask to delete the selected tasks or the selected dependency |
 | Escape | close the form, the menu, or an enlarged chart |
-
-The right-click menu itself is for the mouse. Without it, **Add task** adds a task below the selected one, and
-the keys above put it where it belongs.
 
 ## New data from PowerShell
 

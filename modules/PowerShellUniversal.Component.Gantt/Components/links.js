@@ -47,6 +47,6 @@ export function brokenTasks(tasks, links) {
  */
 export function dependencies(id, links, task) {
     const side = (own, other) => links.filter((l) => l[own] === id && task(l[other]))
-        .map((l) => ({ link: l.id, type: l.type, id: l[other], text: task(l[other]).text, broken: isBroken(l, task(l.source), task(l.target)) }));
+        .map((l) => ({ link: l.id, type: l.type, id: l[other], text: task(l[other]).text, source: task(l.source).text, target: task(l.target).text, broken: isBroken(l, task(l.source), task(l.target)) }));
     return { before: side("target", "source"), after: side("source", "target") };
 }

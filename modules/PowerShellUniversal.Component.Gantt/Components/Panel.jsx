@@ -2,7 +2,7 @@ import React from "react";
 import DetailBlocks from "../../../shared/js/DetailBlocks";
 import DetailPanel, { DetailActions, DetailContent } from "../../../shared/js/DetailPanel";
 import Icon from "./Icon";
-import { LINK_NAMES } from "./labels.js";
+import { LINK_NAMES, misfit } from "./labels.js";
 import { dateFormat, datesOf, daysOf, rangeText } from "./dates.js";
 
 /*
@@ -21,7 +21,7 @@ function Dependencies({ label, items, labels, onShow }) {
                         <li key={d.link}>
                             <button type="button" className="udgt-text-button" onClick={() => onShow(d.id)}>{d.text}</button>
                             {d.type !== "e2s" && <span className="udgt-muted">{` (${labels[LINK_NAMES[d.type]]})`}</span>}
-                            {d.broken && <span className="udgt-broken">{labels.broken}</span>}
+                            {d.broken && <span className="udgt-broken">{misfit(labels, d)}</span>}
                         </li>
                     ))}
                 </ul>
@@ -69,7 +69,7 @@ function LinkDetails({ link, locked, labels, onShow, onDeleteLink }) {
                 <dt>{labels.from}</dt><dd>{end(link.source)}</dd>
                 <dt>{labels.to}</dt><dd>{end(link.target)}</dd>
                 <dt>{labels.kind}</dt>
-                <dd>{labels[LINK_NAMES[link.type]]}{link.broken && <span className="udgt-broken">{labels.broken}</span>}</dd>
+                <dd>{labels[LINK_NAMES[link.type]]}{link.broken && <span className="udgt-broken">{misfit(labels, { type: link.type, source: link.source.text, target: link.target.text })}</span>}</dd>
             </dl>
             <div className="udgt-actions">
                 <button type="button" className="udgt-button udgt-button-danger" aria-disabled={locked || undefined} onClick={onDeleteLink}><Icon name="trash" />{labels.delete}</button>

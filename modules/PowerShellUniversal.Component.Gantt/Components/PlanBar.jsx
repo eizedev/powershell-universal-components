@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 import Icon from "./Icon";
 import { Command } from "../../../shared/js/DataBar";
 import { useRowFit } from "../../../shared/js/useRowFit.js";
-import { useTable } from "./useTable.js";
+import { useBars } from "./useBars.js";
 
 /*
  * The toolbar's second row, over the chart beside the panel's head: Add (with -OnCreate), open and close
@@ -22,7 +22,7 @@ function IconButton({ icon, label, ...rest }) {
 
 /** The tools for the chart itself; in a narrow frame behind the button, else in the row. */
 function ChartTools({ api, labels, branches, zoom, actions }) {
-    const table = useTable(api);
+    const { table } = useBars(api);
     return (
         <>
             {branches && <IconButton icon="openAll" label={labels.openAll} onClick={() => actions.openAll(true)} />}

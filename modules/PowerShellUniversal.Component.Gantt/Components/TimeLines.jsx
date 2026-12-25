@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { longDate } from "./dates.js";
 import { positionOf, withLevels } from "./timeline.js";
 
 /*
@@ -28,7 +29,7 @@ function useChartPlace(api, host, area) {
     return place;
 }
 
-export default function TimeLines({ api, host, lines }) {
+export default function TimeLines({ api, host, lines, locale }) {
     const [state, setState] = useState(null);
     useEffect(() => {
         const read = () => {
@@ -46,13 +47,14 @@ export default function TimeLines({ api, host, lines }) {
     if (!state?.area) return null;
     const shown = withLevels(lines.filter((line) => state.days || !line.free).map((line) => ({ ...line, x: positionOf(line.date, state.scales) })).filter((line) => line.x !== null));
     const named = shown.filter((line) => line.text);
+    const dates = longDate(locale);
     const kind = (line) => (line.today && "udgt-today") || (line.free && "udgt-free") || "";
     return (
         <>
             {createPortal(shown.filter((line) => !line.free).map((line) => <div key={line.key} className={`udgt-line ${kind(line)}`} style={{ left: `${line.x}px` }} />), state.area)}
             {named.length > 0 && place && (
                 <div className="udgt-line-names" style={{ marginInlineStart: `${place.left}px`, width: `${place.width}px`, "--udgt-line-levels": Math.max(...named.map((line) => line.level)) + 1 }}>
-                    {named.map((line) => <span key={line.key} className={`udgt-line-name ${kind(line)}`} style={{ left: `${line.x - place.scrolled}px`, "--udgt-line-level": line.level }}>{line.text}</span>)}
+                    {named.map((line) => <span key={line.key} className={`udgt-line-name ${kind(line)}`} style={{ left: `${line.x - place.scrolled}px`, "--udgt-line-level": line.level }}>{line.text}<span className="udgt-sr">{`, ${dates(line.date)}`}</span></span>)}
                 </div>
             )}
         </>

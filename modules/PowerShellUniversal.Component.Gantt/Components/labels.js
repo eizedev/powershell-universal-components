@@ -1,4 +1,4 @@
-import { createLabels } from "../../../shared/js/labels.js";
+import { createLabels, fill, localeOf } from "../../../shared/js/labels.js";
 
 // the texts of the chart's own controls; -Labels replaces any of them (shared/js/labels.js)
 const ENGLISH = Object.freeze({
@@ -55,6 +55,8 @@ const ENGLISH = Object.freeze({
     saving: "Saving…",
     savingWait: "Saving… You can make the next change after that.",
     saved: "Saved.",
+    moved: "\"{title}\": now {now}, before {old}.",
+    movedWith: "Tasks that moved with it: {count}",
     savingLong: "Saving takes longer than usual.",
     saveUnknown: "It is not known whether the last change was saved.",
     reloadPage: "Reload the page to see what is stored.",
@@ -94,6 +96,7 @@ const ENGLISH = Object.freeze({
     quarterShort: "Q{number}",
     noTasks: "No tasks",
     noMatch: "No tasks match the search or the type filter ({count} hidden).",
+    notSearched: "Not searched: tasks in phases that were never opened.",
     loading: "Loading…",
     loadFailed: "The tasks could not be loaded.",
     editTask: "Edit task",
@@ -103,7 +106,10 @@ const ENGLISH = Object.freeze({
     remove: "Remove",
     addLink: "Add a dependency…",
     neededBy: "Needed by",
-    broken: "The dates do not fit",
+    brokenFinishToStart: "\"{target}\" starts before \"{source}\" ends.",
+    brokenStartToStart: "\"{target}\" starts before \"{source}\" starts.",
+    brokenFinishToFinish: "\"{target}\" ends before \"{source}\" ends.",
+    brokenStartToFinish: "\"{target}\" ends before \"{source}\" starts.",
     brokenTask: "The dates do not fit its dependencies",
     endBeforeStart: "The end lies before the start.",
     progressRange: "A number from 0 to 100",
@@ -174,6 +180,8 @@ const GERMAN = Object.freeze({
     saving: "Wird gespeichert …",
     savingWait: "Wird gespeichert … Danach ist die nächste Änderung möglich.",
     saved: "Gespeichert.",
+    moved: "„{title}“: jetzt {now}, vorher {old}.",
+    movedWith: "Aufgaben, die sich mitbewegt haben: {count}",
     savingLong: "Das Speichern dauert länger als üblich.",
     saveUnknown: "Es ist nicht bekannt, ob die letzte Änderung gespeichert wurde.",
     reloadPage: "Die Seite neu laden, um den gespeicherten Stand zu sehen.",
@@ -213,6 +221,7 @@ const GERMAN = Object.freeze({
     quarterShort: "Q{number}",
     noTasks: "Keine Aufgaben",
     noMatch: "Keine Aufgabe passt zur Suche oder zum Typfilter ({count} ausgeblendet).",
+    notSearched: "Nicht durchsucht: Aufgaben in Phasen, die nie geöffnet wurden.",
     loading: "Wird geladen …",
     loadFailed: "Die Aufgaben konnten nicht geladen werden.",
     editTask: "Aufgabe bearbeiten",
@@ -222,7 +231,10 @@ const GERMAN = Object.freeze({
     remove: "Entfernen",
     addLink: "Abhängigkeit hinzufügen…",
     neededBy: "Benötigt von",
-    broken: "Die Termine passen nicht",
+    brokenFinishToStart: "„{target}“ beginnt vor dem Ende von „{source}“.",
+    brokenStartToStart: "„{target}“ beginnt vor dem Beginn von „{source}“.",
+    brokenFinishToFinish: "„{target}“ endet vor dem Ende von „{source}“.",
+    brokenStartToFinish: "„{target}“ endet vor dem Beginn von „{source}“.",
     brokenTask: "Die Termine passen nicht zu den Abhängigkeiten",
     endBeforeStart: "Das Ende liegt vor dem Beginn.",
     progressRange: "Eine Zahl von 0 bis 100",
@@ -245,5 +257,11 @@ export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH));
 /** SVAR's names of the kinds of dependency → their labels. */
 export const LINK_NAMES = Object.freeze({ e2s: "finishToStart", s2s: "startToStart", e2e: "finishToFinish", s2e: "startToFinish" });
 
+/** What does not fit about a dependency, with the titles of its tasks. */
+export const misfit = (labels, { type, source, target }) => {
+    const name = LINK_NAMES[type];
+    return fill(labels[`broken${name[0].toUpperCase()}${name.slice(1)}`], { source, target });
+};
+
 export const labelsOf = createLabels(ENGLISH, GERMAN);
-export { fill, localeOf } from "../../../shared/js/labels.js";
+export { fill, localeOf };

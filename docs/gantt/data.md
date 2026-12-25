@@ -60,7 +60,7 @@ New-UDGantt -Tasks $tasks -Links $links
 `Type` is `FinishToStart` (the default), `StartToStart`, `FinishToFinish` or `StartToFinish`.
 
 - A task whose dates do not fit its dependencies gets a warning sign on its bar and in the table. The panel
-  names the dependency. The chart never moves other tasks by itself.
+  and the tooltip say what does not fit. The chart never moves other tasks by itself.
 - An id without a task is left out with a warning, unless the task may load later (`-LoadTasks`,
   `-LoadChildren`).
 
@@ -125,13 +125,15 @@ New-UDGantt -Tasks $phases -LoadChildren {
 }
 ```
 
-The search knows only the tasks that were loaded, and so does the [export](export.md).
+The search and the type filter know only the tasks that were loaded, and so does the [export](export.md). The
+chart says so while there are phases nobody opened.
 `-LoadTasks` loads the first tasks the same way, in place of `-Tasks`.
 
 ### Phases that load on demand
 
 When readers [edit](events.md) such a plan, the chart does not know the tasks of a phase that nobody opened:
 
+- A dependency on a task in such a phase shows once the phase is open.
 - `notLoaded` holds the ids of such phases when one is deleted or copied, itself included. `children` cannot
   name their tasks: find them in your store.
 - The question before a delete says that these tasks go too.

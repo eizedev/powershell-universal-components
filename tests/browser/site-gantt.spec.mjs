@@ -129,7 +129,7 @@ async function openWithStore(page) {
         read: () => page.evaluate(() => ({ tasks: window.app.tasks, links: window.app.links, most: window.app.most, running: window.app.running, calls: window.app.calls }))
     };
     await app.start();
-    await expect(row(chart, "Alpha")).toBeVisible();
+    await expect(bar(chart, "Alpha")).toBeVisible();
     return { chart, app };
 }
 
@@ -186,7 +186,7 @@ test("Gantt: a click shows a task's details, the search counts, and the roadmap 
     expect(errors).toEqual([]);
 });
 
-for (const [end, says] of [["ok", ""], ["fail", 'The change to "Delta" could not be saved.'], ["lost", "It is not known whether the last change was saved. Reload the page to see what is stored."]]) {
+for (const [end, says] of [["ok", /^"Delta": now .+, before .+\.$/], ["fail", 'The change to "Delta" could not be saved.'], ["lost", "It is not known whether the last change was saved. Reload the page to see what is stored."]]) {
     test(`Gantt: while a change is saved the next one waits, then the chart shows what is stored (${end})`, async ({ page }) => {
         const { chart, app } = await openWithStore(page);
         await app.mode({ end, ms: 1500 });
@@ -223,7 +223,7 @@ for (const end of ["ok", "fail"]) {
         await app.remount();
         await expect(saving(chart)).toHaveText("Saving…");
         await expect(saving(chart)).toHaveText("");
-        await expect(status(chart)).toHaveText(end === "ok" ? "" : 'The change to "Delta" could not be saved.');
+        await expect(status(chart)).toHaveText(end === "ok" ? /^"Delta": now .+, before .+\.$/ : 'The change to "Delta" could not be saved.');
         const { tasks, calls } = await app.read();
         expect(calls).toBe(1);
         const [year, month, day] = tasks.find((t) => t.id === "d").start.split("-");
@@ -474,18 +474,101 @@ test("Gantt: a release that SVAR misses takes no bar along", async ({ page }) =>
     const { chart, app } = await openWithStore(page);
     // as after a very short click in PSU, where SVAR listens for the release only a moment after the press
     const lose = () => page.evaluate(() => window.addEventListener("mouseup", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
-    for (const at of [0.5, 0.98]) {
+    // the bar, both ends of it, and the handle of its progress, which stands at 0 %
+    for (const at of [0.5, 0.05, 0.98, "handle"]) {
         const box = await bar(chart, "Beta").boundingBox();
-        const [x, y] = [box.x + box.width * at, box.y + box.height / 2];
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        const handle = at === "handle" && await bar(chart, "Beta").locator(".wx-progress-marker").boundingBox();
+        const [x, y] = handle ? [handle.x + handle.width / 2, handle.y + handle.height / 2] : [box.x + box.width * at, box.y + box.height / 2];
         await lose();
         await page.mouse.click(x, y);
         await page.mouse.move(x + 120, y + 5, { steps: 6 });
         expect(await bar(chart, "Beta").boundingBox()).toEqual(box);
         await page.mouse.click(x + 120, y + 90);
+        const { calls, tasks } = await app.read();
+        expect([calls, tasks]).toEqual([0, TASKS]);
     }
     // a drag still moves it
     await drag(page, chart, "Beta");
     await expect.poll(async () => (await app.read()).calls).toBe(1);
+});
+
+test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [{ source: "a", target: "b" }], { scale: "Day" });
+    await drag(page, chart, "Alpha");
+    await expect(status(chart)).toHaveText(/^"Alpha": now .+, before .*01.*03.*\.$/);
+    // the sign says what does not fit
+    await row(chart, "Beta").click();
+    await expect(chart.locator(".udgt-panel .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
+    await bar(chart, "Beta").hover();
+    await expect(page.locator(".udgt-tip .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
+    await drag(page, chart, "Phase");
+    await expect(status(chart)).toHaveText(/^"Phase": now .+ Tasks that moved with it: 3$/);
+    // the next change takes the line away, a failed one says so instead
+    await app.mode({ end: "fail" });
+    await drag(page, chart, "Alpha");
+    await expect(status(chart)).toHaveText('The change to "Alpha" could not be saved.');
+});
+
+test("Gantt: the tooltip shows the dates a drag left", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const tip = page.locator(".udgt-tip span").first();
+    await bar(chart, "Delta").hover();
+    const before = await tip.textContent();
+    await drag(page, chart, "Delta");
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    if (await tip.count()) expect(await tip.textContent()).not.toBe(before);
+});
+
+test("Gantt: a search says that phases nobody opened were not searched", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS, ...RING], [], { search: true });
+    await chart.getByRole("searchbox").fill("Harbour");
+    await expect(status(chart)).toContainText("Not searched: tasks in phases that were never opened.");
+    await chart.getByRole("searchbox").fill("");
+    await expect(status(chart)).toHaveText("");
+    await openRing(page, chart);
+    await chart.getByRole("searchbox").fill("Harbour");
+    await expect(row(chart, "Harbour")).toBeVisible();
+    await expect(status(chart)).toHaveText("");
+});
+
+test("Gantt: with a finger a hold moves only the bar of the selected task", async ({ browser, browserName }) => {
+    test.skip(browserName !== "chromium", "only Chromium takes touches from a script");
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const { chart, app } = await openWithStore(page);
+    const client = await context.newCDPSession(page);
+    const touch = (type, x, y) => client.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const hold = async () => {
+        const box = await bar(chart, "Beta").boundingBox();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        await touch("touchStart", x, y);
+        await page.waitForTimeout(400);
+        for (const by of [20, 40, 60]) await touch("touchMove", x + by, y);
+        await touch("touchEnd");
+        await page.waitForTimeout(100);
+        return { x, y };
+    };
+    await bar(chart, "Beta").scrollIntoViewIfNeeded();
+    await hold();
+    expect((await app.read()).calls).toBe(0);
+    await bar(chart, "Beta").tap();
+    await expect(chart.locator(".udgt-panel-title")).toHaveText("Beta");
+    await expect(bar(chart, "Beta")).toHaveCSS("outline-style", "solid");
+    await expect(bar(chart, "Alpha")).toHaveCSS("outline-style", "none");
+    await hold();
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    // a finger beside a short bar takes it too
+    await app.start(TASKS, [], { scale: "Month" });
+    await expect(async () => {
+        const box = await bar(chart, "Alpha").boundingBox();
+        expect(box.width).toBeLessThan(30);
+        await page.touchscreen.tap(box.x + box.width + 5, box.y + box.height / 2);
+        await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha", { timeout: 500 });
+    }).toPass({ timeout: 8000 });
+    await context.close();
 });
 
 test("Gantt: a week starts on Monday, and a weekend is shaded over the whole chart", async ({ page }) => {
@@ -514,7 +597,7 @@ function numbers(seed) {
 /** One step of a reader, or of the app around the chart. */
 async function step(page, chart, app, next) {
     const name = ["Alpha", "Beta", "Gamma", "Delta", "Harbour"][next(5)];
-    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount", "links", "branch", "search"][next(12)];
+    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount", "links", "branch", "search", "sort"][next(13)];
     // the script of the step before has begun, and with its own mode
     await page.waitForTimeout(50);
     const mode = { end: ["ok", "ok", "ok", "fail", "lost"][next(5)], ms: [10, 120, 350][next(3)], rows: next(3) === 0 };
@@ -537,6 +620,7 @@ async function step(page, chart, app, next) {
         if (!(await app.read()).running) await app.only({ links: (await app.read()).links });
     }
     else if (action === "branch") await openRing(page, chart, app);
+    else if (action === "sort") await chart.locator(".wx-table .wx-header .wx-cell").first().click();
     else if (action === "search") {
         const search = chart.getByRole("searchbox");
         await search.fill(name);
@@ -600,6 +684,9 @@ for (const first of [1, 6, 11]) {
             await page.waitForTimeout(100);
             await expect.poll(async () => (await app.read()).running).toBe(0);
             await expect(saving(chart)).toHaveText("");
+            // a third click on the head of a sorted column brings the plan's order back
+            const head = chart.locator(".wx-table .wx-header .wx-cell").first();
+            for (let sorted = steps.filter((s) => s.startsWith("sort")).length; sorted % 3; sorted++) await head.click();
             await openRing(page, chart, app);
             const seen = await shown(page, chart);
             const { tasks, links, most } = await app.read();

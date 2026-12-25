@@ -1,3 +1,4 @@
+import { dateFormat, datesOf, rangeText } from "./dates.js";
 import { placesOf, taskPayload } from "./tasks.js";
 
 /*
@@ -51,4 +52,22 @@ export function changeReport(before, after, id) {
     const ids = [main, ...changed.filter((c) => c !== main)];
     const old = { ...was.get(main), index: wasPlace.get(main).index };
     return { change: kindOfChange(was.get(main), taskPayload(after.find((t) => t.id === main)), moved && main === id), ...payloads(after, [main])[0], old, changes: payloads(after, ids) };
+}
+
+/**
+ * What a move or another length changed, with the dates before it: a reader can put it back.
+ * @param {object[]} before
+ * @param {object[]} after
+ * @param {object} report of changeReport
+ * @param {{text: (key: string, values: object) => string, locale: string}} words
+ * @returns {string} empty for an edit that left the dates of the task alone
+ */
+export function movedText(before, after, { id, title, changes }, { text, locale }) {
+    const [old, now] = [before, after].map((tasks) => rangeText(datesOf(tasks.find((t) => t.id === id)), dateFormat(locale)));
+    if (old === now) return "";
+    // a phase that grew with the task did not move
+    const above = new Set();
+    for (let up = after.find((t) => t.id === id).parent; up; up = after.find((t) => t.id === up)?.parent) above.add(up);
+    const count = changes.filter((c) => c.id !== id && !above.has(c.id)).length;
+    return [text("moved", { title, now, old }), count && text("movedWith", { count })].filter(Boolean).join(" ");
 }

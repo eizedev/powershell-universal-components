@@ -4,30 +4,6 @@ import { flushSync } from "react-dom";
 // how far the pointer moves before a press on a point is a drag, in px
 const MOVED = 4;
 
-/**
- * Ends a drag whose button is up already. SVAR hears the release of a very short click too early and then
- * takes the bar along with the pointer, until the next click saves it there.
- */
-export function useRelease(host, active) {
-    useEffect(() => {
-        const chart = host.current;
-        if (!chart || !active) return undefined;
-        let pressed = false;
-        const press = () => { pressed = true; };
-        const move = (e) => {
-            if (!pressed || e.buttons) return;
-            pressed = false;
-            flushSync(() => chart.ownerDocument.defaultView.dispatchEvent(new MouseEvent("mouseup")));
-        };
-        chart.addEventListener("mousedown", press, true);
-        chart.addEventListener("mousemove", move, true);
-        return () => {
-            chart.removeEventListener("mousedown", press, true);
-            chart.removeEventListener("mousemove", move, true);
-        };
-    }, [host, active]);
-}
-
 /*
  * Draws a dependency by dragging from the point at the end of a bar to another bar. SVAR knows only a click
  * on one point and a click on the next, and would resize the bar on a drag from its point. A drag here becomes

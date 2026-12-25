@@ -95,11 +95,11 @@ export function dateFormat(locale) {
     };
 }
 
-/** A formatter that writes a date out with its weekday; nothing for a text that is no date. */
+/** A formatter that writes a date out with its weekday; nothing for a value that is no date. */
 export function longDate(locale) {
     const format = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric" });
-    return (text) => {
-        const date = parseDate(text);
+    return (value) => {
+        const date = value instanceof Date ? value : parseDate(value);
         return date ? format.format(date) : "";
     };
 }

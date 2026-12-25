@@ -525,7 +525,7 @@
 /* a task whose dates do not keep to a dependency: a sign before its title, on the bar and in the table */
 .udgt .udgt-sign { display: inline-flex; vertical-align: middle; margin-inline-end: var(--udgt-space-1); color: var(--udgt-danger); }
 /* the selected task: a ring in the text colour, a shape and not only a colour */
-.udgt .wx-bar.wx-selected { outline: var(--udgt-selected-width) solid var(--udgt-selected); outline-offset: var(--udgt-line-width); }
+.udgt .wx-bar:has(.udgt-chosen) { outline: var(--udgt-selected-width) solid var(--udgt-selected); outline-offset: var(--udgt-line-width); }
 /* SVAR sets its fonts as one value with a family; the module's text keeps the page's family */
 .udgt .wx-scale .wx-cell { font-family: inherit; font-size: var(--udgt-font-size-small); }
 .udgt .wx-table :is(.wx-cell, .wx-text) { font-family: inherit; font-size: var(--udgt-font-size); }
@@ -641,9 +641,13 @@
 .udgt .wx-bar .wx-link { touch-action: none; }
 .udgt .udgt-drawing { position: absolute; z-index: var(--udgt-menu-layer); height: 0; border-top: var(--udgt-focus-width) dashed var(--udgt-accent); transform-origin: 0 0; pointer-events: none; }
 @media (pointer: coarse) {
-    .udgt .wx-bar.wx-selected .wx-link.wx-target { opacity: 1; }
+    /* a short bar takes a finger; the selected one keeps its own width, since a hold on its ends resizes it */
+    .udgt .wx-bars .wx-bar:not(:has(.udgt-chosen))::before { content: ""; position: absolute; inset-block: calc((100% - var(--udgt-row-height)) / 2); inset-inline: min(0%, (100% - var(--udgt-touch-size)) / 2); }
+    /* the points of the selected task show; without a dependency being drawn, those of others would take its tap unseen */
+    .udgt .wx-bar:has(.udgt-chosen) .wx-link.wx-target { opacity: 1; }
+    .udgt .wx-bar:not(:has(.udgt-chosen)) .wx-link:not(.wx-visible) { pointer-events: none; }
     /* away from the bar, which a tap selects and a drop means */
-    .udgt .wx-bar .wx-link:is(.wx-visible, .wx-selected)::before, .udgt .wx-bar.wx-selected .wx-link::before { content: ""; position: absolute; inset-block: calc((100% - var(--udgt-touch-size)) / 2); inset-inline: 0 calc(100% - var(--udgt-touch-size)); }
+    .udgt .wx-bar .wx-link:is(.wx-visible, .wx-selected)::before, .udgt .wx-bar:has(.udgt-chosen) .wx-link::before { content: ""; position: absolute; inset-block: calc((100% - var(--udgt-touch-size)) / 2); inset-inline: 0 calc(100% - var(--udgt-touch-size)); }
     .udgt .wx-bar .wx-link.wx-left::before { inset-inline: calc(100% - var(--udgt-touch-size)) 0; }
     .udgt .wx-links .wx-line-hitbox { stroke-width: calc(var(--udgt-touch-size) / 2); }
 }

@@ -1,4 +1,4 @@
-import { changeReport } from "./changes.js";
+import { changeReport, movedText } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
 import { closesCircle } from "./links.js";
 import { below, firstUnloaded, linkId, linkPayload, taskPayload, unloadedIds } from "./tasks.js";
@@ -35,7 +35,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         if (!report) return;
         derive();
         latest.current.changed(task);
-        step({ handler: "onChange", payload: report, message: latest.current.text("saveFailed", { title: report.title }), before });
+        step({ handler: "onChange", payload: report, message: latest.current.text("saveFailed", { title: report.title }), done: movedText(before.tasks, now.tasks, report, latest.current), before });
     };
     const touch = (id) => {
         if (touched !== null) return;

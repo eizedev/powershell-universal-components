@@ -2,7 +2,7 @@ import React, { useContext } from "react";
 import Icon from "./Icon";
 import { dateFormat, datesOf, rangeText } from "./dates.js";
 import { linkedSides, titlePlace } from "./timeline.js";
-import { TableShown } from "./useTable.js";
+import { Bars } from "./useBars.js";
 
 /*
  * What a bar shows, inside SVAR's bar element: the title, inside the bar where it fits and beside it
@@ -30,13 +30,13 @@ function spoken(task, { labels, locale }) {
  * @param {() => {labels: Record<string, string>, locale: string}} words */
 export function createTaskBar(measure, words) {
     return function TaskBar({ data }) {
-        const table = useContext(TableShown);
+        const { table, selected } = useContext(Bars);
         const { font, sign, links, ...size } = measure();
         const text = textWidth(data.text, font) + (data.broken ? sign : 0);
         const place = titlePlace(data, text, size);
         const linked = place && linkedSides(data.id, links)[place.includes("before") ? "start" : "end"];
         return (
-            <span className={`udgt-task udgt-type-${data.slot || 0} ${place}${linked ? " udgt-linked" : ""}`} aria-hidden={table || undefined}>
+            <span className={`udgt-task udgt-type-${data.slot || 0} ${place}${linked ? " udgt-linked" : ""}${selected.includes(data.id) ? " udgt-chosen" : ""}`} aria-hidden={table || undefined}>
                 <span className="udgt-task-title">{data.broken && <span className="udgt-sign"><Icon name="warning" /></span>}{data.text}</span>
                 {!table && <span className="udgt-sr">{spoken(data, words())}</span>}
             </span>

@@ -32,7 +32,7 @@ export function saving({ latest, settle, forget }) {
         if (result !== "saved" && step.handler === "onCreate") forget();
         latest.current.ended({
             // the form shows its message itself
-            before: result === "saved" ? null : step.before, message: save.form ? "" : message, unknown: result === "unknown",
+            before: result === "saved" ? null : step.before, message: save.form ? "" : message || (save.steps.find((s) => s.done)?.done ?? ""), unknown: result === "unknown",
             saved: result === "saved", created: result === "saved" ? save.steps.find((s) => s.handler === "onCreate")?.payload.title : undefined,
             deleted: result === "saved" && !save.form && save.steps.some((s) => s.handler === "onDelete" || s.payload.change === "delete")
         });
@@ -74,8 +74,8 @@ export function saving({ latest, settle, forget }) {
         begin, allowed, idle,
         /**
          * A change the chart shows already, or a wish it does not show.
-         * @param {{handler: string, payload: object, message: string, before: {tasks: object[], links: object[]} | null}} change
-         *   `message` says that it failed, `before` is the plan to go back to then
+         * @param {{handler: string, payload: object, message: string, done?: string, before: {tasks: object[], links: object[]} | null}} change
+         *   `message` says that it failed, `done` what it changed, `before` is the plan to go back to then
          */
         step: (change) => { begin().steps.push(change); },
         /** Makes changes as the reader would. @returns {Promise<string>} what went wrong; empty when all of them are saved */

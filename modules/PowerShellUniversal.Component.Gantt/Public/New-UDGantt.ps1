@@ -32,7 +32,8 @@ function New-UDGantt {
         output of ConvertTo-UDGanttData: other rows reach the browser with every property.
     .PARAMETER LoadChildren
         Loads the tasks below a task with HasChildren when a reader opens it. $EventData: the task. Return
-        the output of ConvertTo-UDGanttData. A phase cannot be moved until its tasks are loaded.
+        the output of ConvertTo-UDGanttData. A phase cannot be moved until its tasks are loaded, and the
+        dependencies on them show once they are.
     .PARAMETER Links
         Dependencies other than those of DependsOn: rows with Source and Target (task ids), and optionally
         Type (FinishToStart, StartToStart, FinishToFinish, StartToFinish) and Id.

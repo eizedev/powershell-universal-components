@@ -14,7 +14,8 @@ import TaskDialogs from "./TaskDialogs";
 import { roadmapTasks } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
-import { useLinkDrag, useRelease } from "./useLinkDrag.js";
+import { useDragGuard } from "./useDragGuard.js";
+import { useLinkDrag } from "./useLinkDrag.js";
 import { useNarrow } from "./useNarrow.js";
 import { usePlan } from "./usePlan.js";
 import { HANDLERS, useAbilities, useReader } from "./useReader.js";
@@ -36,12 +37,13 @@ function useShown(data, roadmap, depth) {
  * The line at the chart: loading or a failure, an empty plan, a filter that hides everything. It stands
  * below the rows, which stay where the pointer is, and over a chart without any.
  */
-function Status({ rows, shown, matches, message, labels }) {
+function Status({ rows, shown, whole, matches, message, labels }) {
     const empty = !shown.tasks.length;
     const text = [
         rows.state && labels[rows.state],
         !rows.state && empty && labels.noTasks,
         matches && !matches.size && !empty && fill(labels.noMatch, { count: shown.tasks.length }),
+        matches && whole.some((t) => t.lazy) && labels.notSearched,
         message
     ].filter(Boolean).join(" ");
     // always in the page, so a screen reader announces a message when it appears
@@ -81,7 +83,7 @@ export default function Gantt(props) {
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
     const commands = useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
-    useRelease(host, can.onChange && Boolean(api));
+    useDragGuard(host, can.onChange && Boolean(api));
     useLinkDrag(host, can.onLinkChange && Boolean(api));
 
     // the next change has to wait, visibly
@@ -109,9 +111,9 @@ export default function Gantt(props) {
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
                         {config && <Chart key={reader.view} {...context} />}
                     </div>
-                    <Status {...{ rows, matches, labels }} shown={current} message={reader.message} />
+                    <Status {...{ rows, matches, labels }} shown={current} whole={rows.current.tasks} message={reader.message} />
                     <p className="udgt-saving" role="status">{savingText(reader.saving.phase, labels)}</p>
-                    <p className="udgt-sr" role="status">{reader.saving.saved && !reader.saving.busy ? labels.saved : ""}</p>
+                    <p className="udgt-sr" role="status">{reader.saving.saved && !reader.saving.busy && !reader.message ? labels.saved : ""}</p>
                 </div>
                 {withPanel && <Details {...{ props, reader, api, can, types, labels, locale, locked, frame }} onShow={commands.show} />}
             </div>
