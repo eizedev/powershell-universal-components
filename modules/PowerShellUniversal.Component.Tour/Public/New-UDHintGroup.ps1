@@ -55,7 +55,7 @@ function New-UDHintGroup {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Id,
-        [Parameter(Mandatory, Position = 1)][object]$Hints,
+        [Parameter(Mandatory, Position = 1)][AllowNull()][object]$Hints,
         [switch]$Hidden,
         [switch]$Overlay,
         [string]$OverlayColor,

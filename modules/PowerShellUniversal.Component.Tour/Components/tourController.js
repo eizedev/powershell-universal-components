@@ -155,7 +155,7 @@ class Tour {
     #getLost(index) {
         if (readJourney(this.#props)?.index !== index) return;
         endJourney(this.#props);
-        console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", which has no New-UDTour with this -Id.`);
+        console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", where no New-UDTour with this -Id came within ${ARRIVED / 1000} seconds.`);
         callEndpoint(this.#props.onClose, { ...this.#payload(index), reason: "page" });
     }
 
@@ -186,7 +186,9 @@ class Tour {
         const { index } = run;
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
-        if (!run.isMissing && run.isReady && isWrong(run.driver.getActiveElement(), step)) {
+        // while an instruction holds the reader, only a script gets here, and it may lead on
+        const isFree = run.isReady || !step?.instruction;
+        if (!run.isMissing && isFree && isWrong(run.driver.getActiveElement(), step)) {
             this.#wrong(step, true);
             return;
         }

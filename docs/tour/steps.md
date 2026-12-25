@@ -42,15 +42,33 @@ that the window shows in the middle of the page with Next, asks for no action, a
 - `-ExpectedValue` takes the values that are right. A list or a radio group has the text it shows or its
   value, a switch `true` or `false`. Upper and lower case do not matter. Point the step at the field: of a form,
   the first field counts.
-- A `Change` or `Input` step whose element holds the right value already asks for nothing, nor does a step the
-  reader did and went back to: its instruction is gone, and Next is free. Without the button Next, the step still waits
-  for the action.
+- Next is free, and the instruction gone, when the element of a `Change` or `Input` step holds the right value already,
+  or when the reader did the step and went back to it. Without the button Next, the step still waits for the action.
+- Without `-Instruction`, the reader may go on without the action. A value that is wrong still holds them.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
 - `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.
 - The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and
   `-Interaction Page` opens the whole page.
+
+## Buttons and keys
+
+```powershell
+New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
+    New-UDTourStep -Element 'search' -Title 'Search' -Text 'Type a name.' -NextText 'Got it'
+    New-UDTourStep -Element 'export' -Title 'Export' -Text 'Saves the list.' -DoneText 'To work'
+}
+```
+
+- `-Buttons` names the buttons to show, for the tour or for one step, and `-DisabledButtons` those of a step that do nothing.
+  With `-Buttons @()`, a step needs `-AdvanceOn` or `Step-UDTour`.
+- `-NextText`, `-PreviousText` and `-DoneText` word the buttons of one step. For the whole tour, use `-Labels`.
+- `-OverlayClick` says what a click on the dimmed page does: nothing, `Next` or `Close`.
+- `-Focus Element` puts the cursor into the field of a step instead of into the window.
+- `-Strict` counts only what the reader does, not an event that a script on the page fires.
+
+`-SmoothScroll` lets the page glide to the next element, and `-NoAnimation` stops all motion.
 
 ## Checks in PowerShell
 
@@ -64,7 +82,8 @@ New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
 ```
 
 `$EventData.value` is what the element holds. When the script throws, the reader stays, and the window
-says that it could not be checked.
+says that it could not be checked. PSU also shows the reader the text of the error. It can name a server
+or an account, so catch the error and return a text of your own.
 
 An action whose end only your script knows goes on with `Step-UDTour`. `-From` names the step, so a second
 click does not skip one:
@@ -94,6 +113,9 @@ New-UDPage -Name 'Orders' -Url '/orders' -Content {
 
 When a click on the element opens the next page itself, the tour follows it. A reader who goes to another
 page on their own ends the tour. It does not count as seen then, and `-OnClose` has the reason `page`.
+
+The next page has ten seconds to bring its `New-UDTour`. After that the tour ends in the same way, and the browser's
+console says so.
 
 ## Modals and tabs
 

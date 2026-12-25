@@ -566,6 +566,25 @@ test("a step whose element is missing holds nobody, and does not count as done",
     assert.deepEqual(did(), [0, 1]);
 });
 
+test("Next checks a value also without -Instruction, while a script still leads on from a step that holds the reader", async () => {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    const next = async (step, value, lead) => {
+        const tour = tourOf({ steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }] });
+        tour.run({ action: "start" });
+        await settled();
+        const driver = drivers.at(-1);
+        driver.getActiveElement = () => fieldOf(value);
+        driver.options.onHighlightStarted(fieldOf(value), { popover: {} }, { index: 0 });
+        lead(tour, driver);
+        await settled();
+        return tour.read().index;
+    };
+    const click = (_tour, driver) => driver.options.onNextClick();
+    assert.equal(await next({}, "Paris", click), 0);
+    assert.equal(await next({}, "lab", click), 1);
+    assert.equal(await next({ instruction: "Choose Lab." }, "Paris", (tour) => tour.run({ action: "next" })), 1);
+});
+
 /** Every text in the options driver.js gets, also in what it is told later. */
 function textsIn(value, found = []) {
     if (typeof value === "string") found.push(value);

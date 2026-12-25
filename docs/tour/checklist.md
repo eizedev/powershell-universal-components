@@ -39,7 +39,7 @@ New-UDButton -Text 'Order' -OnClick {
 }
 ```
 
-`Set-UDChecklist` reaches a checklist on the reader's current page. What your data already knows goes into
+`-Uncomplete 'order'` takes the tick away again. `Set-UDChecklist` reaches a checklist on the reader's current page. What your data already knows goes into
 `-Completed:$isDone` when the page or its `New-UDDynamic` is built.
 
 ## The list and its button
