@@ -214,7 +214,7 @@ class Tour {
                 if (index > run.index) run.done.add(run.index);
                 run.index = index;
                 run.page = currentPage();
-                run.isReady = isReady(target, step, { wasDone: run.done.has(index), buttons: step.buttons ?? this.#props.buttons });
+                run.isReady = isReady(target, step, { wasDone: run.done.has(index), buttons: step.buttons ?? this.#props.buttons, requireAction: step.requireAction ?? this.#props.requireAction });
                 // driver.js holds the reader back as long as there is an instruction
                 if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
                 if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });

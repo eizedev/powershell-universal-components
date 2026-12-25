@@ -82,11 +82,11 @@ const expectsValue = (step) => (step.expectedValue !== undefined || step.expecte
 /** Whether what the element holds is still wrong for a step that asks for a value. */
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
 
-/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
-export function isReady(element, step, { wasDone, buttons }) {
+/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already and -RequireAction is not set. */
+export function isReady(element, step, { wasDone, buttons, requireAction }) {
     // without the button Next, only the action leads on
     if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
-    return (wasDone || expectsValue(step)) && !isWrong(element, step);
+    return (wasDone || (expectsValue(step) && !requireAction)) && !isWrong(element, step);
 }
 
 /**

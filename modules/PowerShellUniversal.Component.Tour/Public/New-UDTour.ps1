@@ -66,6 +66,8 @@ function New-UDTour {
         0 does not wait.
     .PARAMETER WhenMissing
         For all steps without their own: see New-UDTourStep.
+    .PARAMETER RequireAction
+        For all steps without their own: see New-UDTourStep.
     .PARAMETER AdvanceDelay
         For all steps without their own: see New-UDTourStep.
     .PARAMETER OverlayColor
@@ -130,6 +132,7 @@ function New-UDTour {
         [ValidateSet('Popover', 'Element', 'None')][string]$Focus,
         [ValidateRange(0, [int]::MaxValue)][int]$WaitForElement,
         [ValidateSet('Show', 'Skip', 'Previous', 'PreviousAction')][string]$WhenMissing,
+        [switch]$RequireAction,
         [ValidateRange(0, [int]::MaxValue)][int]$AdvanceDelay,
         [string]$OverlayColor,
         [ValidateRange(0.0, 1.0)][double]$OverlayOpacity,
@@ -152,7 +155,7 @@ function New-UDTour {
     if (-not $parts.Count) { Stop-UDTourCommand -Id 'Parts' -Message 'New-UDTour: -Steps has no step.' }
     Assert-UDTourName -Command 'New-UDTour' -Name $parts.name
     $component = New-UDTourComponent -Type 'ud-tour' -Id $Id
-    Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name AutoStart, AutoStartDelay, RepeatUntilFinished, Version, Storage, StorageKey, Buttons, HideProgress, NoClose, NoKeyboard, OverlayClick, LockScroll, SmoothScroll, NoAnimation, Duration, Side, Align, Interaction, ScrollTo, Focus, WaitForElement, WhenMissing, AdvanceDelay, OverlayColor, OverlayOpacity, StagePadding, StageRadius, PopoverOffset, Locale, Labels, ClassName, Style -Endpoint OnStart, OnStep, OnFinish, OnClose -Cmdlet $PSCmdlet
+    Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name AutoStart, AutoStartDelay, RepeatUntilFinished, Version, Storage, StorageKey, Buttons, HideProgress, NoClose, NoKeyboard, OverlayClick, LockScroll, SmoothScroll, NoAnimation, Duration, Side, Align, Interaction, ScrollTo, Focus, WaitForElement, WhenMissing, RequireAction, AdvanceDelay, OverlayColor, OverlayOpacity, StagePadding, StageRadius, PopoverOffset, Locale, Labels, ClassName, Style -Endpoint OnStart, OnStep, OnFinish, OnClose -Cmdlet $PSCmdlet
     $component.steps = Register-UDTourPartEndpoint -Component $component -Part $parts -Name onCheck, onEnter -Prefix step -Cmdlet $PSCmdlet
     $component
 }

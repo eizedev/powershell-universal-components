@@ -483,9 +483,26 @@ test("a step asks for nothing once its value is right or it was done, but an act
     assert.equal(ready("lab", site), true);
     assert.equal(ready("Paris", site, { wasDone: true }), false);
     assert.equal(ready("lab", site, { buttons: [] }), false, "no button leads on");
+    assert.equal(ready("lab", site, { requireAction: true }), false);
+    assert.equal(ready("lab", site, { requireAction: true, wasDone: true }), true, "done in this tour is done");
     for (const advanceOn of ["Submit", "KeyPress", "Click"]) assert.equal(ready("lab", { ...site, advanceOn }), false, advanceOn);
     assert.equal(ready("x", { advanceOn: "Change" }), false);
     assert.equal(ready("x", { advanceOn: "Change" }, { wasDone: true }), true);
+});
+
+test("-RequireAction of the tour counts for its steps, and a step's own wins", () => {
+    const field = { value: "lab", type: "text", isConnected: true, matches: (css) => css.startsWith("input"), querySelector: () => null, querySelectorAll: () => [] };
+    const asks = (tour, step) => {
+        const steps = [{ title: "a", instruction: "Choose Lab.", advanceOn: "Input", expectedValue: "Lab", ...step }];
+        tourOf({ ...tour, steps }).run({ action: "start" });
+        const popover = {};
+        drivers.at(-1).options.onHighlightStarted(field, { popover }, { index: 0 });
+        return popover.instruction !== undefined;
+    };
+    assert.equal(asks({}, {}), false);
+    assert.equal(asks({}, { requireAction: true }), true);
+    assert.equal(asks({ requireAction: true }, {}), true);
+    assert.equal(asks({ requireAction: true }, { requireAction: false }), false);
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */
