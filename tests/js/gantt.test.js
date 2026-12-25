@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
-import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds, linksSince } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds, linksSince, linksWith } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, holidayNames, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
@@ -67,6 +67,27 @@ test("rows that name each other as parent, twice the same id or a parent that is
     assert.deepEqual(tasks.map((t) => t.id), ["a", "b", "c"]);
     assert.ok(tasks.some((t) => t.parent === 0 && t.id !== "c"), "the ring is opened");
     assert.equal(byId(tasks, "c").parent, 0);
+});
+
+test("a summary without dates spans its tasks, also in the roadmap; one with dates keeps them", () => {
+    const tasks = toTasks([
+        { id: "p", title: "Phase", kind: "summary" }, { id: "q", title: "Part", parent: "p", kind: "summary" },
+        { id: "a", parent: "q", start: "2027-01-04", end: "2027-01-05" }, { id: "b", parent: "p", start: "2027-01-08", end: "2027-01-09" },
+        { id: "own", kind: "summary", start: "2027-02-01", end: "2027-02-28" }, { id: "c", parent: "own", start: "2027-03-01", end: "2027-03-02" },
+        { id: "none", kind: "summary" }, { id: "lost", parent: "none" }
+    ], []);
+    const dates = (list) => Object.fromEntries(list.map((t) => [t.id, Object.values(datesOf(t))]));
+    assert.deepEqual(dates(roadmapTasks(tasks, 1)), { p: ["2027-01-04", "2027-01-09"], own: ["2027-02-01", "2027-02-28"] });
+    assert.deepEqual(dates(tasks).q, ["2027-01-04", "2027-01-05"]);
+    assert.ok(!tasks.some((t) => ["none", "lost"].includes(t.id)));
+});
+
+test("new -Links and the links of the rows are one dependency each", () => {
+    const tasks = toTasks([{ id: "a", start: "2027-01-04", end: "2027-01-04" }, { id: "b", start: "2027-01-05", end: "2027-01-05", dependsOn: ["a"] }, { id: "c", start: "2027-01-06", end: "2027-01-06" }], []);
+    const links = toLinks([], [{ id: "b", dependsOn: ["a"] }], tasks);
+    const now = linksWith([{ source: "a", target: "b" }, { source: "b", target: "c" }], { tasks, links });
+    assert.deepEqual(now.map((l) => [l.source, l.target, Boolean(l.fromTask)]), [["a", "b", true], ["b", "c", false]]);
+    assert.equal(linksWith([], { tasks, links }).length, 1);
 });
 
 test("a summary takes the progress of its tasks by their length, unless it has one", () => {
@@ -222,7 +243,9 @@ function editable(tasks, links = [], context = {}) {
     const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, ...context } });
     const svar = fakeSvar(tasks, links);
     plan.init(svar);
-    return { plan, svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
+    // turns of the timers, not milliseconds: the plan's own timers of 0 come in between, however busy the computer is
+    const settled = async () => { for (let turn = 0; turn < 10; turn++) await new Promise((done) => setTimeout(done, 0)); };
+    return { plan, svar, reports, settled };
 }
 const FAILED = JSON.stringify([{ type: "error", errorRecords: [{}] }]);
 

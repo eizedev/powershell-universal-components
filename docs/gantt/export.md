@@ -51,6 +51,8 @@ schema stands in the file:
 
 - Dates are those you gave: a whole day (`2026-12-14`) or a clock time without a time zone. `end` is the
   last day of the task, and `null` for a milestone. Only `exported` is in UTC.
+- `progress` is the one the reader sees: a phase without one of its own has that of its tasks, and a
+  milestone has `null`.
 - A parent stands before its tasks. A task whose parent is not in the file has `parent: null`.
 - Dependencies are in the file when both of their tasks are.
 

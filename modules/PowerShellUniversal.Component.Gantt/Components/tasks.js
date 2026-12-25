@@ -53,7 +53,7 @@ function toTask(row, { parents, summaries, types, open }) {
     const kind = kindOf(row, summaries.has(id));
     const start = parseDate(row.start);
     const end = parseEnd(row.end);
-    // a summary without dates gets those of its tasks from SVAR
+    // a summary without dates gets those of its tasks (withSpans)
     if (!start && !(kind === "summary" && summaries.has(id))) return null;
     const type = typeOf(types, row.type);
     const details = normalizeBlocks(row.details);
@@ -76,6 +76,23 @@ function toTask(row, { parents, summaries, types, open }) {
     return task;
 }
 
+/** The tasks, where a summary without dates spans the tasks below it: also in the roadmap, where SVAR sees none of them. */
+function withSpans(tasks) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const spans = new Map();
+    for (const t of tasks) {
+        if (!t.start) continue;
+        const last = t.end ?? t.start;
+        // a summary with dates of its own stands for the tasks below it
+        for (let up = byId.get(t.parent); up && !(up.type === "summary" && up.start); up = byId.get(up.parent)) {
+            if (up.start) continue;
+            const { start, end } = spans.get(up.id) ?? { start: t.start, end: last };
+            spans.set(up.id, { start: t.start < start ? t.start : start, end: last > end ? last : end });
+        }
+    }
+    return tasks.map((t) => (spans.has(t.id) ? { ...t, ...spans.get(t.id) } : t)).filter((t) => t.start);
+}
+
 /**
  * SVAR's tasks of the rows. Rows without an id or a start are left out, and so is a second row with the
  * same id; a child whose parent is left out stands at the top.
@@ -93,7 +110,7 @@ export function toTasks(rows, types, open = () => true) {
     });
     const parents = parentsOf(usable);
     const summaries = new Set(parents.values());
-    const tasks = usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean);
+    const tasks = withSpans(usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean));
     const kept = new Set(tasks.map((t) => t.id));
     const placed = tasks.map((t) => (t.parent && !kept.has(t.parent) ? { ...t, parent: 0 } : t));
     const progress = summaryProgress(placed);
@@ -172,6 +189,14 @@ export function linksSince(given, plan) {
     const known = new Set(plan.tasks.map((t) => t.id));
     const now = plan.links.filter((l) => !l.fromTask).map(linkPayload);
     return [...rowsOf(given).filter((l) => !known.has(str(l.source)) || !known.has(str(l.target))), ...now];
+}
+
+/** The links of a plan after new ones for -Links: those that came with a row stay, each dependency once. */
+export function linksWith(given, { tasks, links }) {
+    const same = (a) => (b) => a.source === b.source && a.target === b.target && a.type === b.type;
+    const come = toLinks(given, [], tasks);
+    const kept = links.filter((l) => l.fromTask);
+    return [...come.map((l) => (kept.some(same(l)) ? { ...l, fromTask: true } : l)), ...kept.filter((l) => !come.some(same(l)))];
 }
 
 /** Whether every date of the plan is a whole day; a time of day anywhere makes hours the unit. */

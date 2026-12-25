@@ -84,8 +84,18 @@ async function openWithStore(page) {
             rest.splice(next ? rest.indexOf(next) : rest.length, 0, task);
             app.tasks = rest;
         };
+        // answers with what was stored when the chart asked, however late
+        const answer = async (read) => {
+            const [now, late] = [JSON.stringify(read()), app.late.shift() ?? 0];
+            app.asks += 1;
+            app.waiting += 1;
+            await new Promise((done) => setTimeout(done, late));
+            app.waiting -= 1;
+            return now;
+        };
+        const loadTasks = () => answer(() => rows(app.tasks));
         const handlers = {
-            loadChildren: async ({ id }) => JSON.stringify(app.tasks.filter((t) => t.parent === id)),
+            loadChildren: ({ id }) => answer(() => app.tasks.filter((t) => t.parent === id)),
             onChange: (e) => script(() => {
                 keep(e.changes);
                 if (e.change === "order") place(e);
@@ -105,28 +115,36 @@ async function openWithStore(page) {
             }, true)()
         };
         app.mode = { end: "ok", ms: 20, rows: false };
-        app.start = (tasks, links = [], more = {}) => {
+        app.start = (tasks, links = [], { load, ...more } = {}) => {
             app.count += 1;
-            Object.assign(app, { id: `gantt-${app.count}`, tasks: structuredClone(tasks), links: structuredClone(links), running: 0, most: 0, calls: 0 });
+            Object.assign(app, { id: `gantt-${app.count}`, tasks: structuredClone(tasks), links: structuredClone(links), running: 0, most: 0, calls: 0, asks: 0, waiting: 0, late: [] });
             // the same rows again on a remount, as PSU passes the props of the command
             app.first = { tasks: rows(tasks), links: structuredClone(links) };
-            setState({ ...handlers, id: app.id, confirmDelete: false, ...more });
+            setState({ ...handlers, loadTasks: load ? loadTasks : undefined, id: app.id, confirmDelete: false, ...more });
             mount();
         };
         app.remount = mount;
         app.only = (change) => setState(structuredClone(change));
+        app.reload = (late) => {
+            app.late = late;
+            app.count += 1;
+            setState({ reload: String(app.count) });
+        };
     });
     const app = {
         start: (tasks = TASKS, links, more) => page.evaluate((a) => window.app.start(...a), [tasks, links, more]),
         mode: (mode) => page.evaluate((m) => { window.app.mode = { end: "ok", ms: 20, rows: false, ...m }; }, mode),
+        /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each. */
+        reload: (late = []) => page.evaluate((l) => window.app.reload(l), late),
         /** Set-UDGanttData with one of its parameters. */
         only: (change) => page.evaluate((c) => window.app.only(c), change),
         remount: () => page.evaluate(() => window.app.remount()),
-        send: (change) => page.evaluate((c) => {
+        send: (change, late) => page.evaluate(([c, l]) => {
+            if (l) window.app.late.push(...l);
             if (c) window.app.tasks = window.app.tasks.map((t) => (t.id === c.id ? { ...t, ...c } : t));
             window.app.send();
-        }, change),
-        read: () => page.evaluate(() => ({ tasks: window.app.tasks, links: window.app.links, most: window.app.most, running: window.app.running, calls: window.app.calls }))
+        }, [change, late]),
+        read: () => page.evaluate(() => ({ tasks: window.app.tasks, links: window.app.links, most: window.app.most, running: window.app.running, calls: window.app.calls, asks: window.app.asks, waiting: window.app.waiting }))
     };
     await app.start();
     await expect(bar(chart, "Alpha")).toBeVisible();
@@ -451,6 +469,123 @@ test("Gantt: a phase that loads on demand keeps its links, and stays open when t
     expect((await shown(page, chart)).links / 2).toBe(2);
 });
 
+test("Gantt: a task goes into a phase that loads on demand only once the phase is open", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS.slice(0, 4), ...RING, TASKS[4]]);
+    await row(chart, "Delta").click();
+    await page.keyboard.press("Alt+Shift+ArrowRight");
+    await expect(status(chart)).toHaveText('Open "Ring" first: the tasks below it are not loaded yet.');
+    expect((await app.read()).calls).toBe(0);
+    await openRing(page, chart);
+    await row(chart, "Delta").click();
+    await page.keyboard.press("Alt+Shift+ArrowRight");
+    await expect.poll(async () => (await app.read()).tasks.find((t) => t.id === "d").parent).toBe("r");
+    const { tasks } = await app.read();
+    // the phase spans both of its tasks
+    expect(tasks.find((t) => t.id === "r")).toMatchObject({ start: DAY(15), end: DAY(26) });
+});
+
+test("Gantt: a chart that starts in the roadmap shows a phase without dates over its tasks", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([{ id: "p", title: "Undated", kind: "summary" }, ...TASKS.slice(0, 2).map((t) => ({ ...t, parent: "p" }))], [], { views: ["Roadmap"] });
+    await expect(row(chart, "Alpha")).toHaveCount(0);
+    await expect(bar(chart, "Undated")).toBeVisible();
+    await bar(chart, "Undated").click();
+    await expect(chart.locator(".udgt-panel")).toContainText(DAY(1).split("-").reverse().join("/"));
+});
+
+test("Gantt: -LoadTasks is asked one question at a time, and once more after the last save", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const delta = async () => (await app.read()).tasks.find((t) => t.id === "d").start;
+    const asks = async () => (await app.read()).asks;
+    await app.start(TASKS, [], { load: true });
+    // the chart's own first question
+    await expect.poll(asks).toBe(1);
+    await app.reload([2500]);
+    await expect.poll(asks).toBe(2);
+    // two changes, and the script asks again twice, all while the answer is on its way
+    for (const change of [1, 2]) {
+        const was = await delta();
+        await drag(page, chart, "Delta");
+        await expect.poll(delta).not.toBe(was);
+        await expect(saving(chart)).toHaveText("");
+        await app.reload();
+        expect((await app.read()).waiting, `change ${change}`).toBe(1);
+    }
+    expect(await asks()).toBe(2);
+    const moved = (await delta()).split("-").reverse().join("/");
+    // the answer from before the changes is not shown, and one question follows it
+    await expect.poll(asks).toBe(3);
+    await expect.poll(async () => (await app.read()).waiting).toBe(0);
+    await page.waitForTimeout(300);
+    expect(await asks()).toBe(3);
+    await expect(row(chart, "Delta")).toContainText(moved);
+});
+
+test("Gantt: a question to -LoadTasks that gets no answer holds up the next one for ten seconds only", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [], { load: true });
+    await expect.poll(async () => (await app.read()).asks).toBe(1);
+    await app.reload([60000]);
+    await expect.poll(async () => (await app.read()).asks).toBe(2);
+    await page.evaluate(() => { window.app.tasks[1].title = "Alpha later"; });
+    await app.reload();
+    await expect(row(chart, "Alpha later")).toBeVisible({ timeout: 15000 });
+});
+
+test("Gantt: a first task goes into an empty phase that has dates", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS, { id: "s", title: "Empty", kind: "summary", start: DAY(22), end: DAY(26) }]);
+    await row(chart, "Empty").click();
+    await chart.getByRole("button", { name: "Add task" }).click();
+    await chart.getByRole("dialog").getByLabel("Title").fill("First");
+    await chart.getByRole("dialog").getByLabel("Parent").selectOption({ label: "Empty" });
+    await chart.getByRole("dialog").locator("button[type=submit]").click();
+    await expect(row(chart, "First")).toBeVisible();
+    expect((await app.read()).tasks.at(-1)).toMatchObject({ title: "First", parent: "s" });
+});
+
+test("Gantt: a phase without dates and its tasks are left out, and nothing else changes", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [{ source: "a", target: "b" }]);
+    await expect(chart.locator(".wx-links polyline").first()).toBeVisible();
+    const without = await shown(page, chart);
+    await app.start([...TASKS, { id: "s", title: "Empty", kind: "summary" }, { id: "u", title: "Undated", parent: "s" }], [{ source: "a", target: "u" }, { source: "s", target: "b" }, { source: "a", target: "b" }]);
+    await expect(chart.locator(".wx-links polyline").first()).toBeVisible();
+    expect(await shown(page, chart)).toEqual(without);
+    await drag(page, chart, "Beta");
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+});
+
+test("Gantt: the tasks of a phase asked for before a change are asked for once more", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS, ...RING]);
+    await page.evaluate(() => { window.app.late = [1500]; });
+    await row(chart, "Ring").click();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => (await app.read()).asks).toBe(1);
+    await drag(page, chart, "Delta");
+    // the script of the change stores something in the phase too
+    await page.evaluate(() => { window.app.tasks.find((t) => t.id === "h").title = "Harbour later"; });
+    await expect(row(chart, "Harbour later")).toBeVisible();
+    expect((await app.read()).asks).toBe(2);
+});
+
+test("Gantt: a phase that is asked for twice shows the last answer, whichever comes last", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS, ...RING]);
+    await openRing(page, chart);
+    // new rows ask for the open phase again
+    await app.send(undefined, [1200]);
+    await expect.poll(async () => (await app.read()).asks).toBe(2);
+    await app.send({ id: "h", title: "Harbour later" }, [0]);
+    await expect(row(chart, "Harbour later")).toBeVisible();
+    await expect.poll(async () => (await app.read()).waiting).toBe(0);
+    await page.waitForTimeout(100);
+    await expect(row(chart, "Harbour later")).toBeVisible();
+    await expect(row(chart, "Harbour")).toHaveCount(1);
+});
+
 test("Gantt: a chart mounted again while a column sorts keeps the plan's order", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     const titles = async () => (await shown(page, chart)).rows.map((r) => r.split(" ")[0]);
@@ -597,7 +732,7 @@ function numbers(seed) {
 /** One step of a reader, or of the app around the chart. */
 async function step(page, chart, app, next) {
     const name = ["Alpha", "Beta", "Gamma", "Delta", "Harbour"][next(5)];
-    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount", "links", "branch", "search", "sort"][next(13)];
+    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount", "links", "branch", "search", "sort", "reload", "late"][next(15)];
     // the script of the step before has begun, and with its own mode
     await page.waitForTimeout(50);
     const mode = { end: ["ok", "ok", "ok", "fail", "lost"][next(5)], ms: [10, 120, 350][next(3)], rows: next(3) === 0 };
@@ -618,6 +753,15 @@ async function step(page, chart, app, next) {
     }
     else if (action === "links") {
         if (!(await app.read()).running) await app.only({ links: (await app.read()).links });
+    }
+    else if (action === "reload") await app.reload([[0, 150, 400][next(3)], [0, 300][next(2)]]);
+    else if (action === "late") {
+        // the phase loads twice: the first answer may come last
+        const late = [150, 400][next(2)];
+        if (!(await app.read()).running) {
+            await app.send(undefined, [late, 0]);
+            await app.send();
+        }
     }
     else if (action === "branch") await openRing(page, chart, app);
     else if (action === "sort") await chart.locator(".wx-table .wx-header .wx-cell").first().click();
@@ -677,12 +821,12 @@ for (const first of [1, 6, 11]) {
         for (let seed = first; seed < first + 5; seed++) {
             const next = numbers(seed * 7919);
             const steps = [];
-            await app.start([...TASKS, ...RING], [], { search: true });
+            await app.start([...TASKS, ...RING], [], { search: true, load: seed % 2 === 0 });
             await expect(row(chart, "Alpha")).toBeVisible();
             for (let i = 0; i < 8; i++) steps.push(await step(page, chart, app, next));
             // a script starts a moment after the reader's last step
             await page.waitForTimeout(100);
-            await expect.poll(async () => (await app.read()).running).toBe(0);
+            await expect.poll(async () => { const { running, waiting } = await app.read(); return running + waiting; }).toBe(0);
             await expect(saving(chart)).toHaveText("");
             // a third click on the head of a sorted column brings the plan's order back
             const head = chart.locator(".wx-table .wx-header .wx-cell").first();

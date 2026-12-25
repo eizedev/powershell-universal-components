@@ -17,9 +17,12 @@ export const SCHEMA = "https://powershell-universal-components.eize.dev/gantt/pl
 /** The rows' own columns (-Fields), each name once. */
 const fieldNames = (tasks) => [...new Set(tasks.flatMap((t) => Object.keys(t.fields || {})))];
 
-/** One flat row per task and the columns' definition, for a table. */
-export function exportTable(tasks, links, { types, labels, columns }) {
-    const titles = new Map(tasks.map((t) => [t.id, t.text]));
+/** The progress a reader sees: a milestone has none, and a phase without its own that of its tasks. */
+const progressOf = (t) => ((t.kind ?? t.type) === "milestone" ? null : t.progress);
+
+/** One flat row per task and the columns' definition, for a table; the names of tasks the filter hides come from the whole `plan`. */
+export function exportTable(tasks, links, { types, labels, columns, plan }) {
+    const titles = new Map((plan ?? tasks).map((t) => [t.id, t.text]));
     const fields = fieldNames(tasks);
     const label = (name) => {
         const given = (columns || []).find((c) => resolveColumn(c.name, [name]));
@@ -40,7 +43,7 @@ export function exportTable(tasks, links, { types, labels, columns }) {
         const p = taskPayload(t);
         return {
             id: p.id, title: p.title, type: typeOf(types, p.type)?.label ?? p.type, kind: labels[p.kind], start: p.start, end: p.end, days: daysOf(p),
-            progress: p.kind === "milestone" ? null : t.progress, parent: titles.get(p.parent) ?? "",
+            progress: progressOf(t), parent: titles.get(p.parent) ?? "",
             dependsOn: links.filter((l) => l.target === t.id).map((l) => titles.get(l.source) ?? l.source).join(", "),
             ...Object.fromEntries(fields.map((f, i) => [`field${i}`, t.fields?.[f] ?? null])),
             details: blockSummary(t.blocks || []).replace(/\s+/g, " ").trim()
@@ -63,7 +66,7 @@ export function exportDocument(tasks, links, { title, locale, view, types, marke
         types: types.map((t) => ({ name: t.name, label: t.label })),
         tasks: tasks.map((t) => {
             const p = taskPayload(t);
-            return { ...p, progress: t.progress, parent: ids.has(p.parent) ? p.parent : null, fields: t.fields || {}, details: t.blocks || [] };
+            return { ...p, progress: progressOf(t), parent: ids.has(p.parent) ? p.parent : null, fields: t.fields || {}, details: t.blocks || [] };
         }),
         links: links.map(linkPayload), markers: dated(markers), holidays: dated(holidays)
     };
@@ -72,11 +75,13 @@ export function exportDocument(tasks, links, { title, locale, view, types, marke
 /** @returns {{name: string, data: string | Uint8Array, mime: string}} the file of one format */
 export function exportFile(format, tasks, links, options) {
     const name = safeFileName(options.fileName, "plan");
-    // links to a task the filter hides would lead nowhere
-    const ids = new Set(tasks.map((t) => t.id));
-    const shown = links.filter((l) => ids.has(l.source) && ids.has(l.target));
-    if (format === "json") return { name: `${name}.json`, data: JSON.stringify(exportDocument(tasks, shown, { ...options, title: options.fileName || options.labels.chart }), null, 2), mime: "application/json" };
-    const { rows, definition } = exportTable(tasks, shown, options);
+    if (format === "json") {
+        // links to a task the filter hides would lead nowhere
+        const ids = new Set(tasks.map((t) => t.id));
+        const shown = links.filter((l) => ids.has(l.source) && ids.has(l.target));
+        return { name: `${name}.json`, data: JSON.stringify(exportDocument(tasks, shown, { ...options, title: options.fileName || options.labels.chart }), null, 2), mime: "application/json" };
+    }
+    const { rows, definition } = exportTable(tasks, links, options);
     if (format === "csv") return { name: `${name}.csv`, data: toCsv(rows, definition, options.locale), mime: "text/csv;charset=utf-8" };
     return { name: `${name}.xlsx`, data: toXlsxBytes(rows, definition, name), mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 }

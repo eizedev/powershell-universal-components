@@ -120,7 +120,7 @@ const ENGLISH = Object.freeze({
     kindFixed: "The task has tasks below it now, so it stays a phase.",
     taskGone: "This task, or one it refers to, is no longer in the plan.",
     linkCircle: "The tasks would then depend on each other in a circle.",
-    notLoaded: "Open \"{title}\" first: the tasks below it are not loaded yet and would stay behind.",
+    notLoaded: "Open \"{title}\" first: the tasks below it are not loaded yet.",
     sortedOrder: "A column sorts the table, so tasks keep their order. Click its head until the arrow is gone, then move them.",
     exportPartly: "The file has no tasks of branches that were never opened.",
     detailFailed: "The details could not be loaded."
@@ -245,7 +245,7 @@ const GERMAN = Object.freeze({
     kindFixed: "Die Aufgabe hat jetzt Aufgaben unter sich und bleibt deshalb eine Phase.",
     taskGone: "Diese Aufgabe oder eine, auf die sie verweist, ist nicht mehr im Plan.",
     linkCircle: "Die Aufgaben würden dann im Kreis voneinander abhängen.",
-    notLoaded: "Zuerst „{title}“ öffnen: Die Aufgaben darunter sind noch nicht geladen und blieben sonst zurück.",
+    notLoaded: "Zuerst „{title}“ öffnen: Die Aufgaben darunter sind noch nicht geladen.",
     sortedOrder: "Eine Spalte sortiert die Tabelle, deshalb bleibt die Reihenfolge der Aufgaben. Den Spaltenkopf anklicken, bis der Pfeil weg ist, dann verschieben.",
     exportPartly: "In der Datei fehlen Aufgaben von Zweigen, die nie geöffnet wurden.",
     detailFailed: "Die Details konnten nicht geladen werden."

@@ -116,10 +116,8 @@ function ConvertTo-UDGanttData {
             if ($Details) { $task.details = ConvertTo-UDGanttBlock -Details (ForEach-Object -InputObject $row -Process $Details) -Unshown $problems.Unshown -Unlinked $problems.Unlinked }
             $task
         }
-        $parents = [System.Collections.Generic.HashSet[string]]::new([string[]]@($tasks | Where-Object { $_.parent } | ForEach-Object { $_.parent }))
-        $placed = @($tasks | Where-Object { $_.start -or $parents.Contains($_.id) })
+        $placed = Select-UDGanttDatedTask -Tasks @($tasks) -Problems $problems
         $problems.Twice = $placed.Count - @($placed.id | Sort-Object -Unique -CaseSensitive).Count
-        $problems.Start += @($tasks).Count - $placed.Count
         Write-UDGanttProblem -Problems $problems
         , $placed
     }

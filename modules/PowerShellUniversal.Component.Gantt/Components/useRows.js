@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { answerRows, isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { typeList } from "../../../shared/js/typeList.js";
-import { linksSince, toLinks, toTasks } from "./tasks.js";
+import { linksSince, linksWith, toLinks, toTasks } from "./tasks.js";
+
+// milliseconds after which a question to -LoadTasks counts as lost once there is another one
+const LOST = 10000;
 
 const same = (a, b) => a.rows === b.rows && a.links === b.links;
 
@@ -40,31 +43,54 @@ export function useRows(props, busy) {
     const data = own && same(own.source, source) ? own : rows;
     const current = noted?.of === data ? noted : data;
     if (!busy && !same(source, incoming)) {
-        const { tasks, links } = current;
         setSource(source.links === incoming.links ? { ...incoming, changed: linksSince(source.changed ?? source.links, current) } : incoming);
-        if (source.rows === incoming.rows) setOwn({ tasks, links: [...toLinks(incoming.links, [], tasks), ...links.filter((l) => l.fromTask)], source: incoming });
+        if (source.rows === incoming.rows) setOwn({ tasks: current.tasks, links: linksWith(incoming.links, current), source: incoming });
     }
-    const now = useLatest({ busy, sent: { tasks: props.tasks, links: props.links } });
+    const now = useLatest({ sent: { tasks: props.tasks, links: props.links } });
+    // counts the saves
+    const saves = useRef(0);
+    useEffect(() => { if (busy) saves.current += 1; }, [busy]);
 
     const load = () => setAsked((n) => n + 1);
     const answered = useRef(0);
+    // one question at a time, and none during a save: the next one waits for the answer, or takes the place of
+    // one without an answer for so long (a broken connection)
+    const open = useRef(null);
+    const [free, setFree] = useState(0);
     useEffect(() => {
-        if (busy || asked === answered.current || typeof props.loadTasks !== "function") return;
+        if (busy || asked === answered.current || typeof props.loadTasks !== "function") return undefined;
+        const next = () => {
+            open.current = null;
+            setFree((n) => n + 1);
+        };
+        if (open.current) {
+            const timer = setTimeout(next, Math.max(0, open.current.since + LOST - Date.now()));
+            return () => clearTimeout(timer);
+        }
         answered.current = asked;
         setState("loading");
-        props.loadTasks({}).then((answer) => {
-            // read before the change was stored, perhaps: once more after it
-            if (now.current.busy) {
+        const { sent } = now.current;
+        const question = { since: Date.now() };
+        open.current = question;
+        const before = saves.current;
+        const end = (failed, answer) => {
+            if (open.current !== question) return;
+            next();
+            // a save began since: perhaps read before that change was stored, so once more after it
+            if (saves.current !== before) {
                 load();
                 return;
             }
-            const parsed = parseAnswer(answer);
-            const failed = isError(parsed) || notRun(parsed);
             setState(failed ? "loadFailed" : "");
-            if (!failed) setLoaded({ rows: answerRows(answer), sent: now.current.sent });
-        }, () => setState("loadFailed"));
+            if (!failed) setLoaded({ rows: answerRows(answer), sent });
+        };
+        props.loadTasks({}).then((answer) => {
+            const parsed = parseAnswer(answer);
+            end(isError(parsed) || notRun(parsed), answer);
+        }, () => end(true));
+        return undefined;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [asked, busy]);
+    }, [asked, busy, free]);
     // Set-UDGanttData -Reload sends a new value each time
     const reload = useRef(props.reload);
     useEffect(() => {

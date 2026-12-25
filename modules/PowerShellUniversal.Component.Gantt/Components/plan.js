@@ -62,7 +62,7 @@ export function createPlan(latest) {
     const saves = saving({ latest, settle: () => settle(), forget: () => awaiting(null) });
     const context = {
         latest, task, read, remember, quietly, derive, sorted: () => order.sorting().length > 0,
-        begin: saves.begin, allowed: saves.allowed, step: saves.step, run: saves.run, idle: saves.idle,
+        begin: saves.begin, allowed: saves.allowed, step: saves.step, run: saves.run, idle: saves.idle, begun: saves.begun,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"

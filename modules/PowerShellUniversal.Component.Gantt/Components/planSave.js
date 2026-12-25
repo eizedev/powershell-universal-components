@@ -10,6 +10,7 @@ import { isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 export function saving({ latest, settle, forget }) {
     // `open` until the reader's action is over: only then all its steps are known
     let running = null;
+    let begun = 0;
 
     /** Calls a handler. @returns {Promise<"saved" | "failed" | "unknown">} unknown: no answer came, the script may have run */
     const call = ({ handler, payload }) => Promise.resolve(latest.current.props[handler](payload)).then((answer) => {
@@ -44,6 +45,7 @@ export function saving({ latest, settle, forget }) {
             running = null;
             return "";
         }
+        begun += 1;
         latest.current.began(save.since);
         return save.steps.reduce(
             (before, step) => before.then((outcome) => (outcome.result === "saved" ? call(step).then((result) => ({ result, step })) : outcome)),
@@ -72,6 +74,8 @@ export function saving({ latest, settle, forget }) {
     const idle = () => (running ? running.done.then(idle) : Promise.resolve());
     return {
         begin, allowed, idle,
+        /** How many saves have begun. */
+        begun: () => begun,
         /**
          * A change the chart shows already, or a wish it does not show.
          * @param {{handler: string, payload: object, message: string, done?: string, before: {tasks: object[], links: object[]} | null}} change

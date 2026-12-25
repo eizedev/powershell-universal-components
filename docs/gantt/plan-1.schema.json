@@ -45,7 +45,7 @@
         "title": { "type": "string" },
         "start": { "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
         "end": { "description": "The last day of the task, or the moment it ends; null for a milestone.", "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
-        "progress": { "description": "Percent done.", "type": "integer", "minimum": 0, "maximum": 100 },
+        "progress": { "description": "Percent done, as the reader sees it: a phase without a progress of its own has that of its tasks. Null for a milestone.", "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
         "kind": { "enum": ["task", "summary", "milestone"] },
         "type": { "description": "The name of a type, or null.", "type": ["string", "null"] },
         "parent": { "description": "The id of the task this one stands below; null at the top.", "type": ["string", "null"] },

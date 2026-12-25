@@ -160,6 +160,26 @@ Describe 'ConvertTo-UDGanttData' {
         $warnings | Should -HaveCount 3
         "$warnings" | Should -BeLike '*1 row(s) without an id*2 row(s) left out whose start*1 end(s) dropped*'
     }
+    It 'names a phase that has no dates, and keeps one with a dated task below it' {
+        $given = @(
+            [pscustomobject]@{ Id = 'p'; Title = 'Spans' }
+            [pscustomobject]@{ Id = 'q'; Parent = 'p' }
+            [pscustomobject]@{ Id = 'a'; Parent = 'q'; Start = '2027-01-04'; End = '2027-01-05' }
+            [pscustomobject]@{ Id = 'none' }
+            [pscustomobject]@{ Id = 'below'; Parent = 'none' }
+            [pscustomobject]@{ Id = 'lost'; Parent = 'below' }
+            [pscustomobject]@{ Id = 'empty'; Kind = 'summary' }
+            [pscustomobject]@{ Id = 'lazy'; HasChildren = $true }
+            [pscustomobject]@{ Id = 'dated'; HasChildren = $true; Start = '2027-01-04'; End = '2027-01-08'; DependsOn = 'none' }
+        )
+        $tasks = $given | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue
+        $tasks.id | Should -Be 'p', 'q', 'a', 'dated'
+        $warnings | Should -HaveCount 3
+        "$warnings" | Should -BeLike '*1 row(s) left out*no task with a start below them: none, below, empty.*on demand and have no start: lazy. Give them*'
+        New-UDGantt -Tasks $given -WarningVariable once -WarningAction SilentlyContinue | Out-Null
+        @("$once" | Select-String 'lazy' -AllMatches).Matches | Should -HaveCount 1
+        "$once" | Should -Match 'no task with the id: none\.'
+    }
     It 'warns about an end before the start, a progress outside 0 to 100 and an unknown kind' {
         $null = @(
             Row @{ Id = 1; Start = '2027-01-08'; End = '2027-01-04' }

@@ -18,12 +18,13 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 
 The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
 twice, a start or an end that is no date, an end before its start, a progress that is no number or lies
-outside 0 to 100, an unknown `-Kind`, and a column you named that no row has. `New-UDGantt` warns about
-dependencies on tasks it does not have, unknown parents, and columns no task has.
+outside 0 to 100, and an unknown `-Kind`. It names phases without dates, and a column you named that no row
+has. `New-UDGantt` warns about dependencies on tasks it does not have, unknown parents, and columns no task
+has.
 
-"No value" is `$null` everywhere: in the tasks of `ConvertTo-UDGanttData`, in `$EventData`, from
-`Get-UDElement` and in the JSON export. A milestone has no `end`, and a phase without a progress of its own
-has no `progress`.
+"No value" is `$null` in the tasks of `ConvertTo-UDGanttData`, in `$EventData` and from `Get-UDElement`: the
+`end` of a milestone, and the `progress` of a phase that has none of its own. The [JSON export](export.md) has
+`null` for a milestone's `end` and `progress`, and gives a phase the progress the reader sees.
 
 ## Dates
 
@@ -46,6 +47,10 @@ has no `progress`.
 
 `-Kind` with `summary`, `task` or `milestone` decides it yourself. A phase without a `-Progress` shows
 that of its tasks, weighted by their length. Phases can stand in phases, to any depth.
+
+A phase without a start takes its dates from the tasks below it. Without a dated task there it is left out, and
+a warning names its id. A phase that [loads its tasks on demand](#large-plans) needs a start and an end of its
+own.
 
 ## Dependencies
 
@@ -138,6 +143,7 @@ When readers [edit](events.md) such a plan, the chart does not know the tasks of
   name their tasks: find them in your store.
 - The question before a delete says that these tasks go too.
 - Such a phase, or one with such a phase below it, cannot be moved to other dates until it is open: its
-  tasks would stay behind. The chart says which one to open. It keeps its kind as well.
+  tasks would stay behind. Nor can a task be put into it. The chart says which one to open. It keeps its kind
+  as well.
 
 Next: [Detail panel](panel.md).

@@ -111,7 +111,7 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
             const now = roadmap || !plan.api() ? shown : plan.read();
             if (now.tasks.some((t) => t.lazy)) say(labels.exportPartly);
             exportPlan(format, matches ? now.tasks.filter((t) => matches.has(t.id)) : now.tasks, now.links, {
-                fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, now: new Date()
+                fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, plan: now.tasks, now: new Date()
             });
         }
     };

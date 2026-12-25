@@ -22,8 +22,7 @@ A task in `$EventData` has id, title, start, end, progress, kind, type and paren
   `progress` `$null`. A task without a type or parent has `$null` there too.
 - A whole day is the text `2026-12-14`. A time of day arrives as a `[datetime]`: PowerShell Universal
   converts such texts. `[datetime]$EventData.start` works for both.
-- `notLoaded` is in the events for deleting and adding a task. It names phases whose tasks the chart does not
-  know ([Phases that load on demand](data.md#phases-that-load-on-demand)).
+- `notLoaded` names [phases whose tasks the chart does not know](data.md#phases-that-load-on-demand).
 
 ## Save a change
 
@@ -101,15 +100,16 @@ the next change. After a short moment the chart says that it saves. Scrolling, s
 - Tasks that arrive while a change is saved, such as from `Set-UDGanttData`, show when the script has
   ended. The chart shows what you sent last. So store the change first and read the tasks after that:
   tasks read before would hide the change.
-- After ten seconds the chart says that saving takes longer than usual. It does not end the script. When no
-  answer comes, because the connection broke, the chart keeps saying so until the reader loads the page again.
 - The browser asks before the reader closes the tab while a change is saved.
 
 ## When a script fails
 
 The chart goes back to the plan before the change, and a line under it says so. A form stays open with what
-the reader typed. When the browser reports that the call failed, nobody knows whether the script ran: the
-chart goes back and says that too, and a chart with `-LoadTasks` loads its tasks again.
+the reader typed.
+
+After ten seconds without an answer the chart says that saving takes long, and asks the reader to load the page
+again. It stays so when the connection broke: nobody knows then whether the script ran. When the browser reports
+that the call failed, the chart goes back and says that; with `-LoadTasks` it loads its tasks again.
 
 A script fails when it throws. Most commands only write an error and go on, and PSU does not report that as
 a failure. The change would look saved. So start each script with `$ErrorActionPreference = 'Stop'`.
