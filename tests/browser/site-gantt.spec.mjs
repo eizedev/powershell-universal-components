@@ -539,9 +539,10 @@ test("Gantt: a plan that fits has no scrollbar, and that of a longer one stands 
 
 test("Gantt: a title stands in its bar only where all of it fits", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
-    // titles a pixel or two longer from row to row: some just fit the bar, some just do not
-    const titles = Array.from({ length: 40 }, (_, i) => "i".repeat(i + 10));
-    await app.start(titles.map((title, i) => ({ id: `t${i}`, title, start: "2027-03-01", end: "2027-03-02" })), [], { scale: "Day", height: "1800px" });
+    // titles a few pixels longer from row to row: some just fit the bar, some just do not. The longest is
+    // wider than the bar in every font, also in the narrow ones of a Linux runner
+    const titles = Array.from({ length: 100 }, (_, i) => "i".repeat(i + 10));
+    await app.start(titles.map((title, i) => ({ id: `t${i}`, title, start: "2027-03-01", end: "2027-03-02" })), [], { scale: "Day", height: "4200px" });
     await expect(bar(chart, titles[0])).toBeVisible();
     const seen = await chart.locator(".wx-bar .udgt-task").evaluateAll((els) => els.map((el) => {
         const title = el.querySelector(".udgt-task-title");
