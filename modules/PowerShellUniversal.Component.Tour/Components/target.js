@@ -64,7 +64,7 @@ export function valueOf(element) {
 /** The value, and for a list or a radio group also the text it shows: an app may expect either. */
 export function valuesOf(element) {
     // MUI draws a list as a box beside its field
-    const list = fieldIn(element)?.parentElement?.querySelector(":scope > .MuiSelect-select");
+    const list = fieldIn(element)?.parentElement?.querySelector(":scope > div.MuiSelect-select");
     const shown = list ?? chosenRadio(element)?.closest("label");
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }

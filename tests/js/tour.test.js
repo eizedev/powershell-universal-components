@@ -96,7 +96,7 @@ test("the value of a radio group is the chosen button's, with its label", () => 
 
 test("the text of a list counts only when the list is the first field", () => {
     const list = { textContent: " Lab " };
-    const box = (value, shown) => ({ type: "text", value, matches: () => false, parentElement: { querySelector: () => shown } });
+    const box = (value, shown) => ({ type: "text", value, matches: () => false, parentElement: { querySelector: (selector) => (selector === ":scope > div.MuiSelect-select" ? shown : null) } });
     const form = (...fields) => ({ matches: () => false, querySelectorAll: () => fields, querySelector: () => list });
     assert.deepEqual(valuesOf(form(box("lab", list), box("", null))), ["lab", "Lab"]);
     assert.deepEqual(valuesOf(form(box("", null), box("lab", list))), [""], "an empty text before it");
