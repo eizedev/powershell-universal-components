@@ -26,7 +26,8 @@ page open the lines behind it.
 ## How does an app explain itself?
 
 **Machines** starts the welcome tour on the first visit. It has five steps. In the fourth the
-reader clicks **New machine**, and the last one is on the page that opens. After the tour, two hints wait at the buttons, and **What needs me?** lights up the state of the machine that needs a restart.
+reader clicks **New machine**, and the last one is on the page that opens. After the tour, two hints wait at the buttons. **What needs me?** lights up the machine
+that needs a restart: the window says why and links to the documentation.
 
 The checklist at the bottom right is on every page. It starts both tours and ticks them off.
 
