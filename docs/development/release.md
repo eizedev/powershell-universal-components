@@ -46,6 +46,17 @@ before you tag: a published version cannot be changed. Then set, in the PowerShe
 "Tested with" in [Compatibility](../compatibility.md), the version of the line the walk ran on (2026.2 or
 2026.3) to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
 
+**Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
+
+- The first picture shows at first sight what the module is good for: something PSU does not do out of the box.
+- Each view that opens after a click and belongs to what the module adds has a picture, such as a gallery in
+  full size, a playing video or a panel with details. Rather one picture too many than one missing.
+- What works only in motion, such as a number that rolls, is never the first picture.
+- The pictures of the README, the start page and the module's overview show no code and nothing of the
+  documentation site. A picture of an app shows its whole window.
+
+How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the tag.
+
 ### 3. Tag
 
 Wait until CI has passed for the merge commit on `main`. The release needs that green CI run and
