@@ -1,7 +1,7 @@
 ---
 title: Tours are remembered in the browser
 description: The tour module keeps what a reader has seen in the browser's local storage, or nowhere. The PSU database and own scripts can become further values of -Storage later.
-status: proposed
+status: accepted
 date: 2026-12-25
 ---
 

@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Tour. Format:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 ### Added
 
 - `New-UDTour` and `New-UDTourStep`: a guided tour over one or several pages, with steps that wait until the reader did them ([#627](https://github.com/eizedev/powershell-universal-components/issues/627)).
@@ -13,4 +15,5 @@ All notable changes to PowerShellUniversal.Component.Tour. Format:
 - `New-UDHint`, `New-UDHintGroup` and `Set-UDHintGroup`: points that open a small window until the reader has seen it ([#627](https://github.com/eizedev/powershell-universal-components/issues/627)).
 - `New-UDChecklist`, `New-UDChecklistItem` and `Set-UDChecklist`: first steps that tick themselves off ([#627](https://github.com/eizedev/powershell-universal-components/issues/627)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/HEAD/modules/PowerShellUniversal.Component.Tour
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Tour-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Tour-v0.1.0
