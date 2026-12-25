@@ -20,6 +20,7 @@ function ConvertTo-UDGanttTaskList {
     # several results of ConvertTo-UDGanttData in one list, each a list of its own
     $list = @($InputObject | ForEach-Object { $_ } | Where-Object { $null -ne $_ })
     $isTask = { $_.PSObject.TypeNames -contains 'UDGantt.Task' }
+    $converted = @()
     $others = @($list | Where-Object { -not (& $isTask) })
     if ($others.Count) {
         $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
@@ -27,10 +28,11 @@ function ConvertTo-UDGanttTaskList {
         $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
         $list = [object[]]@($list | Where-Object $isTask) + $converted
     }
-    # ConvertTo-UDGanttData sees one list only
-    $twice = @($list.id | Group-Object -CaseSensitive -NoElement | Where-Object Count -GT 1)
+    # ConvertTo-UDGanttData sees one list only, and has already named what the rows converted here share
+    $given = @($list | Select-Object -First ($list.Count - @($converted).Count)).id
+    $twice = @($list.id | Group-Object -CaseSensitive -NoElement | Where-Object { $_.Count -gt 1 -and $_.Name -cin $given })
     if ($twice) {
-        Write-Warning ('-Tasks: ids that several rows have, of which the chart shows the first: {0}{1}. Lists shown together need ids of their own.' -f (@($twice.Name | Select-Object -First 5) -join ', '), ($twice.Count -gt 5 ? ', ...' : ''))
+        Write-Warning ('-Tasks: several rows have the same id, and the chart shows only one row of each: {0}{1}' -f (@($twice.Name | Select-Object -First 5) -join ', '), ($twice.Count -gt 5 ? ', ...' : ''))
     }
     # phases and their tasks can come in lists of their own, so only the whole list tells which phase has no dates
     $spans = Get-UDGanttSpannedId -Tasks $list

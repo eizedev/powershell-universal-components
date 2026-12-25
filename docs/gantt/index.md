@@ -11,7 +11,7 @@ description: "New-UDGantt - a Gantt chart and roadmap in PSU apps: tasks with de
 shows the same tasks in two views:
 
 - the **plan**: a table beside a time scale, with phases, dependencies, milestones and progress;
-- the **roadmap**: the top level only, with wide bars over months and quarters.
+- the **roadmap**: the top level, or a few more, with wide bars over months and quarters.
 
 A click on a task opens a detail panel. It shows the fields, links and tables you give it. Readers
 search, switch task types off and export the plan as XLSX, CSV or JSON.

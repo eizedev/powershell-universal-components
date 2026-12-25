@@ -115,9 +115,14 @@ Describe 'New-UDGantt' {
     It 'warns about an id that rows of two lists have' {
         $lists = (Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData), (Row @{ Id = 1; Start = '2027-01-02' } | ConvertTo-UDGanttData)
         $null = New-UDGantt -Tasks $lists -WarningVariable warned -WarningAction SilentlyContinue
-        @($warned) | Should -Be '-Tasks: ids that several rows have, of which the chart shows the first: 1. Lists shown together need ids of their own.'
+        @($warned) | Should -Be '-Tasks: several rows have the same id, and the chart shows only one row of each: 1'
         $null = New-UDGantt -Tasks $lists[0] -WarningVariable warned -WarningAction SilentlyContinue
         $warned | Should -BeNullOrEmpty
+        # rows of any other shape: the conversion names it, once
+        $rows = (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 1; Start = '2027-01-02' })
+        $null = New-UDGantt -Tasks $rows -WarningVariable warned -WarningAction SilentlyContinue
+        "$warned" | Should -BeLike 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*'
+        "$warned" | Should -Not -BeLike '*-Tasks:*'
     }
     It 'takes an id of a link only once' {
         $links = @{ Id = 1; Source = 'a'; Target = 'b' }, @{ Id = 1; Source = 'c'; Target = 'd' }

@@ -16,7 +16,7 @@ or a menu entry you miss is switched off there. Try everything in the
 | see the details of a task | click it; **Show details** beside the chart opens the panel when it is closed |
 | move a task | drag the middle of its bar |
 | make a task longer or shorter | drag the left or right end of its bar |
-| change the progress | select the task, then drag the small tab under its bar; with a finger, hold it first |
+| change the progress | select the task, then drag the small tab under its bar; with a finger, hold the tab first |
 | change anything else, or type a date | double-click the task, or **Edit** in the details |
 | add a task | select the task it belongs below, then **Add task** |
 | let a task wait for another one | drag the dot at the end of the first bar to the second bar |

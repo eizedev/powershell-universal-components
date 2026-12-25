@@ -663,12 +663,21 @@ test("Gantt: with a finger a hold moves only the bar of the selected task", asyn
     await context.close();
 });
 
-test("Gantt: a chart whose tasks cannot be changed shows no progress handle", async ({ page }) => {
+test("Gantt: a chart whose tasks cannot be changed shows no handle on a bar", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
-    const handle = bar(chart, "Alpha").locator(".wx-progress-marker");
+    const alpha = bar(chart, "Alpha");
+    const handle = alpha.locator(".wx-progress-marker");
+    const overEnd = async () => {
+        const { width, height } = await alpha.boundingBox();
+        await alpha.hover({ position: { x: width - 3, y: height / 2 } });
+    };
     await expect(handle).toHaveCSS("display", "block");
+    await overEnd();
+    await expect(alpha).toHaveCSS("cursor", "col-resize");
     await app.start(TASKS, [], { onChange: null });
     await expect(handle).toHaveCSS("display", "none");
+    await overEnd();
+    await expect(alpha).toHaveCSS("cursor", "pointer");
 });
 
 test("Gantt: the progress handle of a task takes no press in the row below", async ({ page }) => {

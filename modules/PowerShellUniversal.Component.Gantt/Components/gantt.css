@@ -579,7 +579,9 @@
 .udgt .wx-progress-marker::before { height: calc(100% - 2 * var(--udgt-line-width)); }
 .udgt .wx-progress-marker.wx-progress-in-drag { height: var(--wx-gantt-progress-marker-height); }
 @media (hover: hover) { .udgt .wx-progress-marker:hover { height: var(--wx-gantt-progress-marker-height); } }
+/* SVAR shows both as soon as anything can be edited, and sets the cursor of an end on the element */
 .udgt:not([data-edit~="onChange"]) .wx-progress-marker { display: none; }
+.udgt:not([data-edit~="onChange"]) .wx-bar { cursor: pointer !important; }
 /* SVAR's tooltip, whose padding SVAR gives to a plain text only. It goes while the handle shows its number: one
    of them has the word */
 .udgt .wx-progress-marker:not(:hover, .wx-progress-in-drag) { color: transparent; }
