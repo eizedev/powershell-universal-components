@@ -79,4 +79,4 @@ export const isDatePicker = (element) => Boolean(element.querySelector('.ant-pic
 export const isSilent = (element) => isDatePicker(element) || Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input"));
 
 /** Lists and pickers PSU opens at the end of the page, a date picker on a phone as a dialog. They stay usable during a step. */
-export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiPickersLayout-root)";
+export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiDialogContent-root > .MuiPickersLayout-root)";

@@ -159,7 +159,7 @@
     --udtour-list-layer: var(--psu-tour-list-layer, var(--psu-default-tour-list-layer));
 }
 
-.driver-active :is(.MuiPopover-root, .MuiPopper-root, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiPickersLayout-root)) {
+.driver-active :is(.MuiPopover-root, .MuiPopper-root, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiDialogContent-root > .MuiPickersLayout-root)) {
     z-index: var(--udtour-list-layer);
 }
 

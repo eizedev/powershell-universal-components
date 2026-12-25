@@ -1,4 +1,5 @@
 import { eventsOf, valueRule } from "./rules.js";
+import { expectsValue } from "./steps.js";
 import { isDatePicker, isSilent, valueOf, valuesOf } from "./target.js";
 
 /*
@@ -80,5 +81,6 @@ export function watchAction(element, step, context) {
     const rule = valueRule(step);
     const watch = { ...context, isReal, isRight: () => rule(valuesOf(element)) };
     if (isSilent(element)) watchList(element, watch);
-    else if (context.isAsked) watchField(element, watch);
+    // a step that neither asks for a value nor for -RequireAction needs a real change
+    else if (context.isAsked && (step.requireAction || expectsValue(step))) watchField(element, watch);
 }

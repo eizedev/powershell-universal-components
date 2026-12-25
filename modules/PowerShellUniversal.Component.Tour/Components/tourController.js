@@ -97,6 +97,8 @@ class Tour {
     }
 
     #wrong(step, isValue) {
+        // a click beside a step that is done is no wrong turn
+        if (!isValue && this.#run?.isReady) return;
         // whoever ticks a box again has to untick it first
         if (isValue && this.#run?.mayLeave) this.#run.mayLeave = false;
         else if (!this.#run?.busy) this.#nudge(step.feedback || this.#labels.actionNeeded);
@@ -186,11 +188,12 @@ class Tour {
         if (!run || run.busy) return;
         const { index } = run;
         const step = this.#steps[index];
-        if (run.isReady && isWrong(run.driver.getActiveElement(), step)) {
-            this.#wrong(step);
+        // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
+        if (!run.isMissing && run.isReady && isWrong(run.driver.getActiveElement(), step)) {
+            this.#wrong(step, true);
             return;
         }
-        if (step?.onCheck) {
+        if (step?.onCheck && !run.isMissing) {
             const verdict = await whileBusy(run, () => askCheck(run.driver, this.#props[step.onCheck], this.#payload(index)));
             if (this.#run !== run || run.index !== index) return;
             if (!verdict.ok) {

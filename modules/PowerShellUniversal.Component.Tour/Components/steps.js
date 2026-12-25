@@ -77,7 +77,8 @@ function advanceOf(step, onWrong) {
     };
 }
 
-const expectsValue = (step) => (step.expectedValue !== undefined || step.expectedPattern !== undefined) && eventsOf(step).some((event) => event === "change" || event === "input");
+/** Whether a step asks for a value. */
+export const expectsValue = (step) => (step.expectedValue !== undefined || step.expectedPattern !== undefined) && eventsOf(step).some((event) => event === "change" || event === "input");
 
 /** Whether what the element holds is still wrong for a step that asks for a value. */
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));

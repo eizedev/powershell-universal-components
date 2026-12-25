@@ -576,6 +576,12 @@ test("doing a step again counts once, though the page has no change event", asyn
             assert.equal(chosen.advanced(), 1, `${type} ${key}`);
         }
     }
+    // without a value to expect and without -RequireAction, typing and taking it back is no change
+    const plain = fieldOf("lab");
+    const taken = stepAt(plain, { expectedValue: undefined });
+    plain.fire("input");
+    plain.fire("focusout");
+    assert.equal(taken.advanced(), 0);
     const day = stepAt(fieldOf("lab", "picker"), { requireAction: true });
     await onPage("click", { closest: () => null });
     assert.equal(day.advanced(), 0);
@@ -615,6 +621,40 @@ test("what is no choice of the list's own entry does not count as doing it again
     const strict = stepAt(fieldOf("lab", "list"), { requireAction: true, strict: true });
     await onPage("click", entry(true));
     assert.equal(strict.advanced(), 0, "-Strict takes no click of a script");
+});
+
+test("a step whose element is missing holds nobody, and does not count as done", async () => {
+    const asked = { title: "a", element: "site", advanceOn: "Change", instruction: "Choose Lab." };
+    const steps = [{ expectedValue: "Lab" }, { expectedPattern: "^Lab$" }, { requireAction: true }, { onCheck: "check" }];
+    for (const more of steps) {
+        const tour = tourOf({ steps: [{ ...asked, ...more }, { title: "b" }], check: () => assert.fail("nothing to check") });
+        tour.run({ action: "start" });
+        const driver = drivers.at(-1);
+        // the stand-in driver.js has for it
+        driver.getActiveElement = () => fieldOf("");
+        driver.options.onNextClick();
+        await settled();
+        assert.equal(tour.read().index, 1, JSON.stringify(more));
+        tour.run({ action: "stop" });
+    }
+    const { popover } = stepAt(fieldOf("lab"), { element: "site", requireAction: true });
+    const show = (target, index) => (popover.instruction = undefined, drivers.at(-1).options.onHighlightStarted(target, { popover }, { index }));
+    show(undefined, 0);
+    show(fieldOf("lab"), 1);
+    show(fieldOf("lab"), 0);
+    assert.match(popover.instruction, /Do this step/, "its element is there now");
+});
+
+test("only a click beside a step that still asks is a wrong turn, and none in an opened list", () => {
+    const outside = (step, isInList) => step.options.onInteraction(null, null, { region: "outside", event: { target: { closest: () => (isInList ? {} : null) } } });
+    const asking = stepAt(fieldOf("lab"), { requireAction: true });
+    outside(asking, true);
+    assert.equal(asking.nudged(), 0);
+    outside(asking, false);
+    assert.equal(asking.nudged(), 1);
+    const ready = stepAt(fieldOf("lab"), { instruction: "Choose Lab." });
+    outside(ready, false);
+    assert.equal(ready.nudged(), 0);
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */
