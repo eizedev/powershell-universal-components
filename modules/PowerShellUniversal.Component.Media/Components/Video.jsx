@@ -6,7 +6,7 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import Frame from "./Frame";
 import { labelsOf, localeOf } from "./labels.js";
 import { listOf } from "./listOf.js";
-import { mediaSource } from "./sources.js";
+import { filmSource, mediaSource } from "./sources.js";
 import { watchSubtitles } from "./subtitles.js";
 import { useReducedMotion } from "./useReducedMotion.js";
 
@@ -79,11 +79,11 @@ export default function Video(props) {
     // a real iPhone, unlike the simulator and a Mac, refuses a film that has subtitles before it is loaded: they follow it
     const [loaded, setLoaded] = useState(null);
     const address = (value) => mediaSource(value, props.allowedUrl, document.baseURI) || undefined;
-    const source = address(props.source);
+    const source = filmSource(props.source, props.allowedUrl, document.baseURI) || undefined;
     // forgotten with another film, whose subtitles would else be there before it is loaded
     if (loaded && loaded !== source) setLoaded(null);
     if (!source || failed === source) return <Frame props={props} kind="video" flush><div className="udmd-missing" role="status">{labels.videoFailed}</div><Caption title={props.title} text={props.text} /></Frame>;
-    const tracks = listOf(props.captions).filter((track) => address(track.source));
+    const tracks = listOf(props.captions).map((track) => ({ ...track, source: address(track.source) })).filter((track) => track.source);
     // without it, a browser loads no subtitles from another server; the video then needs that permission too
     const elsewhere = tracks.some((track) => new URL(track.source, document.baseURI).origin !== window.location.origin && !/^data:/i.test(track.source));
     const autoPlay = Boolean(props.autoPlay) && !reduced;
@@ -101,7 +101,7 @@ export default function Video(props) {
                             onLoadedMetadata={() => setLoaded(source)}
                         >
                             {loaded && tracks.map((track) => (
-                                <track key={track.source} kind="captions" src={address(track.source)} srcLang={track.language} label={track.label || track.language} />
+                                <track key={track.source} kind="captions" src={track.source} srcLang={track.language} label={track.label || track.language} />
                             ))}
                         </video>
                     </video-skin>

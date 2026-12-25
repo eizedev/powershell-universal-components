@@ -31,7 +31,7 @@ New-UDMediaShowcase
 | With PSU components | Do PSU's tables, charts, forms and tabs work in a slide? Can a select steer a carousel? The new components in tabs and in a window. |
 | Gallery | Which pictures are there? The same six in each of the four layouts. |
 | Before and after | What did the weekend change in the server room? |
-| Video | Has everyone seen the safety film? A message appears at its end. |
+| Video | How does the server room look? A message appears at its end. |
 
 ![Gallery page in the light theme: six drawings of cities as squares, and below them the same six in one row of one height](../assets/media-showcase-gallery-light.png#only-light)
 ![Gallery page in the dark theme: six drawings of cities as squares, and below them the same six in one row of one height](../assets/media-showcase-gallery-dark.png#only-dark)

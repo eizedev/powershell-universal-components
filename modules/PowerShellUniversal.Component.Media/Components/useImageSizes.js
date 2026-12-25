@@ -1,31 +1,27 @@
 import { useEffect, useState } from "react";
-
-const sizeOf = (source) => new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve({ width: image.naturalWidth || 4, height: image.naturalHeight || 3 });
-    // a picture that cannot be loaded keeps a place in the common shape
-    image.onerror = () => resolve({ width: 4, height: 3 });
-    image.src = source;
-});
+import { readSize } from "./imageSize.js";
 
 /**
- * The pictures with their width and height, which the layouts Rows and Masonry need to place them. Those
+ * The pictures with their width and height, which the layouts Rows, Columns and Masonry need to place them. Those
  * the app did not give are read from the picture; null until all are known.
  * @param {{ source: string, width?: number, height?: number }[]} images
  * @param {boolean} needed whether the layout asks for sizes at all
  */
 export function useImageSizes(images, needed) {
-    const [read, setRead] = useState({});
-    const missing = needed ? images.filter((i) => !(i.width > 0 && i.height > 0)).map((i) => i.source).filter((source) => !read[source]) : [];
-    const key = missing.join("\n");
+    const [read, setRead] = useState(() => new Map());
+    const unsized = needed ? images.filter((i) => !(i.width > 0 && i.height > 0)).map((i) => i.source) : [];
+    const key = unsized.length ? JSON.stringify(unsized) : "";
     useEffect(() => {
         if (!key) return undefined;
         let current = true;
-        Promise.all(key.split("\n").map(async (source) => [source, await sizeOf(source)])).then((sizes) => {
-            if (current) setRead((before) => ({ ...before, ...Object.fromEntries(sizes) }));
-        });
+        for (const source of new Set(JSON.parse(key))) {
+            readSize(source, (size) => {
+                if (current) setRead((before) => new Map(before).set(source, size));
+            });
+        }
         return () => { current = false; };
     }, [key]);
     if (!needed) return images;
-    return missing.length ? null : images.map((i) => (i.width > 0 && i.height > 0 ? i : { ...i, ...read[i.source] }));
+    if (unsized.some((source) => !read.has(source))) return null;
+    return images.map((i) => (i.width > 0 && i.height > 0 ? i : { ...i, ...read.get(i.source) }));
 }

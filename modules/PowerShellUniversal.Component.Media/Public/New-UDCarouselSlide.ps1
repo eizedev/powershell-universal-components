@@ -39,7 +39,10 @@ function New-UDCarouselSlide {
         [string]$Thumbnail,
         [object]$Value
     )
-    if ($Image -and -not $PSBoundParameters.ContainsKey('Alt')) { Write-Warning ('New-UDCarouselSlide: "{0}" has no -Alt. Say what the picture shows, or give an empty text when it only decorates.' -f $Image) }
+    if ($Image -and -not $PSBoundParameters.ContainsKey('Alt')) {
+        # the line instead of the address, which may hold a token
+        Write-Warning ('New-UDCarouselSlide in line {0}: the picture has no -Alt. Say what it shows, or give an empty text when it only decorates.' -f $MyInvocation.ScriptLineNumber)
+    }
     $slide = @{ part = 'slide' }
     Add-UDMediaProp -Component $slide -Bound $PSBoundParameters -Name Image, Alt, Title, Text, Href, LinkText, Thumbnail, Value
     if ($Content) { $slide.content = @(& $Content) }

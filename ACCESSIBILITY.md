@@ -58,6 +58,7 @@ Each module wraps a library and offers what that library offers.
   - The pictures of a gallery are buttons. In full size, the arrow keys, Escape and the zoom work with the keyboard, and
     closing returns the focus.
   - The line between two pictures is a slider for the arrow keys.
+  - The video player has buttons and keys for play, sound and full screen, and shows subtitles where the app gives them.
   - Nothing rolls, slides or starts by itself for readers who asked for reduced motion.
   - `New-UDCarouselSlide` warns about a picture without `-Alt`, and `New-UDGalleryImage` asks for it.
 - **Tour**: `New-UDTour` moves the focus into its window with each step and back at the end. The arrow
