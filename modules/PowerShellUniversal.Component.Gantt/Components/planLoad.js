@@ -45,6 +45,7 @@ export function loading({ latest, api, task: taskOf, read, remember, quietly, de
         const come = new Set(tasks.map((t) => t.id));
         regive((given) => withBranch(given, rows));
         const links = drawnLinks(read().given, [...others, ...tasks]).filter((l) => come.has(l.source) || come.has(l.target));
+        latest.current.makeRoom(tasks);
         quietly("provide-data", { id, data: { tasks, links } });
         // a plan taken back meanwhile closed it
         if (open.get(id) !== false && !api().getTask(id).open) quietly("open-task", { id, mode: true });

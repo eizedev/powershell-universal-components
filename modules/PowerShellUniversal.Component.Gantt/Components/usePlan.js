@@ -62,6 +62,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         known: (now) => { if (!roadmap) rows.note(now); },
         /** Gives SVAR the plan anew; the roadmap has only a part of it. */
         again: (now) => flushSync(() => rows.commit(roadmap ? { ...data } : now)),
+        /** Before tasks with far dates come in. */
+        makeRoom: (tasks) => { if (!roadmap) scale.makeRoom(tasks, () => rows.commit(plan.settled())); },
         changed: (taskOf) => reader.setSelected((now) => (now ? taskOf(now.id) : null)),
         removed: (ids) => reader.setSelected((now) => (now && ids.has(now.id) ? null : now)),
         reveal: (task) => plan.api() && revealBar(plan.api(), task, host.current),

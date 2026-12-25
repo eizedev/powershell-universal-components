@@ -19,7 +19,7 @@ function wishOf(form, { title, start, end, kind, type, below }) {
  * @param {{text: (key: string, values?: object) => string, types: object[]}} context
  * @returns {Promise<string>} what went wrong, for the form; empty when it is saved
  */
-export function saveForm(plan, form, values, { text, types }) {
+export function saveForm(plan, form, values, { text, types, makeRoom }) {
     const there = (id) => !id || Boolean(plan.task(id));
     const gone = Promise.resolve(text("taskGone"));
     if (form.isNew) return there(values.below) ? plan.create(wishOf(form, values), true) : gone;
@@ -31,6 +31,7 @@ export function saveForm(plan, form, values, { text, types }) {
     return plan.run(() => {
         // the dependencies first: a task's edit is reported once the reader's action is over
         links.forEach(([action, data]) => plan.api().exec(action, data));
+        if (changes?.start) makeRoom([{ ...plan.task(form.id), ...changes }]);
         if (changes) plan.api().exec("update-task", { id: form.id, task: changes });
     }, true);
 }

@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { parseDate } from "./dates.js";
 import { isWholeDays } from "./tasks.js";
 import { fitScale, namedScale, rangeOf, usableScales, zoomLevels } from "./scales.js";
 
 // SVAR's own limit, in pixels
 const COMPACT = 650;
+const NONE = [];
 
 /*
  * The time scale: -Scale, or the finest one that shows the whole plan. The chart is drawn once its frame
@@ -15,7 +17,11 @@ export function useScale({ props, host, view, tasks, taskRows, locale, labels, t
     const [size, setSize] = useState(null);
     const [chosen, setChosen] = useState({ view: null, zoom: null });
     const hours = useMemo(() => !isWholeDays(taskRows), [taskRows]);
-    const count = useMemo(() => usableScales(rangeOf([...tasks, ...[props.start, props.end].map((date) => ({ start: parseDate(date) }))])), [tasks, props.start, props.end]);
+    // dates that come into the plan later: of a phase loaded on demand, or from the form; the app's next rows end them
+    const [reach, setReach] = useState({ rows: null, dates: [] });
+    const later = reach.rows === taskRows ? reach.dates : NONE;
+    const known = useMemo(() => [...tasks, ...[props.start, props.end].map((date) => ({ start: parseDate(date) })), ...later], [tasks, props.start, props.end, later]);
+    const count = useMemo(() => usableScales(rangeOf(known)), [known]);
     const levels = useMemo(() => zoomLevels(locale, labels, hours, count), [locale, labels, hours, count]);
     useLayoutEffect(() => {
         const el = host.current;
@@ -48,6 +54,15 @@ export function useScale({ props, host, view, tasks, taskRows, locale, labels, t
     const config = useMemo(() => (zoom ? { zoom: { level: zoom.level, levels }, cellWidth: zoom.cellWidth } : null), [zoom, levels]);
     return {
         config, size, gridWidth, levels, hours,
+        /** SVAR makes every cell at once: where these tasks need coarser scales, it gets them first, with the plan from `commit`. */
+        makeRoom: (more, commit) => {
+            if (usableScales(rangeOf([...known, ...more])) >= count) return;
+            const { from, to } = rangeOf(more);
+            flushSync(() => {
+                setReach({ rows: taskRows, dates: [...later, { start: from, end: to }] });
+                commit();
+            });
+        },
         choose: (next, forView = view) => setChosen({ view: forView, zoom: next }),
         fit: (range, width) => setChosen({ view, zoom: fitScale(range, width, levels) })
     };

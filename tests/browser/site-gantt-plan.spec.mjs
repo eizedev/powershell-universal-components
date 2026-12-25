@@ -369,3 +369,28 @@ test("Gantt: the file from a roadmap of two levels says that tasks of a closed p
     await file(page, chart);
     await expect(status(chart)).toHaveText("The file has no tasks of branches that were never opened.");
 });
+
+test("Gantt: a far date from a phase loaded on demand, or from the form, leaves the finer scales out", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const cells = () => chart.evaluate((root) => root.querySelector(".wx-bars").getBoundingClientRect().width);
+    const zoomIn = chart.getByRole("button", { name: "Zoom in" });
+    const checkScale = async () => {
+        // as far in as it goes: with days, the scale would be millions of pixels wide
+        for (let n = 0; n < 12; n++) await zoomIn.click();
+        expect(await cells()).toBeLessThan(100000 * 160);
+    };
+    const far = RING.map((t) => (t.id === "h" ? { ...t, end: "9999-12-31" } : t));
+    await app.start([...TASKS, ...far], [{ source: "a", target: "b" }], { scale: "Day" });
+    await openRing(page, chart);
+    await expect(row(chart, "Harbour")).toBeVisible();
+    await expect(row(chart, "Alpha")).toBeVisible();
+    await checkScale();
+    expect((await app.read()).tasks).toHaveLength(TASKS.length + 2);
+    await app.start(TASKS, [], { scale: "Day" });
+    await row(chart, "Delta").dblclick();
+    await chart.getByRole("dialog").getByLabel("End", { exact: true }).fill("9999-12-31");
+    await save(page, chart, "Delta far");
+    await expect(row(chart, "Delta far")).toBeVisible();
+    await checkScale();
+    expect((await app.read()).tasks.find((t) => t.id === "d").end).toBe("9999-12-31");
+});
