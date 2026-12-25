@@ -4,6 +4,7 @@ import { rangeOf } from "./scales.js";
 import { taskPayload } from "./tasks.js";
 import { scrollToDate } from "./timeline.js";
 
+/** What moves the rows waits this long after a click, or the second click of a double-click would open the form of another task. */
 const DOUBLE_CLICK_MS = 500;
 
 /*
@@ -15,20 +16,19 @@ const DOUBLE_CLICK_MS = 500;
 export function useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
     const down = useRef({ x: 0, y: 0 });
+    /** The panel shows what was clicked, and the messages go. */
     const showPanel = () => {
-        if (frame.collapsed) frame.setCollapsed(false);
-        revealPanel(root.current, host.current);
-    };
-    /** A click takes the messages away; the line below the rows only after a double-click, or its height would move the last rows between the two clicks. */
-    const clear = () => {
-        reader.setNotice("");
         const { message } = reader;
-        if (message) setTimeout(() => say((now) => (now === message ? "" : now)), DOUBLE_CLICK_MS);
+        reader.setNotice("");
+        if (frame.collapsed) frame.setCollapsed(false);
+        setTimeout(() => {
+            say((now) => (now === message ? "" : now));
+            revealPanel(root.current, host.current);
+        }, can.onChange ? DOUBLE_CLICK_MS : 0);
     };
     const openLink = (id) => {
         plan.deselect();
         reader.setSelected(null);
-        clear();
         reader.link.choose(id);
         showPanel();
     };
@@ -36,7 +36,6 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
         const task = plan.task(id);
         if (!task) return;
         reader.setSelected(task);
-        clear();
         showPanel();
         props.onTaskClick?.(taskPayload(task));
     };
@@ -142,5 +141,5 @@ function rearrange(api, plan, id, key) {
 function revealPanel(root, host) {
     const panel = root?.querySelector(".udgt-panel");
     if (!panel || !host || panel.getBoundingClientRect().top < host.getBoundingClientRect().bottom - 1) return;
-    requestAnimationFrame(() => panel.scrollIntoView?.({ block: "nearest" }));
+    panel.scrollIntoView?.({ block: "nearest" });
 }
