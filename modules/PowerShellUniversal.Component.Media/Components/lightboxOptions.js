@@ -8,13 +8,23 @@ export const lightboxLabels = (labels) => ({
     Thumbnails: labels.thumbnails, "Show captions": labels.showCaptions, "Hide captions": labels.hideCaptions
 });
 
-/** The name a downloaded picture gets: that of its file, or the title of one that stands in the page itself. */
-export function fileName({ source, title }) {
-    if (/^data:/i.test(source)) return `${title || "image"}.${/^data:image\/([a-z0-9]+)/i.exec(source)?.[1] || "png"}`;
+const PICTURE_FILE = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+
+function nameInAddress(source) {
     const last = new URL(source, "http://localhost/").pathname.split("/").pop();
     try {
-        return decodeURIComponent(last) || title || "image";
+        return decodeURIComponent(last);
     } catch {
         return last;
     }
+}
+
+/**
+ * The name a downloaded picture gets: that of its file, or the title of one that stands in the page itself.
+ * It always ends like a picture, whatever the data says.
+ */
+export function fileName({ source, title }) {
+    const type = /^data:image\/([a-z0-9]+)/i.exec(source)?.[1];
+    const name = (/^data:/i.test(source) ? "" : nameInAddress(source)) || `${title || "image"}${type ? `.${type}` : ""}`;
+    return PICTURE_FILE.test(name) ? name : `${name}.png`;
 }

@@ -9,23 +9,23 @@ const sizeOf = (source) => new Promise((resolve) => {
 });
 
 /**
- * The pictures with their width and height, which the layouts Rows and Masonry need to place them. Those
+ * The pictures with their width and height, which the layouts Rows, Columns and Masonry need to place them. Those
  * the app did not give are read from the picture; null until all are known.
  * @param {{ source: string, width?: number, height?: number }[]} images
  * @param {boolean} needed whether the layout asks for sizes at all
  */
 export function useImageSizes(images, needed) {
-    const [read, setRead] = useState({});
-    const missing = needed ? images.filter((i) => !(i.width > 0 && i.height > 0)).map((i) => i.source).filter((source) => !read[source]) : [];
-    const key = missing.join("\n");
+    const [read, setRead] = useState(() => new Map());
+    const missing = needed ? images.filter((i) => !(i.width > 0 && i.height > 0)).map((i) => i.source).filter((source) => !read.has(source)) : [];
+    const key = missing.length ? JSON.stringify(missing) : "";
     useEffect(() => {
         if (!key) return undefined;
         let current = true;
-        Promise.all(key.split("\n").map(async (source) => [source, await sizeOf(source)])).then((sizes) => {
-            if (current) setRead((before) => ({ ...before, ...Object.fromEntries(sizes) }));
+        Promise.all(JSON.parse(key).map(async (source) => [source, await sizeOf(source)])).then((sizes) => {
+            if (current) setRead((before) => new Map(Array.from(before).concat(sizes)));
         });
         return () => { current = false; };
     }, [key]);
     if (!needed) return images;
-    return missing.length ? null : images.map((i) => (i.width > 0 && i.height > 0 ? i : { ...i, ...read[i.source] }));
+    return missing.length ? null : images.map((i) => (i.width > 0 && i.height > 0 ? i : { ...i, ...read.get(i.source) }));
 }

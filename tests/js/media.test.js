@@ -18,17 +18,39 @@ try {
     });
 }
 const components = "../../modules/PowerShellUniversal.Component.Media/Components";
-const { mediaSource } = await import(`${components}/sources.js`);
+const { filmSource, mediaSource } = await import(`${components}/sources.js`);
 const { lengthOf, numberParts, trendOf } = await import(`${components}/numberParts.js`);
 const { autoPlayDelay, carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
 const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
 const { fileName, lightboxLabels } = await import(`${components}/lightboxOptions.js`);
 
 const BASE = "https://psu.example.com/app/page";
+const FILM = `data:video/mp4;base64,${btoa("\0\0\0 ftypisom\0\0\x02\0")}`;
 
 test("a picture may come from any web address, and never from a script address", () => {
-    for (const good of ["/assets/a.jpg", "a.jpg", "https://cdn.example.net/a.jpg", "data:image/svg+xml;base64,AAAA", "data:video/webm;base64,AAAA", "data:text/vtt;base64,AAAA"]) assert.equal(mediaSource(good, undefined, BASE), good);
+    for (const good of ["/assets/a.jpg", "a.jpg", "https://cdn.example.net/a.jpg", "data:image/svg+xml;base64,AAAA", FILM, "data:text/vtt;base64,AAAA"]) assert.equal(mediaSource(good, undefined, BASE), good);
     for (const bad of ["javascript:alert(1)", " java\tscript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:x", "file:///etc/passwd", "blob:https://psu.example.com/1", "", "  ", null, undefined, 5, "https://"]) assert.equal(mediaSource(bad, undefined, BASE), null, String(bad));
+});
+
+test("an address with a line break or a tab is none", () => {
+    for (const bad of ["/a.png\nhttps://other.example/b.png", "https://cdn.example.net/a.png\r\n/b.png", "/a\t.png"]) {
+        assert.equal(mediaSource(bad, undefined, BASE), null);
+        assert.equal(mediaSource(bad, ["https://cdn.example.net/"], BASE), null);
+    }
+    // base64 text often has them
+    const picture = "data:image/png;base64,AAAA\nBBBB";
+    assert.equal(mediaSource(picture, [], BASE), picture);
+});
+
+test("a film in the text itself is told by its content, not by its type", () => {
+    const wrapped = FILM.replace("AAAA", "AA\nAA");
+    for (const good of [FILM, wrapped, `data:video/webm;base64,${btoa("\x1aE\xdf\xa3\x01\0\0\0\0\0\0\x1f")}`, "/assets/a.mp4"]) assert.equal(filmSource(good, [], BASE), good);
+    const list = "#EXTM3U\n#EXTINF:4,\nhttps://other.example/a.ts";
+    for (const type of ["video/mp4", "video/x-mpegurl", "image/png", "text/vtt"]) {
+        assert.equal(filmSource(`data:${type};base64,${btoa(list)}`, [], BASE), null, type);
+        assert.equal(filmSource(`data:${type},${encodeURIComponent(list)}`, [], BASE), null, type);
+    }
+    assert.equal(mediaSource(`data:video/mp4;base64,${btoa(list)}`, [], BASE), null);
 });
 
 test("-AllowedUrl leaves the app's own server and what it names", () => {
@@ -112,7 +134,11 @@ test("the lightbox's position keeps the placeholders it fills in itself", () => 
 test("a downloaded picture keeps the name of its file, and one inside the page gets its title", () => {
     assert.equal(fileName({ source: "https://psu.example.com/assets/Rack%201.jpg?v=2", title: "Rack" }), "Rack 1.jpg");
     assert.equal(fileName({ source: "data:image/svg+xml;base64,AA==", title: "Berlin" }), "Berlin.svg");
-    assert.equal(fileName({ source: "https://psu.example.com/", title: undefined }), "image");
+    assert.equal(fileName({ source: "https://psu.example.com/", title: undefined }), "image.png");
+    // a name of the data never makes a program of a picture
+    assert.equal(fileName({ source: "data:image/exe;base64,AA==", title: "Invoice" }), "Invoice.exe.png");
+    assert.equal(fileName({ source: "https://psu.example.com/a/setup.exe" }), "setup.exe.png");
+    assert.equal(fileName({ source: "https://psu.example.com/picture/5" }), "5.png");
     assert.equal(fileName({ source: "/a/100%.jpg" }), "100%.jpg");
 });
 

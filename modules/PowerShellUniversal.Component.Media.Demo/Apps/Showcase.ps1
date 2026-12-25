@@ -196,8 +196,8 @@ New-UDApp -Title 'Media for PowerShell Universal' -Pages @(
         New-UDImageCompare -Id 'racks' @racks -BeforeLabel 'Friday' -AfterLabel 'Monday' -BeforeAlt 'Three racks with cables across each other' -AfterAlt 'The same racks with cables along the sides'
     }
     New-UDPage -Name 'Video' -Url '/video' -Content {
-        New-UDTypography @heading -Text 'Has everyone seen the safety film?'
-        New-UDTypography @sentence -Text 'At the end of the film a script runs, which could note who has seen it.'
+        New-UDTypography @heading -Text 'How does the server room look?'
+        New-UDTypography @sentence -Text 'At the end of the film a script runs, which here shows a message.'
         New-UDVideo -Id 'tour' @film -Title 'A walk through the server room' -Text 'Eight seconds, no sound, with subtitles.' -ShowCaptions -OnEnd { Show-UDToast -Message 'Seen to the end.' }
     }
 )
