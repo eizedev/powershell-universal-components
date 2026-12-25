@@ -43,7 +43,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
                 if (before) rows.commit(before);
                 reader.saving.ended(saved);
                 if (message) reader.setMessage(message);
-                if (deleted) reader.setNotice(labels.deleted);
+                // in the panel, or below the rows where that is collapsed or left out
+                if (deleted) (frame.collapsed || props.panel === false ? reader.setMessage : reader.setNotice)(labels.deleted);
             });
             // shows what the script stored, where that can be asked
             if (unknown) plan.load.loadTasks();

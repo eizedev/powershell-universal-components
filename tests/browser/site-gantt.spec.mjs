@@ -1,7 +1,7 @@
 // The Gantt chart on the documentation site, in a real browser: what a reader sees and does. How the plan is
 // held, loaded and saved is in site-gantt-plan.spec.mjs. Build the site first (see site.spec.mjs).
 import { test, expect } from "@playwright/test";
-import { DAY, TASKS, RING, row, bar, status, saving, open, openWithStore, drag, reach, openRing, shown, file } from "./gantt-store.mjs";
+import { DAY, TASKS, RING, row, bar, status, saving, open, openWithStore, drag, reach, openRing, shown, save, file } from "./gantt-store.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
 
 const PLAN = "what-has-to-happen-before-the-new-cluster-goes-live";
@@ -309,6 +309,43 @@ for (const id of ["O'Brien", 'say "hi"', "DOMAIN\\user", "c:\\"]) {
         expect(errors).toEqual([]);
     });
 }
+
+test("Gantt: a collapsed panel stays so until its button opens it, and nothing is lost meanwhile", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [{ source: "a", target: "b" }], { confirmDelete: true });
+    await chart.getByRole("button", { name: "Fit to width" }).click();
+    const panel = chart.locator(".udgt-panel");
+    const collapsed = () => expect(panel.getByRole("button", { name: "Show details" })).toHaveAttribute("aria-expanded", "false");
+    await panel.getByRole("button", { name: "Hide details" }).click();
+    await bar(chart, "Alpha").click();
+    await collapsed();
+    await row(chart, "Beta").click();
+    await collapsed();
+    // a dependency: the line is selected, and Delete asks for it
+    await page.mouse.click(...await onLine(chart));
+    await collapsed();
+    await page.keyboard.press("Delete");
+    await expect(chart.getByRole("alertdialog")).toContainText("Alpha");
+    await chart.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(status(chart)).toHaveText("Deleted.");
+    expect((await shown(page, chart)).links).toBe(0);
+    // a failed save says so
+    await app.mode({ end: "fail" });
+    await drag(page, chart, "Delta");
+    await expect(status(chart)).toHaveText('The change to "Delta" could not be saved.');
+    await collapsed();
+    await app.mode({});
+    await app.remount();
+    await expect(bar(chart, "Alpha")).toBeVisible();
+    await collapsed();
+    // a new task
+    await chart.getByRole("button", { name: "Add task" }).click();
+    await save(page, chart, "Echo");
+    await expect(row(chart, "Echo")).toBeVisible();
+    await collapsed();
+    await panel.getByRole("button", { name: "Show details" }).click();
+    await expect(chart.locator(".udgt-panel-title")).toHaveText("Echo");
+});
 
 test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
     const { chart, app } = await openWithStore(page);

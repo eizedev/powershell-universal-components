@@ -92,6 +92,7 @@ function New-UDGantt {
         selected task; runs on each selection. $EventData: the task.
     .PARAMETER NoPanel
         No detail panel; for a chart that only reports clicks with -OnTaskClick.
+        With the panel, a reader can collapse it; it stays collapsed until its own button opens it.
     .PARAMETER NoToolbar
         No buttons over the chart for a new task, branches, table, zoom and today. The switch of the views
         stays, and so do the menu on a right-click and the keys.

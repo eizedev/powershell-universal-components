@@ -23,13 +23,12 @@ export function useCommands({ props, markers, api, plan, scale, shown, matches, 
         clearTimeout(settling.current);
         settling.current = setTimeout(() => {
             say((now) => (now === message ? "" : now));
-            revealPanel(root.current, host.current);
+            if (!frame.collapsed) revealPanel(root.current, host.current);
         }, can.onChange ? DOUBLE_CLICK_MS : 0);
     };
-    /** The panel shows what was clicked, and the messages go. */
+    /** The panel shows what was clicked, and the messages go. One the reader collapsed stays so. */
     const showPanel = () => {
         reader.setNotice("");
-        if (frame.collapsed) frame.setCollapsed(false);
         settle();
     };
     const openLink = (id) => {

@@ -6,9 +6,12 @@ description: "The detail panel of New-UDGantt: fields, lists, links, tables and 
 
 # Detail panel
 
-A click on a task opens the panel beside the chart, or below it in a narrow container. It shows the
+A click on a task shows it in the panel beside the chart, or below it in a narrow container. It shows the
 task's type, title, dates, length and progress, what it depends on and what needs it. A click on one of
 those goes to that task. Your own details follow.
+
+The button in the panel's head collapses it to a narrow strip. It stays so while the reader works in the chart,
+until the same button opens it. Messages stand below the rows, so they are seen then too.
 
 They come from `-Details` of `ConvertTo-UDGanttData`. It returns a dictionary per row. Each key is a
 label, and each value becomes one block:
