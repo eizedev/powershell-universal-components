@@ -41,15 +41,15 @@ A hint's name is its `-Name`, or its `-Element` without one.
 
 A highlight lights up one component when a script asks for it.
 
-![The app in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
-![The app in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
-
 ### Which field is it about?
 
 --8<-- "examples/which-field-is-it-about.md"
 
 `Show-UDHighlight` can name another `-Element`, `-Title` and `-Text` each time, so one `New-UDHighlight`
-serves a whole page:
+serves a whole page. In the [showcase app](demo.md), a button leads to the machine that needs a restart:
+
+![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
+![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
 ```powershell
 New-UDHighlight -Id 'look'

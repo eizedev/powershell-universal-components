@@ -8,6 +8,9 @@ A tour is a list of `New-UDTourStep`. Each needs at least one of `-Title`, `-Tex
 
 ## What a step points at
 
+![The page Machines in the light theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-light.png#only-light)
+![The page Machines in the dark theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-dark.png#only-dark)
+
 `-Element` takes the `-Id` of a PSU component, or a CSS selector such as `.MuiAppBar-root` for something
 without an id.
 
@@ -122,7 +125,7 @@ console says so.
 
 ## Modals and tabs
 
-`-OnEnter` runs before a step shows, and can open what the step points at:
+`-OnEnter` runs before a step shows, and can open what the step points at, as here in the [showcase app](demo.md):
 
 ![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
