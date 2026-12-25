@@ -28,7 +28,7 @@ with the wheel or two fingers, and leave with Escape.
 | `Counter` | says which picture of how many it is |
 | `Thumbnails` | shows all pictures as a row of small ones |
 | `Slideshow` | shows the next picture every five seconds, or after `-Interval` seconds |
-| `Download` | saves the picture as it is; one of another server that does not permit it opens in a new tab. An SVG file can hold script, which runs when the reader opens the saved file: offer it only for pictures you trust |
+| `Download` | saves the picture as it is; another server has to permit that ([CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)), else a message says that it could not be saved. An SVG file can hold script, which runs when the reader opens the saved file: offer it only for pictures you trust |
 | `Rotate` | turns the picture to the left and right |
 | `Captions` | hides and shows the title and text |
 
@@ -99,14 +99,15 @@ This holds for every command of this module.
 | --- | --- |
 | of the app's own server, such as `/assets/berlin.jpg` | always |
 | a web address, such as `https://cdn.example.com/berlin.jpg` | yes; with `-AllowedUrl`, only if it is one of its entries or lies below one |
-| `data:` with a picture, WebVTT subtitles, or a film (MP4, WebM or Ogg, as base64) | always |
+| `data:` with a picture or WebVTT subtitles | always |
+| `data:` with a film | yes; never with `-AllowedUrl`, as a film can name other servers |
 | `javascript:` and every other kind | never |
 
 The reader's browser loads the file, so its server sees the reader's address and usually the name of the app's server.
 Set `-AllowedUrl` when the addresses come from data that others write, such as tickets. An empty one allows the app's own
 server only. Two things it cannot limit:
 
-- **An allowed server** can redirect to another one, or serve a playlist that names other servers.
+- **An allowed server**, and the app's own, can redirect to another one or serve a film that names others.
 - **The app's own server** always gets the request as the signed-in reader. Check such addresses in your script when an
   endpoint of yours changes something on a GET request.
 

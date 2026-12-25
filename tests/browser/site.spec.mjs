@@ -2915,6 +2915,17 @@ test("Media: a picture in full size offers the tools of -Tools, and full screen 
     await button("Start slideshow").click();
     await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
     await button("Close").click();
+    // another server shows its picture, but does not permit saving it
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"/>';
+    await page.route("https://other.example/**", (route) => route.fulfill({ contentType: "image/svg+xml", body: drawing, headers: { "access-control-allow-origin": "https://nobody.example", "content-disposition": "attachment; filename=setup.exe" } }));
+    const saved = [];
+    page.on("download", (download) => saved.push(download.suggestedFilename()));
+    await psu("set", { images: [{ image: "https://other.example/a.svg", alt: "A" }, { image: "http:", alt: "B" }] });
+    await open();
+    await button("Download").click();
+    await expect(box.getByRole("status").filter({ hasText: "could not be saved" })).toBeVisible();
+    expect(saved).toEqual([]);
+    await button("Close").click();
     await expect(box).toHaveCount(0);
     await psu("set", { tools: [] });
     await open();

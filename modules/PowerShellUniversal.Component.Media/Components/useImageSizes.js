@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 
+// a picture whose server does not answer must not keep the others from showing
+const PATIENCE = 8000;
+
 const sizeOf = (source) => new Promise((resolve) => {
     const image = new Image();
     image.onload = () => resolve({ width: image.naturalWidth || 4, height: image.naturalHeight || 3 });
     // a picture that cannot be loaded keeps a place in the common shape
     image.onerror = () => resolve({ width: 4, height: 3 });
+    setTimeout(image.onerror, PATIENCE);
     image.src = source;
 });
 

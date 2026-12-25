@@ -964,6 +964,22 @@
     }
 }
 
+/* why nothing was saved, below the toolbar */
+.udmd-not-saved {
+    position: absolute;
+    top: calc(var(--udmd-toolbar-height, 0px) + var(--udmd-space-4));
+    left: 50%;
+    padding: var(--udmd-space-2) var(--udmd-space-4);
+    color: var(--udmd-on-overlay);
+    background: var(--udmd-overlay);
+    border-radius: var(--udmd-radius);
+    transform: translateX(-50%);
+}
+
+.udmd-not-saved:empty {
+    display: none;
+}
+
 .udmd-lightbox svg {
     width: var(--yarl__icon_size, var(--udmd-control-size));
     height: var(--yarl__icon_size, var(--udmd-control-size));

@@ -25,7 +25,7 @@ const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
 const { fileName, lightboxLabels } = await import(`${components}/lightboxOptions.js`);
 
 const BASE = "https://psu.example.com/app/page";
-const FILM = `data:video/mp4;base64,${btoa("\0\0\0 ftypisom\0\0\x02\0")}`;
+const FILM = "data:video/mp4;base64,AAAA";
 
 test("a picture may come from any web address, and never from a script address", () => {
     for (const good of ["/assets/a.jpg", "a.jpg", "https://cdn.example.net/a.jpg", "data:image/svg+xml;base64,AAAA", FILM, "data:text/vtt;base64,AAAA"]) assert.equal(mediaSource(good, undefined, BASE), good);
@@ -42,15 +42,14 @@ test("an address with a line break or a tab is none", () => {
     assert.equal(mediaSource(picture, [], BASE), picture);
 });
 
-test("a film in the text itself is told by its content, not by its type", () => {
-    const wrapped = FILM.replace("AAAA", "AA\nAA");
-    for (const good of [FILM, wrapped, `data:video/webm;base64,${btoa("\x1aE\xdf\xa3\x01\0\0\0\0\0\0\x1f")}`, "/assets/a.mp4"]) assert.equal(filmSource(good, [], BASE), good);
-    const list = "#EXTM3U\n#EXTINF:4,\nhttps://other.example/a.ts";
-    for (const type of ["video/mp4", "video/x-mpegurl", "image/png", "text/vtt"]) {
-        assert.equal(filmSource(`data:${type};base64,${btoa(list)}`, [], BASE), null, type);
-        assert.equal(filmSource(`data:${type},${encodeURIComponent(list)}`, [], BASE), null, type);
+test("a film in the text itself is loaded without -AllowedUrl only, and is no picture", () => {
+    assert.equal(filmSource(FILM, undefined, BASE), FILM);
+    for (const film of [FILM, FILM.replace("video/mp4", "VIDEO/quicktime"), FILM.replace("video/mp4", "video/x-mpegurl")]) {
+        assert.equal(filmSource(film, [], BASE), null, film);
+        assert.equal(mediaSource(film, [], BASE), null, film);
     }
-    assert.equal(mediaSource(`data:video/mp4;base64,${btoa(list)}`, [], BASE), null);
+    for (const type of ["image/png", "text/vtt"]) assert.equal(filmSource(FILM.replace("video/mp4", type), undefined, BASE), null, type);
+    assert.equal(filmSource("/assets/a.mp4", [], BASE), "/assets/a.mp4");
 });
 
 test("-AllowedUrl leaves the app's own server and what it names", () => {
@@ -132,14 +131,16 @@ test("the lightbox's position keeps the placeholders it fills in itself", () => 
 });
 
 test("a downloaded picture keeps the name of its file, and one inside the page gets its title", () => {
-    assert.equal(fileName({ source: "https://psu.example.com/assets/Rack%201.jpg?v=2", title: "Rack" }), "Rack 1.jpg");
-    assert.equal(fileName({ source: "data:image/svg+xml;base64,AA==", title: "Berlin" }), "Berlin.svg");
-    assert.equal(fileName({ source: "https://psu.example.com/", title: undefined }), "image.png");
+    assert.equal(fileName({ source: "https://psu.example.com/assets/Rack%201.jpg?v=2", title: "Rack" }, BASE), "Rack 1.jpg");
+    assert.equal(fileName({ source: "data:image/svg+xml;base64,AA==", title: "Berlin" }, BASE), "Berlin.svg");
+    assert.equal(fileName({ source: "https://psu.example.com/", title: undefined }, BASE), "image.png");
     // a name of the data never makes a program of a picture
-    assert.equal(fileName({ source: "data:image/exe;base64,AA==", title: "Invoice" }), "Invoice.exe.png");
-    assert.equal(fileName({ source: "https://psu.example.com/a/setup.exe" }), "setup.exe.png");
-    assert.equal(fileName({ source: "https://psu.example.com/picture/5" }), "5.png");
-    assert.equal(fileName({ source: "/a/100%.jpg" }), "100%.jpg");
+    assert.equal(fileName({ source: "data:image/exe;base64,AA==", title: "Invoice" }, BASE), "Invoice.exe.png");
+    assert.equal(fileName({ source: "https://psu.example.com/a/setup.exe" }, BASE), "setup.exe.png");
+    assert.equal(fileName({ source: "https://psu.example.com/picture/5" }, BASE), "5.png");
+    // passes the address check, as the page's address completes it
+    for (const odd of ["https:", "https:?", "http:"]) assert.match(fileName({ source: odd, title: "Rack" }, BASE), /\.png$/);
+    assert.equal(fileName({ source: "/a/100%.jpg" }, BASE), "100%.jpg");
 });
 
 test("an effect holds for one wide slide only, and -Duration not for less motion", () => {
@@ -149,6 +150,10 @@ test("an effect holds for one wide slide only, and -Duration not for less motion
     assert.equal(carouselOptions({ carouselType: "cards", effect: "fade" }, view).effect, undefined);
     assert.equal(carouselOptions({ duration: 900 }, view).speed, 900);
     assert.equal(carouselOptions({ duration: 900 }, { ...view, reduced: true }).speed, 0);
+});
+
+test("a number that is no date is shown as it is", () => {
+    for (const format of ["date", "datetime", "time"]) for (const value of [638000000000000000, 1e300, "soon"]) assert.deepEqual(numberParts(value, format, "en-US"), { text: String(value) });
 });
 
 test("lengthOf counts what a number shows, and leaves out what can wrap", () => {

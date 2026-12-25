@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- The formats `date`, `datetime` and `time` show a number that is no date, such as .NET ticks, as it is. It kept the whole chart from showing.
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed

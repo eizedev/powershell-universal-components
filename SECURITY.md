@@ -25,8 +25,8 @@ Not a vulnerability, by design and documented on the pages of each module:
 - everything in `-Data` reaches the browser; the app removes what a reader must not see first
 - configuration such as `-Options`, themes, `-ChartOptions` or a `-Schema` address comes from the app
   author, and the modules trust it
-- a picture, a video or subtitles of a server in `-AllowedUrl` may be redirected by that server, and a playlist there
-  may name other servers
+- a picture, a video or subtitles of the PSU server or a server in `-AllowedUrl` may be redirected by that server, and a
+  video there may name other servers
 - `Download` of a gallery saves a picture unchanged, also an SVG file with script in it
 - a survey definition reads values of `-Context`, sends GET requests to the PSU server as the reader, and
   sends what it reads to an address in `-AllowedUrl`: apps take definitions from people they trust

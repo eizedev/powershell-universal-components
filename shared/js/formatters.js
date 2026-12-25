@@ -33,13 +33,7 @@ function toNumber(value) {
 }
 
 function toDate(value) {
-    if (value instanceof Date) {
-        return value;
-    }
-    if (typeof value === "number") {
-        return new Date(value);
-    }
-    const d = new Date(value);
+    const d = value instanceof Date ? value : new Date(value);
     return isNaN(d.getTime()) ? null : d;
 }
 
