@@ -14,7 +14,8 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 - A mapping can also be a script block. It computes the value from the row in `$_`.
 - Without a mapping, the command reads the column of the same name.
 
-`-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns.
+`-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns. It takes several
+lists as well (`-Tasks $servers, $clients`): an id must be unique over all of them.
 
 The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
 twice, a start or an end that is no date, an end before its start, a progress that is no number or lies

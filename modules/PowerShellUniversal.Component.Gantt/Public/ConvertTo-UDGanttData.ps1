@@ -117,7 +117,10 @@ function ConvertTo-UDGanttData {
             $task
         }
         $placed = Select-UDGanttDatedTask -Tasks @($tasks) -Problems $problems
-        $problems.Twice = $placed.Count - @($placed.id | Sort-Object -Unique -CaseSensitive).Count
+        $twice = @($placed | Group-Object -Property id -CaseSensitive | Where-Object Count -GT 1)
+        $problems.Twice = ($twice | Measure-Object -Property Count -Sum).Sum - $twice.Count
+        # New-UDGantt and Set-UDGanttData look for ids that several lists share, and need not name these again
+        foreach ($task in $twice.Group) { $task.PSObject.TypeNames.Add('UDGantt.Twice') }
         Write-UDGanttProblem -Problems $problems
         , $placed
     }

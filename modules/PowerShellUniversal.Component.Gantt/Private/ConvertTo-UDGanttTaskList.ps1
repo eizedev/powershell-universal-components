@@ -3,7 +3,7 @@ function ConvertTo-UDGanttTaskList {
     .SYNOPSIS
         The tasks for the browser: ConvertTo-UDGanttData's output as it is, other rows converted with its
         default columns. Phases without a dated task anywhere in the list are left out with a warning. An id that
-        several rows have gets a warning.
+        rows of several lists have gets a warning.
     .PARAMETER InputObject
         The tasks of -Tasks (New-UDGantt, Set-UDGanttData).
     .PARAMETER Column
@@ -20,7 +20,6 @@ function ConvertTo-UDGanttTaskList {
     # several results of ConvertTo-UDGanttData in one list, each a list of its own
     $list = @($InputObject | ForEach-Object { $_ } | Where-Object { $null -ne $_ })
     $isTask = { $_.PSObject.TypeNames -contains 'UDGantt.Task' }
-    $converted = @()
     $others = @($list | Where-Object { -not (& $isTask) })
     if ($others.Count) {
         $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
@@ -28,11 +27,10 @@ function ConvertTo-UDGanttTaskList {
         $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
         $list = [object[]]@($list | Where-Object $isTask) + $converted
     }
-    # ConvertTo-UDGanttData sees one list only, and has already named what the rows converted here share
-    $given = @($list | Select-Object -First ($list.Count - @($converted).Count)).id
-    $twice = @($list.id | Group-Object -CaseSensitive -NoElement | Where-Object { $_.Count -gt 1 -and $_.Name -cin $given })
+    # an id twice in one list was named by ConvertTo-UDGanttData, which does not see the other lists
+    $twice = @($list | Group-Object -Property id -CaseSensitive | Where-Object { $_.Count -gt 1 -and $_.Group.Where({ $_.PSObject.TypeNames -notcontains 'UDGantt.Twice' }, 'First').Count })
     if ($twice) {
-        Write-Warning ('-Tasks: several rows have the same id, and the chart shows only one row of each: {0}{1}' -f (@($twice.Name | Select-Object -First 5) -join ', '), ($twice.Count -gt 5 ? ', ...' : ''))
+        Write-Warning ('-Tasks: rows of different lists have the same id, and the chart shows only one row of each: {0}{1}. Give every task an id of its own.' -f (@($twice.Name | Select-Object -First 5) -join ', '), ($twice.Count -gt 5 ? ', ...' : ''))
     }
     # phases and their tasks can come in lists of their own, so only the whole list tells which phase has no dates
     $spans = Get-UDGanttSpannedId -Tasks $list

@@ -7,7 +7,7 @@ function New-UDGantt {
         Built on SVAR React Gantt (MIT). Tasks come from ConvertTo-UDGanttData; rows of any other shape are
         converted with its default columns (Id, Title, Start, End, Parent, Progress, Type, Kind, DependsOn,
         HasChildren). The plan shows a table beside the chart; the roadmap shows the top
-        levels (-RoadmapDepth) and changes nothing.
+        level, or more with -RoadmapDepth, and changes nothing.
         A click shows the task's details in a panel inside the chart.
 
         The chart is read only until a handler is given: -OnChange switches on moving, resizing, the

@@ -10,6 +10,7 @@ BeforeAll {
     # the browser reads the JSON PSU sends; a nested list would arrive as [[...]]
     function script:ToJson($Value) { ConvertTo-Json -InputObject $Value -Depth 10 -Compress }
     function script:Row([hashtable]$Values) { [pscustomobject]$Values }
+    function script:One { Row @{ Id = 1; Start = '2027-01-01' } }
 }
 
 Describe 'New-UDGantt' {
@@ -112,17 +113,16 @@ Describe 'New-UDGantt' {
         Get-ChildItem -Path (Join-Path $PSScriptRoot '../../modules/PowerShellUniversal.Component.Gantt') -Directory -Filter 'P*' | Get-ChildItem -Filter '*.ps1' |
             Where-Object Name -NE 'New-UDGanttError.ps1' | Select-String -Pattern 'Exception\]::new' | Should -BeNullOrEmpty
     }
-    It 'warns about an id that rows of two lists have' {
-        $lists = (Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData), (Row @{ Id = 1; Start = '2027-01-02' } | ConvertTo-UDGanttData)
-        $null = New-UDGantt -Tasks $lists -WarningVariable warned -WarningAction SilentlyContinue
-        @($warned) | Should -Be '-Tasks: several rows have the same id, and the chart shows only one row of each: 1'
-        $null = New-UDGantt -Tasks $lists[0] -WarningVariable warned -WarningAction SilentlyContinue
-        $warned | Should -BeNullOrEmpty
-        # rows of any other shape: the conversion names it, once
-        $rows = (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 1; Start = '2027-01-02' })
-        $null = New-UDGantt -Tasks $rows -WarningVariable warned -WarningAction SilentlyContinue
-        "$warned" | Should -BeLike 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*'
-        "$warned" | Should -Not -BeLike '*-Tasks:*'
+    It 'warns about an id that rows of <name> have, once' -ForEach @(
+        @{ name = 'two lists'; tasks = { (One | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'two lists joined'; tasks = { (One | ConvertTo-UDGanttData) + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'a list and plain rows'; tasks = { @(One | ConvertTo-UDGanttData) + (One) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'one list'; tasks = { (One), (One) | ConvertTo-UDGanttData }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
+        @{ name = 'plain rows'; tasks = { (One), (One) }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
+    ) {
+        $warned = & { $rows = & $tasks; $null = New-UDGantt -Tasks $rows } 3>&1
+        @($warned) | Should -HaveCount 1
+        "$warned" | Should -BeLike $warning
     }
     It 'takes an id of a link only once' {
         $links = @{ Id = 1; Source = 'a'; Target = 'b' }, @{ Id = 1; Source = 'c'; Target = 'd' }

@@ -145,7 +145,7 @@ for them, and catch errors whose text could tell too much, such as one from a da
     }
     try { Save-Step -Changes $EventData.changes }
     catch { throw 'The change could not be stored.' }
-    Show-UDToast -Message 'Saved.'    # the chart itself names only changed dates
+    Show-UDToast -Message 'Saved.'    # the chart itself does not say so
 }
 ```
 

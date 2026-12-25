@@ -25,7 +25,7 @@ function Write-UDGanttProblem {
         if ($Problems.Progress) { '{0} progress value(s) read as 0 that are no number.' -f $Problems.Progress }
         if ($Problems.Outside) { '{0} progress value(s) outside 0 to 100, shown as 0 or 100.' -f $Problems.Outside }
         if ($Problems.Kind) { '{0} row(s) with another -Kind than task, summary or milestone; the chart chooses one from the dates and the tasks below.' -f $Problems.Kind }
-        if ($Problems.Twice) { '{0} row(s) with an id another row has; the chart shows the first row of each id.' -f $Problems.Twice }
+        if ($Problems.Twice) { '{0} row(s) with an id another row has; the chart shows only one row of each id.' -f $Problems.Twice }
         if ($Problems.Unshown.Count) { '-Details values left out that the panel cannot show (a script block, or a hashtable without url or action), under: {0}.' -f ($Problems.Unshown -join ', ') }
         if ($Problems.Unlinked.Count) { 'links in -Details shown as text, because the panel does not open their address, under: {0}. Give an app path such as /changes/1, an http(s) address or mailto:, without control characters, or an action.' -f ($Problems.Unlinked -join ', ') }
     )
