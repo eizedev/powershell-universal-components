@@ -4,8 +4,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
 import { firstUnloaded, roadmapTasks, taskPayload, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
@@ -658,33 +656,4 @@ test("the years before 100 are no date", () => {
     assert.equal(parseDate("0001-01-01"), null);
     assert.equal(parseDate("0099-12-31T10:00:00"), null);
     assert.equal(parseDate("0100-01-01").getFullYear(), 100);
-});
-
-test("the build escapes the ids in the selectors of the installed SVAR, and stops when it finds others", () => {
-    const require = createRequire(import.meta.url);
-    const escapeIds = require("../../modules/PowerShellUniversal.Component.Gantt/escapeIds.cjs");
-    for (const name of ["react-gantt", "react-grid"]) {
-        const resourcePath = fileURLToPath(new URL(`../../modules/PowerShellUniversal.Component.Gantt/node_modules/@svar-ui/${name}/dist/index.es.js`, import.meta.url));
-        assert.match(resourcePath, escapeIds.FILES);
-        const code = readFileSync(resourcePath, "utf8");
-        const escaped = escapeIds.call({ resourcePath }, code);
-        // no selector with a value of its own is left, written in whatever way
-        assert.equal(escaped.match(/\[data-[a-z-]+=["']?\$\{(?!CSS\.escape)/g), null);
-        assert.throws(() => escapeIds.call({ resourcePath }, code.replace(/\[data-/, "[other-")), /check them and escapeIds\.cjs/);
-    }
-});
-
-test("the module's own build has both loaders, and SVAR's stylesheets ask no other host", () => {
-    const require = createRequire(import.meta.url);
-    const { rules } = require("../../modules/PowerShellUniversal.Component.Gantt/webpack.config.js").module;
-    const loads = (file) => rules.filter((r) => r.test?.test?.(file)).map((r) => String(r.use?.loader ?? r.use));
-    const svar = fileURLToPath(new URL("../../modules/PowerShellUniversal.Component.Gantt/node_modules/@svar-ui/", import.meta.url));
-    assert.ok(loads(`${svar}react-gantt/dist/index.es.js`).some((use) => use.endsWith("escapeIds.cjs")));
-    const strip = require("../../modules/PowerShellUniversal.Component.Gantt/stripFontFaces.cjs");
-    for (const name of ["react-gantt", "react-core"]) {
-        const css = `${svar}${name}/dist/index.css`;
-        assert.ok(loads(css).some((use) => use.endsWith("stripFontFaces.cjs")), css);
-        assert.doesNotMatch(strip(readFileSync(css, "utf8")), /@font-face|url\(["']?https?:/);
-    }
-    assert.equal(strip('a{b:c}@font-face { src: url("https://x.test/f") }d{e:f}'), "a{b:c}d{e:f}");
 });

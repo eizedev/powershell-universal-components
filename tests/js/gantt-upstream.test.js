@@ -1,15 +1,19 @@
 // The upgrade guard of the Gantt module: everything the module takes from SVAR React Gantt (components,
-// menu options, actions, state) still exists in the installed version. A Dependabot
-// pull request that bumps the package fails here with the names that are gone. Needs the module's
-// packages: skipped where they are not installed, run without skips by the build job in ci.yml. The DOM
-// side (the wx-* classes the stylesheet names) is checked in tests/browser/site.spec.mjs.
+// menu options, actions, state) still exists in the installed version, and the build still finds in SVAR's
+// files what it changes there. A Dependabot pull request that bumps the package fails here with the names
+// that are gone. Needs the module's packages: skipped where they are not installed, run without skips by
+// the build job in ci.yml. The DOM side (the wx-* classes the stylesheet names) is checked in
+// tests/browser/site.spec.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const module = new URL("../../modules/PowerShellUniversal.Component.Gantt/", import.meta.url);
 const packages = new URL("node_modules/@svar-ui/", module);
 const skip = existsSync(new URL("react-gantt/package.json", packages)) ? false : "the Gantt module's packages are not installed";
+const require = createRequire(import.meta.url);
 
 const sources = () => readdirSync(new URL("Components/", module)).filter((f) => /\.jsx?$/.test(f)).map((f) => readFileSync(new URL(`Components/${f}`, module), "utf8")).join("\n");
 const gantt = () => import(new URL("react-gantt/dist/index.es.js", packages));
@@ -70,4 +74,31 @@ test("every action the module sends or stops is one SVAR handles", { skip }, () 
         .flatMap((p) => readdirSync(new URL(`${p}/dist/`, packages)).filter((f) => /\.m?js$/.test(f)).map((f) => readFileSync(new URL(`${p}/dist/${f}`, packages), "utf8"))).join("\n");
     assert.deepEqual([...used].filter((a) => !code.includes(`"${a}"`) && !code.includes(`\`${a}\``) && !code.includes(`'${a}'`)), []);
     for (const name of ["_displayPanels", "_compactMode", "_chartWidth"]) assert.ok(code.includes(name), name);
+});
+
+test("the build escapes the ids in the selectors of the installed SVAR, and stops when it finds others", { skip }, () => {
+    const escapeIds = require("../../modules/PowerShellUniversal.Component.Gantt/escapeIds.cjs");
+    for (const name of ["react-gantt", "react-grid"]) {
+        const resourcePath = fileURLToPath(new URL(`${name}/dist/index.es.js`, packages));
+        assert.match(resourcePath, escapeIds.FILES);
+        const code = readFileSync(resourcePath, "utf8");
+        const escaped = escapeIds.call({ resourcePath }, code);
+        // no selector with a value of its own is left, written in whatever way
+        assert.equal(escaped.match(/\[data-[a-z-]+=["']?\$\{(?!CSS\.escape)/g), null);
+        assert.throws(() => escapeIds.call({ resourcePath }, code.replace(/\[data-/, "[other-")), /check them and escapeIds\.cjs/);
+    }
+});
+
+test("the module's own build has both loaders, and SVAR's stylesheets ask no other host", { skip }, () => {
+    const { rules } = require("../../modules/PowerShellUniversal.Component.Gantt/webpack.config.js").module;
+    const loads = (file) => rules.filter((r) => r.test?.test?.(file)).map((r) => String(r.use?.loader ?? r.use));
+    const svar = fileURLToPath(packages);
+    assert.ok(loads(`${svar}react-gantt/dist/index.es.js`).some((use) => use.endsWith("escapeIds.cjs")));
+    const strip = require("../../modules/PowerShellUniversal.Component.Gantt/stripFontFaces.cjs");
+    for (const name of ["react-gantt", "react-core"]) {
+        const css = `${svar}${name}/dist/index.css`;
+        assert.ok(loads(css).some((use) => use.endsWith("stripFontFaces.cjs")), css);
+        assert.doesNotMatch(strip(readFileSync(css, "utf8")), /@font-face|url\(["']?https?:/);
+    }
+    assert.equal(strip('a{b:c}@font-face { src: url("https://x.test/f") }d{e:f}'), "a{b:c}d{e:f}");
 });
