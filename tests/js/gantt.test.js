@@ -491,6 +491,15 @@ test("the form learns whether its scripts ran, that its task is gone, and that i
     assert.equal(await save({ title: "Other" }), "taskGone");
 });
 
+test("the form offers and saves no dependency that closes a circle through a phase nobody opened", async () => {
+    const tasks = flat();
+    const { plan: chart } = editable(tasks, [{ source: "a", target: "later", type: "e2s" }, { source: "later", target: "b", type: "e2s" }], { props: { onLinkChange: () => OK, onChange: () => OK } });
+    const form = formOf(byId(tasks, "a"), chart.read(), true);
+    assert.equal(form.others.some((t) => t.id === "b"), false);
+    const values = { ...form, title: "Other", links: [{ source: "b", type: "e2s" }] };
+    assert.equal(await saveForm(chart, form, values, { text: (key) => key, types: TYPES, makeRoom: () => {} }), "linkCircle");
+});
+
 test("names of lines stand below each other where one would cover any of the others", () => {
     const at = (x, text) => ({ x, text });
     const lines = withLevels([at(0, "A long name of a line"), at(40, "Short"), at(110, "Third"), at(400, "Free")]);
@@ -609,7 +618,7 @@ test("the panel lists what a task depends on and what needs it", () => {
 test("the form gives SVAR what the reader changed, and nothing else", () => {
     const tasks = plan();
     const links = toLinks([], ROWS, tasks);
-    const form = formOf(byId(tasks, "b"), { tasks, links }, true);
+    const form = formOf(byId(tasks, "b"), { tasks, links, given: { links, waits: new Map() } }, true);
     assert.equal(changesOf(form, { ...form }, TYPES), null);
     assert.deepEqual(linkChanges(form, { ...form }, links), []);
     // the task itself, its summary, and what already depends on it would close a circle
@@ -626,7 +635,7 @@ test("the form gives SVAR what the reader changed, and nothing else", () => {
 
 test("a summary's form has no dates, and an emptied progress is that of its tasks again", () => {
     const tasks = plan();
-    const form = formOf(byId(tasks, "p"), { tasks, links: [] }, false);
+    const form = formOf(byId(tasks, "p"), { tasks, links: [], given: { links: [], waits: new Map() } }, false);
     assert.equal(form.summed, true);
     assert.deepEqual(changesOf({ ...form, progress: 70 }, { ...form, progress: "" }, TYPES), { derived: true });
 });

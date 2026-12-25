@@ -45,6 +45,7 @@ under the details. The script block runs on each selection, with the task in `$E
 
 ```powershell
 New-UDGantt -Tasks $tasks -DetailContent {
+    $ErrorActionPreference = 'Stop'
     $step = $EventData.id    # a button's own $EventData is the click, not the task
     if (-not (Test-StepAccess -Id $step)) { return }    # your own check, see Security
     New-UDTable -Id "devices-$step" -Data @(Get-StepDevice -Id $step)

@@ -40,7 +40,7 @@ export function fieldValue(fields, name) {
 /** The title in the table, which a screen reader reads: the bars are hidden from it. */
 function titleCell(labels) {
     return function Title({ row }) {
-        return <>{row.broken && <span className="udgt-sign" title={labels.brokenTask}><Icon name="warning" /><span className="udgt-sr">{labels.brokenTask}: </span></span>}{row.text}</>;
+        return <>{row.broken && <span className="udgt-sign" title={labels.brokenTask}><Icon name="warning" /><span className="udgt-sr">{labels.brokenTask}: </span></span>}{row.type === "summary" ? <span className="udgt-phase">{row.text}</span> : row.text}</>;
     };
 }
 

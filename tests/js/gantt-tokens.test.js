@@ -59,6 +59,18 @@ for (const dark of [false, true]) {
         assert.deepEqual(failures, []);
     });
 
+    test(`${mode}: the title of a phase of every type is readable on its bar and the done part, which differ`, () => {
+        const failures = [];
+        const text = over(rgba(v.text), background);
+        for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary"]) {
+            const bar = mix(rgba(v[name]), background, percent(v["summary-tint"]));
+            const done = mix(rgba(v[name]), text, percent(v["summary-progress-tint"]));
+            for (const [part, colour] of [["bar", bar], ["done", done]]) if (contrast(background, colour) < 4.5) failures.push(`${name} ${part} ${contrast(background, colour).toFixed(2)}`);
+            if (contrast(bar, done) < 1.5) failures.push(`${name} done beside bar ${contrast(bar, done).toFixed(2)}`);
+        }
+        assert.deepEqual(failures, []);
+    });
+
     test(`${mode}: muted text, the danger colour and the active view reach 4.5:1, lines and links 3:1`, () => {
         for (const ground of ["background", "surface"]) assert.ok(contrast(over(rgba(v.muted), rgba(v[ground])), rgba(v[ground])) >= 4.5, `muted on ${ground}`);
         assert.ok(contrast(rgba(v.danger), background) >= 4.5, "danger");

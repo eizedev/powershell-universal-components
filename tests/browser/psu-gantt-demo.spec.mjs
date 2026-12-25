@@ -84,27 +84,37 @@ test.describe("Gantt demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
-    test("Migration: a request goes into the plan after a question, and can come again once its task is deleted", async ({ page }) => {
+    test("Migration: an issue goes into the plan after a question, in sight, and can come again once its task is deleted", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
-        const request = page.getByRole("row").filter({ hasText: "CHG-1042" });
-        await request.getByRole("button", { name: "Add" }).click();
         const question = page.getByRole("dialog");
+        const issue = (id) => page.getByRole("row").filter({ hasText: id });
+        await issue("#214").getByRole("button", { name: "Add" }).click();
         await expect(question).toContainText("Check the licences");
+        await expect(question).toContainText("Suggested dates");
         await question.getByRole("button", { name: "Cancel" }).click();
         await expect(question).toHaveCount(0);
         await expect(row(chart, "Check the licences")).toHaveCount(0);
-        await request.getByRole("button", { name: "Add" }).click();
-        await question.getByRole("button", { name: "Add to the plan" }).click();
-        await expect(question).toHaveCount(0);
-        await expect(row(chart, "Check the licences")).toBeVisible();
-        await expect(request).toContainText("In the plan");
+        for (const [id, title, phase] of [["#214", "Check the licences", "Preparation"], ["#219", "Train the service desk", "Preparation"], ["#226", "Open the firewall for the backup", "Build"]]) {
+            await issue(id).getByRole("button", { name: "Add" }).click();
+            await question.getByRole("button", { name: "Add to the plan" }).click();
+            await expect(page.getByText(`"${title}" is in the plan now. Phase: ${phase}.`)).toBeVisible();
+            await expect(question).toHaveCount(0);
+            await expect(issue(id)).toContainText("In the plan");
+            // the whole bar in the chart's visible part, without scrolling the chart
+            await expect(bar(chart, title)).toBeVisible();
+            const inside = await bar(chart, title).evaluate((el) => {
+                const [b, c] = [el.getBoundingClientRect(), el.closest(".wx-chart").getBoundingClientRect()];
+                return b.top >= c.top && b.bottom <= c.bottom && b.left >= c.left && b.right <= c.right;
+            });
+            expect(inside, title).toBe(true);
+        }
         await row(chart, "Check the licences").click();
         await page.keyboard.press("Delete");
         await chart.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
         await expect(row(chart, "Check the licences")).toHaveCount(0);
-        await expect(request.getByRole("button", { name: "Add" })).toBeVisible();
+        await expect(issue("#214").getByRole("button", { name: "Add" })).toBeVisible();
         expect(errors).toEqual([]);
     });
 

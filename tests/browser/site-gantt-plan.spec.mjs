@@ -463,6 +463,10 @@ test("Gantt: the form refuses a date that is none", async ({ page }) => {
     });
     await form.locator("button[type=submit]").click();
     await expect(end).toHaveAttribute("aria-invalid", "true");
+    // a year typed half
+    await end.fill("0202-03-19");
+    await form.locator("button[type=submit]").click();
+    await expect(end).toHaveAttribute("aria-invalid", "true");
     expect((await app.read()).calls).toBe(0);
 });
 

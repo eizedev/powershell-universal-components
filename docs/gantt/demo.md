@@ -23,7 +23,7 @@ New-UDGanttShowcase
 | Page | What it shows |
 | --- | --- |
 | Change | A short plan in days, only to look at: one table column, no panel. The code is a good start for a first chart. |
-| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A table below it holds requests from other tools; **Add** puts one into the plan. |
+| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A table below it holds new issues with an estimate and no dates; **Add** puts one into the plan. |
 | Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
 | Roadmap | The initiatives of a year over the quarters, with goal, budget and steps in the panel. |
 

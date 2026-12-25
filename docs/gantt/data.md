@@ -120,7 +120,10 @@ marked dates. The reader's view, scale, search, selection and opened phases stay
 load on demand loads them again. With `-LoadTasks`, `-Reload` asks the script again:
 
 ```powershell
-New-UDGantt -Id 'plan' -LoadTasks { Get-Step | ConvertTo-UDGanttData }
+New-UDGantt -Id 'plan' -LoadTasks {
+    $ErrorActionPreference = 'Stop'    # see When a script fails, on the page Events
+    Get-Step | ConvertTo-UDGanttData
+}
 New-UDButton -Text 'Refresh' -OnClick { Set-UDGanttData -Id 'plan' -Reload }
 ```
 
@@ -158,6 +161,7 @@ reader opens one. Mark such a row with `HasChildren`:
 ```powershell
 $phases = Get-Phase | ConvertTo-UDGanttData -HasChildren { $true }
 New-UDGantt -Tasks $phases -LoadChildren {
+    $ErrorActionPreference = 'Stop'
     if (-not (Test-StepAccess -Id $EventData.id)) { return }    # your own check, see Security
     Get-Step -Phase $EventData.id | ConvertTo-UDGanttData
 }

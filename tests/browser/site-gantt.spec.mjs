@@ -349,6 +349,29 @@ test("Gantt: a collapsed panel stays so until its button opens it, and nothing i
     await expect(chart.locator(".udgt-panel-title")).toHaveText("Echo");
 });
 
+test("Gantt: a phase is filled and bold, its title measured so, and the tooltip names it", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start([...TASKS, { id: "q", title: "A phase with a long name" }, { id: "q1", title: "Epsilon", parent: "q", start: DAY(8), end: DAY(9) }]);
+    const style = (el) => el.evaluate((e) => ({ weight: getComputedStyle(e).fontWeight, color: getComputedStyle(e).color }));
+    const title = (name) => bar(chart, name).locator(".udgt-task-title");
+    const [phase, beside, task] = [await style(title("Phase")), await style(title("A phase with a long name")), await style(title("Delta"))];
+    expect([phase.weight, beside.weight, task.weight]).toEqual(["600", "600", "400"]);
+    // beside its bar the title has the colour of every other text
+    await expect(bar(chart, "A phase with a long name").locator(".udgt-task")).toHaveClass(/udgt-outside/);
+    expect(beside.color).toBe(task.color);
+    expect(phase.color).not.toBe(task.color);
+    expect((await style(row(chart, "Phase").locator(".udgt-phase"))).weight).toBe("600");
+    await expect(row(chart, "Delta").locator(".udgt-phase")).toHaveCount(0);
+    // no title that stands in its bar is cut off
+    expect(await chart.locator(".wx-summary .udgt-task:not(.udgt-outside) .udgt-task-title").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)).toBe(0);
+    await bar(chart, "Phase").hover();
+    await expect(chart.locator(".udgt-tip")).toContainText("Phase");
+    expect(await chart.locator(".udgt-tip > *").allInnerTexts()).toEqual(["Phase", "Phase", expect.any(String), "Progress: 0 %"]);
+    await bar(chart, "Delta").hover();
+    await expect(chart.locator(".udgt-tip strong")).toHaveText("Delta");
+    await expect(chart.locator(".udgt-tip > *")).toHaveCount(3);
+});
+
 for (const [where, width] of [["beside the chart", 1280], ["on a phone", 390]]) {
     test(`Gantt: with -PanelCollapsed the panel starts collapsed ${where}, and stays as the reader leaves it`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });

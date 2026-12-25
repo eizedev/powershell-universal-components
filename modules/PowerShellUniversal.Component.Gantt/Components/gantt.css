@@ -41,6 +41,11 @@
     --psu-default-gantt-free-time: rgba(0, 0, 0, 0.035);
     --psu-default-gantt-link: #7d8590;
     --psu-default-gantt-summary: #57606a;
+    /* a phase: filled, its title in the background's colour. Its bar takes the rest from the background's
+       colour, the done part from the text's; a title stays readable on every type (gantt-tokens.test.js) */
+    --psu-default-gantt-summary-tint: 96%;
+    --psu-default-gantt-summary-progress-tint: 55%;
+    --psu-default-gantt-on-summary: var(--udgt-background);
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
     --psu-default-gantt-type-1: #1769aa;
     --psu-default-gantt-type-2: #b45309;
@@ -125,6 +130,8 @@
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #a0aab4;
+    --psu-default-gantt-summary-tint: 84%;
+    --psu-default-gantt-summary-progress-tint: 50%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     --psu-default-gantt-type-1: #5aa9e6;
     --psu-default-gantt-type-2: #f0a04b;
@@ -195,6 +202,9 @@
     --udgt-free-time: var(--psu-gantt-free-time, var(--psu-default-gantt-free-time));
     --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
     --udgt-summary: var(--psu-gantt-summary, var(--psu-default-gantt-summary));
+    --udgt-summary-tint: var(--psu-gantt-summary-tint, var(--psu-default-gantt-summary-tint));
+    --udgt-summary-progress-tint: var(--psu-gantt-summary-progress-tint, var(--psu-default-gantt-summary-progress-tint));
+    --udgt-on-summary: var(--psu-gantt-on-summary, var(--psu-default-gantt-on-summary));
     --udgt-backdrop: var(--psu-gantt-backdrop, var(--psu-default-gantt-backdrop));
     --udgt-row-height: var(--psu-gantt-row-height, var(--psu-default-gantt-row-height));
     --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
@@ -493,6 +503,11 @@
     font-size: var(--udgt-font-size-bar);
 }
 .udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
+/* a phase is filled, and its title is bold, also in the table; beside a short bar it keeps the text's colour */
+.udgt .wx-bar.wx-summary { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-tint), var(--udgt-background)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-text)); }
+.udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
+.udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }
 .udgt .wx-bar.wx-milestone .wx-content { border: 0; background: var(--udgt-bar); }
 .udgt .wx-bar:has(.udgt-type-1) { --udgt-type: var(--psu-gantt-type-1, var(--psu-chart-1, var(--psu-default-gantt-type-1))); }

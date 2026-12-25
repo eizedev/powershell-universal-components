@@ -137,6 +137,9 @@ for them, and catch errors whose text could tell too much, such as one from a da
 ```powershell
 -OnChange {
     $ErrorActionPreference = 'Stop'
+    foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) {
+        if ($null -ne $id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
+    }
     if (Test-ChangeFreeze -Date $EventData.start) { throw 'No changes during the change freeze.' }
     try { Save-Step -Changes $EventData.changes }
     catch { throw 'The change could not be stored.' }

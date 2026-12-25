@@ -49,7 +49,9 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-danger` | | Delete, errors, the sign of dates that do not fit |
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
 | `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |
-| `--psu-gantt-summary` | | the bars of phases |
+| `--psu-gantt-summary` | | the bars of phases without a type |
+| `--psu-gantt-summary-tint`, `--psu-gantt-summary-progress-tint` | | how much of its colour a phase's bar and its done part take (a percentage); the rest is the background's and the text's colour |
+| `--psu-gantt-on-summary` | `--psu-gantt-background` | the title on a phase's bar |
 | `--psu-gantt-link` | | the lines of dependencies |
 | `--psu-gantt-today`, `--psu-gantt-marker` | | the lines of today and of `-Markers` |
 | `--psu-gantt-free-time` | | weekends and holidays |
@@ -66,7 +68,7 @@ colour.
 | `--psu-gantt-font-size-small` | labels, the names of marked dates |
 | `--psu-gantt-font-size-bar` (falls back to `--psu-gantt-font-size-small`) | the titles on the bars |
 | `--psu-gantt-font-size-title` | the title in the panel and in the form |
-| `--psu-gantt-weight-strong` | titles and labels |
+| `--psu-gantt-weight-strong` | titles, labels and the names of phases |
 | `--psu-gantt-radius`, `--psu-gantt-radius-small`, `--psu-gantt-bar-radius` | the corners of the frame and controls, of small parts, and of the bars |
 | `--psu-gantt-filter-radius` | the corners of the type filter's toggles |
 | `--psu-gantt-space-1` ... `--psu-gantt-space-4` | the spacing scale (4, 8, 12 and 16 px) |

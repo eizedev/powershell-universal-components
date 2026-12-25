@@ -28,6 +28,7 @@ function TaskTip({ api, id, format, labels }) {
     return (
         <div className="udgt-tip">
             <strong>{task.text}</strong>
+            {task.type === "summary" && <span>{labels.summary}</span>}
             <span>{rangeText(datesOf(task), format)}</span>
             {(task.kind ?? task.type) !== "milestone" && <span>{`${labels.progress}: ${task.progress} %`}</span>}
             {broken.map((d) => <span key={d.link} className="udgt-broken">{misfit(labels, d)}</span>)}

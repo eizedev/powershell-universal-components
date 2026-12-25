@@ -1,4 +1,6 @@
 import { changesOf, linkChanges } from "./formValues.js";
+import { givenLinks, keyOf } from "./given.js";
+import { closesCircle } from "./links.js";
 import { below } from "./tasks.js";
 
 /*
@@ -14,6 +16,19 @@ function wishOf(form, { title, start, end, kind, type, below }) {
     return { title, start, end, kind, type: type || null, ...at, copyOf, notLoaded };
 }
 
+/** Whether a dependency the form adds closes a circle with the plan's others, without those the form deletes. */
+function closing(plan, changes) {
+    const { given, links } = plan.read();
+    const gone = new Set(changes.filter(([action]) => action === "delete-link").map(([, { id }]) => keyOf(links.find((l) => l.id === id))));
+    const all = givenLinks(given).filter((l) => !gone.has(keyOf(l)));
+    return changes.some(([action, { link }]) => {
+        if (action !== "add-link") return false;
+        const closes = closesCircle(all, link.source, link.target);
+        all.push(link);
+        return closes;
+    });
+}
+
 /**
  * @param {object} plan plan.js
  * @param {{text: (key: string, values?: object) => string, types: object[]}} context
@@ -26,6 +41,7 @@ export function saveForm(plan, form, values, { text, types, makeRoom }) {
     // new rows can have come while the form was open
     const links = linkChanges(form, values, plan.read().links);
     if (!there(form.id) || !links.every(([, data]) => there(data.link?.source))) return gone;
+    if (closing(plan, links)) return Promise.resolve(text("linkCircle"));
     const changes = changesOf(form, values, types);
     if (changes?.type && (plan.task(form.id).lazy || below(plan.read().tasks, form.id).length)) return Promise.resolve(text("kindFixed"));
     return plan.run(() => {

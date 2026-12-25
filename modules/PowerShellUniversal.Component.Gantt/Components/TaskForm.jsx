@@ -65,6 +65,9 @@ function Leave({ labels, onStay, onLeave }) {
     );
 }
 
+// while a year is typed, a date field gives the years 0002, 0020 and 0202: no year a reader means
+const typed = (date) => date >= "1000";
+
 /** What is missing or wrong in the form, by field. */
 function problemsOf(form, values, labels) {
     const milestone = values.kind === "milestone";
@@ -74,8 +77,8 @@ function problemsOf(form, values, labels) {
     const percent = form.isNew || milestone || (progress === "" ? values.kind === "summary" : Number(progress) >= 0 && Number(progress) <= 100);
     return {
         ...(values.title.trim() ? {} : { title: labels.required }),
-        ...(form.summed || parseDate(values.start) ? {} : { start: labels.required }),
-        ...(form.summed || milestone || parseDate(end) ? {} : { end: labels.required }),
+        ...(form.summed || (typed(values.start) && parseDate(values.start)) ? {} : { start: labels.required }),
+        ...(form.summed || milestone || (typed(end) && parseDate(end)) ? {} : { end: labels.required }),
         ...(!form.summed && end && values.start && end < values.start ? { end: labels.endBeforeStart } : {}),
         ...(percent ? {} : { progress: labels.progressRange })
     };
@@ -110,12 +113,12 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     const milestone = values.kind === "milestone";
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
-    // another start keeps the length. While a year is typed, a date field gives the years 0002, 0020 and 0202: none of them moves the end
-    const lastStart = useRef(values.start);
+    // another start keeps the length; a year half typed moves no end, also when PSU mounts the form again meanwhile
+    const lastStart = useRef(typed(values.start) ? values.start : form.start);
     const moveStart = (start) => {
         if (saving) return;
         const from = lastStart.current;
-        const whole = start >= "1000";
+        const whole = typed(start);
         if (whole) lastStart.current = start;
         set({ start, ...(whole && !milestone ? { end: endAfter(from, start, values.end) } : {}) });
     };

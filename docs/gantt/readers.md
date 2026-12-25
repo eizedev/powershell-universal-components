@@ -22,7 +22,7 @@ or a menu entry you miss is switched off there. Try everything in the
 | let a task wait for another one | drag the dot at the end of the first bar to the second bar |
 | delete a task or a dependency | select it, then press Delete |
 
-There is no undo. A line under the chart names the old dates after each move.
+There is no undo. The chart asks before it deletes, unless the app switched the question off. A line under the chart names the old dates after each move.
 
 ## Tasks, phases and milestones
 
@@ -61,7 +61,7 @@ dependencies, and whether the task is shown as a task, a phase or a milestone. T
 | Alt + Shift + Up, Down | move the task among its siblings |
 | Alt + Shift + Right, Left | put the task a level deeper or higher |
 | Ctrl + C, X, V (Cmd on a Mac) | copy, cut, paste |
-| Delete, Backspace | ask to delete the selected tasks or the selected dependency |
+| Delete, Backspace | delete the selected tasks or the selected dependency |
 | Escape | close the form, the menu, or an enlarged chart |
 
 A right-click on a task opens a menu with the same actions.

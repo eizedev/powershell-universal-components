@@ -220,7 +220,7 @@ function New-UDGantt {
         columns          = $tableColumns
         markers          = ConvertTo-UDGanttMarker -InputObject $Markers -Name 'Markers'
         holidays         = ConvertTo-UDGanttMarker -InputObject $Holidays -Name 'Holidays'
-        views            = @($Views | ForEach-Object { $_.ToLowerInvariant() })
+        views            = @($Views.ToLowerInvariant() | Select-Object -Unique)
         view             = ($View ? $View : $Views[0]).ToLowerInvariant()
         export           = @(foreach ($format in $Export) { $format.ToLowerInvariant() })
         columnMenu       = $ColumnMenu.IsPresent

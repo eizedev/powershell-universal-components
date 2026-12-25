@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { callEndpoint, isFailure } from "./endpointAnswer.js";
+import { callEndpoint, isFailure, notRun } from "./endpointAnswer.js";
 
 /*
  * -DetailContent: an endpoint that returns PSU components for the selected item (New-UDTable,
  * buttons, live data). It runs when the selection changes; PSU renders its answer (props.render).
  * An answer belongs to the item it was asked for and shows only while that item is selected. A script
  * that fails answers with PSU's error record, whose message goes to the app's log: the panel then says
- * that the details could not be loaded (`failed`).
+ * that the details could not be loaded (`failed`), as it does when PSU did not run the script.
  * @returns {{ content: unknown, failed: boolean }}
  */
 export function useDetailContent(endpoint, payload) {
@@ -20,7 +20,7 @@ export function useDetailContent(endpoint, payload) {
             if (current) setAnswer({ id, content: failed ? null : content, failed });
         };
         // text is no component
-        callEndpoint(endpoint, payload).then((result) => show(typeof result === "string" ? null : result, isFailure(result)));
+        callEndpoint(endpoint, payload).then((result) => show(typeof result === "string" ? null : result, isFailure(result) || notRun(result)));
         return () => {
             current = false;
         };

@@ -1,4 +1,5 @@
 import { datesOf, parseDate, parseEnd } from "./dates.js";
+import { givenLinks } from "./given.js";
 import { closesCircle, dependencies } from "./links.js";
 import { typeOf } from "../../../shared/js/typeList.js";
 import { below, taskPayload } from "./tasks.js";
@@ -8,18 +9,20 @@ import { below, taskPayload } from "./tasks.js";
  */
 
 /** The form's values of a task the reader edits. */
-export function formOf(task, { tasks, links }, withLinks) {
+export function formOf(task, { tasks, links, given }, withLinks) {
     const { title, kind, type, progress } = taskPayload(task);
     const inside = new Set([task.id, ...below(tasks, task.id)]);
     const byId = new Map(tasks.map((t) => [t.id, t]));
     const names = namesOf(tasks);
+    // also through a phase nobody opened
+    const all = givenLinks(given);
     const above = new Set();
     for (let up = task.parent; up; up = byId.get(up)?.parent) above.add(up);
     return {
         id: task.id, title, kind, type: type ?? "", ...datesOf(task), progress: progress ?? "", summed: inside.size > 1 || Boolean(task.lazy),
         ...(withLinks ? {
             links: dependencies(task.id, links, (id) => byId.get(id)).before.map((l) => ({ id: l.link, source: l.id, text: names.get(l.id), type: l.type })),
-            others: tasks.filter((t) => !inside.has(t.id) && !above.has(t.id) && !closesCircle(links, t.id, task.id)).map((t) => ({ id: t.id, text: names.get(t.id) }))
+            others: tasks.filter((t) => !inside.has(t.id) && !above.has(t.id) && !closesCircle(all, t.id, task.id)).map((t) => ({ id: t.id, text: names.get(t.id) }))
         } : {})
     };
 }

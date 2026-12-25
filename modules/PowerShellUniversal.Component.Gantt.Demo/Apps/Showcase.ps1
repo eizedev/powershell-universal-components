@@ -1,7 +1,7 @@
 <#
     Showcase app for PowerShellUniversal.Component.Gantt: four pages with generated data.
     Change: a short plan in days, only to look at. Migration: a server migration over four months with
-    dependencies that a reader edits, and a table of requests from another tool that go into the plan.
+    dependencies that a reader edits, and a table of new issues from a tracker that go into the plan.
     Rollout: an update in rings; the sites of a ring load when it is opened, and the panel shows a PSU table
     with the devices. Roadmap: initiatives over the quarters with their details.
 
@@ -59,17 +59,14 @@ files,Move the file servers,task,work,move,9,26,0,Sam Lind,failover
 sql,Move the databases,task,work,move,10,26,0,Alex Roth,failover
 live,Everything runs on the new cluster,milestone,test,move,14,0,0,Kim Vogt,files sql
 '@ | ConvertFrom-Csv
-# what another tool would send; Week and Days as above, Phase is the id of a phase of the plan
-$requests = @'
-Id,Title,Source,Phase,Week,Days,Owner
-CHG-1042,Check the licences,Ticket system,prepare,0,5,Kim Vogt
-OPS-318,Open the firewall for the backup,DevOps board,build,4,12,Noa Berg
-CHG-1057,Move the print server,Ticket system,move,10,19,Sam Lind
-Row 12,Train the service desk,Excel file,move,12,12,Alex Roth
-'@ | ConvertFrom-Csv | ForEach-Object {
-    $start = $monday.AddDays(7 * [int]$_.Week)
-    [pscustomobject]@{ Id = $_.Id; Title = $_.Title; Source = $_.Source; Phase = $_.Phase; Owner = $_.Owner; Start = $start; End = $start.AddDays([int]$_.Days - 1) }
-}
+# what an issue tracker would send: an estimate in days and no dates. Phase is the id of the phase the app suggests:
+# one of the first two, so the new task is in sight without scrolling
+$issues = @'
+Id,Title,Label,Days,Phase,Owner
+#214,Check the licences,roadmap,5,prepare,Kim Vogt
+#219,Train the service desk,roadmap,3,prepare,Alex Roth
+#226,Open the firewall for the backup,roadmap,10,build,Noa Berg
+'@ | ConvertFrom-Csv
 #endregion
 
 #region Rollout data
@@ -169,42 +166,47 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             # the phases above it can have got other dates
             Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData
             Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id
-            # a request whose task is gone can be added again
-            Sync-UDElement -Id 'migration-requests'
+            # an issue whose task is gone can be added again
+            Sync-UDElement -Id 'migration-issues'
         } -OnLinkChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
             Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
-            New-UDTypography -Variant h6 -Text 'Requests from another tool'
-            New-UDTypography -Variant body2 -Style $introStyle -Text ('An app can fill the plan with what is already there: rows from a ticket system, ' +
-                'a DevOps board or an Excel file. "Add" puts a request into the plan above, so nobody types it again.')
-            New-UDDynamic -Id 'migration-requests' -Content {
+            New-UDTypography -Variant h6 -Text 'New issues for the plan'
+            New-UDTypography -Variant body2 -Style $introStyle -Text ('Issues from a tracker such as GitLab or GitHub that somebody marked with the label "roadmap". ' +
+                'They have an estimate, but no dates yet. "Add" puts one into the plan above, where you set its dates.')
+            New-UDDynamic -Id 'migration-issues' -Content {
                 . $migrationFile
-                New-UDTable -Id 'requests' -Dense -Data @(Get-MigrationRequest -Plan $Session:GanttMigration -Requests $requests) -Columns @(
-                    New-UDTableColumn -Property Id -Title 'Request'
+                New-UDTable -Id 'issues' -Dense -Data @(Get-MigrationIssue -Plan $Session:GanttMigration -Issues $issues) -Columns @(
+                    New-UDTableColumn -Property Id -Title 'Issue'
                     New-UDTableColumn -Property Title -Title 'Title'
-                    New-UDTableColumn -Property Source -Title 'From'
-                    New-UDTableColumn -Property Dates -Title 'Dates'
-                    New-UDTableColumn -Property Phase -Title 'Phase'
+                    New-UDTableColumn -Property Label -Title 'Label'
+                    New-UDTableColumn -Property Estimate -Title 'Estimate'
                     New-UDTableColumn -Property Planned -Title 'Plan' -Render {
-                        $request = $EventData
-                        if ($request.Planned) { New-UDTypography -Variant body2 -Text 'In the plan' }
+                        $issue = $EventData
+                        if ($issue.Planned) { New-UDTypography -Variant body2 -Text 'In the plan' }
                         else {
-                            New-UDButton -Id "add-$($request.Id)" -Text 'Add' -Size small -Variant outlined -OnClick {
+                            New-UDButton -Id "add-$($issue.Id -replace '\D')" -Text 'Add' -Size small -Variant outlined -OnClick {
+                                . $migrationFile
+                                # the plan can have changed since the table was drawn
+                                $row = Get-MigrationIssue -Plan $Session:GanttMigration -Issues ($issues | Where-Object Id -EQ $issue.Id)
                                 Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'Add to the plan?' } -Content {
-                                    foreach ($name in 'Title', 'Dates', 'Phase', 'Owner') { New-UDTypography -Variant body2 -Text "${name}: $($request.$name)" }
+                                    foreach ($name in 'Title', 'Phase', 'Owner') { New-UDTypography -Variant body2 -Text "${name}: $($row.$name)" }
+                                    New-UDTypography -Variant body2 -Style $introStyle -Text "Suggested dates: $($row.Dates) (from the estimate of $($row.Estimate))"
+                                    New-UDTypography -Variant body2 -Text 'You can change the dates in the plan: drag the bar, or double-click it.'
                                 } -Footer {
                                     New-UDButton -Text 'Cancel' -Variant text -OnClick { Hide-UDModal }
                                     New-UDButton -Text 'Add to the plan' -OnClick {
                                         try {
                                             $ErrorActionPreference = 'Stop'
                                             . $migrationFile
-                                            Add-MigrationRequest -Plan $Session:GanttMigration -Request ($requests | Where-Object Id -EQ $request.Id)
+                                            $added = Add-MigrationIssue -Plan $Session:GanttMigration -Issue ($issues | Where-Object Id -EQ $issue.Id)
                                             Send-MigrationPlan -Plan $Session:GanttMigration
-                                            Sync-UDElement -Id 'migration-requests'
+                                            Sync-UDElement -Id 'migration-issues'
                                             Hide-UDModal
+                                            Show-UDToast -Message """$($added.Title)"" is in the plan now. Phase: $($added.Phase)."
                                         }
                                         catch { Show-UDToast -Message $_.Exception.Message }
                                     }

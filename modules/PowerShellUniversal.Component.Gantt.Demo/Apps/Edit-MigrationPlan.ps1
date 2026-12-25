@@ -2,7 +2,7 @@
     What the Migration page of the showcase does with a reader's changes. Every function checks what it
     gets: $EventData comes from the browser. A plan is @{ Tasks; Links }, both dictionaries by id; a task
     has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list),
-    and Request when it came from the table of requests.
+    and Issue when it came from the table of issues.
     The functions throw when a change is not allowed: the chart then takes it back, and PowerShell Universal
     shows the text of the error. So the texts are fixed and written for the reader.
 #>
@@ -81,8 +81,10 @@ function Set-MigrationChange([hashtable]$Plan, [object]$Data) {
 
 function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     # a new task or a copy; returns its id
-    if ($Plan.Tasks.Count -ge $MaxTasks) { throw "The demo keeps at most $MaxTasks tasks; delete one first." }
     $source = if ($Data.copyOf) { $Plan.Tasks[[string]$Data.copyOf] }
+    # a copied phase brings the tasks below it; read before the copy is there, which can stand among them
+    $below = @(if ($source) { Get-MigrationBranch -Plan $Plan -Id $source.Id | Select-Object -Skip 1 | ForEach-Object { $Plan.Tasks[$_] } })
+    if ($Plan.Tasks.Count + $below.Count -ge $MaxTasks) { throw "The demo keeps at most $MaxTasks tasks; delete one first." }
     if (($Data.copyOf -and -not $source) -or ($Data.target -and -not $Plan.Tasks.Contains([string]$Data.target))) { throw 'That task is gone.' }
     $title = ([string]$Data.title).Trim()
     if (-not $title -or $title.Length -gt 100) { throw 'A title has 1 to 100 characters.' }
@@ -105,30 +107,59 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     }
     $place = 0
     foreach ($sibling in @($Plan.Tasks.Values | Where-Object Parent -EQ $parent | Sort-Object Order)) { $sibling.Order = $place++ }
+    if ($below) { Copy-MigrationBranch -Plan $Plan -Tasks $below -Ids @{ $source.Id = $id } -Shift ($start - $source.Start) }
     $id
 }
 
-function Get-MigrationRequest([hashtable]$Plan, [object[]]$Requests) {
-    # the rows of the table of requests; Planned says whether a task of the plan came from the request
+function Copy-MigrationBranch([hashtable]$Plan, [object[]]$Tasks, [hashtable]$Ids, [timespan]$Shift) {
+    # the tasks below a copied phase and the dependencies between them; $Ids holds the new id of each task copied so far
+    foreach ($task in $Tasks) {
+        $copy = $task.PSObject.Copy()
+        $copy.PSObject.Properties.Remove('Issue')    # the copy did not come from the issue
+        $copy.Id = $Ids[$task.Id] = [guid]::NewGuid().ToString('n')
+        $copy.Parent = $Ids[$task.Parent]
+        $copy.Start = $task.Start + $Shift
+        if ($task.End) { $copy.End = $task.End + $Shift }
+        if ($null -ne $task.Progress) { $copy.Progress = 0 }
+        $Plan.Tasks[$copy.Id] = $copy
+    }
+    foreach ($link in @($Plan.Links.Values | Where-Object { $Ids.Contains($_.Source) -and $Ids.Contains($_.Target) })) {
+        $id = [guid]::NewGuid().ToString('n')
+        $Plan.Links[$id] = [pscustomobject]@{ Id = $id; Source = $Ids[$link.Source]; Target = $Ids[$link.Target]; Type = $link.Type }
+    }
+}
+
+function Get-MigrationIssue([hashtable]$Plan, [object[]]$Issues) {
+    # the rows of the table of issues, each with the dates it would get; Planned says whether a task of the plan came from it
     $culture = [cultureinfo]'en-GB'
-    foreach ($request in $Requests) {
+    $today = (Get-Date).Date
+    $nextMonday = $today.AddDays(7 - (([int]$today.DayOfWeek + 6) % 7))
+    foreach ($issue in $Issues) {
+        # an issue has an estimate and no dates: it begins next week, or with its phase
+        $phase = $Plan.Tasks[$issue.Phase]
+        $start = $phase -and $phase.Start -gt $nextMonday ? $phase.Start : $nextMonday
+        $end = $start.AddDays([int]$issue.Days - 1)
         [pscustomobject]@{
-            Id = $request.Id; Title = $request.Title; Source = $request.Source; Owner = $request.Owner; Phase = [string]$Plan.Tasks[$request.Phase].Title
-            Dates = '{0} - {1}' -f $request.Start.ToString('d MMM yyyy', $culture), $request.End.ToString('d MMM yyyy', $culture)
-            Planned = $request.Id -in @($Plan.Tasks.Values.Request)
+            Id = $issue.Id; Title = $issue.Title; Label = $issue.Label; Estimate = "$($issue.Days) days"; Owner = $issue.Owner; Phase = $phase ? $phase.Title : 'None'
+            Start = $start; End = $end; Dates = '{0} - {1}' -f $start.ToString('d MMM yyyy', $culture), $end.ToString('d MMM yyyy', $culture)
+            Planned = $issue.Id -in @($Plan.Tasks.Values.Issue)
         }
     }
 }
 
-function Add-MigrationRequest([hashtable]$Plan, [object]$Request) {
-    # a request becomes a task of its phase, once; without the phase it stands at the end of the plan
-    if (-not $Request) { throw 'That request is gone.' }
-    if ($Request.Id -in @($Plan.Tasks.Values.Request)) { throw 'That request is in the plan already.' }
-    $task = @{ kind = 'task'; type = 'work'; title = $Request.Title; start = $Request.Start.ToString('yyyy-MM-dd'); end = $Request.End.ToString('yyyy-MM-dd') }
-    if ($Plan.Tasks.Contains($Request.Phase)) { $task.parent = $Request.Phase }
-    $id = Add-MigrationTask -Plan $Plan -Data $task
-    $Plan.Tasks[$id].Owner = $Request.Owner
-    $Plan.Tasks[$id] | Add-Member -NotePropertyName Request -NotePropertyValue $Request.Id
+function Add-MigrationIssue([hashtable]$Plan, [object]$Issue) {
+    # an issue becomes a task of its phase, once; without the phase it stands at the end of the plan. Returns its row
+    if (-not $Issue) { throw 'That issue is gone.' }
+    $row = Get-MigrationIssue -Plan $Plan -Issues $Issue
+    if ($row.Planned) { throw 'That issue is in the plan already.' }
+    $task = @{ kind = 'task'; type = 'work'; title = $row.Title; start = $row.Start.ToString('yyyy-MM-dd'); end = $row.End.ToString('yyyy-MM-dd') }
+    if ($Plan.Tasks.Contains($Issue.Phase)) { $task.parent = $Issue.Phase }
+    $added = $Plan.Tasks[(Add-MigrationTask -Plan $Plan -Data $task)]
+    $added.Owner = $row.Owner
+    $added | Add-Member -NotePropertyName Issue -NotePropertyValue $row.Id
+    # the phases above it reach at least to its end
+    for ($phase = $Plan.Tasks[$added.Parent]; $phase; $phase = $Plan.Tasks[$phase.Parent]) { if ($phase.End -lt $added.End) { $phase.End = $added.End } }
+    $row
 }
 
 function Remove-MigrationTask([hashtable]$Plan, [string]$Id) {
@@ -160,6 +191,6 @@ function Send-MigrationPlan([hashtable]$Plan) {
 
 function ConvertTo-MigrationTask([hashtable]$Plan) {
     $Plan.Tasks.Values | Sort-Object Order | ConvertTo-UDGanttData -Fields Owner -Details {
-        [ordered]@{ Owner = $_.Owner; Request = $_.Request; Note = $_.Progress -ge 100 ? 'Done.' : $null }
+        [ordered]@{ Owner = $_.Owner; Issue = $_.Issue; Note = $_.Progress -ge 100 ? 'Done.' : $null }
     }
 }

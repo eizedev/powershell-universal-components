@@ -26,13 +26,13 @@ function spoken(task, { labels, locale }) {
     return `, ${rangeText(datesOf(task), dateFormat(locale))}${task.broken ? `, ${labels.brokenTask}` : ""}`;
 }
 
-/** @param {() => {font: string, sign: number, room: number, gap: number, width: number, links: object[]}} measure the bars' font, the width of the sign of broken dates, the sizes titlePlace takes and SVAR's links
+/** @param {() => {font: string, strong: string, sign: number, room: number, gap: number, width: number, links: object[]}} measure the bars' font, that of phases, the width of the sign of broken dates, the sizes titlePlace takes and SVAR's links
  * @param {() => {labels: Record<string, string>, locale: string}} words */
 export function createTaskBar(measure, words) {
     return function TaskBar({ data }) {
         const { table, selected } = useContext(Bars);
-        const { font, sign, links, ...size } = measure();
-        const text = textWidth(data.text, font) + (data.broken ? sign : 0);
+        const { font, strong, sign, links, ...size } = measure();
+        const text = textWidth(data.text, data.type === "summary" ? strong : font) + (data.broken ? sign : 0);
         const place = titlePlace(data, text, size);
         const linked = place && linkedSides(data.id, links)[place.includes("before") ? "start" : "end"];
         return (

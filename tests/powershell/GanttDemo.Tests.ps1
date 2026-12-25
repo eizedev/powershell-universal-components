@@ -134,19 +134,33 @@ Describe 'Gantt demo module' {
             (Invoke-Handler $chart 'detailContent' @{ id = 'ring1-1'; type = 'site'; progress = 40 }).Data.State | Should -Be 'Updated', 'Updated', 'Waiting', 'Waiting', 'Waiting'
             Invoke-Handler $chart 'detailContent' @{ id = 'ring1'; type = 'ring' } | Should -BeNullOrEmpty
         }
-        It 'puts a request into its phase once, and again after its task was deleted' {
+        It 'puts an issue into its phase once, and again after its task was deleted' {
             . (Join-Path $script:demo 'Apps' 'Edit-MigrationPlan.ps1')
-            $requests | Should -HaveCount 4
-            foreach ($request in $requests) { $script:plan.Tasks[$request.Phase].Kind | Should -Be 'summary' -Because $request.Id }
-            (Get-MigrationRequest -Plan $script:plan -Requests $requests).Planned | Should -Not -Contain $true
-            Add-MigrationRequest -Plan $script:plan -Request $requests[1]
-            $task = $script:plan.Tasks.Values | Where-Object Request -EQ $requests[1].Id
-            $task.Title, $task.Parent, $task.Owner, $task.Start | Should -Be $requests[1].Title, 'build', 'Noa Berg', $requests[1].Start
-            (Get-MigrationRequest -Plan $script:plan -Requests $requests | Where-Object Planned).Id | Should -Be $requests[1].Id
-            { Add-MigrationRequest -Plan $script:plan -Request $requests[1] } | Should -Throw 'That request is in the plan already.'
-            { Add-MigrationRequest -Plan $script:plan -Request $null } | Should -Throw 'That request is gone.'
+            $issues | Should -HaveCount 3
+            foreach ($issue in $issues) { $script:plan.Tasks[$issue.Phase].Kind | Should -Be 'summary' -Because $issue.Id }
+            (Get-MigrationIssue -Plan $script:plan -Issues $issues).Planned | Should -Not -Contain $true
+            $row = Add-MigrationIssue -Plan $script:plan -Issue $issues[2]
+            $task = $script:plan.Tasks.Values | Where-Object Issue -EQ $issues[2].Id
+            $task.Title, $task.Parent, $task.Owner, $task.Start, $task.End | Should -Be $issues[2].Title, 'build', 'Noa Berg', $row.Start, $row.Start.AddDays(9)
+            (Get-MigrationIssue -Plan $script:plan -Issues $issues | Where-Object Planned).Id | Should -Be $issues[2].Id
+            { Add-MigrationIssue -Plan $script:plan -Issue $issues[2] } | Should -Throw 'That issue is in the plan already.'
+            { Add-MigrationIssue -Plan $script:plan -Issue $null } | Should -Throw 'That issue is gone.'
             Invoke-Handler $script:charts.Migration 'onDelete' @{ id = $task.Id; changes = @() }
-            (Get-MigrationRequest -Plan $script:plan -Requests $requests).Planned | Should -Not -Contain $true
+            (Get-MigrationIssue -Plan $script:plan -Issues $issues).Planned | Should -Not -Contain $true
+        }
+        It 'suggests dates from next Monday or the start of the phase, and the phase grows with a longer task' {
+            . (Join-Path $script:demo 'Apps' 'Edit-MigrationPlan.ps1')
+            Mock Get-Date { [datetime]'2027-03-03 10:00' }
+            $plan = @{ Links = [ordered]@{}; Tasks = [ordered]@{
+                    now = [pscustomobject]@{ Id = 'now'; Title = 'Now'; Kind = 'summary'; Parent = ''; Start = [datetime]'2027-02-01'; End = [datetime]'2027-03-09'; Progress = $null; Order = 0 }
+                    later = [pscustomobject]@{ Id = 'later'; Title = 'Later'; Kind = 'summary'; Parent = 'now'; Start = [datetime]'2027-04-05'; End = [datetime]'2027-04-30'; Progress = $null; Order = 0 }
+                }
+            }
+            $new = foreach ($phase in 'now', 'later', 'gone') { [pscustomobject]@{ Id = "#$phase"; Title = $phase; Label = 'roadmap'; Days = '5'; Phase = $phase; Owner = 'Kim' } }
+            $rows = foreach ($issue in $new) { Add-MigrationIssue -Plan $plan -Issue $issue }
+            $rows.Dates | Should -Be '8 Mar 2027 - 12 Mar 2027', '5 Apr 2027 - 9 Apr 2027', '8 Mar 2027 - 12 Mar 2027'
+            $rows.Phase | Should -Be 'Now', 'Later', 'None'
+            $plan.Tasks['now'].End, $plan.Tasks['later'].End | Should -Be ([datetime]'2027-04-09'), ([datetime]'2027-04-30')
         }
         It 'saves a moved task and its place' {
             Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'cluster'; index = 1; changes = @(Change 'cluster' @{ start = '2027-01-04'; end = '2027-01-06'; index = 1 }) }
@@ -194,6 +208,32 @@ Describe 'Gantt demo module' {
             ($script:plan.Tasks.Values | Where-Object Title -EQ 'Copy').Type | Should -Be 'test'
             $global:GanttDemoSent.Id | Should -Be 'migration'
             $global:GanttDemoSent.Properties.tasks | Should -HaveCount $script:plan.Tasks.Count
+        }
+        It 'copies a phase with its tasks and the dependencies between them, a week later' {
+            $tasks = $script:plan.Tasks; $links = $script:plan.Links
+            $script:plan.Tasks = [ordered]@{}; $script:plan.Links = [ordered]@{}
+            foreach ($id in $tasks.Keys) { $script:plan.Tasks[$id] = $tasks[$id].PSObject.Copy() }
+            foreach ($id in $links.Keys) { $script:plan.Links[$id] = $links[$id] }
+            try {
+                $phase = $tasks['build']
+                $old = @($tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order)
+                # into itself: the copy is no part of what is copied
+                Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'Build again'; start = $phase.Start.AddDays(7).ToString('yyyy-MM-dd'); end = $phase.End.AddDays(7).ToString('yyyy-MM-dd'); parent = 'build'; target = 'build'; place = 'child'; copyOf = 'build' }
+                $copy = $script:plan.Tasks.Values | Where-Object Title -EQ 'Build again'
+                $new = @($script:plan.Tasks.Values | Where-Object Parent -EQ $copy.Id | Sort-Object Order)
+                $new.Title | Should -Be $old.Title
+                $new.Start | Should -Be $old.Start.AddDays(7)
+                $inside = { param($Links, $Ids) @($Links.Values | Where-Object { $_.Source -in $Ids -and $_.Target -in $Ids }).Count }
+                & $inside $script:plan.Links $new.Id | Should -Be (& $inside $links $old.Id)
+                & $inside $links $old.Id | Should -BeGreaterThan 0
+                $script:plan.Tasks.Count | Should -Be ($tasks.Count + 1 + $old.Count)
+            } finally { $script:plan.Tasks = $tasks; $script:plan.Links = $links }
+        }
+        It 'stops at an error in every script that changes the plan' {
+            # without it PSU would report a change as saved that was not
+            foreach ($name in 'onChange', 'onCreate', 'onDelete', 'onLinkChange') {
+                $script:charts.Migration[$name].ScriptBlock.ToString().Trim() | Should -Match '^\$ErrorActionPreference = .Stop.' -Because $name
+            }
         }
         It 'keeps at most 100 tasks' {
             $saved = $script:plan.Tasks
