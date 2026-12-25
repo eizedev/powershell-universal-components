@@ -1,7 +1,7 @@
-import { safeUrl } from "../../../shared/js/address.js";
+import { safeUrl } from "./address.js";
 
 /*
- * The detail panel's blocks, as ConvertTo-UDEventCalendarData sends them: data only, never markup or
+ * The detail panel's blocks, as the modules' ConvertTo-UD*Data commands send them: data only, never markup or
  * code. Each block is { label, kind, ... }:
  *   text     value: a string
  *   list     items: strings

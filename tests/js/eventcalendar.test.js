@@ -2,13 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { safeUrl } from "../../shared/js/address.js";
-import { blockSummary, blockText, normalizeBlocks } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
+import { blockSummary, blockText, normalizeBlocks } from "../../shared/js/blockData.js";
 import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
-import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/types.js";
+import { typeList, typeOf } from "../../shared/js/typeList.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
-import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
+import { answerRows, parseAnswer } from "../../shared/js/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
 import { isSpacer, spacersFor } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/spacers.js";
 import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
@@ -303,7 +303,7 @@ test("the run history's date labels thin out to what fits and always show the ne
 });
 
 test("full screen is offered only where the browser has the API", async () => {
-    const { fullScreenSupported } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/fullScreen.js");
+    const { fullScreenSupported } = await import("../../shared/js/fullScreen.js");
     assert.equal(fullScreenSupported(undefined), false);
     assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
 });
@@ -411,7 +411,7 @@ test("a malformed -Locale falls back to the browser's language instead of stoppi
 });
 
 test("a failed endpoint is told from an answer: PSU's error record, as text or parsed", async () => {
-    const { isError } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const { isError } = await import("../../shared/js/answer.js");
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
     assert.equal(isError(record), true);
     assert.equal(isError(parseAnswer(JSON.stringify(record))), true);
@@ -420,7 +420,7 @@ test("a failed endpoint is told from an answer: PSU's error record, as text or p
 });
 
 test("a called endpoint failed when its script or the request failed, not when it answered or returned nothing", async () => {
-    const { endpointFailed } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const { endpointFailed } = await import("../../shared/js/answer.js");
     const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
     assert.equal(await endpointFailed(Promise.resolve(JSON.stringify(record))), true);
     assert.equal(await endpointFailed(Promise.reject(new Error("offline"))), true);

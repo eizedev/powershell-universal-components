@@ -1,5 +1,5 @@
-import { blockText, normalizeBlocks } from "./blockData.js";
-import { typeOf } from "./types.js";
+import { blockText, normalizeBlocks } from "../../../shared/js/blockData.js";
+import { typeOf } from "../../../shared/js/typeList.js";
 import { pad } from "./dates.js";
 import { isSpacer } from "./spacers.js";
 

@@ -1,5 +1,6 @@
 import React from "react";
-import Blocks from "./Blocks";
+import DetailBlocks from "../../../shared/js/DetailBlocks";
+import History from "./History";
 import Icon from "./Icon";
 import { localeOf } from "./options.js";
 
@@ -34,7 +35,8 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
             {/* keyed by the event, so a block's own state (the run history's Tab stop) starts afresh */}
-            <Blocks key={event.id} blocks={x.details || []} labels={labels} onAction={onAction} />
+            <DetailBlocks key={event.id} prefix="udec" blocks={x.details || []} onAction={onAction}
+                history={{ title: labels.runs, render: (block) => <History block={block} labels={labels} /> }} />
             {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
             {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
             {(actions.length > 0 || canDelete) && <div className="udec-actions">

@@ -1,9 +1,9 @@
-function ConvertTo-UDEventCalendarList {
+function ConvertTo-PSUComponentNameList {
     <#
     .SYNOPSIS
         Names with labels, from a dictionary or a list of names, as a list the browser keeps in order.
     .DESCRIPTION
-        -Types and -Actions of New-UDEventCalendar take @{ name = 'label' } ([ordered] keeps the order)
+        Parameters such as -Types and -Actions take @{ name = 'label' } ([ordered] keeps the order)
         or plain names. A label can be a dictionary with the label under <LabelKey> and an icon name
         (@{ text = 'Open'; icon = 'open' }), which the browser draws when it knows the name. PSU would send an
         [ordered] dictionary as key/value pairs, so the result is a list of objects: { name, <LabelKey> } and icon when one is given.
@@ -12,7 +12,7 @@ function ConvertTo-UDEventCalendarList {
     .PARAMETER LabelKey
         The property that holds the label: label for types, text for actions.
     .EXAMPLE
-        ConvertTo-UDEventCalendarList -InputObject ([ordered]@{ patch = 'Patch window'; backup = 'Backup' }) -LabelKey label
+        ConvertTo-PSUComponentNameList -InputObject ([ordered]@{ patch = 'Patch window'; backup = 'Backup' }) -LabelKey label
     .OUTPUTS
         System.Management.Automation.PSCustomObject[]
     #>

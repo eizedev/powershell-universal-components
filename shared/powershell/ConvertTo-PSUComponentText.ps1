@@ -1,11 +1,11 @@
-function ConvertTo-UDEventCalendarText {
+function ConvertTo-PSUComponentText {
     <#
     .SYNOPSIS
         A detail value as text: dates as yyyy-MM-dd HH:mm, everything else as PowerShell writes it.
     .PARAMETER Value
         The value.
     .EXAMPLE
-        ConvertTo-UDEventCalendarText (Get-Date)
+        ConvertTo-PSUComponentText (Get-Date)
     .OUTPUTS
         System.String
     #>

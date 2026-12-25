@@ -1,10 +1,10 @@
 /*
- * What a -LoadEvents, -DetailContent or -OnDelete endpoint answered, as PSU hands it to the browser.
+ * What an endpoint of an app (-LoadEvents, -DetailContent, -OnDelete) answered, as PSU hands it to the browser.
  */
 
 /**
  * The rows an endpoint returned. PSU sends a script block's output as one array, so the one array
- * ConvertTo-UDEventCalendarData returns arrives inside another: nested arrays are joined into one list.
+ * a ConvertTo-UD*Data command returns arrives inside another: nested arrays are joined into one list.
  */
 export function answerRows(answer) {
     const parsed = parseAnswer(answer);

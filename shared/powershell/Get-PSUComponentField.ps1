@@ -1,9 +1,9 @@
-function Get-UDEventCalendarField {
+function Get-PSUComponentField {
     <#
     .SYNOPSIS
         One mapped value of a row: a column, matched without regard to case, or a script block's result.
     .DESCRIPTION
-        ConvertTo-UDEventCalendarData maps its -Title, -Start, -Resource and the rest with it. A string
+        The modules' ConvertTo-UD*Data commands map their -Title, -Start and the rest with it. A string
         names a column of the row; a script block runs with the row as $_ (dates in it are ISO 8601 text
         already). Dates a script block returns become ISO 8601 text.
     .PARAMETER Row
@@ -11,7 +11,7 @@ function Get-UDEventCalendarField {
     .PARAMETER Map
         The column name or script block; $null gives $null.
     .EXAMPLE
-        Get-UDEventCalendarField -Row $row -Map 'Start'
+        Get-PSUComponentField -Row $row -Map 'Start'
     .OUTPUTS
         System.Object
     #>

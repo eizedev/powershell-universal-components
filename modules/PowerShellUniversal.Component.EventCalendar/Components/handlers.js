@@ -4,7 +4,7 @@ import { scrollTimeline } from "./timelineScroll.js";
 import { isSpacer, syncSpacers } from "./spacers.js";
 import { fitSubtitles } from "./subtitles.js";
 import { clockIn, openTime } from "./navigation.js";
-import { answerRows, isError, parseAnswer } from "./answer.js";
+import { answerRows, isError, parseAnswer } from "../../../shared/js/answer.js";
 import { timeZoneOf } from "./dates.js";
 import { localeOf } from "./options.js";
 

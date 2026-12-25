@@ -1,8 +1,8 @@
 import React from "react";
 import Icon from "./Icon";
-import ExportMenu from "./ExportMenu";
+import ExportMenu from "../../../shared/js/ExportMenu";
 import { VIEW_ICON } from "./icons.js";
-import { useRowFit } from "./useRowFit.js";
+import { useRowFit } from "../../../shared/js/useRowFit.js";
 
 /*
  * The toolbar, two rows in reading and Tab order:
@@ -27,7 +27,7 @@ function Command({ icon, label, className = "", ...rest }) {
 }
 
 export function DataBar({ labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, frame }) {
-    const row = useRowFit();
+    const row = useRowFit("udec");
     return (
         <div ref={row} className="udec-bar udec-data-bar">
             {search && (
@@ -51,7 +51,7 @@ export function DataBar({ labels, search, query, onQuery, types, hidden, onToggl
                 </div>
             )}
             <div className="udec-bar-end udec-group">
-                {formats.length > 0 && <ExportMenu labels={labels} formats={formats} onExport={onExport} />}
+                {formats.length > 0 && <ExportMenu prefix="udec" Icon={Icon} labels={labels} formats={formats} onExport={onExport} />}
                 {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
                 <Command icon={frame.enlarged ? "reduce" : "enlarge"} label={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)} />
                 {frame.fullOk && (
@@ -63,7 +63,7 @@ export function DataBar({ labels, search, query, onQuery, types, hidden, onToggl
 }
 
 export function ViewBar({ labels, nav, views, go }) {
-    const row = useRowFit();
+    const row = useRowFit("udec");
     return (
         <div ref={row} className="udec-bar udec-view-bar">
             <div className="udec-group udec-bar-start">

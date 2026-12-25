@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "../../../shared/js/useLatest.js";
-import { endpointFailed } from "./answer.js";
+import { endpointFailed } from "../../../shared/js/answer.js";
 import { timeZoneOf } from "./dates.js";
 import { eventPayload, overlaps } from "./events.js";
 import { isSpacer } from "./spacers.js";

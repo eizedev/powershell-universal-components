@@ -1,16 +1,16 @@
 /*
- * Event types: the -Types of New-UDEventCalendar in their order, or the types of the events in the
- * order they first appear. Each type gets the colour slot of its position (1-12, then again from 1);
- * the slot's colour is a theme token (eventcalendar.css), never set here.
+ * The types of a component's items: -Types in their order, then the types of the items in the order they
+ * first appear. Each type gets the colour slot of its position (1-12, then again from 1); the slot's
+ * colour is a theme token in the module's stylesheet, never set here.
  */
 export const TYPE_SLOTS = 12;
 
 /**
  * @param {Array<{name: string, label?: string}> | null | undefined} declared
- * @param {Array<{type?: string}>} events
+ * @param {Array<{type?: string}>} items
  * @returns {Array<{name: string, label: string, slot: number}>}
  */
-export function typeList(declared, events) {
+export function typeList(declared, items) {
     const list = [];
     const seen = new Set();
     const add = (name, label) => {
@@ -21,7 +21,7 @@ export function typeList(declared, events) {
         list.push({ name: key, label: label ? String(label) : key, slot: (list.length % TYPE_SLOTS) + 1 });
     };
     for (const t of Array.isArray(declared) ? declared : []) add(t && t.name, t && t.label);
-    for (const e of Array.isArray(events) ? events : []) add(e && e.type);
+    for (const e of Array.isArray(items) ? items : []) add(e && e.type);
     return list;
 }
 

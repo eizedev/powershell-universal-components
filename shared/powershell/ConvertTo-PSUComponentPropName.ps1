@@ -1,12 +1,12 @@
-function ConvertTo-UDEventCalendarPropName {
+function ConvertTo-PSUComponentPropName {
     <#
     .SYNOPSIS
-        A parameter or view name with its first letter in lower case, as the browser reads it
+        A parameter, view or option name with its first letter in lower case, as the browser reads it
         (OnChange -> onChange, ResourceTimelineWeek -> resourceTimelineWeek).
     .PARAMETER Name
         The name.
     .EXAMPLE
-        ConvertTo-UDEventCalendarPropName 'ResourceTimelineWeek'
+        ConvertTo-PSUComponentPropName 'ResourceTimelineWeek'
     .OUTPUTS
         System.String
     #>
