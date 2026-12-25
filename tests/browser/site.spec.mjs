@@ -2040,6 +2040,23 @@ test("Perspective: status bar and settings follow the app, not the operating sys
     await page.locator("[data-md-component=palette] label:visible").first().click();
     await expect(viewer.locator("#status_bar")).toHaveCSS("background-color", "rgb(36, 37, 38)");
     await expect(viewer.locator("#settings_panel")).toHaveCSS("background-color", "rgb(36, 37, 38)");
+
+    // the chart picker shades the entry under the pointer, and never turns it white
+    await viewer.locator("#plugin_selector_container").click();
+    const entry = viewer.locator("#plugin_selector_container .plugin-select-item").nth(3);
+    await entry.hover();
+    await expect(entry).toHaveCSS("background-color", /0\.15\)$/);
+
+    // a second view follows the switch too
+    await page.keyboard.press("Escape");
+    await viewer.evaluate(async (v) => {
+        const { table, theme } = await v.save();
+        await v.addPanel({ table, theme });
+    });
+    await expect(viewer.locator("perspective-viewer-tab")).toHaveCount(2);
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    const themes = () => viewer.evaluate(async (v) => Promise.all(v.getPanelNames().map(async (panel) => (await v.save({ panel })).theme)));
+    await expect.poll(themes).toEqual(["Pro Light", "Pro Light"]);
 });
 
 test("Perspective: the only view cannot be closed", async ({ page }) => {

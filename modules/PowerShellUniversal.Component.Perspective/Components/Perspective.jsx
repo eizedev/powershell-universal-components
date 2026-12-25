@@ -37,12 +37,12 @@ async function filledTable(worker, schema, rows) {
 /*
  * Pro Dark inverts the plugin selector on hover (white background, dark text), which flashes white
  * in a dark app. The rule lives in the viewer's shadow root, so the override goes there: the hover
- * takes the theme's own highlight instead.
+ * takes a light shade of the text colour instead, in both modes.
  */
 // one class more than Perspective's rule (which has two ids), so it wins whatever order the sheets
 // are in (Perspective adopts its sheet again after a theme change, behind this one)
 const HOVER_SELECTOR = ":host #settings_panel #plugin_selector_container .plugin-select-item.plugin-select-item:hover";
-const HOVER_FIX = `${HOVER_SELECTOR} { background-color: var(--psp-active--background, rgba(39, 113, 170, 0.5)); color: var(--psp--color, inherit); } ${HOVER_SELECTOR} > .icon { background-color: var(--psp--color, currentColor); }`;
+const HOVER_FIX = `${HOVER_SELECTOR} { background-color: color-mix(in srgb, var(--psp--color, currentColor) 15%, transparent); color: var(--psp--color, inherit); } ${HOVER_SELECTOR} > .icon { background-color: var(--psp--color, currentColor); }`;
 
 // The x of a tab closes its panel, also the only one, which leaves an empty viewer. It shows only
 // while there is another panel. The rule lives in the shadow root of each tab.
@@ -69,12 +69,12 @@ function adjustStyles(viewer) {
     for (const tab of viewer ? viewer.querySelectorAll("perspective-viewer-tab") : []) adoptStyles(tab, SINGLE_TAB_FIX);
 }
 
-// The viewer's own interface (status bar, settings, menus) has a theme beside the one of its panel. Left
-// alone it follows the operating system, not the app.
+// The viewer's own interface (status bar, settings, menus) has a theme beside those of its panels. Left
+// alone it follows the operating system, not the app. A reader can open more panels from a tab's menu.
 async function showTheme(viewer, mode) {
     const theme = THEMES[mode] || THEMES.light;
     await viewer.restoreWorkspace({ theme });
-    await viewer.restore({ theme });
+    for (const panel of viewer.getPanelNames()) await viewer.restore({ theme }, { panel });
 }
 
 // a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
@@ -231,7 +231,9 @@ export default function Perspective(props) {
             adjustStyles(viewer);
             const current = tableRef.current;
             if (e.detail.panels.length || !current) return;
-            showTable(viewer, current.table, preparedRef.current, latest, modeRef).catch((err) => setError(String(err && err.message ? err.message : err)));
+            showTable(viewer, current.table, preparedRef.current, latest, modeRef)
+                .then((problems) => setError(problems.length ? problems.join("; ") : null))
+                .catch((err) => setError(String(err && err.message ? err.message : err)));
         };
         viewer.addEventListener("perspective-layout-update", onLayout);
         return () => viewer.removeEventListener("perspective-layout-update", onLayout);
