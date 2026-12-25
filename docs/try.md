@@ -83,7 +83,7 @@ What do our sites look like? Go on with the arrows, the dots or your finger.
 
 ## Tour
 
-How does a new colleague find their way around? Click Show me around. The arrow keys lead on, Escape ends it.
+How does a new colleague find their way around? Press Show me around. The arrow keys lead on, Escape ends it.
 
 <div class="psu-example" data-example="how-does-a-new-colleague-find-their-way-around"></div>
 

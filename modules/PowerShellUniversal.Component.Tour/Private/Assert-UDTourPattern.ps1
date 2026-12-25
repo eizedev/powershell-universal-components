@@ -22,7 +22,7 @@ function Assert-UDTourPattern {
     # .NET lets a start, an end or a word boundary repeat
     $repeated = [regex]::Match($plain, '(?:(?<!\\)[\^$]|\\[bB])(?:[*+?]|\{\d)').Value
     # it lets a look back repeat too, and two groups share a name
-    $look = [regex]::Match($plain, '\(\?<[=!][^()]*\)(?:[*+?]|\{\d)').Value
+    $look = [regex]::Match($plain, '\(\?<[=!](?:[^()]|\([^()]*\))*\)(?:[*+?]|\{\d)').Value
     $names = [regex]::Matches($plain, '\(\?<([A-Za-z_]\w*)>') | Group-Object -Property { $_.Groups[1].Value } -CaseSensitive
     $twice = ($names | Where-Object Count -GT 1 | Select-Object -First 1).Group.Value | Select-Object -Last 1
     $foreign = $escape, $group, $other, $repeated, $look, $twice | Where-Object { $_ } | Select-Object -First 1

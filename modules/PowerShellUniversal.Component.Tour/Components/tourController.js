@@ -118,7 +118,7 @@ class Tour {
         this.#ended = state;
         const props = this.#props;
         const event = { ...this.#payload(index), reason: state === "closed" || reason === "page" ? reason : state };
-        if (state !== "stopped") await this.#store.write({ version: props.version, state, step: index, at: Date.now() });
+        if (state !== "stopped") await this.#store.write({ version: props.version, state, step: index, name: this.#steps[index]?.name, at: Date.now() });
         signal("ended", { id: this.#id, state });
         callEndpoint(state === "finished" ? props.onFinish : props.onClose, event);
     }
@@ -255,7 +255,7 @@ class Tour {
     }
 
     async #startByItself() {
-        const index = firstStep(await this.#store.read(), this.#props, this.#steps.length);
+        const index = firstStep(await this.#store.read(), this.#props);
         if (index < 0) return;
         if (![0, index].some((at) => isOnPage(this.#steps[at]?.page))) {
             this.#waitForPage();

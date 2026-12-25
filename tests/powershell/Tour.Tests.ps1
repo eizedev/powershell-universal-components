@@ -67,6 +67,12 @@ Describe 'Scripts of the app' {
     }
 }
 
+Describe 'The id of a script' {
+    It 'has no letter that would cut the address PSU calls: <Id>' -ForEach @{ Id = 'orders #1'; Safe = 'orders_20__23_1-onFinish' }, @{ Id = 'a?b/c'; Safe = 'a_3f_b_2f_c-onFinish' }, @{ Id = 'first-steps.1'; Safe = 'first-steps.1-onFinish' } {
+        InModuleScope PowerShellUniversal.Component.Tour -Parameters $_ { Get-UDTourEndpointId -Id $Id -Prop onFinish | Should -BeExactly $Safe }
+    }
+}
+
 Describe 'What does not fit together' {
     It 'refuses <Case>' -ForEach @(
         @{ Case = 'a tour without a step'; Id = 'Parts'; Call = { New-UDTour -Id x -Steps { } } }
@@ -91,7 +97,7 @@ Describe 'What does not fit together' {
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
         @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
-        @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a)*b' } }
+        @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=(a))*b' } }
         @{ Case = 'two groups of one name'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<a>x)(?<a>y)' } }
         @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }

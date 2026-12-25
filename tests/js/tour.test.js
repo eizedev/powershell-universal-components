@@ -85,7 +85,7 @@ test("a key: the one the app names, or any that types", () => {
 
 test("the value of a radio group is the chosen button's, with its label", () => {
     const label = { textContent: " Paris " };
-    const group = (chosen) => ({ querySelectorAll: () => [1, 2, 3], querySelector: (css) => (css.includes(":checked") ? chosen : null) });
+    const group = (chosen) => ({ querySelectorAll: () => [1, 2, 3].map(() => ({ type: "radio" })), querySelector: (css) => (css.includes(":checked") ? chosen : null) });
     assert.deepEqual(valuesOf(group({ value: "par", closest: () => label })), ["par", "Paris"]);
     assert.deepEqual(valuesOf(group(null)), [""]);
 });
@@ -98,15 +98,18 @@ test("-OnCheck: $false or a text keeps the reader, everything else lets them go 
 });
 
 test("-AutoStart: once, again with a new version, and with -RepeatUntilFinished until the end", () => {
-    assert.equal(firstStep(null, {}, 5), 0);
+    const steps = (count) => Array.from({ length: count }, (_, i) => ({ name: `s${i}` }));
+    assert.equal(firstStep(null, { steps: steps(5) }), 0);
     const closed = { version: undefined, state: "closed", step: 2 };
-    assert.equal(firstStep(closed, {}, 5), -1, "closed counts as seen");
-    assert.equal(firstStep(closed, { repeatUntilFinished: true }, 5), 2, "goes on where the reader left");
-    assert.equal(firstStep(closed, { repeatUntilFinished: true }, 2), 1, "the tour got shorter");
-    assert.equal(firstStep({ state: "finished", step: 4 }, { repeatUntilFinished: true }, 5), -1);
-    assert.equal(firstStep({ version: "1", state: "finished", step: 4 }, { version: "2" }, 5), 0);
+    assert.equal(firstStep(closed, { steps: steps(5) }), -1, "closed counts as seen");
+    assert.equal(firstStep(closed, { repeatUntilFinished: true, steps: steps(5) }), 2, "goes on where the reader left");
+    assert.equal(firstStep(closed, { repeatUntilFinished: true, steps: steps(2) }), 1, "the tour got shorter");
+    assert.equal(firstStep({ ...closed, name: "s3" }, { repeatUntilFinished: true, steps: steps(5) }), 3, "another step came before it");
+    assert.equal(firstStep({ ...closed, name: "gone" }, { repeatUntilFinished: true, steps: steps(5) }), 2, "the step is gone");
+    assert.equal(firstStep({ state: "finished", step: 4 }, { repeatUntilFinished: true, steps: steps(5) }), -1);
+    assert.equal(firstStep({ version: "1", state: "finished", step: 4 }, { version: "2", steps: steps(5) }), 0);
     // a record someone changed by hand
-    assert.equal(firstStep({ state: "closed", step: "x" }, { repeatUntilFinished: true }, 5), 0);
+    assert.equal(firstStep({ state: "closed", step: "x" }, { repeatUntilFinished: true, steps: steps(5) }), 0);
 });
 
 test("hints and checklists: what is dismissed or done, for this version", () => {
@@ -166,8 +169,9 @@ test("the store: parts and names that look alike stay apart", async () => {
 });
 
 test("the value of a form is its first field, never a password beside others", () => {
-    const form = (...types) => ({ matches: () => false, textContent: "Sign in", querySelectorAll: (css) => (css.includes("radio") ? [] : types.map((type) => ({ type, value: `a ${type}` }))) });
+    const form = (...types) => ({ matches: () => false, textContent: "Sign in", querySelectorAll: () => types.map((type) => ({ type, value: `a ${type}` })) });
     assert.equal(valueOf(form("password", "hidden", "text")), "a text");
+    assert.equal(valueOf(form("text", "radio", "radio")), "a text");
     assert.equal(valueOf(form("password", "password")), "Sign in");
     assert.equal(valueOf(form("password")), "a password", "the step is about this field");
 });

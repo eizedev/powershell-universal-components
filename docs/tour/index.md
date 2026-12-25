@@ -10,13 +10,13 @@ description: "New-UDTour - guided tours in PSU apps that remember who has seen t
 `New-UDTour` lets an app explain itself. A window points at one component after another and says what it
 is for. It is built on [driver.js](https://driverjs.com/).
 
-- With `-AutoStart`, a tour starts by itself on a reader's first visit, and only then.
+- With `-AutoStart`, a tour starts by itself on a reader's first visit.
 - A step can wait until the reader has done it: clicked the button, chosen the value, typed the name.
 - One tour can lead over several pages of the app and into a modal.
 - [Hints](hints.md#hints) mark what is new, a [highlight](hints.md#highlights) shows one component from a
   script, and a [checklist](checklist.md) keeps the first steps at hand.
-- Everything works with the keyboard, in light and dark, and on a phone. It is built for screen readers too,
-  but [not tested with one yet](themes.md#keyboard-and-screen-readers).
+- Everything works with the keyboard, in light and dark, and in a window as narrow as a phone's. It is built for screen
+  readers too, but [not tested with one yet](themes.md#keyboard-and-screen-readers).
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Tour

@@ -7,7 +7,7 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ### Changed
 
-- The code that calls the app's scripts and waits for their answer is now shared with the tour module. Forms behave as before.
+- The code that calls the app's scripts and waits for their answer is now shared with the tour module; forms behave as before.
 
 ## [0.1.0] - 2026-12-23
 

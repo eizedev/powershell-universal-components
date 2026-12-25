@@ -35,8 +35,7 @@ of your PSU repository. Then use `New-UDTour` in any app. To update, see
 ## Security notes
 
 A tour is help, not a lock: a reader can end it or skip a step. Check rights and values in the script that does the
-work. `$EventData` comes from the browser. Titles and texts show as plain text. What a reader has seen is kept in
-their browser. See [Security](https://powershell-universal-components.eize.dev/tour/events/#security).
+work. See [Security](https://powershell-universal-components.eize.dev/tour/events/#security).
 
 ## License
 

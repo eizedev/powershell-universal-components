@@ -40,10 +40,13 @@ export const storeOf = (kind, props) => (props.storage === "None" ? memory : bro
 export const isCurrent = (record, version) => Boolean(record) && (record.version ?? "") === (version ?? "");
 
 /** Where a tour starts when it starts by itself, or -1: seen in this version, or left without -RepeatUntilFinished. */
-export function firstStep(record, { version, repeatUntilFinished }, count) {
+export function firstStep(record, { version, repeatUntilFinished, steps = [] }) {
     if (!isCurrent(record, version)) return 0;
     if (record.state === "finished" || !repeatUntilFinished) return -1;
-    return Number.isInteger(record.step) ? Math.min(Math.max(record.step, 0), count - 1) : 0;
+    // by its name, for the app may have put a step before it
+    const named = record.name ? steps.findIndex((step) => step.name === record.name) : -1;
+    if (named >= 0) return named;
+    return Number.isInteger(record.step) ? Math.min(Math.max(record.step, 0), steps.length - 1) : 0;
 }
 
 /** Whether the reader has dismissed this version of a hint. */

@@ -64,6 +64,9 @@ To set every tour of an app, put the properties into its stylesheet:
 | `--psu-tour-arrow`, `--psu-tour-beacon-size`, `--psu-tour-check-size`, `--psu-tour-bar-height`, `--psu-tour-focus-width` | the arrow, the hint points, the ticks, the progress bar, the focus ring |
 | `--psu-tour-stage-padding`, `--psu-tour-stage-radius`, `--psu-tour-offset`, `--psu-tour-duration` | plain numbers: the light around a component, the window's distance to it (in pixels) and the time the light takes (in milliseconds) |
 
+`-Style` does not reach the dimmed page and these plain numbers. For one tour, use `-OverlayColor`, `-OverlayOpacity`,
+`-StagePadding`, `-StageRadius`, `-PopoverOffset` and `-Duration`.
+
 The properties in these two tables are the stable contract. Renaming or removing one is a breaking change
 ([Versioning](../versioning.md)).
 

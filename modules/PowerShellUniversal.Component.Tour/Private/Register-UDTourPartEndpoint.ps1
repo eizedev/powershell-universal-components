@@ -35,7 +35,7 @@ function Register-UDTourPartEndpoint {
         foreach ($key in $Name) {
             if (-not $copy[$key]) { continue }
             $prop = '{0}{1}{2}' -f $Prefix, $index, ($key.Substring(0, 1).ToUpperInvariant() + $key.Substring(1))
-            $null = $copy[$key].Register(('{0}-{1}' -f $Component.id, $prop), $Cmdlet)
+            $null = $copy[$key].Register((Get-UDTourEndpointId -Id $Component.id -Prop $prop), $Cmdlet)
             $Component[$prop] = $copy[$key]
             $copy[$key] = $prop
         }

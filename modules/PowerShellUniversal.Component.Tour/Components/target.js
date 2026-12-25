@@ -36,9 +36,10 @@ export function findTarget(name) {
 
 const FIELDS = "input, textarea, select";
 
-/** The radio button that is on in a group, or null; undefined when the element is no group. */
+/** The radio button that is on in a group, or null; undefined when the element is no group, such as a form with one in it. */
 function chosenRadio(element) {
-    return element.querySelectorAll('input[type="radio"]').length > 1 ? element.querySelector('input[type="radio"]:checked') : undefined;
+    const fields = [...element.querySelectorAll(FIELDS)];
+    return fields.length > 1 && fields.every(({ type }) => type === "radio") ? element.querySelector('input[type="radio"]:checked') : undefined;
 }
 
 /** The field of a component. Of several, such as in a form, the first one that is no secret. */

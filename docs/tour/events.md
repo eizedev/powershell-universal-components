@@ -80,7 +80,10 @@ Each takes a script block, which runs in PSU with the browser's data in `$EventD
 Where do readers give up? `-OnClose` knows the step:
 
 ```powershell
-New-UDTour -Id 'welcome' -AutoStart -Steps $steps -OnClose {
+New-UDTour -Id 'welcome' -AutoStart -Steps {
+    New-UDTourStep -Element 'machines' -Title 'Your machines' -Text 'Each row is a machine you look after.'
+    New-UDTourStep -Element 'order' -Title 'A new one' -Text 'Order it here.'
+} -OnClose {
     Write-Information "Tour $($EventData.id): left at step $($EventData.index + 1) of $($EventData.count)"
 }
 ```
@@ -105,7 +108,7 @@ New-UDTour -Id 'welcome' -AutoStart -Steps $steps -OnClose {
 - `$EventData` and the answer of `Get-UDElement` come from the browser. Treat them like user input: check the
   type too, since `-match` on a list is true when one entry fits.
 - `-OnCheck` gets what the element holds. For a form or a card that is its first field, never a password beside others.
-- Do not build an `-Element` from data others write, unless it is a plain word: any other text is a CSS selector.
+- Do not build an `-Element` from data others write: a text with a space or one of `# . [ ] > :` is a CSS selector.
 - The names of items and hints stay in the browser. Without `-Name`, an item has its title there: name it when the
   title says something about a person.
 - Titles and texts show as plain text, also when they come from your data.

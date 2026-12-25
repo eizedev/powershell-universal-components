@@ -530,7 +530,7 @@
         linear-gradient(var(--udtour-border), var(--udtour-border)) bottom / 100% 1px no-repeat scroll;
 }
 
-@media (height <= 480px) {
+@media (height <= 640px) {
     .udtour .driver-checklist-items {
         flex-shrink: 0;
     }
