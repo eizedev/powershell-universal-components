@@ -33,13 +33,7 @@ function toNumber(value) {
 }
 
 function toDate(value) {
-    if (value instanceof Date) {
-        return value;
-    }
-    if (typeof value === "number") {
-        return new Date(value);
-    }
-    const d = new Date(value);
+    const d = value instanceof Date ? value : new Date(value);
     return isNaN(d.getTime()) ? null : d;
 }
 
@@ -104,7 +98,8 @@ export function formatter(spec, locale) {
     if (!f) {
         return null;
     }
-    const decimals = f.arg !== undefined && /^\d+$/.test(f.arg) ? Number(f.arg) : undefined;
+    // more decimals than every browser takes would throw
+    const decimals = f.arg !== undefined && /^\d+$/.test(f.arg) ? Math.min(Number(f.arg), 20) : undefined;
     const nf = (options) => {
         const fmt = numberFormat(locale, options);
         return (v) => {
