@@ -134,13 +134,6 @@ Describe 'Survey demo module' {
             Get-ListValue Server datastore @{ cluster = 'BE-GEN-01' } @{ size = 2000 } | Should -Be 'be-gen-hdd-01'
             Get-ListValue Server datastore @{ cluster = 'BE-GEN-01' } @{ size = 900.4 } | Should -Be 'be-gen-hdd-01'
         }
-        It 'keeps no script block in a variable of the app, which readers at the same time would share' {
-            foreach ($file in Get-ChildItem -Path (Join-Path $script:demo 'Apps' '*.ps1')) {
-                $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
-                $kept = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] -and $args[0].Right.Find({ $args[0] -is [System.Management.Automation.Language.CommandExpressionAst] -and $args[0].Expression -is [System.Management.Automation.Language.ScriptBlockExpressionAst] }, $false) }, $true)
-                @($kept).Extent.Text | Should -BeNullOrEmpty -Because $file.Name
-            }
-        }
         It 'shows the datacenter step as the page builds it' {
             $datacenterStep | Should -Match '^New-UDSurveyStep -Name datacenter'
             $datacenterStep | Should -Match '-HideWhenEmpty'

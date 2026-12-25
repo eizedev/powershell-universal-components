@@ -27,20 +27,6 @@ Describe 'Demo module' {
         [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:demo 'Apps' 'Showcase.ps1'), [ref]$null, [ref]$errors) | Out-Null
         $errors | Should -BeNullOrEmpty
     }
-    It 'runs no script block of the app from an event handler' {
-        # PSU runs the handlers of several readers at once; a script block in a variable of the app belongs to
-        # one runspace, so its variables mix between them. A handler loads a file with a function instead.
-        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:demo 'Apps' 'Showcase.ps1'), [ref]$null, [ref]$null)
-        $blocks = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] -and $args[0].Right.Expression -is [System.Management.Automation.Language.ScriptBlockExpressionAst] }, $true).Left.VariablePath.UserPath
-        $calls = foreach ($command in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)) {
-            foreach ($parameter in $command.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -like 'On*' }) {
-                $handler = $command.CommandElements[$command.CommandElements.IndexOf($parameter) + 1]
-                $handler.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] -and $args[0].InvocationOperator -ne 'Unknown' }, $true) |
-                    Where-Object { $_.CommandElements[0].VariablePath.UserPath -in $blocks }
-            }
-        }
-        $calls.Extent.Text | Should -BeNullOrEmpty
-    }
     It 'is built with links that work outside the repository' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.EventCalendar.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw

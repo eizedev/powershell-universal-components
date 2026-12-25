@@ -10,8 +10,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 ### Fixed
 
 - When several people booked or moved a booking on the Rooms page at the same moment, the check could refuse a valid
-  booking or accept one with somebody else's times. The app kept the check as a script block in a variable, which
-  PowerShell Universal ran for several people at once. It is now a function in a new file, `Apps/Read-RoomBooking.ps1`,
+  booking or accept one with somebody else's times. The app kept the check as a script block in a variable, so
+  handlers that ran at the same time shared its values. It is now a function in a new file, `Apps/Read-RoomBooking.ps1`,
   so `Showcase.ps1` alone no longer books or moves. If you copied the app or its Rooms page, copy it again as the
   [documentation](https://powershell-universal-components.eize.dev/eventcalendar/demo/) says.
 
