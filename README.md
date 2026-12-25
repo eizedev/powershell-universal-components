@@ -102,7 +102,11 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 ### Gantt
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-plan-dark.png"><img src="docs/assets/gantt-plan-light.png" alt="Gantt: a server migration as a plan with phases, dependencies and milestones, and the selected task's details with what it waits for in the panel" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-days-dark.png"><img src="docs/assets/gantt-days-light.png" alt="Gantt: a change as a short plan in days, with what comes before and after it" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-plan-dark.png"><img src="docs/assets/gantt-plan-light.png" alt="Gantt: a server migration over four months, with phases, dependencies, owners and progress" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-roadmap-dark.png"><img src="docs/assets/gantt-roadmap-light.png" alt="Gantt: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel" width="100%"></picture>
 
 `New-UDGantt` is a Gantt chart and roadmap on [SVAR React Gantt](https://github.com/svar-widgets/react-gantt). Readers
 drag bars, draw dependencies and fill in a form, and your script saves each change. Export to XLSX, CSV, and JSON.

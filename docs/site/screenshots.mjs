@@ -555,22 +555,32 @@ const wholeRows = (chart) => chart.evaluate((el) => {
     main.style.height = `${main.offsetHeight - rest}px`;
 });
 
+// the Migration page begins with the details collapsed
+const showDetails = (chart) => chart.getByRole("button", { name: "Show details" }).click();
+
+// taller than on the page, so that every task and the whole form are in sight
+const tall = (chart) => chart.locator(".udgt-main").evaluate((el) => { el.style.height = "640px"; });
+
 // page, file name (without -light/-dark), what a reader has opened, and the window
 const GANTT_SHOTS = [
-    ["migration", "gantt-plan", (chart) => ganttRow(chart, "Set up the cluster").click()],
+    ["change", "gantt-days", () => {}],
+    ["migration", "gantt-plan", tall],
     ["migration", "gantt-form", async (chart) => {
         await ganttRow(chart, "Set up the cluster").click();
+        await showDetails(chart);
+        await tall(chart);
         await chart.locator(".udgt-panel").getByRole("button", { name: "Edit" }).click();
         await expect(chart.getByRole("dialog")).toBeVisible();
     }],
-    ["roadmap", "gantt-roadmap", (chart) => chart.locator(".wx-bar").nth(1).click()],
+    ["roadmap", "gantt-roadmap", (chart) => chart.locator(".wx-bar").nth(1).click(), { width: 1280, height: 900 }],
     ["migration", "gantt-phone", async (chart) => {
         await chart.locator(".wx-bar", { hasText: "Set up the cluster" }).first().click();
+        await showDetails(chart);
     }, { width: 390, height: 1300 }],
 ];
 
 async function ganttShots(browser) {
-    for (const [path, name, open, viewport = { width: 1280, height: 1000 }] of GANTT_SHOTS) {
+    for (const [path, name, open, viewport = { width: 1440, height: 900 }] of GANTT_SHOTS) {
         const page = await browser.newPage({ viewport, deviceScaleFactor: 2, locale: "en-GB", hasTouch: viewport.width < 500 });
         try {
             for (const mode of ["light", "dark"]) {

@@ -27,6 +27,12 @@ New-UDGanttShowcase
 | Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
 | Roadmap | The initiatives of a year over the quarters. The panel says what each one is about, with goal, budget and steps. **Show project** opens a PSU window with the rest. |
 
+![Change page in the light theme: a change as a short plan in days, with what comes before and after it](../assets/gantt-days-light.png#only-light)
+![Change page in the dark theme: a change as a short plan in days, with what comes before and after it](../assets/gantt-days-dark.png#only-dark)
+
+![Migration page in the light theme: a server migration over four months, with phases, dependencies, owners and progress](../assets/gantt-plan-light.png#only-light)
+![Migration page in the dark theme: a server migration over four months, with phases, dependencies, owners and progress](../assets/gantt-plan-dark.png#only-dark)
+
 ![Rollout page in the light theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-light.png#only-light)
 ![Rollout page in the dark theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-dark.png#only-dark)
 

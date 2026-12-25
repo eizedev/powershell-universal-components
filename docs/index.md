@@ -197,8 +197,16 @@ Install-PSResource -Name PowerShellUniversal.Component.Gantt
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
 
-![The Gantt chart in the light theme: a server migration as a plan with phases, dependencies and milestones, and the selected task's details with what it waits for in the panel](assets/gantt-plan-light.png#only-light)
-![The Gantt chart in the dark theme: a server migration as a plan with phases, dependencies and milestones, and the selected task's details with what it waits for in the panel](assets/gantt-plan-dark.png#only-dark)
+A short plan in days, one over months, and a roadmap over the quarters:
+
+![The Gantt chart in the light theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-light.png#only-light)
+![The Gantt chart in the dark theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-dark.png#only-dark)
+
+![The Gantt chart in the light theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-light.png#only-light)
+![The Gantt chart in the dark theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-dark.png#only-dark)
+
+![The Gantt chart in the light theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-light.png#only-light)
+![The Gantt chart in the dark theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-dark.png#only-dark)
 
 [Gantt overview](gantt/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](gantt/demo.md){ .md-button }
