@@ -45,13 +45,13 @@ the one whose action opens the element.
   value, a switch `true` or `false`. Upper and lower case do not matter. Point the step at the field: of a form,
   the first field counts.
 - Next is free, and the instruction gone, when the element of a `Change` or `Input` step holds the right value already,
-  or when the reader did the step and went back to it. Without the button Next, the step still waits for the action.
+  or when the reader did the step and went back to it, with a value that is still right. Without the button Next, the step still waits for the action.
 - Without `-Instruction`, the reader may go on without the action. A `Change` or `Input` step with an expected value
   still holds them until the value is right.
 - `-Strict` counts only what the reader does, not an event that a script on the page fires.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
-- `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
+- `-Feedback` is what the window says to a wrong value, or in a step with `-Instruction` to a click somewhere else.
 - `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.
 - The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and
   `-Interaction Page` opens the whole page.
@@ -66,7 +66,7 @@ New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
 ```
 
 - `-Buttons` names the buttons to show, for the tour or for one step, and `-DisabledButtons` those of a step that do nothing.
-  With `-Buttons @()`, a step needs `-AdvanceOn` or `Step-UDTour`.
+  With `-Buttons @()`, a step needs `-AdvanceOn`, `Step-UDTour` or `-OverlayClick Next`.
 - `-NextText`, `-PreviousText` and `-DoneText` word the buttons of one step. For the whole tour, use `-Labels`.
 - `-OverlayClick` says what a click on the dimmed page does: nothing, `Next` or `Close`.
 

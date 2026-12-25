@@ -62,7 +62,7 @@ nothing. So check:
 - `-AutoStart` starts it once, on the page of its first step. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
 - The window stands in the middle of the page? The page has no component with the step's `-Element`, or it is
   hidden, such as in a closed tab. This also happens when it goes away during the step. In a step
-  with `-Instruction`, Next then stays off. So in a tour with `-NoClose`, use no such step at an element that can go away.
+  with `-Instruction`, Next then stays off, and `-OnCheck` still runs.
 
 ## Where to read on
 

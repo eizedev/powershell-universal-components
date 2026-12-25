@@ -93,6 +93,7 @@ other language.
 - On a touch screen, buttons and the circles of the checklist take a tap on 44 px. In a window as narrow as a phone's, the windows and
   the checklist take the width there is. This is checked in desktop browsers, not on a phone.
 
-`-NoClose`, `-NoKeyboard` and `-LockScroll` take ways out from the reader. Use them only where you must.
+`-NoClose`, `-NoKeyboard` and `-LockScroll` take ways out from the reader. Use them only where you must. In a tour with
+`-NoClose`, use no step with `-Instruction` or `-OnCheck` at an element that can go away while it shows.
 
 Next: [Showcase app](demo.md).

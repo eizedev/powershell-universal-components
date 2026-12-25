@@ -43,7 +43,7 @@ function New-UDHighlight {
     .PARAMETER SmoothScroll
         The page glides to the element instead of jumping.
     .PARAMETER NoAnimation
-        No motion.
+        The light and the window change without motion.
     .PARAMETER Duration
         How long the light takes to come, in milliseconds.
     .PARAMETER OverlayColor
