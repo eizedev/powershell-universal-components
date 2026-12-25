@@ -30,7 +30,7 @@ function Dependencies({ label, items, labels, onShow }) {
     );
 }
 
-function Details({ task, type, needs, labels, locale, actions, detail, render, onAction, onEdit, onDelete, onShow }) {
+function Details({ task, type, needs, locked, labels, locale, actions, detail, render, onAction, onEdit, onDelete, onShow }) {
     const dates = datesOf(task);
     const days = daysOf(dates);
     const kind = task.kind ?? task.type;
@@ -52,8 +52,8 @@ function Details({ task, type, needs, labels, locale, actions, detail, render, o
             <DetailBlocks key={task.id} prefix="udgt" blocks={task.blocks || []} onAction={onAction} />
             <DetailContent prefix="udgt" detail={detail} render={render} labels={labels} />
             {(actions.length > 0 || onEdit || onDelete) && <DetailActions prefix="udgt" Icon={Icon} actions={actions} onAction={onAction}>
-                {onEdit && <button type="button" className="udgt-button" onClick={onEdit}><Icon name="edit" />{labels.edit}</button>}
-                {onDelete && <button type="button" className="udgt-button udgt-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
+                {onEdit && <button type="button" className="udgt-button" aria-disabled={locked || undefined} onClick={onEdit}><Icon name="edit" />{labels.edit}</button>}
+                {onDelete && <button type="button" className="udgt-button udgt-button-danger" aria-disabled={locked || undefined} onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
             </DetailActions>}
         </>
     );

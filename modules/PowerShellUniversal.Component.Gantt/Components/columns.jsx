@@ -14,6 +14,23 @@ import { typeOf } from "../../../shared/js/typeList.js";
 const WIDTHS = { title: 220, start: 96, end: 96, days: 64, progress: 120, type: 120 };
 const DEFAULT = ["title", "start", "end"];
 const FIELD_WIDTH = 120;
+// how far a title without a width of its own gives way, so that the other columns show whole
+const TITLE_MIN = 160;
+
+/** The first column takes what the others leave; where they do not fit, a title without a width gives way, then the table scrolls. */
+export function fitColumns(columns, width) {
+    const [first, ...others] = columns;
+    const over = columns.reduce((sum, c) => sum + c.width, 0) - width;
+    if (over <= 0) return [{ ...first, flexgrow: 1 }, ...others];
+    return columns.map(({ shrinks, ...c }) => (shrinks ? { ...c, width: Math.max(TITLE_MIN, c.width - over) } : c));
+}
+
+/** The roadmap's columns: the title beside the plan's table, all of -Columns where it is the only view. */
+export function roadmapColumns(columns, only) {
+    const list = Array.isArray(columns) ? columns : [];
+    const title = list.find((c) => String(c.name).toLowerCase() === "title") ?? { name: "title" };
+    return only && list.length ? list : [title];
+}
 
 /** The value of one of the app's own columns (-Fields). */
 export function fieldValue(fields, name) {
@@ -66,6 +83,7 @@ export function tableColumns(columns, context) {
             sort: true, resize: true, align: "start", ...own,
             header: c.label || context.labels[name] || c.name,
             width: Number(c.width) || WIDTHS[name] || FIELD_WIDTH,
+            ...(name === "title" && !Number(c.width) ? { shrinks: true } : {}),
             ...(c.align ? { align: c.align } : {})
         };
     });

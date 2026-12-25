@@ -1,24 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { positionOf } from "./timeline.js";
+import { positionOf, withLevels } from "./timeline.js";
 
 /*
  * The line of today and those of -Markers, drawn into SVAR's chart area behind the bars, so they scroll
  * with it. Their names stand in a strip under the chart, where they cover no task.
  */
-// the width of a character of a name, roughly
-const CHARACTER = 8;
-
-/** Gives a line whose name would cover the one before it the level below. */
-function withLevels(lines) {
-    let before = null;
-    return [...lines].sort((a, b) => a.x - b.x).map((line) => {
-        const level = before && line.x < before.end ? before.level + 1 : 0;
-        before = { end: line.x + (line.text.length + 1) * CHARACTER, level };
-        return { ...line, level };
-    });
-}
-
 /** Where SVAR's chart stands in its frame, and how far it is scrolled. */
 function useChartPlace(api, host, area) {
     const [place, setPlace] = useState(null);

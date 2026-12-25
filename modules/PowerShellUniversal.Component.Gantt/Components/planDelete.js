@@ -1,10 +1,9 @@
-import { changedIds, payloads, rowOf, takeBack } from "./changes.js";
+import { changedIds, payloads } from "./changes.js";
 import { below, taskPayload } from "./tasks.js";
 
 /*
  * Deleting from the plan (plan.js): the question first. A task leaves the chart with everything below it
- * and -OnDelete runs; when its script fails, they return to their place. A dependency goes on as an edit
- * (planEdits.js).
+ * and -OnDelete runs. A dependency goes on as an edit (planEdits.js).
  */
 const titleOf = (tasks, id) => tasks.find((t) => t.id === id)?.text ?? id;
 
@@ -25,7 +24,7 @@ function collected(ask) {
     };
 }
 
-export function deletion({ latest, api, quiet, read, remember, quietly, can, save, derive }) {
+export function deletion({ latest, api, quiet, read, remember, quietly, can, allowed, step, derive }) {
     const remove = (ids) => {
         for (const id of ids) {
             const { now: before } = remember();
@@ -37,14 +36,11 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
             // the branches it stood in end earlier or start later without it
             const { tasks: after } = remember().now;
             const others = changedIds(before.tasks, after);
-            const back = [...gone, ...others];
-            const links = before.links.filter((l) => gone.has(l.source) || gone.has(l.target));
             derive();
             latest.current.removed(gone);
-            save({
-                handler: "onDelete", payload: { ...taskPayload(task), children, changes: payloads(after, others) }, message: latest.current.text("deleteFailed", { title: task.text }),
-                ids: [...back, ...links.map((l) => l.id), rowOf(before.tasks, id)],
-                undo: (later) => ({ tasks: takeBack(before.tasks, later.tasks, back), links: [...later.links, ...links.filter((l) => !later.links.some((n) => n.id === l.id))] })
+            step({
+                handler: "onDelete", payload: { ...taskPayload(task), children, changes: payloads(after, others) },
+                message: latest.current.text("deleteFailed", { title: task.text }), before
             });
         }
     };
@@ -80,18 +76,18 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
 
     const listen = (svar) => {
         svar.intercept("delete-task", (e) => {
-            if (!e.sure && can("onDelete")) askTasks(e.id);
+            if (!e.sure && can("onDelete") && allowed()) askTasks(e.id);
             return e.sure === true;
         });
         svar.intercept("delete-link", (e) => {
             if (quiet() || e.sure || latest.current.props.confirmDelete === false) return true;
-            if (can("onLinkChange")) askLinks(e.id);
+            if (can("onLinkChange") && allowed()) askLinks(e.id);
             return false;
         });
     };
     /** The reader said yes: the question names the tasks or the dependencies. */
     const confirmed = ({ tasks, links = [] }) => {
-        if (!api()) return;
+        if (!api() || !allowed()) return;
         if (tasks) remove(tasks);
         links.forEach((id) => api().exec("delete-link", { id, sure: true }));
     };

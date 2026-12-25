@@ -1,0 +1,123 @@
+---
+description: "Themes and layout of New-UDGantt: light and dark with the app, twelve type colours, the --psu-gantt-* CSS custom properties, height, Enlarge, narrow containers, languages and texts."
+---
+
+# Themes and layout
+
+The chart follows the app's light and dark switch. Every colour, size, space and font comes from a CSS
+custom property with a light and a dark default. For each value, the first one set wins:
+
+1. the `--psu-gantt-*` property;
+2. the shared `--psu-chart-*` property, which the [charts](../echarts/themes.md#css-custom-properties)
+   and the other modules read too;
+3. the module's default.
+
+## How does a plan take my app's colours?
+
+--8<-- "examples/how-does-a-plan-take-my-app-s-colours.md"
+
+To set every chart of an app, put the properties into its stylesheet:
+
+```css
+:root {
+    --psu-gantt-type-1: #00589c;  /* the first type of -Types */
+    --psu-gantt-panel-width: 380px;
+}
+:root[data-theme="dark"] {
+    --psu-gantt-type-1: #7fb8e6;
+}
+```
+
+## Colours
+
+| Property | Falls back to | Used for |
+| --- | --- | --- |
+| `--psu-gantt-background` | | the frame, the chart, the table, the panel and the controls |
+| `--psu-gantt-surface` | | the head of the table and the scale |
+| `--psu-gantt-toolbar` | `--psu-gantt-surface` | the toolbar and the panel's head |
+| `--psu-gantt-surface-hover` | | hovered controls |
+| `--psu-gantt-text` | `--psu-chart-text` | text |
+| `--psu-gantt-muted` | `--psu-chart-muted` | labels and secondary text |
+| `--psu-gantt-border` | `--psu-chart-grid` | grid lines and borders |
+| `--psu-gantt-border-strong` | | the border of a hovered control |
+| `--psu-gantt-frame` | `--psu-gantt-border` | the frame around the chart |
+| `--psu-gantt-scrollbar` | `--psu-gantt-border-strong` | the scrollbars' thumb |
+| `--psu-gantt-accent` | `--psu-chart-accent` | the active view, focus, tasks without a type |
+| `--psu-gantt-on-accent` | | text and icon on the active view |
+| `--psu-gantt-highlight` | | the row of the selected task |
+| `--psu-gantt-selected` | `--psu-gantt-text` | the ring around the selected bar |
+| `--psu-gantt-danger` | | Delete, errors, the sign of dates that do not fit |
+| `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
+| `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |
+| `--psu-gantt-summary` | | the bars of phases |
+| `--psu-gantt-link` | | the lines of dependencies |
+| `--psu-gantt-today`, `--psu-gantt-marker` | | the lines of today and of `-Markers` |
+| `--psu-gantt-free-time` | | weekends and holidays |
+| `--psu-gantt-shadow`, `--psu-gantt-backdrop` | | the shadow of menus and forms, and the shade behind a form |
+
+With more than twelve types, the colours repeat. A test checks that a title is readable on every default
+colour.
+
+## Sizes and fonts
+
+| Property | Used for |
+| --- | --- |
+| `--psu-gantt-font-size` (falls back to `--psu-chart-font-size`) | text |
+| `--psu-gantt-font-size-small` | labels, the names of marked dates |
+| `--psu-gantt-font-size-bar` (falls back to `--psu-gantt-font-size-small`) | the titles on the bars |
+| `--psu-gantt-font-size-title` | the title in the panel and in the form |
+| `--psu-gantt-weight-strong` | titles and labels |
+| `--psu-gantt-radius`, `--psu-gantt-radius-small`, `--psu-gantt-bar-radius` | the corners of the frame and controls, of small parts, and of the bars |
+| `--psu-gantt-filter-radius` | the corners of the type filter's toggles |
+| `--psu-gantt-space-1` ... `--psu-gantt-space-4` | the spacing scale (4, 8, 12 and 16 px) |
+| `--psu-gantt-control-height` | every button and the search field |
+| `--psu-gantt-height` | the height when `-Height` is not given |
+| `--psu-gantt-row-height`, `--psu-gantt-roadmap-row-height` | a row of the plan and of the roadmap, in pixels |
+| `--psu-gantt-scale-height` | a row of the time scale, in pixels |
+| `--psu-gantt-panel-width` | the detail panel beside the chart |
+
+The colours and these sizes are the stable contract. Renaming or removing one is a breaking change
+([Versioning](../versioning.md)).
+
+## Advanced: inner sizes and stacking levels
+
+A 0.x minor release may rename or change these. The changelog marks each such change **Breaking**.
+
+| Property | Used for |
+| --- | --- |
+| `--psu-gantt-panel-collapsed-width` | the strip a collapsed panel leaves |
+| `--psu-gantt-form-width`, `--psu-gantt-dialog-width`, `--psu-gantt-tip-width` | the form, a question, and the tooltip |
+| `--psu-gantt-search-width`, `--psu-gantt-search-min-width`, `--psu-gantt-search-max-width` | the search field, and how far it shrinks and grows |
+| `--psu-gantt-label-width`, `--psu-gantt-meter-width` | the labels in the panel, and the small progress bar |
+| `--psu-gantt-title-gap` | the space between a short bar and its title |
+| `--psu-gantt-icon-size`, `--psu-gantt-swatch-size` | the icons, and the dots of the type filter |
+| `--psu-gantt-line-width`, `--psu-gantt-focus-width`, `--psu-gantt-selected-width`, `--psu-gantt-today-width` | lines, the focus outline, the selected bar's ring, and the lines of today and of `-Markers` |
+| `--psu-gantt-scrollbar-size` | the scrollbars |
+| `--psu-gantt-enlarged-layer`, `--psu-gantt-menu-layer`, `--psu-gantt-focus-layer` | the stacking levels of an enlarged chart, of menus and of a focused control |
+
+## Layout
+
+The chart takes the width of its container and the height of `-Height`.
+
+- **Enlarge** lets it fill the browser window, **Full screen** the whole screen. Escape leaves both.
+- Below 900 px the detail panel moves below the chart.
+- At the width of a phone the chart comes first. Search, filters and the rarer tools stand behind one
+  button, and the table opens in place of the chart.
+- A title that does not fit into its bar stands beside it. On a phone, a long one can be cut at the edge; a
+  tap on the bar shows it in full.
+- `-NoToolbar`, `-NoTooltip` and `-NoPanel` leave parts out.
+
+`-ClassName` and `-Style` set one chart. The properties in the app's stylesheet set every chart.
+
+## Language and texts
+
+`-Locale` sets the language of the controls (English or German) and the format of dates. Without it, the
+browser's language counts. `-Labels` replaces single texts:
+
+```powershell
+New-UDGantt -Tasks $tasks -Labels @{ add = 'New step'; plan = 'Schedule'; deleteTitle = 'Remove "{title}"?' }
+```
+
+The names of all texts are in
+[labels.js](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt/Components/labels.js).
+A part in braces, such as `{title}`, is filled in by the chart.

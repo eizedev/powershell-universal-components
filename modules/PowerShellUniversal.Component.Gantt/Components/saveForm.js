@@ -1,4 +1,5 @@
 import { changesOf, linkChanges } from "./formValues.js";
+import { below } from "./tasks.js";
 
 /*
  * Saving the task form (TaskForm.jsx): a new task goes to -OnCreate, a changed one takes the way of every
@@ -21,14 +22,15 @@ function wishOf(form, { title, start, end, kind, type, below }) {
 export function saveForm(plan, form, values, { text, types }) {
     const there = (id) => !id || Boolean(plan.task(id));
     const gone = Promise.resolve(text("taskGone"));
-    if (form.isNew) return there(values.below) ? plan.create(wishOf(form, values)).then((created) => (created ? "" : text("createFailed"))) : gone;
+    if (form.isNew) return there(values.below) ? plan.create(wishOf(form, values), true) : gone;
     // new rows can have come while the form was open
     const links = linkChanges(form, values, plan.read().links);
     if (!there(form.id) || !links.every(([, data]) => there(data.link?.source))) return gone;
+    const changes = changesOf(form, values, types);
+    if (changes?.type && below(plan.read().tasks, form.id).length) return Promise.resolve(text("kindFixed"));
     return plan.run(() => {
         // the dependencies first: a task's edit is reported once the reader's action is over
         links.forEach(([action, data]) => plan.api().exec(action, data));
-        const changes = changesOf(form, values, types);
         if (changes) plan.api().exec("update-task", { id: form.id, task: changes });
-    }).then((saved) => (saved ? "" : text("saveFailed", { title: form.title })));
+    }, true);
 }

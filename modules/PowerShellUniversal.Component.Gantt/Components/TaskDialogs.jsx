@@ -2,15 +2,11 @@ import React from "react";
 import { longDate } from "./dates.js";
 import DeleteQuestion from "./DeleteQuestion";
 import TaskForm from "./TaskForm";
+import { savingText } from "./useSaving.js";
 
 /** The task form and the question before a delete, one of them or none. */
 export default function TaskDialogs({ reader, types, labels, locale, plan, draftRef, save, host }) {
     const { form, question } = reader;
-    const close = (saving) => {
-        reader.setForm(null);
-        // closed while it saved: a failure shows over the chart
-        saving?.then((text) => { if (text) reader.setMessage(text); });
-    };
     const answer = (yes) => {
         reader.setQuestion(null);
         if (!yes) return;
@@ -23,7 +19,7 @@ export default function TaskDialogs({ reader, types, labels, locale, plan, draft
     };
     return (
         <>
-            {form && <TaskForm form={form} types={types} labels={labels} format={longDate(locale)} draftRef={draftRef} onSave={(values) => save(form, values)} onClose={close} />}
+            {form && <TaskForm form={form} types={types} labels={labels} format={longDate(locale)} draftRef={draftRef} status={savingText(reader.saving.phase, labels)} onSave={(values) => save(form, values)} onClose={() => reader.setForm(null)} />}
             {question && <DeleteQuestion question={question} labels={labels} onAnswer={answer} />}
         </>
     );

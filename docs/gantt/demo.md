@@ -1,0 +1,41 @@
+---
+title: Gantt showcase app
+description: "PowerShellUniversal.Component.Gantt.Demo - the showcase app of the Gantt module: a server migration to edit, an update in rings and a roadmap, with generated data."
+---
+
+# Gantt showcase app
+
+`PowerShellUniversal.Component.Gantt.Demo` is the showcase app of the [Gantt module](index.md) as a module.
+Install it, and an app needs one line.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Gantt.Demo   # installs the Gantt module too
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo).
+
+App content (admin console > Apps > create, or a script):
+
+```powershell
+New-UDGanttShowcase
+```
+
+| Page | What it shows |
+| --- | --- |
+| Migration | A plan to edit: move, resize, link, add and delete tasks. A button below it opens a form made with PSU, which sends its task to the chart. |
+| Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
+| Roadmap | The initiatives of a year over the quarters, with goal, budget and steps in the panel. |
+
+- All data is generated, with dates counted from the current week.
+- Changes stay in the server's memory for the reader's session (`$Session`) and end with it. The app writes
+  nothing to disk and has no sign-in.
+
+How the pages work: [Editing and events](events.md) for the migration, [Large plans](data.md#large-plans)
+for the rollout, and [The roadmap](data.md#the-roadmap).
+
+The source is
+[Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt.Demo/Apps/Showcase.ps1).
+To use it as a start, copy it with
+[Edit-MigrationPlan.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt.Demo/Apps/Edit-MigrationPlan.ps1),
+which checks and stores the changes, into one folder. The app's content is then
+`& '<folder>/Showcase.ps1'`.

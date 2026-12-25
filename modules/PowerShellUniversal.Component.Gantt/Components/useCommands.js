@@ -30,6 +30,13 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
             open(id);
         },
         chart: {
+            // SVAR's menu cannot show its options as disabled
+            onContextMenuCapture: (e) => {
+                if (!reader.saving.phase) return;
+                e.preventDefault();
+                e.stopPropagation();
+                reader.saving.refused();
+            },
             onPointerDownCapture: (e) => { down.current = { x: e.clientX, y: e.clientY }; },
             onClick: (e) => {
                 // the second click of a double-click, which opens the form

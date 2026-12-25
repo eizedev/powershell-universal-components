@@ -1,4 +1,4 @@
-import { changeReport, rowOf, takeBack } from "./changes.js";
+import { changeReport } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
 import { closesCircle } from "./links.js";
 import { below, linkPayload, taskPayload } from "./tasks.js";
@@ -14,7 +14,7 @@ import { below, linkPayload, taskPayload } from "./tasks.js";
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
 const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, call, save, derive, quietly }) {
+export function edits({ latest, api, task, read, remember, quiet, can, begin, allowed, step, run, derive, quietly }) {
     // the task the reader edits: the first one SVAR asks for, since it reports the tasks around it first
     let touched = null;
     // the tasks before one was added, until the new one is there
@@ -35,42 +35,32 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         if (!report) return;
         derive();
         latest.current.changed(task);
-        const ids = [id, ...report.changes.map((c) => c.id)];
-        const moved = report.change === "order" ? id : null;
-        save({
-            handler: "onChange", payload: report, message: latest.current.text("saveFailed", { title: report.title }),
-            ids: moved ? [...ids, rowOf(before.tasks, id), rowOf(now.tasks, id)] : ids,
-            undo: (later) => ({ tasks: takeBack(before.tasks, later.tasks, ids, moved), links: later.links })
-        });
+        step({ handler: "onChange", payload: report, message: latest.current.text("saveFailed", { title: report.title }), before });
     };
     const touch = (id) => {
         if (touched !== null) return;
         touched = id;
-        setTimeout(settle, 0);
+        // ends with `settle`
+        begin();
     };
 
     const reportLink = (change, id) => {
         const { before, now } = remember();
         const link = now.links.find((l) => l.id === id) ?? before.links.find((l) => l.id === id);
         if (!link) return;
-        save({
-            handler: "onLinkChange", payload: { change, ...linkPayload(link) }, message: latest.current.text("linkFailed"), ids: [id],
-            undo: (later) => ({ tasks: later.tasks, links: [...later.links.filter((l) => l.id !== id), ...before.links.filter((l) => l.id === id)] })
-        });
+        step({ handler: "onLinkChange", payload: { change, ...linkPayload(link) }, message: latest.current.text("linkFailed"), before });
         derive();
         latest.current.changed(task);
     };
 
     /** -OnCreate: what the reader asked for; the chart shows the task once the script sent it. */
-    const create = (wish) => {
+    const create = (wish, form) => run(() => {
         awaited = new Set(read().tasks.map((t) => t.id));
-        return call("onCreate", wish).then((created) => {
-            if (!created) awaited = null;
-            return created;
-        });
-    };
+        step({ handler: "onCreate", payload: wish, message: latest.current.text("createFailed"), before: null });
+    }, form);
     /** Asks for a new task: with the form where there is one, a copy and -NoEditor without. */
     const add = ({ target = latest.current.selectedId, place = "after", copyOf } = {}) => {
+        if (!allowed()) return;
         const { props, text, say, askNew: edit } = latest.current;
         const source = task(copyOf);
         const at = task(target);
@@ -84,7 +74,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         };
         say("");
         if (!source && props.editor !== false) edit(wish);
-        else create(wish).then((created) => { if (!created) latest.current.say(text("createFailed")); });
+        else create(wish);
     };
     /** The task a script added after `create`; null while none is there. */
     const arrived = () => {
@@ -96,7 +86,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
     /** An edit passes; the first one names the task the reader took. A change of its kind keeps its dates. */
     const pass = (e) => {
         if (quiet()) return true;
-        if (!can("onChange")) return false;
+        if (!can("onChange") || !allowed()) return false;
         if (e.inProgress) return true;
         const now = e.task?.type && task(e.id);
         if (now && now.type !== e.task.type) {
@@ -117,12 +107,12 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
 
     const listen = (svar) => {
         for (const action of TASK_ACTIONS) svar.intercept(action, pass);
-        svar.intercept("drag-task", () => quiet() || can("onChange"));
-        for (const action of Object.keys(LINK_CHANGE)) svar.intercept(action, () => quiet() || can("onLinkChange"));
+        svar.intercept("drag-task", () => quiet() || (can("onChange") && allowed()));
+        for (const action of Object.keys(LINK_CHANGE)) svar.intercept(action, () => quiet() || (can("onLinkChange") && allowed()));
         svar.intercept("add-link", newLink);
         // the module's own form (TaskForm.jsx) in place of SVAR's
         svar.intercept("show-editor", (e) => {
-            if (e.id && can("onChange") && latest.current.props.editor !== false) latest.current.edit(task(e.id));
+            if (e.id && can("onChange") && latest.current.props.editor !== false && allowed()) latest.current.edit(task(e.id));
             return false;
         });
         svar.intercept("add-task", (e) => {
@@ -136,9 +126,9 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         });
         for (const [action, change] of Object.entries(LINK_CHANGE)) svar.on(action, (e) => { if (!quiet()) reportLink(change, e.id); });
     };
-    /** The tasks before one was added, which a chart mounted again still waits for. */
+    /** The tasks before one was added, which a chart mounted again still waits for; null when none will come. */
     const awaiting = (ids) => {
-        if (ids) awaited = ids;
+        if (ids !== undefined) awaited = ids;
         return awaited;
     };
     return { add, create, awaiting, arrived, settle, listen };

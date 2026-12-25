@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { EXPORT_FORMATS } from "./exportPlan.js";
+import { useSaving } from "./useSaving.js";
 
 const VIEWS = ["plan", "roadmap"];
 export const HANDLERS = Object.freeze(["onChange", "onCreate", "onDelete", "onLinkChange"]);
@@ -8,7 +9,8 @@ const lower = (list) => (Array.isArray(list) ? list : []).map((v) => String(v).t
 
 /*
  * What the reader chose: the view, search, type filter and selected task, and what the chart tells them:
- * the line over it (`message`), the panel's note after a delete (`notice`), the question before one, and the task form.
+ * the line over it (`message`), the panel's note after a delete (`notice`), the question before one, the task
+ * form, and the save that runs.
  */
 export function useReader(props) {
     const views = useMemo(() => {
@@ -23,6 +25,7 @@ export function useReader(props) {
     const [notice, setNotice] = useState("");
     const [question, setQuestion] = useState(null);
     const [form, setForm] = useState(null);
+    const saving = useSaving();
     const toggle = (name) => setHidden((h) => {
         const next = new Set(h);
         if (!next.delete(name.toLowerCase())) next.add(name.toLowerCase());
@@ -30,7 +33,7 @@ export function useReader(props) {
     });
     return {
         views, view, setView, query, setQuery, needle: query.trim().toLowerCase(), hidden, setHidden, toggle,
-        selected, setSelected, message, setMessage, notice, setNotice, question, setQuestion, form, setForm,
+        selected, setSelected, message, setMessage, notice, setNotice, question, setQuestion, form, setForm, saving,
         formats: lower(props.export).filter((f) => EXPORT_FORMATS.includes(f))
     };
 }

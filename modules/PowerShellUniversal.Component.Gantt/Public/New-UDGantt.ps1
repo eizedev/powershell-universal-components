@@ -118,6 +118,8 @@ function New-UDGantt {
         Switches on editing; runs after each change. $EventData: the task with its new values, change (move,
         resize, progress, order or edit), index (its place below its parent), old (the values before) and
         changes: every task that changed with it, such as those below a moved summary.
+        The reader can make the next change when the script has ended. Alt+Shift with an arrow key moves the
+        selected task.
     .PARAMETER OnCreate
         Switches on adding and copying. $EventData: title, start, end, kind, type, parent, target and place (after,
         before or child of which task), and copyOf (the id of a copied task). The chart shows nothing new
@@ -135,6 +137,7 @@ function New-UDGantt {
         New-UDGantt -Tasks (Get-Step | ConvertTo-UDGanttData -Fields Owner) -Columns title, start, end, owner -Search -TypeFilter -Export Xlsx, Json
     .EXAMPLE
         New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
+            $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
             if (-not (Test-PlanAccess -Task $EventData.id)) { throw 'No access' }    # your own check: $EventData comes from the browser
             $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end -Progress $_.progress }
         }

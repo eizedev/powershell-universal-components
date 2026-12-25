@@ -1,0 +1,121 @@
+---
+hide:
+  - toc
+description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, dates, phases and milestones, dependencies, table columns, time scales, markers and the roadmap."
+---
+
+# Data and views
+
+`ConvertTo-UDGanttData` turns your rows into tasks. It takes a DataTable, objects (from
+`Invoke-RestMethod` or `Import-Csv`), hashtables or a script block.
+
+- Each mapping parameter (`-Id`, `-Title`, `-Start`, `-End`, `-Parent`, `-Progress`, `-Type`, `-Kind`,
+  `-DependsOn`, `-HasChildren`) names a column. Case does not matter.
+- A mapping can also be a script block. It computes the value from the row in `$_`.
+- Without a mapping, the command reads the column of the same name.
+
+`-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns.
+
+The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
+twice, a start or an end that is no date, an end before its start, a progress that is no number or lies
+outside 0 to 100, and an unknown `-Kind`.
+
+## Dates
+
+- Give dates as `DateTime` values or as ISO 8601 text (`2026-12-14` or `2026-12-14T22:00`).
+- Dates are shown as written. An offset is dropped, not applied, so every reader sees the same day.
+- A date without a time is a whole day. The end is the last day of the task: a task from the 14th to the
+  16th lasts three days.
+- `-ExclusiveEnd` is for ends that name the first moment after the task, as iCalendar does.
+- Tasks with times of day also get the scale Hour.
+
+## Phases, tasks and milestones
+
+| Row | Shows as |
+| --- | --- |
+| other rows name it in `-Parent` | a phase: a grey bar over its tasks, with their dates |
+| a start and an end | a task |
+| a start only | a milestone |
+
+`-Kind` with `summary`, `task` or `milestone` decides it yourself. A phase without a `-Progress` shows
+that of its tasks, weighted by their length. Phases can stand in phases, to any depth.
+
+## Dependencies
+
+`-DependsOn` names the ids a task waits for: several values, or one text with commas. For the other three
+kinds, give rows to `-Links` of `New-UDGantt`:
+
+```powershell
+$links = [pscustomobject]@{ Source = 'install'; Target = 'monitor'; Type = 'StartToStart' }
+New-UDGantt -Tasks $tasks -Links $links
+```
+
+`Type` is `FinishToStart` (the default), `StartToStart`, `FinishToFinish` or `StartToFinish`.
+
+- A task whose dates do not fit its dependencies gets a warning sign on its bar and in the table. The panel
+  names the dependency. The chart never moves other tasks by itself.
+- An id without a task is left out with a warning, unless the task may load later (`-LoadTasks`,
+  `-LoadChildren`).
+
+## Types
+
+`-Types` lists the task types in their order, each with a label: `[ordered]@{ work = 'Work'; test = 'Test' }`.
+Type n takes colour n of twelve ([Themes](themes.md)). Without `-Types`, the types of the tasks count, in
+the order they appear, so a type can change its colour when the data changes. `-TypeFilter` adds one
+toggle per type.
+
+## Columns
+
+`-Columns` names the columns of the table: `title`, `start`, `end`, `days`, `progress`, `type`, and every
+column you pass on with `-Fields` of `ConvertTo-UDGanttData`. A dictionary sets label, width, alignment
+and format:
+
+```powershell
+$tasks = Get-Step | ConvertTo-UDGanttData -Fields Owner, Cost
+New-UDGantt -Tasks $tasks -Columns ([ordered]@{
+    title = @{ label = 'Step'; width = 260 }
+    owner = 'Owner'
+    cost  = @{ label = 'Cost'; align = 'end'; format = 'currency:EUR' }
+})
+```
+
+The formats are those of the charts ([Formats](../echarts/formats.md)). A click on a column's head sorts.
+`-ColumnMenu` lets readers show and hide columns with a right-click on the head.
+
+## Time scale
+
+- `-Scale` sets the first scale: `Year`, `Quarter`, `Month`, `Week`, `Day` or `Hour`. Without it, the
+  chart takes the finest one that shows the whole plan. Readers zoom with the buttons, or with Ctrl and
+  the mouse wheel. `-NoZoom` switches both off.
+- `-Start` and `-End` set the first and last date of the chart. `-Date` is the date it scrolls to first;
+  the default is today.
+- A line marks today (`-NoToday` leaves it out). `-Markers` adds lines with a text:
+  `@{ '2026-12-18' = 'Change freeze' }`. The names stand under the chart.
+- `-HighlightWeekend` and `-Holidays` shade days in the scales Day and Hour.
+
+## The roadmap
+
+The roadmap shows the first level of the plan; `-RoadmapDepth 2` shows two. It is for reading: changes are
+made in the plan. Readers switch between both, unless `-Views` names only one. `-View` sets the first.
+Beside the plan, the roadmap's table holds only the title. With `-Views Roadmap` alone it holds `-Columns`.
+
+### What is planned for the next quarters?
+
+--8<-- "examples/what-is-planned-for-the-next-quarters.md"
+
+## Large plans
+
+`-Collapsed` starts with closed phases. For thousands of tasks, load the phases first and the rest when a
+reader opens one. Mark such a row with `HasChildren`:
+
+```powershell
+$phases = Get-Phase | ConvertTo-UDGanttData -HasChildren { $true }
+New-UDGantt -Tasks $phases -LoadChildren {
+    Get-Step -Phase $EventData.id | ConvertTo-UDGanttData
+}
+```
+
+Search and export know only the tasks that were loaded. An export with unopened phases says so.
+`-LoadTasks` loads the first tasks the same way, in place of `-Tasks`.
+
+Next: [Detail panel](panel.md).

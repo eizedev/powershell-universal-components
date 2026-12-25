@@ -5,10 +5,10 @@ const playerLanguages = require("../../modules/PowerShellUniversal.Component.Med
 /*
  * The live examples of the documentation site: charts.js mounts the modules' own React components (the
  * same files PSU loads) into the Zensical pages, with React and ReactDOM bundled here - in PSU they come
- * from the page. Perspective, the pivot report, the event calendar, the survey form and the media components are lazy chunks
- * (perspective.js, pivot.js, eventcalendar.js, survey.js, media.js), loaded only by a page that shows them; each carries its stylesheets as text, which charts.jsx puts into the page
+ * from the page. Perspective, the pivot report, the event calendar, the survey form, the Gantt chart and the media components are lazy chunks
+ * (perspective.js, pivot.js, eventcalendar.js, survey.js, gantt.js, media.js), loaded only by a page that shows them; each carries its stylesheets as text, which charts.jsx puts into the page
  * itself (see there). Packages resolve from this folder first, then from the modules' own
- * node_modules (Perspective, pivotkit, EventCalendar, SurveyJS, Swiper and the other media libraries), so every package keeps the version pinned in its module's lock
+ * node_modules (Perspective, pivotkit, EventCalendar, SurveyJS, SVAR React Gantt, Swiper and the other media libraries), so every package keeps the version pinned in its module's lock
  * file. CSS is webpack's own, configured as in build/webpack.base.cjs.
  */
 const repoRoot = path.resolve(__dirname, "..", "..");
@@ -18,6 +18,7 @@ const pivotModules = path.join(repoRoot, "modules", "PowerShellUniversal.Compone
 const calendarModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "node_modules");
 const surveyModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Survey", "node_modules");
 const mediaModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Media", "node_modules");
+const ganttModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Gantt", "node_modules");
 
 module.exports = {
     mode: "production",
@@ -57,10 +58,16 @@ module.exports = {
                     // the pivot report's styles as text: charts.jsx puts them into the report's shadow root
                     // (the module's side-effect imports of them then add nothing to the page). The files
                     // have no @import or url(), so their source is the text. Not exportType "text":
+                    // SVAR's stylesheet without the web fonts it would load from its maker, as in the module's bundle
+                    {
+                        include: [path.join(ganttModules, "@svar-ui", "react-gantt", "dist-full", "index.css")],
+                        type: "asset/source",
+                        use: path.join(ganttModules, "..", "stripFontFaces.cjs")
+                    },
                     // webpack 5.113 writes a CSS module that is not concatenated into its importer
                     // (pivotkit's, in another chunk) as module.exports = "...", while the importer reads
                     // its default export and gets undefined
-                    // Perspective's themes and the styles of the event calendar, the survey form and the media module as text too: charts.jsx keeps
+                    // Perspective's themes and the styles of the event calendar, the survey form, the Gantt chart and the media module as text too: charts.jsx keeps
                     // them next to the component, where the site's instant navigation does not remove them
                     // as it does the <style>s webpack injects into <head>
                     {
@@ -69,6 +76,7 @@ module.exports = {
                             path.join(perspectiveModules, "@perspective-dev", "viewer", "dist", "css"),
                             path.join(calendarModules, "@event-calendar", "core", "dist"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.EventCalendar", "Components"),
                             path.join(surveyModules, "survey-core", "survey-core.css"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Survey", "Components"),
+                            path.join(repoRoot, "modules", "PowerShellUniversal.Component.Gantt", "Components"),
                             mediaModules, path.join(repoRoot, "modules", "PowerShellUniversal.Component.Media", "Components")
                         ],
                         type: "asset/source"
@@ -81,7 +89,7 @@ module.exports = {
     plugins: [playerLanguages(IgnorePlugin)],
     experiments: { asyncWebAssembly: false, syncWebAssembly: false, css: true },
     optimization: { minimizeOptions: { css: false } },
-    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, surveyModules, mediaModules, "node_modules"] },
+    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, surveyModules, ganttModules, mediaModules, "node_modules"] },
     resolveLoader: { modules: [siteModules, "node_modules"] },
     performance: { hints: false }
 };

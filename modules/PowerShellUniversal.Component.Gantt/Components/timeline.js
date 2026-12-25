@@ -22,6 +22,20 @@ export function titlePlace(bar, text, { room, gap, width }) {
     return bar.$x + bar.$w + beside > width && beside < bar.$x ? "udgt-outside udgt-before" : "udgt-outside";
 }
 
+// the width of a character of a name, roughly
+const CHARACTER = 8;
+
+/** Gives each line the first level where its name covers no other. */
+export function withLevels(lines) {
+    const ends = [];
+    return [...lines].sort((a, b) => a.x - b.x).map((line) => {
+        const free = ends.findIndex((end) => line.x >= end);
+        const level = free < 0 ? ends.length : free;
+        ends[level] = line.x + (line.text.length + 1) * CHARACTER;
+        return { ...line, level };
+    });
+}
+
 const widthOf = (host) => host?.querySelector(".wx-chart")?.clientWidth ?? 0;
 
 /** Where a chart opens: at the date, or at the start of a plan that fits into the width. */

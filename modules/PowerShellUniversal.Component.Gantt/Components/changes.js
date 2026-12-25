@@ -23,9 +23,6 @@ export function changedIds(before, after) {
     return after.filter((t) => was.has(t.id) && !same(was.get(t.id), taskPayload(t))).map((t) => t.id);
 }
 
-/** The row of siblings a task stands in: two changes of one row wait for each other, since each sends a place in it. */
-export const rowOf = (tasks, id) => `siblings:${tasks.find((t) => t.id === id)?.parent || ""}`;
-
 /** What $EventData carries about the tasks with these ids: `index` is the place among the siblings. */
 export function payloads(tasks, ids) {
     const place = placesOf(tasks);
@@ -54,27 +51,4 @@ export function changeReport(before, after, id) {
     const ids = [main, ...changed.filter((c) => c !== main)];
     const old = { ...was.get(main), index: wasPlace.get(main).index };
     return { change: kindOfChange(was.get(main), taskPayload(after.find((t) => t.id === main)), moved && main === id), ...payloads(after, [main])[0], old, changes: payloads(after, ids) };
-}
-
-/**
- * The plan with an edit taken back whose script failed: the edited tasks as they were, everything the
- * reader did since then kept, their order too. Deleted and moved tasks return to their place.
- * @param {object[]} before the tasks before the edit
- * @param {object[]} now the tasks now
- * @param {string[]} ids the tasks the edit changed or deleted
- * @param {string | null} moved the task it gave another place
- */
-export function takeBack(before, now, ids, moved = null) {
-    const was = new Map(before.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]));
-    const there = new Set(now.map((t) => t.id));
-    const tasks = now.filter((t) => t.id !== moved).map((t) => was.get(t.id) ?? t);
-    const parentOf = (t) => t.parent || 0;
-    before.forEach((task, i) => {
-        if (!was.has(task.id) || (there.has(task.id) && task.id !== moved)) return;
-        // after the sibling it stood behind, else first below its parent
-        const earlier = before.slice(0, i).filter((t) => parentOf(t) === parentOf(task)).map((t) => t.id);
-        const behind = tasks.findLastIndex((t) => earlier.includes(t.id) && parentOf(t) === parentOf(task));
-        tasks.splice(1 + (behind >= 0 ? behind : tasks.findIndex((t) => t.id === task.parent)), 0, task);
-    });
-    return tasks;
 }

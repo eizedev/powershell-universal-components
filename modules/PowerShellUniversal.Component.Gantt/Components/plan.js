@@ -51,14 +51,15 @@ export function createPlan(latest) {
         changed.forEach((t) => quietly("update-task", { id: t.id, task: now(t) }));
         if (changed.length) remember();
     };
-    /** The plan with the reader's finished changes, all of them reported: a bar in the reader's hand is still where it was. */
+    /** The plan with the reader's finished changes: a bar in the reader's hand is still where it was. */
     const settled = () => {
         settle();
         return known;
     };
-    const saves = saving({ latest, shown: () => (api ? settled() : null) });
+    const saves = saving({ latest, settle: () => settle(), forget: () => awaiting(null) });
     const context = {
-        latest, task, read, remember, quietly, derive, call: saves.call, save: saves.save,
+        latest, task, read, remember, quietly, derive, open,
+        begin: saves.begin, allowed: saves.allowed, step: saves.step, run: saves.run, idle: saves.idle,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"

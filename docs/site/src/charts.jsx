@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar, the survey form and the media module go into the page, as
- * in PSU (perspective.js, eventcalendar.js, survey.js and media.js say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart and the media module go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js and media.js say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -25,13 +25,13 @@ import EChart from "../../../modules/PowerShellUniversal.Component.ECharts/Compo
 const EVENTS = {
     onClick: "-OnClick", onSelect: "-OnSelect", onZoom: "-OnZoom", onLegendChange: "-OnLegendChange",
     onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate",
-    onEventClick: "-OnEventClick", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction",
+    onEventClick: "-OnEventClick", onTaskClick: "-OnTaskClick", onLinkChange: "-OnLinkChange", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction",
     onPlay: "-OnPlay", onPause: "-OnPause", onEnd: "-OnEnd",
     onValidateStep: "-OnValidateStep", onStepChange: "-OnStepChange", onFinish: "-OnFinish"
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, media) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -146,6 +146,10 @@ const COMPONENTS = {
         const m = await import(/* webpackChunkName: "survey" */ "./survey.js");
         return { Component: m.default, pageStyles: m.pageStyles, listScripts: m.listScripts };
     },
+    gantt: async () => {
+        const m = await import(/* webpackChunkName: "gantt" */ "./gantt.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");
         return { Component: m.default, styles: m.styles };
@@ -206,14 +210,14 @@ function labelLive(el) {
     el.before(label);
 }
 
-// data-select="<title>" (the Try it live page): the calendar opens with that event selected, so its
-// panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
+// data-select="<title>" (the Try it live page): the calendar or the Gantt chart opens with that event or task
+// selected, so its panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
 function selectOnOpen(el) {
     const title = el.dataset.select;
     if (!title) {
         return;
     }
-    const pick = () => [...el.querySelectorAll(".udec-event")].find((e) => e.textContent.includes(title));
+    const pick = () => [...el.querySelectorAll(".udec-event, .udgt .wx-table .wx-row")].find((e) => e.textContent.includes(title));
     const observer = new MutationObserver(() => {
         const event = pick();
         if (event) {

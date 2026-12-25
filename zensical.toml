@@ -125,6 +125,16 @@ nav = [
     { "Commands and parameters" = "media/reference.md" },
     { "Showcase app (demo)" = "media/demo.md" },
   ] },
+  { "Gantt" = [
+    { "Overview" = "gantt/index.md" },
+    { "Data and views" = "gantt/data.md" },
+    { "Detail panel" = "gantt/panel.md" },
+    { "Editing and events" = "gantt/events.md" },
+    { "Export" = "gantt/export.md" },
+    { "Themes and layout" = "gantt/themes.md" },
+    { "Commands and parameters" = "gantt/reference.md" },
+    { "Showcase app (demo)" = "gantt/demo.md" },
+  ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
     { "Releases" = "development/release.md" },
@@ -148,11 +158,12 @@ PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder
 pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
 (`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar),
 PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts),
-PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library) and
+PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library),
+PowerShellUniversal.Component.Gantt (`New-UDGantt`, a Gantt chart and roadmap with editing, built on SVAR React Gantt) and
 PowerShellUniversal.Component.Media (`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare`, `New-UDNumber` and
 `New-UDVideo`: carousels, galleries, before and after, key figures and videos), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
 PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo,
-PowerShellUniversal.Component.Survey.Demo and PowerShellUniversal.Component.Media.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Survey.Demo, PowerShellUniversal.Component.Media.Demo and PowerShellUniversal.Component.Gantt.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
@@ -164,6 +175,7 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 "Perspective module" = ["perspective/*.md"]
 "Survey module" = ["survey/*.md"]
 "Media module" = ["media/*.md"]
+"Gantt module" = ["gantt/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]
 

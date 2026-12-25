@@ -10,11 +10,12 @@ import { useLatest } from "../../../shared/js/useLatest.js";
  * The form of a task, for a new one and for one the reader edits. SVAR's own form cannot be used with
  * the keyboard (its dates open with a pointer only) and does not hold the focus; this one is the
  * browser's dialog with the browser's fields.
- * @param {{form: object, types: object[], labels: Record<string, string>, format: (date: string) => string, draftRef: {current: object}, onSave: (values: object) => Promise<string>, onClose: (saving?: Promise<string>) => void}} props
+ * @param {{form: object, types: object[], labels: Record<string, string>, format: (date: string) => string, draftRef: {current: object}, status: string, onSave: (values: object) => Promise<string>, onClose: () => void}} props
  *   form: the values to start with, `isNew`, `summed` for a task with tasks below it (its dates come from
  *   them); a new one `parents` to choose from; with -OnLinkChange `links` and the `others` a dependency may name;
  *   `draft` from a chart PSU mounted again: what was typed and the save that runs. `format` writes a date
- *   out: the browser's date fields follow its own language, not -Locale. onSave resolves to what went wrong
+ *   out: the browser's date fields follow its own language, not -Locale. `status`: what the chart
+ *   says about the save. onSave resolves to what went wrong
  */
 function Field({ label, error, hint, children }) {
     const id = useId();
@@ -80,7 +81,7 @@ function problemsOf(form, values, labels) {
     };
 }
 
-export default function TaskForm({ form: { draft: before, ...form }, types, labels, format, draftRef, onSave, onClose }) {
+export default function TaskForm({ form: { draft: before, ...form }, types, labels, format, draftRef, status, onSave, onClose }) {
     const id = useId();
     const [values, setValues] = useState(before?.values ?? form);
     const [problem, setProblem] = useState({});
@@ -90,8 +91,10 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     const back = useRef(null);
     // Cancel and Escape: at once without a change, else after a question; Escape there goes on editing
     const leave = () => {
-        if (saving || JSON.stringify(values) === JSON.stringify(form)) {
-            onClose(saving);
+        // nothing takes back a script that runs
+        if (saving) return;
+        if (JSON.stringify(values) === JSON.stringify(form)) {
+            onClose();
             return;
         }
         if (!leaving) back.current = document.activeElement;
@@ -102,7 +105,8 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
         if (leaving || !back.current) return;
         (back.current.isConnected ? back.current : back.current.ownerDocument.getElementById(`${id}-cancel`))?.focus();
     }, [leaving, id]);
-    const set = (part) => setValues((v) => ({ ...v, ...part }));
+    // a save that runs has its values already
+    const set = (part) => saving || setValues((v) => ({ ...v, ...part }));
     const milestone = values.kind === "milestone";
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
@@ -141,7 +145,7 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
                 </Field>
                 <div className="udgt-field-pair">
                     {types.length > 0 && <Field label={labels.type}>
-                        {(field) => <Select {...field} value={values.type} options={[...(types.some((t) => t.name === values.type) ? [] : [[values.type, values.type]]), ...types.map((t) => [t.name, t.label])]} onChange={(e) => set({ type: e.target.value })} />}
+                        {(field) => <Select {...field} value={values.type} options={[...(types.some((t) => t.name === values.type) ? [] : [[values.type, values.type || labels.noType]]), ...types.map((t) => [t.name, t.label])]} onChange={(e) => set({ type: e.target.value })} />}
                     </Field>}
                     {!form.summed && <Field label={labels.kind}>
                         {(field) => <Select {...field} value={values.kind} options={KINDS.map((k) => [k, labels[k]])} onChange={(e) => set({ kind: e.target.value, end: values.end || values.start })} />}
@@ -158,10 +162,11 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
                     {(field) => <input {...field} className="udgt-input" type="number" min="0" max="100" placeholder={values.kind === "summary" ? labels.calculated : undefined} value={values.progress} onChange={(e) => set({ progress: e.target.value })} />}
                 </Field>}
                 {form.links && <Links links={values.links} others={form.others} labels={labels} onLinks={(links) => set({ links })} />}
+                <p className="udgt-form-status" role="status">{saving && status}</p>
                 {problem.form && <p className="udgt-field-error" role="alert">{problem.form}</p>}
                 {leaving ? <Leave labels={labels} onStay={() => setLeaving(false)} onLeave={() => onClose()} /> : <div className="udgt-actions">
-                    <button type="button" id={`${id}-cancel`} className="udgt-button" onClick={leave}>{labels.cancel}</button>
-                    <button type="submit" className="udgt-button udgt-button-primary" aria-disabled={saving || undefined}>{saving ? labels.saving : form.isNew ? labels.add : labels.save}</button>
+                    <button type="button" id={`${id}-cancel`} className="udgt-button" aria-disabled={saving ? true : undefined} onClick={leave}>{labels.cancel}</button>
+                    <button type="submit" className="udgt-button udgt-button-primary" aria-disabled={saving ? true : undefined}>{saving ? labels.saving : form.isNew ? labels.add : labels.save}</button>
                 </div>}
             </form>
         </Dialog>

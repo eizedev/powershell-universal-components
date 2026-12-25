@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { fitColumns } from "./columns";
 import { parseDate, parseEnd } from "./dates.js";
 import { highlightTime, holidayMap, rangeOf } from "./scales.js";
 import { newTasks, passes, visibleIds } from "./tasks.js";
@@ -11,11 +12,6 @@ import { openAt, revealBar, scrollToDate } from "./timeline.js";
 
 const PANELS = ["chart", "grid"];
 
-/** The first column takes what the others leave; where they do not fit, the table scrolls. */
-function fill(columns, width) {
-    return columns.reduce((sum, c) => sum + c.width, 0) <= width ? [{ ...columns[0], flexgrow: 1 }, ...columns.slice(1)] : columns;
-}
-
 /** The props of SVAR's Gantt; null until the chart has a width. */
 export function useChartConfig({ props, scale, shown, columns, roadmap, taskBar }) {
     const highlight = useMemo(() => highlightTime({ weekend: props.highlightWeekend === true, holidays: holidayMap(props.holidays, parseDate) }), [props.highlightWeekend, props.holidays]);
@@ -26,7 +22,7 @@ export function useChartConfig({ props, scale, shown, columns, roadmap, taskBar 
         start: parseDate(props.start) ?? undefined, end: parseEnd(props.end) ?? undefined,
         durationUnit: scale.hours ? "hour" : "day", lengthUnit: scale.hours ? "hour" : "day", inclusiveEnd: !scale.hours,
         // in a narrow container SVAR shows one of them: the chart first, whose bars carry the titles
-        columns: fill(columns, scale.gridWidth), displayMode: PANELS, highlightTime: highlight, taskTemplate: taskBar
+        columns: fitColumns(columns, scale.gridWidth), displayMode: PANELS, highlightTime: highlight, taskTemplate: taskBar
     }, [scale.config, scale.gridWidth, scale.size, scale.hours, tasks, shown.links, columns, roadmap, props.start, props.end, highlight, taskBar]);
 }
 

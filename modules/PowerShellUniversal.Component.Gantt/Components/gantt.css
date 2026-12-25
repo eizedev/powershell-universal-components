@@ -582,10 +582,11 @@
 .udgt .udgt-link-row > span { flex: 1 0 100%; overflow-wrap: anywhere; }
 .udgt .udgt-link-row > .udgt-input { flex: 1; }
 .udgt .udgt-button-primary, .udgt .udgt-button-primary:not(:disabled):hover { border-color: var(--udgt-accent); background: var(--udgt-accent); color: var(--udgt-on-accent); }
-/* while it saves */
-.udgt .udgt-button-primary[aria-disabled], .udgt .udgt-button-primary[aria-disabled]:not(:disabled):hover { border-color: var(--udgt-border-strong); background: var(--udgt-surface); color: var(--udgt-muted); cursor: progress; }
+/* while a change is saved: the next one waits */
+.udgt .udgt-button[aria-disabled], .udgt .udgt-button[aria-disabled]:not(:disabled):hover { border-color: var(--udgt-border-strong); background: var(--udgt-surface); color: var(--udgt-muted); cursor: progress; }
 /* the panel's dependencies: each goes to its task */
 .udgt .udgt-dependencies { margin: 0; padding: 0; list-style: none; }
+.udgt .udgt-dependencies li { margin: 0; }
 .udgt .udgt-text-button { margin: 0; padding: 0; border: 0; background: none; color: var(--udgt-accent); font-size: inherit; text-align: start; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
 .udgt .udgt-muted { color: var(--udgt-muted); }
 .udgt .udgt-broken { display: block; color: var(--udgt-danger); font-size: var(--udgt-font-size-small); }
@@ -603,8 +604,28 @@
 .udgt .udgt-canvas { flex: 1; min-height: 0; }
 /* SVAR squeezes a closed table to no width, where a screen reader would find empty cells */
 .udgt .udgt-chart[data-table="none"] .wx-table { visibility: hidden; }
-.udgt .udgt-main { display: flex; flex-direction: column; height: var(--udgt-height); min-width: 0; }
-
+.udgt .udgt-main { position: relative; display: flex; flex-direction: column; height: var(--udgt-height); min-width: 0; }
+/* what the chart says while a change is saved: over the chart, so that nothing moves */
+.udgt .udgt-saving {
+    position: absolute;
+    inset-block-end: var(--udgt-bar-height);
+    inset-inline: 0;
+    z-index: var(--udgt-menu-layer);
+    width: fit-content;
+    max-width: calc(100% - 2 * var(--udgt-space-3));
+    margin: 0 auto;
+    padding: var(--udgt-space-2) var(--udgt-space-4);
+    border: var(--udgt-line-width) solid var(--udgt-border-strong);
+    border-radius: var(--udgt-radius);
+    background: var(--udgt-background);
+    box-shadow: var(--udgt-shadow);
+    font-size: var(--udgt-font-size-small);
+    pointer-events: none;
+}
+.udgt .udgt-saving:empty { border: 0; padding: 0; box-shadow: none; }
+.udgt .udgt-form-status { margin: 0; font-size: var(--udgt-font-size-small); color: var(--udgt-muted); }
+.udgt[data-saving] .wx-bars, .udgt[data-saving] .wx-bars * { cursor: progress; }
+.udgt[data-saving] .wx-bar .wx-link { visibility: hidden; }
 
 /* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the
    Fullscreen API on the frame): the screen. In both the chart fills the height. */

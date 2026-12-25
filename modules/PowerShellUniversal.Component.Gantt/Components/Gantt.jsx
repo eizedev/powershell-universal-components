@@ -5,13 +5,14 @@ import { typeOf } from "../../../shared/js/typeList.js";
 import { useDetailContent } from "../../../shared/js/useDetailContent.js";
 import { useFrame } from "../../../shared/js/useFrame.js";
 import Chart from "./Chart";
-import { tableColumns } from "./columns";
+import { roadmapColumns, tableColumns } from "./columns";
 import Icon from "./Icon";
 import { fill, labelsOf, localeOf } from "./labels.js";
 import { dependencies } from "./links.js";
 import Panel from "./Panel";
 import PlanBar from "./PlanBar";
 import { rangeOf } from "./scales.js";
+import { savingText } from "./useSaving.js";
 import TaskDialogs from "./TaskDialogs";
 import { roadmapTasks, taskPayload } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
@@ -61,10 +62,11 @@ export default function Gantt(props) {
     const labels = useMemo(() => labelsOf(props.locale, props.labels), [props.locale, props.labels]);
     const words = useMemo(() => svarWords(locale, labels), [locale, labels]);
 
-    const rows = useRows(props);
+    const rows = useRows(props, reader.saving.busy);
     const { types } = rows;
     const shown = useShown(rows.data, roadmap, Number(props.roadmapDepth) || 1);
-    const columns = useMemo(() => tableColumns(roadmap ? [{ name: "title" }] : props.columns, { types, labels, locale }), [roadmap, props.columns, types, labels, locale]);
+    const only = reader.views.length === 1;
+    const columns = useMemo(() => tableColumns(roadmap ? roadmapColumns(props.columns, only) : props.columns, { types, labels, locale }), [roadmap, only, props.columns, types, labels, locale]);
     const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
     const { plan, api, svar, latest, resumed, switchView, draftRef, save } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
@@ -75,6 +77,8 @@ export default function Gantt(props) {
     const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
     const { selected } = reader;
+    // the next change has to wait, visibly
+    const locked = reader.saving.phase !== "";
     const detail = useDetailContent(props.detailContent, selected ? taskPayload(selected) : null);
     const needs = useMemo(() => dependencies(selected?.id, api?.getState().links.map((l) => l) ?? [], (id) => api.getTask(id)), [api, selected]);
     const withPanel = props.panel !== false;
@@ -87,12 +91,12 @@ export default function Gantt(props) {
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
-            style={props.style} data-narrow={narrow ? "" : undefined} data-enlarged={frame.enlarged ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
+            style={props.style} data-narrow={narrow ? "" : undefined} data-enlarged={frame.enlarged ? "" : undefined} data-saving={locked ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
             {!narrow && dataBar}
             <div className="udgt-body" data-collapsed={frame.collapsed && withPanel ? "" : undefined} data-panel={withPanel ? undefined : "none"}>
                 {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
                 <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
-                    <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
+                    <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} locked={locked} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
                         branches={shown.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
                         narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)}>
                         {dataBar}
@@ -102,10 +106,11 @@ export default function Gantt(props) {
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
                         {config && <Chart key={reader.view} {...context} />}
                     </div>
+                    <p className="udgt-saving" role="status">{savingText(reader.saving.phase, labels)}</p>
                 </div>
                 {withPanel && (
                     <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} task={selected} type={selected ? typeOf(types, selected.category) : null}
-                        notice={reader.notice} labels={labels} locale={locale} actions={(Array.isArray(props.actions) ? props.actions : []).filter((a) => a && a.name)} detail={detail} render={props.render}
+                        notice={reader.notice} locked={locked} labels={labels} locale={locale} actions={(Array.isArray(props.actions) ? props.actions : []).filter((a) => a && a.name)} detail={detail} render={props.render}
                         onAction={(action) => props.onAction?.({ action, task: taskPayload(selected) })}
                         onEdit={can.onChange && props.editor !== false ? () => api.exec("show-editor", { id: selected.id }) : null}
                         onDelete={can.onDelete ? () => api.exec("delete-task", { id: selected.id }) : null}

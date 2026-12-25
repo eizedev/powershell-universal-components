@@ -21,6 +21,7 @@ function Set-UDGanttData {
         Makes a chart with -LoadTasks load its tasks again.
     .EXAMPLE
         New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
+            $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
             if (-not (Test-PlanAccess -Task $EventData.id)) { throw 'No access' }    # your own check: $EventData comes from the browser
             $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end }
             Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)

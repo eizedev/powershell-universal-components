@@ -23,20 +23,31 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
     const { types, data } = rows;
     // `plan` is there once a handler runs
     const latest = useLatest({
-        props, roadmap, rows: data, source: rows.source, types, labels, locale, reader, frame, selectedId: reader.selected?.id ?? null,
+        props, roadmap, types, labels, locale, reader, frame, selectedId: reader.selected?.id ?? null,
         say: reader.setMessage,
         text: (key, values = {}) => fill(labels[key], values),
-        // drawn at once: the next failure and the reader's next change start from the plan after it
-        commit: (next) => flushSync(() => rows.commit(next)),
+        began: (since) => {
+            reader.setMessage("");
+            reader.saving.began(since);
+        },
+        refused: reader.saving.refused,
+        /** The save is over; `before`: the plan to go back to. Drawn at once: the reader's next change starts from it. */
+        ended: ({ before, message, unknown, deleted }) => {
+            flushSync(() => {
+                if (before) rows.commit(before);
+                reader.saving.ended();
+                if (message) reader.setMessage(message);
+                if (deleted) reader.setNotice(labels.deleted);
+            });
+            // shows what the script stored, where that can be asked
+            if (unknown) rows.load();
+        },
         select: (task) => {
             reader.setSelected(task);
             if (task) reader.setNotice("");
         },
         changed: (taskOf) => reader.setSelected((now) => (now ? taskOf(now.id) : null)),
-        removed: (ids) => {
-            reader.setSelected((now) => (now && ids.has(now.id) ? null : now));
-            reader.setNotice(labels.deleted);
-        },
+        removed: (ids) => reader.setSelected((now) => (now && ids.has(now.id) ? null : now)),
         reveal: (task) => plan.api() && revealBar(plan.api(), task, host.current),
         // the task form, for a task of the plan and for a new one
         edit: (task) => reader.setForm(formOf(task, plan.read(), typeof props.onLinkChange === "function")),
@@ -62,11 +73,10 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
 
     useRemount(props.id, () => {
         const state = plan.api()?.getState();
-        const kept = rows.keep(mounted, roadmap || !state ? data : plan.settled());
         return {
             view: reader.view, query: reader.query, hidden: [...reader.hidden], selected: reader.selected?.id ?? null, message: reader.message,
             enlarged: frame.enlarged, collapsed: frame.collapsed, open: [...plan.open], sorting: plan.sorting(),
-            rows: kept, saves: plan.handOver({ tasks: kept.loaded ?? kept.from, links: kept.fromLinks }), awaiting: plan.awaiting(),
+            rows: rows.keep(mounted, roadmap || !state ? data : plan.settled()), save: plan.handOver(), awaiting: plan.awaiting(),
             form: reader.form && { ...reader.form, draft: draftRef.current }, question: reader.question,
             scroll: state ? { left: state.scrollLeft, top: state.scrollTop } : null,
             zoom: state?.zoom ? { level: state.zoom.level, cellWidth: state.cellWidth } : null
@@ -84,7 +94,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         frame.setCollapsed(before.collapsed);
         before.open.forEach(([id, mode]) => plan.open.set(id, mode));
         rows.resume(before.rows);
-        plan.adopt(before.saves);
+        plan.adopt(before.save);
         plan.awaiting(before.awaiting);
         reader.setForm(before.form);
         reader.setQuestion(before.question);

@@ -37,9 +37,9 @@ function ChartTools({ api, labels, branches, zoom, actions }) {
 
 /**
  * @param {object} props with `narrow`: a phone's width, where the button Search and tools opens the chart's
- *   tools and `children`, the first row; `filtered`: a search or filter is on, which the button then says
+ *   tools and `children`, the first row; `filtered`: a search or filter is on, which the button then says; `locked`: a change is being saved, the next one waits
  */
-export default function PlanBar({ api, labels, views, view, onView, canAdd, branches, actions, today, tools, zoom, narrow, filtered, children }) {
+export default function PlanBar({ api, labels, views, view, onView, canAdd, locked, branches, actions, today, tools, zoom, narrow, filtered, children }) {
     const row = useRowFit("udgt");
     const id = useId();
     const [open, setOpen] = useState(false);
@@ -52,7 +52,7 @@ export default function PlanBar({ api, labels, views, view, onView, canAdd, bran
                 <div className="udgt-group udgt-bar-start">
                     {narrow && <Command prefix="udgt" Icon={Icon} icon="tools" label={filtered ? labels.toolsFiltered : labels.tools} className={filtered ? "udgt-filtered" : ""}
                         aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} />}
-                    {tools && canAdd && <Command prefix="udgt" Icon={Icon} icon="plus" label={labels.add} onClick={actions.add} />}
+                    {tools && canAdd && <Command prefix="udgt" Icon={Icon} icon="plus" label={labels.add} aria-disabled={locked || undefined} onClick={actions.add} />}
                     {!narrow && chartTools}
                     {tools && today && <Command prefix="udgt" Icon={Icon} icon="today" label={labels.today} onClick={actions.today} />}
                 </div>

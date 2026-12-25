@@ -7,10 +7,10 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
 import { roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
-import { changedIds, changeReport, takeBack } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
+import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
-import { positionOf, titlePlace } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
+import { positionOf, titlePlace, withLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
 import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
 import { changesOf, formOf, namesOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
 import { saveForm } from "../../modules/PowerShellUniversal.Component.Gantt/Components/saveForm.js";
@@ -114,14 +114,6 @@ test("one report per edit names what the reader did, the values before and every
     assert.equal(changeReport(before, before, "a"), null);
 });
 
-test("a change that could not be saved goes back alone, and a deleted task to its place", () => {
-    const before = plan();
-    const later = edited(edited(before, "a", { progress: 5 }), "b", { progress: 60 });
-    const back = takeBack(before, later, ["a"]);
-    assert.deepEqual([byId(back, "a").progress, byId(back, "b").progress], [100, 60]);
-    assert.deepEqual(takeBack(before, before.filter((t) => t.id !== "a"), ["a"]).map((t) => t.id), ["p", "a", "b", "m"]);
-});
-
 test("a branch that got shorter with a deleted task is among what goes back", () => {
     const long = edited(plan(), "p", { start: new Date(2027, 0, 4), end: new Date(2027, 0, 23) });
     const without = edited(long, "p", { start: new Date(2027, 0, 18) }).filter((t) => t.id !== "a");
@@ -191,13 +183,17 @@ test("the CSV names the columns as the app does and guards formulas", () => {
 
 /** SVAR's part of a plan, as far as plan.js uses it: actions run the interceptors, then change the tasks. */
 function fakeSvar(tasks, links = []) {
-    const stops = new Map();
+    const [stops, listeners] = [new Map(), new Map()];
     const api = {
-        getState: () => ({ links, selected: [] }), serialize: () => tasks, getTask: (id) => byId(tasks, id), on: () => {},
+        getState: () => ({ links, selected: [] }), serialize: () => tasks, getTask: (id) => byId(tasks, id), on: (name, run) => listeners.set(name, run), emit: (name, data) => listeners.get(name)?.(data),
         intercept: (name, stop) => stops.set(name, [...(stops.get(name) ?? []), stop]),
         exec: (name, data) => {
             for (const stop of stops.get(name) ?? []) if (stop(data) === false) return;
             if (name === "update-task") Object.assign(byId(tasks, data.id), data.task);
+            if (name === "delete-task") tasks.splice(tasks.findIndex((t) => t.id === data.id), 1);
+            if (name === "provide-data") tasks.push(...data.data.tasks);
+            if (name === "add-link") links.push({ ...data.link, id: data.id = `new-${links.length}` });
+            listeners.get(name)?.(data);
         }
     };
     return api;
@@ -206,7 +202,7 @@ function fakeSvar(tasks, links = []) {
 function editable(tasks, links = [], context = {}) {
     const reports = [];
     const nothing = () => {};
-    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, commit: nothing, ...context } });
+    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, ...context } });
     const svar = fakeSvar(tasks, links);
     plan.init(svar);
     return { plan, svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
@@ -246,81 +242,136 @@ test("a task with tasks below it stays a summary", async () => {
     assert.deepEqual(reports, []);
 });
 
-test("a failed save after PSU mounted the chart again is taken back by the new chart", async () => {
-    let answer;
-    const said = { old: [], now: [] };
-    const committed = [];
-    const context = (name, source) => ({ source, say: (text) => { if (text) said[name].push(text); }, commit: ({ tasks }) => committed.push([name, byId(tasks, "a").text]) });
-    const props = { onChange: () => new Promise((done) => { answer = done; }) };
-    const before = editable(plan(), [], { props, ...context("old", { tasks: ROWS, links: null }) });
-    before.svar.exec("update-task", { id: "a", task: { text: "Not saved" } });
-    await before.settled();
-    const source = { tasks: { rows: ROWS }, links: null };
-    const after = editable(before.plan.read().tasks, [], { props, ...context("now", source) });
-    after.plan.adopt(before.plan.handOver(source));
-    answer(FAILED);
-    await after.settled();
-    assert.deepEqual([said, committed], [{ old: [], now: ["saveFailed"] }, [["now", "Build"]]]);
-});
-
-/** A plan whose scripts answer when the test says so; an undo is the chart's plan from then on. */
-function answered(rows) {
-    const calls = [];
-    const plain = toTasks(rows, TYPES);
-    const props = Object.fromEntries(["onChange", "onDelete"].map((name) => [name, (report) => new Promise((done) => calls.push({ report, done }))]));
-    const chart = editable(plain, [], {
-        props, source: { tasks: rows, links: null },
-        commit: ({ tasks }) => {
-            plain.splice(0, plain.length, ...tasks);
+/**
+ * A plan whose scripts answer when the test says so (`calls[n].done(answer)`); a plan taken back is the
+ * chart's plan from then on. `outcomes` gets what the chart is told at the end of each save.
+ */
+function answered(tasks, props = {}) {
+    const [calls, outcomes, refused] = [[], [], []];
+    const handlers = Object.fromEntries(["onChange", "onCreate", "onDelete", "onLinkChange"].map((name) => [name, (payload) => new Promise((done, lost) => calls.push({ name, payload, done, lost }))]));
+    const chart = editable(tasks, [], {
+        props: { ...handlers, confirmDelete: false, ...props }, removed: () => {}, refused: () => refused.push(true), convert: (children) => toTasks(children, TYPES), convertLinks: () => [],
+        ended: ({ before, ...outcome }) => {
+            outcomes.push(outcome);
+            if (!before) return;
+            tasks.splice(0, tasks.length, ...before.tasks);
             chart.plan.resume({});
         }
     });
-    return { ...chart, calls, tasks: plain };
+    return { ...chart, calls, outcomes, refused, tasks };
 }
+const OK = "[]";
+const flat = () => toTasks(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })), TYPES);
 
-test("a change waits for the one before it on the same task, and goes with it when that fails", async () => {
-    const { svar, calls, tasks, settled } = answered(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })));
+test("while a change is saved no other one begins, and a failed one goes back", async () => {
+    const { svar, plan: chart, calls, refused, tasks, outcomes, settled } = answered(flat());
     const text = (id, value) => svar.exec("update-task", { id, task: { text: value } });
     text("a", "First");
     await settled();
     text("a", "Second");
-    await settled();
     text("b", "Other");
+    svar.exec("update-task", { id: "b", task: { start: new Date(2027, 0, 19) }, inProgress: true });
+    svar.exec("delete-task", { id: "b" });
+    chart.add();
+    assert.equal(await chart.create({}, true), "savingWait");
     await settled();
-    assert.deepEqual(calls.map((c) => c.report.title), ["First", "Other"]);
-    // reported while the failure is taken back
-    text("a", "Third");
+    assert.deepEqual([calls.map((c) => c.name), refused.length, byId(tasks, "a").text, byId(tasks, "b").text], [["onChange"], 6, "First", "Check"]);
     calls[0].done(FAILED);
     await settled();
-    assert.deepEqual([byId(tasks, "a").text, byId(tasks, "b").text, calls.length], ["Build", "Other", 2]);
+    assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message: "saveFailed", unknown: false, deleted: false }]]);
+    text("a", "Third");
+    await settled();
+    calls[1].done(OK);
+    await settled();
+    assert.deepEqual([byId(tasks, "a").text, outcomes[1]], ["Third", { message: "", unknown: false, deleted: false }]);
 });
 
-test("a bar in the reader's hand is not taken for a saved change when another change fails", async () => {
-    const { svar, calls, tasks, settled } = answered(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })));
+test("an answer that never came is not taken for saved, and the reader learns it", async () => {
+    for (const [props, message] of [[{}, "saveUnknown reloadPage"], [{ loadTasks: () => {} }, "saveUnknown"]]) {
+        const { svar, calls, tasks, outcomes, settled } = answered(flat(), props);
+        svar.exec("update-task", { id: "a", task: { text: "First" } });
+        await settled();
+        calls[0].lost(new Error("offline"));
+        await settled();
+        assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message, unknown: true, deleted: false }]]);
+    }
+});
+
+test("the save goes over to the chart PSU mounts, which takes a failed one back", async () => {
+    const [old, now] = [answered(flat()), answered(flat())];
+    old.svar.exec("update-task", { id: "a", task: { text: "Not saved" } });
+    // in the same moment, before the script was called
+    old.plan.settled();
+    now.plan.adopt(old.plan.handOver());
+    await now.settled();
+    now.svar.exec("update-task", { id: "b", task: { text: "Too early" } });
+    old.calls[0].done(FAILED);
+    await now.settled();
+    assert.deepEqual([old.outcomes.length, now.outcomes.map((o) => o.message), now.refused.length, now.calls.length], [0, ["saveFailed"], 1, 0]);
+});
+
+test("the steps of one action run in turn, and the first that fails ends them", async () => {
+    const { plan: chart, svar, calls, outcomes, tasks, settled } = answered(flat());
+    const saved = chart.run(() => {
+        svar.exec("add-link", { link: { source: "a", target: "b", type: "e2s" } });
+        svar.exec("update-task", { id: "b", task: { text: "New" } });
+    }, true);
+    await settled();
+    assert.deepEqual(calls.map((c) => c.name), ["onLinkChange"]);
+    calls[0].done(OK);
+    await settled();
+    assert.deepEqual(calls.map((c) => c.name), ["onLinkChange", "onChange"]);
+    calls[1].done(FAILED);
+    // the form shows the message, not the chart; the dependency is stored and stays
+    assert.deepEqual([await saved, outcomes, byId(tasks, "b").text, chart.read().links.length], ["saveFailed", [{ message: "", unknown: false, deleted: false }], "Check", 1]);
+});
+
+test("a delete is confirmed once its script has run", async () => {
+    const { svar, calls, tasks, outcomes, settled } = answered(flat());
+    for (const answer of [FAILED, OK]) {
+        svar.exec("delete-task", { id: "b" });
+        await settled();
+        assert.equal(tasks.some((t) => t.id === "b"), false);
+        calls.at(-1).done(answer);
+        await settled();
+    }
+    assert.deepEqual(outcomes.map((o) => [o.message, o.deleted]), [["deleteFailed", false], ["", true]]);
+    assert.equal(tasks.some((t) => t.id === "b"), false);
+});
+
+test("rows of a branch that come while a change is saved are in the plan after it failed", async () => {
+    const tasks = toTasks([...ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })), { id: "lazy", title: "Site", start: "2027-01-04", end: "2027-01-08", hasChildren: true }], TYPES);
+    const { svar, calls, settled } = answered(tasks, { loadChildren: () => Promise.resolve(JSON.stringify([{ id: "below", title: "Rack", start: "2027-01-05", end: "2027-01-06" }])) });
     svar.exec("update-task", { id: "a", task: { text: "First" } });
     await settled();
-    const start = new Date(2027, 0, 19);
-    svar.exec("update-task", { id: "b", task: { start }, inProgress: true });
+    svar.emit("request-data", { id: "lazy" });
+    await settled();
+    assert.equal(byId(tasks, "below"), undefined);
     calls[0].done(FAILED);
     await settled();
-    assert.equal(+byId(tasks, "b").start, +new Date(2027, 0, 18));
-    svar.exec("update-task", { id: "b", task: { start } });
-    await settled();
-    assert.deepEqual([calls[1].report.id, calls[1].report.start, calls[1].report.old.start], ["b", "2027-01-19", "2027-01-18"]);
+    assert.deepEqual([byId(tasks, "below")?.parent, byId(tasks, "a").text], ["lazy", "Build"]);
 });
 
-test("the form learns whether its scripts ran, and that its task is gone", async () => {
-    const tasks = plan();
-    const answers = [FAILED, "[]"];
-    const { plan: chart } = editable(tasks, [], { props: { onChange: () => answers.shift() }, source: { tasks: ROWS, links: null } });
+test("the form learns whether its scripts ran, that its task is gone, and that its kind is fixed now", async () => {
+    const tasks = flat();
+    const answers = [FAILED, OK];
+    const { plan: chart } = editable(tasks, [], { props: { onChange: () => answers.shift() } });
     const context = { text: (key) => key, types: TYPES };
     const form = formOf(byId(tasks, "a"), chart.read(), true);
     const save = (part) => saveForm(chart, form, { ...form, ...part }, context);
     assert.equal(await save({ title: "Other" }), "saveFailed");
     assert.equal(await save({ title: "Another" }), "");
     assert.equal(await save({ links: [{ source: "gone", type: "e2s" }] }), "taskGone");
+    byId(tasks, "b").parent = "a";
+    assert.equal(await save({ title: "Other", kind: "milestone" }), "kindFixed");
     tasks.splice(tasks.findIndex((t) => t.id === "a"), 1);
     assert.equal(await save({ title: "Other" }), "taskGone");
+});
+
+test("names of lines stand below each other where one would cover any of the others", () => {
+    const at = (x, text) => ({ x, text });
+    const lines = withLevels([at(0, "A long name of a line"), at(40, "Short"), at(110, "Third"), at(400, "Free")]);
+    assert.deepEqual(lines.map((l) => l.level), [0, 1, 1, 0]);
 });
 
 test("a title that comes more than once is listed with those above it", () => {
