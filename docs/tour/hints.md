@@ -8,6 +8,9 @@ description: "New-UDHintGroup and New-UDHighlight: points at components that are
 
 A hint is a small point at a component. It opens a window on a click and never covers the page by itself.
 
+![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
+![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
+
 ### What is new on this page?
 
 --8<-- "examples/what-is-new-on-this-page.md"
@@ -37,6 +40,9 @@ A hint's name is its `-Name`, or its `-Element` without one.
 ## Highlights
 
 A highlight lights up one component when a script asks for it.
+
+![The app in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
+![The app in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
 ### Which field is it about?
 

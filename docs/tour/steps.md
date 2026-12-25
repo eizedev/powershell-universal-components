@@ -75,6 +75,9 @@ New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
 `-OnCheck` runs on the server when the reader goes on. Return `$false` or a text, and the reader stays on
 the step. The text shows in the window:
 
+![The page Order in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-light.png#only-light)
+![The page Order in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-dark.png#only-dark)
+
 ```powershell
 New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
     if (Get-Machine -Name $EventData.value) { "$($EventData.value) is taken. Please type another name." }
@@ -120,6 +123,9 @@ console says so.
 ## Modals and tabs
 
 `-OnEnter` runs before a step shows, and can open what the step points at:
+
+![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
+![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
 
 ```powershell
 New-UDTour -Id 'restart' -Steps {
