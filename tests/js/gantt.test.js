@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
-import { datesAs, datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
-import { roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
+import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
@@ -192,7 +192,7 @@ function fakeSvar(tasks, links = []) {
             if (name === "update-task") Object.assign(byId(tasks, data.id), data.task);
             if (name === "delete-task") tasks.splice(tasks.findIndex((t) => t.id === data.id), 1);
             if (name === "provide-data") tasks.push(...data.data.tasks);
-            if (name === "add-link") links.push({ ...data.link, id: data.id = `new-${links.length}` });
+            if (name === "add-link") links.push({ ...data.link, id: data.id = data.link.id });
             listeners.get(name)?.(data);
         }
     };
@@ -278,12 +278,12 @@ test("while a change is saved no other one begins, and a failed one goes back", 
     assert.deepEqual([calls.map((c) => c.name), refused.length, byId(tasks, "a").text, byId(tasks, "b").text], [["onChange"], 6, "First", "Check"]);
     calls[0].done(FAILED);
     await settled();
-    assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message: "saveFailed", unknown: false, deleted: false }]]);
+    assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message: "saveFailed", unknown: false, saved: false, created: undefined, deleted: false }]]);
     text("a", "Third");
     await settled();
     calls[1].done(OK);
     await settled();
-    assert.deepEqual([byId(tasks, "a").text, outcomes[1]], ["Third", { message: "", unknown: false, deleted: false }]);
+    assert.deepEqual([byId(tasks, "a").text, outcomes[1]], ["Third", { message: "", unknown: false, saved: true, created: undefined, deleted: false }]);
 });
 
 test("an answer that never came is not taken for saved, and the reader learns it", async () => {
@@ -293,7 +293,7 @@ test("an answer that never came is not taken for saved, and the reader learns it
         await settled();
         calls[0].lost(new Error("offline"));
         await settled();
-        assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message, unknown: true, deleted: false }]]);
+        assert.deepEqual([byId(tasks, "a").text, outcomes], ["Build", [{ message, unknown: true, saved: false, created: undefined, deleted: false }]]);
     }
 });
 
@@ -323,7 +323,7 @@ test("the steps of one action run in turn, and the first that fails ends them", 
     assert.deepEqual(calls.map((c) => c.name), ["onLinkChange", "onChange"]);
     calls[1].done(FAILED);
     // the form shows the message, not the chart; the dependency is stored and stays
-    assert.deepEqual([await saved, outcomes, byId(tasks, "b").text, chart.read().links.length], ["saveFailed", [{ message: "", unknown: false, deleted: false }], "Check", 1]);
+    assert.deepEqual([await saved, outcomes, byId(tasks, "b").text, chart.read().links.length], ["saveFailed", [{ message: "", unknown: false, saved: false, created: undefined, deleted: false }], "Check", 1]);
 });
 
 test("a delete is confirmed once its script has run", async () => {
@@ -410,6 +410,72 @@ test("a sign marks the task that starts before what it depends on, and goes when
     svar.exec("update-task", { id: "b", task: { start: parseDate("2027-02-01"), end: parseEnd("2027-02-02") } });
     await settled();
     assert.deepEqual([byId(tasks, "b").broken, reports.length], [false, 2]);
+});
+
+test("a table sorted by a column changes neither the place a script gets nor the plan", async () => {
+    const tasks = flat();
+    const messages = [];
+    const { plan: chart, svar, reports, settled } = editable(tasks, [], { say: (message) => messages.push(message) });
+    const own = chart.read().tasks.map((t) => t.id);
+    svar.exec("sort-tasks", { key: "text", order: "desc" });
+    tasks.reverse();
+    // a branch loaded meanwhile stands below its parent
+    tasks.unshift({ ...tasks[0], id: "new", parent: "a" });
+    assert.deepEqual(chart.read().tasks.map((t) => t.id), own.flatMap((id) => (id === "a" ? ["a", "new"] : [id])));
+    tasks.shift();
+    svar.exec("update-task", { id: "a", task: { end: new Date(2027, 0, 20) } });
+    await settled();
+    assert.deepEqual(reports.map((r) => [r.change, r.index, r.old.index]), [["resize", own.indexOf("a"), own.indexOf("a")]]);
+    svar.exec("move-task", { id: "a", mode: "up" });
+    svar.exec("indent-task", { id: "a", mode: true });
+    await settled();
+    assert.deepEqual([messages, reports.length], [["sortedOrder", "sortedOrder"], 1]);
+});
+
+test("the third click on a column's head gives the plan's own order back", () => {
+    const again = [];
+    const tasks = flat();
+    const { plan: chart, svar } = editable(tasks, [], { again: (plan) => again.push(plan.tasks.map((t) => t.id)) });
+    const own = chart.read().tasks.map((t) => t.id);
+    svar.exec("sort-tasks", { key: "text", order: "asc" });
+    svar.exec("sort-tasks", { key: "text", order: "desc" });
+    tasks.reverse();
+    assert.deepEqual(chart.sorting(), [{ key: "text", order: "desc" }]);
+    svar.exec("sort-tasks", { key: "text", order: "asc" });
+    assert.deepEqual([chart.sorting(), again], [[], [own]]);
+});
+
+test("a phase whose tasks are not loaded is not moved, and a script learns that it has some", async () => {
+    const rows = [{ id: "p", title: "Phase" }, { id: "x", title: "One", parent: "p", start: "2027-01-04", end: "2027-01-08" }, { id: "z", title: "Site", parent: "p", start: "2027-01-11", end: "2027-01-22", hasChildren: true }];
+    const tasks = toTasks(rows, TYPES);
+    byId(tasks, "p").data = [byId(tasks, "x"), byId(tasks, "z")];
+    const messages = [];
+    const { plan: chart, svar, calls, settled } = answered(tasks, {});
+    const { svar: other } = editable(toTasks(rows, TYPES), [], { say: (message) => messages.push(message) });
+    other.exec("drag-task", { id: "z", left: 5 });
+    other.exec("drag-task", { id: "x", left: 5 });
+    assert.deepEqual(messages, ["notLoaded"]);
+    assert.equal(firstUnloaded(byId(tasks, "p")).id, "z", "also below the phase itself");
+    svar.exec("update-task", { id: "z", task: { type: "milestone" } });
+    assert.equal(formOf(byId(tasks, "z"), chart.read(), false).summed, true, "the form has no dates for it");
+    svar.exec("delete-task", { id: "p" });
+    await settled();
+    assert.deepEqual(calls.map((c) => [c.name, c.payload.children, c.payload.notLoaded]), [["onDelete", ["x", "z"], ["z"]]]);
+});
+
+test("a new dependency gets an id that lasts, which no other one has", async () => {
+    const links = [];
+    const { svar } = editable(flat(), links, { props: { onLinkChange: () => OK } });
+    svar.exec("add-link", { link: { id: "temp://1", source: "a", target: "b", type: "e2s" } });
+    links[0].type = "s2s";
+    svar.exec("add-link", { link: { source: "a", target: "b", type: "e2s" } });
+    assert.deepEqual(links.map((l) => l.id), ["a>b>e2s", "a>b>e2s+"]);
+});
+
+test("another start keeps the length of a task", () => {
+    assert.equal(endAfter("2027-01-04", "2027-03-29", "2027-01-08"), "2027-04-02");
+    assert.equal(endAfter("2027-01-04T08:00", "2027-01-05T09:30", "2027-01-04T10:00:00"), "2027-01-05T11:30:00");
+    assert.deepEqual([endAfter("", "2027-01-05", "2027-01-06"), endAfter("2027-01-04", "2027-01-05", "")], ["2027-01-06", ""]);
 });
 
 test("the panel lists what a task depends on and what needs it", () => {

@@ -11,6 +11,9 @@ import { saveForm } from "./saveForm.js";
 import { revealBar } from "./timeline.js";
 import { useRemount } from "./useRemount.js";
 
+// how long a new task may take to arrive after its script ended, in ms
+const LATE = 2000;
+
 /*
  * Creates the plan (plan.js) once per mount and gives it this render's values. `svar` is what SVAR's
  * chart is created with, `api` its API once it is there; `resumed` the state a remount brought.
@@ -32,20 +35,27 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         },
         refused: reader.saving.refused,
         /** The save is over; `before`: the plan to go back to. Drawn at once: the reader's next change starts from it. */
-        ended: ({ before, message, unknown, deleted }) => {
+        ended: ({ before, message, unknown, saved, created, deleted }) => {
             flushSync(() => {
                 if (before) rows.commit(before);
-                reader.saving.ended();
+                reader.saving.ended(saved);
                 if (message) reader.setMessage(message);
                 if (deleted) reader.setNotice(labels.deleted);
             });
             // shows what the script stored, where that can be asked
             if (unknown) rows.load();
+            if (created !== undefined) setTimeout(() => {
+                // the script stored it and sent no tasks back
+                if (plan.awaiting()) latest.current.say(latest.current.text("createdLater", { title: created }));
+            }, LATE);
         },
         select: (task) => {
             reader.setSelected(task);
             if (task) reader.setNotice("");
+            if (task) reader.link.clear();
         },
+        /** Gives SVAR the plan anew; the roadmap has only a part of it. */
+        again: (now) => flushSync(() => rows.commit(roadmap ? { ...data } : now)),
         changed: (taskOf) => reader.setSelected((now) => (now ? taskOf(now.id) : null)),
         removed: (ids) => reader.setSelected((now) => (now && ids.has(now.id) ? null : now)),
         reveal: (task) => plan.api() && revealBar(plan.api(), task, host.current),
@@ -56,7 +66,10 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         created: (task) => {
             const ids = visibleIds(plan.read().tasks, reader.needle, reader.hidden);
             if (ids && !ids.has(task.id)) reader.setMessage(fill(labels.createdHidden, { title: task.text }));
-            else if (plan.api()) revealBar(plan.api(), task, host.current);
+            else {
+                reader.setMessage("");
+                if (plan.api()) revealBar(plan.api(), task, host.current);
+            }
         },
         ask: reader.setQuestion,
         convert: (children) => toTasks(children, types, () => props.collapsed !== true),

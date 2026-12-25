@@ -32,7 +32,7 @@ function New-UDGantt {
         output of ConvertTo-UDGanttData: other rows reach the browser with every property.
     .PARAMETER LoadChildren
         Loads the tasks below a task with HasChildren when a reader opens it. $EventData: the task. Return
-        the output of ConvertTo-UDGanttData.
+        the output of ConvertTo-UDGanttData. A phase cannot be moved until its tasks are loaded.
     .PARAMETER Links
         Dependencies other than those of DependsOn: rows with Source and Target (task ids), and optionally
         Type (FinishToStart, StartToStart, FinishToFinish, StartToFinish) and Id.
@@ -116,17 +116,20 @@ function New-UDGantt {
         Runs on a click on a task. $EventData: id, title, start, end, progress, kind, type, parent.
     .PARAMETER OnChange
         Switches on editing; runs after each change. $EventData: the task with its new values, change (move,
-        resize, progress, order or edit), index (its place below its parent), old (the values before) and
+        resize, progress, order or edit), index (its place below its parent, whatever sorts the table), old (the values before) and
         changes: every task that changed with it, such as those below a moved summary.
         The reader can make the next change when the script has ended. Alt+Shift with an arrow key moves the
         selected task.
     .PARAMETER OnCreate
         Switches on adding and copying. $EventData: title, start, end, kind, type, parent, target and place (after,
-        before or child of which task), and copyOf (the id of a copied task). The chart shows nothing new
+        before or child of which task), copyOf (the id of a copied task) and notLoaded (the ids of the phases
+        in the copy whose tasks -LoadChildren has not loaded). The chart shows nothing new
         until the script sends the tasks back (Set-UDGanttData); it then selects the new task.
     .PARAMETER OnDelete
         Switches on deleting; runs after the reader confirmed. $EventData: the task, children (the ids
-        below it, which go with it) and changes: every task that changed with it, such as a shorter summary.
+        below it, which go with it), notLoaded (the ids of the phases, itself included, whose tasks
+        -LoadChildren has not loaded: they go too, and children does not name them) and changes: every task
+        that changed with it, such as a shorter summary.
     .PARAMETER OnLinkChange
         Switches on drawing, changing and deleting dependencies. $EventData: change (add, update or delete),
         id, source, target, type.

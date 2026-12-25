@@ -79,8 +79,8 @@ New-UDGantt -Tasks $tasks -Columns ([ordered]@{
 })
 ```
 
-The formats are those of the charts ([Formats](../echarts/formats.md)). A click on a column's head sorts.
-`-ColumnMenu` lets readers show and hide columns with a right-click on the head.
+The formats are those of the charts ([Formats](../echarts/formats.md)). A click on a column's head sorts, and the
+third click brings the order of the plan back. `-ColumnMenu` lets readers show and hide columns with a right-click on the head.
 
 ## Time scale
 
@@ -115,7 +115,8 @@ New-UDGantt -Tasks $phases -LoadChildren {
 }
 ```
 
-Search and export know only the tasks that were loaded. An export with unopened phases says so.
+The search knows only the tasks that were loaded, and so does the [export](export.md). What else to know when
+readers edit such a plan: [Phases that load on demand](events.md#phases-that-load-on-demand).
 `-LoadTasks` loads the first tasks the same way, in place of `-Tasks`.
 
 Next: [Detail panel](panel.md).

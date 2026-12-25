@@ -21,6 +21,8 @@ export function saving({ latest, settle, forget }) {
         const { props, text } = latest.current;
         if (result === "saved") return "";
         if (result === "failed") return step.message;
+        // saved a second time, the task could be there twice
+        if (step.handler === "onCreate") return text("createUnknown");
         return typeof props.loadTasks === "function" ? text("saveUnknown") : `${text("saveUnknown")} ${text("reloadPage")}`;
     };
     /** In the chart that is there now. */
@@ -31,7 +33,8 @@ export function saving({ latest, settle, forget }) {
         latest.current.ended({
             // the form shows its message itself
             before: result === "saved" ? null : step.before, message: save.form ? "" : message, unknown: result === "unknown",
-            deleted: result === "saved" && save.steps.some((s) => s.handler === "onDelete")
+            saved: result === "saved", created: result === "saved" ? save.steps.find((s) => s.handler === "onCreate")?.payload.title : undefined,
+            deleted: result === "saved" && !save.form && save.steps.some((s) => s.handler === "onDelete" || s.payload.change === "delete")
         });
     };
     const start = (save) => {

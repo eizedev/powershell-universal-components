@@ -1,5 +1,5 @@
 import { changedIds, payloads } from "./changes.js";
-import { below, taskPayload } from "./tasks.js";
+import { below, taskPayload, unloadedIds } from "./tasks.js";
 
 /*
  * Deleting from the plan (plan.js): the question first. A task leaves the chart with everything below it
@@ -39,7 +39,7 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, all
             derive();
             latest.current.removed(gone);
             step({
-                handler: "onDelete", payload: { ...taskPayload(task), children, changes: payloads(after, others) },
+                handler: "onDelete", payload: { ...taskPayload(task), children, notLoaded: unloadedIds(before.tasks, id), changes: payloads(after, others) },
                 message: latest.current.text("deleteFailed", { title: task.text }), before
             });
         }
@@ -60,7 +60,7 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, all
         const links = all.filter((l) => gone.has(l.source) || gone.has(l.target)).length;
         ask({
             title: ids.length > 1 ? text("deleteMany", { count: ids.length }) : text("deleteTitle", { title: titleOf(tasks, ids[0]) }),
-            text: [children && text("deleteChildren", { count: children }), links && text("deleteWithLinks", { count: links })].filter(Boolean).join("\n"), tasks: ids
+            text: [children && text("deleteChildren", { count: children }), ids.some((i) => unloadedIds(tasks, i).length) && text("deleteNotLoaded"), links && text("deleteWithLinks", { count: links })].filter(Boolean).join("\n"), tasks: ids
         });
     });
     const askLinks = collected((ids) => {

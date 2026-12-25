@@ -7,21 +7,37 @@ import { scrollToDate } from "./timeline.js";
 /*
  * What a click, a key and the toolbar do. Keys while the focus is in the chart or its table: the arrows
  * up and down move the selection (SVAR), right and left open and close a branch, Enter does what a click
- * does, Delete and Backspace ask to delete and Alt+Shift with an arrow moves the task. SVAR's context menu has no
- * keys: everything in it has a key, a button or a field in the form too.
+ * does, Delete and Backspace ask to delete what is selected, a task or a dependency, and Alt+Shift with an
+ * arrow moves the task. SVAR's context menu has no keys of its own.
  */
 export function useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
     const down = useRef({ x: 0, y: 0 });
+    const showPanel = () => {
+        if (frame.collapsed) frame.setCollapsed(false);
+        revealPanel(root.current, host.current);
+    };
+    const openLink = (id) => {
+        plan.deselect();
+        reader.setSelected(null);
+        reader.setNotice("");
+        say("");
+        reader.link.choose(id);
+        showPanel();
+    };
     const open = (id) => {
         const task = plan.task(id);
         if (!task) return;
         reader.setSelected(task);
         reader.setNotice("");
         say("");
-        if (frame.collapsed) frame.setCollapsed(false);
-        revealPanel(root.current, host.current);
+        showPanel();
         props.onTaskClick?.(taskPayload(task));
+    };
+    /** SVAR's own keys delete the selected tasks even while a dependency is selected. */
+    const remove = () => {
+        if (reader.link.id) api.exec("delete-link", { id: reader.link.id });
+        else if (can.onDelete) api.getState().selected.forEach((id) => api.exec("delete-task", { id }));
     };
     return {
         /** A task the panel names. */
@@ -41,13 +57,31 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
             onClick: (e) => {
                 // the second click of a double-click, which opens the form
                 if (e.detail > 1) return;
-                const id = idOf(e.target.closest?.("[data-id]"));
+                const line = can.onLinkChange && e.target.closest?.("[data-link-id]");
+                if (line) {
+                    openLink(idOf(line, "data-link-id"));
+                    return;
+                }
+                const id = idOf(e.target.closest?.("[data-id]"), "data-id");
                 // a drag ends with a click too, which is none
                 const dragged = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > 4;
-                if (id && !dragged && !e.target.closest("[data-action], [data-link-id]")) open(id);
+                if (id && !dragged && !e.target.closest("[data-action], [data-link-id], .wx-link, .wx-delete-button")) open(id);
             },
             onKeyDownCapture: (e) => {
-                if (!selected || e.target.closest("input, textarea, select, button, [role=menu], [role=dialog]")) return;
+                if (!api || e.target.closest("input, textarea, select, button, [role=menu], [role=dialog]")) return;
+                if (e.key === "Delete" || e.key === "Backspace") {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    remove();
+                    return;
+                }
+                if (!selected) return;
+                // SVAR knows these with Ctrl only
+                if (e.metaKey && !e.ctrlKey && ["c", "x", "v"].includes(e.key)) {
+                    e.preventDefault();
+                    api.exec("hotkey", { key: `ctrl+${e.key}`, event: e.nativeEvent, eventSource: "chart" });
+                    return;
+                }
                 const branch = selected.type === "summary" && { ArrowRight: true, ArrowLeft: false }[e.key];
                 if (e.altKey && e.shiftKey && e.key.startsWith("Arrow") && can.onChange) {
                     // SVAR would move the selection too
@@ -55,8 +89,7 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
                     rearrange(api, plan, selected.id, e.key);
                 }
                 else if (e.key === "Enter") open(selected.id);
-                else if (e.key === "Delete" && can.onDelete) api?.exec("delete-task", { id: selected.id });
-                else if (typeof branch === "boolean" && e.key.startsWith("Arrow")) api?.exec("open-task", { id: selected.id, mode: branch });
+                else if (typeof branch === "boolean" && e.key.startsWith("Arrow")) api.exec("open-task", { id: selected.id, mode: branch });
                 else return;
                 e.preventDefault();
             }
@@ -85,8 +118,8 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
     };
 }
 
-/** The task's id on one of SVAR's rows and bars, which it writes with a colon before a text. */
-const idOf = (element) => element?.getAttribute("data-id")?.replace(/^:/, "");
+/** The id on one of SVAR's rows, bars and lines, which it writes with a colon before a text. */
+const idOf = (element, name) => element?.getAttribute(name)?.replace(/^:/, "");
 
 /** Alt+Shift and an arrow, as in Microsoft Project: moves a task among its siblings, or a level down or up. */
 function rearrange(api, plan, id, key) {

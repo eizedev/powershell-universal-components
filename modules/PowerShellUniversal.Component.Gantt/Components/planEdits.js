@@ -1,7 +1,7 @@
 import { changeReport } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
 import { closesCircle } from "./links.js";
-import { below, linkPayload, taskPayload } from "./tasks.js";
+import { below, firstUnloaded, linkKey, linkPayload, taskPayload, unloadedIds } from "./tasks.js";
 
 /*
  * What a reader changes in the plan (plan.js) and how it reaches PowerShell. Every action that changes it
@@ -14,7 +14,7 @@ import { below, linkPayload, taskPayload } from "./tasks.js";
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
 const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, begin, allowed, step, run, derive, quietly }) {
+export function edits({ latest, api, task, read, remember, quiet, can, begin, allowed, step, run, derive, quietly, sorted }) {
     // the task the reader edits: the first one SVAR asks for, since it reports the tasks around it first
     let touched = null;
     // the tasks before one was added, until the new one is there
@@ -70,7 +70,8 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         const { kind, type } = source ? taskPayload(source) : { kind: "task", type: at ? taskPayload(at).type : "" };
         const wish = {
             title: source ? source.text : text("newTask"), start: dates.start, end: source ? dates.end : dates.start, kind, type,
-            parent: (place === "child" ? target : at?.parent) || null, target: at ? at.id : null, place: at ? place : null, copyOf: copyOf ?? null
+            parent: (place === "child" ? target : at?.parent) || null, target: at ? at.id : null, place: at ? place : null,
+            copyOf: copyOf ?? null, notLoaded: source ? unloadedIds(read().tasks, copyOf) : []
         };
         say("");
         if (!source && props.editor !== false) edit(wish);
@@ -90,11 +91,25 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         if (e.inProgress) return true;
         const now = e.task?.type && task(e.id);
         if (now && now.type !== e.task.type) {
-            if (below(read().tasks, e.id).length) return false;
+            if (now.lazy || below(read().tasks, e.id).length) return false;
             if (!e.task.start) e.task = { ...e.task, ...datesAs(e.task.type, now) };
         }
         touch(e.id);
         return true;
+    };
+    /** SVAR moves a phase with the tasks it knows: those of a branch nobody opened would stay behind. */
+    const drag = ({ id }) => {
+        if (quiet()) return true;
+        if (!can("onChange") || !allowed()) return false;
+        const closed = firstUnloaded(api().getTask(id));
+        if (closed) latest.current.say(latest.current.text("notLoaded", { title: closed.text }));
+        return !closed;
+    };
+    /** Up, down, in and out go by the rows around a task, which are not its neighbours in a sorted table. */
+    const reorder = () => {
+        if (quiet() || !sorted()) return true;
+        latest.current.say(latest.current.text("sortedOrder"));
+        return false;
     };
     const newLink = ({ link }) => {
         if (quiet()) return true;
@@ -102,12 +117,17 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         if (links.some((l) => l.source === link.source && l.target === link.target && l.type === link.type)) return false;
         const circle = closesCircle(links, link.source, link.target);
         if (circle) latest.current.say(latest.current.text("linkCircle"));
-        return !circle;
+        if (circle) return false;
+        // an id that lasts: the one the module gives a dependency without its own
+        link.id = linkKey(link);
+        while (links.some((l) => l.id === link.id)) link.id += "+";
+        return true;
     };
 
     const listen = (svar) => {
+        for (const action of ["move-task", "indent-task"]) svar.intercept(action, reorder);
         for (const action of TASK_ACTIONS) svar.intercept(action, pass);
-        svar.intercept("drag-task", () => quiet() || (can("onChange") && allowed()));
+        svar.intercept("drag-task", drag);
         for (const action of Object.keys(LINK_CHANGE)) svar.intercept(action, () => quiet() || (can("onLinkChange") && allowed()));
         svar.intercept("add-link", newLink);
         // the module's own form (TaskForm.jsx) in place of SVAR's

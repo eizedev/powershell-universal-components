@@ -67,6 +67,7 @@
     --psu-default-gantt-space-3: 12px;
     --psu-default-gantt-space-4: 16px;
     --psu-default-gantt-control-height: 36px;
+    --psu-default-gantt-touch-size: 44px;
     --psu-default-gantt-height: 680px;
     --psu-default-gantt-panel-width: 340px;
     --psu-default-gantt-panel-collapsed-width: calc(var(--udgt-control-height) + 2 * var(--udgt-space-2));
@@ -168,6 +169,7 @@
     --udgt-space-3: var(--psu-gantt-space-3, var(--psu-default-gantt-space-3));
     --udgt-space-4: var(--psu-gantt-space-4, var(--psu-default-gantt-space-4));
     --udgt-control-height: var(--psu-gantt-control-height, var(--psu-default-gantt-control-height));
+    --udgt-touch-size: var(--psu-gantt-touch-size, var(--psu-default-gantt-touch-size));
     --udgt-height: var(--psu-gantt-height, var(--psu-default-gantt-height));
     --udgt-panel-width: var(--psu-gantt-panel-width, var(--psu-default-gantt-panel-width));
     --udgt-panel-collapsed-width: var(--psu-gantt-panel-collapsed-width, var(--psu-default-gantt-panel-collapsed-width));
@@ -626,6 +628,18 @@
 .udgt .udgt-form-status { margin: 0; font-size: var(--udgt-font-size-small); color: var(--udgt-muted); }
 .udgt[data-saving] .wx-bars, .udgt[data-saving] .wx-bars * { cursor: progress; }
 .udgt[data-saving] .wx-bar .wx-link { visibility: hidden; }
+/* dependencies: only where they can be saved; the points take a finger, and no scrolling starts on them */
+.udgt:not([data-edit~="onLinkChange"]) :is(.wx-bar .wx-link, .wx-bar .wx-delete-link) { display: none; }
+.udgt:not([data-edit~="onLinkChange"]) .wx-links .wx-line-hitbox { pointer-events: none; }
+.udgt .wx-bar .wx-link { touch-action: none; }
+.udgt .udgt-drawing { position: absolute; z-index: var(--udgt-menu-layer); height: 0; border-top: var(--udgt-focus-width) dashed var(--udgt-accent); transform-origin: 0 0; pointer-events: none; }
+@media (pointer: coarse) {
+    .udgt .wx-bar.wx-selected .wx-link.wx-target { opacity: 1; }
+    /* away from the bar, which a tap selects and a drop means */
+    .udgt .wx-bar .wx-link:is(.wx-visible, .wx-selected)::before, .udgt .wx-bar.wx-selected .wx-link::before { content: ""; position: absolute; inset-block: calc((100% - var(--udgt-touch-size)) / 2); inset-inline: 0 calc(100% - var(--udgt-touch-size)); }
+    .udgt .wx-bar .wx-link.wx-left::before { inset-inline: calc(100% - var(--udgt-touch-size)) 0; }
+    .udgt .wx-links .wx-line-hitbox { stroke-width: calc(var(--udgt-touch-size) / 2); }
+}
 
 /* Enlarge: the frame takes the window above the page with its whole toolbar; Full screen (the
    Fullscreen API on the frame): the screen. In both the chart fills the height. */

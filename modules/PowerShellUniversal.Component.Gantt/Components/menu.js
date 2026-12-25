@@ -24,7 +24,7 @@ export function menuOptions(labels, can) {
         const [label, need] = OPTIONS[o.id] ?? [];
         if (!label || !can(need)) return [];
         // a task with tasks below it stays what it is
-        if (o.id === "convert-task") return [{ ...o, text: labels[label], isHidden: (task) => Boolean(task?.data?.length), data: KINDS.map((kind) => ({ ...o.dataFactory({ id: kind, label: kind }), text: labels[kind] })) }];
+        if (o.id === "convert-task") return [{ ...o, text: labels[label], isHidden: (task) => Boolean(task?.lazy || task?.data?.length), data: KINDS.map((kind) => ({ ...o.dataFactory({ id: kind, label: kind }), text: labels[kind] })) }];
         return [{ ...o, text: labels[label], subtext: o.id === "delete-task" ? undefined : o.subtext, ...(o.data ? { data: pick(o.data) } : {}) }];
     });
     // no separators at the ends where options are left out

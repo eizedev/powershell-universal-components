@@ -67,6 +67,17 @@ export function datesAs(kind, task) {
     return isMidnight(start) ? { start: addDays(start, -1), end: start } : { start, end: new Date(+start + 3600000) };
 }
 
+/** The end of a task whose start moves from one text to another: as far after the new start as before. */
+export function endAfter(from, to, end) {
+    const [was, now, until] = [from, to, end].map(parseDate);
+    if (!was || !now || !until) return end;
+    // counted in days, so a clock change on the way does not matter
+    const moved = addDays(until, Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(was.getFullYear(), was.getMonth(), was.getDate())) / 86400000));
+    if (isDay(end)) return dayText(moved);
+    moved.setMinutes(moved.getMinutes() + (now.getHours() - was.getHours()) * 60 + now.getMinutes() - was.getMinutes());
+    return momentText(moved);
+}
+
 /** The whole days a task covers, for the export and the column Days; null where it is not whole days. */
 export function daysOf({ start, end }) {
     if (!isDay(start) || !isDay(end)) return null;

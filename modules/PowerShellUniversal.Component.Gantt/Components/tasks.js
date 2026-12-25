@@ -125,6 +125,9 @@ function linkType(value) {
     return name ? LINK_TYPES[name] : LINK_TYPES.FinishToStart;
 }
 
+/** The id of a dependency that has none of its own. */
+export const linkKey = ({ source, target, type }) => `${source}>${target}>${type}`;
+
 /**
  * SVAR's links: those of -Links and one finish-to-start link per -DependsOn of a row. Links to a task
  * that is not in the plan, to itself, and a second one between the same ends are left out.
@@ -134,7 +137,7 @@ export function toLinks(links, rows, tasks) {
     const out = new Map();
     const add = (id, source, target, type) => {
         if (source === target || !known.has(source) || !known.has(target)) return;
-        const key = `${source}>${target}>${type}`;
+        const key = linkKey({ source, target, type });
         if (!out.has(key)) out.set(key, { id: id || key, source, target, type });
     };
     for (const l of rowsOf(links)) add(str(l.id), str(l.source), str(l.target), linkType(l.type));
@@ -227,6 +230,22 @@ export function below(tasks, id) {
     inside.delete(id);
     return [...inside];
 }
+
+/** The first branch, a task itself or one below it, whose tasks -LoadChildren has not loaded yet; SVAR's task. */
+export function firstUnloaded(task) {
+    if (task?.lazy) return task;
+    for (const child of task?.data ?? []) {
+        const found = firstUnloaded(child);
+        if (found) return found;
+    }
+    return null;
+}
+
+/** What $EventData carries as `notLoaded`: the ids of all such branches, for the script that finds the rest. */
+export const unloadedIds = (tasks, id) => {
+    const inside = new Set([id, ...below(tasks, id)]);
+    return tasks.filter((t) => t.lazy && inside.has(t.id)).map((t) => t.id);
+};
 
 /**
  * The ids the search and the type filter leave: the tasks that match, the ones below a match of the

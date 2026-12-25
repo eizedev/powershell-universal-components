@@ -100,8 +100,11 @@ Describe 'Gantt demo module' {
             Invoke-Handler $chart 'detailContent' @{ id = 'ring1'; type = 'ring' } | Should -BeNullOrEmpty
         }
         It 'saves a moved task and its place' {
-            Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @(Change 'rack' @{ start = '2027-01-04'; end = '2027-01-06'; index = 2 }) }
+            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'rack'; index = 2; changes = @(Change 'rack' @{ start = '2027-01-04'; end = '2027-01-06'; index = 2 }) }
             $script:plan.Tasks['rack'].Start | Should -Be ([datetime]'2027-01-04')
+            # only a change of the order gives it another place
+            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'rack', 'cluster', 'backup', 'failover'
+            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'order'; id = 'rack'; index = 2; changes = @(Change 'rack' @{ index = 2 }) }
             @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'cluster', 'backup', 'rack', 'failover'
         }
         It 'refuses <why> and saves nothing of the change' -ForEach @(
@@ -115,6 +118,7 @@ Describe 'Gantt demo module' {
         ) {
             $before = $script:plan.Tasks['cluster'].Title
             { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw
+            $global:GanttDemoToasts[-1] | Should -Not -BeNullOrEmpty -Because 'the app says why'
             $script:plan.Tasks['cluster'].Title | Should -Be $before
         }
         It 'adds a task beside another one, copies one, and sends the plan back' {

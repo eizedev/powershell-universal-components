@@ -44,6 +44,12 @@ export default function Chart({ api, svar, host, mode, words, labels, locale, pr
     useEffect(() => {
         host.current?.setAttribute("data-table", table ? "shown" : "none");
     }, [host, table]);
+    useEffect(() => {
+        // SVAR's element that takes the keys has no name
+        const layout = host.current?.querySelector(".wx-layout");
+        layout?.setAttribute("role", "group");
+        layout?.setAttribute("aria-label", labels.chart);
+    }, [host, api, labels]);
     useMenuEscape(host);
     const readonly = !(onChange || onCreate || onDelete || onLinkChange);
     const menu = useMemo(() => menuOptions(labels, (need) => ({ onChange, onCreate, onDelete, form: onChange && props.editor !== false, paste: onCreate || onChange })[need] === true), [labels, onChange, onCreate, onDelete, props.editor]);

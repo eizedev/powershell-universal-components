@@ -71,6 +71,7 @@ colour.
 | `--psu-gantt-filter-radius` | the corners of the type filter's toggles |
 | `--psu-gantt-space-1` ... `--psu-gantt-space-4` | the spacing scale (4, 8, 12 and 16 px) |
 | `--psu-gantt-control-height` | every button and the search field |
+| `--psu-gantt-touch-size` | the area around a bar's point that takes a finger |
 | `--psu-gantt-height` | the height when `-Height` is not given |
 | `--psu-gantt-row-height`, `--psu-gantt-roadmap-row-height` | a row of the plan and of the roadmap, in pixels |
 | `--psu-gantt-scale-height` | a row of the time scale, in pixels |

@@ -17,6 +17,8 @@ import TaskDialogs from "./TaskDialogs";
 import { roadmapTasks, taskPayload } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
+import { linkOf } from "./useLink.js";
+import { useLinkDrag } from "./useLinkDrag.js";
 import { useNarrow } from "./useNarrow.js";
 import { usePlan } from "./usePlan.js";
 import { HANDLERS, useAbilities, useReader } from "./useReader.js";
@@ -56,7 +58,7 @@ export default function Gantt(props) {
     const narrow = useNarrow(root);
     const theme = usePsuTheme();
     const [mounted] = useState(() => ({ tasks: props.tasks, links: props.links, now: new Date() }));
-    const reader = useReader(props);
+    const reader = useReader(props, root);
     const roadmap = reader.view === "roadmap";
     const locale = localeOf(props.locale);
     const labels = useMemo(() => labelsOf(props.locale, props.labels), [props.locale, props.labels]);
@@ -75,6 +77,8 @@ export default function Gantt(props) {
     const lines = useLines(props, mounted.now, labels);
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
     const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
+
+    useLinkDrag(host, can.onLinkChange && Boolean(api));
 
     const { selected } = reader;
     // the next change has to wait, visibly
@@ -107,6 +111,7 @@ export default function Gantt(props) {
                         {config && <Chart key={reader.view} {...context} />}
                     </div>
                     <p className="udgt-saving" role="status">{savingText(reader.saving.phase, labels)}</p>
+                    <p className="udgt-sr" role="status">{reader.saving.saved && !reader.saving.busy ? labels.saved : ""}</p>
                 </div>
                 {withPanel && (
                     <Panel id={`${props.id}-panel`} collapsed={frame.collapsed} onCollapse={frame.setCollapsed} task={selected} type={selected ? typeOf(types, selected.category) : null}
@@ -114,8 +119,8 @@ export default function Gantt(props) {
                         onAction={(action) => props.onAction?.({ action, task: taskPayload(selected) })}
                         onEdit={can.onChange && props.editor !== false ? () => api.exec("show-editor", { id: selected.id }) : null}
                         onDelete={can.onDelete ? () => api.exec("delete-task", { id: selected.id }) : null}
-                        needs={needs} onShow={commands.show}
-                        onClose={() => { reader.setSelected(null); reader.setNotice(""); }} />
+                        needs={needs} onShow={commands.show} link={linkOf(reader.link.id, api)} onDeleteLink={() => api.exec("delete-link", { id: reader.link.id })}
+                        onClose={() => { reader.setSelected(null); reader.link.clear(); reader.setNotice(""); }} />
                 )}
             </div>
             <TaskDialogs {...{ reader, types, labels, locale, plan, draftRef, save, host }} />

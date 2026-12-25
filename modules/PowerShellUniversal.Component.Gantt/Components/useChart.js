@@ -37,9 +37,13 @@ export function useLines(props, now, labels) {
 /** @returns {Set<string> | null} the ids the search and the type filter leave; null without one */
 export function useSync({ props, api, plan, shown, reader, latest, resumed, now, host }) {
     // SVAR starts afresh with new rows: the reader's branches, order and selection follow
+    const applied = useRef(null);
     useEffect(() => {
         if (!api) return;
-        plan.resume({ selected: latest.current.selectedId ?? resumed?.selected, sorting: resumed?.sorting });
+        // what a remount brought counts once: the reader goes on from there
+        const kept = applied.current === resumed ? null : resumed;
+        applied.current = resumed;
+        plan.resume({ selected: latest.current.selectedId ?? kept?.selected, sorting: kept?.sorting });
     }, [api, shown, plan, latest, resumed]);
     const { needle, hidden, view } = reader;
     const matches = useMemo(() => visibleIds(shown.tasks, needle, hidden), [shown, needle, hidden]);

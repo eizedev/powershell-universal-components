@@ -8,7 +8,7 @@ import { dateFormat, datesOf, daysOf, rangeText } from "./dates.js";
 /*
  * The detail panel (shared/js/DetailPanel.jsx) of the selected task: its type, title, dates and progress,
  * which show without any -Details, then its blocks, what -DetailContent returned, the buttons of
- * -Actions, and Edit and Delete where their handlers are set.
+ * -Actions, and Edit and Delete where their handlers are set. Or the selected dependency.
  */
 /** One side of a task's dependencies, each a button that goes to the task. */
 function Dependencies({ label, items, labels, onShow }) {
@@ -59,11 +59,30 @@ function Details({ task, type, needs, locked, labels, locale, actions, detail, r
     );
 }
 
+/** The dependency a reader selected: the tasks at its ends, its kind and a button to delete it. */
+function LinkDetails({ link, locked, labels, onShow, onDeleteLink }) {
+    const end = (task) => <button type="button" className="udgt-text-button" onClick={() => onShow(task.id)}>{task.text}</button>;
+    return (
+        <>
+            <h3 className="udgt-panel-title" tabIndex={-1}>{labels.dependency}</h3>
+            <dl className="udgt-fields">
+                <dt>{labels.from}</dt><dd>{end(link.source)}</dd>
+                <dt>{labels.to}</dt><dd>{end(link.target)}</dd>
+                <dt>{labels.kind}</dt>
+                <dd>{labels[LINK_NAMES[link.type]]}{link.broken && <span className="udgt-broken">{labels.broken}</span>}</dd>
+            </dl>
+            <div className="udgt-actions">
+                <button type="button" className="udgt-button udgt-button-danger" aria-disabled={locked || undefined} onClick={onDeleteLink}><Icon name="trash" />{labels.delete}</button>
+            </div>
+        </>
+    );
+}
+
 export default function Panel(props) {
-    const { id, task, notice, labels, collapsed, onCollapse, onClose } = props;
+    const { id, task, link, notice, labels, collapsed, onCollapse, onClose } = props;
     return (
         <DetailPanel prefix="udgt" Icon={Icon} id={id} labels={labels} collapsed={collapsed} onCollapse={onCollapse} onClose={onClose} empty={notice || labels.empty}>
-            {task && <Details {...props} />}
+            {task ? <Details {...props} /> : link && <LinkDetails {...props} />}
         </DetailPanel>
     );
 }

@@ -95,7 +95,7 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
-            'click the point at the end of a bar and then the one of another task for a dependency, right-click a task, or click it and choose Edit. Changes are kept for your session only.')
+            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or click it and choose Edit. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
@@ -118,25 +118,20 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         New-UDGantt @chart -OnChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Set-MigrationChange -Plan $Session:GanttMigration -Changes @($EventData.changes)
+            Invoke-MigrationStep { Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData }
         } -OnCreate {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            try { $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData }
-            catch {
-                # the chart says that it failed; the app says why
-                Show-UDToast -Message $_.Exception.Message
-                throw
-            }
+            Invoke-MigrationStep { $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData }
             Send-MigrationPlan -Plan $Session:GanttMigration
         } -OnDelete {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id
+            Invoke-MigrationStep { Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id }
         } -OnLinkChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
+            Invoke-MigrationStep { Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData }
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
             New-UDTypography -Variant body2 -Style $introStyle -Text 'The chart has a form of its own behind Add task. An app can also use a form made with PSU and send the new task to the chart:'

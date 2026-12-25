@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
-import { isDay } from "./dates.js";
+import { endAfter, isDay } from "./dates.js";
 import { LINK_NAMES } from "./labels.js";
 import { KINDS } from "./tasks.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
@@ -110,9 +110,17 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     const milestone = values.kind === "milestone";
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
+    // another start keeps the length; a field that is being typed in is empty for a moment
+    const lastStart = useRef(values.start);
+    const moveStart = (start) => {
+        if (saving) return;
+        const from = lastStart.current;
+        if (start) lastStart.current = start;
+        set({ start, ...(start && !milestone ? { end: endAfter(from, start, values.end) } : {}) });
+    };
     const date = (name, label) => (
         <Field label={label} error={problem[name]} hint={format(values[name])}>
-            {(field) => <input {...field} className="udgt-input" type={dateType} value={values[name] ?? ""} onChange={(e) => set({ [name]: e.target.value })} />}
+            {(field) => <input {...field} className="udgt-input" type={dateType} value={values[name] ?? ""} onChange={(e) => (name === "start" ? moveStart(e.target.value) : set({ [name]: e.target.value }))} />}
         </Field>
     );
     useEffect(() => { draftRef.current = { values, saving }; }, [draftRef, values, saving]);
@@ -129,6 +137,9 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
         });
         return () => { here = false; };
     }, [saving, close]);
+    // to the first field that is wrong
+    const formRef = useRef(null);
+    useEffect(() => { formRef.current?.querySelector("[aria-invalid]")?.focus(); }, [problem]);
     const submit = (e) => {
         e.preventDefault();
         if (saving) return;
@@ -138,7 +149,7 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     };
     return (
         <Dialog className="udgt-form" aria-labelledby={id} onClose={leave}>
-            <form onSubmit={submit} noValidate>
+            <form ref={formRef} onSubmit={submit} noValidate>
                 <h3 id={id} className="udgt-dialog-title">{form.isNew ? labels.newTask : labels.editTask}</h3>
                 <Field label={labels.title} error={problem.title}>
                     {(field) => <input {...field} className="udgt-input" type="text" autoFocus value={values.title} onChange={(e) => set({ title: e.target.value })} />}

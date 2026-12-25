@@ -42,10 +42,14 @@ function Set-MigrationTask([hashtable]$Plan, [object]$Data) {
     $task.Start = $start; $task.End = $end
     # a summary without a progress of its own shows that of the tasks below it
     $task.Progress = $null -eq $Data.progress ? $null : [math]::Clamp([int]$Data.progress, 0, 100)
-    # the place among the tasks with the same parent; half a step before the one that stood there
-    $siblings = @($Plan.Tasks.Values | Where-Object { $_.Parent -eq $parent -and $_.Id -ne $task.Id } | Sort-Object Order)
-    $index = [math]::Clamp([int]$Data.index, 0, $siblings.Count)
     $task.Parent = $parent
+}
+
+function Set-MigrationPlace([hashtable]$Plan, [object]$Data) {
+    # the place of $EventData.index among the tasks with the same parent
+    $task = $Plan.Tasks[[string]$Data.id]
+    $siblings = @($Plan.Tasks.Values | Where-Object { $_.Parent -eq $task.Parent -and $_.Id -ne $task.Id } | Sort-Object Order)
+    $index = [math]::Clamp([int]$Data.index, 0, $siblings.Count)
     $place = 0
     foreach ($sibling in $siblings) {
         if ($place -eq $index) { $place++ }
@@ -54,12 +58,14 @@ function Set-MigrationTask([hashtable]$Plan, [object]$Data) {
     $task.Order = $index
 }
 
-function Set-MigrationChange([hashtable]$Plan, [object[]]$Changes) {
-    # all tasks of one change or none: they are applied to a copy, which then takes the plan's place
+function Set-MigrationChange([hashtable]$Plan, [object]$Data) {
+    # $EventData of -OnChange: all tasks of the change or none. They are applied to a copy, which then takes the plan's place
     $copy = @{ Tasks = [ordered]@{}; Links = $Plan.Links }
     foreach ($task in $Plan.Tasks.Values) { $copy.Tasks[$task.Id] = $task.PSObject.Copy() }
-    if ($Changes.Count -gt $MaxTasks) { throw 'Too many changes at once.' }
-    foreach ($change in $Changes) { Set-MigrationTask -Plan $copy -Data $change }
+    $changes = @($Data.changes)
+    if ($changes.Count -gt $MaxTasks) { throw 'Too many changes at once.' }
+    foreach ($change in $changes) { Set-MigrationTask -Plan $copy -Data $change }
+    if ($Data.change -eq 'order') { Set-MigrationPlace -Plan $copy -Data $Data }
     $Plan.Tasks = $copy.Tasks
 }
 
@@ -109,6 +115,15 @@ function Set-MigrationLink([hashtable]$Plan, [object]$Data) {
     if ($Data.type -notin 'FinishToStart', 'StartToStart', 'FinishToFinish', 'StartToFinish') { throw 'That dependency is unknown.' }
     if (-not $Plan.Links.Contains($id) -and $Plan.Links.Count -ge 3 * $MaxTasks) { throw 'The demo keeps no more dependencies.' }
     $Plan.Links[$id] = [pscustomobject]@{ Id = $id; Source = $source; Target = $target; Type = [string]$Data.type }
+}
+
+function Invoke-MigrationStep([scriptblock]$Step) {
+    # the chart says that a change failed; the app says why
+    try { & $Step }
+    catch {
+        Show-UDToast -Message $_.Exception.Message
+        throw
+    }
 }
 
 function Send-MigrationPlan([hashtable]$Plan) {

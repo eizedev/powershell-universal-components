@@ -27,7 +27,7 @@ export function saveForm(plan, form, values, { text, types }) {
     const links = linkChanges(form, values, plan.read().links);
     if (!there(form.id) || !links.every(([, data]) => there(data.link?.source))) return gone;
     const changes = changesOf(form, values, types);
-    if (changes?.type && below(plan.read().tasks, form.id).length) return Promise.resolve(text("kindFixed"));
+    if (changes?.type && (plan.task(form.id).lazy || below(plan.read().tasks, form.id).length)) return Promise.resolve(text("kindFixed"));
     return plan.run(() => {
         // the dependencies first: a task's edit is reported once the reader's action is over
         links.forEach(([action, data]) => plan.api().exec(action, data));

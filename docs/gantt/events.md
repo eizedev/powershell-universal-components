@@ -9,8 +9,8 @@ A chart is read only until you give it a handler. Each handler switches on what 
 | Parameter | Switches on | `$EventData` |
 | --- | --- | --- |
 | `-OnChange` | moving, resizing, progress, order, cut and paste, the form | the task with its new values, `change` (`move`, `resize`, `progress`, `order` or `edit`), `index`, `old` and `changes` |
-| `-OnCreate` | adding and copying | title, start, end, kind, type, parent, `target` and `place`, `copyOf` |
-| `-OnDelete` | deleting | the task, `children` (ids of the tasks deleted with it) and `changes` |
+| `-OnCreate` | adding and copying | title, start, end, kind, type, parent, `target` and `place`, `copyOf`, `notLoaded` |
+| `-OnDelete` | deleting | the task, `children` (ids of the tasks deleted with it), `notLoaded` and `changes` |
 | `-OnLinkChange` | drawing, changing and deleting dependencies | `change` (`add`, `update` or `delete`), id, source, target, type |
 
 Two more report without changing anything: `-OnTaskClick` gets the clicked task, `-OnAction` an action
@@ -36,8 +36,9 @@ New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
 }
 ```
 
-- `index` is the place of a task among those with the same parent. Save it when readers may change the
-  order.
+- `index` is the place of a task among those with the same parent, in the order you sent the tasks. A sorted
+  table does not change it. Save it when `change` is `order`.
+- While a column sorts the table, readers cannot change the order, and the chart says why.
 - When a reader empties the progress of a phase, the chart works it out from the tasks again.
 - When several people edit the same plan, compare `old` with what is stored, and refuse the change when
   they differ.
@@ -60,12 +61,34 @@ its own. The chart shows the task once you send the tasks back:
 ```
 
 The chart then selects the new task. `target` and `place` (`before`, `after` or `child`) say where the
-reader wanted it. `copyOf` holds the id of a copied task; its children are yours to copy.
+reader wanted it. `copyOf` holds the id of a copied task; its children are yours to copy. When the script
+sends no tasks back, the chart says that the task is saved but not in this chart yet.
 
 ## Delete a task
 
 The chart asks first and says how many tasks and dependencies go with it. `-NoDeleteQuestion` switches
 the question off.
+
+## Draw a dependency
+
+With `-OnLinkChange`, each bar has a point at both ends. Drag from a point to another bar, or click a point
+and then one of the other task. On a phone, tap the bar first. The end of a bar to the start of the next one
+is "finish to start". A drop on the bar itself counts as its start.
+
+A click on the line selects the dependency instead of a task. The panel then names it and has a button to
+delete it; Delete does the same. The form of a task lists what it depends on, for readers without a mouse.
+
+Store a dependency by `source`, `target` and `type`. The `id` of a new one is made of these three.
+
+## Phases that load on demand
+
+With `-LoadChildren`, the chart does not know the tasks of a phase that nobody opened:
+
+- `notLoaded` holds the ids of such phases when one is deleted or copied, itself included. `children` cannot
+  name their tasks: find them in your store.
+- The question before a delete says that these tasks go too.
+- Such a phase, or one with such a phase below it, cannot be moved to other dates until it is open: its
+  tasks would stay behind. The chart says which one to open. It keeps its kind as well.
 
 ## One change at a time
 
@@ -75,7 +98,8 @@ the next change. After a short moment the chart says that it saves. Scrolling, s
 - Keep the scripts short. Start slow work, such as a mail or a report, as a job with
   `Invoke-PSUScript`, and return.
 - Tasks that arrive while a change is saved, such as from `Set-UDGanttData`, show when the script has
-  ended.
+  ended. The chart shows what you sent last. So store the change first and read the tasks after that:
+  tasks read before would hide the change.
 - After ten seconds the chart says that saving takes longer than usual. It does not end the script.
 - The browser asks before the reader closes the tab while a change is saved.
 
@@ -115,12 +139,12 @@ type, kind, parent and dependencies. `-NoEditor` leaves it out. A right-click op
 | Enter | what a click does |
 | Alt + Shift + Up, Down | move the task among its siblings |
 | Alt + Shift + Right, Left | put the task a level deeper or higher |
-| Ctrl + C, X, V | copy, cut, paste |
-| Delete, Backspace | ask to delete |
+| Ctrl + C, X, V (Cmd on a Mac) | copy, cut, paste |
+| Delete, Backspace | ask to delete the selected tasks or the selected dependency |
 | Escape | close the form, the menu, or an enlarged chart |
 
-The right-click menu itself is for the mouse. Everything in it also has a key, a button or a field in the
-form.
+The right-click menu itself is for the mouse. Without it, **Add task** adds a task below the selected one, and
+the keys above put it where it belongs.
 
 ## New data from PowerShell
 

@@ -6,12 +6,13 @@ const LONG = 10000;
 
 /**
  * What the reader sees of the save that runs (planSave.js).
- * @returns {{busy: boolean, phase: "" | "shown" | "refused" | "long", began: (since: number) => void, refused: () => void, ended: () => void}}
- *   `refused`: the reader tried another change meanwhile
+ * @returns {{busy: boolean, phase: "" | "shown" | "refused" | "long", saved: boolean, began: (since: number) => void, refused: () => void, ended: (stored: boolean) => void}}
+ *   `refused`: the reader tried another change meanwhile; `saved`: the last one is stored, for a screen reader
  */
 export function useSaving() {
     const [since, setSince] = useState(null);
     const [phase, setPhase] = useState("");
+    const [saved, setSaved] = useState(false);
     useEffect(() => {
         if (since === null) return undefined;
         const after = (ms, next) => setTimeout(() => setPhase(next), Math.max(0, since + ms - Date.now()));
@@ -25,9 +26,14 @@ export function useSaving() {
         };
     }, [since]);
     return {
-        busy: since !== null, phase, began: setSince,
+        busy: since !== null, phase, saved,
+        began: (at) => {
+            setSaved(false);
+            setSince(at);
+        },
         refused: () => setPhase((now) => (now === "long" ? now : "refused")),
-        ended: () => {
+        ended: (stored) => {
+            setSaved(stored);
             setSince(null);
             setPhase("");
         }
