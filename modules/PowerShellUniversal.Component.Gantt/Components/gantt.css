@@ -117,7 +117,7 @@
     --psu-default-gantt-danger: #ef9a9a;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     --psu-default-gantt-tint: 28%;
-    --psu-default-gantt-progress-tint: 58%;
+    --psu-default-gantt-progress-tint: 48%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-today: #ff8a65;
     --psu-default-gantt-marker: #9fb3c6;

@@ -1,0 +1,176 @@
+// The Gantt module's own logic, apart from SVAR: dates, tasks and links, summaries, the roadmap, what an
+// edit changed and how it is taken back, the scales, and the export with its JSON Schema.
+// Run: node --test tests/js/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
+import { roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { changeReport, takeBack } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
+import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
+import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
+import { positionOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
+import { labelsOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/labels.js";
+
+const TYPES = [{ name: "work", label: "Work", slot: 1 }, { name: "test", label: "Test", slot: 2 }];
+const ROWS = [
+    { id: "p", title: "Phase", kind: "summary" },
+    { id: "a", title: "Build", parent: "p", start: "2027-01-04", end: "2027-01-15", progress: 100, type: "work", fields: { owner: "Kim" }, details: [{ label: "Note", kind: "text", value: "=1+1" }] },
+    { id: "b", title: "Check", parent: "p", start: "2027-01-18", end: "2027-01-22", progress: 0, type: "test", dependsOn: ["a"], details: [{ label: "Ticket", kind: "links", items: [{ text: "CHG1", url: "/c/1" }] }] },
+    { id: "m", title: "Done", start: "2027-01-22", dependsOn: "b" }
+];
+const plan = () => toTasks(ROWS, TYPES);
+const byId = (tasks, id) => tasks.find((t) => t.id === id);
+
+test("a whole day ends with its last day, for people and in SVAR's exclusive ends", () => {
+    assert.equal(+parseEnd("2027-01-15"), +new Date(2027, 0, 16));
+    assert.deepEqual(datesOf({ start: new Date(2027, 0, 4), end: new Date(2027, 0, 16) }), { start: "2027-01-04", end: "2027-01-15" });
+    assert.deepEqual(datesOf({ start: new Date(2027, 0, 4, 8), end: new Date(2027, 0, 4, 9, 30) }), { start: "2027-01-04T08:00:00", end: "2027-01-04T09:30:00" });
+});
+
+test("dates are read as written: an offset is not applied, and a day that does not exist is none", () => {
+    assert.equal(+parseDate("2027-01-04T08:00:00+05:00"), +new Date(2027, 0, 4, 8));
+    assert.equal(parseDate("2027-02-31"), null);
+    assert.equal(parseDate("04.01.2027"), null);
+});
+
+test("days count across a clock change, and a milestone or a time of day has none", () => {
+    assert.equal(daysOf({ start: "2027-03-01", end: "2027-03-31" }), 31);
+    assert.equal(daysOf({ start: "2027-03-01", end: null }), null);
+    assert.equal(daysOf({ start: "2027-03-01T08:00:00", end: "2027-03-01T09:00:00" }), null);
+});
+
+test("weeks follow ISO 8601 at a year's turn", () => {
+    assert.deepEqual([new Date(2026, 11, 31), new Date(2027, 0, 3), new Date(2027, 0, 4)].map(isoWeek), [53, 53, 1]);
+});
+
+test("a single day and a milestone show one date", () => {
+    assert.equal(rangeText({ start: "a", end: "a" }, (x) => x), "a");
+    assert.equal(rangeText({ start: "a", end: null }, (x) => x), "a");
+    assert.equal(rangeText({ start: "a", end: "b" }, (x) => x), "a – b");
+});
+
+test("rows become tasks: kinds, types and a milestone's place", () => {
+    const tasks = plan();
+    assert.deepEqual(tasks.map((t) => [t.id, t.type, t.parent, t.slot]), [["p", "summary", 0, 0], ["a", "task", "p", 1], ["b", "task", "p", 2], ["m", "milestone", 0, 0]]);
+    assert.deepEqual(datesOf(byId(tasks, "m")), { start: "2027-01-22", end: null });
+});
+
+test("rows that name each other as parent, twice the same id or a parent that is missing do no harm", () => {
+    const day = { start: "2027-01-04", end: "2027-01-05" };
+    const tasks = toTasks([{ id: "a", parent: "b", ...day }, { id: "b", parent: "a", ...day }, { id: "a", ...day }, { id: "c", parent: "gone", ...day }, { id: "", ...day }, null, "x"], []);
+    assert.deepEqual(tasks.map((t) => t.id), ["a", "b", "c"]);
+    assert.ok(tasks.some((t) => t.parent === 0 && t.id !== "c"), "the ring is opened");
+    assert.equal(byId(tasks, "c").parent, 0);
+});
+
+test("a summary takes the progress of its tasks by their length, unless it has one", () => {
+    // 12 days done, 5 days not
+    assert.equal(byId(plan(), "p").progress, 71);
+    const own = toTasks([{ ...ROWS[0], progress: 10 }, ...ROWS.slice(1)], TYPES);
+    assert.equal(byId(own, "p").progress, 10);
+    assert.equal(taskPayload(byId(own, "p")).progress, 10);
+    assert.equal(taskPayload(byId(plan(), "p")).progress, null, "PowerShell gets none, so a script does not save it");
+    assert.equal(summaryProgress(toTasks([ROWS[0], { id: "m", parent: "p", start: "2027-01-04" }], [])).size, 0);
+});
+
+test("links come from -Links and DependsOn, each once and only between tasks of the plan", () => {
+    const links = toLinks([{ source: "a", target: "b", type: "FinishToStart" }, { source: "a", target: "m", type: "starttostart" }, { source: "a", target: "gone" }, { source: "a", target: "a" }], ROWS, plan());
+    assert.deepEqual(links.map((l) => [l.source, l.target, l.type]), [["a", "b", "e2s"], ["a", "m", "s2s"], ["b", "m", "e2s"]]);
+});
+
+test("a search keeps the branch above a match and the tasks below it; a type filter hides its type", () => {
+    const tasks = plan();
+    assert.deepEqual([...visibleIds(tasks, "chg1", new Set())].sort(), ["b", "p"]);
+    assert.deepEqual([...visibleIds(tasks, "phase", new Set())].sort(), ["a", "b", "p"]);
+    assert.deepEqual([...visibleIds(tasks, "", new Set(["work"]))].sort(), ["b", "m", "p"]);
+    assert.equal(visibleIds(tasks, "", new Set()), null);
+});
+
+test("the roadmap shows the top levels only, and keeps what a branch is", () => {
+    const top = roadmapTasks(plan(), 1);
+    assert.deepEqual(top.map((t) => [t.id, t.type, t.kind]), [["p", "task", "summary"], ["m", "milestone", "milestone"]]);
+    assert.equal(roadmapTasks(plan(), 2).length, 4);
+});
+
+const edited = (tasks, id, part) => tasks.map((t) => (t.id === id ? { ...t, ...part } : t));
+
+test("one report per edit names what the reader did, the values before and every changed task", () => {
+    const before = plan();
+    const moved = edited(before, "a", { start: new Date(2027, 0, 5), end: new Date(2027, 0, 17) });
+    const report = changeReport(before, moved, "a");
+    assert.equal(report.change, "move");
+    assert.deepEqual([report.start, report.end, report.old.start, report.old.end], ["2027-01-05", "2027-01-16", "2027-01-04", "2027-01-15"]);
+    assert.deepEqual(report.changes.map((c) => c.id), ["a"]);
+    assert.equal(changeReport(before, edited(before, "a", { end: new Date(2027, 0, 20) }), "a").change, "resize");
+    assert.equal(changeReport(before, edited(before, "a", { progress: 50 }), "a").change, "progress");
+    assert.equal(changeReport(before, edited(before, "a", { text: "New" }), "a").change, "edit");
+    assert.equal(changeReport(before, [before[0], before[2], before[1], before[3]], "a").change, "order");
+    assert.equal(changeReport(before, before, "a"), null);
+});
+
+test("a change that could not be saved goes back alone, and a deleted task to its place", () => {
+    const before = plan();
+    const later = edited(edited(before, "a", { progress: 5 }), "b", { progress: 60 });
+    const back = takeBack(before, later, ["a"]);
+    assert.deepEqual([byId(back, "a").progress, byId(back, "b").progress], [100, 60]);
+    assert.deepEqual(takeBack(before, before.filter((t) => t.id !== "a"), ["a"]).map((t) => t.id), ["p", "a", "b", "m"]);
+});
+
+test("the finest scale that shows the whole plan is taken", () => {
+    const levels = zoomLevels("en-GB", labelsOf("en-GB"), false);
+    const name = (days, width) => levels[fitScale({ from: new Date(2027, 0, 1), to: new Date(2027, 0, 1 + days) }, width, levels).level].name;
+    assert.deepEqual([name(20, 1000), name(120, 1000), name(700, 1500), name(5000, 1000)], ["day", "week", "month", "year"]);
+    assert.ok(!levels.some((l) => l.name === "hour"));
+});
+
+test("weekends and holidays are marked in days and hours only", () => {
+    const mark = highlightTime({ weekend: true, holidays: holidayMap([{ date: "2027-01-06", text: "x" }, { date: "nonsense" }], parseDate) });
+    assert.deepEqual([mark(new Date(2027, 0, 9), "day"), mark(new Date(2027, 0, 6), "hour"), mark(new Date(2027, 0, 5), "day"), mark(new Date(2027, 0, 9), "month")], ["udgt-weekend", "udgt-holiday", "", ""]);
+    assert.equal(highlightTime({ weekend: false, holidays: new Map() }), undefined);
+});
+
+test("a line outside the chart's range is not drawn", () => {
+    const scales = { start: new Date(2027, 0, 1), end: new Date(2027, 1, 1), lengthUnit: "day", diff: (a, b) => (a - b) / 86400000 };
+    assert.equal(positionOf(new Date(2027, 0, 3), { _scales: scales, cellWidth: 10 }), 20);
+    assert.equal(positionOf(new Date(2028, 0, 3), { _scales: scales, cellWidth: 10 }), null);
+});
+
+// ---- export ---------------------------------------------------------------------------------------
+const schema = JSON.parse(readFileSync(new URL("../../docs/gantt/plan-1.schema.json", import.meta.url), "utf8"));
+const validate = new Ajv({ strict: true, allowUnionTypes: true, formats: { "date-time": /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/ } }).compile(schema);
+const options = (part) => ({ locale: "en-GB", view: "plan", types: TYPES, labels: labelsOf("en-GB"), markers: [{ date: "2027-01-18", text: "Freeze" }], holidays: [], now: new Date(0), ...part });
+const file = (format, tasks, part) => exportFile(format, tasks, toLinks([], ROWS, tasks), options(part));
+
+test("the JSON follows the published schema, with a plan, a filtered one and an empty one", () => {
+    assert.equal(schema.$id, SCHEMA);
+    for (const tasks of [plan(), plan().slice(1), []]) {
+        const data = JSON.parse(file("json", tasks).data);
+        assert.ok(validate(data), JSON.stringify(validate.errors));
+    }
+    const filtered = JSON.parse(file("json", plan().filter((t) => t.id !== "a")).data);
+    assert.deepEqual(filtered.links.map((l) => l.target), ["m"], "a link to a hidden task leads nowhere");
+    assert.equal(filtered.tasks[0].progress, 71);
+});
+
+test("the schema refuses what the export does not write", () => {
+    const data = JSON.parse(file("json", plan()).data);
+    assert.ok(!validate({ ...data, version: 2 }));
+    assert.ok(!validate({ ...data, tasks: [{ ...data.tasks[1], start: "04.01.2027" }] }));
+    assert.ok(!validate({ ...data, extra: 1 }));
+});
+
+test("the CSV names the columns as the app does and guards formulas", () => {
+    const rows = toTasks([{ id: "x", title: "=HYPERLINK(1)", start: "2027-01-04", end: "2027-01-05", fields: { owner: "+SUM(1)" } }], []);
+    const { data, name } = file("csv", rows, { columns: [{ name: "Owner", label: "Who" }], fileName: "a/b" });
+    assert.match(data, /,Who,/);
+    assert.ok(!/(^|,)"?[=+]/m.test(data), data);
+    assert.ok(!name.includes("/"));
+});
+
+test("both languages have the same words", () => {
+    const [en, de] = [labelsOf("en"), labelsOf("de")];
+    assert.deepEqual(Object.keys(de).sort(), Object.keys(en).sort());
+    for (const key of Object.keys(en)) assert.deepEqual((de[key].match(/\{\w+\}/g) || []).sort(), (en[key].match(/\{\w+\}/g) || []).sort(), key);
+});
