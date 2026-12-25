@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { parseDate, parseEnd } from "./dates.js";
 import { highlightTime, holidayMap } from "./scales.js";
-import { visibleIds } from "./tasks.js";
+import { newTasks, visibleIds } from "./tasks.js";
 import { scrollToDate } from "./timeline.js";
 
 /*
@@ -19,14 +19,15 @@ function fill(columns, width) {
 /** The props of SVAR's Gantt; null until the chart has a width. */
 export function useChartConfig({ props, scale, shown, columns, roadmap, taskBar }) {
     const highlight = useMemo(() => highlightTime({ weekend: props.highlightWeekend === true, holidays: holidayMap(props.holidays, parseDate) }), [props.highlightWeekend, props.holidays]);
+    const tasks = useMemo(() => newTasks(shown.tasks), [shown]);
     return useMemo(() => scale.config && {
-        ...scale.config, tasks: shown.tasks, links: shown.links, gridWidth: scale.gridWidth,
+        ...scale.config, tasks, links: shown.links, gridWidth: scale.gridWidth,
         cellHeight: roadmap ? scale.size.roadmapRowHeight : scale.size.rowHeight, scaleHeight: scale.size.scaleHeight,
         start: parseDate(props.start) ?? undefined, end: parseEnd(props.end) ?? undefined,
         durationUnit: scale.hours ? "hour" : "day", lengthUnit: scale.hours ? "hour" : "day", inclusiveEnd: !scale.hours,
         // in a narrow container SVAR shows one of them: the chart first, whose bars carry the titles
         columns: fill(columns, scale.gridWidth), displayMode: PANELS, highlightTime: highlight, taskTemplate: taskBar
-    }, [scale.config, scale.gridWidth, scale.size, scale.hours, shown, columns, roadmap, props.start, props.end, highlight, taskBar]);
+    }, [scale.config, scale.gridWidth, scale.size, scale.hours, tasks, shown.links, columns, roadmap, props.start, props.end, highlight, taskBar]);
 }
 
 /** The lines of -Markers and of today. */

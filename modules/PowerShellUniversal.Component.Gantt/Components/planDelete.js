@@ -1,4 +1,4 @@
-import { takeBack } from "./changes.js";
+import { changedIds, takeBack } from "./changes.js";
 import { below, taskPayload } from "./tasks.js";
 
 /*
@@ -34,11 +34,12 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
             const children = below(before.tasks, id);
             const gone = new Set([id, ...children]);
             quietly("delete-task", { id, sure: true });
-            remember();
+            // the branches it stood in end earlier or start later without it
+            const back = [...gone, ...changedIds(before.tasks, remember().now.tasks)];
             summarise();
             latest.current.removed(gone);
             save("onDelete", { ...taskPayload(task), children }, latest.current.text("deleteFailed", { title: task.text }), (later) => ({
-                tasks: takeBack(before.tasks, later.tasks, [...gone]),
+                tasks: takeBack(before.tasks, later.tasks, back),
                 links: [...later.links, ...before.links.filter((l) => (gone.has(l.source) || gone.has(l.target)) && !later.links.some((n) => n.id === l.id))]
             }));
         }

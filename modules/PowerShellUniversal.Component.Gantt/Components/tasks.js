@@ -192,6 +192,16 @@ export function plainTasks(tasks) {
     return tasks.map((t) => Object.fromEntries(KEPT.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])));
 }
 
+let given = 0;
+/**
+ * The tasks for SVAR, marked as new. SVAR keeps its own where the content equals what it was given last,
+ * so an edit taken back, or rows PowerShell sends again after one, would change nothing in the chart.
+ */
+export function newTasks(tasks) {
+    given += 1;
+    return tasks.map((t) => ({ ...t, given }));
+}
+
 /**
  * The parent and the place among its siblings of every task, by id.
  * @returns {Map<string, {parent: string | number, index: number}>}

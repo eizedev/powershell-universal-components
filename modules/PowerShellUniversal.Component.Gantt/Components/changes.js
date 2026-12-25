@@ -17,6 +17,12 @@ function kindOfChange(old, now, moved) {
     return changed.length === 2 || now.end === null ? "move" : "resize";
 }
 
+/** The tasks of both plans whose dates or other values differ, by id. */
+export function changedIds(before, after) {
+    const was = new Map(before.map((t) => [t.id, taskPayload(t)]));
+    return after.filter((t) => was.has(t.id) && !same(was.get(t.id), taskPayload(t))).map((t) => t.id);
+}
+
 /**
  * The report of one edit for -OnChange, or null when it changed nothing.
  * @param {object[]} before the tasks before it (plainTasks)
@@ -31,7 +37,7 @@ export function changeReport(before, after, id) {
     const place = placesOf(after);
     const now = new Map(after.map((t) => [t.id, { ...taskPayload(t), index: place.get(t.id).index }]));
     const moved = !same(wasPlace.get(id), place.get(id));
-    const changed = after.filter((t) => was.has(t.id) && !same(was.get(t.id), taskPayload(t))).map((t) => t.id);
+    const changed = changedIds(before, after);
     if (!now.has(id) || !was.has(id)) return null;
     if (!changed.length && !moved) return null;
     // the task the reader took hold of may be unchanged: a summary's bar moves the tasks below it

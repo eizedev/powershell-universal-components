@@ -110,6 +110,7 @@ export function createPlan(latest) {
             sort.forEach((s, i) => quietly("sort-tasks", { ...s, add: i > 0 }));
             if (selected && api.getTask(selected)) quietly("select-task", { id: selected });
             remember();
+            summarise();
             latest.current.changed(task);
         },
         sorting: () => sort,

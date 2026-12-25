@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
 import { roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
-import { changeReport, takeBack } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
+import { changedIds, changeReport, takeBack } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
 import { positionOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
@@ -116,6 +116,12 @@ test("a change that could not be saved goes back alone, and a deleted task to it
     const back = takeBack(before, later, ["a"]);
     assert.deepEqual([byId(back, "a").progress, byId(back, "b").progress], [100, 60]);
     assert.deepEqual(takeBack(before, before.filter((t) => t.id !== "a"), ["a"]).map((t) => t.id), ["p", "a", "b", "m"]);
+});
+
+test("a branch that got shorter with a deleted task is among what goes back", () => {
+    const long = edited(plan(), "p", { start: new Date(2027, 0, 4), end: new Date(2027, 0, 23) });
+    const without = edited(long, "p", { start: new Date(2027, 0, 18) }).filter((t) => t.id !== "a");
+    assert.deepEqual(changedIds(long, without), ["p"]);
 });
 
 test("the finest scale that shows the whole plan is taken", () => {

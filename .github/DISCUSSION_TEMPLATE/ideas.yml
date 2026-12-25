@@ -12,6 +12,7 @@ body:
         - ECharts
         - Pivot
         - EventCalendar
+        - Gantt
         - Media
         - Perspective
         - Survey
