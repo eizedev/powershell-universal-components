@@ -220,6 +220,14 @@ test("Gantt: the page scrolls to the panel only after a double-click, which open
     await row(chart, "Beta").dblclick({ delay: 100 });
     await expect(chart.getByRole("dialog").getByLabel("Title")).toHaveValue("Beta");
     await page.keyboard.press("Escape");
+    // a press that follows at once keeps the page where it is
+    await chart.evaluate((el) => window.scrollBy(0, el.querySelector(".udgt-panel").getBoundingClientRect().top - window.innerHeight));
+    await row(chart, "Alpha").click();
+    await page.mouse.down();
+    const at = await page.evaluate(() => window.scrollY);
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBe(at);
+    await page.mouse.up();
     await row(chart, "Gamma").click();
     await expect(panel).toBeInViewport({ ratio: 0.95 });
 });
@@ -291,11 +299,10 @@ test("Gantt: after a move the chart says what was there before, and how many tas
     // the sign says what does not fit
     await row(chart, "Beta").click();
     await expect(chart.locator(".udgt-panel .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
-    // the page may still scroll to the panel, which takes the bar from under the pointer
-    await expect(async () => {
-        await bar(chart, "Beta").hover();
-        await expect(page.locator(".udgt-tip .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.', { timeout: 1000 });
-    }).toPass({ timeout: 10000 });
+    // the page scrolls to the panel once no second click can come
+    await page.waitForTimeout(600);
+    await bar(chart, "Beta").hover();
+    await expect(page.locator(".udgt-tip .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
     await drag(page, chart, "Phase");
     await expect(status(chart)).toHaveText(/^"Phase": now .+ Tasks that moved with it: 3$/);
     // the next change takes the line away, a failed one says so instead

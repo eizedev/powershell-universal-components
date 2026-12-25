@@ -16,15 +16,21 @@ const DOUBLE_CLICK_MS = 500;
 export function useCommands({ props, markers, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
     const down = useRef({ x: 0, y: 0 });
-    /** The panel shows what was clicked, and the messages go. */
-    const showPanel = () => {
+    const settling = useRef(0);
+    /** The line below the rows goes, and the page scrolls to the panel; not while the reader presses again. */
+    const settle = () => {
         const { message } = reader;
-        reader.setNotice("");
-        if (frame.collapsed) frame.setCollapsed(false);
-        setTimeout(() => {
+        clearTimeout(settling.current);
+        settling.current = setTimeout(() => {
             say((now) => (now === message ? "" : now));
             revealPanel(root.current, host.current);
         }, can.onChange ? DOUBLE_CLICK_MS : 0);
+    };
+    /** The panel shows what was clicked, and the messages go. */
+    const showPanel = () => {
+        reader.setNotice("");
+        if (frame.collapsed) frame.setCollapsed(false);
+        settle();
     };
     const openLink = (id) => {
         plan.deselect();
@@ -58,10 +64,16 @@ export function useCommands({ props, markers, api, plan, scale, shown, matches, 
                 e.stopPropagation();
                 reader.saving.refused();
             },
-            onPointerDownCapture: (e) => { down.current = { x: e.clientX, y: e.clientY }; },
+            onPointerDownCapture: (e) => {
+                down.current = { x: e.clientX, y: e.clientY };
+                clearTimeout(settling.current);
+            },
             onClick: (e) => {
                 // the second click of a double-click, which opens the form
-                if (e.detail > 1) return;
+                if (e.detail > 1) {
+                    settle();
+                    return;
+                }
                 const line = can.onLinkChange && e.target.closest?.("[data-link-id]");
                 if (line) {
                     openLink(idOf(line, "data-link-id"));
