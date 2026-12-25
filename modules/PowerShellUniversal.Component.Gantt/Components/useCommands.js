@@ -13,7 +13,7 @@ const DOUBLE_CLICK_MS = 500;
  * does, Delete and Backspace ask to delete what is selected, a task or a dependency, and Alt+Shift with an
  * arrow moves the task. SVAR's context menu has no keys of its own.
  */
-export function useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
+export function useCommands({ props, markers, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
     const down = useRef({ x: 0, y: 0 });
     /** The panel shows what was clicked, and the messages go. */
@@ -116,7 +116,7 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
             const now = roadmap || !plan.api() ? shown : plan.read();
             if (now.tasks.some((t) => t.lazy || t.notLoaded)) say(labels.exportPartly);
             exportPlan(format, matches ? now.tasks.filter((t) => matches.has(t.id)) : now.tasks, now.links, {
-                fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, plan: now.tasks, now: new Date()
+                fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers, holidays: props.holidays, plan: now.tasks, now: new Date()
             });
         }
     };

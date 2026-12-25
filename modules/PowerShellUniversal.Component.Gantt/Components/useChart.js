@@ -27,12 +27,12 @@ export function useChartConfig({ props, scale, shown, columns, roadmap, taskBar 
 }
 
 /** The lines of -Markers and of today, and the names of -Holidays. */
-export function useLines(props, now, labels) {
+export function useLines(props, markers, now, labels) {
     return useMemo(() => [
-        ...(Array.isArray(props.markers) ? props.markers : []).map((m, i) => ({ key: `m${i}`, date: parseDate(m?.date), text: m?.text || "" })),
+        ...(Array.isArray(markers) ? markers : []).map((m, i) => ({ key: `m${i}`, date: parseDate(m?.date), text: m?.text || "" })),
         ...(props.today === false ? [] : [{ key: "today", date: now, text: labels.today, today: true }]),
         ...holidayNames(holidayMap(props.holidays, parseDate)).map((h) => ({ ...h, key: `h${h.date.getTime()}`, free: true }))
-    ].filter((l) => l.date), [props.markers, props.holidays, props.today, now, labels]);
+    ].filter((l) => l.date), [markers, props.holidays, props.today, now, labels]);
 }
 
 /** @returns {Set<string> | null} the ids the search and the type filter leave; null without one */

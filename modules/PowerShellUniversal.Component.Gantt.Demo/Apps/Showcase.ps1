@@ -131,6 +131,8 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         } -OnDelete {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
+            # the phases above it can have got other dates
+            Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData
             Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id
         } -OnLinkChange {
             $ErrorActionPreference = 'Stop'

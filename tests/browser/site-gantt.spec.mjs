@@ -291,8 +291,11 @@ test("Gantt: after a move the chart says what was there before, and how many tas
     // the sign says what does not fit
     await row(chart, "Beta").click();
     await expect(chart.locator(".udgt-panel .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
-    await bar(chart, "Beta").hover();
-    await expect(page.locator(".udgt-tip .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
+    // the page may still scroll to the panel, which takes the bar from under the pointer
+    await expect(async () => {
+        await bar(chart, "Beta").hover();
+        await expect(page.locator(".udgt-tip .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.', { timeout: 1000 });
+    }).toPass({ timeout: 10000 });
     await drag(page, chart, "Phase");
     await expect(status(chart)).toHaveText(/^"Phase": now .+ Tasks that moved with it: 3$/);
     // the next change takes the line away, a failed one says so instead

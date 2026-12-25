@@ -328,6 +328,21 @@ for (const asked of [true, false]) {
     });
 }
 
+test("Gantt: marked dates sent before a remount stay, until the app sends others", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const first = [{ date: DAY(5), text: "First" }];
+    await app.start(TASKS, [], { ...JSON_ONLY, markers: first });
+    const markers = async () => (await file(page, chart)).markers.map((m) => m.text);
+    expect(await markers()).toEqual(["First"]);
+    await app.only({ markers: [{ date: DAY(9), text: "Sent" }] });
+    expect(await markers()).toEqual(["Sent"]);
+    await app.remount();
+    await expect(bar(chart, "Alpha")).toBeVisible();
+    expect(await markers()).toEqual(["Sent"]);
+    await app.only({ markers: [] });
+    expect(await markers()).toEqual([]);
+});
+
 test("Gantt: a phase that is not open takes no new task, in the menu and in the form", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start([...TASKS, ...RING]);

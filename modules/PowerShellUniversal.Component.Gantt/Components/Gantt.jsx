@@ -76,12 +76,12 @@ export default function Gantt(props) {
     const columns = useMemo(() => tableColumns(roadmap ? roadmapColumns(props.columns, only) : props.columns, { types, labels, locale }), [roadmap, only, props.columns, types, labels, locale]);
     const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
-    const { plan, api, svar, latest, resumed, switchView, draftRef, save, loadState } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
+    const { plan, api, svar, latest, resumed, switchView, draftRef, save, loadState, markers } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
     const can = useAbilities(props, roadmap);
     const matches = useSync({ props, api, plan, shown, current, whole: rows.current, types, reader, latest, resumed, now: mounted.now, host });
-    const lines = useLines(props, mounted.now, labels);
+    const lines = useLines(props, markers, mounted.now, labels);
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
-    const commands = useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
+    const commands = useCommands({ props, markers, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
     useDragGuard(host, can.onChange && Boolean(api));
     useLinkDrag(host, can.onLinkChange && Boolean(api));

@@ -4,6 +4,9 @@ import { linkEdits } from "./planLinks.js";
 import { unloadedGuard } from "./planUnloaded.js";
 import { below, taskPayload, unloadedIds } from "./tasks.js";
 
+// how long after its script a new task may come to be taken for the reader's own
+const ARRIVES_MS = 30000;
+
 /*
  * What a reader changes in the plan (plan.js) and how it reaches PowerShell. Every action that changes it
  * passes an interceptor here, whether it comes from a drag, the edit form, the context menu or a key, so
@@ -49,7 +52,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
 
     /** -OnCreate: what the reader asked for; the chart shows the task once the script sent it. */
     const create = (wish, form) => run(() => {
-        awaited = new Set(read().tasks.map((t) => t.id));
+        awaited = { known: new Set(read().tasks.map((t) => t.id)), until: Date.now() + ARRIVES_MS };
         step({ handler: "onCreate", payload: wish, message: latest.current.text("createFailed"), before: null });
     }, form);
     /** Asks for a new task: with the form where there is one, a copy and -NoEditor without. */
@@ -77,7 +80,8 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
     };
     /** The task a script added after `create`; null while none is there. */
     const arrived = () => {
-        const id = awaited && read().tasks.find((t) => !awaited.has(t.id))?.id;
+        if (awaited && Date.now() > awaited.until) awaited = null;
+        const id = awaited && read().tasks.find((t) => !awaited.known.has(t.id))?.id;
         if (id) awaited = null;
         return id || null;
     };
@@ -121,9 +125,9 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
             return quiet();
         });
     };
-    /** The tasks before one was added, which a chart mounted again still waits for; null when none will come. */
-    const awaiting = (ids) => {
-        if (ids !== undefined) awaited = ids;
+    /** What a new task is told by, which a chart mounted again still waits for; null when none will come. */
+    const awaiting = (state) => {
+        if (state !== undefined) awaited = state;
         return awaited;
     };
     return { add, create, awaiting, arrived, settle, listen };
