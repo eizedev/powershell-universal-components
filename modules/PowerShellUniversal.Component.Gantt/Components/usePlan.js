@@ -173,5 +173,5 @@ function barSizes(host) {
     if (!host) return { font: "13px sans-serif", sign: 0, room: 0, gap: 0 };
     const css = getComputedStyle(host);
     const pixels = (name) => parseFloat(css.getPropertyValue(name)) || 0;
-    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, sign: pixels("--udgt-icon-size") + pixels("--udgt-space-1"), room: pixels("--udgt-space-2") + pixels("--udgt-space-1"), gap: pixels("--udgt-title-gap") };
+    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, sign: pixels("--udgt-icon-size") + pixels("--udgt-space-1"), room: pixels("--udgt-space-2") + pixels("--udgt-space-1") + 2 * pixels("--udgt-line-width"), gap: pixels("--udgt-title-gap") };
 }

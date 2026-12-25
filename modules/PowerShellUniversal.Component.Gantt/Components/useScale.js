@@ -42,7 +42,7 @@ export function useScale({ props, host, view, tasks, taskRows, locale, labels, t
     const chartWidth = size && size.width - (size.width > COMPACT ? gridWidth : 0);
     const first = useMemo(() => {
         if (!size) return null;
-        const named = view === "plan" && props.scale ? namedScale(props.scale, levels) : null;
+        const named = view === "plan" && props.scale ? namedScale(props.scale, rangeOf(tasks), chartWidth, levels) : null;
         // the roadmap reads in quarters: never finer than months under them
         const usable = view === "roadmap" ? levels.filter((l) => ["year", "quarter", "month"].includes(l.name)) : levels;
         return named ?? fitScale(rangeOf(tasks), chartWidth, usable);

@@ -110,13 +110,14 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     const milestone = values.kind === "milestone";
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
-    // another start keeps the length; a field that is being typed in is empty for a moment
+    // another start keeps the length. While a year is typed, a date field gives the years 0002, 0020 and 0202: none of them moves the end
     const lastStart = useRef(values.start);
     const moveStart = (start) => {
         if (saving) return;
         const from = lastStart.current;
-        if (start) lastStart.current = start;
-        set({ start, ...(start && !milestone ? { end: endAfter(from, start, values.end) } : {}) });
+        const whole = start >= "1000";
+        if (whole) lastStart.current = start;
+        set({ start, ...(whole && !milestone ? { end: endAfter(from, start, values.end) } : {}) });
     };
     const date = (name, label) => (
         <Field label={label} error={problem[name]} hint={format(values[name])}>

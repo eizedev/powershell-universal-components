@@ -71,8 +71,18 @@
             )
             New-UDGantt -Id 'delivery' -Tasks ($steps | ConvertTo-UDGanttData) -Views Plan -Columns title, start, end -Locale en-GB -Height 420px -OnChange {
                 # your own commands, which check every id they get
+                $ErrorActionPreference = 'Stop'
                 Save-Step -Changes $EventData.changes
-            } -OnCreate { Add-Step -Data $EventData } -OnDelete { Remove-Step -Data $EventData } -OnLinkChange { Save-StepLink -Data $EventData }
+            } -OnCreate {
+                $ErrorActionPreference = 'Stop'
+                Add-Step -Data $EventData
+            } -OnDelete {
+                $ErrorActionPreference = 'Stop'
+                Remove-Step -Data $EventData
+            } -OnLinkChange {
+                $ErrorActionPreference = 'Stop'
+                Save-StepLink -Data $EventData
+            }
         }
     }
     @{ Section = 'Gantt'; Title = 'How does a plan take my app''s colours?'; Text = 'Two type colours, square corners and lower rows, set with -Style for this chart only.'; Code = {

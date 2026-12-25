@@ -49,6 +49,7 @@ Describe 'New-UDGantt' {
         @{ why = '-ExportFileName without -Export'; call = { New-UDGantt -ExportFileName x }; message = '-ExportFileName needs -Export.*' }
         @{ why = '-PanelCollapsed without a panel'; call = { New-UDGantt -NoPanel -PanelCollapsed }; message = '-PanelCollapsed needs the detail panel*' }
         @{ why = '-DetailContent without a panel'; call = { New-UDGantt -NoPanel -DetailContent ([Endpoint]::new({ })) }; message = '-DetailContent shows in the detail panel*' }
+        @{ why = 'no view at all'; call = { New-UDGantt -Views @() }; message = '*Views*' }
         @{ why = 'a view that is not offered'; call = { New-UDGantt -Views Plan -View Roadmap }; message = '-View Roadmap is not one of -Views.*' }
         @{ why = '-RoadmapDepth without the roadmap'; call = { New-UDGantt -Views Plan -RoadmapDepth 2 }; message = '-RoadmapDepth needs Roadmap in -Views.*' }
         @{ why = 'an end before the start'; call = { New-UDGantt -Start '2027-02-01' -End '2027-01-01' }; message = '-End lies before -Start.*' }

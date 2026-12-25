@@ -21,7 +21,8 @@ export function createQuestions({ idle, begun, clock = { now: () => Date.now(), 
         if (stopped) return;
         if (line.open === question) line.open = null;
         if (question.number > line.shown) {
-            const last = question.number === line.number && !line.waiting;
+            // a question that failed after this one went out is over too
+            const last = !line.open && !line.waiting;
             if (begun() !== question.saves) line.waiting ||= question.number === line.number;
             else if (outcome.failed) {
                 if (last) line.loader.fail();

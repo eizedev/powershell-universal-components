@@ -12,7 +12,7 @@ import { firstUnloaded, roadmapTasks, taskPayload, toTasks, visibleIds } from ".
 import { drawnLinks, givenOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/given.js";
 import { summaryProgress } from "../../modules/PowerShellUniversal.Component.Gantt/Components/phases.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
-import { fitScale, highlightTime, holidayMap, holidayNames, usableScales, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
+import { fitScale, highlightTime, holidayMap, holidayNames, namedScale, usableScales, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
 import { linkedSides, positionOf, titlePlace, withLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
 import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
@@ -149,6 +149,30 @@ test("the finest scale that shows the whole plan is taken", () => {
     const name = (days, width) => levels[fitScale({ from: new Date(2027, 0, 1), to: new Date(2027, 0, 1 + days) }, width, levels).level].name;
     assert.deepEqual([name(20, 1000), name(120, 1000), name(700, 1500), name(5000, 1000)], ["day", "week", "month", "year"]);
     assert.ok(!levels.some((l) => l.name === "hour"));
+});
+
+test("a plan that fits fills the width with whole cells", () => {
+    const levels = zoomLevels("en-GB", labelsOf("en-GB"), true);
+    const range = (from, to) => ({ from: new Date(...from), to: new Date(...to) });
+    const cells = (name, r, width = 1000) => {
+        const { level, cellWidth } = namedScale(name, r, width, levels);
+        assert.equal(levels[level].name, name.toLowerCase());
+        const count = Math.ceil(width / cellWidth - 1e-3);
+        assert.ok(count * cellWidth >= width && count * cellWidth - width < 1, `${name}: ${cellWidth}`);
+        return count;
+    };
+    // one empty cell on each side
+    assert.equal(cells("Day", range([2027, 2, 1], [2027, 2, 22])), 23);
+    assert.equal(cells("Day", range([2027, 2, 20], [2027, 3, 10])), 23, "over a change of the clocks");
+    // Wednesday to Tuesday touches two weeks, Monday to Monday one
+    assert.equal(cells("Week", range([2027, 2, 3], [2027, 2, 9]), 400), 4);
+    assert.equal(cells("Week", range([2027, 2, 1], [2027, 2, 8]), 400), 3);
+    assert.equal(cells("Month", range([2026, 11, 31], [2027, 1, 2]), 400), 5);
+    assert.equal(cells("Quarter", range([2026, 11, 31], [2027, 3, 2])), 5);
+    assert.equal(cells("Hour", range([2027, 2, 1, 8], [2027, 2, 1, 16, 30])), 12, "cells no wider than their limit");
+    assert.equal(namedScale("Day", range([2027, 2, 1], [2028, 2, 1]), 1000, levels).cellWidth, 57, "a longer plan scrolls");
+    assert.equal(namedScale("Decade", null, 1000, levels), null);
+    assert.ok(fitScale(null, 1000, levels).cellWidth > 0);
 });
 
 test("weekends and holidays are marked in days and hours only", () => {
@@ -324,6 +348,10 @@ test("a dependency that closes a circle is not drawn, and the reader learns why"
     const { svar } = editable(flat(), [{ id: "l", source: "a", target: "b", type: "e2s" }], { props: { onLinkChange: () => OK }, say: (text) => said.push(text) });
     svar.exec("add-link", { link: { source: "b", target: "a", type: "e2s" } });
     assert.deepEqual([svar.getState().links.length, said], [1, ["linkCircle"]]);
+    // the task between them stands in a phase nobody opened
+    const hidden = editable(flat(), [{ id: "k", source: "a", target: "later", type: "e2s" }, { id: "l", source: "later", target: "b", type: "e2s" }], { props: { onLinkChange: () => OK }, say: (text) => said.push(text) });
+    hidden.svar.exec("add-link", { link: { source: "b", target: "a", type: "e2s" } });
+    assert.equal(said.length, 2);
 });
 
 test("a change is not taken for saved when PSU did not run the script", async () => {

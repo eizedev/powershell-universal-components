@@ -373,6 +373,46 @@ for (const [where, width] of [["beside the chart", 1280], ["on a phone", 390]]) 
     });
 }
 
+test("Gantt: a plan that fits has no scrollbar, and that of a longer one stands below the names of the lines", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const own = chart.locator(".udgt-chart-scroll");
+    const inner = chart.locator(".wx-chart");
+    const markers = [{ date: "2027-03-05", text: "Freeze" }];
+    const alpha = { id: "a", title: "Alpha", start: "2027-03-01", end: "2027-03-12" };
+    for (const scale of ["Day", "Week", undefined]) {
+        await app.start([alpha], [], { scale, markers });
+        await expect(bar(chart, "Alpha")).toBeVisible();
+        await expect(own).toHaveCount(0);
+        // SVAR's divider beside the table takes a few pixels
+        expect(await inner.evaluate((el) => el.scrollWidth - el.clientWidth), scale).toBeLessThan(8);
+    }
+    await app.start([alpha, { id: "b", title: "Beta", start: "2027-04-20", end: "2027-12-20" }], [], { scale: "Day", date: "2027-03-01", markers });
+    await expect(own).toBeVisible();
+    const [rows, names, scroll] = await Promise.all([inner, chart.locator(".udgt-line-names"), own].map((l) => l.boundingBox()));
+    expect(names.y).toBeCloseTo(rows.y + rows.height, 0);
+    expect(scroll.y).toBeCloseTo(names.y + names.height, 0);
+    // both move each other
+    await own.evaluate((el) => { el.scrollLeft = 500; });
+    await expect.poll(() => inner.evaluate((el) => Math.round(el.scrollLeft))).toBe(500);
+    await inner.evaluate((el) => { el.scrollLeft = 900; });
+    await expect.poll(() => own.evaluate((el) => Math.round(el.scrollLeft))).toBe(900);
+});
+
+test("Gantt: a title stands in its bar only where all of it fits", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    // titles a pixel or two longer from row to row: some just fit the bar, some just do not
+    const titles = Array.from({ length: 40 }, (_, i) => "i".repeat(i + 10));
+    await app.start(titles.map((title, i) => ({ id: `t${i}`, title, start: "2027-03-01", end: "2027-03-02" })), [], { scale: "Day", height: "1800px" });
+    await expect(bar(chart, titles[0])).toBeVisible();
+    const seen = await chart.locator(".wx-bar .udgt-task").evaluateAll((els) => els.map((el) => {
+        const title = el.querySelector(".udgt-task-title");
+        return { inside: !el.classList.contains("udgt-outside"), cut: title.scrollWidth > title.clientWidth };
+    }));
+    expect(seen.filter((t) => t.inside).length).toBeGreaterThan(0);
+    expect(seen.filter((t) => !t.inside).length).toBeGreaterThan(0);
+    expect(seen.filter((t) => t.inside && t.cut)).toEqual([]);
+});
+
 test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS, [{ source: "a", target: "b" }], { scale: "Day" });

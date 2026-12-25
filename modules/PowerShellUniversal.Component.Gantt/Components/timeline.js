@@ -14,7 +14,7 @@ export function positionOf(date, state) {
  * soon for the title.
  * @param {object} bar SVAR's task, with its place $x and width $w
  * @param {number} text the width of the title
- * @param {{room: number, gap: number, width: number}} size the padding in a bar, the gap beside one a dependency leaves, the chart's width
+ * @param {{room: number, gap: number, width: number}} size the padding and lines of a bar, the gap beside one a dependency leaves, the chart's width
  */
 export function titlePlace(bar, text, { room, gap, width }) {
     if (bar.type !== "milestone" && text + room <= bar.$w) return "";

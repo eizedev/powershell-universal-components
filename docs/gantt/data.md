@@ -102,7 +102,7 @@ third click brings the order of the plan back. `-ColumnMenu` lets readers show a
 ## Time scale
 
 - `-Scale` sets the first scale: `Year`, `Quarter`, `Month`, `Week`, `Day` or `Hour`. Without it, the
-  chart takes the finest one that shows the whole plan. Readers zoom with the buttons, or with Ctrl and
+  chart takes the finest one that shows the whole plan. A plan that fits fills the width. Readers zoom with the buttons, or with Ctrl and
   the mouse wheel. `-NoZoom` switches both off.
 - A very long plan has no fine scales: hours up to about 11 years, days up to about 270.
 - `-Start` and `-End` set the first and last date of the chart. `-Date` is the date it scrolls to first;
@@ -158,6 +158,7 @@ reader opens one. Mark such a row with `HasChildren`:
 ```powershell
 $phases = Get-Phase | ConvertTo-UDGanttData -HasChildren { $true }
 New-UDGantt -Tasks $phases -LoadChildren {
+    if (-not (Test-StepAccess -Id $EventData.id)) { return }    # your own check, see Security
     Get-Step -Phase $EventData.id | ConvertTo-UDGanttData
 }
 ```

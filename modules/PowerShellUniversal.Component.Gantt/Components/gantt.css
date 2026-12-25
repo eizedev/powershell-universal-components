@@ -560,6 +560,14 @@
 .udgt .wx-area .wx-bars { z-index: 1; }
 .udgt .udgt-line { position: absolute; inset-block: 0; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
 .udgt .udgt-line.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
+/* the chart's scrollbar stands under the names (TimeLines.jsx). A touch screen scrolls the chart itself */
+.udgt .udgt-chart-scroll { flex: none; height: calc(var(--udgt-scrollbar-size) + var(--udgt-space-1)); overflow: auto hidden; }
+.udgt .udgt-chart-scroll > div { height: 1px; }
+@media (pointer: coarse) { .udgt .udgt-chart-scroll { display: none; } }
+@media not (pointer: coarse) {
+    .udgt .wx-chart { scrollbar-width: none; }
+    .udgt .wx-chart::-webkit-scrollbar { display: none; }
+}
 /* their names under the chart, clear of the tasks; one that would cover its neighbour stands lower */
 .udgt .udgt-line-names { position: relative; flex: none; height: calc(1lh * var(--udgt-line-levels)); overflow: clip; font-size: var(--udgt-font-size-small); }
 .udgt .udgt-line-name { position: absolute; top: calc(1lh * var(--udgt-line-level)); padding-inline: var(--udgt-space-1); border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); white-space: nowrap; }

@@ -9,7 +9,7 @@ export const SCALES = Object.freeze(["year", "quarter", "month", "week", "day", 
 const WIDTHS = { year: [60, 360], quarter: [36, 240], month: [44, 160], week: [36, 140], day: [24, 90], hour: [28, 90] };
 // SVAR makes every cell of the scale at once: beyond this number a browser gets slow
 const MOST_CELLS = 100000;
-// about how many days a cell covers, to fit a plan into the width
+// about how many days a cell covers
 const DAYS = { year: 365.25, quarter: 91.3, month: 30.44, week: 7, day: 1, hour: 1 / 24 };
 
 function headers(name, locale, labels) {
@@ -52,6 +52,29 @@ export function rangeOf(tasks) {
     return from && to ? { from, to } : null;
 }
 
+const day = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+// the number of the cell a date lies in; weeks start on Monday, and 1 January 1970 was a Thursday
+const CELL = {
+    year: (d) => d.getFullYear(), quarter: (d) => d.getFullYear() * 4 + Math.floor(d.getMonth() / 3), month: (d) => d.getFullYear() * 12 + d.getMonth(),
+    week: (d) => Math.floor((day(d) + 3) / 7), day, hour: (d) => day(d) * 24 + d.getHours()
+};
+
+/** How many cells SVAR draws for a range: those the tasks touch, one before and one after them. */
+function cellsOf(range, name) {
+    if (!range) return Math.ceil(30 / DAYS[name]) + 2;
+    // an end at the edge of a cell does not touch the next one
+    return CELL[name](new Date(Math.max(range.from, range.to - 1))) - CELL[name](range.from) + 3;
+}
+
+/**
+ * The cell width that fills the width without a rest: SVAR fills one with whole cells, which reach over
+ * the edge. Rounded up, since a chart a hair too narrow gets one more cell too. Null where the cells get too narrow.
+ */
+function fillWidth(range, width, { name, minCellWidth, maxCellWidth }) {
+    const cells = Math.max(cellsOf(range, name), Math.ceil(width / maxCellWidth));
+    return width / cells >= minCellWidth ? Math.ceil(width / cells * 1000) / 1000 : null;
+}
+
 /**
  * The finest scale that shows the whole range in the width, and its cell width; the coarsest one where
  * none does.
@@ -60,20 +83,18 @@ export function rangeOf(tasks) {
  * @param {Array<{name: string, minCellWidth: number, maxCellWidth: number}>} levels
  */
 export function fitScale(range, width, levels) {
-    const days = range ? Math.max(1, (range.to - range.from) / 86400000) : 30;
     for (let level = levels.length - 1; level >= 0; level--) {
-        const { name, minCellWidth, maxCellWidth } = levels[level];
-        // SVAR shows a cell before and after the tasks
-        const cellWidth = Math.floor(width / (Math.ceil(days / DAYS[name]) + 2));
-        if (cellWidth >= minCellWidth || level === 0) return { level, cellWidth: Math.min(maxCellWidth, Math.max(minCellWidth, cellWidth)) };
+        const cellWidth = fillWidth(range, width, levels[level]);
+        if (cellWidth) return { level, cellWidth };
     }
     return { level: 0, cellWidth: WIDTHS.year[0] };
 }
 
-/** A named scale in the middle of its cell widths. */
-export function namedScale(name, levels) {
+/** A named scale: in the width where the whole range fits, else in the middle of its cell widths. */
+export function namedScale(name, range, width, levels) {
     const level = levels.findIndex((l) => l.name === String(name).toLowerCase());
-    return level < 0 ? null : { level, cellWidth: Math.round((levels[level].minCellWidth + levels[level].maxCellWidth) / 2) };
+    if (level < 0) return null;
+    return { level, cellWidth: fillWidth(range, width, levels[level]) ?? Math.round((levels[level].minCellWidth + levels[level].maxCellWidth) / 2) };
 }
 
 /**

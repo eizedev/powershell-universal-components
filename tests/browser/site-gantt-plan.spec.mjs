@@ -465,3 +465,16 @@ test("Gantt: the form refuses a date that is none", async ({ page }) => {
     await expect(end).toHaveAttribute("aria-invalid", "true");
     expect((await app.read()).calls).toBe(0);
 });
+
+test("Gantt: a year typed digit by digit into the start keeps the length", async ({ page }) => {
+    const { chart } = await openWithStore(page);
+    await row(chart, "Delta").dblclick();
+    const form = chart.getByRole("dialog");
+    const [start, end] = ["Start", "End"].map((name) => form.getByLabel(name, { exact: true }));
+    const [from, to] = [await start.inputValue(), await end.inputValue()];
+    // what a browser's date field gives on the way to 2028
+    for (const year of ["0002", "0020", "0202", "2028"]) await start.fill(year + from.slice(4));
+    const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+    expect(days(await start.inputValue(), await end.inputValue())).toBe(days(from, to));
+    expect((await end.inputValue()).slice(0, 4)).toBe("2028");
+});

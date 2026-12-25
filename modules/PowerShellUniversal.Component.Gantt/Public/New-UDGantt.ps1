@@ -168,7 +168,7 @@ function New-UDGantt {
         [AllowNull()][object]$Types,
         [AllowNull()][object]$Columns,
         [switch]$ColumnMenu,
-        [ValidateSet('Plan', 'Roadmap')][string[]]$Views = @('Plan', 'Roadmap'),
+        [ValidateNotNullOrEmpty()][ValidateSet('Plan', 'Roadmap')][string[]]$Views = @('Plan', 'Roadmap'),
         [ValidateSet('Plan', 'Roadmap')][string]$View,
         [ValidateRange(1, 20)][int]$RoadmapDepth,
         [ValidateSet('Year', 'Quarter', 'Month', 'Week', 'Day', 'Hour')][string]$Scale,

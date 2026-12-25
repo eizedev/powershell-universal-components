@@ -1,4 +1,4 @@
-import { keyOf, relinked } from "./given.js";
+import { givenLinks, keyOf, relinked } from "./given.js";
 import { closesCircle } from "./links.js";
 import { linkId, linkPayload } from "./tasks.js";
 
@@ -25,7 +25,8 @@ export function linkEdits({ latest, api, task, read, remember, quiet, can, allow
         if (quiet()) return true;
         const { links } = read();
         if (links.some((l) => l.source === link.source && l.target === link.target && l.type === link.type)) return false;
-        const circle = closesCircle(links, link.source, link.target);
+        // also through a phase nobody opened
+        const circle = closesCircle(givenLinks(read().given), link.source, link.target);
         if (circle) latest.current.say(latest.current.text("linkCircle"));
         if (circle) return false;
         // an id that lasts: the one the module gives a dependency without its own

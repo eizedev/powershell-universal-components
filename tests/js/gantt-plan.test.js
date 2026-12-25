@@ -223,6 +223,17 @@ test("a question that starts while a change is saved waits for its end", async (
     assert.deepEqual(t.log, ["new"]);
 });
 
+test("an answer that comes after a newer question failed ends the loading", async () => {
+    const t = asked();
+    await t.ask();
+    await t.pass(5000);
+    await t.ask();
+    await t.pass(5000);
+    await t.lose(1);
+    await t.answer(0, "first");
+    assert.deepEqual([t.log, t.questions.pending()], [["failed", "first"], []]);
+});
+
 test("slow answers show although new questions keep coming, and never after a newer one", async () => {
     const t = asked();
     await t.ask();

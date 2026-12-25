@@ -26,6 +26,9 @@ export const givenOf = (links, rows) => ({ links: linksOf(links), waits: waitsOf
 /** What makes two dependencies the same one. */
 export const keyOf = ({ source, target, type }) => JSON.stringify([source, target, type]);
 
+/** Every dependency the app or the reader gave, also of tasks the chart does not know yet. */
+export const givenLinks = ({ links, waits }) => [...links, ...[...waits].flatMap(([target, sources]) => sources.map((source) => ({ source, target, type: E2S })))];
+
 /** SVAR's links: every dependency between two of the tasks, once, whichever of the two ways it came. */
 export function drawnLinks({ links, waits }, tasks) {
     const known = new Set(tasks.map((t) => t.id));
