@@ -13,7 +13,7 @@ description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFin
 | a hint or a checklist item | `-Tour 'welcome'` |
 
 `-AutoStart` starts the tour on the page of its first step. A reader who comes for another page, such as from a link in a mail,
-stays there and sees the tour once they open that page.
+stays there and sees the tour once they open that page. `-AutoStartDelay` waits a moment first.
 
 One tour runs at a time. A second one with `-AutoStart` waits until the first has ended. One that a button, a
 hint or a checklist starts takes its place, and the first ends as `stopped`. A highlight and a tour end
@@ -46,7 +46,7 @@ another value that says nothing by itself. An empty `-StorageKey` writes a warni
 `<app>` is the app's base address, and `<key>` is there with `-StorageKey` only. So a new `-Id` or another
 address shows a tour to everyone again. An update of the module does not. While a tour changes the page, its step is in the tab's session storage.
 
-`-Storage None` remembers that step, and the rest only until the page loads again.
+With `-Storage None`, everything is forgotten when the page loads again, except the step of a tour that is changing the page.
 
 ## Commands
 
@@ -95,10 +95,10 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
 
 | Component | Keys |
 | --- | --- |
-| Tour | `active`, `state` (`running`, `finished`, `closed`, `stopped` or `$null`), `step`, `index`, `count` |
-| Highlight | `active`, `element` |
-| Hint group | `visible`, `open`, `dismissed` |
-| Checklist | `open`, `completed`, `done`, `total` |
+| Tour | `id`, `active`, `state` (`running`, `finished`, `closed`, `stopped` or `$null`), `step`, `index`, `count` |
+| Highlight | `id`, `active`, `element` |
+| Hint group | `id`, `visible`, `open`, `dismissed` |
+| Checklist | `id`, `open`, `completed`, `done`, `total` |
 
 `state` is about this visit to the page, not about what the browser remembers.
 

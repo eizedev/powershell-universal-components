@@ -20,6 +20,8 @@ A hint is a small point at a component. It opens a window on a click and never c
   stays.
 - `-Version` at a hint shows this one again after a change, `-Version` at the group shows all of them.
 - `-Overlay` dims the page while a window is open.
+- `-NoButton` leaves out **Got it**: the hint stays until a script dismisses it. `-Hidden` at the group shows no point
+  before `Set-UDHintGroup -Show`.
 
 From a script:
 

@@ -48,7 +48,7 @@ function New-UDTour {
     .PARAMETER SmoothScroll
         The page glides to the next element instead of jumping.
     .PARAMETER NoAnimation
-        No motion. A reader who asked the system for less motion never sees any.
+        The light and the window change without motion. A reader who asked the system for less motion never sees any.
     .PARAMETER Duration
         How long the light takes to the next element, in milliseconds.
     .PARAMETER Side
@@ -150,6 +150,7 @@ function New-UDTour {
     }
     $parts = Get-UDTourPart -InputObject $Steps -Kind tourStep -Hint 'New-UDTour: -Steps takes the steps of New-UDTourStep.'
     if (-not $parts.Count) { Stop-UDTourCommand -Id 'Parts' -Message 'New-UDTour: -Steps has no step.' }
+    if ($NoClose -and 'Close' -in $parts.buttons) { Stop-UDTourCommand -Id 'NoClose' -Message 'New-UDTour: -NoClose excludes a step with -Buttons Close.' }
     Assert-UDTourName -Command 'New-UDTour' -Name $parts.name
     $component = New-UDTourComponent -Type 'ud-tour' -Id $Id
     Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name AutoStart, AutoStartDelay, RepeatUntilFinished, Version, Storage, StorageKey, Buttons, HideProgress, NoClose, NoKeyboard, OverlayClick, LockScroll, SmoothScroll, NoAnimation, Duration, Side, Align, Interaction, ScrollTo, Focus, WaitForElement, WhenMissing, AdvanceDelay, OverlayColor, OverlayOpacity, StagePadding, StageRadius, PopoverOffset, Locale, Labels, ClassName, Style -Endpoint OnStart, OnStep, OnFinish, OnClose -Cmdlet $PSCmdlet

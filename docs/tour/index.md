@@ -10,6 +10,9 @@ description: "New-UDTour - guided tours in PSU apps that remember who has seen t
 `New-UDTour` lets an app explain itself. A window points at one component after another and says what it
 is for. It is built on [driver.js](https://driverjs.com/).
 
+![A tour in the light theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](../assets/tour-showcase-steps-light.png#only-light)
+![A tour in the dark theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](../assets/tour-showcase-steps-dark.png#only-dark)
+
 - With `-AutoStart`, a tour starts by itself on a reader's first visit.
 - A step can wait until the reader has done it: clicked the button, chosen the value, typed the name.
 - One tour can lead over several pages of the app and into a modal.
@@ -58,7 +61,8 @@ nothing. So check:
 - `New-UDTour` has to be on the page that is open, and `Start-UDTour` takes its `-Id`.
 - `-AutoStart` starts it once, on the page of its first step. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
 - The window stands in the middle of the page? The page has no component with the step's `-Element`, or it is
-  hidden, such as in a closed tab. This also happens when it goes away during the step.
+  hidden, such as in a closed tab. This also happens when it goes away during the step. In a step
+  with `-Instruction`, Next then stays off, and `-OnCheck` still runs.
 
 ## Where to read on
 

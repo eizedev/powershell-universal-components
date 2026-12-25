@@ -29,6 +29,7 @@ Describe 'The components' {
         (New-UDTour -Id x -Steps $one, $one).steps | Should -HaveCount 2
         (New-UDTour -Id x -Steps { foreach ($title in 'a', 'b', 'c') { New-UDTourStep $title } }).steps.title | Should -Be 'a', 'b', 'c'
         , (New-UDHintGroup -Id x -Hints { }).hints | Should -BeOfType [array]
+        , (New-UDHintGroup -Id x -Hints $null).hints | Should -BeOfType [array]
         ConvertTo-Json (New-UDHintGroup -Id x -Hints { New-UDHint search 'Title' }).hints -Compress | Should -BeLike '`[*'
     }
     It 'passes a switch as a boolean, also one set to $false, and a zero' {
@@ -115,6 +116,7 @@ Describe 'What does not fit together' {
         @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
         @{ Case = 'a tour with -NoClose and -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Buttons Next, Close -Steps { New-UDTourStep a } } }
+        @{ Case = 'a tour with -NoClose and a step with -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Steps { New-UDTourStep a -Buttons Close } } }
         @{ Case = '-NoClose with -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDHighlight -Id x -NoClose -OverlayClick Close } }
     ) {
         $Call | Should -Throw -ErrorId "UDTour.$Id*"

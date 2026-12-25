@@ -7,7 +7,7 @@ import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
 import { isReady, isWrong, offerNext, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
-import { valueOf } from "./target.js";
+import { isShown, valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
@@ -155,7 +155,7 @@ class Tour {
     #getLost(index) {
         if (readJourney(this.#props)?.index !== index) return;
         endJourney(this.#props);
-        console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", which has no New-UDTour with this -Id.`);
+        console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", where no New-UDTour with this -Id came within ${ARRIVED / 1000} seconds.`);
         callEndpoint(this.#props.onClose, { ...this.#payload(index), reason: "page" });
     }
 
@@ -186,7 +186,10 @@ class Tour {
         const { index } = run;
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
-        if (!run.isMissing && run.isReady && isWrong(run.driver.getActiveElement(), step)) {
+        const target = run.driver.getActiveElement();
+        // an instruction holds the reader by itself, and a script may lead on; nobody can correct a value that is out of sight
+        const isAsked = !run.isMissing && (run.isReady || !step?.instruction);
+        if (isAsked && isWrong(target, step) && isShown(target)) {
             this.#wrong(step, true);
             return;
         }
