@@ -15,6 +15,7 @@ body:
         - Media
         - Perspective
         - Survey
+        - Tour
         - A new module
         - Several or the site
   - type: textarea

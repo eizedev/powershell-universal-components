@@ -28,6 +28,7 @@ body:
         - Media
         - Perspective
         - Survey
+        - Tour
         - Several or the site
   - type: input
     id: versions

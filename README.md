@@ -9,7 +9,7 @@
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
   charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, and carousels, galleries, key figures and videos.
+  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, carousels, galleries, key figures and videos, and guided tours.
 </p>
 
 <p align="center">
@@ -100,6 +100,30 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 - [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
 - Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
 
+### Tour
+
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. Highlights, hints and a checklist come with it.
+
+A tour leads through the app, step by step and from page to page:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-steps-dark.png"><img src="docs/assets/tour-showcase-steps-light.png" alt="Tour: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page" width="100%"></picture>
+
+A step can wait until the reader has done it, and PowerShell checks what they entered:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-order-dark.png"><img src="docs/assets/tour-showcase-order-light.png" alt="Tour: the tour points at the field Name of an order form and says that srv-web01 is taken" width="100%"></picture>
+
+A script can light up a single component, and the window takes any PSU component, here a link:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-highlight-dark.png"><img src="docs/assets/tour-showcase-highlight-light.png" alt="Tour: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text" width="100%"></picture>
+
+After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-checklist-dark.png"><img src="docs/assets/tour-showcase-checklist-light.png" alt="Tour: a hint at the button Export says what is new, and the checklist shows the first of three steps as done" width="100%"></picture>
+
+- [Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)
+- Showcase app, a machine portal that explains itself: [Docs](https://powershell-universal-components.eize.dev/tour/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo)
+
 ## Quick start
 
 Each module installs on its own. For the app below:
@@ -141,7 +165,7 @@ New-UDSurvey -Content {
 ```
 
 DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are. Column names match
-without regard to case.
+without regard to case. Tour installs the same way and needs no data.
 
 [Getting started](https://powershell-universal-components.eize.dev/getting-started/) goes on from here: data from SQL, REST and PowerShell for each module, and the showcase apps.
 
