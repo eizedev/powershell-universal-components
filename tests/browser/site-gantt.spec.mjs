@@ -475,7 +475,7 @@ async function phaseColours(page, chart, theme, properties) {
 
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 // light, dark, and those whose luminance is close to where the title changes from white to black
-const PHASE_COLOURS = ["#ffd10a", "#b6d634", "#3fbe95", "#ffff00", "#00ffff", "#ff00ff", "#ffffff", "#ff0000", "#8b0000", "#0000ff", "#1a1a5e", "#000000", "#757575", "#767676", "#d92b2b", "#2979c9"];
+const PHASE_COLOURS = ["#ffd10a", "#b6d634", "#3fbe95", "#ffff00", "#00ffff", "#ff00ff", "#ffffff", "#ff0000", "#8b0000", "#0000ff", "#1a1a5e", "#000000", "#757575", "#767676", "#727676", "#1976d2", "#006ef7", "#db2777"];
 
 test("Gantt: a phase has exactly the colour an app sets, and its title and done part stay readable on it", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
@@ -496,6 +496,13 @@ test("Gantt: a phase has exactly the colour an app sets, and its title and done 
         }
     }
     expect(wrong).toEqual([]);
+});
+
+test("Gantt: a phase without any colour of the app is grey, with a white title in the light theme and a black one in the dark", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
+    expect(await phaseColours(page, chart, "light", {})).toEqual({ title: [255, 255, 255], fill: [94, 102, 112], done: [54, 59, 64] });
+    expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [202, 206, 210] });
 });
 
 test("Gantt: a title colour an app sets counts for a phase of every colour", async ({ page }) => {

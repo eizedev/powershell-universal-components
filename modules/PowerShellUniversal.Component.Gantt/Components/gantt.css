@@ -15,8 +15,9 @@
  * are documented in docs/gantt/themes.md (tests/js/gantt-tokens.test.js keeps both in step).
  *
  * Task types take the colour slot of their position (shared/js/typeList.js): slot n is
- * --psu-gantt-type-n, then --psu-chart-n, then a calm default. A bar is a tint of its colour, its done
- * part a stronger one.
+ * --psu-gantt-type-n, then --psu-chart-n, then a calm default. A task's bar is a tint of its colour, its
+ * done part a stronger one. A phase is filled with the colour itself: its title depends on that colour, so
+ * its default stands with the rule of the bar.
  */
 
 /* ---- PSU's defaults, light --------------------------------------------------------------------- */
@@ -502,16 +503,17 @@
 .udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
 /* a phase is filled with its colour as the app set it, and its title is bold, also in the table; beside a short bar
    it keeps the text's colour. Without --psu-gantt-on-summary the title is black or white, whichever has the higher
-   contrast on this bar: both reach 4.58:1 where the luminance (the y of xyz-d65) is 0.179. The done part goes
-   towards the other of the two, away from the title, so it only gains contrast. contrast-color() would say the
-   first in one word, but needs Chrome 147, Firefox 146 or Safari 26; this needs 119, 128 or 18 */
+   contrast on this bar: they are equal, at 4.58:1, where the luminance (the y of xyz-d65) is 0.179. The factor makes
+   that a switch: with a small one, colours close to it get a grey title. The done part goes towards black under a
+   light title and towards white under a dark one, by the same switch. contrast-color() would say the first in one
+   word, but needs Chrome 147, Firefox 146 or Safari 26; this needs 119, 128 or 18 */
 .udgt .wx-bar.wx-summary {
-    --psu-default-gantt-on-summary: color(from var(--udgt-bar) xyz-d65 clamp(0, (0.179 - y) * 1000, 0.9505) clamp(0, (0.179 - y) * 1000, 1) clamp(0, (0.179 - y) * 1000, 1.089) / 1);
+    --psu-default-gantt-on-summary: color(from var(--udgt-bar) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
     --udgt-on-summary: var(--psu-gantt-on-summary, var(--psu-default-gantt-on-summary));
-    --psu-default-gantt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1000, 0.9505) clamp(0, (0.179 - y) * 1000, 1) clamp(0, (0.179 - y) * 1000, 1.089) / 1);
+    --udgt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
     background: var(--udgt-bar);
 }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--psu-default-gantt-summary-shade)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

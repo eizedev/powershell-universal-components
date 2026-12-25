@@ -46,9 +46,9 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-on-accent` | | text and icon on the active view |
 | `--psu-gantt-highlight` | | the row of the selected task |
 | `--psu-gantt-selected` | `--psu-gantt-accent` | the ring around the selected bar |
-| `--psu-gantt-danger` | | Delete, errors, the sign of dates that do not fit |
+| `--psu-gantt-danger` | | Delete, errors, the sign of dates that do not fit (on the bar of a phase it has the colour of the title) |
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
-| `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |
+| `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour the bar of a task and its done part take (a percentage) |
 | `--psu-gantt-summary` | | the bars of phases without a type |
 | `--psu-gantt-summary-progress-tint` | | how much of its colour the done part of a phase takes (a percentage); the rest is black under a light title and white under a dark one |
 | `--psu-gantt-on-summary` | black or white, whichever is easier to read on that phase | the title on the bars of all phases |
@@ -60,9 +60,10 @@ To set every chart of an app, put the properties into its stylesheet:
 With more than twelve types, the colours repeat. A test checks that a title is readable on every default
 colour.
 
-A phase is filled with exactly the colour you set, in both themes. Its title turns black or white to stay
-readable, for each phase on its own. When you set `--psu-gantt-on-summary`, that colour counts for every phase:
-check it on each of your type colours.
+A phase is filled with exactly the colour of its type or of `--psu-gantt-summary`, in both themes. Its title turns
+black or white to stay readable, for each phase on its own. That needs an opaque colour. When you set
+`--psu-gantt-on-summary`, that colour counts for every phase: check it on each of your type colours, with and
+without progress.
 
 ## Sizes and fonts
 
