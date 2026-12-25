@@ -236,8 +236,16 @@ class Tour {
         const { signal } = run.step;
         // PSU may draw the element anew during the step
         const current = () => (target.isConnected ? target : (run.driver.getActiveElement() ?? target));
-        const keep = () => (run.entered = valueOf(current()));
-        document.addEventListener("input", (event) => current().contains(event.target) && keep(), { signal, capture: true });
+        const keep = () => {
+            if (!signal.aborted) run.entered = valueOf(current());
+        };
+        const onInput = (event) => {
+            if (!current().contains(event.target)) return;
+            keep();
+            // a field may rewrite what was typed, such as with a mask
+            setTimeout(keep);
+        };
+        document.addEventListener("input", onInput, { signal, capture: true });
         watchSilent(current, step, signal, { done: () => (keep(), run.driver.advance()), onWrong: () => (keep(), this.#wrong(step, true)) });
     }
 
