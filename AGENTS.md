@@ -134,8 +134,8 @@ pivot module before pivotkit merges it:
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
 - Showcase screenshots are the whole window of the showcase app on PSU, light and dark. The README and
-  start-page screenshots (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`, `survey-machine-*`, `media-numbers-*`) show the
-  component alone, cut out of the built site without the page around it
+  start-page screenshots (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`, `survey-form-*`, `media-carousel-*`) show the
+  component alone, cut out without the page around it; Media also shows its start page (`media-showcase-start-*`)
   ([Development](docs/development/index.md#this-site)).
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
