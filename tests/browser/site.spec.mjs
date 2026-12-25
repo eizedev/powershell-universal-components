@@ -2030,6 +2030,40 @@ test("Perspective: the grid holds the rows and follows the switch", async ({ pag
     await expect.poll(theme).not.toBe(before);
 });
 
+test("Perspective: the only view cannot be closed", async ({ page }) => {
+    await openPage(page, "/perspective/view/");
+    const viewer = page.locator('[data-example="which-month-is-sunny-in-which-city"] perspective-viewer');
+    const tabs = viewer.locator("perspective-viewer-tab");
+    const plugin = () => viewer.evaluate(async (v) => {
+        try {
+            return (await v.save()).plugin;
+        } catch {
+            return ""; // not defined yet, or no view
+        }
+    });
+    // a view that is still drawing closes the menu, so opening it is tried again
+    const menu = (entry) => expect(async () => {
+        await tabs.first().click({ button: "right", position: { x: 60, y: 10 } });
+        await page.getByText(entry, { exact: true }).first().click({ timeout: 1000 });
+    }).toPass({ timeout: 20000 });
+    await expect.poll(plugin, { timeout: 30000 }).toBe("Heatmap");
+    await expect(tabs.locator(".psp-tab-close")).toBeHidden();
+
+    // the menu's Close starts the view again
+    await viewer.evaluate((v) => v.restore({ plugin: "Treemap" }));
+    await expect.poll(plugin).toBe("Treemap");
+    await menu("Close");
+    await expect.poll(plugin).toBe("Heatmap");
+    await expect(tabs).toHaveCount(1);
+
+    // a second view can be closed
+    await menu("Duplicate");
+    await expect(tabs).toHaveCount(2);
+    await tabs.last().locator(".psp-tab-close").click();
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.locator(".psp-tab-close")).toBeHidden();
+});
+
 // -TooltipMode Auto with a real mouse: the segment under the pointer, the total between the stacks
 // the ECharts instance of an example and the page pixel of a value
 async function chartPoint(example, seriesIndex, dataIndex, part = 0.5) {

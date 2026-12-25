@@ -44,18 +44,29 @@ async function filledTable(worker, schema, rows) {
 const HOVER_SELECTOR = ":host #settings_panel #plugin_selector_container .plugin-select-item.plugin-select-item:hover";
 const HOVER_FIX = `${HOVER_SELECTOR} { background-color: var(--psp-active--background, rgba(39, 113, 170, 0.5)); color: var(--psp--color, inherit); } ${HOVER_SELECTOR} > .icon { background-color: var(--psp--color, currentColor); }`;
 
-let hoverSheet = null;
+// The x of a tab closes its panel, also the only one, which leaves an empty viewer. It shows only
+// while there is another panel. The rule lives in the shadow root of each tab.
+const SINGLE_TAB_FIX = ":host(.single) .psp-tab-close { display: none; }";
+
+const sheets = new Map();
 
 // idempotent: Perspective sets its own style sheets again (e.g. on a theme change), so the override is
 // added whenever it is missing
-function softenPluginHover(viewer) {
-    const root = viewer && viewer.shadowRoot;
+function adoptStyles(element, css) {
+    const root = element && element.shadowRoot;
     if (!root || typeof CSSStyleSheet === "undefined" || !("adoptedStyleSheets" in root)) return;
-    if (!hoverSheet) {
-        hoverSheet = new CSSStyleSheet();
-        hoverSheet.replaceSync(HOVER_FIX);
+    if (!sheets.has(css)) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        sheets.set(css, sheet);
     }
-    if (!root.adoptedStyleSheets.includes(hoverSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hoverSheet];
+    const sheet = sheets.get(css);
+    if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+}
+
+function adjustStyles(viewer) {
+    adoptStyles(viewer, HOVER_FIX);
+    for (const tab of viewer ? viewer.querySelectorAll("perspective-viewer-tab") : []) adoptStyles(tab, SINGLE_TAB_FIX);
 }
 
 // a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
@@ -63,7 +74,7 @@ function softenPluginHover(viewer) {
 async function showTable(viewer, table, prepared, latest, modeRef) {
     await viewer.load(table);
     // the viewer has its shadow root (and Perspective's styles) once it is defined
-    softenPluginHover(viewer);
+    adjustStyles(viewer);
     const types = await columnTypes(table, latest.current, prepared.schema);
     const problems = [];
     await viewer.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
@@ -96,6 +107,47 @@ function ToolButton({ pressed, onClick, children, colors, grouped, first, last }
     );
 }
 
+// for the toolbar: whether the configuration panel is open, which plugin the view shows and the chart it
+// showed last, kept in step with the viewer's own events (the reader can also change them in the panel)
+function useToolbarState(viewerRef, props) {
+    const [settingsOpen, setSettingsOpen] = useState(Boolean(props.settings));
+    const [plugin, setPlugin] = useState(props.plugin || TABLE_PLUGIN);
+    const lastChart = useRef(isChartPlugin(props.plugin) ? props.plugin : null);
+
+    useEffect(() => {
+        const viewer = viewerRef.current;
+        if (!viewer) return undefined;
+        adjustStyles(viewer);
+        const onToggle = (e) => {
+            setSettingsOpen(Boolean(e.detail));
+            adjustStyles(viewer);
+        };
+        // every change of the view, also restore() and the reader's choice in the panel, fires
+        // perspective-config-update ("perspective-plugin-update" does not fire for restore)
+        const onConfig = (e) => {
+            let name;
+            try {
+                // getConfig is valid only while the event is dispatched
+                const config = e.detail && typeof e.detail.getConfig === "function" ? e.detail.getConfig() : null;
+                name = config && config.plugin;
+            } catch {
+                name = undefined;
+            }
+            if (!name) return;
+            setPlugin(name);
+            if (isChartPlugin(name)) lastChart.current = name;
+        };
+        viewer.addEventListener("perspective-toggle-settings", onToggle);
+        viewer.addEventListener("perspective-config-update", onConfig);
+        return () => {
+            viewer.removeEventListener("perspective-toggle-settings", onToggle);
+            viewer.removeEventListener("perspective-config-update", onConfig);
+        };
+    }, [viewerRef]);
+
+    return { settingsOpen, plugin, lastChart };
+}
+
 export default function Perspective(props) {
     const viewerRef = useRef(null);
     const tableRef = useRef(null);
@@ -104,13 +156,10 @@ export default function Perspective(props) {
     const mode = effectiveMode(props.theme, psuTheme);
     const prepared = React.useMemo(() => prepareRows(Array.isArray(props.data) ? props.data : [], props.columnNames), [props.data, props.columnNames]);
     const latest = useLatest(props);
+    const preparedRef = useLatest(prepared);
     // the mode when a load finishes, not when it started: PSU's theme switch can come in between
     const modeRef = useLatest(mode);
-    // toolbar: whether the configuration panel is open and which plugin the view shows, kept in step
-    // with the viewer's own events (the reader can also change both in the panel)
-    const [settingsOpen, setSettingsOpen] = useState(Boolean(props.settings));
-    const [plugin, setPlugin] = useState(props.plugin || TABLE_PLUGIN);
-    const lastChart = useRef(isChartPlugin(props.plugin) ? props.plugin : null);
+    const { settingsOpen, plugin, lastChart } = useToolbarState(viewerRef, props);
     const labels = toolbarLabels(props.labels);
     const colors = TOOLBAR_COLORS[mode] || TOOLBAR_COLORS.light;
 
@@ -160,40 +209,24 @@ export default function Perspective(props) {
     useEffect(() => {
         const viewer = viewerRef.current;
         if (viewer && tableRef.current) {
-            viewer.restore({ theme: THEMES[mode] || THEMES.light }).then(() => softenPluginHover(viewer)).catch(() => {});
+            viewer.restore({ theme: THEMES[mode] || THEMES.light }).then(() => adjustStyles(viewer)).catch(() => {});
         }
     }, [mode]);
 
+    // a panel was added or closed. Without any panel (Close in the tab's menu) the view starts again
+    // from the parameters, since an empty viewer offers no way back to the data
     useEffect(() => {
         const viewer = viewerRef.current;
         if (!viewer) return undefined;
-        softenPluginHover(viewer);
-        const onToggle = (e) => {
-            setSettingsOpen(Boolean(e.detail));
-            softenPluginHover(viewer);
+        const onLayout = (e) => {
+            adjustStyles(viewer);
+            const current = tableRef.current;
+            if (e.detail.panels.length || !current) return;
+            showTable(viewer, current.table, preparedRef.current, latest, modeRef).catch((err) => setError(String(err && err.message ? err.message : err)));
         };
-        // every change of the view, also restore() and the reader's choice in the panel, fires
-        // perspective-config-update ("perspective-plugin-update" does not fire for restore)
-        const onConfig = (e) => {
-            let name;
-            try {
-                // getConfig is valid only while the event is dispatched
-                const config = e.detail && typeof e.detail.getConfig === "function" ? e.detail.getConfig() : null;
-                name = config && config.plugin;
-            } catch {
-                name = undefined;
-            }
-            if (!name) return;
-            setPlugin(name);
-            if (isChartPlugin(name)) lastChart.current = name;
-        };
-        viewer.addEventListener("perspective-toggle-settings", onToggle);
-        viewer.addEventListener("perspective-config-update", onConfig);
-        return () => {
-            viewer.removeEventListener("perspective-toggle-settings", onToggle);
-            viewer.removeEventListener("perspective-config-update", onConfig);
-        };
-    }, []);
+        viewer.addEventListener("perspective-layout-update", onLayout);
+        return () => viewer.removeEventListener("perspective-layout-update", onLayout);
+    }, [latest, modeRef, preparedRef]);
 
     const toggleEditor = () => {
         const viewer = viewerRef.current;
