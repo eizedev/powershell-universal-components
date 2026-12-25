@@ -28,7 +28,7 @@ function ConvertTo-UDGanttBlock {
     )
     if ($null -eq $Details) { return , @() }
     if ($Details -isnot [System.Collections.IDictionary]) {
-        throw [System.ArgumentException]::new('-Details must return a dictionary such as [ordered]@{ Owner = ...; Steps = ... }.', 'Details')
+        throw (New-UDGanttError '-Details must return a dictionary such as [ordered]@{ Owner = ...; Steps = ... }.' 'Details')
     }
     $isRow = { $args[0] -is [System.Data.DataRow] -or $args[0] -is [System.Data.DataRowView] -or $args[0].PSObject.BaseObject -is [System.Management.Automation.PSCustomObject] }
     $blocks = foreach ($key in $Details.Keys) {

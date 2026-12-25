@@ -28,7 +28,7 @@ function ConvertTo-UDGanttMarker {
     $list = foreach ($pair in $pairs) {
         $given = Get-PSUComponentField -Row $pair -Map 'Date'
         $date = ConvertTo-UDGanttDate $given
-        if (-not $date) { throw [System.ArgumentException]::new(('-{0}: "{1}" is no date. Give a date or ISO 8601 text such as 2026-12-24.' -f $Name, $given), $Name) }
+        if (-not $date) { throw (New-UDGanttError ('-{0}: "{1}" is no date. Give a date or ISO 8601 text such as 2026-12-24.' -f $Name, $given) $Name) }
         [pscustomobject]@{ date = $date; text = [string](Get-PSUComponentField -Row $pair -Map 'Text') }
     }
     , @($list)

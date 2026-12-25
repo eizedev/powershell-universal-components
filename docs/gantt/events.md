@@ -1,5 +1,5 @@
 ---
-description: "Editing with New-UDGantt: moving, resizing, adding, deleting and linking tasks, saving in PowerShell, what happens when a script fails, keys, new data, Get-UDElement and security."
+description: "Editing with New-UDGantt: moving, resizing, adding, deleting and linking tasks, saving in PowerShell, what happens when a script fails, keys and security."
 ---
 
 # Editing and events
@@ -32,8 +32,8 @@ longer. `changes` holds all of them, so save that list:
 ```powershell
 New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
     $ErrorActionPreference = 'Stop'    # see When a script fails
-    foreach ($task in $EventData.changes) {
-        if (-not (Test-StepAccess -Id $task.id)) { throw 'No access' }    # your own check, see Security
+    foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) {
+        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }    # your own check, see Security
     }
     foreach ($task in $EventData.changes) {
         $end = $task.end ? [datetime]$task.end : $null    # a milestone has none
@@ -64,6 +64,9 @@ its own. The chart shows the task once you send the tasks back:
 ```powershell
 -OnCreate {
     $ErrorActionPreference = 'Stop'
+    foreach ($id in $EventData.parent, $EventData.target, $EventData.copyOf) {
+        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
+    }
     Add-Step -Title $EventData.title -Start $EventData.start -End $EventData.end -Parent $EventData.parent -Kind $EventData.kind -Type $EventData.type
     Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
 }
@@ -78,6 +81,18 @@ yours to copy. When the script sends no tasks back, the chart says that the task
 The chart asks first and says how many tasks and dependencies go with it. `-NoDeleteQuestion` switches
 the question off.
 
+```powershell
+-OnDelete {
+    $ErrorActionPreference = 'Stop'
+    $ids = Get-StepBranch -Id $EventData.id    # the task and all below it, from your store
+    foreach ($id in @($ids) + @($EventData.changes.id)) {
+        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
+    }
+    Save-Step -Changes $EventData.changes      # such as a phase that is shorter now
+    Remove-Step -Id $ids
+}
+```
+
 ## Draw a dependency
 
 With `-OnLinkChange`, each bar has a point at both ends. Drag from a point to another bar, or click a point
@@ -85,7 +100,7 @@ and then one of the other task. With a finger, tap the bar first. The end of a b
 is "finish to start". A drop on the bar itself counts as its start.
 
 A click on the line selects the dependency instead of a task. The panel then names it and has a button to
-delete it; Delete does the same. The form of a task lists what it depends on, for readers without a mouse.
+delete it; the Delete key does the same, also while the panel is collapsed. The form of a task lists what it depends on, for readers without a mouse.
 
 Store a dependency by `source`, `target` and `type`. One you send without an `Id` gets an id made of these
 three: `cluster>failover>FinishToStart`. With another type it keeps this id until you send the dependencies again.
@@ -115,7 +130,7 @@ that the call failed, the chart goes back and says that; with `-LoadTasks` it lo
 A script fails when it throws. Most commands only write an error and go on, and PSU does not report that as
 a failure. The change would look saved. So start each script with `$ErrorActionPreference = 'Stop'`.
 
-PowerShell Universal shows the text of the error to the reader in a red message. Throw a text that is meant
+PowerShell Universal shows the text of the error to the reader in a red message. Throw a fixed text that is meant
 for them, and catch errors whose text could tell too much, such as one from a database:
 
 ```powershell
@@ -152,33 +167,6 @@ put it where it belongs.
 | Delete, Backspace | ask to delete the selected tasks or the selected dependency |
 | Escape | close the form, the menu, or an enlarged chart |
 
-## New data from PowerShell
-
-`Set-UDGanttData -Id <id> -Tasks $tasks` replaces the tasks, `-Links` the dependencies and `-Markers` the
-marked dates. The reader's view, scale, search, selection and opened phases stay. An open phase whose tasks
-load on demand loads them again. With `-LoadTasks`, `-Reload` asks the script again:
-
-```powershell
-New-UDGantt -Id 'plan' -LoadTasks { Get-Step | ConvertTo-UDGanttData }
-New-UDButton -Text 'Refresh' -OnClick { Set-UDGanttData -Id 'plan' -Reload }
-```
-
-## The reader's state: Get-UDElement
-
-`Get-UDElement -Id <id>` returns what the reader sees:
-
-| Key | Value |
-| --- | --- |
-| `view` | `plan` or `roadmap` |
-| `scale` | `year`, `quarter`, `month`, `week`, `day` or `hour` |
-| `selected` | the selected task, or `$null` |
-| `search` | the search text |
-| `hiddenTypes` | the types switched off |
-| `enlarged`, `panelCollapsed` | whether Enlarge is on and the panel collapsed |
-
-PSU mounts a component again when the app's theme switches and when a modal opens. The chart keeps the
-reader's state across that, also an open form and a change that is being saved.
-
 ## Security
 
 - Every task goes to the browser with its details and the columns of `-Fields`, also those a reader never
@@ -186,14 +174,18 @@ reader's state across that, also an open form and a change that is being saved.
   Rows that `-LoadTasks` or `-LoadChildren` returns without `ConvertTo-UDGanttData` go to the browser with
   every property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
-- `$EventData` comes from the browser. Treat it like user input. The reader chooses every value in it, ids
-  included:
-  - check that they may change every task in `changes`, the new `parent` and both ends of a dependency;
-  - check that they may see a task before `-OnTaskClick`, `-OnAction`, `-DetailContent` or `-LoadChildren`
-    shows more of it;
-  - `action` can be any text, so compare it with the actions you declared;
-  - pass values to a query as parameters.
+- `$EventData` comes from the browser. Treat it like user input: the reader chooses every value in it, ids
+  included. The chart checks no rights. Your script does, before it writes anything. Pass values to a query as parameters.
 - The browser builds exports. Nothing goes to the server. CSV export guards text that a spreadsheet would
   run as a formula ([CSV export](../security.md#csv-export)).
+
+| Event | What to check |
+| --- | --- |
+| `-OnChange` | every `id` in `changes` and its `parent` |
+| `-OnCreate` | `parent` and `target`; for `copyOf`, that the reader may see that task and every task you copy with it |
+| `-OnDelete` | `id` and every task below it in your store, `children` and `notLoaded` if you use them, and `changes` as above |
+| `-OnLinkChange` | for `update` and `delete`, both ends of the dependency your store has under `id`; for `add` and `update`, also `source` and `target` |
+| `-OnTaskClick`, `-DetailContent`, `-LoadChildren` | that the reader may see the task `id` |
+| `-OnAction` | that `action` is one you declared, and that the reader may use it on `task` |
 
 Next: [Export](export.md).

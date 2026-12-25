@@ -32,6 +32,8 @@ function ConvertTo-UDGanttTask {
     $start = [string](ConvertTo-UDGanttDate $value.Start)
     $end = ConvertTo-UDGanttEnd -Value $value.End -Start $start -Exclusive:$ExclusiveEnd
     if ([string]$value.End -and -not $end) { $Problems.End++ }
+    # ISO 8601 texts compare as text
+    if (@($start, $end) | Where-Object { $_ -and ($_ -lt '1901' -or $_ -ge '2200') }) { $Problems.Far++ }
     # not with -as: it reads the comma of 1,5 as a separator of thousands
     $progress = 0.0
     $number = [System.Convert]::ToString($value.Progress, [cultureinfo]::InvariantCulture)

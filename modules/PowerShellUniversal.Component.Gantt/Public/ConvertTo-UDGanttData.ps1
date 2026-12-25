@@ -102,7 +102,7 @@ function ConvertTo-UDGanttData {
         else { foreach ($name in $Fields) { $fieldMap[[string]$name] = $name } }
         $map = @{ Id = $Id; Title = $Title; Start = $Start; End = $End; Parent = $Parent; Progress = $Progress; Type = $Type; Kind = $Kind; DependsOn = $DependsOn; HasChildren = $HasChildren }
         $problems = @{
-            Id = 0; Start = 0; End = 0; Early = 0; Progress = 0; Outside = 0; Kind = 0
+            Id = 0; Start = 0; End = 0; Early = 0; Far = 0; Progress = 0; Outside = 0; Kind = 0
             Unshown = [System.Collections.Generic.SortedSet[string]]::new(); Unlinked = [System.Collections.Generic.SortedSet[string]]::new()
         }
         # rows of a DataTable were converted above; converting them again changes nothing

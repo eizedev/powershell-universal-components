@@ -19,8 +19,8 @@ function ConvertTo-UDGanttColumn {
         if ($InputObject -is [System.Collections.IDictionary] -and $item.label) { $column.label = $item.label }
         if ($given -is [System.Collections.IDictionary]) {
             $unknown = @($given.Keys | Where-Object { $_ -notin 'label', 'width', 'align', 'format' })
-            if ($unknown) { throw [System.ArgumentException]::new(('-Columns: {0} of the column {1} is unknown. A column takes label, width, align and format.' -f ($unknown -join ', '), $item.name), 'Columns') }
-            if ($given['align'] -and $given['align'] -notin 'start', 'center', 'end') { throw [System.ArgumentException]::new(('-Columns: align of the column {0} is start, center or end.' -f $item.name), 'Columns') }
+            if ($unknown) { throw (New-UDGanttError ('-Columns: {0} of the column {1} is unknown. A column takes label, width, align and format.' -f ($unknown -join ', '), $item.name) 'Columns') }
+            if ($given['align'] -and $given['align'] -notin 'start', 'center', 'end') { throw (New-UDGanttError ('-Columns: align of the column {0} is start, center or end.' -f $item.name) 'Columns') }
             if ($given['width']) { $column.width = [int]$given['width'] }
             if ($given['align']) { $column.align = ([string]$given['align']).ToLowerInvariant() }
             if ($given['format']) { $column.format = [string]$given['format'] }

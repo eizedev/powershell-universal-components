@@ -24,5 +24,5 @@ function Assert-UDGanttLabel {
         'addLink', 'neededBy', 'brokenFinishToStart', 'brokenStartToStart', 'brokenFinishToFinish', 'brokenStartToFinish', 'brokenTask', 'endBeforeStart', 'progressRange', 'createFailed', 'createUnknown', 'createdLater', 'createdHidden',
         'kindFixed', 'taskGone', 'linkCircle', 'notLoaded', 'sortedOrder', 'exportPartly', 'detailFailed'
     $unknown = @($Labels.Keys | Where-Object { $_ -notin $keys })
-    if ($unknown.Count) { throw [System.ArgumentException]::new(('-Labels has no text {0}. It takes {1}.' -f ($unknown -join ', '), ($keys -join ', ')), 'Labels') }
+    if ($unknown.Count) { throw (New-UDGanttError ('-Labels has no text {0}. It takes {1}.' -f ($unknown -join ', '), ($keys -join ', ')) 'Labels') }
 }

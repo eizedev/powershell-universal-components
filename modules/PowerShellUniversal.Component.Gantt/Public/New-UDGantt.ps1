@@ -144,7 +144,8 @@ function New-UDGantt {
     .EXAMPLE
         New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
             $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
-            if (-not (Test-PlanAccess -Task $EventData.id)) { throw 'No access' }    # your own check: $EventData comes from the browser
+            # your own check, before the first write: $EventData comes from the browser
+            foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) { if ($id -and -not (Test-PlanAccess -Task $id)) { throw 'No access' } }
             $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end -Progress $_.progress }
         }
     .OUTPUTS

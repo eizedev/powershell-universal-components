@@ -1,7 +1,7 @@
 ---
 hide:
   - toc
-description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, dates, phases and milestones, dependencies, table columns, time scales, markers and the roadmap."
+description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, dates, phases and milestones, dependencies, table columns, time scales, markers, new data, Get-UDElement and the roadmap."
 ---
 
 # Data and views
@@ -34,6 +34,8 @@ columns no task has.
   16th lasts three days.
 - `-ExclusiveEnd` is for ends that name the first moment after the task, as iCalendar does.
 - Tasks with times of day also get the scale Hour.
+- Leave a date empty when there is none. The time scale would cover a date such as 9999-12-31. The command warns
+  about years before 1901 and after 2199. The years before 100 count as no date.
 - Times have no time zone. A time that does not exist where the reader is, in the hour the clocks skip in
   spring, shows an hour later.
 
@@ -46,7 +48,7 @@ columns no task has.
 | a start only | a milestone |
 
 `-Kind` with `summary`, `task` or `milestone` decides it yourself. A phase without a `-Progress` shows
-that of its tasks, weighted by their length. Phases can stand in phases, to any depth.
+that of its tasks, weighted by their length. Phases can stand in phases.
 
 A phase without a start takes its dates from the tasks below it. Without a dated task there it is left out, and
 a warning names its id. When a reader takes its last task away, it keeps its dates until you send the tasks
@@ -102,6 +104,7 @@ third click brings the order of the plan back. `-ColumnMenu` lets readers show a
 - `-Scale` sets the first scale: `Year`, `Quarter`, `Month`, `Week`, `Day` or `Hour`. Without it, the
   chart takes the finest one that shows the whole plan. Readers zoom with the buttons, or with Ctrl and
   the mouse wheel. `-NoZoom` switches both off.
+- A very long plan has no fine scales: hours up to about 11 years, days up to about 270.
 - `-Start` and `-End` set the first and last date of the chart. `-Date` is the date it scrolls to first;
   the default is today.
 - A line marks today (`-NoToday` leaves it out). `-Markers` adds lines with a text:
@@ -109,6 +112,33 @@ third click brings the order of the plan back. `-ColumnMenu` lets readers show a
 - Weeks start on Monday and carry their ISO 8601 number.
 - `-HighlightWeekend` and `-Holidays` shade days in the scales Day and Hour. The names of holidays stand
   under the chart: `@{ '2026-12-25' = 'Christmas Day' }`.
+
+## New data from PowerShell
+
+`Set-UDGanttData -Id <id> -Tasks $tasks` replaces the tasks, `-Links` the dependencies and `-Markers` the
+marked dates. The reader's view, scale, search, selection and opened phases stay. An open phase whose tasks
+load on demand loads them again. With `-LoadTasks`, `-Reload` asks the script again:
+
+```powershell
+New-UDGantt -Id 'plan' -LoadTasks { Get-Step | ConvertTo-UDGanttData }
+New-UDButton -Text 'Refresh' -OnClick { Set-UDGanttData -Id 'plan' -Reload }
+```
+
+## The reader's state: Get-UDElement
+
+`Get-UDElement -Id <id>` returns what the reader sees:
+
+| Key | Value |
+| --- | --- |
+| `view` | `plan` or `roadmap` |
+| `scale` | `year`, `quarter`, `month`, `week`, `day` or `hour` |
+| `selected` | the selected task, or `$null` |
+| `search` | the search text |
+| `hiddenTypes` | the types switched off |
+| `enlarged`, `panelCollapsed` | whether Enlarge is on and the panel collapsed |
+
+PSU mounts a component again when the app's theme switches and when a modal opens. The chart keeps the
+reader's state across that, also an open form and a change that is being saved.
 
 ## The roadmap
 

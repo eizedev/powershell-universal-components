@@ -22,7 +22,8 @@ function Set-UDGanttData {
     .EXAMPLE
         New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
             $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
-            if (-not (Test-PlanAccess -Task $EventData.id)) { throw 'No access' }    # your own check: $EventData comes from the browser
+            # your own check, before the first write: $EventData comes from the browser
+            foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) { if ($id -and -not (Test-PlanAccess -Task $id)) { throw 'No access' } }
             $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end }
             Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
         }
@@ -44,7 +45,7 @@ function Set-UDGanttData {
     if ($PSBoundParameters.ContainsKey('Markers')) { $properties.markers = ConvertTo-UDGanttMarker -InputObject $Markers -Name 'Markers' }
     # a new value each time, so the chart loads again however often it renders
     if ($Reload) { $properties.reload = [guid]::NewGuid().ToString() }
-    if (-not $properties.Count) { throw [System.ArgumentException]::new('Give -Tasks, -Links, -Markers or -Reload.') }
+    if (-not $properties.Count) { throw (New-UDGanttError 'Give -Tasks, -Links, -Markers or -Reload.') }
     if ($PSCmdlet.ShouldProcess($Id, 'Set Gantt data')) {
         Set-UDElement -Id $Id -Properties $properties
     }

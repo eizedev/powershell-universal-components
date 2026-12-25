@@ -19,10 +19,10 @@ function ConvertTo-UDGanttLink {
     $links = foreach ($row in (ConvertTo-PSUComponentData -InputObject $InputObject)) {
         $source = [string](Get-PSUComponentField -Row $row -Map 'Source')
         $target = [string](Get-PSUComponentField -Row $row -Map 'Target')
-        if (-not $source -or -not $target) { throw [System.ArgumentException]::new('-Links: every link needs a Source and a Target, the ids of two tasks.', 'Links') }
+        if (-not $source -or -not $target) { throw (New-UDGanttError '-Links: every link needs a Source and a Target, the ids of two tasks.' 'Links') }
         $given = [string](Get-PSUComponentField -Row $row -Map 'Type')
         $type = if ($given) { $types | Where-Object { $_ -eq $given } } else { $types[0] }
-        if (-not $type) { throw [System.ArgumentException]::new(('-Links: the type "{0}" is unknown. Give {1}.' -f $given, ($types -join ', ')), 'Links') }
+        if (-not $type) { throw (New-UDGanttError ('-Links: the type "{0}" is unknown. Give {1}.' -f $given, ($types -join ', ')) 'Links') }
         $id = [string](Get-PSUComponentField -Row $row -Map 'Id')
         # the browser gives a link without an id one of its own
         if ($id -and -not $ids.Add($id)) { $twice++; $id = '' }

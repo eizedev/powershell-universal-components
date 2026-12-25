@@ -47,7 +47,7 @@ New-UDGantt -Tasks $tasks -Search -TypeFilter -Export Xlsx, Json
 | --- | --- |
 | [Data and views](data.md) | rows from SQL, REST and PowerShell, dates, phases and milestones, dependencies, columns, scales, the roadmap |
 | [Detail panel](panel.md) | the blocks of `-Details`, actions, PSU components in the panel, search |
-| [Editing and events](events.md) | moving, adding, deleting, saving, keys, new data from PowerShell, `Get-UDElement`, security |
+| [Editing and events](events.md) | moving, adding, deleting, saving, keys, security |
 | [Export](export.md) | XLSX, CSV and the JSON with its schema |
 | [Themes and layout](themes.md) | the `--psu-gantt-*` properties, height, narrow containers, texts |
 | [Showcase app](demo.md) | a migration, a rollout and a roadmap to click through |

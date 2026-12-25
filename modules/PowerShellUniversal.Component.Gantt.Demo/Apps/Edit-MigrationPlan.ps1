@@ -3,7 +3,7 @@
     gets: $EventData comes from the browser. A plan is @{ Tasks; Links }, both dictionaries by id; a task
     has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list).
     The functions throw when a change is not allowed: the chart then takes it back, and PowerShell Universal
-    shows the text of the error.
+    shows the text of the error. So the texts are fixed and written for the reader.
 #>
 # the functions change a plan in memory, nothing on the system, so no ShouldProcess
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
@@ -63,7 +63,7 @@ function Set-MigrationChange([hashtable]$Plan, [object]$Data) {
     # $EventData of -OnChange: all tasks of the change or none. They are applied to a copy, which then takes the plan's place
     $copy = @{ Tasks = [ordered]@{}; Links = $Plan.Links }
     foreach ($task in $Plan.Tasks.Values) { $copy.Tasks[$task.Id] = $task.PSObject.Copy() }
-    $changes = @($Data.changes)
+    $changes = @($Data.changes | Where-Object { $_ })
     if ($changes.Count -gt $MaxTasks) { throw 'Too many changes at once.' }
     foreach ($change in $changes) { Set-MigrationTask -Plan $copy -Data $change }
     if ($Data.change -eq 'order') { Set-MigrationPlace -Plan $copy -Data $Data }
@@ -74,6 +74,7 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     # a new task or a copy; returns its id
     if ($Plan.Tasks.Count -ge $MaxTasks) { throw "The demo keeps at most $MaxTasks tasks; delete one first." }
     $source = if ($Data.copyOf) { $Plan.Tasks[[string]$Data.copyOf] }
+    if (($Data.copyOf -and -not $source) -or ($Data.target -and -not $Plan.Tasks.Contains([string]$Data.target))) { throw 'That task is gone.' }
     $title = ([string]$Data.title).Trim()
     if (-not $title -or $title.Length -gt 100) { throw 'A title has 1 to 100 characters.' }
     $start = Read-MigrationDate $Data.start
@@ -110,6 +111,7 @@ function Remove-MigrationTask([hashtable]$Plan, [string]$Id) {
 function Set-MigrationLink([hashtable]$Plan, [object]$Data) {
     # one dependency added, changed or deleted
     $id = [string]$Data.id
+    if (-not $id -or $id.Length -gt 200) { throw 'That dependency is unknown.' }
     if ($Data.change -eq 'delete') { $Plan.Links.Remove($id); return }
     $source = [string]$Data.source; $target = [string]$Data.target
     if ($source -eq $target -or -not $Plan.Tasks.Contains($source) -or -not $Plan.Tasks.Contains($target)) { throw 'That task is gone.' }

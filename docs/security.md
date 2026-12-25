@@ -24,7 +24,7 @@ elsewhere.
 
 - the data (`-Data`): the components show its values as text and never run them as HTML or code
 - what comes back from the browser: a view from a link, the address bar or a save, and `$EventData`
-  (which the app checks as well)
+  (a component checks no rights: the app's script does)
 - the content of a survey definition: its HTML is shown without scripts, forms and styles, and its
   expressions are read by SurveyJS, never run as code. Still, take definitions only from people you trust: one can
   read `-Context` and send GET requests as the reader ([What a definition may do](survey/schema.md#what-a-definition-may-do))
@@ -42,8 +42,8 @@ token for any user, within the issuer's scopes
 ## CSV export
 
 A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a formula, and may split a text at a
-comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts and Event calendar
-modules writes a `'` where a text could run as a formula:
+comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts, Event calendar
+and Gantt modules writes a `'` where a text could run as a formula:
 
 - before a text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, but not before a number such as `-5` or
   `+49 30 1234567`. A list line `- Milk` and a name `@anna` get one too;

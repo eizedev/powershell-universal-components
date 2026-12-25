@@ -137,6 +137,21 @@ Describe 'Gantt demo module' {
                 { Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; start = '2027-01-04' } } | Should -Throw '*at most 100*'
             } finally { $script:plan.Tasks = $saved }
         }
+        It 'refuses a new task with an id it does not know, and a dependency without a usable id' {
+            $tasks = $script:plan.Tasks.Count; $links = $script:plan.Links.Count
+            foreach ($key in 'copyOf', 'target', 'parent') {
+                { Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'task'; start = '2027-01-04'; $key = 'nowhere' } } | Should -Throw 'That task is gone.'
+            }
+            foreach ($id in '', ('x' * 201)) {
+                { Invoke-Handler $script:charts.Migration 'onLinkChange' @{ change = 'add'; id = $id; source = 'rack'; target = 'cluster'; type = 'FinishToStart' } } | Should -Throw 'That dependency is unknown.'
+            }
+            $script:plan.Tasks.Count | Should -Be $tasks -Because 'nothing is stored'
+            $script:plan.Links.Count | Should -Be $links
+        }
+        It 'throws fixed texts' {
+            # they are for the reader; the demo's own number is no data
+            Get-ChildItem -Path (Join-Path $script:demo 'Apps') | Select-String -Pattern '\bthrow [^''w]' | Where-Object Line -NotMatch 'throw "The demo keeps at most \$MaxTasks tasks' | Should -BeNullOrEmpty
+        }
         It 'adds, refuses and deletes a dependency' {
             $chart = $script:charts.Migration
             Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'rack'; target = 'pilot'; type = 'StartToStart' }

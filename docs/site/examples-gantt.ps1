@@ -70,8 +70,9 @@
                 [pscustomobject]@{ Id = 'ready'; Title = 'Ready for tests'; Start = $today.AddDays(15); DependsOn = 'install' }
             )
             New-UDGantt -Id 'delivery' -Tasks ($steps | ConvertTo-UDGanttData) -Views Plan -Columns title, start, end -Locale en-GB -Height 420px -OnChange {
-                Save-Step -Changes $EventData.changes    # your own command
-            } -OnCreate { Add-Step -Data $EventData } -OnDelete { Remove-Step -Id $EventData.id } -OnLinkChange { Save-StepLink -Data $EventData }
+                # your own commands, which check every id they get
+                Save-Step -Changes $EventData.changes
+            } -OnCreate { Add-Step -Data $EventData } -OnDelete { Remove-Step -Data $EventData } -OnLinkChange { Save-StepLink -Data $EventData }
         }
     }
     @{ Section = 'Gantt'; Title = 'How does a plan take my app''s colours?'; Text = 'Two type colours, square corners and lower rows, set with -Style for this chart only.'; Code = {

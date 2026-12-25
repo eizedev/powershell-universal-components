@@ -3,7 +3,7 @@ function Write-UDGanttProblem {
     .SYNOPSIS
         Warns once per kind about what ConvertTo-UDGanttData left out over all rows.
     .PARAMETER Problems
-        The counts Id, Start, End, Early, Progress, Outside, Kind and Twice, the ids of phases in
+        The counts Id, Start, End, Early, Far, Progress, Outside, Kind and Twice, the ids of phases in
         Unloaded, the columns no row has in Missing, and the labels in Unshown and Unlinked.
     .EXAMPLE
         Write-UDGanttProblem -Problems $problems
@@ -21,6 +21,7 @@ function Write-UDGanttProblem {
         if ($Problems.Unloaded.Count) { 'phases left out that load their tasks on demand and have no start: {0}. Give them a start and an end of their own.' -f (& $short $Problems.Unloaded) }
         if ($Problems.End) { '{0} end(s) dropped that are neither a date nor ISO 8601 text; those tasks show as milestones.' -f $Problems.End }
         if ($Problems.Early) { '{0} row(s) whose end lies before the start; those tasks show as one day.' -f $Problems.Early }
+        if ($Problems.Far) { '{0} row(s) with a year before 1901 or after 2199. The time scale covers them, so the plan looks small and has no fine scales: leave out dates that stand for "no date".' -f $Problems.Far }
         if ($Problems.Progress) { '{0} progress value(s) read as 0 that are no number.' -f $Problems.Progress }
         if ($Problems.Outside) { '{0} progress value(s) outside 0 to 100, shown as 0 or 100.' -f $Problems.Outside }
         if ($Problems.Kind) { '{0} row(s) with another -Kind than task, summary or milestone; the chart chooses one from the dates and the tasks below.' -f $Problems.Kind }
