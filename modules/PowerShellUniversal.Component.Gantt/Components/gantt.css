@@ -298,6 +298,8 @@
 .udgt .udgt-data-bar { padding-bottom: 0; }
 .udgt .udgt-view-bar { flex: none; min-height: var(--udgt-bar-height); border-bottom: var(--udgt-line-width) solid var(--udgt-border); }
 .udgt .udgt-group, .udgt .udgt-bar-end { display: flex; flex-wrap: nowrap; gap: var(--udgt-space-2); }
+/* on a phone the tools need two lines: none may be cut off */
+.udgt .udgt-view-bar .udgt-group:first-child { flex-wrap: wrap; }
 .udgt .udgt-bar-end { justify-content: flex-end; margin-inline-start: auto; }
 .udgt .udgt-command { position: relative; }
 .udgt .udgt-icon-only { justify-content: center; min-width: var(--udgt-control-height); padding: 0; }
