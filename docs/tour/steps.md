@@ -54,7 +54,8 @@ the one whose action opens the element.
 - Without `-Instruction`, the reader may go on without the action. A `Change` or `Input` step with an expected value
   still holds them until the value is right, unless they cannot change it,
   such as in a disabled field or with `-Interaction None`.
-- `-Strict` counts only what the reader does, not an event that a script on the page fires.
+- `-Strict` blocks the other mouse clicks on the element, such as a left click in a step that waits for a right click.
+  It works only when `-AdvanceOn` names nothing but `Click`, `DoubleClick` or `RightClick`.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or in a step with `-Instruction` to a click somewhere else.

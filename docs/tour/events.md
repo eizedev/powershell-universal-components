@@ -24,7 +24,7 @@ each other in the same way.
 With `-AutoStart`, a tour starts once per browser. A tour that was closed early counts as seen.
 
 - `-RepeatUntilFinished` brings a closed tour back on the next visit, at the step where the reader left,
-  until it is finished. Give the steps a `-Name`, so that it finds the step again when you add one before it.
+  until it was finished once. Give the steps a `-Name`, so that it finds the step again when you add one before it.
 - `-Version '2'` shows a changed tour to everyone once more.
 - `Reset-UDTour -Id 'welcome'` forgets it for the reader on the page.
 
