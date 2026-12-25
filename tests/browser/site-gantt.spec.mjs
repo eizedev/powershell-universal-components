@@ -367,6 +367,22 @@ test("Gantt: after a move the chart says what was there before, and how many tas
     await expect(status(chart)).toHaveText('The change to "Alpha" could not be saved.');
 });
 
+test("Gantt: the tooltip has inner space, and gives way to the number of the progress handle", async ({ page }) => {
+    const { chart } = await openWithStore(page);
+    await chart.getByRole("button", { name: "Fit to width" }).click();
+    const tip = page.locator(".udgt-tip");
+    const handle = bar(chart, "Delta").locator(".wx-progress-marker");
+    const color = () => handle.evaluate((el) => getComputedStyle(el).color);
+    await bar(chart, "Delta").hover();
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveCSS("padding", "8px 12px");
+    expect(await color()).toBe("rgba(0, 0, 0, 0)");
+    const { x, y, width, height } = await handle.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await expect(tip).toBeHidden();
+    expect(await color()).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("Gantt: the tooltip shows the dates a drag left", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     const tip = page.locator(".udgt-tip span").first();

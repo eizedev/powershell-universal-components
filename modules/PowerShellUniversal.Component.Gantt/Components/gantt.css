@@ -549,8 +549,11 @@
 .udgt .udgt-meter { display: flex; align-items: center; gap: var(--udgt-space-2); font-variant-numeric: tabular-nums; }
 .udgt .udgt-meter-bar { flex: none; width: var(--udgt-meter-width); height: var(--udgt-space-1); overflow: hidden; border-radius: var(--udgt-space-1); background: var(--udgt-border); }
 .udgt .udgt-meter-bar i { display: block; height: 100%; background: var(--udgt-accent); }
-/* SVAR's tooltip */
-.udgt .udgt-tip { display: flex; flex-direction: column; max-width: var(--udgt-tip-width); font-size: var(--udgt-font-size-small); white-space: normal; }
+/* SVAR's tooltip, whose padding SVAR gives to a plain text only. The handle under a bar that sets the progress
+   shows its number while the pointer holds it, and the tooltip goes: one of them has the word */
+.udgt .wx-progress-marker:not(:hover, .wx-progress-in-drag) { color: transparent; }
+.udgt:has(.wx-progress-marker:is(:hover, .wx-progress-in-drag)) .wx-tooltip { visibility: hidden; }
+.udgt .udgt-tip { display: flex; flex-direction: column; padding: var(--wx-tooltip-padding); max-width: var(--udgt-tip-width); font-size: var(--udgt-font-size-small); white-space: normal; }
 
 /* ---- the lines of today and of -Markers (TimeLines.jsx) ---------------------------------------------- */
 /* behind the bars and their titles */
