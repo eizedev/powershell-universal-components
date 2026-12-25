@@ -8,7 +8,7 @@ const lower = (list) => (Array.isArray(list) ? list : []).map((v) => String(v).t
 
 /*
  * What the reader chose: the view, search, type filter and selected task, and what the chart tells them:
- * the line over it (`message`), the panel's note after a delete (`notice`) and the question before one.
+ * the line over it (`message`), the panel's note after a delete (`notice`), the question before one, and the task form.
  */
 export function useReader(props) {
     const views = useMemo(() => {
@@ -22,6 +22,7 @@ export function useReader(props) {
     const [message, setMessage] = useState("");
     const [notice, setNotice] = useState("");
     const [question, setQuestion] = useState(null);
+    const [form, setForm] = useState(null);
     const toggle = (name) => setHidden((h) => {
         const next = new Set(h);
         if (!next.delete(name.toLowerCase())) next.add(name.toLowerCase());
@@ -29,7 +30,7 @@ export function useReader(props) {
     });
     return {
         views, view, setView, query, setQuery, needle: query.trim().toLowerCase(), hidden, setHidden, toggle,
-        selected, setSelected, message, setMessage, notice, setNotice, question, setQuestion,
+        selected, setSelected, message, setMessage, notice, setNotice, question, setQuestion, form, setForm,
         formats: lower(props.export).filter((f) => EXPORT_FORMATS.includes(f))
     };
 }

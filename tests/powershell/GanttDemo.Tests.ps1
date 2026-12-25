@@ -118,10 +118,12 @@ Describe 'Gantt demo module' {
             $script:plan.Tasks['cluster'].Title | Should -Be $before
         }
         It 'adds a task beside another one, copies one, and sends the plan back' {
-            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; start = '2027-01-04'; end = '2027-01-04'; parent = 'build'; target = 'cluster'; place = 'after' }
+            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'milestone'; start = '2027-01-04'; end = $null; parent = 'build'; target = 'cluster'; place = 'after' }
             Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'Copy'; start = '2027-01-04'; end = '2027-01-05'; parent = 'build'; target = 'cluster'; place = 'before'; copyOf = 'failover' }
             $titles = @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Title
             $titles[0..2] | Should -Be 'Copy', 'Set up the cluster', 'New'
+            $new = $script:plan.Tasks.Values | Where-Object Title -EQ 'New'
+            $new.Kind, $new.End | Should -Be 'milestone', $null
             ($script:plan.Tasks.Values | Where-Object Title -EQ 'Copy').Type | Should -Be 'test'
             $global:GanttDemoSent.Id | Should -Be 'migration'
             $global:GanttDemoSent.Properties.tasks | Should -HaveCount $script:plan.Tasks.Count

@@ -166,7 +166,8 @@ export function linkPayload(link) {
 /** Whether a task passes the search and the type filter. */
 export function passes(task, query, hidden) {
     if (hidden.size && hidden.has(str(task.category).toLowerCase())) return false;
-    return !query || str(task.search).includes(query);
+    // the title once more: a reader may have changed it
+    return !query || str(task.search).includes(query) || str(task.text).toLowerCase().includes(query);
 }
 
 /**

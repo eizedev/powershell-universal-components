@@ -507,11 +507,13 @@
 .udgt .wx-bar:has(.udgt-type-12) { --udgt-type: var(--psu-gantt-type-12, var(--psu-chart-12, var(--psu-default-gantt-type-12))); }
 /* the title: inside the bar, beside it where the bar is too short (TaskBar.jsx) */
 .udgt .wx-bar .udgt-task { position: relative; z-index: 1; display: flex; align-items: center; height: 100%; min-width: 0; padding: 0 var(--udgt-space-2); pointer-events: none; }
-/* a long bar's title stays in sight while the chart scrolls sideways */
-.udgt .wx-bar .wx-content { overflow: clip; }
+/* a long bar's title stays in sight while the chart scrolls sideways: clip, not hidden, up to the chart */
+.udgt .wx-chart .wx-bars, .udgt .wx-bar .wx-content { overflow: clip; }
 .udgt .udgt-task-title { position: sticky; inset-inline-start: var(--udgt-space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* beside the bar, clear of the line that leaves it for the next task */
 .udgt .udgt-task.udgt-outside { position: absolute; inset-block: 0; inset-inline-start: 100%; padding-inline-start: var(--udgt-title-gap); }
+/* before the bar where the chart ends too soon for the title (timeline.js) */
+.udgt .udgt-task.udgt-before { inset-inline: auto 100%; padding-inline: 0 var(--udgt-title-gap); }
 /* -Columns align: SVAR writes the class and has no rule for it */
 .udgt .wx-table :is(.wx-text-end, .wx-text-end .wx-content) { justify-content: flex-end; text-align: end; }
 .udgt .wx-table :is(.wx-text-center, .wx-text-center .wx-content) { justify-content: center; text-align: center; }
@@ -548,11 +550,35 @@
 /* at the chart's bottom, where plans seldom reach; a label that would cover its neighbour stands higher. */
 .udgt .udgt-line-text { position: sticky; bottom: calc(1lh * var(--udgt-line-level, 0)); padding: 0 var(--udgt-space-1); background: var(--udgt-background); color: var(--udgt-text); font-size: var(--udgt-font-size-small); white-space: nowrap; }
 
-/* ---- the question before a delete (DeleteQuestion.jsx) ------------------------------------------------ */
+/* ---- the question before a delete and the task form (Dialog.jsx) -------------------------------------- */
 .udgt .udgt-dialog { width: min(var(--udgt-dialog-width), 100%); padding: var(--udgt-space-4); border: var(--udgt-line-width) solid var(--udgt-border); border-radius: var(--udgt-radius); background: var(--udgt-background); color: var(--udgt-text); box-shadow: var(--udgt-shadow); }
 .udgt .udgt-dialog::backdrop { background: var(--udgt-backdrop); }
 .udgt .udgt-dialog-title { margin: 0 0 var(--udgt-space-2); font-size: var(--udgt-font-size-title); font-weight: var(--udgt-weight-strong); overflow-wrap: anywhere; }
 .udgt .udgt-dialog .udgt-actions { justify-content: flex-end; }
+.udgt .udgt-dialog.udgt-form { width: min(var(--udgt-form-width), 100%); }
+.udgt .udgt-form form { display: flex; flex-direction: column; gap: var(--udgt-space-3); }
+.udgt .udgt-form .udgt-dialog-title { margin: 0; }
+.udgt .udgt-field { display: flex; flex-direction: column; gap: var(--udgt-space-1); flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.udgt .udgt-field :is(label, legend) { padding: 0; color: var(--udgt-muted); font-size: var(--udgt-font-size-small); }
+.udgt .udgt-field-pair { display: flex; flex-wrap: wrap; gap: var(--udgt-space-3); }
+.udgt .udgt-field-pair:empty { display: none; }
+.udgt .udgt-input {
+    width: 100%; min-width: 0; min-height: var(--udgt-control-height); margin: 0; padding: 0 var(--udgt-space-2);
+    border: var(--udgt-line-width) solid var(--udgt-border-strong); border-radius: var(--udgt-radius);
+    background: var(--udgt-background); color: var(--udgt-text); font: inherit; font-size: var(--udgt-font-size); color-scheme: light;
+}
+:root[data-theme="dark"] .udgt .udgt-input { color-scheme: dark; }
+.udgt .udgt-input[aria-invalid] { border-color: var(--udgt-danger); }
+.udgt :is(.udgt-input, .udgt-text-button):focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: var(--udgt-line-width); }
+.udgt .udgt-field-error { margin: 0; color: var(--udgt-danger); font-size: var(--udgt-font-size-small); }
+.udgt .udgt-link-row { display: flex; align-items: center; gap: var(--udgt-space-2); }
+.udgt .udgt-link-row > :is(span, .udgt-input) { flex: 1; overflow-wrap: anywhere; }
+.udgt .udgt-button-primary, .udgt .udgt-button-primary:not(:disabled):hover { border-color: var(--udgt-accent); background: var(--udgt-accent); color: var(--udgt-on-accent); }
+/* the panel's dependencies: each goes to its task */
+.udgt .udgt-dependencies { margin: 0; padding: 0; list-style: none; }
+.udgt .udgt-text-button { margin: 0; padding: 0; border: 0; background: none; color: var(--udgt-accent); font-size: inherit; text-align: start; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
+.udgt .udgt-muted { color: var(--udgt-muted); }
+.udgt .udgt-broken { display: block; color: var(--udgt-danger); font-size: var(--udgt-font-size-small); }
 
 /* ---- layout: chart and panel side by side, the panel below in a narrow container ------------- */
 .udgt .udgt-body {
@@ -576,7 +602,7 @@
 .udgt:is([data-enlarged], :fullscreen) .udgt-panel { max-height: none; }
 
 /* the width where the panel moves below the chart: a layout step (container queries take no var()) */
-@container udgt (max-width: 760px) {
+@container udgt (max-width: 900px) {
     .udgt .udgt-body, .udgt .udgt-body[data-collapsed] { grid-template-columns: minmax(0, 1fr); }
     .udgt .udgt-panel { border-inline-start: 0; border-top: var(--udgt-line-width) solid var(--udgt-border); }
     .udgt .udgt-panel-collapsed { flex-direction: row; }
@@ -585,6 +611,8 @@
 /* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
 @container udgt (max-width: 30em) {
     .udgt .udgt-search { flex-basis: 100%; max-width: none; }
+    /* the tools and the views share their lines */
+    .udgt .udgt-view-bar > .udgt-group, .udgt .udgt-view-bar .udgt-views { display: contents; }
 }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */

@@ -26,7 +26,7 @@ const ENGLISH = Object.freeze({
     export: "Export",
     exportXlsx: "An Excel workbook",
     exportCsv: "A table for Excel and other programs",
-    exportJson: "The whole plan, for scripts and tools",
+    exportJson: "The tasks shown, for scripts and tools",
     title: "Title",
     start: "Start",
     end: "End",
@@ -69,26 +69,29 @@ const ENGLISH = Object.freeze({
     moveDown: "Down",
     indent: "Indent",
     outdent: "Outdent",
-    predecessors: "Predecessors",
-    successors: "Successors",
     finishToStart: "Finish to start",
     startToStart: "Start to start",
     finishToFinish: "Finish to finish",
     startToFinish: "Start to finish",
-    noLinks: "No dependencies",
-    select: "Select",
     required: "This field is required",
-    invalid: "This value is not valid",
-    hours: "Hours",
-    minutes: "Minutes",
-    done: "Done",
-    clear: "Clear",
+    
     weekShort: "W{number}",
     quarterShort: "Q{number}",
     noTasks: "No tasks",
     noMatch: "No tasks match the search or the type filter ({count} hidden).",
     loading: "Loading…",
     loadFailed: "The tasks could not be loaded.",
+    editTask: "Edit task",
+    calculated: "From the tasks below",
+    noParent: "None, at the top",
+    remove: "Remove",
+    addLink: "Add a dependency…",
+    neededBy: "Needed by",
+    broken: "The dates do not fit",
+    endBeforeStart: "The end lies before the start.",
+    createFailed: "The task could not be added.",
+    linkCircle: "The tasks would then depend on each other in a circle.",
+    exportPartly: "The file has no tasks of branches that were never opened.",
     detailFailed: "The details could not be loaded."
 });
 
@@ -117,7 +120,7 @@ const GERMAN = Object.freeze({
     export: "Exportieren",
     exportXlsx: "Eine Excel-Arbeitsmappe",
     exportCsv: "Eine Tabelle für Excel und andere Programme",
-    exportJson: "Der ganze Plan, für Skripte und Werkzeuge",
+    exportJson: "Die gezeigten Aufgaben, für Skripte und andere Programme",
     title: "Titel",
     start: "Beginn",
     end: "Ende",
@@ -160,31 +163,37 @@ const GERMAN = Object.freeze({
     moveDown: "Nach unten",
     indent: "Einrücken",
     outdent: "Ausrücken",
-    predecessors: "Vorgänger",
-    successors: "Nachfolger",
     finishToStart: "Ende zu Anfang",
     startToStart: "Anfang zu Anfang",
     finishToFinish: "Ende zu Ende",
     startToFinish: "Anfang zu Ende",
-    noLinks: "Keine Abhängigkeiten",
-    select: "Auswählen",
     required: "Dieses Feld ist erforderlich",
-    invalid: "Dieser Wert ist ungültig",
-    hours: "Stunden",
-    minutes: "Minuten",
-    done: "Fertig",
-    clear: "Entfernen",
+    
     weekShort: "KW {number}",
     quarterShort: "Q{number}",
     noTasks: "Keine Aufgaben",
     noMatch: "Keine Aufgabe passt zur Suche oder zum Typfilter ({count} ausgeblendet).",
     loading: "Wird geladen …",
     loadFailed: "Die Aufgaben konnten nicht geladen werden.",
+    editTask: "Aufgabe bearbeiten",
+    calculated: "Aus den Aufgaben darunter",
+    noParent: "Keine, ganz oben",
+    remove: "Entfernen",
+    addLink: "Abhängigkeit hinzufügen…",
+    neededBy: "Benötigt von",
+    broken: "Die Termine passen nicht",
+    endBeforeStart: "Das Ende liegt vor dem Beginn.",
+    createFailed: "Die Aufgabe konnte nicht hinzugefügt werden.",
+    linkCircle: "Die Aufgaben würden dann im Kreis voneinander abhängen.",
+    exportPartly: "In der Datei fehlen Aufgaben von Zweigen, die nie geöffnet wurden.",
     detailFailed: "Die Details konnten nicht geladen werden."
 });
 
 /** The names -Labels takes. */
 export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH));
+
+/** SVAR's names of the kinds of dependency → their labels. */
+export const LINK_NAMES = Object.freeze({ e2s: "finishToStart", s2s: "startToStart", e2e: "finishToFinish", s2e: "startToFinish" });
 
 export const labelsOf = createLabels(ENGLISH, GERMAN);
 export { fill, localeOf } from "../../../shared/js/labels.js";

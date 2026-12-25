@@ -149,7 +149,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                             . $migrationFile
                             $start = Read-MigrationDate $EventData.'new-start'
                             $days = [math]::Clamp([int]$EventData.'new-days', 1, 365)
-                            $task = @{ title = $EventData.'new-title'; type = $EventData.'new-type'; start = $start.ToString('yyyy-MM-dd'); end = $start.AddDays($days - 1).ToString('yyyy-MM-dd') }
+                            $task = @{ kind = 'task'; title = $EventData.'new-title'; type = $EventData.'new-type'; start = $start.ToString('yyyy-MM-dd'); end = $start.AddDays($days - 1).ToString('yyyy-MM-dd') }
                             $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $task
                             Send-MigrationPlan -Plan $Session:GanttMigration
                             Hide-UDModal

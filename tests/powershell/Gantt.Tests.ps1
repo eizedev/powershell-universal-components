@@ -29,12 +29,11 @@ Describe 'New-UDGantt' {
         foreach ($off in 'panel', 'toolbar', 'tooltip', 'contextMenu', 'editor', 'confirmDelete', 'today', 'zoom') { $c[$off] | Should -BeFalse -Because $off }
     }
     It 'sends dates as text and names in lower case' {
-        $c = New-UDGantt -Start '2027-01-01' -End '2027-03-31' -Date '2027-02-01 08:00' -Views Roadmap, Plan -Export Xlsx, Json -Scale Week -RoadmapDepth 2 -FirstDay Sunday
+        $c = New-UDGantt -Start '2027-01-01' -End '2027-03-31' -Date '2027-02-01 08:00' -Views Roadmap, Plan -Export Xlsx, Json -Scale Week -RoadmapDepth 2
         $c.start, $c.end, $c.date | Should -Be '2027-01-01', '2027-03-31', '2027-02-01T08:00:00'
         $c.view | Should -Be 'roadmap'
         (ToJson $c.export) | Should -Be '["xlsx","json"]'
         $c.roadmapDepth | Should -Be 2
-        $c.firstDay | Should -Be 0
     }
     It 'registers each endpoint under an id of its own' {
         $c = New-UDGantt -Id 'plan' -LoadTasks ([Endpoint]::new({ })) -OnChange ([Endpoint]::new({ }))
@@ -127,6 +126,14 @@ Describe 'ConvertTo-UDGanttData' {
         $tasks.id | Should -Be '4'
         $warnings | Should -HaveCount 3
         "$warnings" | Should -BeLike '*1 row(s) without an id*2 row(s) left out whose start*1 end(s) dropped*'
+    }
+    It 'warns about a progress that is no number, and about an id that comes twice' {
+        $tasks = @(
+            Row @{ Id = 1; Start = '2027-01-04'; Progress = '50%' }
+            Row @{ Id = 1; Start = '2027-01-05'; Progress = '50' }
+        ) | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue
+        $tasks.progress | Should -Be 0, 50
+        "$warnings" | Should -BeLike '*1 progress value(s) read as 0*1 row(s) with an id another row has*'
     }
     It 'sends only the fields it was asked for, from columns and script blocks' {
         $task = (Row @{ Id = 1; Start = '2027-01-04'; AssignedTo = 'Kim'; Hours = 3; Tags = @('a', 'b') } | ConvertTo-UDGanttData -Fields ([ordered]@{ Owner = 'AssignedTo'; Cost = { $_.Hours * 80 }; Tags = 'Tags' }))[0]

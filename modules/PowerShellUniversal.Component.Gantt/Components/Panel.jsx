@@ -2,6 +2,7 @@ import React from "react";
 import DetailBlocks from "../../../shared/js/DetailBlocks";
 import DetailPanel, { DetailActions, DetailContent } from "../../../shared/js/DetailPanel";
 import Icon from "./Icon";
+import { LINK_NAMES } from "./labels.js";
 import { dateFormat, datesOf, daysOf, rangeText } from "./dates.js";
 
 /*
@@ -9,7 +10,27 @@ import { dateFormat, datesOf, daysOf, rangeText } from "./dates.js";
  * which show without any -Details, then its blocks, what -DetailContent returned, the buttons of
  * -Actions, and Edit and Delete where their handlers are set.
  */
-function Details({ task, type, labels, locale, actions, detail, render, onAction, onEdit, onDelete }) {
+/** One side of a task's dependencies, each a button that goes to the task. */
+function Dependencies({ label, items, labels, onShow }) {
+    return items.length === 0 ? null : (
+        <>
+            <dt>{label}</dt>
+            <dd>
+                <ul className="udgt-dependencies">
+                    {items.map((d) => (
+                        <li key={d.link}>
+                            <button type="button" className="udgt-text-button" onClick={() => onShow(d.id)}>{d.text}</button>
+                            {d.type !== "e2s" && <span className="udgt-muted">{` (${labels[LINK_NAMES[d.type]]})`}</span>}
+                            {d.broken && <span className="udgt-broken">{labels.broken}</span>}
+                        </li>
+                    ))}
+                </ul>
+            </dd>
+        </>
+    );
+}
+
+function Details({ task, type, needs, labels, locale, actions, detail, render, onAction, onEdit, onDelete, onShow }) {
     const dates = datesOf(task);
     const days = daysOf(dates);
     const kind = task.kind ?? task.type;
@@ -17,7 +38,7 @@ function Details({ task, type, labels, locale, actions, detail, render, onAction
         <>
             <div className="udgt-panel-top">
                 {type && <span className={`udgt-tag udgt-type-${type.slot}`}>{type.label}</span>}
-                {kind !== "task" && <span className="udgt-tag udgt-tag-kind">{labels[kind]}</span>}
+                {kind === "milestone" && <span className="udgt-tag udgt-tag-kind">{labels[kind]}</span>}
                 <h3 className="udgt-panel-title" tabIndex={-1}>{task.text}</h3>
             </div>
             <dl className="udgt-fields">
@@ -25,6 +46,8 @@ function Details({ task, type, labels, locale, actions, detail, render, onAction
                 <dd>{rangeText(dates, dateFormat(locale))}</dd>
                 {days !== null && <><dt>{labels.days}</dt><dd>{days}</dd></>}
                 {kind !== "milestone" && <><dt>{labels.progress}</dt><dd><span className="udgt-meter"><span className="udgt-meter-bar" aria-hidden="true"><i style={{ width: `${task.progress}%` }} /></span>{`${task.progress} %`}</span></dd></>}
+                <Dependencies label={labels.dependsOn} items={needs.before} labels={labels} onShow={onShow} />
+                <Dependencies label={labels.neededBy} items={needs.after} labels={labels} onShow={onShow} />
             </dl>
             <DetailBlocks key={task.id} prefix="udgt" blocks={task.blocks || []} onAction={onAction} />
             <DetailContent prefix="udgt" detail={detail} render={render} labels={labels} />

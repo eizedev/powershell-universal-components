@@ -9,9 +9,11 @@ import { tableColumns } from "./columns";
 import DeleteQuestion from "./DeleteQuestion";
 import Icon from "./Icon";
 import { fill, labelsOf, localeOf } from "./labels.js";
+import { dependencies } from "./links.js";
 import Panel from "./Panel";
 import PlanBar from "./PlanBar";
 import { rangeOf } from "./scales.js";
+import TaskForm from "./TaskForm";
 import { roadmapTasks, taskPayload } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
@@ -57,7 +59,7 @@ export default function Gantt(props) {
     const roadmap = reader.view === "roadmap";
     const locale = localeOf(props.locale);
     const labels = useMemo(() => labelsOf(props.locale, props.labels), [props.locale, props.labels]);
-    const words = useMemo(() => svarWords(locale, labels, props.firstDay ?? 1), [locale, labels, props.firstDay]);
+    const words = useMemo(() => svarWords(locale, labels), [locale, labels]);
 
     const rows = useRows(props);
     const { types } = rows;
@@ -72,11 +74,12 @@ export default function Gantt(props) {
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
     const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
-    const { selected, question } = reader;
+    const { selected, question, form } = reader;
     const detail = useDetailContent(props.detailContent, selected ? taskPayload(selected) : null);
+    const needs = useMemo(() => dependencies(selected?.id, api?.getState().links.map((l) => l) ?? [], (id) => api.getTask(id)), [api, selected]);
     const withPanel = props.panel !== false;
     const range = rangeOf(shown.tasks);
-    const context = { api, svar, host, lines, config, words, labels, locale, types, props, can, mode: theme.mode };
+    const context = { api, svar, host, lines, config, words, labels, locale, props, can, mode: theme.mode };
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
@@ -100,9 +103,11 @@ export default function Gantt(props) {
                         onAction={(action) => props.onAction?.({ action, task: taskPayload(selected) })}
                         onEdit={can.onChange && props.editor !== false ? () => api.exec("show-editor", { id: selected.id }) : null}
                         onDelete={can.onDelete ? () => api.exec("delete-task", { id: selected.id }) : null}
+                        needs={needs} onShow={commands.show}
                         onClose={() => { reader.setSelected(null); reader.setNotice(""); }} />
                 )}
             </div>
+            {form && <TaskForm form={form} types={types} labels={labels} onSave={form.save} onClose={() => reader.setForm(null)} />}
             {question && <DeleteQuestion question={question} labels={labels} onAnswer={(yes) => { reader.setQuestion(null); if (yes) question.yes(); }} />}
         </div>
     );

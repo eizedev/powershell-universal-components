@@ -1,5 +1,5 @@
 // The upgrade guard of the Gantt module: everything the module takes from SVAR React Gantt (components,
-// menu options, fields of the form, actions, state) still exists in the installed version. A Dependabot
+// menu options, actions, state) still exists in the installed version. A Dependabot
 // pull request that bumps the package fails here with the names that are gone. Needs the module's
 // packages: skipped where they are not installed, run without skips by the build job in ci.yml. The DOM
 // side (the wx-* classes the stylesheet names) is checked in tests/browser/site.spec.mjs.
@@ -29,7 +29,7 @@ const CONFIG = {
 
 test("SVAR exports the parts the module draws", { skip }, async () => {
     const svar = await gantt();
-    assert.deepEqual(["ContextMenu", "Editor", "Gantt", "HeaderMenu", "Tooltip", "defaultMenuOptions", "getEditorItems"].filter((n) => !svar[n]), []);
+    assert.deepEqual(["ContextMenu", "Gantt", "HeaderMenu", "Tooltip", "defaultMenuOptions"].filter((n) => !svar[n]), []);
 });
 
 test("the context menu offers every action the module has a label for", { skip }, async () => {
@@ -38,13 +38,8 @@ test("the context menu offers every action the module has a label for", { skip }
     const texts = flat(menuOptions(labels, () => true)).map((t) => t?.replace("label:", ""));
     assert.deepEqual(texts, ["add", "addChild", "addBefore", "addAfter", "convert", "task", "summary", "milestone", "edit", "cut", "copy", "paste", "move", "moveUp", "moveDown", "indent", "outdent", "delete"]);
     assert.deepEqual(flat(menuOptions(labels, () => false)), []);
-});
-
-test("the edit form has the fields the module names, and the dependencies only when they are saved", { skip }, async () => {
-    const { editorItems } = await import(new URL("Components/menu.js", module));
-    const keys = (...args) => editorItems(labels, ...args).map((i) => i.key);
-    assert.deepEqual(keys([{ name: "w", label: "W" }], true, false), ["text", "category", "start", "end", "progress", "links"]);
-    assert.deepEqual(keys([], false, false), ["text", "start", "end", "progress"]);
+    const convert = menuOptions(labels, () => true).find((o) => o.id === "convert-task");
+    assert.deepEqual([{ data: [{}] }, { data: [] }, {}].map(convert.isHidden), [true, false, false], "a task with tasks below it stays a summary");
 });
 
 test("the state the module reads places a date as SVAR does", { skip }, async () => {

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { parseDate, parseEnd } from "./dates.js";
-import { highlightTime, holidayMap } from "./scales.js";
-import { newTasks, visibleIds } from "./tasks.js";
-import { scrollToDate } from "./timeline.js";
+import { highlightTime, holidayMap, rangeOf } from "./scales.js";
+import { newTasks, passes, visibleIds } from "./tasks.js";
+import { openAt, revealBar, scrollToDate } from "./timeline.js";
 
 /*
  * What SVAR's chart gets from the props, and what follows its state: new rows, the search and the type
@@ -52,12 +52,16 @@ export function useSync({ props, api, plan, shown, reader, latest, resumed, now,
         if (!api || (!matches && !filtered.current)) return;
         filtered.current = Boolean(matches);
         plan.filter(matches);
+        // the first task found, not the branch above it
+        if (needle) revealBar(api, shown.tasks.find((t) => passes(t, needle, hidden)), host.current);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [api, matches, plan]);
     useEffect(() => {
         if (!api) return undefined;
         const frame = requestAnimationFrame(() => {
             if (resumed?.scroll && resumed.view === view) api.exec("scroll-chart", resumed.scroll);
-            else scrollToDate(api, parseDate(props.date) ?? now, host.current);
+            else if (parseDate(props.date)) scrollToDate(api, parseDate(props.date), host.current);
+            else openAt(api, now, rangeOf(shown.tasks), host.current);
         });
         return () => cancelAnimationFrame(frame);
         // where a chart opens; the reader scrolls on from there

@@ -1,6 +1,7 @@
 import { changeReport, takeBack } from "./changes.js";
-import { datesOf } from "./dates.js";
-import { below, linkPayload } from "./tasks.js";
+import { datesAs, datesOf } from "./dates.js";
+import { closesCircle } from "./links.js";
+import { below, linkPayload, taskPayload } from "./tasks.js";
 
 /*
  * What a reader changes in the plan (plan.js) and how it reaches PowerShell. Every action that changes it
@@ -13,10 +14,11 @@ import { below, linkPayload } from "./tasks.js";
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
 const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, save, summarise, quietly }) {
+export function edits({ latest, api, task, read, remember, quiet, can, call, save, summarise, quietly }) {
+    // the task the reader edits: the first one SVAR asks for, since it reports the tasks around it first
     let touched = null;
-    // the bar a reader drags
-    let held = null;
+    // the tasks before one was added, until the new one is there
+    let awaited = null;
 
     // one edit runs through several actions (a task, its summary, the tasks below): they are reported as one
     const settle = () => {
@@ -38,8 +40,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, save, sum
     };
     const touch = (id) => {
         if (touched !== null) return;
-        // dragging a summary moves the tasks below it, and SVAR reports those first
-        touched = held !== null && below(read().tasks, held).includes(id) ? held : id;
+        touched = id;
         setTimeout(settle, 0);
     };
 
@@ -51,45 +52,83 @@ export function edits({ latest, api, task, read, remember, quiet, can, save, sum
             tasks: later.tasks,
             links: [...later.links.filter((l) => l.id !== id), ...before.links.filter((l) => l.id === id)]
         }));
+        latest.current.changed(task);
     };
 
     /** -OnCreate: what the reader asked for; the chart shows the task once the script sent it. */
-    const create = ({ target, place, copyOf }) => {
-        const { props, text, say } = latest.current;
-        const { tasks } = read();
-        const at = tasks.find((t) => t.id === target);
-        const source = tasks.find((t) => t.id === copyOf);
-        const like = source ?? at;
-        const today = datesOf({ start: new Date(new Date().setHours(0, 0, 0, 0)), type: "task" }).start;
-        const dates = like ? datesOf(like) : { start: today, end: today };
-        say("");
-        props.onCreate({
-            title: source ? source.text : text("newTask"),
-            start: dates.start, end: source ? dates.end : dates.start,
-            parent: (place === "child" ? target : at?.parent) || null, target: target ?? null, place: target ? place : null, copyOf: copyOf ?? null
+    const create = (wish) => {
+        awaited = new Set(read().tasks.map((t) => t.id));
+        return call("onCreate", wish).then((created) => {
+            if (!created) awaited = null;
+            return created;
         });
+    };
+    /** Asks for a new task: with the form where there is one, a copy and -NoEditor without. */
+    const add = ({ target = latest.current.selectedId, place = "after", copyOf } = {}) => {
+        const { props, text, say, edit } = latest.current;
+        const source = task(copyOf);
+        const at = task(target);
+        const today = datesOf({ start: new Date(new Date().setHours(0, 0, 0, 0)), type: "task" }).start;
+        const like = source ?? at;
+        const dates = like ? datesOf(like) : { start: today, end: today };
+        const { kind, type } = source ? taskPayload(source) : { kind: "task", type: at ? taskPayload(at).type : "" };
+        const wish = {
+            title: source ? source.text : text("newTask"), start: dates.start, end: source ? dates.end : dates.start, kind, type,
+            parent: (place === "child" ? target : at?.parent) || null, target: at ? at.id : null, place: at ? place : null, copyOf: copyOf ?? null
+        };
+        say("");
+        if (!source && props.editor !== false) edit({ ...wish, title: "" }, create);
+        else create(wish).then((created) => { if (!created) latest.current.say(text("createFailed")); });
+    };
+    /** The task a script added after `create`; null while none is there. */
+    const arrived = () => {
+        const id = awaited && read().tasks.find((t) => !awaited.has(t.id))?.id;
+        if (id) awaited = null;
+        return id || null;
+    };
+
+    /** An edit passes; the first one names the task the reader took. A change of its kind keeps its dates. */
+    const pass = (e) => {
+        if (quiet()) return true;
+        if (!can("onChange")) return false;
+        if (e.inProgress) return true;
+        const now = e.task?.type && task(e.id);
+        if (now && now.type !== e.task.type) {
+            if (below(read().tasks, e.id).length) return false;
+            if (!e.task.start) e.task = { ...e.task, ...datesAs(e.task.type, now) };
+        }
+        touch(e.id);
+        return true;
+    };
+    const newLink = ({ link }) => {
+        if (quiet()) return true;
+        const { links } = read();
+        if (links.some((l) => l.source === link.source && l.target === link.target && l.type === link.type)) return false;
+        const circle = closesCircle(links, link.source, link.target);
+        if (circle) latest.current.say(latest.current.text("linkCircle"));
+        return !circle;
     };
 
     const listen = (svar) => {
-        for (const action of [...TASK_ACTIONS, "drag-task"]) svar.intercept(action, () => quiet() || can("onChange"));
+        for (const action of TASK_ACTIONS) svar.intercept(action, pass);
+        svar.intercept("drag-task", () => quiet() || can("onChange"));
         for (const action of Object.keys(LINK_CHANGE)) svar.intercept(action, () => quiet() || can("onLinkChange"));
-        svar.intercept("add-link", (e) => quiet() || !read().links.some((l) => l.source === e.link.source && l.target === e.link.target && l.type === e.link.type));
-        svar.intercept("show-editor", (e) => e.id === null || (can("onChange") && latest.current.props.editor !== false));
+        svar.intercept("add-link", newLink);
+        // the module's own form (TaskForm.jsx) in place of SVAR's
+        svar.intercept("show-editor", (e) => {
+            if (e.id && can("onChange") && latest.current.props.editor !== false) latest.current.edit(task(e.id));
+            return false;
+        });
         svar.intercept("add-task", (e) => {
-            if (!quiet() && can("onCreate")) create({ target: e.target, place: e.mode ?? "after" });
+            if (!quiet() && can("onCreate")) add({ target: e.target, place: e.mode ?? "after" });
             return quiet();
         });
         svar.intercept("copy-task", (e) => {
             // the tasks below a copied one come as copies of their own (eventSource): the script copies the branch
-            if (!quiet() && can("onCreate") && !e.eventSource) create({ target: e.target, place: e.mode ?? "after", copyOf: e.id });
+            if (!quiet() && can("onCreate") && !e.eventSource) add({ target: e.target, place: e.mode ?? "after", copyOf: e.id });
             return quiet();
         });
-        svar.on("drag-task", (e) => {
-            held = e.id;
-            if (!e.inProgress) setTimeout(() => { held = null; }, 0);
-        });
-        for (const action of TASK_ACTIONS) svar.on(action, (e) => { if (!quiet() && !e.inProgress) touch(e.id); });
         for (const [action, change] of Object.entries(LINK_CHANGE)) svar.on(action, (e) => { if (!quiet()) reportLink(change, e.id); });
     };
-    return { create, listen };
+    return { add, arrived, listen };
 }

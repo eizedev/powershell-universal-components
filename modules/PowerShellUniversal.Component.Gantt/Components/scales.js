@@ -6,7 +6,7 @@ import { isoWeek } from "./dates.js";
  * are layout steps in pixels: SVAR takes them as numbers.
  */
 export const SCALES = Object.freeze(["year", "quarter", "month", "week", "day", "hour"]);
-const WIDTHS = { year: [60, 360], quarter: [60, 240], month: [44, 160], week: [36, 140], day: [24, 90], hour: [28, 90] };
+const WIDTHS = { year: [60, 360], quarter: [36, 240], month: [44, 160], week: [36, 140], day: [24, 90], hour: [28, 90] };
 // about how many days a cell covers, to fit a plan into the width
 const DAYS = { year: 365.25, quarter: 91.3, month: 30.44, week: 7, day: 1, hour: 1 / 24 };
 

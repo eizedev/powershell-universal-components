@@ -4,6 +4,9 @@
     has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list).
     The functions throw when a change is not allowed: the chart then takes it back and says so.
 #>
+# the functions change a plan in memory, nothing on the system, so no ShouldProcess
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
+param()
 
 $MaxTasks = 100
 $TaskTypes = 'plan', 'work', 'test'
@@ -71,6 +74,8 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     if ($end -lt $start) { throw 'The end lies before the start.' }
     $parent = [string]$Data.parent
     if ($parent -and -not $Plan.Tasks.Contains($parent)) { throw 'That task is gone.' }
+    $kind = [string]($source ? $source.Kind : $Data.kind)
+    if ($kind -notin 'task', 'summary', 'milestone') { throw 'That kind is unknown.' }
     $type = [string]($source ? $source.Type : $Data.type)
     if ($type -notin $TaskTypes) { $type = 'work' }
     $target = if ($Data.target) { $Plan.Tasks[[string]$Data.target] }
@@ -78,7 +83,7 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     # a parent with its first task below it is drawn as a summary
     if ($parent -and $Plan.Tasks[$parent].Kind -ne 'summary') { $Plan.Tasks[$parent].Kind = 'summary'; $Plan.Tasks[$parent].Progress = $null }
     $Plan.Tasks[$id] = [pscustomobject]@{
-        Id = $id; Title = $title; Kind = ($source ? $source.Kind : 'task'); Type = $type; Parent = $parent; Start = $start; End = $end; Progress = 0
+        Id = $id; Title = $title; Kind = $kind; Type = $type; Parent = $parent; Start = $start; End = ($kind -eq 'milestone' ? $null : $end); Progress = ($kind -eq 'summary' ? $null : 0)
         Owner = ($source ? $source.Owner : 'You'); Order = $Data.place -eq 'before' ? $target.Order - 0.5 : ($Data.place -eq 'after' -and $target ? $target.Order + 0.5 : $MaxTasks)
     }
     $place = 0

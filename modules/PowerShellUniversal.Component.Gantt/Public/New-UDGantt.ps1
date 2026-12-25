@@ -6,7 +6,8 @@ function New-UDGantt {
     .DESCRIPTION
         Built on SVAR React Gantt (MIT). Tasks come from ConvertTo-UDGanttData; rows of any other shape are
         converted with its default columns (Id, Title, Start, End, Parent, Progress, Type, Kind, DependsOn,
-        HasChildren). The plan shows a table beside the chart; the roadmap shows the top tasks only.
+        HasChildren). The plan shows a table beside the chart; the roadmap shows the top tasks only and
+        changes nothing.
         A click shows the task's details in a panel inside the chart.
 
         The chart is read only until a handler is given: -OnChange switches on moving, resizing, the
@@ -96,13 +97,12 @@ function New-UDGantt {
     .PARAMETER NoContextMenu
         No menu on a right-click.
     .PARAMETER NoEditor
-        No edit form; with -OnChange, dragging still changes tasks.
+        No form: dragging still changes tasks, and the button for a new task sends one with the title
+        of -Labels newTask at once.
     .PARAMETER NoDeleteQuestion
         Deletes tasks and dependencies without asking first.
     .PARAMETER Locale
         Language of the controls (English and German) and formats of dates, e.g. de-DE. Default: the browser's.
-    .PARAMETER FirstDay
-        The first day of the week in the date fields. Default: Monday.
     .PARAMETER Labels
         Words of the chart's own controls: @{ add = 'New step' }. The names are on the page about texts.
     .PARAMETER Height
@@ -118,9 +118,9 @@ function New-UDGantt {
         resize, progress, order or edit), index (its place below its parent), old (the values before) and
         changes: every task that changed with it, such as those below a moved summary.
     .PARAMETER OnCreate
-        Switches on adding and copying. $EventData: title, start, end, parent, target and place (after,
+        Switches on adding and copying. $EventData: title, start, end, kind, type, parent, target and place (after,
         before or child of which task), and copyOf (the id of a copied task). The chart shows nothing new
-        until the script sends the tasks back (Set-UDGanttData).
+        until the script sends the tasks back (Set-UDGanttData); it then selects the new task.
     .PARAMETER OnDelete
         Switches on deleting; runs after the reader confirmed. $EventData: the task, and children (the ids
         below it, which go with it).
@@ -179,7 +179,6 @@ function New-UDGantt {
         [switch]$NoEditor,
         [switch]$NoDeleteQuestion,
         [string]$Locale,
-        [System.DayOfWeek]$FirstDay = 'Monday',
         [hashtable]$Labels,
         [string]$Height,
         [string]$ClassName,
@@ -208,7 +207,6 @@ function New-UDGantt {
         views            = @($Views | ForEach-Object { $_.ToLowerInvariant() })
         view             = ($View ? $View : $Views[0]).ToLowerInvariant()
         export           = @(foreach ($format in $Export) { $format.ToLowerInvariant() })
-        firstDay         = [int]$FirstDay
         columnMenu       = $ColumnMenu.IsPresent
         highlightWeekend = $HighlightWeekend.IsPresent
         collapsed        = $Collapsed.IsPresent

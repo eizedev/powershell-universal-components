@@ -4,7 +4,9 @@ import { useLatest } from "../../../shared/js/useLatest.js";
 import { fill } from "./labels.js";
 import { createPlan } from "./plan.js";
 import { createTaskBar } from "./TaskBar";
+import { changesOf, formOf, linkChanges } from "./formValues.js";
 import { taskPayload, toLinks, toTasks } from "./tasks.js";
+import { revealBar } from "./timeline.js";
 import { useRemount } from "./useRemount.js";
 
 /*
@@ -15,6 +17,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
     const [api, setApi] = useState(null);
     const [resumed, setResumed] = useState(null);
     const { types, data } = rows;
+    // `plan` is there once a handler runs
     const latest = useLatest({
         props, roadmap, rows: data, reader, frame, selectedId: reader.selected?.id ?? null,
         say: reader.setMessage,
@@ -29,6 +32,26 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
             reader.setSelected((now) => (now && ids.has(now.id) ? null : now));
             reader.setNotice(labels.deleted);
         },
+        reveal: (task) => plan.api() && revealBar(plan.api(), task, host.current),
+        // the form: with `create` for a new task, else for one the reader edits
+        edit: (task, create) => {
+            if (create) {
+                const parents = plan.read().tasks.filter((t) => t.type !== "milestone").map((t) => ({ id: t.id, text: t.text }));
+                reader.setForm({ ...task, isNew: true, below: task.parent ?? "", parents, save: ({ title, start, end, kind, type, below }) => create({
+                    ...task, title, start, end, kind, type,
+                    // another parent than that of the task it was asked for: below it, as its child
+                    ...(below === (task.parent ?? "") ? {} : below ? { parent: below, target: below, place: "child" } : { parent: null, target: null, place: null })
+                }) });
+                return;
+            }
+            const form = formOf(task, plan.read(), typeof props.onLinkChange === "function");
+            reader.setForm({ ...form, save: (values) => {
+                // the dependencies first: a task's edit is reported once the reader's action is over
+                linkChanges(form, values).forEach(([action, data]) => plan.api().exec(action, data));
+                const changes = changesOf(form, values, types);
+                if (changes) plan.api().exec("update-task", { id: form.id, task: changes });
+            } });
+        },
         ask: (question) => reader.setQuestion({ ...question, id: questionId }),
         convert: (children) => toTasks(children, types, () => props.collapsed !== true),
         convertLinks: (children, tasks) => toLinks([], children, tasks)
@@ -39,7 +62,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
             plan.init(a);
             setApi(a);
         },
-        taskBar: createTaskBar(() => barFont(host.current))
+        taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity }))
     }));
 
     useRemount(props.id, () => {
@@ -91,8 +114,9 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
 }
 
 /** The font of the bars' titles and the room around them, from the tokens. */
-function barFont(host) {
-    if (!host) return { font: "13px sans-serif", room: 0 };
+function barSizes(host) {
+    if (!host) return { font: "13px sans-serif", room: 0, gap: 0 };
     const css = getComputedStyle(host);
-    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, room: 2 * (parseFloat(css.getPropertyValue("--udgt-space-2")) || 0) };
+    const pixels = (name) => parseFloat(css.getPropertyValue(name)) || 0;
+    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, room: 2 * pixels("--udgt-space-2"), gap: pixels("--udgt-title-gap") };
 }

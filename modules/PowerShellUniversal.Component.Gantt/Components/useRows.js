@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { answerRows, isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
+import { useLatest } from "../../../shared/js/useLatest.js";
 import { typeList } from "../../../shared/js/typeList.js";
 import { toLinks, toTasks } from "./tasks.js";
 
@@ -13,13 +14,15 @@ export function useRows(props) {
     const [loaded, setLoaded] = useState(null);
     const [state, setState] = useState("");
     const [own, setOwn] = useState(null);
-    const taskRows = loaded ?? props.tasks;
+    // rows that Set-UDGanttData sends replace the loaded ones
+    const taskRows = loaded && loaded.sent === props.tasks ? loaded.rows : props.tasks;
     const types = useMemo(() => typeList(props.types, taskRows), [props.types, taskRows]);
     const rows = useMemo(() => {
         const tasks = toTasks(taskRows, types, () => props.collapsed !== true);
         return { tasks, links: toLinks(props.links, taskRows, tasks) };
     }, [taskRows, props.links, props.collapsed, types]);
     const data = own && own.from === props.tasks && own.fromLinks === props.links ? own : rows;
+    const sent = useLatest(props.tasks);
     const load = () => {
         if (typeof props.loadTasks !== "function") return;
         setState("loading");
@@ -29,7 +32,7 @@ export function useRows(props) {
             setState(failed ? "loadFailed" : "");
             if (failed) return;
             setOwn(null);
-            setLoaded(answerRows(answer));
+            setLoaded({ rows: answerRows(answer), sent: sent.current });
         }, () => setState("loadFailed"));
     };
     // Set-UDGanttData -Reload sends a new value each time
@@ -46,7 +49,7 @@ export function useRows(props) {
         state,
         commit: ({ tasks, links }) => setOwn({ tasks, links, from: props.tasks, fromLinks: props.links }),
         /** What a remount keeps: PSU passes the props of the command again, so the plan holds while they are the same. */
-        keep: (mounted, plan) => ({ ...plan, from: mounted.tasks, fromLinks: mounted.links, loaded }),
+        keep: (mounted, plan) => ({ ...plan, from: mounted.tasks, fromLinks: mounted.links, loaded: loaded && { ...loaded, sent: mounted.tasks } }),
         resume: ({ loaded: rowsBefore, ...plan }) => {
             setLoaded(rowsBefore);
             setOwn(plan);

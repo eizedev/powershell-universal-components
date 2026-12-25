@@ -23,19 +23,17 @@ export const ICONS = Object.freeze({
     paste: "M8 5H5v16h14V5h-3M9 3h6v4H9z",
     indent: "M4 5h16M11 12h9M4 19h16M4 9l3 3-3 3",
     unindent: "M4 5h16M11 12h9M4 19h16M7 9l-3 3 3 3",
-    calendar: "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1",
     chevronUp: "m6 15 6-6 6 6",
     dots: "M12 5h.01M12 12h.01M12 19h.01",
-    clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
     check: "m5 12 5 5L20 7",
     eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"
 });
 
 /** SVAR's icon names (without wxi-) → the module's; those its parts used here can show. */
 export const SVAR_ICONS = Object.freeze({
-    plus: "plus", edit: "edit", "edit-outline": "edit", delete: "trash", "delete-outline": "trash", close: "x", check: "check",
+    plus: "plus", edit: "edit", delete: "trash", check: "check",
     "swap-horizontal": "swapHorizontal", "swap-vertical": "swapVertical", "content-cut": "cut", "content-copy": "copy", "content-paste": "paste",
-    indent: "indent", unindent: "unindent", calendar: "calendar", clock: "clock", eye: "eye", "dots-v": "dots",
+    indent: "indent", unindent: "unindent", eye: "eye", "dots-v": "dots",
     "menu-down": "chevronDown", "menu-right": "chevronRight", "menu-left": "chevronLeft", "menu-up": "chevronUp",
     "angle-down": "chevronDown", "angle-right": "chevronRight", "angle-left": "chevronLeft", "angle-up": "chevronUp",
     "arrow-up": "chevronUp", "arrow-down": "chevronDown"

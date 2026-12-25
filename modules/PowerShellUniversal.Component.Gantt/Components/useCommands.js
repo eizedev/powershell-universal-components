@@ -7,7 +7,7 @@ import { scrollToDate } from "./timeline.js";
 /*
  * What a click, a key and the toolbar do. Keys while the focus is in the chart or its table: the arrows
  * up and down move the selection (SVAR), right and left open and close a branch, Enter does what a click
- * does, Delete and Backspace ask to delete.
+ * does, Delete and Backspace ask to delete, and Alt+Shift with an arrow moves the task.
  */
 export function useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
@@ -23,18 +23,30 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
         props.onTaskClick?.(taskPayload(task));
     };
     return {
+        /** A task the panel names. */
+        show: (id) => {
+            plan.show(id);
+            open(id);
+        },
         chart: {
             onPointerDownCapture: (e) => { down.current = { x: e.clientX, y: e.clientY }; },
             onClick: (e) => {
+                // the second click of a double-click, which opens the form
+                if (e.detail > 1) return;
                 const id = e.target.closest?.("[data-id]")?.getAttribute("data-id")?.replace(/^:/, "");
                 // a drag ends with a click too, which is none
                 const dragged = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > 4;
                 if (id && !dragged && !e.target.closest("[data-action], [data-link-id]")) open(id);
             },
-            onKeyDown: (e) => {
+            onKeyDownCapture: (e) => {
                 if (!selected || e.target.closest("input, textarea, select, button, [role=menu], [role=dialog]")) return;
                 const branch = selected.type === "summary" && { ArrowRight: true, ArrowLeft: false }[e.key];
-                if (e.key === "Enter") open(selected.id);
+                if (e.altKey && e.shiftKey && e.key.startsWith("Arrow") && can.onChange) {
+                    // SVAR would move the selection too
+                    e.stopPropagation();
+                    rearrange(api, plan, selected.id, e.key);
+                }
+                else if (e.key === "Enter") open(selected.id);
                 else if (e.key === "Delete" && can.onDelete) api?.exec("delete-task", { id: selected.id });
                 else if (typeof branch === "boolean" && e.key.startsWith("Arrow")) api?.exec("open-task", { id: selected.id, mode: branch });
                 else return;
@@ -42,7 +54,7 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
             }
         },
         toolbar: {
-            add: plan.add,
+            add: () => plan.add(),
             openAll: plan.openAll,
             // a narrow container shows the table or the chart, a wide one both
             showTable: (show) => api?.exec("set-display-mode", { mode: show ? (api.getState()._compactMode ? "grid" : "all") : "chart" }),
@@ -56,12 +68,25 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
         },
         onExport: (format) => {
             const now = roadmap || !plan.api() ? shown : plan.read();
+            if (now.tasks.some((t) => t.lazy)) say(labels.exportPartly);
             const ids = visibleIds(now.tasks, reader.needle, reader.hidden);
             exportPlan(format, ids ? now.tasks.filter((t) => ids.has(t.id)) : now.tasks, now.links, {
                 fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, now: new Date()
             });
         }
     };
+}
+
+/** Alt+Shift and an arrow, as in Microsoft Project: moves a task among its siblings, or a level down or up. */
+function rearrange(api, plan, id, key) {
+    if (key === "ArrowRight" || key === "ArrowLeft") {
+        api.exec("indent-task", { id, mode: key === "ArrowRight" });
+        return;
+    }
+    const { tasks } = plan.read();
+    const siblings = tasks.filter((t) => (t.parent || 0) === (plan.task(id).parent || 0));
+    const other = siblings.findIndex((t) => t.id === id) + (key === "ArrowUp" ? -1 : 1);
+    if (siblings[other]) api.exec("move-task", { id, mode: key === "ArrowUp" ? "up" : "down" });
 }
 
 /** Below the chart (a narrow container) the panel can be out of sight: a click scrolls it into view. */

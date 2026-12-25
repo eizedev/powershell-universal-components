@@ -39,6 +39,7 @@ function ConvertTo-UDGanttData {
         task with others below it is a summary, one without an end a milestone.
     .PARAMETER DependsOn
         The ids of the tasks that must end before this one starts: several values, or one text with commas.
+        An id without a task is left out without a word: the task may load later (-LoadChildren).
         Other kinds of dependencies: New-UDGantt -Links. Default: the column DependsOn.
     .PARAMETER HasChildren
         $true for a task whose tasks New-UDGantt -LoadChildren loads when a reader opens it. Default: the
@@ -96,7 +97,7 @@ function ConvertTo-UDGanttData {
         else { foreach ($name in $Fields) { $fieldMap[[string]$name] = $name } }
         $map = @{ Id = $Id; Title = $Title; Start = $Start; End = $End; Parent = $Parent; Progress = $Progress; Type = $Type; Kind = $Kind; DependsOn = $DependsOn; HasChildren = $HasChildren }
         $problems = @{
-            Id = 0; Start = 0; End = 0
+            Id = 0; Start = 0; End = 0; Progress = 0
             Unshown = [System.Collections.Generic.SortedSet[string]]::new(); Unlinked = [System.Collections.Generic.SortedSet[string]]::new()
         }
         # rows of a DataTable were converted above; converting them again changes nothing
@@ -108,6 +109,7 @@ function ConvertTo-UDGanttData {
         }
         $parents = [System.Collections.Generic.HashSet[string]]::new([string[]]@($tasks | Where-Object { $_.parent } | ForEach-Object { $_.parent }))
         $placed = @($tasks | Where-Object { $_.start -or $parents.Contains($_.id) })
+        $problems.Twice = $placed.Count - @($placed.id | Sort-Object -Unique -CaseSensitive).Count
         $problems.Start += @($tasks).Count - $placed.Count
         Write-UDGanttProblem -Problems $problems
         , $placed

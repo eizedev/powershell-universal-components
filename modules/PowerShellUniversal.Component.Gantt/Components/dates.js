@@ -56,6 +56,17 @@ export function datesOf(task) {
     return { start: momentText(start), end: momentText(end) };
 }
 
+/**
+ * SVAR's dates of a task that becomes another kind: a milestone keeps the first day of the task, and a
+ * task made from a milestone covers its day (or the hour from its time).
+ */
+export function datesAs(kind, task) {
+    const { start, end, type } = task;
+    if (!(start instanceof Date) || (kind === "milestone") === (type === "milestone")) return {};
+    if (kind === "milestone") return { start: isMidnight(start) && (!end || isMidnight(end)) ? addDays(start, 1) : start };
+    return isMidnight(start) ? { start: addDays(start, -1), end: start } : { start, end: new Date(+start + 3600000) };
+}
+
 /** The whole days a task covers, for the export and the column Days; null where it is not whole days. */
 export function daysOf({ start, end }) {
     if (!isDay(start) || !isDay(end)) return null;

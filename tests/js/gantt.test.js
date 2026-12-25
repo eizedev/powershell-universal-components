@@ -5,12 +5,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
-import { datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
+import { datesAs, datesOf, daysOf, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
 import { roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
 import { changedIds, changeReport, takeBack } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
-import { positionOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
+import { positionOf, titlePlace } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
+import { closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
+import { changesOf, formOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
+import { createPlan } from "../../modules/PowerShellUniversal.Component.Gantt/Components/plan.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/labels.js";
 
 const TYPES = [{ name: "work", label: "Work", slot: 1 }, { name: "test", label: "Test", slot: 2 }];
@@ -149,6 +152,16 @@ const validate = new Ajv({ strict: true, allowUnionTypes: true, formats: { "date
 const options = (part) => ({ locale: "en-GB", view: "plan", types: TYPES, labels: labelsOf("en-GB"), markers: [{ date: "2027-01-18", text: "Freeze" }], holidays: [], now: new Date(0), ...part });
 const file = (format, tasks, part) => exportFile(format, tasks, toLinks([], ROWS, tasks), options(part));
 
+test("a title stands in its bar, after it, or before it where the chart ends", () => {
+    const size = { room: 10, gap: 20, width: 400 };
+    const place = (bar, text) => titlePlace(bar, text, size);
+    assert.equal(place({ $x: 0, $w: 100 }, 90), "");
+    assert.equal(place({ $x: 100, $w: 50 }, 90), "udgt-outside");
+    assert.equal(place({ $x: 300, $w: 50 }, 90), "udgt-outside udgt-before");
+    assert.equal(place({ $x: 50, $w: 50 }, 390), "udgt-outside", "no room on either side");
+    assert.equal(place({ $x: 0, $w: 100, type: "milestone" }, 20), "udgt-outside");
+});
+
 test("the JSON follows the published schema, with a plan, a filtered one and an empty one", () => {
     assert.equal(schema.$id, SCHEMA);
     for (const tasks of [plan(), plan().slice(1), []]) {
@@ -173,6 +186,107 @@ test("the CSV names the columns as the app does and guards formulas", () => {
     assert.match(data, /,Who,/);
     assert.ok(!/(^|,)"?[=+]/m.test(data), data);
     assert.ok(!name.includes("/"));
+});
+
+/** SVAR's part of a plan, as far as plan.js uses it: actions run the interceptors, then change the tasks. */
+function fakeSvar(tasks) {
+    const stops = new Map();
+    const api = {
+        getState: () => ({ links: [], selected: [] }), serialize: () => tasks, getTask: (id) => byId(tasks, id), on: () => {},
+        intercept: (name, stop) => stops.set(name, [...(stops.get(name) ?? []), stop]),
+        exec: (name, data) => {
+            for (const stop of stops.get(name) ?? []) if (stop(data) === false) return;
+            if (name === "update-task") Object.assign(byId(tasks, data.id), data.task);
+        }
+    };
+    return api;
+}
+/** A plan on it, with the reports -OnChange got. */
+function editable(tasks) {
+    const reports = [];
+    const nothing = () => {};
+    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, commit: nothing } });
+    const svar = fakeSvar(tasks);
+    plan.init(svar);
+    return { svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
+}
+
+test("a task that widens its summary is reported, not the summary", async () => {
+    const tasks = plan();
+    Object.assign(byId(tasks, "p"), { start: new Date(2027, 0, 4), end: new Date(2027, 0, 23) });
+    const { svar, reports, settled } = editable(tasks);
+    svar.exec("update-task", { id: "b", task: { end: new Date(2027, 0, 30) } });
+    // SVAR widens the summary in an action of its own, still within the reader's
+    svar.exec("update-task", { id: "p", task: { end: new Date(2027, 0, 30) }, eventSource: "update-task" });
+    await settled();
+    assert.deepEqual(reports.map((r) => [r.change, r.id, r.changes.map((c) => c.id)]), [["resize", "b", ["b", "p"]]]);
+});
+
+test("a task keeps its day when it becomes a milestone, and back", async () => {
+    const tasks = plan().map((t) => ({ ...t, parent: 0 }));
+    const { svar, reports, settled } = editable(tasks);
+    for (const type of ["milestone", "task"]) {
+        svar.exec("update-task", { id: "a", task: { type } });
+        await settled();
+    }
+    assert.deepEqual(reports.map((r) => [r.kind, r.start, r.end]), [["milestone", "2027-01-04", null], ["task", "2027-01-04", "2027-01-04"]]);
+    const time = { type: "milestone", start: new Date(2027, 0, 4, 9) };
+    assert.deepEqual(datesOf({ type: "task", ...datesAs("task", time) }), { start: "2027-01-04T09:00:00", end: "2027-01-04T10:00:00" });
+});
+
+test("a task with tasks below it stays a summary", async () => {
+    const tasks = plan();
+    byId(tasks, "a").parent = byId(tasks, "b").id;
+    const { svar, reports, settled } = editable(tasks);
+    svar.exec("update-task", { id: "b", task: { type: "milestone" } });
+    await settled();
+    assert.equal(byId(tasks, "b").type === "milestone", false);
+    assert.deepEqual(reports, []);
+});
+
+test("a dependency that would close a circle is found, over any number of tasks", () => {
+    const links = [{ source: "a", target: "b" }, { source: "b", target: "c" }];
+    assert.deepEqual([closesCircle(links, "c", "a"), closesCircle(links, "a", "a"), closesCircle(links, "a", "c")], [true, true, false]);
+});
+
+test("a dependency is broken when the dates do not keep to it, by its kind", () => {
+    const day = (from, to) => ({ type: "task", start: parseDate(from), end: parseEnd(to) });
+    const first = day("2027-01-04", "2027-01-08");
+    const second = day("2027-01-06", "2027-01-12");
+    const broken = (type, a = first, b = second) => isBroken({ type }, a, b);
+    assert.deepEqual(["e2s", "s2s", "e2e", "s2e"].map((type) => broken(type)), [true, false, false, false]);
+    assert.deepEqual(["e2s", "s2s", "e2e", "s2e"].map((type) => broken(type, second, first)), [true, true, true, false]);
+    // a milestone at the end of a day: a task may start on that day, not before it
+    const milestone = { type: "milestone", start: parseEnd("2027-01-06") };
+    assert.deepEqual([broken("e2s", milestone, first), broken("e2s", milestone, day("2027-01-07", "2027-01-08")), broken("e2s", first, milestone)], [true, false, true]);
+});
+
+test("the panel lists what a task depends on and what needs it", () => {
+    const tasks = plan();
+    const sides = dependencies("b", toLinks([], ROWS, tasks), (id) => byId(tasks, id));
+    assert.deepEqual([sides.before, sides.after].map((side) => side.map((d) => [d.id, d.text, d.broken])), [[["a", "Build", false]], [["m", "Done", false]]]);
+});
+
+test("the form gives SVAR what the reader changed, and nothing else", () => {
+    const tasks = plan();
+    const links = toLinks([], ROWS, tasks);
+    const form = formOf(byId(tasks, "b"), { tasks, links }, true);
+    assert.equal(changesOf(form, { ...form }, TYPES), null);
+    assert.deepEqual(linkChanges(form, { ...form }), []);
+    // the task itself, its summary, and what already depends on it would close a circle
+    assert.deepEqual(form.others.map((t) => t.id), ["a"]);
+    const changed = changesOf(form, { ...form, title: "Test", type: "work", end: "2027-01-23", progress: "120" }, TYPES);
+    assert.deepEqual(changed, { text: "Test", category: "work", slot: 1, start: new Date(2027, 0, 18), end: new Date(2027, 0, 24), progress: 100, derived: false });
+    assert.deepEqual(changesOf(form, { ...form, kind: "milestone" }, TYPES), { type: "milestone", start: new Date(2027, 0, 19) });
+    assert.deepEqual(linkChanges(form, { ...form, links: [{ source: "p", type: "s2s" }] }).map(([action, data]) => [action, data.link ?? data.id]),
+        [["delete-link", links[0].id], ["add-link", { source: "p", target: "b", type: "s2s" }]]);
+});
+
+test("a summary's form has no dates, and an emptied progress is that of its tasks again", () => {
+    const tasks = plan();
+    const form = formOf(byId(tasks, "p"), { tasks, links: [] }, false);
+    assert.equal(form.summed, true);
+    assert.deepEqual(changesOf({ ...form, progress: 70 }, { ...form, progress: "" }, TYPES), { derived: true });
 });
 
 test("both languages have the same words", () => {

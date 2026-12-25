@@ -32,6 +32,8 @@ function ConvertTo-UDGanttTask {
     $start = [string](ConvertTo-UDGanttDate $value.Start)
     $end = ConvertTo-UDGanttEnd -Value $value.End -Start $start -Exclusive:$ExclusiveEnd
     if ([string]$value.End -and -not $end) { $Problems.End++ }
+    $progress = $value.Progress -as [double]
+    if ([string]$value.Progress -and $null -eq $progress) { $Problems.Progress++ }
     # a list keeps ids with a comma; one text may name several
     $before = if ($value.DependsOn -is [string]) { $value.DependsOn -split ',' } else { $value.DependsOn }
     $further = [ordered]@{}
@@ -47,7 +49,7 @@ function ConvertTo-UDGanttTask {
         end         = $end ? $end : $null
         parent      = [string]$value.Parent
         # a summary without one takes that of the tasks below it
-        progress    = '' -eq [string]$value.Progress ? $null : [double]($value.Progress -as [double])
+        progress    = '' -eq [string]$value.Progress ? $null : [double]$progress
         type        = [string]$value.Type
         kind        = [string]$value.Kind
         dependsOn   = @($before | ForEach-Object { "$_".Trim() } | Where-Object { $_ })

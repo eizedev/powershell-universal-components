@@ -53,16 +53,43 @@ test.describe("Gantt demo showcase on PSU", () => {
         await bar(chart, "Mount and cable").waitFor({ timeout: 30000 });
         await row(chart, "Mount and cable").click();
         await chart.getByRole("button", { name: "Add task" }).click();
-        await expect(row(chart, "New task")).toBeVisible();
+        const form = chart.getByRole("dialog", { name: "New task" });
+        await form.getByLabel("Title").fill("Label the cables");
+        await page.keyboard.press("Enter");
+        // the new task is selected, so its details show
+        await expect(chart.locator(".udgt-panel-title")).toHaveText("Label the cables");
+        await expect(form).toHaveCount(0);
+        await expect(row(chart, "Label the cables")).toBeVisible();
         await page.getByRole("button", { name: "Add a task with a form" }).click();
         await page.getByLabel("Title").fill("Added by the form");
         // PSU's text field reports what was typed with a delay; until then the app asks for a title
         await expect(async () => {
-            await page.getByRole("button", { name: "Add", exact: true }).click({ timeout: 1000 });
+            // a slow answer closes the dialog after the last try
+            if (await page.getByRole("dialog").count()) await page.getByRole("button", { name: "Add", exact: true }).click({ timeout: 1000 });
             await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 1500 });
         }).toPass();
         await chart.getByRole("searchbox").fill("added by");
         await expect(row(chart, "Added by the form")).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test("Migration: the form changes a task and its dependencies by keyboard", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        await row(chart, "Order the hardware").click({ timeout: 30000 });
+        const panel = chart.locator(".udgt-panel");
+        await panel.getByRole("button", { name: "Edit", exact: true }).press("Enter");
+        const form = chart.getByRole("dialog", { name: "Edit task" });
+        await expect(form.getByLabel("Title")).toBeFocused();
+        await form.getByLabel("Progress").fill("90");
+        await form.getByLabel("Add a dependency").selectOption({ label: "List servers and shares" });
+        await form.getByRole("button", { name: "Save" }).press("Enter");
+        await expect(form).toHaveCount(0);
+        await expect(panel).toContainText("90 %");
+        await expect(panel.getByRole("button", { name: "List servers and shares" })).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await expect(chart.locator(".udgt-status")).toHaveText("");
         expect(errors).toEqual([]);
     });
 

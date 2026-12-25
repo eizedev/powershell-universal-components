@@ -35,9 +35,14 @@ export function createPlan(latest) {
             quiet = false;
         }
     };
-    /** Calls a handler; when its script fails or never ran, `undo` gives the plan without the edit. */
+    /** Calls a handler. @returns {Promise<boolean>} whether its script ran without an error */
+    const call = (handler, payload) => Promise.resolve(latest.current.props[handler](payload)).then((answer) => {
+        const parsed = parseAnswer(answer);
+        return !isError(parsed) && !notRun(parsed);
+    }, () => false);
+    /** Calls a handler for an edit the chart shows already; when it fails, `undo` gives the plan without it. */
     const save = (handler, payload, message, undo) => {
-        const { rows, props, say } = latest.current;
+        const { rows, say } = latest.current;
         say("");
         const failed = () => {
             if (!api) return;
@@ -45,10 +50,7 @@ export function createPlan(latest) {
             // rows the script sent before it failed show what is stored: they stay
             if (latest.current.rows === rows) latest.current.commit(undo(read()));
         };
-        Promise.resolve(props[handler](payload)).then((answer) => {
-            const parsed = parseAnswer(answer);
-            if (isError(parsed) || notRun(parsed)) failed();
-        }, failed);
+        call(handler, payload).then((saved) => { if (!saved) failed(); });
     };
     /** A task as the module keeps it; null when the plan has none under the id. */
     const task = (id) => {
@@ -64,12 +66,12 @@ export function createPlan(latest) {
         if (changed.length) remember();
     };
     const context = {
-        latest, task, read, remember, quietly, save, summarise,
+        latest, task, read, remember, quietly, call, save, summarise,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"
     };
-    const { create, listen: listenEdits } = edits(context);
+    const { add, arrived, listen: listenEdits } = edits(context);
     const { remove, listen: listenDelete } = deletion(context);
 
     /** SVAR forgets the branches a reader opened and closed with new rows, and a filter opens them. */
@@ -81,7 +83,7 @@ export function createPlan(latest) {
     };
 
     return {
-        read, remove, open,
+        read, remove, open, add,
         api: () => api,
         init: (svar) => {
             api = svar;
@@ -92,7 +94,11 @@ export function createPlan(latest) {
             api.intercept("zoom-scale", () => latest.current.props.zoom !== false);
             // a created task is not there yet, and SVAR would select it
             api.intercept("select-task", (e) => Boolean(e.id && api.getTask(e.id)));
-            api.on("select-task", () => latest.current.select(task(api.getState().selected.at(-1))));
+            api.on("select-task", () => {
+                const chosen = task(api.getState().selected.at(-1));
+                latest.current.select(chosen);
+                if (!quiet) latest.current.reveal(chosen);
+            });
             api.on("open-task", ({ id, mode }) => { if (id) open.set(id, mode); });
             api.on("sort-tasks", ({ key, order, add }) => {
                 if (quiet) return;
@@ -108,7 +114,10 @@ export function createPlan(latest) {
             if (sorting) sort = sorting;
             applyOpen();
             sort.forEach((s, i) => quietly("sort-tasks", { ...s, add: i > 0 }));
-            if (selected && api.getTask(selected)) quietly("select-task", { id: selected });
+            const created = arrived();
+            const id = created ?? selected;
+            if (id && api.getTask(id)) quietly("select-task", { id, ...(created ? { show: true } : {}) });
+            if (created) latest.current.reveal(task(created));
             remember();
             summarise();
             latest.current.changed(task);
@@ -120,7 +129,11 @@ export function createPlan(latest) {
             quietly("filter-tasks", { filter: ids ? (t) => ids.has(t.id) : undefined, open: Boolean(ids) });
             if (!ids) applyOpen();
         },
-        add: () => create({ target: latest.current.selectedId, place: "after" }),
+        /** Selects a task and brings it into view, with the branches above it opened. */
+        show: (id) => {
+            for (let up = task(id)?.parent; up; up = task(up)?.parent) api.exec("open-task", { id: up, mode: true });
+            api.exec("select-task", { id, show: true });
+        },
         /** Opens or closes every branch; a branch that loads its tasks stays as it is. */
         openAll: (mode) => {
             const { tasks } = read();
