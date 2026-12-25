@@ -6,7 +6,7 @@ import { stageOf } from "./tokens.js";
 
 /**
  * A tour's props as driver.js' options.
- * @param {{ element: Element, props: object, labels: object, showContent: Function, onWrong: (step: object) => void }} tour
+ * @param {{ element: Element, props: object, labels: object, showContent: Function, onWrong: (step: object, isValue: boolean) => void }} tour
  * @param {object} events what the tour does at each turn, such as onNextClick
  */
 export function tourOptions({ element, props, labels: texts, showContent, onWrong }, events) {

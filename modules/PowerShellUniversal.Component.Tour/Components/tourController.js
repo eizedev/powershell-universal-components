@@ -5,7 +5,7 @@ import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { isReady, isWrong, watchSilent } from "./steps.js";
+import { isReady, isWrong, offerNext, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
@@ -55,7 +55,7 @@ class Tour {
     #place;
     #isGone = false;
     #openedOn = null;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isReady, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, reason }
     #run = null;
     #ended = null;
 
@@ -95,7 +95,9 @@ class Tour {
         this.#run?.driver.nudge(message ? asHtml(message) : undefined);
     }
 
-    #wrong(step) {
+    #wrong(step, isValue) {
+        // a click beside a step that asks for nothing is no wrong turn
+        if (!isValue && this.#run?.isReady) return;
         if (!this.#run?.busy) this.#nudge(step.feedback || this.#labels.actionNeeded);
     }
 
@@ -183,11 +185,12 @@ class Tour {
         if (!run || run.busy) return;
         const { index } = run;
         const step = this.#steps[index];
-        if (run.isReady && isWrong(run.driver.getActiveElement(), step)) {
-            this.#wrong(step);
+        // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
+        if (!run.isMissing && run.isReady && isWrong(run.driver.getActiveElement(), step)) {
+            this.#wrong(step, true);
             return;
         }
-        if (step?.onCheck) {
+        if (step?.onCheck && !run.isMissing) {
             const verdict = await whileBusy(run, () => askCheck(run.driver, this.#props[step.onCheck], this.#payload(index)));
             if (this.#run !== run || run.index !== index) return;
             if (!verdict.ok) {
@@ -203,6 +206,18 @@ class Tour {
         if (run && !run.busy) this.#go(run.index - 1, (driver) => driver.movePrevious());
     }
 
+    /** Tells the reader what to do in a step and follows it, unless nothing is left to do. */
+    #ask(target, step, popover) {
+        const run = this.#run;
+        const buttons = step.buttons ?? this.#props.buttons;
+        run.isMissing = Boolean(step.element) && !target;
+        offerNext(popover, buttons, run.isMissing);
+        run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons });
+        // driver.js holds the reader back as long as there is an instruction
+        if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
+        if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step, true) });
+    }
+
     /** What the tour does at each turn of driver.js. */
     #events() {
         return {
@@ -211,13 +226,10 @@ class Tour {
                 const step = this.#steps[index];
                 run.step?.abort();
                 run.step = new AbortController();
-                if (index > run.index) run.done.add(run.index);
+                if (index > run.index && !run.isMissing) run.done.add(run.index);
                 run.index = index;
                 run.page = currentPage();
-                run.isReady = isReady(target, step, { wasDone: run.done.has(index), buttons: step.buttons ?? this.#props.buttons });
-                // driver.js holds the reader back as long as there is an instruction
-                if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
-                if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });
+                this.#ask(target, step, popover);
                 callEndpoint(this.#props.onStep, this.#payload(index));
             },
             onHighlighted: drawRing,
@@ -239,9 +251,9 @@ class Tour {
             return;
         }
         const props = this.#props;
-        const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step) => this.#wrong(step) }, this.#events()));
+        const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isReady: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {

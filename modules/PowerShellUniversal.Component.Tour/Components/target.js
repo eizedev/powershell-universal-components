@@ -69,8 +69,11 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
-/** Whether the element changes its value without a DOM event: MUI's lists, and pickers such as PSU's dates. */
-export const isSilent = (element) => Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input, .ant-picker-input"));
+/** Whether the element is a date or time picker, in any language: MUI's has an icon, or on a phone a read-only field that opens it. */
+export const isDatePicker = (element) => Boolean(element.querySelector('.ant-picker-input, [data-testid="CalendarIcon"], [data-testid="ClockIcon"], .MuiInputBase-adornedEnd > input[readonly][aria-label]'));
 
-/** Lists and pickers PSU opens at the end of the page. They stay usable during a step. */
-export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown";
+/** Whether the element changes its value without a DOM event: MUI's lists, and pickers. */
+export const isSilent = (element) => isDatePicker(element) || Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input"));
+
+/** Lists and pickers PSU opens at the end of the page, a date picker on a phone as a dialog. They stay usable during a step. */
+export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiDialogContent-root > .MuiPickersLayout-root)";

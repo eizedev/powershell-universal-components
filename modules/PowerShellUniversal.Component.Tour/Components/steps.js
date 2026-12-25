@@ -84,9 +84,28 @@ export const isWrong = (element, step) => Boolean(element) && expectsValue(step)
 
 /** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
 export function isReady(element, step, { wasDone, buttons }) {
+    // nobody can do a step whose element did not come
+    if (!element && step.element) return true;
     // without the button Next, only the action leads on
     if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
     return (wasDone || expectsValue(step)) && !isWrong(element, step);
+}
+
+/** Next always leads on from a step whose element is missing. The step's own buttons come back with its element. */
+export function offerNext(popover, buttons, isMissing) {
+    const own = (popover.own ??= { showButtons: popover.showButtons, disableButtons: popover.disableButtons });
+    const shown = own.showButtons ?? listOf(buttons);
+    Object.assign(popover, own);
+    if (!isMissing) return;
+    if (shown) popover.showButtons = [...new Set([...shown, "next"])];
+    if (own.disableButtons) popover.disableButtons = own.disableButtons.filter((name) => name !== "next");
+}
+
+/** Whether a choice may be over: not while somebody types into a list's field, nor before the button OK of a picker that has one. */
+function endsChoice({ type, key, target }) {
+    const ok = target.closest?.(".MuiPickersLayout-root")?.querySelector(".MuiPickersLayout-actionBar button:last-of-type");
+    if (ok) return type === "click" && ok.contains(target);
+    return type === "click" || key === "Enter";
 }
 
 /**
@@ -97,7 +116,7 @@ export function watchSilent(element, step, signal, { done, onWrong }) {
     if (!eventsOf(step).includes("change") || !isSilent(element)) return;
     const isRight = valueRule(step);
     let last = valueOf(element);
-    const look = () => setTimeout(() => {
+    const look = (event) => endsChoice(event) && setTimeout(() => {
         const value = valueOf(element);
         if (signal.aborted || value === last) return;
         last = value;
@@ -110,17 +129,17 @@ export function watchSilent(element, step, signal, { done, onWrong }) {
 /**
  * One step for driver.js.
  * @param {object} step what New-UDTourStep returned
- * @param {{ labels: object, onWrong: (step: object) => void }} context
+ * @param {{ labels: object, onWrong: (step: object, isValue: boolean) => void }} context
  */
 export function driveStep(step, { labels, onWrong }) {
-    const wrong = () => onWrong(step);
+    const wrong = (isValue) => onWrong(step, isValue);
     return {
         ...sharedOptions(step),
-        ...advanceOf(step, wrong),
+        ...advanceOf(step, () => wrong(true)),
         ...(step.element ? { element: () => findTarget(step.element) } : {}),
         allowedElements: allowed(step.allowElement),
         // a click beside the element of an action step is a wrong turn
-        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && wrong()) } : {}),
+        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && wrong(false)) } : {}),
         data: step,
         popover: {
             ...popoverOptions(step),

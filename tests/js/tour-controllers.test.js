@@ -483,9 +483,87 @@ test("a step asks for nothing once its value is right or it was done, but an act
     assert.equal(ready("lab", site), true);
     assert.equal(ready("Paris", site, { wasDone: true }), false);
     assert.equal(ready("lab", site, { buttons: [] }), false, "no button leads on");
+    assert.equal(isReady(undefined, { ...site, element: "site" }, {}), true, "nobody can do a step whose element is missing");
     for (const advanceOn of ["Submit", "KeyPress", "Click"]) assert.equal(ready("lab", { ...site, advanceOn }), false, advanceOn);
     assert.equal(ready("x", { advanceOn: "Change" }), false);
     assert.equal(ready("x", { advanceOn: "Change" }, { wasDone: true }), true);
+});
+
+/** A list or a picker of the page. */
+function fieldOf(value, type) {
+    return Object.assign(new EventTarget(), {
+        value, type: "text", querySelectorAll: () => [], matches: (css) => css === "input, textarea, select",
+        querySelector: (css) => (css.includes(type === "picker" ? "CalendarIcon" : ".MuiSelect-select") ? {} : null)
+    });
+}
+
+/** Shows a step at a field, and says what the window asks for and what the tour did. */
+function stepAt(field, step) {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    tourOf({ steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }] }).run({ action: "start" });
+    const driver = Object.assign(drivers.at(-1), { advance: () => driver.moves.push("advance") });
+    const popover = {};
+    const show = (target, index) => (popover.instruction = undefined, driver.options.onHighlightStarted(target, { popover }, { index }));
+    show(field, 0);
+    const count = (name) => driver.moves.filter((move) => move.startsWith(name)).length;
+    return { popover, show, options: driver.options.steps[0], did: () => [count("advance"), count("nudge")] };
+}
+
+test("a list and a picker lead on when the choice is over, not before", async () => {
+    // changes the value, then the event the page has for it
+    const act = async (field, value, type, target = {}, key) => {
+        field.value = value;
+        globalThis.document.dispatchEvent(Object.defineProperty(Object.assign(new Event(type), { key }), "target", { value: { closest: () => null, ...target } }));
+        await settled();
+    };
+    for (const type of ["list", "picker"]) {
+        const field = fieldOf("", type);
+        const step = stepAt(field, {});
+        await act(field, "La", "keyup", {}, "a");
+        assert.deepEqual(step.did(), [0, 0], "typing is no choice yet");
+        await act(field, "Paris", "click");
+        assert.deepEqual(step.did(), [0, 1]);
+        await act(field, "lab", "keyup", {}, "Enter");
+        assert.deepEqual(step.did(), [1, 1]);
+    }
+    const ok = { contains: (target) => target.isOk };
+    const inPicker = (isOk) => ({ isOk, closest: (css) => (css.includes("MuiPickersLayout") ? { querySelector: () => ok } : null) });
+    const date = fieldOf("", "picker");
+    const step = stepAt(date, {});
+    await act(date, "Paris", "click", inPicker(false));
+    assert.deepEqual(step.did(), [0, 0], "with a button OK, only that ends the choice");
+    await act(date, "lab", "click", inPicker(true));
+    assert.deepEqual(step.did(), [1, 0]);
+});
+
+test("a step whose element is missing holds nobody, and does not count as done", async () => {
+    const asked = { title: "a", element: "site", advanceOn: "Change", instruction: "Choose Lab." };
+    const steps = [{ buttons: ["Previous"], disabledButtons: ["Next"] }, { expectedValue: "Lab" }, { expectedPattern: "^Lab$" }, { onCheck: "check" }];
+    for (const more of steps) {
+        const tour = tourOf({ steps: [{ ...asked, ...more }, { title: "b" }], check: () => assert.fail("nothing to check") });
+        tour.run({ action: "start" });
+        const driver = drivers.at(-1);
+        // the stand-in driver.js has for it
+        driver.getActiveElement = () => fieldOf("");
+        const { showButtons = ["next"], disableButtons = [] } = driver.options.steps[0].popover;
+        assert.ok(showButtons.includes("next") && !disableButtons.includes("next"), "Next is there");
+        driver.options.onNextClick();
+        await settled();
+        assert.equal(tour.read().index, 1, JSON.stringify(more));
+        tour.run({ action: "stop" });
+    }
+    const { popover, show, options, did } = stepAt(undefined, { ...asked, expectedValue: undefined });
+    assert.equal(popover.instruction, undefined);
+    const beside = (isInList) => options.onInteraction(null, null, { region: "outside", event: { target: { closest: () => (isInList ? {} : null) } } });
+    beside(false);
+    assert.deepEqual(did(), [0, 0], "nothing is asked, so no click is wrong");
+    show(fieldOf("lab"), 1);
+    show(fieldOf("lab"), 0);
+    assert.equal(popover.instruction, "Choose Lab.", "its element is there now");
+    beside(true);
+    assert.deepEqual(did(), [0, 0]);
+    beside(false);
+    assert.deepEqual(did(), [0, 1]);
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */
