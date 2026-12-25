@@ -33,7 +33,7 @@ The [datagrid example](index.md#datagrid-that-readers-rearrange) shows the `$Eve
 
 ## Size
 
-The module's bundle is about 6.7 MB: it carries Perspective's WebAssembly, so the engine needs no
+The module's bundle is about 7.5 MB: it carries Perspective's WebAssembly, so the engine needs no
 internet access. The browser downloads it once and caches it; PSU runs it for every Perspective
 component on a page, and only the first run sets the engine up, the others share it (one Web Worker per
 page).

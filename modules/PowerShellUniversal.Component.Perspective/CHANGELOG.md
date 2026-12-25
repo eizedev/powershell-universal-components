@@ -13,6 +13,8 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- Perspective 5.13.1, with a fix for touch screens and iOS ([#562](https://github.com/eizedev/powershell-universal-components/issues/562)).
+- **Close** on the only view starts it again from the parameters, so a reader is never left with an empty viewer ([#562](https://github.com/eizedev/powershell-universal-components/issues/562)).
 - The shared light and dark detection watches the new ECharts theme properties ([#362](https://github.com/eizedev/powershell-universal-components/issues/362), [#397](https://github.com/eizedev/powershell-universal-components/issues/397), [#367](https://github.com/eizedev/powershell-universal-components/issues/367), [#368](https://github.com/eizedev/powershell-universal-components/issues/368), [#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - All viewers on a page share one light and dark detection ([#257](https://github.com/eizedev/powershell-universal-components/issues/257)).
 - The bundle loads Perspective's themes with webpack's own CSS support ([#321](https://github.com/eizedev/powershell-universal-components/issues/321)).
@@ -25,6 +27,7 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 - New `columnNames` with the same rows reach the viewer at once.
 - In dark mode, the chart picker no longer turns white under the mouse.
+- The status bar and the settings follow the app's light or dark mode, not the operating system's ([#562](https://github.com/eizedev/powershell-universal-components/issues/562)).
 - The viewer frees a half-built table when new rows hold a value the table refuses.
 - `-Filter` accepts the expression columns of `-Config`; a number expression takes number values ([#569](https://github.com/eizedev/powershell-universal-components/issues/569), [#571](https://github.com/eizedev/powershell-universal-components/pull/571), thanks @jay23606).
 

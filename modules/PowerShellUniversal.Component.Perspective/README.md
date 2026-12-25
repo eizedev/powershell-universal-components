@@ -46,7 +46,7 @@ configuration panel load base map tiles from OpenStreetMap or VersaTiles when a 
 
 ## License
 
-MIT. Includes Perspective 5.7 (`@perspective-dev/*`, Apache-2.0) with regular-table (Apache-2.0); the
+MIT. Includes Perspective (`@perspective-dev/*`, Apache-2.0) with regular-table (Apache-2.0); the
 other runtime packages are under MIT, ISC and, for two small helpers of Perspective's WebAssembly
 packaging (`buffer-pipe`, `leb128`), MPL-2.0. Their licence texts are in `THIRD-PARTY-NOTICES.txt` of the
 built module.
