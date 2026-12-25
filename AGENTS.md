@@ -185,7 +185,7 @@ pivot module before pivotkit merges it:
   pass. Read the release notes for changed defaults of the options in `Components/options.js` and
   look at the demo's month, week and timeline pages before the merge.
 - A new `@svar-ui/react-gantt` version (also a Dependabot pull request) needs `node build/gantt-icons.js`.
-  `tests/js/gantt*.test.js`, `tests/browser/site-gantt.spec.mjs` and the Gantt demo spec on PSU must pass: the module
+  `tests/js/gantt*.test.js`, `tests/browser/site-gantt*.spec.mjs` and the Gantt demo spec on PSU must pass: the module
   intercepts its actions and reads its `wx-*` classes.
 - A new `survey-core` version (also a Dependabot pull request) needs `node build/survey-definition-keys.js`, which
   writes the keys and types a definition may use; `tests/js/survey-upstream.test.js` fails until then.
