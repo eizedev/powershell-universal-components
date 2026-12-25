@@ -14,8 +14,9 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 - A mapping can also be a script block. It computes the value from the row in `$_`. A `DateTime` of the row is
   ISO 8601 text in `$_`: write `[datetime]$_.Due` to compare or format it.
 - Without a mapping, the command reads the column of the same name.
-- The tasks come back one by one. You can filter and sort them, but keep the objects: `Select-Object -Property`
-  makes others, which lose their fields and details.
+- The tasks come back one by one. You can sort and filter them, but keep the objects: `Select-Object -Property`
+  makes others, which lose their fields and details. A filter sees the task, not the row. To decide what a reader may
+  see, filter the rows first ([Security](events.md#security)).
 
 `-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns. It takes several
 lists as well (`-Tasks $servers, $clients`): an id must be unique over all of them.
@@ -34,12 +35,7 @@ columns no task has.
 
 - Give the dates of the rows as `DateTime` or `DateOnly` values or as ISO 8601 text (`2026-12-14` or `2026-12-14T22:00`).
 - Dates are shown as written, so every reader sees the same day. An offset in a text is dropped, not applied.
-- `Invoke-RestMethod` and `ConvertFrom-Json` turn a text with an offset into the server's time before the module
-  sees it. On a server in UTC, `2026-12-14T00:00:00+01:00` becomes 23:00 on the 13th. Keep the text with
-  `ConvertFrom-Json -DateKind String` (PowerShell 7.5 or later):
-  `(Invoke-WebRequest $uri).Content | ConvertFrom-Json -DateKind String`.
-  In PowerShell 7.4, convert to the time zone of the plan:
-  `-Start { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetimeoffset]$_.Start, 'Europe/Berlin') }`, and `-End` the same way.
+  PowerShell applies the offset of dates in JSON before: [Dates from a REST API](sources.md#dates-from-a-rest-api).
 - A date without a time is a whole day. The end is the last day of the task: a task from the 14th to the
   16th lasts three days.
 - `-ExclusiveEnd` is for ends that name the first moment after the task, as iCalendar does.

@@ -1,5 +1,5 @@
 ---
-description: "Tasks from other tools in New-UDGantt: a button in a PSU table that adds an issue to the plan, and a PSU endpoint for webhooks and scripts."
+description: "Tasks from other tools in New-UDGantt: a button in a PSU table that adds an issue to the plan, and a PSU endpoint for webhooks and scripts, and dates from a REST API."
 ---
 
 # Tasks from other tools
@@ -55,5 +55,18 @@ An open chart shows such a task when it asks for its tasks again:
 [New data from PowerShell](data.md#new-data-from-powershell).
 
 `-Role` names who may call it. Check every value that comes in, as for the chart's own events ([Security](events.md#security)).
+
+## Dates from a REST API
+
+`Invoke-RestMethod` and `ConvertFrom-Json` turn a text with an offset into the server's time before the module sees
+it. On a server in UTC, `2026-12-14T00:00:00+01:00` becomes 23:00 on the 13th. Convert such dates to the time zone of
+the plan:
+
+```powershell
+$inZone = { param($date) if ($date -match '(Z|[+-]\d\d:\d\d)$') { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetimeoffset]$date, 'Europe/Berlin') } else { $date } }
+$tasks = Invoke-RestMethod $uri | ConvertTo-UDGanttData -Start { & $inZone $_.Start } -End { & $inZone $_.End }
+```
+
+From PowerShell 7.5, `(Invoke-WebRequest $uri).Content | ConvertFrom-Json -DateKind String` keeps the text instead.
 
 Next: [Export](export.md).

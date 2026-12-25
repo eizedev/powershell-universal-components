@@ -32,16 +32,21 @@ Describe 'ConvertTo-UDGanttData' {
         (Get-Plan | Group-Object { $_.fields.owner }).Name | Should -Be 'Kim', 'Noa', 'Sam'
         (Get-Plan)[1].id, (Get-Plan)[1].fields.owner | Should -Be 'Sam', 'Sam'
     }
-    It 'keeps the day of a date with an offset that PowerShell read as the time of the server' {
-        $row = '{"Id":1,"Start":"2026-12-14T00:00:00+01:00"}' | ConvertFrom-Json
-        ($row | ConvertTo-UDGanttData -Start { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetimeoffset]$_.Start, 'Europe/Berlin') }).start | Should -Be '2026-12-14'
+    It 'keeps the day of a date with an offset the way docs/gantt/sources.md shows, and every other date' {
+        $page = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../docs/gantt/sources.md') -Raw
+        $page -match '(?m)^(\$inZone = .+)\n(\$tasks = .+)$' | Should -BeTrue
+        $json = '[{"Id":1,"Kind":"summary"},{"Id":2,"Parent":1,"Start":"2026-12-14T00:00:00+01:00","End":"2026-12-16T00:00:00+01:00"},{"Id":3,"Start":"2026-12-14","End":"2026-12-15"},{"Id":4,"Start":"2026-12-14T09:00:00","End":null}]'
+        $code = ($Matches[1], $Matches[2] -join "`n").Replace('Invoke-RestMethod $uri', "'$json' | ConvertFrom-Json")
+        $ErrorActionPreference = 'Stop'
+        . ([scriptblock]::Create($code))
+        $tasks | ForEach-Object { "$($_.start) $($_.end)" } | Should -Be ' ', '2026-12-14 2026-12-16', '2026-12-14 2026-12-15', '2026-12-14T09:00:00 '
     }
     It 'makes tasks of a class: PowerShell Universal empties PSCustomObjects a script returns one by one' {
         $task = Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData
         $task.PSObject.BaseObject.GetType().FullName | Should -BeLike 'UDGantt.Task_*'
         $copy = $task.PSObject.Copy(); $copy.title = 'changed'
         $task.title | Should -Not -Be 'changed'
-        (New-UDGantt -Tasks $copy).tasks[0].PSObject.TypeNames | Should -Contain 'UDGantt.Task'
+        $copy.PSObject.TypeNames | Should -Contain 'UDGantt.Task'
         $null -eq $task.end -and $null -eq $task.parent -and $null -eq $task.progress | Should -BeTrue
     }
     It 'writes a date of the rows in the details and the further columns without its decimals' {
