@@ -19,6 +19,7 @@ function New-UDTourStep {
         PSU components below the text, such as a picture or a link.
     .PARAMETER Page
         The page of the app the step is on, such as '/orders', without the app's own address. The tour opens it.
+        New-UDTour has to be there within ten seconds.
     .PARAMETER Side
         Where the window stands beside the element: Top, Right, Bottom (without it), Left, or Over it. It moves when
         there is no room.
@@ -42,7 +43,7 @@ function New-UDTourStep {
         date pickers, but not in a date picker with -Variant static.
     .PARAMETER ExpectedValue
         The values that are right, in any case. A checkbox or switch has 'true' or 'false', a list or a radio
-        group the text it shows or its value.
+        group the text it shows or its value. With -AdvanceOn Change or Input, Next checks it too.
     .PARAMETER ExpectedPattern
         A regular expression the value has to match, in any case, such as '^SRV-\d+$'. The browser reads it, so
         write it as for JavaScript.
