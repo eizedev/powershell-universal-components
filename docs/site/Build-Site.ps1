@@ -117,7 +117,8 @@ function ConvertTo-SiteValue([object]$Value) {
         foreach ($key in $Value.Keys) { $out[[string]$key] = ConvertTo-SiteValue $Value[$key] }
         return $out
     }
-    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+    # a Gantt task is an object of a class (Private/Task.cs of that module)
+    if ($Value -is [System.Management.Automation.PSCustomObject] -or $Value.PSObject.TypeNames -contains 'UDGantt.Task') {
         $out = [ordered]@{}
         foreach ($p in $Value.PSObject.Properties) { $out[$p.Name] = ConvertTo-SiteValue $p.Value }
         return $out
