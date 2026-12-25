@@ -12,6 +12,13 @@ screen, with the mouse, a finger or the keyboard.
 
 --8<-- "examples/what-is-in-the-server-room.md"
 
+![The video player in the light theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](../assets/media-video-light.png#only-light)
+![The video player in the dark theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](../assets/media-video-dark.png#only-dark)
+
+The gear holds the speed and the language of the subtitles. The button beside it is picture in picture: the film goes on
+in a small window above other pages, in browsers that offer it. On an iPhone, a reader can also send the film to a TV with
+AirPlay.
+
 ## Files
 
 The film above belongs to this site: [use your own](pictures.md#where-pictures-may-come-from). The module takes files, not

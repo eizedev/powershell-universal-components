@@ -24,6 +24,11 @@ New-UDSurvey -Definition @{
 }
 ```
 
+The incident review of the [showcase app](demo.md) is such a definition, read from a JSON file:
+
+![A survey form in the light theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](../assets/survey-form-incident-light.png#only-light)
+![A survey form in the dark theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](../assets/survey-form-incident-dark.png#only-dark)
+
 The keys and types are SurveyJS's own, described in the
 [SurveyJS documentation](https://surveyjs.io/form-library/documentation/design-survey/create-a-simple-survey).
 The commands cover the common fields. A definition adds rating, ranking, matrix, image picker, signature, and

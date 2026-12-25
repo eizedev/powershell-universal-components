@@ -57,6 +57,12 @@ can repeat entries too. This page adds:
 `-OnFinish` checks every server again and shows one request per server. How it works:
 [Groups and repeating entries](fields.md#groups-and-repeating-entries).
 
+![A survey form in the light theme: the second server has the name of the first one, and the message from PowerShell stands at its field](../assets/survey-form-refused-light.png#only-light)
+![A survey form in the dark theme: the second server has the name of the first one, and the message from PowerShell stands at its field](../assets/survey-form-refused-dark.png#only-dark)
+
+![A survey form in the light theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-light.png#only-light)
+![A survey form in the dark theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-dark.png#only-dark)
+
 ## Can a form come from a table?
 
 ![Onboarding page in the light theme: External is chosen and the fields company and contract end show, and the open panel Code of this example shows the CSV file with these two rows and their condition](../assets/survey-showcase-onboarding-light.png#only-light)
