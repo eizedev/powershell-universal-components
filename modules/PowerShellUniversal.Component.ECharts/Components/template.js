@@ -4,7 +4,7 @@
  * format from formatters.js. Nothing is evaluated: the template is split once, then only filled in.
  */
 import { resolveColumn } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { escapeHtml } from "./html.js";
 
 const PLACEHOLDER = /\{([^{}:]+)(?::([^{}]+))?\}/g;

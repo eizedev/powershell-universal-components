@@ -2,7 +2,7 @@
 # examples and the reference are generated first by docs/site/Build-Site.ps1 (see docs/development/).
 [project]
 site_name = "powershell-universal-components"
-site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, a Perspective datagrid, pivot and charts, forms whose fields depend on each other, and guided tours"
+site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, a Perspective datagrid, pivot and charts, forms whose fields depend on each other, carousels, galleries, key figures and videos, and guided tours"
 site_url = "https://powershell-universal-components.eize.dev/"
 repo_url = "https://github.com/eizedev/powershell-universal-components"
 repo_name = "eizedev/powershell-universal-components"
@@ -115,6 +115,16 @@ nav = [
     { "Commands and parameters" = "survey/reference.md" },
     { "Showcase app (demo)" = "survey/demo.md" },
   ] },
+  { "Media" = [
+    { "Overview" = "media/index.md" },
+    { "Key figures" = "media/numbers.md" },
+    { "Carousel" = "media/carousel.md" },
+    { "Pictures" = "media/pictures.md" },
+    { "Video" = "media/video.md" },
+    { "Themes" = "media/themes.md" },
+    { "Commands and parameters" = "media/reference.md" },
+    { "Showcase app (demo)" = "media/demo.md" },
+  ] },
   { "Tour" = [
     { "Overview" = "tour/index.md" },
     { "Steps" = "tour/steps.md" },
@@ -148,10 +158,13 @@ PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder
 pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
 (`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar),
 PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts),
-PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library) and
-PowerShellUniversal.Component.Tour (`New-UDTour`, guided tours, hints and a checklist, built on driver.js), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
+PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library),
+PowerShellUniversal.Component.Tour (`New-UDTour`, guided tours, hints and a checklist, built on driver.js) and
+PowerShellUniversal.Component.Media (`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare`, `New-UDNumber` and
+`New-UDVideo`: carousels, galleries, before and after, key figures and videos), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
 PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo,
-PowerShellUniversal.Component.Survey.Demo and PowerShellUniversal.Component.Tour.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Survey.Demo, PowerShellUniversal.Component.Media.Demo and
+PowerShellUniversal.Component.Tour.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
@@ -162,6 +175,7 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 "EventCalendar module" = ["eventcalendar/*.md"]
 "Perspective module" = ["perspective/*.md"]
 "Survey module" = ["survey/*.md"]
+"Media module" = ["media/*.md"]
 "Tour module" = ["tour/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]

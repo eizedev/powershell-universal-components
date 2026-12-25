@@ -1,7 +1,8 @@
 // Tests for the EventCalendar module's browser code that runs without a page. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blockSummary, blockText, normalizeBlocks, safeUrl } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
+import { safeUrl } from "../../shared/js/address.js";
+import { blockSummary, blockText, normalizeBlocks } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
 import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
 import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/types.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";

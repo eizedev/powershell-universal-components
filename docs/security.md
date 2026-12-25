@@ -75,10 +75,14 @@ the most an Excel cell holds.
   addresses in `-AllowedUrl` only; an allowed server may redirect a picture or a video elsewhere
   ([What a definition may do](survey/schema.md#what-a-definition-may-do)). A form built with the commands calls only
   its app's own script blocks.
+- **Media**: the browser loads the pictures, videos and subtitles the app names, from any server unless
+  `-AllowedUrl` limits it ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
+  commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
+  opens only when a reader clicks it.
 - **Tour** makes none, except the pictures an app's own `-Content` names.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey and tour showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media and tour showcases make none.
 
 ## Each module
 
@@ -87,4 +91,5 @@ the most an Excel cell holds.
 - [Event calendar: security](eventcalendar/events.md#security)
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
 - [Survey: security](survey/events.md#security), [what a definition may do](survey/schema.md#what-a-definition-may-do)
+- [Media: where pictures may come from](media/pictures.md#where-pictures-may-come-from)
 - [Tour: security](tour/events.md#security)

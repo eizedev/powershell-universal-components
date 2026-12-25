@@ -2,7 +2,8 @@
 // author's definition. The form itself: survey-form.test.js. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressRule, frameRule, imageRule } from "../../modules/PowerShellUniversal.Component.Survey/Components/address.js";
+import { addressRule } from "../../shared/js/address.js";
+import { frameRule, imageRule } from "../../modules/PowerShellUniversal.Component.Survey/Components/address.js";
 import { callEndpoint, componentsIn, errorsIn, isFailure, parseAnswer } from "../../modules/PowerShellUniversal.Component.Survey/Components/answer.js";
 import { HIDE_EMPTY, prepareDefinition } from "../../modules/PowerShellUniversal.Component.Survey/Components/definition.js";
 import { fill, LABEL_KEYS, labelsOf, languageOf } from "../../modules/PowerShellUniversal.Component.Survey/Components/labels.js";

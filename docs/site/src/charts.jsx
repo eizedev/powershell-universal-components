@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar, the survey form and the tour go into the page, as
- * in PSU (perspective.js, eventcalendar.js, survey.js and tour.jsx say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form, the media module and the tour go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js, media.js and tour.jsx say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -26,11 +26,12 @@ const EVENTS = {
     onClick: "-OnClick", onSelect: "-OnSelect", onZoom: "-OnZoom", onLegendChange: "-OnLegendChange",
     onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate",
     onEventClick: "-OnEventClick", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction",
+    onPlay: "-OnPlay", onPause: "-OnPause", onEnd: "-OnEnd",
     onValidateStep: "-OnValidateStep", onStepChange: "-OnStepChange", onFinish: "-OnFinish"
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, tour) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, media, tour) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -95,18 +96,23 @@ function noteAppLinks(el) {
     });
 }
 
-function propsOf(example, el, listScripts) {
-    const props = { ...example.props, ...listScripts?.(example.props, example.answers) };
+function withEvents(source, el) {
+    const props = { ...source };
     for (const [key, name] of Object.entries(EVENTS)) {
         if (props[key] === "__event__") {
             props[key] = (data) => showEvent(el, name, data);
         }
     }
-    // an example of the tour module holds several components, each with its own events
-    if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
     // -TemplateStore: no server here, so the store holds nothing yet
     if (props.onListTemplates) props.onListTemplates = async () => [{ templates: "[]", failed: false }];
     return props;
+}
+
+function propsOf(example, el, { listScripts, renderer }) {
+    const props = withEvents({ ...example.props, ...listScripts?.(example.props, example.answers) }, el);
+    // an example of the tour module holds several components, each with its own events
+    if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
+    return renderer ? { ...props, render: renderer((part) => withEvents(part, el)) } : props;
 }
 
 // as PSU's withComponentFeatures (read in universal-dashboard 1.1.2, index.js and dist/index.js):
@@ -123,7 +129,12 @@ const roots = new Map();
 
 // the components each example type draws, loaded on demand; all but ECharts come with their stylesheets
 // as text
+const media = (type) => async () => {
+    const m = await import(/* webpackChunkName: "media" */ "./media.js");
+    return { Component: m.components[type], pageStyles: m.pageStyles, renderer: m.mediaRender };
+};
 const COMPONENTS = {
+    ...Object.fromEntries(["ud-carousel", "ud-gallery", "ud-image-compare", "ud-number", "ud-number-group", "ud-media-video"].map((type) => [type, media(type)])),
     echarts: async () => ({ Component: EChart }),
     perspective: async () => {
         const m = await import(/* webpackChunkName: "perspective" */ "./perspective.js");
@@ -235,10 +246,10 @@ async function mount(el) {
             throw new Error(`no example "${id}" in examples.json`);
         }
         const load = COMPONENTS[example.component] || COMPONENTS.echarts;
-        const { Component, styles, pageStyles, listScripts } = await load();
+        const { Component, styles, pageStyles, ...parts } = await load();
         root = createRoot(styles ? isolatedContainer(el, styles) : pageStyles ? pageContainer(el, pageStyles) : el);
         roots.set(el, root);
-        root.render(<WithState Component={Component} props={propsOf(example, el, listScripts)} />);
+        root.render(<WithState Component={Component} props={propsOf(example, el, parts)} />);
         selectOnOpen(el);
     } catch (e) {
         if (!root) {

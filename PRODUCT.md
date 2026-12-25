@@ -1,7 +1,7 @@
 # What the modules are (and are not)
 
-The modules add charts, a datagrid, a pivot report builder, an event calendar, forms and guided tours to PowerShell
-Universal (PSU) apps.
+The modules add charts, a datagrid, a pivot report builder, an event calendar, forms, pictures,
+videos and key figures, and guided tours to PowerShell Universal (PSU) apps.
 Each is a PowerShell module you install on its own. You pass the data as it comes, from SQL, REST
 or any PowerShell command, and the component draws it in the browser. A form works the other way: a
 reader fills it in, and your script gets the answers. A tour explains the app around it. This page says who the
@@ -22,8 +22,9 @@ I check every change against these three roles.
 
 | Not | Instead |
 | --- | --- |
-| A chart, pivot, calendar, grid, form or tour engine of their own | Apache ECharts, pivotkit, EventCalendar, Perspective, SurveyJS and driver.js draw. The modules connect them to PSU |
+| A chart, pivot, calendar, grid, form or tour engine of their own | Apache ECharts, pivotkit, EventCalendar, Perspective, SurveyJS, Swiper, Video.js and driver.js draw. The modules connect them to PSU |
 | A replacement for PSU's own forms | `New-UDForm` and `New-UDStepper` stay the choice for a form whose fields are always the same and that takes one entry ([when they are enough](docs/survey/index.md#next-to-psus-own-form)) |
+| A replacement for PSU's own cards and pictures | `New-UDCard` and `New-UDImage` stay the choice for one card and one picture ([when they are enough](docs/media/index.md#next-to-psus-own-components)) |
 | Access control for data | remove the rows and columns a reader must not see before `-Data` |
 | A UI framework next to PSU's | the components use the React that PSU provides and follow PSU's light and dark theme |
 | A product of Devolutions | an independent, MIT-licensed project |

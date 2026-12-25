@@ -124,7 +124,7 @@ function New-UDSurvey {
         [AllowNull()][object]$Context,
         [string]$ActiveStep,
         [switch]$ClearDependent,
-        [ValidateScript({ Test-UDSurveyAddress $_ })][string[]]$AllowedUrl,
+        [ValidateScript({ Test-PSUComponentAddress $_ })][string[]]$AllowedUrl,
         [switch]$Review,
         [string]$FinishText,
         [string]$Locale,

@@ -1,5 +1,5 @@
 import { resolveColumn } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { html, trusted } from "./html.js";
 import { num, unique, displayName, titleOf, plotTop, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";

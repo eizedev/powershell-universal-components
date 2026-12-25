@@ -1,0 +1,1186 @@
+/*
+ * The look of the media components. Every visual value is a token; literals live only in the
+ * --psu-default-media-* declarations below (light, then dark); tests/js/media-tokens.test.js fails on any other,
+ * except hairlines (1px), 0, 50 % and 100 % shapes. Three layers, the first one set wins:
+ *   1. --psu-media-*    set on :root by the app's stylesheet, for these components only;
+ *   2. --psu-chart-*    the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-media-* below: PSU's own look, per mode.
+ * The resolved values are --udmd-*.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udmd {
+    --psu-default-media-accent: #1976d2;
+    --psu-default-media-text: rgba(0, 0, 0, 0.87);
+    --psu-default-media-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-media-border: #dcdfe4;
+    --psu-default-media-surface: #ffffff;
+    --psu-default-media-field: #f1f3f5;
+    --psu-default-media-good: #2e7d32;
+    --psu-default-media-bad: #c62828;
+    /* the same in both modes */
+    /* behind text and controls that stand over a picture */
+    --psu-default-media-overlay: rgba(0, 0, 0, 0.72);
+    --psu-default-media-on-overlay: #ffffff;
+    /* of a card outside PSU's own Paper */
+    --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    /* how much of a colour the ground behind an icon, a change and a number under the mouse takes */
+    --psu-default-media-tint: 8%;
+    --psu-default-media-font-size: 14px;
+    --psu-default-media-font-size-small: 12px;
+    --psu-default-media-font-size-title: 18px;
+    /* the number of New-UDNumber; -Size makes it smaller or larger */
+    --psu-default-media-font-size-number: 32px;
+    --psu-default-media-font-size-number-small: 22px;
+    --psu-default-media-font-size-number-large: 48px;
+    --psu-default-media-font-weight-title: 600;
+    --psu-default-media-font-weight-number: 600;
+    /* the widest digit, as a part of the font size: makes a long number fit its card */
+    --psu-default-media-digit-width: 0.62;
+    --psu-default-media-line-height: 1.4;
+    --psu-default-media-line-height-number: 1.15;
+    --psu-default-media-radius: 4px;
+    --psu-default-media-space-1: 4px;
+    --psu-default-media-space-2: 8px;
+    --psu-default-media-space-3: 12px;
+    --psu-default-media-space-4: 16px;
+    --psu-default-media-control-size: 36px;
+    --psu-default-media-icon-size: 20px;
+    /* the icon beside a number */
+    --psu-default-media-icon-size-number: 20px;
+    --psu-default-media-dot-size: 8px;
+    /* what a finger can hit around a dot */
+    --psu-default-media-dot-target: 24px;
+    --psu-default-media-disabled-opacity: 0.38;
+    --psu-default-media-dot-opacity: 0.75;
+    --psu-default-media-thumbnail-opacity: 0.6;
+    /* a slide of the types Cards and Coverflow */
+    --psu-default-media-slide-width: 280px;
+    --psu-default-media-stack-width: 420px;
+    --psu-default-media-image-ratio: 16 / 9;
+    /* what a finger can hit of a button, a dot or a link */
+    --psu-default-media-touch-target: 44px;
+    /* so that a picture over the whole width leaves room for the rest of the page */
+    --psu-default-media-max-height: 480px;
+    --psu-default-media-thumbnail-width: 96px;
+    /* the narrowest column of New-UDNumberGroup */
+    --psu-default-media-column: 200px;
+    /* the divider of two pictures */
+    --psu-default-media-line-width: 2px;
+    --psu-default-media-line-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+    /* the ring around what has the focus, and around the current small picture */
+    --psu-default-media-ring-width: 2px;
+    /* how long a colour or a size takes to change under the mouse */
+    --psu-default-media-duration: 0.2s;
+    /* the smallest square of the gallery's grid */
+    --psu-default-media-tile: 180px;
+    /* the gallery's layouts Rows and Masonry */
+    --psu-default-media-row-height: 200px;
+    --psu-default-media-masonry-column: 240px;
+    /* how much a picture grows under the mouse */
+    --psu-default-media-zoom: 1.04;
+    /* the page behind an enlarged picture */
+    --psu-default-media-backdrop: #000000;
+    color-scheme: light;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udmd {
+    --psu-default-media-accent: #90caf9;
+    --psu-default-media-text: rgba(255, 255, 255, 0.87);
+    --psu-default-media-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-media-border: #3a3a3a;
+    --psu-default-media-surface: #1f1f1f;
+    --psu-default-media-field: #2a2a2a;
+    --psu-default-media-good: #81c784;
+    --psu-default-media-bad: #ef9a9a;
+    color-scheme: dark;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udmd {
+    --udmd-accent: var(--psu-media-accent, var(--psu-chart-accent, var(--psu-default-media-accent)));
+    --udmd-text: var(--psu-media-text, var(--psu-chart-text, var(--psu-default-media-text)));
+    --udmd-muted: var(--psu-media-muted, var(--psu-chart-muted, var(--psu-default-media-muted)));
+    --udmd-border: var(--psu-media-border, var(--psu-chart-grid, var(--psu-default-media-border)));
+    --udmd-surface: var(--psu-media-surface, var(--psu-default-media-surface));
+    --udmd-field: var(--psu-media-field, var(--psu-default-media-field));
+    --udmd-good: var(--psu-media-good, var(--psu-chart-rise, var(--psu-default-media-good)));
+    --udmd-bad: var(--psu-media-bad, var(--psu-chart-fall, var(--psu-default-media-bad)));
+    --udmd-overlay: var(--psu-media-overlay, var(--psu-default-media-overlay));
+    --udmd-on-overlay: var(--psu-media-on-overlay, var(--psu-default-media-on-overlay));
+    --udmd-shadow: var(--psu-media-shadow, var(--psu-default-media-shadow));
+    --udmd-tint: var(--psu-media-tint, var(--psu-default-media-tint));
+    --udmd-font-size: var(--psu-media-font-size, var(--psu-chart-font-size, var(--psu-default-media-font-size)));
+    --udmd-font-size-small: var(--psu-media-font-size-small, var(--psu-default-media-font-size-small));
+    --udmd-font-size-title: var(--psu-media-font-size-title, var(--psu-default-media-font-size-title));
+    --udmd-font-size-number: var(--psu-media-font-size-number, var(--psu-default-media-font-size-number));
+    --udmd-font-size-number-small: var(--psu-media-font-size-number-small, var(--psu-default-media-font-size-number-small));
+    --udmd-font-size-number-large: var(--psu-media-font-size-number-large, var(--psu-default-media-font-size-number-large));
+    --udmd-font-weight-title: var(--psu-media-font-weight-title, var(--psu-default-media-font-weight-title));
+    --udmd-font-weight-number: var(--psu-media-font-weight-number, var(--psu-default-media-font-weight-number));
+    --udmd-digit-width: var(--psu-media-digit-width, var(--psu-default-media-digit-width));
+    --udmd-line-height: var(--psu-media-line-height, var(--psu-default-media-line-height));
+    --udmd-line-height-number: var(--psu-media-line-height-number, var(--psu-default-media-line-height-number));
+    --udmd-radius: var(--psu-media-radius, var(--psu-default-media-radius));
+    --udmd-space-1: var(--psu-media-space-1, var(--psu-default-media-space-1));
+    --udmd-space-2: var(--psu-media-space-2, var(--psu-default-media-space-2));
+    --udmd-space-3: var(--psu-media-space-3, var(--psu-default-media-space-3));
+    --udmd-space-4: var(--psu-media-space-4, var(--psu-default-media-space-4));
+    --udmd-control-size: var(--psu-media-control-size, var(--psu-default-media-control-size));
+    --udmd-icon-size: var(--psu-media-icon-size, var(--psu-default-media-icon-size));
+    --udmd-icon-size-number: var(--psu-media-icon-size-number, var(--psu-default-media-icon-size-number));
+    --udmd-dot-size: var(--psu-media-dot-size, var(--psu-default-media-dot-size));
+    --udmd-dot-target: var(--psu-media-dot-target, var(--psu-default-media-dot-target));
+    --udmd-touch-target: var(--psu-media-touch-target, var(--psu-default-media-touch-target));
+    --udmd-disabled-opacity: var(--psu-media-disabled-opacity, var(--psu-default-media-disabled-opacity));
+    --udmd-dot-opacity: var(--psu-media-dot-opacity, var(--psu-default-media-dot-opacity));
+    --udmd-thumbnail-opacity: var(--psu-media-thumbnail-opacity, var(--psu-default-media-thumbnail-opacity));
+    --udmd-slide-width: var(--psu-media-slide-width, var(--psu-default-media-slide-width));
+    --udmd-stack-width: var(--psu-media-stack-width, var(--psu-default-media-stack-width));
+    --udmd-image-ratio: var(--psu-media-image-ratio, var(--psu-default-media-image-ratio));
+    --udmd-max-height: var(--psu-media-max-height, var(--psu-default-media-max-height));
+    --udmd-line-shadow: var(--psu-media-line-shadow, var(--psu-default-media-line-shadow));
+    --udmd-row-height: var(--psu-media-row-height, var(--psu-default-media-row-height));
+    --udmd-masonry-column: var(--psu-media-masonry-column, var(--psu-default-media-masonry-column));
+    --udmd-zoom: var(--psu-media-zoom, var(--psu-default-media-zoom));
+    --udmd-thumbnail-width: var(--psu-media-thumbnail-width, var(--psu-default-media-thumbnail-width));
+    --udmd-column: var(--psu-media-column, var(--psu-default-media-column));
+    --udmd-line-width: var(--psu-media-line-width, var(--psu-default-media-line-width));
+    --udmd-ring-width: var(--psu-media-ring-width, var(--psu-default-media-ring-width));
+    --udmd-duration: var(--psu-media-duration, var(--psu-default-media-duration));
+    --udmd-tile: var(--psu-media-tile, var(--psu-default-media-tile));
+    --udmd-backdrop: var(--psu-media-backdrop, var(--psu-default-media-backdrop));
+}
+
+/* ---- every component ---------------------------------------------------------------------------- */
+.udmd {
+    /* the margin of PSU's Paper stays inside, so all stand at the same distance */
+    display: flow-root;
+    box-sizing: border-box;
+    min-width: 0;
+    color: var(--udmd-text);
+    font-family: var(--psu-media-font-family, inherit);
+    font-size: var(--udmd-font-size);
+    line-height: var(--udmd-line-height);
+}
+
+.udmd *,
+.udmd *::before,
+.udmd *::after {
+    box-sizing: border-box;
+}
+
+/* outside PSU the card is drawn here; inside, PSU's Paper brings its own colours and shadow */
+.udmd-paper-plain {
+    padding: var(--udmd-space-4);
+    background: var(--udmd-surface);
+    box-shadow: var(--udmd-shadow);
+}
+
+/* PSU's Paper lays its children out in a row */
+.udmd > .udmd-paper {
+    flex-direction: column;
+}
+
+.udmd > .udmd-paper > * {
+    flex: none;
+    width: 100%;
+}
+
+/* pictures reach the edge of the card, the controls below keep their distance */
+.udmd.udmd-flush > .udmd-paper {
+    padding: 0;
+    overflow: hidden;
+}
+
+.udmd .udmd-clickable {
+    cursor: pointer;
+}
+
+/* -FullWidth: from edge to edge, with the texts on the line of the page's own */
+.udmd-full .udmd-caption:not(.udmd-content .udmd-caption) {
+    padding-inline: max(var(--udmd-gutter, 0px), var(--udmd-space-4));
+}
+
+/* for a screen reader and the keyboard only */
+.udmd .udmd-sr {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* the ring of such a button stands around its slide */
+.udmd .swiper-slide:has(> .udmd-sr:focus-visible) > .udmd-slide,
+.udmd :focus-visible {
+    outline: calc(2 * var(--udmd-ring-width)) solid var(--udmd-accent);
+    outline-offset: calc(-2 * var(--udmd-ring-width));
+}
+
+.udmd svg {
+    width: var(--udmd-icon-size);
+    height: var(--udmd-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---- New-UDNumber ------------------------------------------------------------------------------- */
+/* in a stack or a flex row the numbers share the width; in a grid their cards end on one line */
+.udmd-number {
+    --number-flow-mask-height: 0px;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+}
+
+/* without its card, a number may stand above a button or a text in the same box */
+.udmd-number.udmd-carded {
+    min-height: 100%;
+}
+
+.udmd-number > .udmd-paper {
+    flex: 1;
+}
+
+/* the whole card is the button, with its focus ring around the text and not on it */
+.udmd-number.udmd-carded > .udmd-paper,
+.udmd-number:not(.udmd-carded) > .udmd-tile {
+    position: relative;
+}
+
+.udmd-number .udmd-clickable::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.udmd .udmd-tile:focus-visible {
+    outline-width: var(--udmd-ring-width);
+    outline-offset: var(--udmd-space-2);
+}
+
+/* PSU's Paper sets its ground in the theme; the tint lies over it */
+.udmd-number:has(> .udmd-paper > .udmd-clickable:hover) > .udmd-paper,
+.udmd-number:not(.udmd-carded) > .udmd-clickable:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--udmd-accent) var(--udmd-tint), transparent) 0 100%);
+}
+
+.udmd-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--udmd-column)), 1fr));
+}
+
+/* four numbers stand four or two in a row, never three and one: below four columns, half the width is the least */
+.udmd-group:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--udmd-column), min(50%, 999 * (4 * var(--udmd-column) - 100%)))), 1fr));
+}
+
+.udmd-tile {
+    display: flex;
+    gap: var(--udmd-space-3);
+    align-items: flex-start;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
+
+.udmd-number-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--udmd-space-1);
+    min-width: 0;
+}
+
+.udmd-label,
+.udmd-change-text,
+.udmd-text {
+    color: var(--udmd-muted);
+}
+
+.udmd-value {
+    --udmd-figure: var(--udmd-font-size-number);
+    font-size: var(--udmd-figure);
+    font-weight: var(--udmd-font-weight-number);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--udmd-line-height-number);
+    overflow-wrap: anywhere;
+}
+
+/* A number cannot wrap, so a long one gets smaller until it fits its card. Without a
+   width from its parent, it asks for the one it needs. */
+.udmd-value[style] {
+    contain-intrinsic-inline-size: calc(var(--udmd-figure) * var(--udmd-digit-width) * var(--udmd-length));
+    container-type: inline-size;
+}
+
+.udmd-value[style] .udmd-figure {
+    font-size: min(var(--udmd-figure), calc(100cqi / (var(--udmd-digit-width) * var(--udmd-length))));
+    white-space: nowrap;
+}
+
+.udmd-size-small .udmd-value {
+    --udmd-figure: var(--udmd-font-size-number-small);
+}
+
+.udmd-size-large .udmd-value {
+    --udmd-figure: var(--udmd-font-size-number-large);
+}
+
+.udmd-affix {
+    margin-inline: var(--udmd-space-1);
+    color: var(--udmd-muted);
+    font-size: var(--udmd-font-size-title);
+}
+
+.udmd-change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--udmd-space-2);
+    align-items: center;
+}
+
+.udmd-change-value {
+    display: inline-flex;
+    gap: var(--udmd-space-1);
+    align-items: center;
+    padding: calc(var(--udmd-space-1) / 2) var(--udmd-space-2) calc(var(--udmd-space-1) / 2) var(--udmd-space-1);
+    border-radius: var(--udmd-radius);
+    background: color-mix(in srgb, currentColor var(--udmd-tint), transparent);
+    font-weight: var(--udmd-font-weight-title);
+    font-variant-numeric: tabular-nums;
+}
+
+/* no change has no arrow */
+.udmd-change-value:not(:has(svg)) {
+    padding-inline: var(--udmd-space-2);
+}
+
+/* says without the mouse that a number can be clicked */
+.udmd svg.udmd-go {
+    position: absolute;
+    right: var(--udmd-space-3);
+    bottom: var(--udmd-space-3);
+    color: var(--udmd-muted);
+}
+
+.udmd-tile.udmd-clickable :is(.udmd-change, .udmd-text) {
+    padding-inline-end: var(--udmd-icon-size);
+}
+
+.udmd-good .udmd-change-value {
+    color: var(--udmd-good);
+}
+
+.udmd-bad .udmd-change-value {
+    color: var(--udmd-bad);
+}
+
+.udmd svg.udmd-arrow {
+    width: var(--udmd-font-size);
+    height: var(--udmd-font-size);
+    fill: currentColor;
+    stroke: none;
+}
+
+.udmd-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    order: 1;
+    width: var(--udmd-control-size);
+    height: var(--udmd-control-size);
+    border-radius: var(--udmd-radius);
+    background: color-mix(in srgb, currentColor var(--udmd-tint), transparent);
+    color: var(--udmd-accent);
+    font-size: var(--udmd-icon-size-number);
+    line-height: 1;
+}
+
+/* ---- New-UDCarousel ----------------------------------------------------------------------------- */
+/* the styles of a -Type, of -Height and of -Controls name each step down to their own slides: one of them may hold another carousel */
+.udmd-stage {
+    position: relative;
+    min-width: 0;
+}
+
+.udmd-stage > .swiper > * > .swiper-slide {
+    height: auto;
+}
+
+/* on a phone, the edge of the next slide says that there are more */
+.udmd-type-cards > .swiper > * > .swiper-slide,
+.udmd-type-coverflow > .swiper > * > .swiper-slide {
+    width: min(80%, var(--udmd-slide-width));
+}
+
+/* the side slides stand behind the plane of their wrapper, which would take their clicks */
+.udmd-type-coverflow > .swiper > .swiper-wrapper {
+    pointer-events: none;
+}
+
+.udmd-type-coverflow > .swiper > * > .swiper-slide {
+    pointer-events: auto;
+}
+
+/* the effects of Swiper reach into a carousel in a slide: its own slides show and answer as without them */
+.udmd-content :is(.udmd-stage > .swiper, .udmd-thumbnails):not(.swiper-fade, .swiper-flip, .swiper-cards, .swiper-coverflow) > .swiper-wrapper > .swiper-slide {
+    overflow: visible;
+    pointer-events: inherit;
+}
+
+:is(.swiper-fade, .swiper-flip) > .swiper-wrapper > .swiper-slide:not(.swiper-slide-active) .swiper-coverflow > .swiper-wrapper > .swiper-slide {
+    pointer-events: none;
+}
+
+.udmd-type-stack > .swiper {
+    width: min(80%, var(--udmd-stack-width));
+    overflow: visible;
+}
+
+.udmd-type-stack {
+    overflow: hidden;
+    padding-block: var(--udmd-space-3);
+}
+
+/* the turned slides fade out at the edges, where there is room beside the current one */
+@container (min-width: 600px) {
+    .udmd-type-coverflow > .swiper {
+        mask-image: linear-gradient(to right, transparent, currentColor var(--udmd-control-size), currentColor calc(100% - var(--udmd-control-size)), transparent);
+    }
+}
+
+.udmd-carded:not(.udmd-flush) > .udmd-paper > .udmd-stage > .udmd-controls {
+    padding-bottom: 0;
+}
+
+.udmd-slide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.udmd-type-cards > .swiper > * > .swiper-slide > .udmd-slide,
+.udmd-type-coverflow > .swiper > * > .swiper-slide > .udmd-slide,
+.udmd-type-stack > .swiper > * > .swiper-slide > .udmd-slide {
+    overflow: hidden;
+    border: 1px solid var(--udmd-border);
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-surface);
+}
+
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-slides > .swiper,
+.udmd:not(.udmd-carded, .udmd-full) .udmd-type-thumbnails > .swiper {
+    border-radius: var(--udmd-radius);
+}
+
+.udmd-image,
+.udmd-missing {
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--udmd-image-ratio);
+    max-height: var(--udmd-max-height);
+    object-fit: cover;
+    background: var(--udmd-field);
+}
+
+.udmd-picture {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
+    flex: 1 0 auto;
+}
+
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture + .udmd-content {
+    flex: none;
+}
+
+/* a long text makes the slide higher and leaves the picture half of -Height */
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide {
+    min-height: var(--udmd-height);
+}
+
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image,
+.udmd-fixed > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-missing {
+    flex: 1 1 0;
+    min-height: calc(var(--udmd-height) / 2);
+    max-height: none;
+    aspect-ratio: auto;
+}
+
+.udmd-missing {
+    display: grid;
+    gap: var(--udmd-space-2);
+    place-items: center;
+    align-content: center;
+    padding: var(--udmd-space-4);
+    color: var(--udmd-muted);
+    text-align: center;
+}
+
+.udmd-caption {
+    display: flex;
+    flex-direction: column;
+    gap: var(--udmd-space-1);
+    padding: var(--udmd-space-4);
+}
+
+/* on a wide picture the text stands over it, on a phone below it */
+@container (min-width: 600px) {
+    /* both in one cell: a text longer than the picture makes the slide higher */
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
+        display: grid;
+    }
+
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > :is(.udmd-image, .udmd-caption) {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+
+    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture {
+        min-height: calc(var(--udmd-height) / 2);
+    }
+
+    .udmd-fixed:is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+    }
+
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image ~ .udmd-caption {
+        z-index: 1;
+        align-self: end;
+        padding-top: calc(3 * var(--udmd-space-4));
+        background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 3 * var(--udmd-space-4)), color-mix(in srgb, var(--udmd-overlay), transparent) calc(100% - 2 * var(--udmd-space-4)), transparent);
+        color: var(--udmd-on-overlay);
+    }
+
+    :is(.udmd-type-slides, .udmd-type-thumbnails) > .swiper > * > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image ~ .udmd-caption :is(.udmd-text, .udmd-link) {
+        color: inherit;
+    }
+}
+
+/* a slide a click does something with: the arrow after its title or its text, or by itself, and the tint under the mouse, as on a number */
+:is(.udmd-title, .udmd-text) svg {
+    vertical-align: middle;
+}
+
+.udmd .swiper-slide.udmd-clickable:hover > .udmd-slide > :is(.udmd-picture, .udmd-caption) .udmd-title {
+    text-decoration: underline;
+}
+
+.udmd .swiper-slide.udmd-clickable:hover > .udmd-slide::after {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--udmd-accent) var(--udmd-tint), transparent);
+    content: "";
+    pointer-events: none;
+}
+
+.udmd-mark {
+    z-index: 1;
+    display: grid;
+    align-self: flex-end;
+    margin: var(--udmd-space-2);
+    padding: var(--udmd-space-1);
+    border-radius: 50%;
+    background: var(--udmd-overlay);
+    color: var(--udmd-on-overlay);
+}
+
+.udmd-picture > .udmd-mark {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+}
+
+/* its width never comes from its slides, so in a flex row it must ask for one */
+.udmd-carousel {
+    width: 100%;
+    container-type: inline-size;
+}
+
+.udmd-title {
+    font-size: var(--udmd-font-size-title);
+    font-weight: var(--udmd-font-weight-title);
+}
+
+.udmd-link {
+    align-self: flex-start;
+    color: var(--udmd-accent);
+}
+
+.udmd-content {
+    flex: 1;
+    padding: var(--udmd-space-4);
+    min-width: 0;
+}
+
+.udmd-controls {
+    display: flex;
+    gap: var(--udmd-space-2);
+    align-items: center;
+    justify-content: center;
+    padding: var(--udmd-space-2);
+}
+
+.udmd-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--udmd-control-size);
+    height: var(--udmd-control-size);
+    padding: 0;
+    border: 1px solid var(--udmd-border);
+    border-radius: 50%;
+    background: var(--udmd-surface);
+    color: var(--udmd-text);
+    cursor: pointer;
+    transition: background-color var(--udmd-duration);
+}
+
+.udmd-button:hover:not(:disabled) {
+    background: var(--udmd-field);
+}
+
+.udmd-button:disabled {
+    opacity: var(--udmd-disabled-opacity);
+    cursor: default;
+}
+
+.udmd-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.udmd-dot {
+    display: grid;
+    place-items: center;
+    width: var(--udmd-dot-target);
+    height: var(--udmd-dot-target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.udmd-dot span {
+    width: var(--udmd-dot-size);
+    height: var(--udmd-dot-size);
+    border-radius: var(--udmd-dot-size);
+    background: var(--udmd-muted);
+    opacity: var(--udmd-dot-opacity);
+    transition: width var(--udmd-duration), background-color var(--udmd-duration);
+}
+
+.udmd-dot:hover span {
+    opacity: 1;
+}
+
+.udmd-dot[aria-current] span {
+    width: calc(2.5 * var(--udmd-dot-size));
+    background: var(--udmd-accent);
+    opacity: 1;
+}
+
+.udmd-count {
+    color: var(--udmd-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* -Controls Over: arrows at the sides in the middle of the picture, the position at the top */
+.udmd-controls-over > .udmd-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    align-items: flex-start;
+    pointer-events: none;
+}
+
+.udmd-controls-over > .udmd-controls > * {
+    pointer-events: auto;
+}
+
+.udmd-controls-over > .udmd-controls > :is(.udmd-previous, .udmd-next) {
+    align-self: center;
+}
+
+/* in the middle of the picture: below it stand its components, and on a phone its text */
+.udmd-controls-over > .udmd-on-picture > :is(.udmd-previous, .udmd-next) {
+    align-self: flex-start;
+    margin-top: calc((var(--udmd-picture-height) - var(--udmd-control-size)) / 2 - var(--udmd-space-2));
+}
+
+/* a slide without a picture stands between the arrows */
+.udmd-controls-over:has(> .udmd-controls) > .swiper > * > .swiper-slide > .udmd-slide:not(:has(> .udmd-picture)) {
+    padding-inline: calc(var(--udmd-control-size) + var(--udmd-space-2));
+}
+
+/* -Controls None with -AutoPlay: only the pause button, in the corner */
+.udmd-controls-none > .udmd-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+}
+
+/* a slide without a picture begins below them */
+.udmd-stage:is(.udmd-controls-over, .udmd-controls-none):has(> .udmd-controls) > .swiper > * > .swiper-slide > .udmd-slide:not(:has(> .udmd-picture)) {
+    padding-top: calc(var(--udmd-control-size) + var(--udmd-space-2));
+}
+
+:is(.udmd-controls-over, .udmd-controls-none) > .udmd-controls > * {
+    background: var(--udmd-overlay);
+    border-color: transparent;
+    color: var(--udmd-on-overlay);
+}
+
+:is(.udmd-controls-over, .udmd-controls-none) > .udmd-controls > .udmd-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--udmd-on-overlay) var(--udmd-tint), var(--udmd-overlay));
+}
+
+.udmd-controls-over > .udmd-controls :is(.udmd-dots, .udmd-count) {
+    align-content: center;
+    min-height: var(--udmd-control-size);
+    padding-inline: var(--udmd-space-2);
+    border-radius: var(--udmd-control-size);
+}
+
+.udmd-controls-over > .udmd-controls .udmd-previous {
+    margin-inline-end: auto;
+}
+
+.udmd-controls-over > .udmd-controls .udmd-next {
+    margin-inline-start: auto;
+}
+
+.udmd-controls-over > .udmd-controls .udmd-dot span,
+.udmd-controls-over > .udmd-controls .udmd-dot[aria-current] span {
+    background: var(--udmd-on-overlay);
+}
+
+.udmd-thumbnails {
+    padding: var(--udmd-space-2);
+}
+
+.udmd-thumbnails .udmd-thumbnail {
+    width: var(--udmd-thumbnail-width);
+    padding-inline-end: var(--udmd-space-2);
+    opacity: var(--udmd-thumbnail-opacity);
+    cursor: pointer;
+    transition: opacity var(--udmd-duration);
+}
+
+/* a row that fits stands in the middle */
+.udmd-thumbnails .swiper-wrapper {
+    justify-content: safe center;
+}
+
+.udmd-thumbnails :is(.swiper-slide-thumb-active, .udmd-thumbnail:hover) {
+    opacity: 1;
+}
+
+.udmd-thumbnails .swiper-slide-thumb-active > * {
+    outline: var(--udmd-ring-width) solid var(--udmd-accent);
+    outline-offset: calc(-1 * var(--udmd-ring-width));
+}
+
+.udmd-thumbnail > * {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: var(--udmd-image-ratio);
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-field);
+    object-fit: cover;
+}
+
+/* with hidden, the browser would scroll to a focused picture, which Swiper does not know of */
+.udmd .udmd-thumbnails {
+    overflow: clip;
+}
+
+.udmd-thumbnail > button {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.udmd-thumbnail > button > * {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    object-fit: cover;
+}
+
+/* no room for a description, which the button's name gives */
+.udmd-thumbnail .udmd-missing {
+    gap: 0;
+    font-size: 0;
+}
+
+.udmd-empty {
+    margin: 0;
+    color: var(--udmd-muted);
+}
+
+/* ---- New-UDGallery ------------------------------------------------------------------------------ */
+.udmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100% / 2 - var(--udmd-space-2), var(--udmd-tile)), 1fr));
+    gap: var(--udmd-space-2);
+}
+
+.udmd .udmd-tile-button {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-field);
+    font: inherit;
+}
+
+.udmd button.udmd-tile-button {
+    cursor: pointer;
+}
+
+.udmd .udmd-zoom button.udmd-tile-button {
+    cursor: zoom-in;
+}
+
+.udmd-grid > .udmd-tile-button {
+    width: 100%;
+    aspect-ratio: 1;
+}
+
+.udmd-grid img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.udmd-grid .udmd-missing {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+/* the description already stands in the place of a picture that is missing */
+.udmd-missing + .udmd-tile-title {
+    display: none;
+}
+
+.udmd-tile-title {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    padding: calc(2 * var(--udmd-space-4)) var(--udmd-space-2) var(--udmd-space-2);
+    background: linear-gradient(to top, var(--udmd-overlay) calc(100% - 2 * var(--udmd-space-4)), transparent);
+    color: var(--udmd-on-overlay);
+    font-size: var(--udmd-font-size-small);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.udmd .udmd-tile-button img {
+    transition: scale var(--udmd-duration);
+}
+
+.udmd button.udmd-tile-button:hover img {
+    scale: var(--udmd-zoom);
+}
+
+/* the lightbox stands on the page's body; its own buttons keep their size and drawing */
+.udmd-lightbox {
+    --yarl__color_backdrop: var(--udmd-backdrop);
+    --yarl__thumbnails_container_background_color: var(--udmd-backdrop);
+    --yarl__thumbnails_thumbnail_border: var(--udmd-ring-width);
+    --yarl__thumbnails_thumbnail_border_color: transparent;
+    --yarl__thumbnails_thumbnail_active_border_color: var(--udmd-on-overlay);
+    /* a long description reaches over the picture */
+    --yarl__slide_captions_container_background: var(--udmd-overlay);
+    /* the title stands at the top left */
+    --yarl__counter_top: auto;
+    --yarl__counter_bottom: 0;
+    --yarl__counter_left: auto;
+    --yarl__counter_right: 0;
+}
+
+/* the picture stands between the title and the description */
+.udmd-lightbox .yarl__slide {
+    padding-block: calc(var(--udmd-control-size) + var(--udmd-space-4));
+}
+
+.udmd-lightbox .yarl__thumbnails_thumbnail:not(.yarl__thumbnails_thumbnail_active, :hover) img {
+    opacity: var(--udmd-thumbnail-opacity);
+}
+
+/* on a phone, the title stands below the tools, which may need two rows */
+@media (max-width: 600px) {
+    .udmd-lightbox {
+        --yarl__slide_title_container_top: calc(var(--udmd-toolbar-height, 0px) - var(--udmd-space-4));
+    }
+
+    .udmd-lightbox .yarl__toolbar {
+        flex-wrap: wrap;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .udmd-lightbox .yarl__slide_title {
+        max-width: 100%;
+    }
+
+    .udmd-lightbox .yarl__slide {
+        padding-top: calc(var(--udmd-toolbar-height, 0px) + var(--udmd-control-size));
+    }
+}
+
+.udmd-lightbox svg {
+    width: var(--yarl__icon_size, var(--udmd-control-size));
+    height: var(--yarl__icon_size, var(--udmd-control-size));
+    fill: currentColor;
+    stroke: none;
+}
+
+/* ---- New-UDImageCompare and New-UDVideo --------------------------------------------------------- */
+/* as wide as the greatest height allows: nothing is cut off a picture, no black beside a film */
+.udmd:is(.udmd-compare, .udmd-video):not(.udmd-full, :has(.udmd-fixed)) {
+    max-width: calc(var(--udmd-max-height) * (var(--udmd-image-ratio)));
+}
+
+/* a flex row would give them no more than their controls need */
+.udmd:is(.udmd-gallery, .udmd-compare, .udmd-video) {
+    width: 100%;
+}
+
+.udmd-slider {
+    aspect-ratio: var(--udmd-image-ratio);
+}
+
+.udmd-fixed > .udmd-slider {
+    height: var(--udmd-height);
+    aspect-ratio: auto;
+}
+
+.udmd-side {
+    position: relative;
+    height: 100%;
+    container-type: size;
+}
+
+.udmd-side-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* the description of a missing picture stands in its own half, away from the line in the middle */
+.udmd-side > .udmd-missing {
+    display: grid;
+    padding-inline-end: calc(50% + var(--udmd-control-size));
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+}
+
+.udmd-side > .udmd-missing:has(+ .udmd-side-after) {
+    padding-inline: calc(50% + var(--udmd-control-size)) var(--udmd-space-4);
+}
+
+/* what does not fit is cut at a line */
+.udmd .udmd-side .udmd-missing > span,
+.udmd.udmd-gallery .udmd-missing > span {
+    display: -webkit-box;
+    overflow: hidden;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+@container (min-height: 280px) {
+    .udmd .udmd-side > .udmd-missing > span {
+        -webkit-line-clamp: 5;
+    }
+}
+
+.udmd-slider-vertical .udmd-side > .udmd-missing {
+    grid-auto-flow: column;
+    align-content: start;
+    justify-content: center;
+    padding: calc(var(--udmd-control-size) + var(--udmd-space-2)) var(--udmd-space-4) 0;
+}
+
+.udmd-slider-vertical .udmd-side > .udmd-missing:has(+ .udmd-side-after) {
+    align-content: end;
+    padding: 0 var(--udmd-space-4) calc(var(--udmd-control-size) + var(--udmd-space-2));
+}
+
+/* no room between a label and the line: only the sign, beside the label */
+@container (max-height: 200px) {
+    .udmd-slider-vertical .udmd-side > .udmd-missing {
+        justify-content: end;
+        padding-block: var(--udmd-space-4);
+    }
+
+    .udmd-slider-vertical .udmd-side > .udmd-missing:has(+ .udmd-side-after) {
+        justify-content: start;
+    }
+
+    .udmd-slider-vertical .udmd-side > .udmd-missing > span {
+        display: none;
+    }
+}
+
+/* a long label wraps in its half */
+.udmd-side-label {
+    position: absolute;
+    max-width: calc(50% - 2 * var(--udmd-space-2));
+    overflow-wrap: anywhere;
+    top: var(--udmd-space-2);
+    padding: var(--udmd-space-1) var(--udmd-space-2);
+    border-radius: var(--udmd-radius);
+    background: var(--udmd-overlay);
+    color: var(--udmd-on-overlay);
+}
+
+.udmd-side-before {
+    left: var(--udmd-space-2);
+}
+
+.udmd-side-after {
+    right: var(--udmd-space-2);
+}
+
+.udmd-slider-vertical .udmd-side-after {
+    top: auto;
+    bottom: var(--udmd-space-2);
+}
+
+.udmd-handle {
+    display: grid;
+    place-items: center;
+    width: var(--udmd-control-size);
+    height: 100%;
+    background: linear-gradient(var(--udmd-on-overlay), var(--udmd-on-overlay)) center / var(--udmd-line-width) 100% no-repeat;
+    filter: drop-shadow(var(--udmd-line-shadow));
+}
+
+.udmd-handle-vertical {
+    width: 100%;
+    height: var(--udmd-control-size);
+    background-size: 100% var(--udmd-line-width);
+}
+
+.udmd-handle-grip {
+    display: grid;
+    place-items: center;
+    width: var(--udmd-control-size);
+    height: var(--udmd-control-size);
+    border-radius: 50%;
+    background: var(--udmd-on-overlay);
+    color: var(--udmd-overlay);
+}
+
+.udmd-handle-vertical .udmd-handle-grip svg {
+    transform: rotate(0.25turn);
+}
+
+/* ---- New-UDVideo -------------------------------------------------------------------------------- */
+.udmd-player {
+    --media-accent-color: var(--udmd-accent);
+    --media-border-color: transparent;
+    --media-border-radius: 0;
+    --media-font-family: inherit;
+
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--udmd-image-ratio);
+    max-height: var(--udmd-max-height);
+}
+
+.udmd-video:not(.udmd-carded, .udmd-full) .udmd-player {
+    --media-border-radius: var(--udmd-radius);
+}
+
+.udmd-player video {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* the player's own rule stands in its shadow root and does not reach the video: subtitles above the controls */
+.udmd-player video::-webkit-media-text-track-container {
+    translate: 0 var(--media-caption-track-y, 0);
+}
+
+.udmd-video .udmd-missing {
+    aspect-ratio: auto;
+    min-height: var(--udmd-tile);
+}
+
+/* a finger needs more room than a mouse: the drawing stays, what it can hit grows */
+@media (pointer: coarse) {
+    .udmd :is(.udmd-button, .udmd-dot) {
+        position: relative;
+    }
+
+    .udmd-button::after,
+    .udmd-dot::after {
+        position: absolute;
+        inset: min(0%, (100% - var(--udmd-touch-target)) / 2);
+        content: "";
+    }
+
+    .udmd-dots {
+        row-gap: calc(var(--udmd-touch-target) - var(--udmd-dot-target));
+    }
+
+    /* its neighbours begin where a dot ends */
+    .udmd-dot::after {
+        inset-inline: 0;
+    }
+
+    .udmd-link {
+        display: flex;
+        align-items: center;
+        min-height: var(--udmd-touch-target);
+    }
+}
+
+/* last, so it wins over the rules above */
+@media (prefers-reduced-motion: reduce) {
+    .udmd * {
+        transition: none;
+    }
+}

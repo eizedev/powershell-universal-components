@@ -1,5 +1,5 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { html } from "./html.js";
 import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 

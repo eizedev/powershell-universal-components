@@ -1,6 +1,6 @@
 @{
     RootModule        = 'PowerShellUniversal.Component.EventCalendar.Demo.psm1'
-    ModuleVersion     = '0.1.1'
+    ModuleVersion     = '0.1.2'
     GUID              = '3c9f2b61-8d4e-4a7f-b5e2-6a1d0c7f9e34'
     Author            = 'eizedev'
     CompanyName       = 'eizedev'

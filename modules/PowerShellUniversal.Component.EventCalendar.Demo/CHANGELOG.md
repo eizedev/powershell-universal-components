@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-25
+
+### Fixed
+
+- The check of a booking on the Rooms page works reliably. It is in a new file, `Apps/Read-RoomBooking.ps1`,
+  so `Showcase.ps1` alone no longer books or moves. If you copied the app or its Rooms page, copy it again as the
+  [documentation](https://powershell-universal-components.eize.dev/eventcalendar/demo/) says.
+
 ## [0.1.1] - 2026-12-23
 
 ### Changed
@@ -17,6 +25,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 - `New-UDEventCalendarShowcase`: an app with operations, team and rooms pages and generated data ([#440](https://github.com/eizedev/powershell-universal-components/issues/440)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.2...HEAD
+[0.1.2]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.2
 [0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0

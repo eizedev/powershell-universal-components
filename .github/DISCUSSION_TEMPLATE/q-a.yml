@@ -25,6 +25,7 @@ body:
         - ECharts
         - Pivot
         - EventCalendar
+        - Media
         - Perspective
         - Survey
         - Tour

@@ -1,11 +1,11 @@
-function Test-UDSurveyAddress {
+function Test-PSUComponentAddress {
     <#
     .SYNOPSIS
         Whether a text is a web address -AllowedUrl can take: http or https with a host, nothing after ? or #.
     .PARAMETER Address
         The address.
     .EXAMPLE
-        Test-UDSurveyAddress 'https://cmdb.example.com/api/'
+        Test-PSUComponentAddress 'https://cmdb.example.com/api/'
     .OUTPUTS
         System.Boolean: $true, or an error that says what is wrong.
     #>

@@ -21,7 +21,7 @@ component's props reach the browser as JSON from PowerShell.
 
 ## Decision Outcome
 
-Chosen option: formats are names, resolved in the ECharts module's `Components/formatters.js`. A
+Chosen option: formats are names, resolved in `shared/js/formatters.js`. A
 string from props is never evaluated as code.
 
 The reason recorded in AGENTS.md since #9: PowerShell sends no functions. Why a string is never

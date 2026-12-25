@@ -31,7 +31,7 @@ Describe 'Demo module' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.EventCalendar.Demo' -OutputPath (Join-Path $TestDrive 'out')
         $readme = Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw
         $readme | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.EventCalendar\.Demo/Apps/Showcase\.ps1\)'
-        Join-Path $built.FullName 'Apps' 'Showcase.ps1' | Should -Exist
+        foreach ($file in 'Showcase.ps1', 'Read-RoomBooking.ps1') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
@@ -174,6 +174,28 @@ Describe 'Demo module' {
                 $Session:EventCalendarRooms = $saved
             }
         }
+        It 'books and moves nothing for a list as the room, or without the check of a booking' {
+            $roomsPage = $script:pages.Rooms
+            $booking = $Session:EventCalendarRooms['b1']
+            $before = $Session:EventCalendarRooms.Count
+            $free = $booking.Start.Date.AddDays(3)
+            $list = [pscustomobject]@{ id = 'b1'; start = $free.AddHours(8).ToString('s'); end = $free.AddHours(9).ToString('s'); resourceId = @('atlas', 'boreal') }
+            $good = [pscustomobject]@{ id = 'b1'; start = $list.start; end = $list.end; resourceId = 'atlas' }
+            $state = $booking | ConvertTo-Json
+            $global:EventData = $list
+            foreach ($handler in 'onCreate', 'onChange') {
+                & $roomsPage.$handler.ScriptBlock
+                $global:EventCalendarDemoToasts[-1] | Should -Match 'Pick a room' -Because $handler
+            }
+            # a check that only reports an error returns nothing; the handler itself has to stop then
+            $ErrorActionPreference = 'Continue'
+            $bookingCheck = Join-Path $TestDrive 'broken.ps1'
+            Set-Content -LiteralPath $bookingCheck -Value "function Read-RoomBooking { Write-Error 'broken' }"
+            $global:EventData = $good
+            foreach ($handler in 'onCreate', 'onChange') { { & $roomsPage.$handler.ScriptBlock } | Should -Throw -ExpectedMessage 'broken' -Because $handler }
+            $Session:EventCalendarRooms.Count | Should -Be $before
+            $booking | ConvertTo-Json | Should -Be $state
+        }
         It 'moves a booking to a free room and back where it was when the room is taken' {
             $roomsPage = $script:pages.Rooms
             $booking = $Session:EventCalendarRooms['b1']
@@ -188,6 +210,15 @@ Describe 'Demo module' {
             & $roomsPage.onChange.ScriptBlock
             $booking.Room | Should -Be 'boreal'
             $global:EventCalendarDemoToasts[-1] | Should -Match 'taken'
+        }
+        It 'says that a booking is gone after the session ended' {
+            $saved = $Session:EventCalendarRooms
+            try {
+                $Session:EventCalendarRooms = $null
+                $global:EventData = [pscustomobject]@{ id = 'b1'; start = '2026-01-05T08:00:00'; end = '2026-01-05T09:00:00'; resourceId = 'atlas' }
+                & $script:pages.Rooms.onChange.ScriptBlock
+                $global:EventCalendarDemoToasts[-1] | Should -Match 'is gone'
+            } finally { $Session:EventCalendarRooms = $saved }
         }
         It 'deletes a booking, and an empty list stays empty' {
             $global:EventData = [pscustomobject]@{ id = 'b3' }
