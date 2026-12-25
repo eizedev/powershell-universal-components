@@ -27,6 +27,11 @@
 // app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
+//
+// The Media showcase app's pages for docs/media/demo.md and carousel.md (media-showcase-*): set PSU_MEDIA_DEMO_URL to the
+// app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
+//
+//   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -39,12 +44,13 @@ const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
 const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
+const mediaDemo = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
 // what shows that an example has drawn: the pivot report's table, a chart's canvas, Perspective's grid
-const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question" };
+const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question", media: ".udmd-number" };
 // the form a reader has filled in up to its last step: vc-prod, Hamburg, its only cluster and a name
 async function fillMachine(example) {
     const press = (name) => example.getByRole("button", { name, exact: true }).click();
@@ -64,6 +70,7 @@ const SHOTS = [
     ["/perspective/view/", "temperature-per-city", "perspective-weather", "perspective"],
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
     ["/survey/dependencies/", "which-cluster-can-take-the-new-machine", "survey-machine", "survey", fillMachine],
+    ["/media/", "how-are-the-servers-doing-today", "media-numbers", "media", (example) => example.scrollIntoViewIfNeeded()],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
@@ -84,7 +91,7 @@ async function siteShots(browser) {
             await example.locator(DRAWN[kind]).first().waitFor();
             await page.addStyleTag({ content: SHOT_LAYOUT });
             await prepare?.(example);
-            // let fonts, the new width and the charts' entry animation settle
+            // let fonts, the new width and the charts' entry animation settle, and the numbers roll
             await page.waitForTimeout(2500);
             await example.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });
             console.log(`${name}-${scheme}.png`);
@@ -336,13 +343,36 @@ async function surveyDemoShots(browser) {
     }
 }
 
+// ---- the Media showcase app on PSU -----------------------------------------------------------------
+async function mediaDemoShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
+    try {
+        for (const [path, height] of [["start", 900], ["numbers", 640], ["gallery", 872]]) {
+            const name = `media-showcase-${path}`;
+            await page.setViewportSize({ width: 1200, height });
+            for (const mode of ["light", "dark"]) {
+                await page.goto(`${mediaDemo}/${path}`);
+                await page.locator(".udmd").first().waitFor({ timeout: 30000 });
+                await setTheme(page, mode);
+                // the numbers roll, and the pictures of the slides load
+                await page.waitForTimeout(2500);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            }
+        }
+    } finally {
+        await page.close();
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
     if (calendarDemo) await calendarDemoShots(browser);
     if (surveyDemo) await surveyDemoShots(browser);
-    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo) await siteShots(browser);
+    if (mediaDemo) await mediaDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo && !mediaDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

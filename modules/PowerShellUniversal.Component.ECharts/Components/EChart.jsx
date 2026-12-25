@@ -11,7 +11,7 @@ import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
-import { defaultLocale, formatter } from "./formatters.js";
+import { defaultLocale, formatter } from "../../../shared/js/formatters.js";
 import { toCsv, toXlsxBytes, download, safeFileName } from "../../../shared/js/exporter";
 import { pickColumns } from "../../../shared/js/columns";
 import { answerStateRequests } from "../../../shared/js/elementState";

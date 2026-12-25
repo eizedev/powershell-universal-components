@@ -1,5 +1,6 @@
 import { ComputedUpdater } from "survey-core";
-import { addressRule, frameRule, imageRule } from "./address.js";
+import { addressRule } from "../../../shared/js/address.js";
+import { frameRule, imageRule } from "./address.js";
 import { parseAnswer } from "./answer.js";
 import { runCommand } from "./commands.js";
 import { safeHtml } from "./html.js";

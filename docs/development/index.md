@@ -36,8 +36,8 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
 [eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
 `docs/site/examples.ps1`, for the event calendar in `docs/site/examples-eventcalendar.ps1`, whose dates
-follow the day of the build, and for the survey in `docs/site/examples-survey.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective` or `New-UDSurvey`, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, and for the media module in `docs/site/examples-media.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -72,12 +72,14 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | What PSU provides | Stubs in `Build-Site.ps1`: the `[Endpoint]` type, `New-UDDynamic` (draws its `-Content`), a signed-in reader with the role `Administrator` (`$User`, `$Roles`) and `$Repository`. |
 | The pivot report on a page | Drawn into a shadow root of its placeholder, with the module's stylesheets inside it, so the page's typography stays outside. |
 | The lists of a survey form | No server runs `-LoadOptions` here: the build runs each list script once for every answer it can get (`Get-SurveyListAnswer.ps1`), and the page picks the list of the reader's answer. The answers a list depends on must come from fields with options. |
+| The drawings and the film of the media examples | Files in `docs/assets/media/`, made for this repository, so they need no licence note. `Build.psd1` of the media showcase app copies them into it. |
 | Images on a page | `docs/assets/image-zoom.js` (no dependency, its styles inside) makes each content image a link to its file that opens the image alone in a `<dialog>`: Escape, the close button, a click beside it and back close it. |
-| The screenshots of the README and the start page (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`, `survey-machine-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, density 2), light and dark, into `docs/assets/`. |
+| The screenshots of the README and the start page (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`, `survey-machine-*`, `media-numbers-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, density 2), light and dark, into `docs/assets/`. |
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
 | The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The event calendar screenshots (`eventcalendar-month-*`, `eventcalendar-operations-*`) | `PSU_EVENTCALENDAR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEventCalendarShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The survey showcase screenshots (`survey-showcase-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The media showcase screenshots (`media-showcase-*`) | `PSU_MEDIA_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDMediaShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -87,6 +89,7 @@ $env:PSU_PIVOT_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivo
 $env:PSU_PIVOT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-demo.spec   # New-UDPivotShowcase
 $env:PSU_EVENTCALENDAR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-eventcalendar-demo.spec   # New-UDEventCalendarShowcase
 $env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-survey-demo.spec   # New-UDSurveyShowcase
+$env:PSU_MEDIA_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-media-demo.spec   # New-UDMediaShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 
