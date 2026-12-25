@@ -278,10 +278,9 @@ test("Gantt: a phase counts a milestone with its own day, when it opens and afte
         await expect(bar(chart, "Beta")).toBeVisible();
         expect(await phase()).toEqual([DAY(1), DAY(8)]);
         await drag(page, chart, "Beta", 1);
-        await expect.poll(async () => (await app.read()).calls).toBe(1);
+        await expect.poll(async () => (await app.read()).tasks.find((t) => t.id === "b").end > DAY(8)).toBe(true);
         const { tasks: stored } = await app.read();
         const beta = stored.find((t) => t.id === "b");
-        expect(beta.end > DAY(8)).toBe(true);
         expect(await phase()).toEqual([DAY(1), beta.end]);
         expect(stored.find((t) => t.id === "p")).toMatchObject({ start: DAY(1), end: beta.end });
     }

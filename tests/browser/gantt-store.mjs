@@ -136,7 +136,11 @@ export async function openWithStore(page) {
         };
     });
     const app = {
-        start: (tasks = TASKS, links, more) => page.evaluate((a) => window.app.start(...a), [tasks, links, more]),
+        start: async (tasks = TASKS, links, more) => {
+            await page.evaluate((a) => window.app.start(...a), [tasks, links, more]);
+            // until then a click would go to the chart before it
+            await page.waitForFunction(() => document.getElementById(window.app.id)?.querySelector(".wx-bar, [data-empty]"));
+        },
         mode: (mode) => page.evaluate((m) => { window.app.mode = { end: "ok", ms: 20, rows: false, ...m }; }, mode),
         /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each. */
         reload: (late = []) => page.evaluate((l) => window.app.reload(l), late),

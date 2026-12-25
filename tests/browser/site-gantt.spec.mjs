@@ -212,6 +212,18 @@ test("Gantt: a line of text that comes or goes moves no row, so a double-click o
     await expect(chart.getByRole("dialog").getByLabel("Title")).toHaveValue("Golf");
 });
 
+test("Gantt: the page scrolls to the panel only after a double-click, which opens the task under the pointer", async ({ page }) => {
+    const { chart } = await openWithStore(page);
+    // the panel starts below the window's edge
+    const panel = chart.locator(".udgt-panel");
+    await chart.evaluate((el) => window.scrollBy(0, el.querySelector(".udgt-panel").getBoundingClientRect().top - window.innerHeight));
+    await row(chart, "Beta").dblclick({ delay: 100 });
+    await expect(chart.getByRole("dialog").getByLabel("Title")).toHaveValue("Beta");
+    await page.keyboard.press("Escape");
+    await row(chart, "Gamma").click();
+    await expect(panel).toBeInViewport({ ratio: 0.95 });
+});
+
 test("Gantt: a release that SVAR misses takes no bar along", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     // as after a very short click in PSU, where SVAR listens for the release only a moment after the press
@@ -233,6 +245,42 @@ test("Gantt: a release that SVAR misses takes no bar along", async ({ page }) =>
     // a drag still moves it
     await drag(page, chart, "Beta");
     await expect.poll(async () => (await app.read()).calls).toBe(1);
+});
+
+test("Gantt: a drag is saved also when press, move and release come before the chart is drawn again", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const beta = async () => (await app.read()).tasks.find((t) => t.id === "b");
+    for (const at of ["start", "middle", "end", "handle"]) {
+        await app.start(TASKS, [], { scale: "Day" });
+        await expect(bar(chart, "Beta")).toBeVisible();
+        const before = await beta();
+        // as on a slow computer, where the browser hands over all of them at once
+        await bar(chart, "Beta").evaluate(async (el, place) => {
+            const box = el.getBoundingClientRect();
+            const target = place === "handle" ? el.querySelector(".wx-progress-marker") : el.querySelector(".wx-content") ?? el;
+            const x = box.left + { start: 3, middle: box.width / 2, end: box.width - 3, handle: 0 }[place];
+            const fire = async (type, by, buttons) => {
+                target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: x + by, clientY: box.top + box.height / 2, buttons, detail: 1 }));
+                // the microtasks a browser runs after each event, in the same task
+                for (let n = 0; n < 5; n++) await null;
+            };
+            const by = place === "start" ? -60 : 60;
+            await fire("mousedown", 0, 1);
+            for (const part of [0.25, 0.5, 1]) await fire("mousemove", by * part, 1);
+            await fire("mouseup", by, 0);
+            await fire("click", by, 0);
+        }, at);
+        await expect.poll(async () => (await app.read()).calls, at).toBe(1);
+        await expect.poll(async () => JSON.stringify(await beta()) !== JSON.stringify(before), at).toBe(true);
+        const now = await beta();
+        expect([now.start !== before.start, now.end !== before.end, now.progress > 0], at).toEqual({ start: [true, false, false], middle: [true, true, false], end: [false, true, false], handle: [false, false, true] }[at]);
+        const box = await bar(chart, "Beta").boundingBox();
+        await page.mouse.move(box.x + 200, box.y + 60);
+        expect(await bar(chart, "Beta").boundingBox(), at).toEqual(box);
+        // and the next click counts
+        await bar(chart, "Delta").click();
+        await expect(chart.locator(".udgt-panel")).toContainText("Delta");
+    }
 });
 
 test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
