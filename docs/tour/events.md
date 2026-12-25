@@ -55,7 +55,7 @@ They work in the script of a component or a handler, for the reader who caused i
 | Command | What it does |
 | --- | --- |
 | `Start-UDTour`, `Stop-UDTour` | starts or ends a tour; ended this way, it does not count as seen |
-| `Step-UDTour` | goes on, as the button Next does |
+| `Step-UDTour` | goes on, without the checks a reader passes |
 | `Show-UDTourMessage` | shows a message in the current step |
 | `Reset-UDTour` | forgets that the reader has seen it |
 | `Show-UDHighlight`, `Hide-UDHighlight` | [highlights](hints.md#highlights) |
@@ -72,7 +72,7 @@ Each takes a script block, which runs in PSU with the browser's data in `$EventD
 | `New-UDTour -OnFinish` | at the end | the same, and reason: `finished` |
 | `New-UDTour -OnClose` | when it ended early | the same; reason is `close`, `escape`, `overlay`, `page` (the reader went to another page) or `stopped` (a script, another tour or a highlight) |
 | `New-UDTourStep -OnEnter` | before the step shows | id, step, index, count |
-| `New-UDTourStep -OnCheck` | before the tour goes on, unless the element did not come | the same, and value |
+| `New-UDTourStep -OnCheck` | when the reader goes on, unless the element did not come | the same, and value |
 | `New-UDHighlight -OnShow`, `-OnHide` | when it shows and ends | id, element; `-OnHide` also reason |
 | `New-UDHintGroup -OnOpen`, `-OnDismiss` | when a hint opens, and with its button | id, hint |
 | `New-UDChecklist -OnItemComplete`, `-OnComplete` | when an item or all are done | id, item, completed, done, total |

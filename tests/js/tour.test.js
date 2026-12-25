@@ -103,10 +103,11 @@ test("the text of a list counts only when the list is the first field", () => {
 });
 
 test("-OnCheck: $false or a text keeps the reader, everything else lets them go on", () => {
-    for (const answer of [null, undefined, "", true, [], [null, true], { any: 1 }, [false, true]]) assert.equal(verdictOf(answer).ok, true, JSON.stringify(answer));
+    for (const answer of [null, undefined, "", true, [], [null, true], { any: 1 }, [{}], [false, true]]) assert.equal(verdictOf(answer).ok, true, JSON.stringify(answer));
     assert.deepEqual(verdictOf([false]), { ok: false });
     assert.deepEqual(verdictOf(["log", "Please type a name."]), { ok: false, message: "Please type a name." });
     assert.deepEqual(verdictOf({ type: "error", errorRecords: [] }), { ok: false, failed: true });
+    assert.deepEqual(verdictOf({}), { ok: false, failed: true }, "PSU did not run the script");
 });
 
 test("-AutoStart: once, again with a new version, and with -RepeatUntilFinished until the end", () => {
