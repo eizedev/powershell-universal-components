@@ -5,6 +5,8 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+    # labeled: for the label run-ci (gate)
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -17,7 +19,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
+  # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
+  # that nobody read. How a maintainer adds the label is in AGENTS.md ("Reviews and merging");
+  # docs.yml has the same condition
+  gate:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "CI runs for this event."
+
   javascript:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -64,12 +81,13 @@ jobs:
         run: node build/growth.js docs
 
   build:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo"]
+        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -122,6 +140,7 @@ jobs:
           retention-days: 14
 
   powershell:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -159,6 +178,7 @@ jobs:
   site:
     # the documentation site the browser tests open (Build-Site.ps1 needs pwsh, which the Playwright
     # image lacks; Zensical with the shared design of eizedev/brand)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -206,3 +226,23 @@ jobs:
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm run test:browser
+
+  done:
+    # one check for the whole run, so a new job never has to be named elsewhere: it joins "needs" here.
+    # always(): a skipped job would count as passed
+    if: always()
+    needs: [gate, javascript, build, powershell, site, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::Not every job passed: $RESULTS. A failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
+              exit 1
+            fi
+          done
+          echo "Every job passed."

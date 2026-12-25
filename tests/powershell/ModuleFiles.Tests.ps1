@@ -1,11 +1,15 @@
 #Requires -Version 7.4
 # Pester tests for the files of the split modules (Public/ and Private/, one function per file): one file
-# per exported command, and the helpers that read a public command's parameters (#163, #169).
+# per exported command, and the helpers that read a public command's parameters (#163, #169). And for
+# the demo apps: no script block that several readers would share.
 # PSU's [Endpoint] type is a stub.
 
 BeforeDiscovery {
     # the split modules: those with a Public/ folder
     $script:splitModules = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '..' '..' 'modules' '*' 'Public') -Directory | ForEach-Object { @{ Name = $_.Parent.Name } })
+    # not ECharts.Demo and Media.Demo: they call their blocks while a page is drawn, and Media's one handler in a
+    # variable reads only $EventData
+    $script:demos = @('EventCalendar', 'Pivot', 'Survey' | ForEach-Object { @{ Name = "PowerShellUniversal.Component.$_.Demo" } })
 }
 
 BeforeAll {
@@ -36,6 +40,21 @@ Describe 'The files of <Name>' -ForEach $script:splitModules {
             $keys += @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Expression.Extent.Text -eq '$Bound' -and $n.Member.Extent.Text -eq 'ContainsKey' -and $n.Arguments[0] -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true) | ForEach-Object { $_.Arguments[0].Value })
             $keys += @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.BinaryExpressionAst] -and $n.Operator -eq 'Icontains' -and $n.Left.Extent.Text -eq '$Bound.Keys' -and $n.Right -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true) | ForEach-Object { $_.Right.Value })
             foreach ($key in $keys) { $names | Should -Contain $key -Because "$($file.Name) reads `$Bound['$key']" }
+        }
+    }
+}
+
+Describe 'The app of <Name>' -ForEach $script:demos {
+    It 'keeps no script block in a variable, which readers at the same time would share' {
+        # PSU runs the handlers of several readers at once; such a block belongs to one runspace, so its
+        # variables mix between them. Put the code into a function in a file that each handler loads.
+        # A calculated property (@{ n = ''; e = { } }) in an assigned pipeline is found too, although it is harmless.
+        $files = Get-ChildItem -Path (Join-Path $script:repo 'modules' $Name 'Apps' '*.ps1')
+        $files | Should -Not -BeNullOrEmpty
+        foreach ($file in $files) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+            $kept = $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.AssignmentStatementAst] -and $args[0].Right.Find({ $args[0] -is [System.Management.Automation.Language.CommandExpressionAst] -and $args[0].Expression -is [System.Management.Automation.Language.ScriptBlockExpressionAst] }, $false) }, $true)
+            @($kept).Extent.Text | Should -BeNullOrEmpty -Because $file.Name
         }
     }
 }

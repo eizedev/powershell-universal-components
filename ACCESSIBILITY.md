@@ -51,6 +51,16 @@ Each module wraps a library and offers what that library offers.
     error, and after a failed list to its Try again button.
   - A line under a field with a list says in text whether it waits, loads or has failed.
   - The marks that turn while something loads stand still for readers who asked for reduced motion.
+- **Media** ([Media](https://powershell-universal-components.eize.dev/media/)):
+  - The buttons and dots of a carousel have names, and the arrow keys change the slide. Slides that are not in view are
+    out of reach for Tab and screen readers. Automatic change has a button that stops it.
+  - A number is read as its value, not digit by digit.
+  - The pictures of a gallery are buttons. In full size, the arrow keys, Escape and the zoom work with the keyboard, and
+    closing returns the focus.
+  - The line between two pictures is a slider for the arrow keys.
+  - The video player has buttons and keys for play, sound and full screen, and shows subtitles where the app gives them.
+  - Nothing rolls, slides or starts by itself for readers who asked for reduced motion.
+  - `New-UDCarouselSlide` warns about a picture without `-Alt`, and `New-UDGalleryImage` asks for it.
 
 ## How it is checked
 
@@ -85,6 +95,7 @@ The PowerShell Universal versions and browsers under
   button leaves the enlarged view ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
 - The survey form is not tested with a screen reader. The field types that only a definition offers, such as a drawn
   signature, a ranking or a matrix, are not checked with a keyboard either.
+- The media components are not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier

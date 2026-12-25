@@ -54,3 +54,9 @@ Details:
 The source of the app is
 [Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/Apps/Showcase.ps1);
 copy parts of it into your own apps.
+
+- **The whole app:** copy `Showcase.ps1` and
+  [Read-RoomBooking.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/Apps/Read-RoomBooking.ps1),
+  which checks a booking, into one folder. The app's content is then `& '<folder>/Showcase.ps1'`.
+- **Only the Rooms page:** copy the page (`New-UDPage -Name 'Rooms'`), the dates at the top of
+  `Showcase.ps1` and the region "Rooms data" into your script. Put `Read-RoomBooking.ps1` next to it.

@@ -44,8 +44,7 @@ delete shared views; everyone else sees shared views read-only. The store keeps 
 - **Where**: without `-Path`, in `pivot-views` next to the PSU repository (`$Repository`, else
   `$env:Data__RepositoryPath`), never inside it: a repository synced with git would pick the files up,
   and PSU watches it. In PSU's Docker image that is `/data/pivot-views` with the repository in
-  `/data/Repository` (measured on PSU 2026.2.5 and 2026.3.4). The PSU service account needs to write
-  there.
+  `/data/Repository`. The PSU service account needs to write there.
 - **Names**: the file name comes from the view's name (lower case, accents dropped, everything else a
   `-`, plus a hash of the name and the report's `-SourceId`), so a name never leaves the folder. A user's
   folder is a hash of the user name: the name itself is not on disk.
@@ -60,7 +59,7 @@ delete shared views; everyone else sees shared views read-only. The store keeps 
 - **Limits**: `-MaxUserViews` (default 50) and `-MaxSharedViews` (default 200); a save over the limit
   says "At most 50 own views; delete one first." Every stored file is checked again when it is read.
 - **Errors of the server** (a folder it cannot write) go to the app's log; the reader reads a general text.
-- **Several PSU nodes**: a local folder is per node. Use a folder all nodes share, or a database.
+- **Several PSU nodes**: use a folder all nodes share, or a database.
 
 ## On your own storage: `New-UDPivotTemplateStore`
 
@@ -80,29 +79,31 @@ Saving a name the scope has replaces that view, as in the file store: the module
 new name `FileName` is `<name>-<hash>.pivotkit.json` (a hash of the name and the `-SourceId`), one no
 stored view has; when that one is taken, another (`<name>-<hash>.pivotkit.json` with another hash).
 
-Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it the module can only
-assume where a view is stored: the `FileName` a save of its name gives it. A view stored under another
-one - put there by hand or by another tool, or given another `FileName` because the first was taken -
-is then not found again: the next save of its name adds a second entry instead of replacing it, and a
-delete of its name leaves it.
+Return `FileName` from `-Get` (objects with `FileName` and `Json`). Without it the module assumes the `FileName` that
+a save of the name gives. A view stored under another one, by hand or because the first was taken, is then not found:
+the next save of its name adds a second entry, and a delete leaves it.
 
-After a save the module also removes a copy of the view stored under another `FileName`; a `-Delete`
-that fails there is a warning in the app's log, not an error for a save that worked.
+After a save the module also removes a copy stored under another `FileName`; if that fails, the app's log has a warning.
 
-The lock the module holds while it lists and writes is a named mutex on one machine. With several PSU
-nodes, two saves of a new name on two nodes at the same moment can both add it: give the storage a
-unique key on scope, user and `FileName` (the SQL Server example's primary key), so the second
-replaces the first instead of adding a row.
+What a script block can rely on:
 
-Throw a text to refuse (`throw 'Not on weekends.'`); the reader sees it. An error of a .NET method
-(a database that is down) goes to the app's log instead, and the reader reads a general text. Like the file store, a report lists only the views made
-for its `-SourceId` and those that name no data, so one store serves several reports. The script blocks run in the runspace of the app script
-that defined them, for every reader: they do not see `$User` or `$Roles` (use `$Request`), and PSU
-runs the event handlers in runspaces of their own, so a script block imports the modules it uses
-itself. What `-Get` returns is checked again, like a file.
+- It runs in the runspace of the app script that defined it, for every reader. It does not see `$User` or `$Roles`
+  (use `$Request`), and imports the modules it uses itself, because PSU runs event handlers in runspaces of their own.
+- It runs alone: the module makes one call at a time on a PSU server, for all readers and all such stores. After 15
+  seconds of waiting, a save or delete fails with "The view store is busy; try again.". A report calls `-Get`
+  twice and [waits 10 seconds](templates.md#while-the-views-of-a-store-load) for its views: with 1 second per call, about
+  3 reports opened at once get them in time. For more, raise `-LoadTimeoutSec`. That setting does not end a call: give
+  your storage's client a shorter timeout. A call that never returns holds up all such stores until you restart PSU.
+- Use `foreach`, not `Where-Object { }` or `ForEach-Object { }`: they fail in a block with "Object reference not
+  set to an instance of an object".
+- Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
+  user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
+- To refuse a save, publish or delete, throw a text (`throw 'Not on weekends.'`); the reader sees it, also one from the
+  `-Get` that runs before it, so put no details of your server into it. An error of a .NET method goes to the app's log.
+  Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
-The examples below are sketches with no dependency of this module; check them against your own
-servers and the current documentation of the modules they use.
+What `-Get` returns is checked again, like a file. One store can serve several reports. The examples are sketches:
+check them with your servers and the current documentation of the modules they use.
 
 ### SQL Server
 
@@ -118,7 +119,7 @@ $run = {
     try {
         $connection.Open()
         $command = $connection.CreateCommand()
-        $command.CommandText = $Query
+        $command.CommandText = $Query; $command.CommandTimeout = 10   # seconds
         foreach ($p in $Parameters.GetEnumerator()) { [void]$command.Parameters.AddWithValue($p.Key, [string]$p.Value) }
         $reader = $command.ExecuteReader()
         # Get reads FileName and Json; MERGE and DELETE return no rows
@@ -156,7 +157,7 @@ $cli = { param([string[]]$Arguments) & valkey-cli -h 'valkey.example.org' --no-a
 $hash = { param($Request) if ($Request.Scope -eq 'shared') { 'pivot:shared' } else { 'pivot:users:' + $Request.UserKey } }
 $store = New-UDPivotTemplateStore -Get {
     param($Request)
-    & $cli @('--raw', 'HVALS', (& $hash $Request)) | Where-Object { $_ }
+    foreach ($line in & $cli @('--raw', 'HVALS', (& $hash $Request))) { if ($line) { $line } }
 } -Save {
     param($Request)
     & $cli @('HSET', (& $hash $Request), $Request.FileName, ($Request.Json -replace '\r?\n\s*', '')) | Out-Null

@@ -49,7 +49,7 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
         $version, $licence = (Get-Content -LiteralPath $override -Raw) -split '\r?\n', 2
         $source = ($licence -split '\r?\n', 2)[0]
         $locked = [regex]::Escape($entry.Value.version)
-        if ($version -ne "Version: $($entry.Value.version)" -or $source -notmatch "^Source: \S*/v?$locked/") {
+        if ($version -ne "Version: $($entry.Value.version)" -or $source -notmatch "^Source: \S*[/@]v?$locked/") {
             throw ('{0} is for "{1}" ({2}), the lock file has {3}: check the licence of that version and update the file.' -f $override, $version, $source, $entry.Value.version)
         }
         'The package ships no licence file. The licence of its source repository:'

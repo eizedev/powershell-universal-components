@@ -195,8 +195,8 @@ test("in the definition an address is a text, or for a logo or picture one per l
 });
 
 test("whatever SurveyJS draws loads only what the form may load", { skip }, async () => {
-    const [{ createElement }, { FormContext }, { addressRule, frameRule, imageRule }, React, server] = await Promise.all([
-        import(new URL("Components/guardedReact.js", module)), import(new URL("Components/formContext.js", module)), import(new URL("Components/address.js", module)),
+    const [{ createElement }, { FormContext }, { addressRule }, { frameRule, imageRule }, React, server] = await Promise.all([
+        import(new URL("Components/guardedReact.js", module)), import(new URL("Components/formContext.js", module)), import(new URL("../../shared/js/address.js", module)), import(new URL("Components/address.js", module)),
         import(new URL("node_modules/react/index.js", module)), import(new URL("node_modules/react-dom/server.js", module))
     ]);
     const isAllowed = addressRule(["https://cdn.example/", "https://www.youtube.com/"], "https://psu.example.com/app");

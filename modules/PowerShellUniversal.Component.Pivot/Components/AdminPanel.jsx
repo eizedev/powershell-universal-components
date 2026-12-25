@@ -48,7 +48,7 @@ function timingsNow() {
  * content in its menus, so it is the module's own disclosure under the report. The columns are encoded
  * only while it is open.
  */
-export default function AdminPanel({ admin, view, rows, locale, timeZone }) {
+export default function AdminPanel({ admin, templates, view, rows, locale, timeZone }) {
     const t = TEXTS[String(locale || "").toLowerCase().startsWith("de") ? "de" : "en"];
     const [open, setOpen] = useState(false);
     const [timings, setTimings] = useState({});
@@ -74,7 +74,7 @@ export default function AdminPanel({ admin, view, rows, locale, timeZone }) {
             {open ? (
                 <div className="ud-pivot-admin-body">
                     <p className="ud-pivot-admin-note">{t.note}</p>
-                    <p>{fill(t.size, { rows: a.rows, columns: a.columns, templates: a.templates, store: a.store || t.none })}</p>
+                    <p>{fill(t.size, { rows: a.rows, columns: a.columns, templates, store: a.store || t.none })}</p>
                     <h3>{t.timings}</h3>
                     <p data-testid="pivot-admin-server">{fill(t.server, { convert: a.convertMs, total: a.serverMs })}</p>
                     <p data-testid="pivot-admin-browser">{fill(t.browser, timings)}</p>

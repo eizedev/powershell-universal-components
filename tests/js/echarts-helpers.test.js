@@ -2,7 +2,7 @@
 // contrast (modules/PowerShellUniversal.Component.ECharts/Components). Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatter, formatDuration, formatBytes } from "../../modules/PowerShellUniversal.Component.ECharts/Components/formatters.js";
+import { formatter, formatDuration, formatBytes } from "../../shared/js/formatters.js";
 
 test("formats", () => {
     assert.equal(formatter("number:1", "de-DE")(1234.56), "1.234,6");

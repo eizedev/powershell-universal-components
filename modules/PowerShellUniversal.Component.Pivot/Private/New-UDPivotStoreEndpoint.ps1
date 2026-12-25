@@ -2,7 +2,7 @@ function New-UDPivotStoreEndpoint {
     <#
     .SYNOPSIS
         Registers a report's template store for the module's event handlers and returns the handlers
-        the reader may use: Save and Delete of the own views for a signed-in reader, Delete and Publish
+        the reader may use: List for everyone, Save and Delete of the own views for a signed-in reader, Delete and Publish
         of shared views for an admin.
     .DESCRIPTION
         Without a signed-in user the server cannot tell readers apart: their own views stay in the
@@ -28,7 +28,7 @@ function New-UDPivotStoreEndpoint {
         [bool]$IsAdmin
     )
     $key = Register-UDPivotTemplateStore -Settings $Settings
-    $handlers = @{}
+    $handlers = @{ OnListTemplates = New-UDPivotTemplateEndpoint -Key $key -Action List }
     if ($UserName) { $handlers['OnSaveTemplate'] = New-UDPivotTemplateEndpoint -Key $key -Action Save }
     if ($UserName -or $IsAdmin) { $handlers['OnDeleteTemplate'] = New-UDPivotTemplateEndpoint -Key $key -Action Delete }
     if ($IsAdmin) { $handlers['OnPublishTemplate'] = New-UDPivotTemplateEndpoint -Key $key -Action Publish }

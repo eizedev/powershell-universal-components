@@ -66,4 +66,22 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 }
 ```
 
+A click on a job of a gantt chart that opens a window with its last runs:
+
+```powershell
+New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -OnClick {
+    $job = $EventData.row
+    $runs = Get-BackupRun -Server $job.Server -Job $job.Job   # your own command, one row per night
+    Show-UDModal -FullWidth -MaxWidth md -Header { New-UDTypography -Text "$($job.Server): $($job.Job)" } -Content {
+        New-UDEChart -Data $runs -Type bar -X Night -Y Minutes -MarkLine average -MarkPoint max, min -Trend Linear
+    }
+}
+```
+
+![ECharts in the light theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](../assets/images/screenshot-job-details-light.png#only-light)
+![ECharts in the dark theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](../assets/images/screenshot-job-details-dark.png#only-dark)
+
+The picture shows the whole app, which also names the result and the unit, with generated data:
+[examples/highlights.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.ECharts/examples/highlights.ps1).
+
 `$EventData` comes from the browser: see [Security and limits](security.md).

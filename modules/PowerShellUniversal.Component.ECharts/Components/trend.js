@@ -1,4 +1,4 @@
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { html } from "./html.js";
 import { num, toTime, isHelperSeries, itemValue, TREND_ID } from "./optionParts.js";
 import { TREND_STYLE } from "./themes.js";

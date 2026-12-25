@@ -1,4 +1,4 @@
-import { formatter, labelFormatSpec } from "./formatters.js";
+import { formatter, labelFormatSpec } from "../../../shared/js/formatters.js";
 import { textsFor } from "./texts.js";
 
 /*

@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid and a form to click, filter and fill in."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form and a carousel to click, filter and fill in."
 hide:
   - toc
 ---
@@ -51,12 +51,12 @@ its run times in the panel. Click another job, or switch to Month or List.
 
 ## Perspective
 
-How warm is each city on average? Click Table for the rows, or Edit view to group, split and filter
-them yourself.
+Does more sunshine make a day warmer, and is it the same in every city? Click Table for the 4,386 rows behind the
+points, or Edit view to group, split and filter them yourself.
 
-<div class="psu-example" data-example="temperature-per-city"></div>
+<div class="psu-example" data-example="how-warm-is-a-sunny-day"></div>
 
-[The code and how it works](perspective/view.md#temperature-per-city) · [Perspective overview](perspective/index.md)
+[The code and how it works](perspective/view.md#how-warm-is-a-sunny-day) · [Perspective overview](perspective/index.md)
 
 --8<-- "examples/more-perspective.md"
 
@@ -70,3 +70,13 @@ which has none, and that step is gone.
 [The code and how it works](survey/dependencies.md) · [Survey overview](survey/index.md)
 
 --8<-- "examples/more-survey.md"
+
+## Media
+
+What do our sites look like? Go on with the arrows, the dots or your finger.
+
+<div class="psu-example" data-example="what-do-our-sites-look-like"></div>
+
+[The code and how it works](media/carousel.md#what-do-our-sites-look-like) · [Media overview](media/index.md)
+
+--8<-- "examples/more-media.md"

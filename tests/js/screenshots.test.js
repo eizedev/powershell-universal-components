@@ -5,7 +5,7 @@
 // read (the docs use none). eizedev/pivotkit has the same checks (tests/screenshots.test.js).
 //
 // The screenshots live in two places: docs/assets/ (the pages and the READMEs show them from there) and
-// assets/screenshot-* (the README's quick start and the showcase app; docs/site/Build-Site.ps1 copies
+// assets/screenshot-* (the first app of Getting started, the ECharts highlights and its showcase app; docs/site/Build-Site.ps1 copies
 // them into docs/assets/images/ for the site, which is build output and not committed).
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -16,7 +16,7 @@ function Get-UDPivotStoredView {
     [OutputType([pscustomobject])]
     param([Parameter(Mandatory)][pscustomobject]$Context)
     if ($Context.Store.Kind -eq 'File') {
-        return @(Get-UDPivotTemplateFile -Path $Context.Folder -MaxCount $Script:MaxTemplates)
+        return @(Get-UDPivotTemplateFile -Path $Context.Folder -MaxCount $Script:MaxTemplates -Strict)
     }
     $index = 0
     @(foreach ($entry in @(& $Context.Store.Get ([pscustomobject]$Context.Request))) {

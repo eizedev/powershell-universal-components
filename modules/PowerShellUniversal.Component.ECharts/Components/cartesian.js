@@ -1,5 +1,5 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
-import { formatter } from "./formatters.js";
+import { formatter } from "../../../shared/js/formatters.js";
 import { layoutFacets, FACET_TEXT } from "./layout.js";
 import { LARGE, CARTESIAN, breakAreaOf, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, withEndName, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";

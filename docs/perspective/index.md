@@ -18,6 +18,12 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 [Try it live](../try.md#perspective){ .md-button }
 
+![Perspective in the light theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](../assets/perspective-weather-light.png#only-light)
+![Perspective in the dark theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](../assets/perspective-weather-dark.png#only-dark)
+
+![Perspective in the light theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](../assets/perspective-editor-light.png#only-light)
+![Perspective in the dark theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](../assets/perspective-editor-dark.png#only-dark)
+
 ## Datagrid that readers rearrange
 
 --8<-- "examples/datagrid-that-readers-rearrange.md"

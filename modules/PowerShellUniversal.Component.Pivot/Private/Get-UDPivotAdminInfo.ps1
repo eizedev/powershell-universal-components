@@ -1,7 +1,7 @@
 function Get-UDPivotAdminInfo {
     <#
     .SYNOPSIS
-        The admin panel under a report: its size, how long the server took for it, and its templates.
+        The admin panel under a report: its size, how long the server took for it, and its store.
     .PARAMETER Rows
         The rows of -Data, for a report without a server.
     .PARAMETER Records
@@ -20,7 +20,7 @@ function Get-UDPivotAdminInfo {
     .EXAMPLE
         $props['admin'] = Get-UDPivotAdminInfo -Rows $rows -ColumnCount 3 -ConvertMs 1.2 -Timer $timer -Template $templateInfo
     .OUTPUTS
-        PSCustomObject with rows, columns, convertMs, serverMs, templates and store.
+        PSCustomObject with rows, columns, convertMs, serverMs and store.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -39,7 +39,6 @@ function Get-UDPivotAdminInfo {
         columns   = $ColumnCount
         convertMs = [math]::Round($ConvertMs, 1)
         serverMs  = [math]::Round($Timer.Elapsed.TotalMilliseconds, 1)
-        templates = $Template.Count
         store     = $Template.StoreKind
     }
 }

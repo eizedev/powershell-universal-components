@@ -58,13 +58,15 @@ function Invoke-UDPivotTemplateStore {
     # -SchemaUrl only when given: ConvertTo-UDPivotViewFile picks pivotkit's schema of the format otherwise
     $schemaArgument = @{}
     if ($PSBoundParameters.ContainsKey('SchemaUrl')) { $schemaArgument['SchemaUrl'] = Get-UDPivotSchemaUrl -SchemaUrl $SchemaUrl -Given }
+    # list and write as one step, so two saves of a new name at the same moment neither store it twice nor go
+    # over the limit. All custom stores run one action at a time, also a list: their script blocks run
+    # in the runspace of the app script
+    $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { $Script:CustomStoreLockName }
     if ($Action -eq 'List') {
-        return Get-UDPivotStoredView -Context $context | Where-Object { Test-UDPivotListedView -Entry $_ -ReportData $reportData }
+        $list = { Get-UDPivotStoredView -Context $context | Where-Object { Test-UDPivotListedView -Entry $_ -ReportData $reportData } }
+        if ($Store.Kind -eq 'File') { return & $list }
+        return Invoke-UDPivotStoreLock -Name $lockName -ScriptBlock $list
     }
-
-    # a folder, or a custom store's scope and user: list and write as one step, so two saves of a new
-    # name at the same moment neither store it twice nor go over the limit
-    $lockName = if ($Store.Kind -eq 'File') { $context.Folder } else { 'store|{0}|{1}|{2}' -f (Get-UDPivotSha256 -Text $Store.Save.ToString()), $context.Scope, $context.UserKey }
 
     $checkedName = ConvertTo-UDPivotTemplateName -Name $Name
     $context.Request['Name'] = $checkedName

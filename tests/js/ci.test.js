@@ -3,6 +3,7 @@
 // key or another quoting style changes nothing; a step's `run` is text, read line by line.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { GUARD_NAMES } from "../../build/growth.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
@@ -85,6 +86,38 @@ test("CI cancels outdated runs of a pull request, never a run of main", () => {
     assert.equal(ci.concurrency?.group, "ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}");
     assert.equal(ci.concurrency?.["cancel-in-progress"], true);
     assert.deepEqual(ci.on.push?.branches, ["main"], "ci.yml does not run on a push to main, so a release finds no CI run");
+});
+
+// A Dependabot pull request takes no runner before a maintainer read the update and added the label
+// run-ci. Only that label event starts the jobs, so a commit pushed later waits for the label again.
+// Any other label event of a pull request runs everything too: its skipped jobs would replace the
+// results of the run before
+test("a Dependabot pull request runs CI only when the label run-ci is added", () => {
+    const rule = "github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]' || (github.event.action == 'labeled' && github.event.label.name == 'run-ci')";
+    const files = workflowFiles().filter((file) => "pull_request" in (workflow(file).on ?? {}));
+    assert.deepEqual([...files].sort(), ["ci.yml", "docs.yml"], "a workflow that runs on pull requests needs the condition, and a check here");
+    for (const file of files)
+        assert.deepEqual(workflow(file).on.pull_request.types, ["opened", "synchronize", "reopened", "labeled"], `${file}: GitHub's default events and the label`);
+    assert.equal(jobOf("ci.yml", "gate").if, rule);
+    assert.equal(jobOf("docs.yml", "build").if, rule);
+    const { jobs } = workflow("ci.yml");
+    const waits = (name) => name === "gate" || [jobs[name].needs ?? []].flat().some(waits);
+    assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), [], "a job of ci.yml does not wait for gate");
+    const always = Object.keys(jobs).filter((name) => /always\(\)|cancelled\(\)|failure\(\)/.test(jobs[name].if ?? ""));
+    assert.deepEqual(always, ["done"], "a job of ci.yml runs although gate was skipped");
+});
+
+// GitHub counts a skipped job as passed, so one job looks at all the others and fails unless each passed
+test("done passes only when every other job passed", () => {
+    const done = jobOf("ci.yml", "done");
+    assert.equal(done.if, "always()");
+    assert.deepEqual([...done.needs].sort(), Object.keys(workflow("ci.yml").jobs).filter((name) => name !== "done").sort(), "done does not need every job of ci.yml");
+    const [step] = done.steps;
+    assert.deepEqual(step.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
+    const passes = (...results) =>
+        spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env: { PATH: process.env.PATH, RESULTS: results.join(" ") } }).status === 0;
+    assert.ok(passes("success", "success"));
+    for (const result of ["failure", "cancelled", "skipped"]) assert.ok(!passes("success", result, "success"), `a job that ended with ${result}`);
 });
 
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing

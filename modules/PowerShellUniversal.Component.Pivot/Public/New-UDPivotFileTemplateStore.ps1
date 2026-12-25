@@ -24,6 +24,9 @@ function New-UDPivotFileTemplateStore {
         The most views a reader keeps. Default: 50.
     .PARAMETER MaxSharedViews
         The most shared views. Default: 200.
+    .PARAMETER LoadTimeoutSec
+        How long a report waits for its saved views, 1 to 300 seconds. After that the reader is told that they could
+        not be loaded and can try again, and the app's log has a warning. Default: 10.
     .EXAMPLE
         $store = New-UDPivotFileTemplateStore
         New-UDPivotReport -Id 'tickets' -Data $tickets -TemplateStore $store -AdminRole 'Administrator'
@@ -41,7 +44,8 @@ function New-UDPivotFileTemplateStore {
     param(
         [ValidateNotNullOrEmpty()][string]$Path,
         [ValidateRange(1, 500)][int]$MaxUserViews = $Script:DefaultMaxUserViews,
-        [ValidateRange(1, 500)][int]$MaxSharedViews = $Script:DefaultMaxSharedViews
+        [ValidateRange(1, 500)][int]$MaxSharedViews = $Script:DefaultMaxSharedViews,
+        [ValidateRange(1, 300)][int]$LoadTimeoutSec = $Script:DefaultLoadTimeoutSec
     )
     # -ErrorVariable gets the error itself, not each step it took through the module
     $errorMark = Get-UDPivotErrorMark -Cmdlet $PSCmdlet
@@ -63,5 +67,6 @@ function New-UDPivotFileTemplateStore {
         Publish        = $null
         MaxUserViews   = $MaxUserViews
         MaxSharedViews = $MaxSharedViews
+        LoadTimeoutSec = $LoadTimeoutSec
     }
 }
