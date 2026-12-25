@@ -35,9 +35,9 @@ async function filledTable(worker, schema, rows) {
 }
 
 /*
- * Pro Dark inverts the plugin selector on hover (white background, dark text), which flashes white
- * in a dark app. The rule lives in the viewer's shadow root, so the override goes there: the hover
- * takes a light shade of the text colour instead, in both modes.
+ * The Pro themes invert the plugin selector on hover, which flashes white in a dark app. The rule lives
+ * in the viewer's shadow root, so the override goes there: the hover takes a light shade of the text
+ * colour instead, in both modes.
  */
 // one class more than Perspective's rule (which has two ids), so it wins whatever order the sheets
 // are in (Perspective adopts its sheet again after a theme change, behind this one)
@@ -165,7 +165,6 @@ export default function Perspective(props) {
     const mode = effectiveMode(props.theme, psuTheme);
     const prepared = React.useMemo(() => prepareRows(Array.isArray(props.data) ? props.data : [], props.columnNames), [props.data, props.columnNames]);
     const latest = useLatest(props);
-    const preparedRef = useLatest(prepared);
     // the mode when a load finishes, not when it started: PSU's theme switch can come in between
     const modeRef = useLatest(mode);
     const { settingsOpen, plugin, lastChart } = useToolbarState(viewerRef, props);
@@ -185,6 +184,7 @@ export default function Perspective(props) {
                 // same columns and types: replace the rows in place, the view keeps its layout
                 if (tableRef.current && tableRef.current.schemaKey === schemaKey) {
                     await tableRef.current.table.replace(prepared.rows);
+                    tableRef.current.prepared = prepared;
                     return;
                 }
                 // first load, or the columns changed (a table keeps its schema): a new table
@@ -195,7 +195,7 @@ export default function Perspective(props) {
                     return;
                 }
                 const previous = tableRef.current;
-                tableRef.current = { table, schemaKey };
+                tableRef.current = { table, schemaKey, prepared };
                 try {
                     if (viewerRef.current) {
                         const problems = await showTable(viewerRef.current, table, prepared, latest, modeRef);
@@ -231,13 +231,13 @@ export default function Perspective(props) {
             adjustStyles(viewer);
             const current = tableRef.current;
             if (e.detail.panels.length || !current) return;
-            showTable(viewer, current.table, preparedRef.current, latest, modeRef)
-                .then((problems) => setError(problems.length ? problems.join("; ") : null))
+            showTable(viewer, current.table, current.prepared, latest, modeRef)
+                .then((problems) => problems.length && setError(problems.join("; ")))
                 .catch((err) => setError(String(err && err.message ? err.message : err)));
         };
         viewer.addEventListener("perspective-layout-update", onLayout);
         return () => viewer.removeEventListener("perspective-layout-update", onLayout);
-    }, [latest, modeRef, preparedRef]);
+    }, [latest, modeRef]);
 
     const toggleEditor = () => {
         const viewer = viewerRef.current;
