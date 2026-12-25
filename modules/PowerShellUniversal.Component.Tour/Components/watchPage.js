@@ -28,6 +28,8 @@ export function followElement(driver, signal) {
         const element = driver.getActiveElement();
         if (!element) return;
         const { x, y, width, height } = element.getBoundingClientRect();
+        // hidden, or PSU draws it again: the light stays where it was
+        if (!width && !height) return;
         const now = [x, y, width, height].join();
         if (now !== last && driver.isActive()) driver.refresh();
         last = now;

@@ -4,6 +4,7 @@ function Show-UDHighlight {
         Lights up a component on the reader's page.
     .DESCRIPTION
         Shows the New-UDHighlight with this -Id. What is given here counts for this time only.
+        It ends a tour or another highlight that is running.
     .PARAMETER Id
         The -Id of New-UDHighlight.
     .PARAMETER Element

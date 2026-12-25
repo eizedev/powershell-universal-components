@@ -9,7 +9,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         New-UDCard -Id 'cardModal' -Title 'A tour into a modal' -Content {
             New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'A step can open what it points at. This tour opens a modal and goes on inside it.' }
             #region modal
-            New-UDTour -Id 'modalTour' -Steps {
+            New-UDTour -Id 'modalTour' -OverlayOpacity 0.35 -Steps {
                 New-UDTourStep -Element 'startModal' -Title 'The button' -Text 'The next step opens a modal.'
                 New-UDTourStep -Element 'reason' -Side Right -Title 'In the modal' -Text 'A tour works here too.' -OnEnter {
                     Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'Restart srv-web02' } -Content { New-UDTextbox -Id 'reason' -Label 'Reason' } -Footer { New-UDButton -Text 'Close' -OnClick { Hide-UDModal } }
@@ -23,10 +23,11 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         New-UDCard -Id 'cardContent' -Title 'PSU components in a window' -Content {
             New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Below the text there is room for any PSU component, such as a chip, a picture or a link.' }
             #region content
-            New-UDHighlight -Id 'withContent' -Element 'startContent' -Title 'Need help?' -Text 'The service desk is there from 8 to 18.' -Content {
+            New-UDHighlight -Id 'withContent' -Element 'updateState' -Side Right -Title 'Why a restart?' -Text 'Updates wait since Monday. The restart takes two minutes.' -Content {
                 New-UDLink -Text 'Read the documentation' -Url 'https://powershell-universal-components.eize.dev/tour/' -OpenInNewWindow
             }
             New-UDButton -Id 'startContent' -Text 'Show the window' -OnClick { Show-UDHighlight -Id 'withContent' }
+            New-UDChip -Id 'updateState' -Label 'srv-web02: restart needed'
             #endregion
             & $codePanel -File 'Blocks.ps1' -Region content
         }

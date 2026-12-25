@@ -36,10 +36,11 @@ To set every tour of an app, put the properties into its stylesheet:
 
 | Property | Used for |
 | --- | --- |
-| `--psu-tour-accent` (falls back to `--psu-chart-accent`), `--psu-tour-on-accent` | Next, links in `-Content`, hint points, the progress bar, the checklist's button; the text on them |
+| `--psu-tour-accent` (falls back to `--psu-chart-accent`), `--psu-tour-on-accent` | Next, links in `-Content`, hint points, the progress bar; the text on them |
 | `--psu-tour-text` (falls back to `--psu-chart-text`) | titles and texts |
 | `--psu-tour-muted` (falls back to `--psu-chart-muted`) | the text below a title, "2 of 5" |
 | `--psu-tour-background`, `--psu-tour-border` | windows and the checklist |
+| `--psu-tour-launcher-background`, `--psu-tour-launcher-text`, `--psu-tour-launcher-border` | the checklist's button; without them the accent colour, the text on it and no border |
 | `--psu-tour-hover` | a button or an item under the pointer |
 | `--psu-tour-instruction` | the row that says what to do |
 | `--psu-tour-warning` | the message to a wrong value |

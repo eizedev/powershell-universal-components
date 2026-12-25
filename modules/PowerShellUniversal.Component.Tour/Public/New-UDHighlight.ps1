@@ -4,7 +4,8 @@ function New-UDHighlight {
         Lights up one component of the page when a script asks for it.
     .DESCRIPTION
         The rest of the page is dimmed, and a window beside the component says why. It shows nothing until
-        Show-UDHighlight. Get-UDElement returns id, active and element.
+        Show-UDHighlight. Get-UDElement returns id, active (also
+        while it waits for its element) and element.
     .PARAMETER Id
         The name for Show-UDHighlight and Hide-UDHighlight.
     .PARAMETER Element
@@ -12,7 +13,8 @@ function New-UDHighlight {
     .PARAMETER Title
         The heading of the window.
     .PARAMETER Text
-        What the window says. Without -Title, -Text and -Content, only the element is lit.
+        What the window says. Without -Title, -Text and -Content, only the element is lit, and nothing shows when
+        it is not on the page.
     .PARAMETER Content
         PSU components below the text.
     .PARAMETER Side
@@ -24,7 +26,7 @@ function New-UDHighlight {
     .PARAMETER NoClose
         The reader cannot end it; -HideAfter or Hide-UDHighlight does.
     .PARAMETER OverlayClick
-        What a click on the dimmed page does: Close (without it) or None.
+        What a click on the dimmed page does: Close (without it) or None. Without a window, it always closes.
     .PARAMETER Interaction
         What the reader can use meanwhile: Element (the element itself, without it), Hover (the element
         shows its tooltip but takes no click), None, or Page (everything).
@@ -56,8 +58,8 @@ function New-UDHighlight {
     .PARAMETER OnShow
         Runs when it shows. $EventData has id and element.
     .PARAMETER OnHide
-        Runs when it ended. $EventData also has reason: close, escape, overlay, or stopped (a script, -HideAfter, or a
-        tour that began).
+        Runs when it ended. $EventData also has reason: close, escape, overlay, or stopped (a script,
+        -HideAfter, another highlight or tour that began, or a component that left the page).
     .PARAMETER Locale
         The language of the module's own texts, such as de-DE. Without it, the browser's. English and German are built in.
     .PARAMETER Labels

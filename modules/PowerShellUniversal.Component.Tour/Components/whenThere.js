@@ -6,13 +6,14 @@ import { watchPage } from "./watchPage.js";
  */
 
 /**
- * Runs open() once the element is on the page, at the latest after `patience` milliseconds. The page stays as
- * it is until then, so the reader can go on in it. Returns the function that ends the wait.
+ * Runs open() once the element is on the page, at the latest after `patience` milliseconds, and tells it whether
+ * the element is there. The page stays as it is until then, so the reader can go on in it. Returns the function
+ * that ends the wait.
  */
 export function whenThere(name, patience, open) {
     const isThere = () => !name || Boolean(findTarget(name));
     if (isThere() || !patience) {
-        open();
+        open(isThere());
         return () => {};
     }
     const stop = () => {
@@ -21,7 +22,7 @@ export function whenThere(name, patience, open) {
     };
     const go = () => {
         stop();
-        open();
+        open(isThere());
     };
     const stopWatching = watchPage(() => isThere() && go());
     const timer = setTimeout(go, patience);

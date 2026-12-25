@@ -22,6 +22,8 @@ function area() {
     return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, String(v)), removeItem: (k) => void map.delete(k) };
 }
 
+/** What driver.js lights up on the page. */
+let lit;
 /** driver.js' tour: `moves` says what it was told. */
 function fakeDriver(options) {
     const moves = [];
@@ -32,7 +34,7 @@ function fakeDriver(options) {
     };
     let at = 0;
     const self = {
-        options, moves, isActive: () => isActive, getState: () => undefined, getActiveElement: () => undefined, refresh() {},
+        options, moves, isActive: () => isActive, getState: () => undefined, getActiveElement: () => lit, refresh: () => moves.push("refresh"),
         drive: (index) => (moves.push("drive"), show(at = index)),
         moveNext: () => (moves.push("next"), at + 1 < options.steps.length ? show(++at) : self.destroy("done")),
         movePrevious: () => (moves.push("previous"), show(--at)),
@@ -244,7 +246,7 @@ test("while a highlight waits for its element, a script, a tour or another highl
         ender(look);
         page.add();
         await settled();
-        assert.deepEqual(events, ["stopped"], name);
+        assert.deepEqual(events, [], `${name}: the app hears of nothing that never showed`);
         assert.equal(look.read().active, false, name);
         drivers.length = 0;
     }
@@ -252,7 +254,7 @@ test("while a highlight waits for its element, a script, a tour or another highl
 
 test("a highlight shows when its element comes, or after its patience, and -HideAfter counts from then", async () => {
     const events = [];
-    const props = { id: "look", element: "later", hideAfter: 20, onShow: () => events.push("show"), onHide: () => events.push("hide") };
+    const props = { id: "look", title: "Here", element: "later", hideAfter: 20, onShow: () => events.push("show"), onHide: () => events.push("hide") };
     const page = withoutElements();
     createHighlight(place(props)).run({ action: "show", changes: {} });
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -266,6 +268,33 @@ test("a highlight shows when its element comes, or after its patience, and -Hide
     createHighlight(place({ ...props, waitForElement: 10 })).run({ action: "show", changes: {} });
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(events, ["show", "hide", "show"]);
+});
+
+test("a highlight without a word shows nothing when its element never comes", async () => {
+    withoutElements();
+    const look = createHighlight(place({ id: "look", element: "later", waitForElement: 10 }));
+    look.run({ action: "show", changes: {} });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(drivers.length, 0);
+    assert.equal(look.read().active, false);
+});
+
+test("the light of a tour follows its element, and stays while the element is hidden", async () => {
+    let box = { x: 0, y: 10, width: 20, height: 20 };
+    lit = { getBoundingClientRect: () => box };
+    tourOf({}).run({ action: "start" });
+    await settled();
+    const after = async (next) => {
+        box = next;
+        drivers[0].moves.length = 0;
+        for (const tell of [...watchers]) tell();
+        await settled();
+        return drivers[0].moves;
+    };
+    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), ["refresh"]);
+    assert.deepEqual(await after({ x: 0, y: 0, width: 0, height: 0 }), []);
+    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), [], "back where it was");
+    lit = undefined;
 });
 
 test("a checklist ticks a tour finished earlier or on another page, tells the app once, and a reset stays", async () => {

@@ -63,8 +63,8 @@ The tour that opened a modal and goes on in it:
 
 A highlight with a link in its window:
 
-![The page Building blocks in the light theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
-![The page Building blocks in the dark theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
+![The page Building blocks in the light theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
+![The page Building blocks in the dark theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
 
 The tour with its own colours and texts:
 

@@ -735,7 +735,9 @@ test("Tour: a highlight waits for a component that is not on the page yet, and t
     // ended while it still waits, it stays away
     await show("none");
     await press("What is missing?");
+    await page.evaluate(() => document.addEventListener("keydown", ({ key }) => (document.body.dataset.heard = key), { once: true }));
     await page.keyboard.press("Escape");
+    await expect(page.locator("body")).toHaveAttribute("data-heard", "Escape");
     await show("");
     await page.waitForTimeout(500);
     await expect(window).toHaveCount(0);

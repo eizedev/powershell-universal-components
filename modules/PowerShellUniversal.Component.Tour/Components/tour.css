@@ -51,6 +51,10 @@
     --psu-default-tour-radius: 8px;
     --psu-default-tour-radius-small: 4px;
     --psu-default-tour-launcher-radius: 24px;
+    /* the checklist's button stands out like Next */
+    --psu-default-tour-launcher-background: var(--udtour-accent);
+    --psu-default-tour-launcher-text: var(--udtour-on-accent);
+    --psu-default-tour-launcher-border: transparent;
     --psu-default-tour-space-1: 4px;
     --psu-default-tour-space-2: 8px;
     --psu-default-tour-space-3: 12px;
@@ -128,6 +132,9 @@
     --udtour-radius: var(--psu-tour-radius, var(--psu-default-tour-radius));
     --udtour-radius-small: var(--psu-tour-radius-small, var(--psu-default-tour-radius-small));
     --udtour-launcher-radius: var(--psu-tour-launcher-radius, var(--psu-default-tour-launcher-radius));
+    --udtour-launcher-background: var(--psu-tour-launcher-background, var(--psu-default-tour-launcher-background));
+    --udtour-launcher-text: var(--psu-tour-launcher-text, var(--psu-default-tour-launcher-text));
+    --udtour-launcher-border: var(--psu-tour-launcher-border, var(--psu-default-tour-launcher-border));
     --udtour-space-1: var(--psu-tour-space-1, var(--psu-default-tour-space-1));
     --udtour-space-2: var(--psu-tour-space-2, var(--psu-default-tour-space-2));
     --udtour-space-3: var(--psu-tour-space-3, var(--psu-default-tour-space-3));
@@ -360,6 +367,11 @@
     display: none !important;
 }
 
+/* driver.js hides a footer without buttons, and with it the word that the window waits */
+.udtour .driver-popover-footer:has(> .udtour-status:not(:empty)) {
+    display: flex !important;
+}
+
 .udtour .driver-popover-close-btn {
     top: var(--udtour-space-2);
     inset-inline: auto var(--udtour-space-2);
@@ -444,9 +456,9 @@
     padding: var(--udtour-space-2) var(--udtour-space-4);
     font-size: inherit;
     font-weight: var(--udtour-button-weight);
-    color: var(--udtour-on-accent);
-    background: var(--udtour-accent);
-    border: 1px solid transparent;
+    color: var(--udtour-launcher-text);
+    background: var(--udtour-launcher-background);
+    border: 1px solid var(--udtour-launcher-border);
     border-radius: var(--udtour-launcher-radius);
     box-shadow: var(--udtour-shadow);
 }

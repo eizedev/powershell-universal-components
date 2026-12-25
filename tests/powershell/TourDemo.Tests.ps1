@@ -28,7 +28,7 @@ Describe 'Tour demo module' {
             $script:tour = Import-Module (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Tour' 'PowerShellUniversal.Component.Tour.psm1') -Force -PassThru
             $script:stubs = @(
                 'New-UDApp', 'New-UDPage', 'New-UDElement', 'New-UDTable', 'New-UDCard', 'New-UDExpansionPanelGroup', 'New-UDExpansionPanel', 'New-UDSyntaxHighlighter',
-                'New-UDTypography', 'New-UDButton', 'New-UDTableColumn', 'New-UDSelect', 'New-UDTextbox', 'New-UDSwitch', 'New-UDLink'
+                'New-UDTypography', 'New-UDButton', 'New-UDTableColumn', 'New-UDSelect', 'New-UDTextbox', 'New-UDSwitch', 'New-UDLink', 'New-UDChip'
             )
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, $Content, [switch]$DefaultHomePage) @{ Name = $Name; Url = $Url; Content = $Content; Home = $DefaultHomePage.IsPresent } }
