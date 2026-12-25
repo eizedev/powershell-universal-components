@@ -35,7 +35,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
             New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Set the colours once for the whole app, or for a single tour.' }
             #region look
             New-UDTour -Id 'lookTour' -HideProgress -SmoothScroll -OverlayColor '#0b3d2e' -OverlayClick Next -Style @{ '--psu-tour-accent' = '#1b7a35'; '--psu-tour-on-accent' = '#ffffff'; '--psu-tour-radius' = '16px' } -Labels @{ next = 'Go on'; done = 'Thanks' } -Steps {
-                New-UDTourStep -Element 'cardModal' -Title 'Own colours' -Text 'The page is dimmed in green, and a click on it leads on.'
+                New-UDTourStep -Element 'cardLook' -Title 'Own colours' -Text 'The page is dimmed in green, and a click on it leads on.'
                 New-UDTourStep -Element 'startLook' -Side Right -Title 'Own texts' -Text 'The buttons say what you want.'
             }
             New-UDButton -Id 'startLook' -Text 'Start the tour' -OnClick { Start-UDTour -Id 'lookTour' }

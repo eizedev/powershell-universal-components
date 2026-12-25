@@ -179,13 +179,18 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powe
 
 A tour leads through the app, step by step and from page to page:
 
-![A tour in the light theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
-![A tour in the dark theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
+![A tour in the light theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-light.png#only-light)
+![A tour in the dark theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-dark.png#only-dark)
 
 A step can wait until the reader has done it, and PowerShell checks what they entered:
 
 ![A tour in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-light.png#only-light)
 ![A tour in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-dark.png#only-dark)
+
+A script can light up a single component, and the window takes any PSU component, here a link:
+
+![The app in the light theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](assets/tour-showcase-highlight-light.png#only-light)
+![The app in the dark theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](assets/tour-showcase-highlight-dark.png#only-dark)
 
 After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
 

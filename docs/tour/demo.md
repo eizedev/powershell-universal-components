@@ -38,11 +38,6 @@ After the tour, with the first hint and the checklist open:
 ![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
 ![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
 
-**What needs me?** after a click:
-
-![The page Machines in the light theme: a highlight points at the state of srv-web02, which needs a restart](../assets/tour-showcase-highlight-light.png#only-light)
-![The page Machines in the dark theme: a highlight points at the state of srv-web02, which needs a restart](../assets/tour-showcase-highlight-dark.png#only-dark)
-
 ## How does someone learn a form?
 
 **Order** has a form with three fields. **Show me how** starts a tour that waits for the site and the order, and checks the name:
@@ -61,8 +56,17 @@ How it works: [Steps the reader does](steps.md#steps-the-reader-does).
 **Building blocks** has one card per part: a tour that goes on inside a modal, a PSU component in a window,
 a tour with its own colours and texts, a hint that comes back, and a button that starts the welcome tour and the checklist over.
 
+The tour that opened a modal and goes on in it:
+
 ![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
+
+A highlight with a link in its window:
+
+![The page Building blocks in the light theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
+![The page Building blocks in the dark theme: a highlight at a button says when the service desk is there, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
+
+The tour with its own colours and texts:
 
 ![The page Building blocks in the light theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-dark.png#only-dark)

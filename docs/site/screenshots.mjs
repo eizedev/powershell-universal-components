@@ -35,6 +35,7 @@
 // app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
 //
 //   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
+//
 // The Tour showcase app's pages for docs/tour/demo.md, the README and the start page (tour-showcase-*): set
 // PSU_TOUR_DEMO_URL to the app on a PSU instance (New-UDTourShowcase). Only those are taken then:
 //
@@ -461,9 +462,10 @@ async function inTheModal(page) {
     await expect(tourWindow(page)).toContainText("In the modal");
 }
 
-async function oneMachine(page) {
-    await page.locator("#attention").click();
-    await expect(tourWindow(page)).toContainText("srv-web02");
+async function withContent(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startContent").click();
+    await expect(tourWindow(page).getByRole("link")).toBeVisible();
 }
 
 async function ownColours(page) {
@@ -476,16 +478,42 @@ const TOUR_SHOTS = [
     ["tour-showcase-machines", false, welcomeStep],
     ["tour-showcase-order", true, takenName],
     ["tour-showcase-checklist", false, afterTheTour],
-    ["tour-showcase-highlight", true, oneMachine],
+    ["tour-showcase-highlight", true, withContent],
     ["tour-showcase-modal", true, inTheModal],
     ["tour-showcase-look", true, ownColours],
 ];
+
+const TOUR_MOMENTS = { 1: "It greets a new reader", 3: "It points at what matters", 4: "It waits for a click", 5: "It goes on, on the next page" };
+
+/** The welcome tour in one picture: four of its steps, each with a line on what it does. */
+async function tourInOnePicture(page, mode) {
+    const shots = [];
+    // a small window, so its texts can still be read at half the width
+    await page.setViewportSize({ width: 900, height: 520 });
+    for (let number = 1; number <= 5; number += 1) {
+        await step(page, number);
+        await page.waitForTimeout(600);
+        if (TOUR_MOMENTS[number]) shots.push({ text: TOUR_MOMENTS[number], src: (await page.screenshot({ animations: "disabled" })).toString("base64") });
+        if (number === 4) await page.locator("#newMachine").click();
+        else if (number < 5) await press(page, "Next");
+    }
+    const colours = mode === "dark" ? "background:#0f172a;color:#f1f5f9" : "background:#fff;color:#0f172a";
+    const figures = shots.map(({ text, src }) => `<figure style="margin:0"><figcaption style="margin-bottom:10px">${text}</figcaption><img style="width:100%;display:block;border-radius:6px;border:1px solid #64748b66" src="data:image/png;base64,${src}"></figure>`);
+    const sheet = await page.context().browser().newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+    await sheet.setContent(`<main style="${colours};padding:20px;font:600 20px system-ui;display:grid;grid-template-columns:1fr 1fr;gap:20px">${figures.join("")}</main>`);
+    await sheet.locator("img").last().evaluate((image) => image.decode());
+    await sheet.locator("main").screenshot({ path: `${out}tour-showcase-steps-${mode}.png` });
+    await sheet.close();
+}
 
 async function tourDemoShots(browser) {
     for (const mode of ["light", "dark"]) {
         for (const [name, hasSeen, prepare] of TOUR_SHOTS) {
             const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2, locale: "en-US", reducedMotion: "reduce" });
             try {
+                await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+                    document.head.append(Object.assign(document.createElement("style"), { textContent: ".MuiAccordion-root { display: none !important; }" }));
+                }));
                 await page.goto(`${tourDemo}/machines`);
                 await step(page, 1);
                 await page.keyboard.press("Escape");
@@ -494,10 +522,16 @@ async function tourDemoShots(browser) {
                     await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((key) => key.endsWith("|tour|welcome"))));
                     await page.reload();
                 }
+                if (name === "tour-showcase-machines") {
+                    await tourInOnePicture(page, mode);
+                    await page.setViewportSize({ width: 1280, height: 640 });
+                    await page.goto(`${tourDemo}/machines`);
+                    await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((key) => key.endsWith("|tour|welcome"))));
+                    await page.reload();
+                }
                 await prepare(page);
                 // PSU draws a select that has the focus without its padding
                 if (name.endsWith("order")) await page.evaluate(() => document.activeElement.blur());
-                await page.addStyleTag({ content: ".MuiAccordion-root { display: none; }" });
                 await page.mouse.move(4, 600);
                 await page.waitForTimeout(1200);
                 await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
