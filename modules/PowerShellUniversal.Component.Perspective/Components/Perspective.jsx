@@ -35,27 +35,46 @@ async function filledTable(worker, schema, rows) {
 }
 
 /*
- * Pro Dark inverts the plugin selector on hover (white background, dark text), which flashes white
- * in a dark app. The rule lives in the viewer's shadow root, so the override goes there: the hover
- * takes the theme's own highlight instead.
+ * The Pro themes invert the plugin selector on hover, which flashes white in a dark app. The rule lives
+ * in the viewer's shadow root, so the override goes there: the hover takes a light shade of the text
+ * colour instead, in both modes.
  */
 // one class more than Perspective's rule (which has two ids), so it wins whatever order the sheets
 // are in (Perspective adopts its sheet again after a theme change, behind this one)
 const HOVER_SELECTOR = ":host #settings_panel #plugin_selector_container .plugin-select-item.plugin-select-item:hover";
-const HOVER_FIX = `${HOVER_SELECTOR} { background-color: var(--psp-active--background, rgba(39, 113, 170, 0.5)); color: var(--psp--color, inherit); } ${HOVER_SELECTOR} > .icon { background-color: var(--psp--color, currentColor); }`;
+const HOVER_FIX = `${HOVER_SELECTOR} { background-color: color-mix(in srgb, var(--psp--color, currentColor) 15%, transparent); color: var(--psp--color, inherit); } ${HOVER_SELECTOR} > .icon { background-color: var(--psp--color, currentColor); }`;
 
-let hoverSheet = null;
+// The x of a tab closes its panel, also the only one, which leaves an empty viewer. It shows only
+// while there is another panel. The rule lives in the shadow root of each tab.
+const SINGLE_TAB_FIX = ":host(.single) .psp-tab-close { display: none; }";
+
+const sheets = new Map();
 
 // idempotent: Perspective sets its own style sheets again (e.g. on a theme change), so the override is
 // added whenever it is missing
-function softenPluginHover(viewer) {
-    const root = viewer && viewer.shadowRoot;
+function adoptStyles(element, css) {
+    const root = element && element.shadowRoot;
     if (!root || typeof CSSStyleSheet === "undefined" || !("adoptedStyleSheets" in root)) return;
-    if (!hoverSheet) {
-        hoverSheet = new CSSStyleSheet();
-        hoverSheet.replaceSync(HOVER_FIX);
+    if (!sheets.has(css)) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        sheets.set(css, sheet);
     }
-    if (!root.adoptedStyleSheets.includes(hoverSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, hoverSheet];
+    const sheet = sheets.get(css);
+    if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+}
+
+function adjustStyles(viewer) {
+    adoptStyles(viewer, HOVER_FIX);
+    for (const tab of viewer ? viewer.querySelectorAll("perspective-viewer-tab") : []) adoptStyles(tab, SINGLE_TAB_FIX);
+}
+
+// The viewer's own interface (status bar, settings, menus) has a theme beside those of its panels. Left
+// alone it follows the operating system, not the app. A reader can open more panels from a tab's menu.
+async function showTheme(viewer, mode) {
+    const theme = THEMES[mode] || THEMES.light;
+    await viewer.restoreWorkspace({ theme });
+    for (const panel of viewer.getPanelNames()) await viewer.restore({ theme }, { panel });
 }
 
 // a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
@@ -63,9 +82,10 @@ function softenPluginHover(viewer) {
 async function showTable(viewer, table, prepared, latest, modeRef) {
     await viewer.load(table);
     // the viewer has its shadow root (and Perspective's styles) once it is defined
-    softenPluginHover(viewer);
+    adjustStyles(viewer);
     const types = await columnTypes(table, latest.current, prepared.schema);
     const problems = [];
+    await showTheme(viewer, modeRef.current);
     await viewer.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
     return problems;
 }
@@ -96,81 +116,20 @@ function ToolButton({ pressed, onClick, children, colors, grouped, first, last }
     );
 }
 
-export default function Perspective(props) {
-    const viewerRef = useRef(null);
-    const tableRef = useRef(null);
-    const [error, setError] = useState(null);
-    const psuTheme = usePsuTheme();
-    const mode = effectiveMode(props.theme, psuTheme);
-    const prepared = React.useMemo(() => prepareRows(Array.isArray(props.data) ? props.data : [], props.columnNames), [props.data, props.columnNames]);
-    const latest = useLatest(props);
-    // the mode when a load finishes, not when it started: PSU's theme switch can come in between
-    const modeRef = useLatest(mode);
-    // toolbar: whether the configuration panel is open and which plugin the view shows, kept in step
-    // with the viewer's own events (the reader can also change both in the panel)
+// for the toolbar: whether the configuration panel is open, which plugin the view shows and the chart it
+// showed last, kept in step with the viewer's own events (the reader can also change them in the panel)
+function useToolbarState(viewerRef, props) {
     const [settingsOpen, setSettingsOpen] = useState(Boolean(props.settings));
     const [plugin, setPlugin] = useState(props.plugin || TABLE_PLUGIN);
     const lastChart = useRef(isChartPlugin(props.plugin) ? props.plugin : null);
-    const labels = toolbarLabels(props.labels);
-    const colors = TOOLBAR_COLORS[mode] || TOOLBAR_COLORS.light;
-
-    // table: created once; new rows with the same columns and types replace its rows in place (the view
-    // keeps its layout), other columns or column names build a new table and the view starts again
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            try {
-                const worker = await sharedWorker();
-                if (cancelled) return;
-                setError(null);
-                const schemaKey = JSON.stringify(prepared.schema);
-                // same columns and types: replace the rows in place, the view keeps its layout
-                if (tableRef.current && tableRef.current.schemaKey === schemaKey) {
-                    await tableRef.current.table.replace(prepared.rows);
-                    return;
-                }
-                // first load, or the columns changed (a table keeps its schema): a new table
-                const table = await filledTable(worker, prepared.schema, prepared.rows);
-                if (cancelled) {
-                    // unmounted or new data while this one was being built
-                    await table.delete();
-                    return;
-                }
-                const previous = tableRef.current;
-                tableRef.current = { table, schemaKey };
-                try {
-                    if (viewerRef.current) {
-                        const problems = await showTable(viewerRef.current, table, prepared, latest, modeRef);
-                        if (problems.length && !cancelled) setError(problems.join("; "));
-                    }
-                } finally {
-                    // the old table goes even when loading the new one failed
-                    if (previous) await previous.table.delete().catch(() => {});
-                }
-            } catch (e) {
-                if (!cancelled) setError(String(e && e.message ? e.message : e));
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [prepared, latest, modeRef]);
-
-    // theme follows PSU's light/dark switch without resetting what the user arranged
-    useEffect(() => {
-        const viewer = viewerRef.current;
-        if (viewer && tableRef.current) {
-            viewer.restore({ theme: THEMES[mode] || THEMES.light }).then(() => softenPluginHover(viewer)).catch(() => {});
-        }
-    }, [mode]);
 
     useEffect(() => {
         const viewer = viewerRef.current;
         if (!viewer) return undefined;
-        softenPluginHover(viewer);
+        adjustStyles(viewer);
         const onToggle = (e) => {
             setSettingsOpen(Boolean(e.detail));
-            softenPluginHover(viewer);
+            adjustStyles(viewer);
         };
         // every change of the view, also restore() and the reader's choice in the panel, fires
         // perspective-config-update ("perspective-plugin-update" does not fire for restore)
@@ -193,7 +152,92 @@ export default function Perspective(props) {
             viewer.removeEventListener("perspective-toggle-settings", onToggle);
             viewer.removeEventListener("perspective-config-update", onConfig);
         };
-    }, []);
+    }, [viewerRef]);
+
+    return { settingsOpen, plugin, lastChart };
+}
+
+export default function Perspective(props) {
+    const viewerRef = useRef(null);
+    const tableRef = useRef(null);
+    const [error, setError] = useState(null);
+    const psuTheme = usePsuTheme();
+    const mode = effectiveMode(props.theme, psuTheme);
+    const prepared = React.useMemo(() => prepareRows(Array.isArray(props.data) ? props.data : [], props.columnNames), [props.data, props.columnNames]);
+    const latest = useLatest(props);
+    // the mode when a load finishes, not when it started: PSU's theme switch can come in between
+    const modeRef = useLatest(mode);
+    const { settingsOpen, plugin, lastChart } = useToolbarState(viewerRef, props);
+    const labels = toolbarLabels(props.labels);
+    const colors = TOOLBAR_COLORS[mode] || TOOLBAR_COLORS.light;
+
+    // table: created once; new rows with the same columns and types replace its rows in place (the view
+    // keeps its layout), other columns or column names build a new table and the view starts again
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const worker = await sharedWorker();
+                if (cancelled) return;
+                setError(null);
+                const schemaKey = JSON.stringify(prepared.schema);
+                // same columns and types: replace the rows in place, the view keeps its layout
+                if (tableRef.current && tableRef.current.schemaKey === schemaKey) {
+                    await tableRef.current.table.replace(prepared.rows);
+                    tableRef.current.prepared = prepared;
+                    return;
+                }
+                // first load, or the columns changed (a table keeps its schema): a new table
+                const table = await filledTable(worker, prepared.schema, prepared.rows);
+                if (cancelled) {
+                    // unmounted or new data while this one was being built
+                    await table.delete();
+                    return;
+                }
+                const previous = tableRef.current;
+                tableRef.current = { table, schemaKey, prepared };
+                try {
+                    if (viewerRef.current) {
+                        const problems = await showTable(viewerRef.current, table, prepared, latest, modeRef);
+                        if (problems.length && !cancelled) setError(problems.join("; "));
+                    }
+                } finally {
+                    // the old table goes even when loading the new one failed
+                    if (previous) await previous.table.delete().catch(() => {});
+                }
+            } catch (e) {
+                if (!cancelled) setError(String(e && e.message ? e.message : e));
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [prepared, latest, modeRef]);
+
+    // theme follows PSU's light/dark switch without resetting what the user arranged
+    useEffect(() => {
+        const viewer = viewerRef.current;
+        if (viewer && tableRef.current) {
+            showTheme(viewer, mode).then(() => adjustStyles(viewer)).catch(() => {});
+        }
+    }, [mode]);
+
+    // a panel was added or closed. Without any panel (Close in the tab's menu) the view starts again
+    // from the parameters, since an empty viewer offers no way back to the data
+    useEffect(() => {
+        const viewer = viewerRef.current;
+        if (!viewer) return undefined;
+        const onLayout = (e) => {
+            adjustStyles(viewer);
+            const current = tableRef.current;
+            if (e.detail.panels.length || !current) return;
+            showTable(viewer, current.table, current.prepared, latest, modeRef)
+                .then((problems) => problems.length && setError(problems.join("; ")))
+                .catch((err) => setError(String(err && err.message ? err.message : err)));
+        };
+        viewer.addEventListener("perspective-layout-update", onLayout);
+        return () => viewer.removeEventListener("perspective-layout-update", onLayout);
+    }, [latest, modeRef]);
 
     const toggleEditor = () => {
         const viewer = viewerRef.current;

@@ -9,7 +9,7 @@ steps; nothing they change is saved, a reload starts again from the view the app
 
 ## 1. Edit view
 
-**Edit view** opens the editor next to the table, and closes it again. The arrow in the viewer's grey
+**Edit view** opens the editor next to the table, and closes it again. The arrow in the viewer's
 status bar does the same.
 
 ![The viewer with its toolbar: Edit view, Table and Chart](../assets/perspective-viewer-1-light.png#only-light)
