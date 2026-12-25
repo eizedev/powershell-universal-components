@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Media. Format:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 ### Added
 
 - `New-UDCarousel`: slides of pictures or PSU components, in five types ([#626](https://github.com/eizedev/powershell-universal-components/issues/626)).
@@ -13,4 +15,5 @@ All notable changes to PowerShellUniversal.Component.Media. Format:
 - `New-UDImageCompare`: two pictures with a divider to move ([#626](https://github.com/eizedev/powershell-universal-components/issues/626)).
 - `New-UDVideo`: video files with subtitles in the Video.js player ([#626](https://github.com/eizedev/powershell-universal-components/issues/626)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/HEAD/modules/PowerShellUniversal.Component.Media
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Media-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Media-v0.1.0
