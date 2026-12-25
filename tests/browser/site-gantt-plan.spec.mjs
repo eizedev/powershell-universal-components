@@ -470,8 +470,8 @@ test("Gantt: the form refuses a date that is none", async ({ page }) => {
     expect((await app.read()).calls).toBe(0);
 });
 
-test("Gantt: a year typed digit by digit into the start keeps the length", async ({ page }) => {
-    const { chart } = await openWithStore(page);
+test("Gantt: a year typed digit by digit into the start keeps the length, also over a remount after another start", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
     await row(chart, "Delta").dblclick();
     const form = chart.getByRole("dialog");
     const [start, end] = ["Start", "End"].map((name) => form.getByLabel(name, { exact: true }));
@@ -481,4 +481,9 @@ test("Gantt: a year typed digit by digit into the start keeps the length", async
     const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
     expect(days(await start.inputValue(), await end.inputValue())).toBe(days(from, to));
     expect((await end.inputValue()).slice(0, 4)).toBe("2028");
+    await start.fill("0002-03-20");
+    await app.remount();
+    await expect(start).toHaveValue("0002-03-20");
+    await start.fill("2029-03-20");
+    expect(days(await start.inputValue(), await end.inputValue())).toBe(days(from, to));
 });

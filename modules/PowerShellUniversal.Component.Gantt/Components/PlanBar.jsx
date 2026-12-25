@@ -8,7 +8,8 @@ import { useBars } from "./useBars.js";
  * The toolbar's second row, over the chart beside the panel's head: Add (with -OnCreate), open and close
  * all branches, the zoom and Today, and at the end the views. The first row, over chart and panel, is
  * shared/js/DataBar.jsx, which also says what a narrow row hides. Without a search and a type filter that
- * row would be empty but for its end, which then stands at the end of this one. On a phone one button opens
+ * row would be empty but for its end, which then stands at the end of this one, or in a line below it where the
+ * texts of both do not fit (useRowFit.js). On a phone one button opens
  * the first row and the rarer tools here.
  */
 const VIEW_ICONS = { plan: "timeline", roadmap: "roadmap" };
@@ -57,16 +58,12 @@ export default function PlanBar({ api, labels, views, view, onView, canAdd, lock
                     {!narrow && chartTools}
                     {tools && today && <Command prefix="udgt" Icon={Icon} icon="today" label={labels.today} onClick={actions.today} />}
                 </div>
-                {(views.length > 1 || end) && (
-                    <div className="udgt-bar-end udgt-group">
-                        {views.length > 1 && (
-                            <div className="udgt-group udgt-views" role="group" aria-label={labels.views}>
-                                {views.map((v) => <Command prefix="udgt" Icon={Icon} key={v} icon={VIEW_ICONS[v]} label={labels[v]} aria-pressed={view === v} onClick={() => onView(v)} />)}
-                            </div>
-                        )}
-                        {end}
+                {views.length > 1 && (
+                    <div className="udgt-bar-end udgt-views" role="group" aria-label={labels.views}>
+                        {views.map((v) => <Command prefix="udgt" Icon={Icon} key={v} icon={VIEW_ICONS[v]} label={labels[v]} aria-pressed={view === v} onClick={() => onView(v)} />)}
                     </div>
                 )}
+                {end && <div className="udgt-bar-end udgt-bar-last">{end}</div>}
             </div>
             {narrow && open && (
                 <div id={id} className="udgt-tools">

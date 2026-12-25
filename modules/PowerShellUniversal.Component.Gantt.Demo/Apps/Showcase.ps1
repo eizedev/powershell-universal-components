@@ -205,6 +205,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                         if ($issue.Planned) { New-UDTypography -Variant body2 -Text 'In the plan' }
                         else {
                             New-UDButton -Id "add-$($issue.Id -replace '\D')" -Text 'Add' -Size small -Variant outlined -OnClick {
+                                $ErrorActionPreference = 'Stop'
                                 . $migrationFile
                                 # the plan can have changed since the table was drawn
                                 $row = Get-MigrationIssue -Plan $Session:GanttMigration -Issues ($issues | Where-Object Id -EQ $issue.Id)
@@ -215,8 +216,8 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                                 } -Footer {
                                     New-UDButton -Text 'Cancel' -Variant text -OnClick { Hide-UDModal }
                                     New-UDButton -Text 'Add to the plan' -OnClick {
+                                        $ErrorActionPreference = 'Stop'
                                         try {
-                                            $ErrorActionPreference = 'Stop'
                                             . $migrationFile
                                             $added = Add-MigrationIssue -Plan $Session:GanttMigration -Issue ($issues | Where-Object Id -EQ $issue.Id) -About $issueTexts[$issue.Id].About
                                             Send-MigrationPlan -Plan $Session:GanttMigration
@@ -242,6 +243,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             HighlightWeekend = $true; Holidays = @{ $monday.AddDays(8).ToString('yyyy-MM-dd') = 'Works meeting' }; Search = $true; Export = 'Xlsx', 'Csv'; ExportFileName = 'rollout'
         }
         New-UDGantt @chart -LoadChildren {
+            $ErrorActionPreference = 'Stop'
             $ring = $rings | Where-Object Id -EQ $EventData.id
             if (-not $ring) { return }
             $length = [math]::Max(1, [math]::Floor($ring.Days / $ring.Sites.Count))
@@ -255,6 +257,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             }
             $sites | ConvertTo-UDGanttData -Fields Devices
         } -DetailContent {
+            $ErrorActionPreference = 'Stop'
             if ($EventData.type -ne 'site') { return }
             # a PSU table inside the chart's panel
             $rows = foreach ($n in 1..5) {

@@ -222,7 +222,7 @@ function New-UDGantt {
         holidays         = ConvertTo-UDGanttMarker -InputObject $Holidays -Name 'Holidays'
         views            = @($Views.ToLowerInvariant() | Select-Object -Unique)
         view             = ($View ? $View : $Views[0]).ToLowerInvariant()
-        export           = @(foreach ($format in $Export) { $format.ToLowerInvariant() })
+        export           = @($(foreach ($format in $Export) { $format.ToLowerInvariant() }) | Select-Object -Unique)
         columnMenu       = $ColumnMenu.IsPresent
         highlightWeekend = $HighlightWeekend.IsPresent
         collapsed        = $Collapsed.IsPresent

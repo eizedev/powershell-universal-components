@@ -42,7 +42,10 @@
     --psu-default-gantt-link: #7d8590;
     --psu-default-gantt-summary: #57606a;
     /* a phase: filled, its title in the background's colour. Its bar takes the rest from the background's
-       colour, the done part from the text's; a title stays readable on every type (gantt-tokens.test.js) */
+       colour, the done part from the text's. The colour's lightness (CIE L*, 0 to 100) stays inside a range,
+       so that the title is readable on every type colour, also on an app's own (site-gantt.spec.mjs) */
+    --psu-default-gantt-summary-lightness-min: 0;
+    --psu-default-gantt-summary-lightness-max: 44;
     --psu-default-gantt-summary-tint: 96%;
     --psu-default-gantt-summary-progress-tint: 55%;
     --psu-default-gantt-on-summary: var(--udgt-background);
@@ -130,6 +133,8 @@
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #a0aab4;
+    --psu-default-gantt-summary-lightness-min: 64;
+    --psu-default-gantt-summary-lightness-max: 100;
     --psu-default-gantt-summary-tint: 84%;
     --psu-default-gantt-summary-progress-tint: 50%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
@@ -202,6 +207,8 @@
     --udgt-free-time: var(--psu-gantt-free-time, var(--psu-default-gantt-free-time));
     --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
     --udgt-summary: var(--psu-gantt-summary, var(--psu-default-gantt-summary));
+    --udgt-summary-lightness-min: var(--psu-gantt-summary-lightness-min, var(--psu-default-gantt-summary-lightness-min));
+    --udgt-summary-lightness-max: var(--psu-gantt-summary-lightness-max, var(--psu-default-gantt-summary-lightness-max));
     --udgt-summary-tint: var(--psu-gantt-summary-tint, var(--psu-default-gantt-summary-tint));
     --udgt-summary-progress-tint: var(--psu-gantt-summary-progress-tint, var(--psu-default-gantt-summary-progress-tint));
     --udgt-on-summary: var(--psu-gantt-on-summary, var(--psu-default-gantt-on-summary));
@@ -313,6 +320,8 @@
 /* many tools beside the panel need two lines: none may be cut off */
 .udgt .udgt-view-bar .udgt-group:first-child { flex-wrap: wrap; }
 .udgt .udgt-bar-end { justify-content: flex-end; margin-inline-start: auto; }
+/* beside the views it needs no room of its own, until it stands in a line below them */
+.udgt .udgt-bar:not([data-wrapped]) .udgt-bar-end + .udgt-bar-last { margin-inline-start: 0; }
 .udgt .udgt-command { position: relative; }
 .udgt .udgt-icon-only { justify-content: center; min-width: var(--udgt-control-height); padding: 0; }
 /* the active view, filled */
@@ -504,8 +513,8 @@
 }
 .udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
 /* a phase is filled, and its title is bold, also in the table; beside a short bar it keeps the text's colour */
-.udgt .wx-bar.wx-summary { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-tint), var(--udgt-background)); }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-text)); }
+.udgt .wx-bar.wx-summary { --psu-default-gantt-summary-fill: lab(from var(--udgt-bar) clamp(var(--udgt-summary-lightness-min), l, var(--udgt-summary-lightness-max)) a b); background: color-mix(in srgb, var(--psu-default-gantt-summary-fill) var(--udgt-summary-tint), var(--udgt-background)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--psu-default-gantt-summary-fill) var(--udgt-summary-progress-tint), var(--udgt-text)); }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

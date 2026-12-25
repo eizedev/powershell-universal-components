@@ -114,7 +114,7 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
     // another start keeps the length; a year half typed moves no end, also when PSU mounts the form again meanwhile
-    const lastStart = useRef(typed(values.start) ? values.start : form.start);
+    const lastStart = useRef(before?.lastStart ?? form.start);
     const moveStart = (start) => {
         if (saving) return;
         const from = lastStart.current;
@@ -127,7 +127,7 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
             {(field) => <input {...field} className="udgt-input" type={dateType} max={dateType === "date" ? "9999-12-31" : "9999-12-31T23:59"} value={values[name] ?? ""} onChange={(e) => (name === "start" ? moveStart(e.target.value) : set({ [name]: e.target.value }))} />}
         </Field>
     );
-    useEffect(() => { draftRef.current = { values, saving }; }, [draftRef, values, saving]);
+    useEffect(() => { draftRef.current = { values, saving, lastStart: lastStart.current }; }, [draftRef, values, saving]);
     // the form stays until the scripts ran, so a failure loses no input
     const close = useLatest(onClose);
     useEffect(() => {

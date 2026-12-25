@@ -1,5 +1,5 @@
 import { changesOf, linkChanges } from "./formValues.js";
-import { givenLinks, keyOf } from "./given.js";
+import { givenLinks } from "./given.js";
 import { closesCircle } from "./links.js";
 import { below } from "./tasks.js";
 
@@ -16,11 +16,9 @@ function wishOf(form, { title, start, end, kind, type, below }) {
     return { title, start, end, kind, type: type || null, ...at, copyOf, notLoaded };
 }
 
-/** Whether a dependency the form adds closes a circle with the plan's others, without those the form deletes. */
+/** Whether a dependency the form adds closes a circle with the plan's others. Those it deletes lead into its task and are part of none. */
 function closing(plan, changes) {
-    const { given, links } = plan.read();
-    const gone = new Set(changes.filter(([action]) => action === "delete-link").map(([, { id }]) => keyOf(links.find((l) => l.id === id))));
-    const all = givenLinks(given).filter((l) => !gone.has(keyOf(l)));
+    const all = [...givenLinks(plan.read().given)];
     return changes.some(([action, { link }]) => {
         if (action !== "add-link") return false;
         const closes = closesCircle(all, link.source, link.target);

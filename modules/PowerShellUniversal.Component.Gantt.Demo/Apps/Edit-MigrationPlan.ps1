@@ -85,6 +85,8 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     # a copied phase brings the tasks below it; read before the copy is there, which can stand among them
     $below = @(if ($source) { Get-MigrationBranch -Plan $Plan -Id $source.Id | Select-Object -Skip 1 | ForEach-Object { $Plan.Tasks[$_] } })
     if ($Plan.Tasks.Count + $below.Count -ge $MaxTasks) { throw "The demo keeps at most $MaxTasks tasks; delete one first." }
+    $links = @(if ($below) { $branch = @($source.Id) + $below.Id; $Plan.Links.Values | Where-Object { $_.Source -in $branch -and $_.Target -in $branch } })
+    if ($Plan.Links.Count + $links.Count -gt 3 * $MaxTasks) { throw 'The demo keeps no more dependencies.' }
     if (($Data.copyOf -and -not $source) -or ($Data.target -and -not $Plan.Tasks.Contains([string]$Data.target))) { throw 'That task is gone.' }
     $title = ([string]$Data.title).Trim()
     if (-not $title -or $title.Length -gt 100) { throw 'A title has 1 to 100 characters.' }
@@ -107,11 +109,11 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     }
     $place = 0
     foreach ($sibling in @($Plan.Tasks.Values | Where-Object Parent -EQ $parent | Sort-Object Order)) { $sibling.Order = $place++ }
-    if ($below) { Copy-MigrationBranch -Plan $Plan -Tasks $below -Ids @{ $source.Id = $id } -Shift ($start - $source.Start) }
+    if ($below) { Copy-MigrationBranch -Plan $Plan -Tasks $below -Links $links -Ids @{ $source.Id = $id } -Shift ($start - $source.Start) }
     $id
 }
 
-function Copy-MigrationBranch([hashtable]$Plan, [object[]]$Tasks, [hashtable]$Ids, [timespan]$Shift) {
+function Copy-MigrationBranch([hashtable]$Plan, [object[]]$Tasks, [object[]]$Links, [hashtable]$Ids, [timespan]$Shift) {
     # the tasks below a copied phase and the dependencies between them; $Ids holds the new id of each task copied so far
     foreach ($task in $Tasks) {
         $copy = $task.PSObject.Copy()
@@ -123,7 +125,7 @@ function Copy-MigrationBranch([hashtable]$Plan, [object[]]$Tasks, [hashtable]$Id
         if ($null -ne $task.Progress) { $copy.Progress = 0 }
         $Plan.Tasks[$copy.Id] = $copy
     }
-    foreach ($link in @($Plan.Links.Values | Where-Object { $Ids.Contains($_.Source) -and $Ids.Contains($_.Target) })) {
+    foreach ($link in $Links) {
         $id = [guid]::NewGuid().ToString('n')
         $Plan.Links[$id] = [pscustomobject]@{ Id = $id; Source = $Ids[$link.Source]; Target = $Ids[$link.Target]; Type = $link.Type }
     }
@@ -198,6 +200,6 @@ function Send-MigrationPlan([hashtable]$Plan) {
 function ConvertTo-MigrationTask([hashtable]$Plan) {
     $Plan.Tasks.Values | Sort-Object Order | ConvertTo-UDGanttData -Fields Owner -Details {
         # an issue that has an address in the tracker could be a link: @{ text = '#214'; url = 'https://...' }
-        [ordered]@{ About = $_.About; Owner = $_.Owner; Issue = $_.Issue; Text = $_.Issue ? @{ text = 'Show the issue'; action = 'issue' } : $null; Note = $_.Progress -ge 100 ? 'Done.' : $null }
+        [ordered]@{ About = $_.About; Owner = $_.Owner; Issue = $_.Issue; Description = $_.Issue ? @{ text = 'Show the issue'; action = 'issue' } : $null; Note = $_.Progress -ge 100 ? 'Done.' : $null }
     }
 }

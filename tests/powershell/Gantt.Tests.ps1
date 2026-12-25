@@ -36,6 +36,8 @@ Describe 'New-UDGantt' {
         $c.view | Should -Be 'roadmap'
         (ToJson $c.export) | Should -Be '["xlsx","json"]'
         $c.roadmapDepth | Should -Be 2
+        (ToJson (New-UDGantt -Views plan, PLAN).views) | Should -Be '["plan"]'
+        (ToJson (New-UDGantt -Export csv, CSV).export) | Should -Be '["csv"]'
     }
     It 'registers each endpoint under an id of its own' {
         $c = New-UDGantt -Id 'plan' -LoadTasks ([Endpoint]::new({ })) -OnChange ([Endpoint]::new({ }))

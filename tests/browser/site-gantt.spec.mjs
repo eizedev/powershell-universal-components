@@ -350,12 +350,12 @@ test("Gantt: a collapsed panel stays so until its button opens it, and nothing i
 });
 
 test("Gantt: the frame's buttons share the row of the tools while nothing stands at the start of the first row", async ({ page, browserName }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1600, height: 900 });
     const { chart, app } = await openWithStore(page);
     const rows = chart.locator(".udgt-bar");
     const tools = chart.locator(".udgt-view-bar");
     const buttons = ["Export", "Enlarge", "Full screen"];
-    const props = { export: ["Csv"], views: ["Plan", "Roadmap"], search: false, typeFilter: false };
+    const props = { export: ["Csv"], views: ["Plan", "Roadmap"], search: false, typeFilter: false, panel: false, onCreate: null };
     // every button of the row whole inside the frame
     const whole = () => tools.evaluate((el) => {
         const frame = el.getBoundingClientRect();
@@ -386,11 +386,22 @@ test("Gantt: the frame's buttons share the row of the tools while nothing stands
     await tools.getByRole("button", { name: "Export" }).click();
     await expect(chart.getByRole("menuitem", { name: "CSV" })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
-    // narrower: icons first, then a second line, and nothing is cut off, with the details beside or below the chart
+    // too narrow for the texts: they stay, and the frame's buttons take a line of their own at the row's end
+    await tools.evaluate((el) => { el.style.maxWidth = "700px"; });
+    await expect.poll(lines).toBe(2);
+    await expect(tools).not.toHaveAttribute("data-compact");
+    expect(await whole()).toBe(true);
+    const box = (name) => tools.getByRole("button", { name }).boundingBox();
+    const [plan, full, frame] = [await box("Plan"), await box("Full screen"), await tools.boundingBox()];
+    expect(full.y).toBeGreaterThan(plan.y + plan.height);
+    expect(frame.x + frame.width - full.x - full.width).toBeLessThan(20);
+    await expect(tools.getByRole("button", { name: "Enlarge" }).locator(".udgt-label")).toHaveCSS("position", "static");
+    await tools.evaluate((el) => { el.style.maxWidth = ""; });
+    await expect.poll(lines).toBe(1);
+    // narrower still: icons, and nothing is cut off
     for (const width of [1000, 920, 760, 620, 540]) {
         await page.setViewportSize({ width, height: 900 });
         await expect.poll(whole, { message: `at ${width}` }).toBe(true);
-        if (await lines() > 1) await expect(tools).toHaveAttribute("data-compact", "");
         for (const name of buttons) await expect(tools.getByRole("button", { name })).toBeVisible();
     }
     // a search or a filter takes the first row, with the buttons at its end
@@ -426,6 +437,50 @@ test("Gantt: a phase is filled and bold, its title measured so, and the tooltip 
     await bar(chart, "Delta").hover();
     await expect(chart.locator(".udgt-tip strong")).toHaveText("Delta");
     await expect(chart.locator(".udgt-tip > *")).toHaveCount(3);
+});
+
+test("Gantt: details whose script PSU did not run could not be loaded, an empty answer is no failure", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    for (const [detail, count] of [[{}, 1], ["", 0]]) {
+        await app.start(TASKS, [], { detail });
+        await bar(chart, "Alpha").click();
+        await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha");
+        await expect(chart.getByText("The details could not be loaded")).toHaveCount(count);
+    }
+});
+
+test("Gantt: the title of a phase is readable on every type colour an app sets", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type: "One", progress: 50 } : t)), [], { types: null });
+    await expect(chart.locator(".wx-summary .udgt-type-1")).toBeVisible();
+    const worst = await bar(chart, "Phase").evaluate((el) => {
+        const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const light = (colour) => {
+            pen.fillStyle = colour;
+            pen.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+        const root = document.documentElement;
+        const before = root.dataset.theme;
+        const low = [];
+        for (const theme of ["light", "dark"]) {
+            root.dataset.theme = theme;
+            for (const colour of ["#ffd10a", "#b6d634", "#3fbe95", "#ffff00", "#00ffff", "#ff00ff", "#ffffff", "#0000ff", "#1a1a5e", "#000000"]) {
+                root.style.setProperty("--psu-chart-1", colour);
+                const title = getComputedStyle(el.querySelector(".udgt-task")).color;
+                for (const part of [el, el.querySelector(".wx-progress-percent")]) {
+                    const ratio = contrast(title, getComputedStyle(part).backgroundColor);
+                    if (ratio < 4.5) low.push(`${theme} ${colour} ${part.className} ${ratio.toFixed(2)}`);
+                }
+            }
+        }
+        root.style.removeProperty("--psu-chart-1");
+        root.dataset.theme = before;
+        return low;
+    });
+    expect(worst).toEqual([]);
 });
 
 for (const [where, width] of [["beside the chart", 1280], ["on a phone", 390]]) {

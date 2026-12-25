@@ -119,12 +119,12 @@ export async function openWithStore(page) {
             }, true)()
         };
         app.mode = { end: "ok", ms: 20, rows: false };
-        app.start = (tasks, links = [], { load, keeps, ...more } = {}) => {
+        app.start = (tasks, links = [], { load, detail, keeps, ...more } = {}) => {
             app.count += 1;
             Object.assign(app, { id: `gantt-${app.count}`, tasks: structuredClone(tasks), links: structuredClone(links), running: 0, most: 0, calls: 0, asks: 0, waiting: 0, late: [], left: [], keeps: { phases: true, columns: true, ...keeps } });
             // the same rows again on a remount, as PSU passes the props of the command
             app.first = { tasks: rows(tasks), links: structuredClone(links), markers: more.markers };
-            setState({ ...handlers, loadTasks: load ? loadTasks : undefined, id: app.id, confirmDelete: false, ...more });
+            setState({ ...handlers, loadTasks: load ? loadTasks : undefined, detailContent: detail === undefined ? undefined : async () => structuredClone(detail), id: app.id, confirmDelete: false, ...more });
             mount();
         };
         app.remount = mount;
