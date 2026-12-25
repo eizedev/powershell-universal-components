@@ -4,7 +4,7 @@ import { library } from "./library.js";
 import { linkOf, openPage } from "./pages.js";
 import { classesOf, setStyle } from "./popover.js";
 import { onSignal, signal } from "./signals.js";
-import { isCurrent, storeOf } from "./storage.js";
+import { doneItems, isCurrent, storeOf } from "./storage.js";
 import { asHtml, asPattern, fill } from "./text.js";
 
 const POSITIONS = { bottomright: "bottom-right", bottomleft: "bottom-left", topright: "top-right", topleft: "top-left" };
@@ -51,13 +51,6 @@ function openLink(href) {
     else window.open(link.address, "_blank", "noopener");
 }
 
-/** What is done: what the reader did before, and what the app says is done. */
-export function doneItems(record, { version, items = [] }) {
-    const kept = isCurrent(record, version) ? (record.completed ?? []) : [];
-    const known = new Set(items.map((item) => item.name));
-    return [...new Set([...kept.filter((name) => known.has(name)), ...items.filter((item) => item.completed).map((item) => item.name)])];
-}
-
 /** A list of first steps in a corner of the page. */
 export function createChecklist({ props }) {
     const { id, version, items = [], hideWhenComplete } = props();
@@ -82,12 +75,14 @@ export function createChecklist({ props }) {
     }
 
     function onClick(item) {
-        if (item.tour) {
-            list.close();
-            signal("start", { id: item.tour });
-        }
+        // the list hides during the tour and is back after it, with the tick
+        if (item.tour) signal("start", { id: item.tour });
         if (item.onClick) callEndpoint(props()[item.onClick], about(item.name));
-        if (item.href) openLink(item.href);
+        if (!item.href) return;
+        // on a phone the list would cover the page
+        if (window.matchMedia("(max-width: 480px)").matches) list.close();
+        // the tick is saved first: the next page may bring a list of its own
+        setTimeout(() => openLink(item.href), 0);
     }
 
     function draw(record) {

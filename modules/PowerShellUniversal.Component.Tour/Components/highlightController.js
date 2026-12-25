@@ -18,7 +18,6 @@ export function createHighlight({ props, element, showContent }) {
             ...stageOf(element, shown),
             ...sharedOptions({ waitForElement: 10000, ...shown }),
             ...popoverOptions(shown),
-            showButtons: shown.noClose ? [] : ["close"],
             animate: !shown.noAnimation && !isStill,
             smoothScroll: Boolean(shown.smoothScroll) && !isStill,
             allowClose: !shown.noClose,
@@ -48,7 +47,7 @@ export function createHighlight({ props, element, showContent }) {
             callEndpoint(props().onHide, { ...about, reason: reason === "api" ? "stopped" : reason });
         }));
         current = { driver, element: about.element, timer: shown.hideAfter ? setTimeout(hide, shown.hideAfter) : 0 };
-        driver.highlight(driveStep(shown, { labels: labelsOf(shown.locale, shown.labels), onWrong: () => {} }));
+        driver.highlight(driveStep({ ...shown, buttons: shown.noClose ? [] : ["Close"] }, { labels: labelsOf(shown.locale, shown.labels), onWrong: () => {} }));
         callEndpoint(props().onShow, about);
     }
 

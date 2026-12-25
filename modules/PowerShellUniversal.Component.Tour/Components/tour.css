@@ -13,7 +13,7 @@
 
 /* ---- PSU's defaults, light --------------------------------------------------------------------- */
 :is(.udtour, .driver-active-element) {
-    --psu-default-tour-accent: #1976d2;
+    --psu-default-tour-accent: #176bc4;
     /* text and icons on an accent fill */
     --psu-default-tour-on-accent: #ffffff;
     --psu-default-tour-text: rgba(0, 0, 0, 0.87);
@@ -147,10 +147,11 @@
 /* lists and pickers PSU opens at the end of the page: over the tour's window, which would cover them */
 :root {
     --psu-default-tour-list-layer: 10002;
+    --udtour-list-layer: var(--psu-tour-list-layer, var(--psu-default-tour-list-layer));
 }
 
 .driver-active :is(.MuiPopover-root, .MuiPopper-root, .ant-picker-dropdown, .ant-select-dropdown) {
-    z-index: var(--psu-tour-list-layer, var(--psu-default-tour-list-layer)) !important;
+    z-index: var(--udtour-list-layer);
 }
 
 /* ---- windows of tours, highlights and hints ------------------------------------------------------ */

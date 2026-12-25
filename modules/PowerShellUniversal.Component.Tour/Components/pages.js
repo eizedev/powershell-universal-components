@@ -9,7 +9,7 @@ const tidy = (path) => `/${String(path).split(/[?#]/)[0].replace(/^\/+|\/+$/g, "
 export function currentPage() {
     const path = window.location.pathname;
     const own = base();
-    return tidy(own && path.toLowerCase().startsWith(own.toLowerCase()) ? path.slice(own.length) : path);
+    return tidy(own && `${path}/`.toLowerCase().startsWith(`${own}/`.toLowerCase()) ? path.slice(own.length) : path);
 }
 
 /** Whether a step's -Page is the one the reader is on; a step without one is on every page. */

@@ -1,0 +1,131 @@
+// The tour module's own rules: texts, pages, what counts as done, and what is remembered. Run: node --test tests/js/
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { LABEL_KEYS, labelsOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/labels.js";
+import { addressOf, currentPage, isOnPage, linkOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/pages.js";
+import { eventsOf, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
+import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
+import { asHtml, asPattern, fill } from "../../modules/PowerShellUniversal.Component.Tour/Components/text.js";
+import { verdictOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/verdict.js";
+import { parseCommand } from "../../modules/PowerShellUniversal.Component.Tour/Components/parseCommand.js";
+
+function area() {
+    const map = new Map();
+    return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, String(v)), removeItem: (k) => void map.delete(k), keys: () => [...map.keys()] };
+}
+
+beforeEach(() => {
+    globalThis.window = { baseUrl: "/shop", location: { pathname: "/shop/orders" }, localStorage: area(), sessionStorage: area() };
+});
+
+test("a text of the app stays a text in the page, with its line breaks", () => {
+    assert.equal(asHtml(`<img src=x onerror="a('b')">&\nnext`), "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;<br>next");
+    assert.equal(asHtml(null), "");
+    assert.equal(asPattern("{current} of <b>{total}</b>"), "{{current}} of &lt;b&gt;{{total}}&lt;/b&gt;");
+    assert.equal(fill("{title}: {nothing}{constructor}", { title: "A {title}" }), "A {title}: {nothing}{constructor}");
+});
+
+test("labels: the reader's language, and the app's own texts whatever case PSU gives the keys", () => {
+    assert.equal(labelsOf("de-AT").next, "Weiter");
+    assert.equal(labelsOf("fr-FR").next, "Next");
+    assert.equal(labelsOf("en-US", { NEXT: "Go on", other: "x", done: "" }).next, "Go on");
+    assert.equal(labelsOf("en-US", { done: "" }).done, "Done");
+    assert.deepEqual(Object.keys(labelsOf("de-DE")), [...LABEL_KEYS]);
+});
+
+test("pages: below the app's address, with or without a slash at the end", () => {
+    assert.equal(currentPage(), "/orders");
+    for (const page of ["/orders", "/Orders/", "/orders?id=1", undefined, ""]) assert.ok(isOnPage(page), String(page));
+    assert.ok(!isOnPage("/order"));
+    assert.equal(addressOf("/customers"), "/shop/customers");
+    globalThis.window.location.pathname = "/shop";
+    assert.equal(currentPage(), "/");
+    globalThis.window.location.pathname = "/shopping/orders";
+    assert.equal(currentPage(), "/shopping/orders", "another app whose address begins the same");
+    globalThis.window.baseUrl = "/";
+    globalThis.window.location.pathname = "/orders";
+    assert.equal(currentPage(), "/orders");
+});
+
+test("a link leads to a page of the app or a web address, never to a script", () => {
+    assert.deepEqual(linkOf("/orders"), { page: "/orders", address: "/shop/orders" });
+    assert.deepEqual(linkOf("https://example.com/a"), { address: "https://example.com/a" });
+    for (const href of ["javascript:alert(1)", " javascript:alert(1)", "//example.com", "/\\example.com", "data:text/html,x", "orders", ""]) assert.equal(linkOf(href), null, href);
+});
+
+test("an action step: the events by PSU's names, and the values that are right", () => {
+    assert.deepEqual(eventsOf({ advanceOn: ["Click", "KeyPress", "Nothing"] }), ["click", "keydown"]);
+    assert.deepEqual(eventsOf({ advanceOn: "Leave" }), ["focusout"]);
+    assert.deepEqual(eventsOf({}), []);
+    const berlin = valueRule({ expectedValue: "Berlin" });
+    assert.ok(berlin(["b", "BERLIN "]), "a list has a value and a text");
+    assert.ok(!berlin(["p", "Paris"]));
+    assert.ok(valueRule({ expectedValue: ["1", "2"] })(["2"]));
+    assert.ok(valueRule({ expectedPattern: "^SRV-\\d+$" })(["srv-12"]));
+    assert.ok(!valueRule({ expectedPattern: "^SRV-\\d+$" })(["srv"]));
+    assert.ok(valueRule({})([""]));
+});
+
+test("-OnCheck: $false or a text keeps the reader, everything else lets them go on", () => {
+    for (const answer of [null, undefined, "", true, [], [null, true], { any: 1 }, [false, true]]) assert.equal(verdictOf(answer).ok, true, JSON.stringify(answer));
+    assert.deepEqual(verdictOf([false]), { ok: false });
+    assert.deepEqual(verdictOf(["log", "Please type a name."]), { ok: false, message: "Please type a name." });
+    assert.deepEqual(verdictOf({ type: "error", errorRecords: [] }), { ok: false, failed: true });
+});
+
+test("-AutoStart: once, again with a new version, and with -RepeatUntilFinished until the end", () => {
+    assert.equal(firstStep(null, {}, 5), 0);
+    const closed = { version: undefined, state: "closed", step: 2 };
+    assert.equal(firstStep(closed, {}, 5), -1, "closed counts as seen");
+    assert.equal(firstStep(closed, { repeatUntilFinished: true }, 5), 2, "goes on where the reader left");
+    assert.equal(firstStep(closed, { repeatUntilFinished: true }, 2), 1, "the tour got shorter");
+    assert.equal(firstStep({ state: "finished", step: 4 }, { repeatUntilFinished: true }, 5), -1);
+    assert.equal(firstStep({ version: "1", state: "finished", step: 4 }, { version: "2" }, 5), 0);
+    // a record someone changed by hand
+    assert.equal(firstStep({ state: "closed", step: "x" }, { repeatUntilFinished: true }, 5), 0);
+});
+
+test("hints and checklists: what is dismissed or done, for this version", () => {
+    const record = { version: "1", dismissed: { a: "", b: "1" } };
+    assert.ok(isDismissed(record, { version: "1" }, { name: "a" }));
+    assert.ok(!isDismissed(record, { version: "1" }, { name: "b", version: "2" }), "the hint has a new version");
+    assert.ok(!isDismissed(record, { version: "2" }, { name: "a" }), "the group has a new version");
+    assert.ok(!isDismissed(record, { version: "1" }, { name: "constructor" }));
+    const items = [{ name: "a" }, { name: "b", completed: true }, { name: "c" }];
+    assert.deepEqual(doneItems({ version: "1", completed: ["c", "gone"] }, { version: "1", items }), ["c", "b"]);
+    assert.deepEqual(doneItems({ version: "1", completed: ["c"] }, { version: "2", items }), ["b"]);
+    assert.deepEqual(doneItems(null, { items: [] }), []);
+});
+
+test("the store: per app, kind, id and person; None forgets with the page; a browser that refuses is no error", async () => {
+    await storeOf("tour", { id: "welcome", storageKey: "anna" }).write({ state: "finished" });
+    assert.deepEqual(globalThis.window.localStorage.keys(), ["psu-tour|/shop|tour|welcome|anna"]);
+    assert.deepEqual(await storeOf("tour", { id: "welcome", storageKey: "anna" }).read(), { state: "finished" });
+    assert.equal(await storeOf("tour", { id: "welcome", storageKey: "bob" }).read(), null);
+    await storeOf("tour", { id: "welcome", storageKey: "anna" }).write(null);
+    assert.deepEqual(globalThis.window.localStorage.keys(), []);
+    const none = storeOf("tour", { id: "welcome", storage: "None" });
+    await none.write({ state: "closed" });
+    assert.deepEqual(await none.read(), { state: "closed" });
+    assert.deepEqual(globalThis.window.localStorage.keys(), []);
+    Object.defineProperty(globalThis.window, "localStorage", { get: () => { throw new Error("SecurityError"); } });
+    await storeOf("tour", { id: "welcome" }).write({ state: "closed" });
+    assert.equal(await storeOf("tour", { id: "welcome" }).read(), null);
+});
+
+test("a tour on its way to another page is found there, but not one from long ago", (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+    saveJourney("welcome", 3);
+    assert.equal(readJourney("welcome"), 3);
+    assert.equal(readJourney("other"), null);
+    t.mock.timers.setTime(1000 + 61000);
+    assert.equal(readJourney("welcome"), null);
+    saveJourney("welcome", 1);
+    endJourney("welcome");
+    assert.equal(readJourney("welcome"), null);
+});
+
+test("a command is a JSON object", () => {
+    assert.deepEqual(parseCommand('{"action":"start"}'), { action: "start" });
+    for (const text of ["", "null", "1", "{"]) assert.equal(parseCommand(text), null);
+});

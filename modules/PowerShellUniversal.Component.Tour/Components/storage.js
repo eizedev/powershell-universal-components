@@ -35,6 +35,25 @@ export const storeOf = (kind, { id, storage, storageKey }) => (storage === "None
 /** A record counts only for the version it was written for. */
 export const isCurrent = (record, version) => Boolean(record) && (record.version ?? "") === (version ?? "");
 
+/** Where a tour starts when it starts by itself, or -1: seen in this version, or left without -RepeatUntilFinished. */
+export function firstStep(record, { version, repeatUntilFinished }, count) {
+    if (!isCurrent(record, version)) return 0;
+    if (record.state === "finished" || !repeatUntilFinished) return -1;
+    return Number.isInteger(record.step) ? Math.min(Math.max(record.step, 0), count - 1) : 0;
+}
+
+/** Whether the reader has dismissed this version of a hint. */
+export function isDismissed(record, group, hint) {
+    return isCurrent(record, group.version) && Object.hasOwn(record.dismissed ?? {}, hint.name) && record.dismissed[hint.name] === (hint.version ?? "");
+}
+
+/** What is done: what the reader did before, and what the app says is done. */
+export function doneItems(record, { version, items = [] }) {
+    const kept = isCurrent(record, version) ? (record.completed ?? []) : [];
+    const known = new Set(items.map((item) => item.name));
+    return [...new Set([...kept.filter((name) => known.has(name)), ...items.filter((item) => item.completed).map((item) => item.name)])];
+}
+
 // a tour on its way to another page; older ones are left from a page that never came
 const FRESH = 60000;
 

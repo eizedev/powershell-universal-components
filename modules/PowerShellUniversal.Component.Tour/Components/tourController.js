@@ -6,7 +6,7 @@ import { isOnPage, openPage } from "./pages.js";
 import { classesOf, dress } from "./popover.js";
 import { onSignal, signal } from "./signals.js";
 import { driveStep, popoverOptions, sharedOptions, watchSilent } from "./steps.js";
-import { endJourney, isCurrent, readJourney, saveJourney, storeOf } from "./storage.js";
+import { endJourney, firstStep, readJourney, saveJourney, storeOf } from "./storage.js";
 import { asHtml, asPattern } from "./text.js";
 import { verdictOf } from "./verdict.js";
 import { valueOf } from "./target.js";
@@ -22,13 +22,6 @@ const LEFT = new Set(["close", "escape", "overlay"]);
 // a click of the reader may already lead to the next page; only when it does not, the tour goes there
 const OWN_WAY = 250;
 
-
-/** Where a tour starts when it starts by itself, or -1: seen in this version, or left without -RepeatUntilFinished. */
-export function firstStep(record, { version, repeatUntilFinished }, count) {
-    if (!isCurrent(record, version)) return 0;
-    if (record.state === "finished" || !repeatUntilFinished) return -1;
-    return Math.min(Math.max(record.step ?? 0, 0), count - 1);
-}
 
 function createTour(id) {
     let place = null;
@@ -152,8 +145,10 @@ function createTour(id) {
             allowKeyboardControl: !props.noKeyboard,
             overlayClickBehavior: { close: "close", next: "nextStep" }[String(props.overlayClick).toLowerCase()] ?? "none",
             popoverClass: classesOf(props.className),
-            steps: steps().map((step) => {
-                const drive = driveStep({ side: props.side, align: props.align, ...step }, { labels: texts, onWrong: wrong });
+            steps: steps().map((step, index) => {
+                // nothing to go back to
+                const buttons = index === 0 && !props.buttons ? ["Next", "Close"] : undefined;
+                const drive = driveStep({ side: props.side, align: props.align, buttons, ...step }, { labels: texts, onWrong: wrong });
                 if (step.className) drive.popover.popoverClass = classesOf(props.className, step.className);
                 return drive;
             }),
@@ -186,6 +181,15 @@ function createTour(id) {
         run.driver.destroy();
     }
 
+    /** The reader went to another page on their own, such as with the browser's back button. */
+    function leaveOnPageChange() {
+        setTimeout(() => {
+            if (!run || isOnPage(steps()[run.index]?.page)) return;
+            run.reason = "stopped";
+            run.driver.destroy();
+        }, 0);
+    }
+
     /** Starts at a step; a tour that goes on after a page change does not start anew for the app. */
     function start(index = 0, isGoingOn = false) {
         if (!attached || !steps().length) return;
@@ -200,6 +204,7 @@ function createTour(id) {
         run = { driver, index, away: new AbortController(), step: null, busy: false, reason: null };
         library().active = id;
         window.addEventListener("keydown", leaveOnEscape, { capture: true, signal: run.away.signal });
+        window.addEventListener("popstate", leaveOnPageChange, { signal: run.away.signal });
         ended = null;
         if (!isGoingOn) callEndpoint(now().onStart, payload(index));
         go(index, (d) => d.drive(index));

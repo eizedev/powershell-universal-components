@@ -4,31 +4,33 @@ import { library } from "./library.js";
 import { classesOf, dress } from "./popover.js";
 import { signal } from "./signals.js";
 import { popoverOptions } from "./steps.js";
-import { isCurrent, storeOf } from "./storage.js";
+import { isCurrent, isDismissed, storeOf } from "./storage.js";
 import { findTarget } from "./target.js";
 import { asHtml, fill } from "./text.js";
 import { stageOf } from "./tokens.js";
 
 const lower = (value) => value && String(value).toLowerCase();
 
-/** Whether the reader has dismissed this version of a hint. */
-export function isDismissed(record, group, hint) {
-    return isCurrent(record, group.version) && Object.hasOwn(record.dismissed ?? {}, hint.name) && record.dismissed[hint.name] === (hint.version ?? "");
-}
-
-/** Runs look() once per frame in which something on the page changed; returns the function that ends it. */
+/** Runs look() once per frame in which the page changed or grew; returns the function that ends it. */
 function watchPage(look) {
     let frame = 0;
-    const observer = new MutationObserver(() => {
+    const later = () => {
         frame ||= requestAnimationFrame(() => {
             frame = 0;
             look();
         });
+    };
+    // placing a beacon is a change too, and must not call for the next one
+    const changes = new MutationObserver((records) => {
+        if (records.some(({ target }) => !target.closest?.(".udtour, .driver-layer"))) later();
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+    const size = new ResizeObserver(later);
+    size.observe(document.body);
     return () => {
         cancelAnimationFrame(frame);
-        observer.disconnect();
+        changes.disconnect();
+        size.disconnect();
     };
 }
 
@@ -136,10 +138,10 @@ export function createHints({ props, element, showContent }) {
     const stopWatching = watchPage(() => {
         if (!hints || isHidden) return;
         const now = all().map((hint) => (findTarget(hint.element) ? 1 : 0)).join("");
+        if (now !== there) hints.show();
+        hints.refresh();
         if (now === there) return;
         there = now;
-        hints.show();
-        hints.refresh();
         dressBeacons();
     });
 
