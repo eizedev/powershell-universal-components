@@ -46,6 +46,13 @@ test.describe("tour demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    test("a button lights up the machine that needs a restart, with a link in the window", async ({ page }) => {
+        await openSeen(page, "machines");
+        await page.locator("#attention").click();
+        await expect(windowOf(page)).toContainText("srv-web02");
+        await expect(windowOf(page).getByRole("link", { name: "Read the documentation" })).toBeVisible();
+    });
+
     test("the first order: a wrong site and a taken name get a message, the order ends the tour", async ({ page }) => {
         await openSeen(page, "machines");
         await page.locator(".driver-checklist-launcher").click();

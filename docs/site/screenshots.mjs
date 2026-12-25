@@ -616,8 +616,9 @@ async function ganttDemoShots(browser) {
 }
 
 // ---- the tour showcase app on PSU --------------------------------------------------------------------
-// What a reader sees at six moments: a step of the welcome tour, a name that PowerShell refuses, the checklist
-// with its first tick beside a hint, a highlight, a tour that goes on in a modal, and one with its own colours.
+// What a reader sees at seven moments: a step of the welcome tour, a name that PowerShell refuses, the checklist
+// with its first tick beside a hint, a highlight in the list of machines and one beside a button, a tour
+// that goes on in a modal, and one with its own colours.
 // The panels with the showcase's code stay out: the pictures show what an app looks like.
 const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
 const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
@@ -663,6 +664,11 @@ async function inTheModal(page) {
     await expect(tourWindow(page)).toContainText("In the modal");
 }
 
+async function oneMachine(page) {
+    await page.locator("#attention").click();
+    await expect(tourWindow(page).getByRole("link")).toBeVisible();
+}
+
 async function withContent(page) {
     await page.goto(`${tourDemo}/blocks`);
     await page.locator("#startContent").click();
@@ -679,6 +685,7 @@ const TOUR_SHOTS = [
     ["tour-showcase-machines", false, welcomeStep],
     ["tour-showcase-order", true, takenName],
     ["tour-showcase-checklist", false, afterTheTour],
+    ["tour-showcase-attention", true, oneMachine],
     ["tour-showcase-highlight", true, withContent],
     ["tour-showcase-modal", true, inTheModal],
     ["tour-showcase-look", true, ownColours],
