@@ -158,6 +158,8 @@ export function createHints({ props, element, showContent }) {
 
     return {
         run: (command) => commands[command.action]?.(command),
+        // the theme may be another one now
+        moved: () => hints && !hints.getActive() && draw(),
         // PSU loaded the part of the page again, with other hints
         update: () => hints && draw(),
         read: () => ({ id, visible: !isHidden, open: hints?.getActive()?.id ?? null, dismissed: all().filter((hint) => isDismissed(record, props(), hint)).map((hint) => hint.name) }),

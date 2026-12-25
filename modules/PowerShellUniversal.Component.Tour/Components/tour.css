@@ -264,6 +264,11 @@
     color: var(--udtour-text);
 }
 
+/* empty, it stays for screen readers but takes no gap */
+.udtour-status:empty {
+    margin-inline-end: calc(-1 * var(--udtour-space-2));
+}
+
 .udtour-status:not(:empty) ~ .driver-popover-progress-text {
     display: none;
 }
@@ -450,7 +455,7 @@
     width: var(--udtour-checklist-width);
     /* all of the window's height but the button's */
     max-height: calc(100dvh - 2 * var(--driver-checklist-y) - var(--udtour-touch-height) - var(--udtour-space-3));
-    overflow: hidden;
+    overflow-y: auto;
     background: var(--udtour-background);
     border: 1px solid var(--udtour-border);
     border-radius: var(--udtour-radius);
@@ -505,7 +510,7 @@
     color: var(--udtour-muted);
 }
 
-/* the items scroll under the title and the progress */
+/* the items scroll under the title and the progress; in a low window, all of it scrolls */
 .udtour .driver-checklist-panel:not([hidden]) {
     display: flex;
     flex-direction: column;
@@ -523,6 +528,12 @@
     background:
         linear-gradient(var(--udtour-background), var(--udtour-background)) bottom / 100% var(--udtour-space-1) no-repeat local,
         linear-gradient(var(--udtour-border), var(--udtour-border)) bottom / 100% 1px no-repeat scroll;
+}
+
+@media (height <= 480px) {
+    .udtour .driver-checklist-items {
+        flex-shrink: 0;
+    }
 }
 
 .udtour .driver-checklist-item {

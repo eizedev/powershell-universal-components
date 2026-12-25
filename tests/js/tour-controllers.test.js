@@ -13,6 +13,7 @@ const { createTour } = await import(`${components}/tourController.js`);
 const { keepController } = await import(`${components}/keep.js`);
 const { createChecklist } = await import(`${components}/checklistController.js`);
 const { createHighlight } = await import(`${components}/highlightController.js`);
+const { isReady } = await import(`${components}/steps.js`);
 const { onSignal, signal, startTour } = await import(`${components}/signals.js`);
 
 function area() {
@@ -336,6 +337,29 @@ test("-AutoStart leaves a reader on the page they came for, and starts on the pa
     await settled();
     await settled();
     assert.equal(tour.read().active, true);
+});
+
+test("a highlight ends a tour that still waits for its first window", async () => {
+    const enter = script();
+    const ends = [];
+    const tour = tourOf({ steps: [{ title: "a", onEnter: "enter" }], enter, onClose: (event) => ends.push(event.reason) });
+    tour.run({ action: "start" });
+    createHighlight(place({ id: "look", element: "x" })).run({ action: "show", changes: {} });
+    enter.waiting[0].resolve();
+    await settled();
+    assert.deepEqual([ends, tour.read().active], [["stopped"], false]);
+});
+
+test("a step asks for nothing once its value is right or it was done, but an action stays an action", () => {
+    const field = (value) => ({ value, type: "text", matches: (css) => css.startsWith("input"), querySelector: () => null, querySelectorAll: () => [] });
+    const ready = (value, step, before = {}) => isReady(field(value), step, before);
+    const site = { advanceOn: "Change", expectedValue: "Lab" };
+    assert.equal(ready("lab", site), true);
+    assert.equal(ready("Paris", site, { wasDone: true }), false);
+    assert.equal(ready("lab", site, { buttons: [] }), false, "no button leads on");
+    for (const advanceOn of ["Submit", "KeyPress", "Click"]) assert.equal(ready("lab", { ...site, advanceOn }), false, advanceOn);
+    assert.equal(ready("x", { advanceOn: "Change" }), false);
+    assert.equal(ready("x", { advanceOn: "Change" }, { wasDone: true }), true);
 });
 
 test("a signal says whether someone took it", () => {

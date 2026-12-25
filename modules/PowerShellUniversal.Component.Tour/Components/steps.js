@@ -77,10 +77,16 @@ function advanceOf(step, onWrong) {
     };
 }
 
-/** Whether the element holds the expected value already, so the reader has nothing left to do. */
-export function isReady(element, step) {
-    const expects = step.expectedValue !== undefined || step.expectedPattern !== undefined;
-    return expects && eventsOf(step).length > 0 && valueRule(step)(valuesOf(element));
+const expectsValue = (step) => (step.expectedValue !== undefined || step.expectedPattern !== undefined) && eventsOf(step).some((event) => event === "change" || event === "input");
+
+/** Whether what the element holds is still wrong for a step that asks for a value. */
+export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
+
+/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
+export function isReady(element, step, { wasDone, buttons }) {
+    // without the button Next, only the action leads on
+    if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
+    return (wasDone || expectsValue(step)) && !isWrong(element, step);
 }
 
 /**

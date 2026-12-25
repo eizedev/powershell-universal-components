@@ -13,11 +13,15 @@ function Assert-UDTourPattern {
     param([Parameter(Mandatory)][string]$Pattern)
     # an escaped backslash or bracket stands for itself, and so does "(?" in a character class
     $bare = $Pattern -replace '\\\\' -replace '\\[(\[\]]'
+    # outside of classes: each of them is one letter
+    $plain = $bare -replace '\[[^\]]*\]', 'x'
     $escape = [regex]::Match($bare, '\\[AZzGpP]').Value
-    $group = [regex]::Match(($bare -replace '\[[^\]]*\]'), '\(\?(?!:|=|!|<=|<!|<[A-Za-z_]\w*>)[^)]?').Value
+    $group = [regex]::Match($plain, '\(\?(?!:|=|!|<=|<!|<[A-Za-z_]\w*>)[^)]?').Value
     # what .NET reads in another way: a class without some of its letters, and the bell
-    $other = [regex]::Match($bare, '-\[(?!:)|\\a').Value
-    $foreign = $escape, $group, $other | Where-Object { $_ } | Select-Object -First 1
+    $other = [regex]::Match($bare, '\[(?:[^\]\[\\]|\\.)*-\[|\\a').Value
+    # .NET lets a start, an end or a word boundary repeat
+    $repeated = [regex]::Match($plain, '(?:(?<!\\)[\^$]|\\[bB])(?:[*+?]|\{\d)').Value
+    $foreign = $escape, $group, $other, $repeated | Where-Object { $_ } | Select-Object -First 1
     if ($foreign) {
         Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, has no '$foreign'. Upper and lower case never matter; ^ and `$ are the start and the end."
     }

@@ -90,12 +90,19 @@ Describe 'What does not fit together' {
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
+        @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
         @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
         @{ Case = 'a tour with -NoClose and -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Buttons Next, Close -Steps { New-UDTourStep a } } }
         @{ Case = '-NoClose with -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDHighlight -Id x -NoClose -OverlayClick Close } }
     ) {
         $Call | Should -Throw -ErrorId "UDTour.$Id*"
+    }
+}
+
+Describe '-ExpectedPattern' {
+    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)' {
+        (New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern $_).expectedPattern | Should -Be $_
     }
 }
 

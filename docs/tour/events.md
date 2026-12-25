@@ -20,7 +20,7 @@ hint or a checklist starts takes its place, and so does a highlight. The first t
 
 ## Who sees it again?
 
-With `-AutoStart`, a tour starts once per reader. A tour that was closed early counts as seen.
+With `-AutoStart`, a tour starts once per browser. A tour that was closed early counts as seen.
 
 - `-RepeatUntilFinished` brings a closed tour back on the next visit, at the step where the reader left,
   until it is finished.

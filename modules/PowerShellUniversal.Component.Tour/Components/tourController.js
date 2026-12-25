@@ -1,11 +1,11 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { LEFT, onEscape } from "./leave.js";
-import { library } from "./library.js";
+import { library, stopRunningTour } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { isReady, watchSilent } from "./steps.js";
+import { isReady, isWrong, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
@@ -54,7 +54,8 @@ class Tour {
     // the component on the page: its props, its element and its place for PSU components
     #place;
     #isGone = false;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, isReady, reason }
+    #openedOn = null;
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isReady, reason }
     #run = null;
     #ended = null;
 
@@ -65,6 +66,7 @@ class Tour {
 
     /** The component is on the page: the tour goes on here, or starts by itself. */
     open() {
+        this.#openedOn = currentPage();
         if (!this.#arrive() && this.#props.autoStart) this.#startByItself();
     }
 
@@ -181,7 +183,7 @@ class Tour {
         if (!run || run.busy) return;
         const { index } = run;
         const step = this.#steps[index];
-        if (run.isReady && !isReady(run.driver.getActiveElement(), step)) {
+        if (run.isReady && isWrong(run.driver.getActiveElement(), step)) {
             this.#wrong(step);
             return;
         }
@@ -209,9 +211,10 @@ class Tour {
                 const step = this.#steps[index];
                 run.step?.abort();
                 run.step = new AbortController();
+                if (index > run.index) run.done.add(run.index);
                 run.index = index;
                 run.page = currentPage();
-                run.isReady = Boolean(target) && isReady(target, step);
+                run.isReady = isReady(target, step, { wasDone: run.done.has(index), buttons: step.buttons ?? this.#props.buttons });
                 // driver.js holds the reader back as long as there is an instruction
                 if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
                 if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });
@@ -230,8 +233,7 @@ class Tour {
     #start(index = 0, isGoingOn = false) {
         if (this.#isGone || !this.#steps.length) return;
         if (this.#run) this.#put(true);
-        // one tour at a time, also when the other one still waits for its first window
-        library().kept.get(`tour|${library().active}`)?.controller.run({ action: "stop" });
+        stopRunningTour();
         if (!isOnPage(this.#steps[index].page)) {
             this.#travel(index, !isGoingOn);
             return;
@@ -239,7 +241,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step) => this.#wrong(step) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, isReady: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isReady: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {
@@ -305,6 +307,7 @@ class Tour {
 
     moved() {
         this.#leaveOtherPage();
+        if (!this.#run && this.#openedOn !== currentPage()) this.open();
     }
 
     /** When PSU builds the page anew, such as after a late Invoke-UDRedirect to it, the tour goes on in the next component. */

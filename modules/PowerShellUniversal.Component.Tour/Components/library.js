@@ -11,3 +11,6 @@ export function library() {
     window.__psuTour ??= { driver, hints, checklist, kept: new Map(), active: null };
     return window.__psuTour;
 }
+
+/** One tour at a time: ends the one that runs, also while it still waits for its first window. */
+export const stopRunningTour = () => library().kept.get(`tour|${library().active}`)?.controller.run({ action: "stop" });

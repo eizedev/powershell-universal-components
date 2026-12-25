@@ -40,7 +40,8 @@ that the window shows in the middle of the page. `-WhenMissing Skip` leaves the 
 
 - `-ExpectedValue` takes the values that are right. A list or a radio group has the text it shows or its
   value, a switch `true` or `false`. Upper and lower case do not matter.
-- A step whose element holds the right value already asks for nothing: its instruction is gone, and Next is free.
+- A `Change` or `Input` step whose element holds the right value already asks for nothing, nor does a step the
+  reader did and went back to: its instruction is gone, and Next is free.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)` and no `\A`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
 - `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.

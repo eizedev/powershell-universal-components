@@ -1,7 +1,7 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { LEFT, onEscape } from "./leave.js";
-import { library } from "./library.js";
+import { library, stopRunningTour } from "./library.js";
 import { prefersStillness } from "./motion.js";
 import { classesOf, dress } from "./popover.js";
 import { drawRing } from "./ring.js";
@@ -43,6 +43,7 @@ export function createHighlight({ props, element, showContent }) {
 
     function show(changes) {
         hide();
+        stopRunningTour();
         // Show-UDHighlight can point the same highlight at something else
         const shown = { ...props(), ...changes };
         const about = { id: shown.id, element: shown.element ?? null };
