@@ -188,8 +188,10 @@ class Tour {
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
         const target = run.driver.getActiveElement();
+        // an instruction holds the reader until the action is done, and an app may clear the field right after it;
         // nobody can correct a value that is out of sight
-        if (!run.isMissing && isWrong(target, step) && isShown(target)) {
+        const isAsked = !run.isMissing && (run.isReady || !step?.instruction);
+        if (isAsked && isWrong(target, step) && isShown(target)) {
             this.#wrong(step, true);
             return;
         }

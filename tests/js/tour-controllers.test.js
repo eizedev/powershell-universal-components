@@ -584,6 +584,7 @@ test("Next checks a value also without -Instruction, while a script always leads
     assert.equal(await next({}, "Paris", click), 0);
     assert.equal(await next({}, "lab", click), 1);
     assert.equal(await next({}, "Paris", click, { getBoundingClientRect: () => ({ width: 0, height: 0 }) }), 1, "its field is gone");
+    assert.equal(await next({ instruction: "Choose Lab." }, "", click), 1, "driver.js goes on after the action, and the app has cleared the field");
     const script = (tour) => tour.run({ action: "next" });
     assert.equal(await next({ instruction: "Choose Lab." }, "Paris", script), 1);
     assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
@@ -592,6 +593,23 @@ test("Next checks a value also without -Instruction, while a script always leads
     const both = (tour, driver) => (click(tour, driver), script(tour));
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => "taken" }), 1, "a script while the check runs");
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => true }), 1, "and only one step");
+});
+
+test("a script that leads on while -OnEnter runs does not overrule a later check", async () => {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    let entered;
+    const tour = tourOf({ steps: [{ title: "a" }, { title: "b", onEnter: "enter", onCheck: "check" }, { title: "c" }], enter: () => new Promise((resolve) => (entered = resolve)), check: () => "taken" });
+    tour.run({ action: "start" });
+    await settled();
+    const driver = drivers.at(-1);
+    tour.run({ action: "next" });
+    tour.run({ action: "next" });
+    entered();
+    await settled();
+    assert.equal(tour.read().index, 1);
+    driver.options.onNextClick();
+    await settled();
+    assert.equal(tour.read().index, 1);
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */
