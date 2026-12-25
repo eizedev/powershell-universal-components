@@ -52,7 +52,8 @@ the one whose action opens the element.
 - Next is free, and the instruction gone, when the element of a `Change` or `Input` step holds the right value already,
   or when the reader did the step and went back to it, with a value that is still right. Without the button Next, the step still waits for the action.
 - Without `-Instruction`, the reader may go on without the action. A `Change` or `Input` step with an expected value
-  still holds them until the value is right, unless they cannot change it, such as in a disabled field.
+  still holds them until the value is right, unless they cannot change it,
+  such as in a disabled field or with `-Interaction None`.
 - `-Strict` counts only what the reader does, not an event that a script on the page fires.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.

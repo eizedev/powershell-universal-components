@@ -7,7 +7,7 @@ import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
 import { canCorrect, isReady, isWrong, offerNext, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
-import { isEmpty, valueOf } from "./target.js";
+import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
@@ -55,7 +55,7 @@ class Tour {
     #place;
     #isGone = false;
     #openedOn = null;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, isLedOn, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, wasWrong, isLedOn, reason }
     #run = null;
     #ended = null;
 
@@ -188,9 +188,10 @@ class Tour {
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
         const target = run.driver.getActiveElement();
-        // an instruction holds the reader until the action is done: an empty field then is one the app has cleared
-        const isCleared = Boolean(step?.instruction) && !run.isReady && isEmpty(target);
-        if (!run.isMissing && !isCleared && isWrong(target, step) && canCorrect(target, { interaction: step.interaction ?? this.#props.interaction })) {
+        // an instruction holds the reader until the action is done. The app may then change the field, such as clear
+        // it: only what the reader entered counts
+        const isAsked = !run.isMissing && (run.isReady || !step?.instruction || run.wasWrong);
+        if (isAsked && isWrong(target, step) && canCorrect(target, { interaction: step.interaction ?? this.#props.interaction })) {
             this.#wrong(step, true);
             return;
         }
@@ -227,7 +228,12 @@ class Tour {
         run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons });
         // driver.js holds the reader back as long as there is an instruction
         if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
-        if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step, true) });
+        run.wasWrong = false;
+        if (!target) return;
+        // during -AdvanceDelay, driver.js no longer looks at what the reader enters
+        const look = () => (run.wasWrong = isWrong(target, step));
+        target.addEventListener("input", look, { signal: run.step.signal });
+        watchSilent(target, step, run.step.signal, { done: () => (look(), run.driver.advance()), onWrong: () => (look(), this.#wrong(step, true)) });
     }
 
     /** What the tour does at each turn of driver.js. */
@@ -265,7 +271,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, isLedOn: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, wasWrong: false, isLedOn: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {

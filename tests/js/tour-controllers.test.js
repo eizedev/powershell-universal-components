@@ -574,9 +574,10 @@ test("Next checks a value also without -Instruction, while a script always leads
         tour.run({ action: "start" });
         await settled();
         const driver = drivers.at(-1);
-        driver.getActiveElement = () => Object.assign(fieldOf(value), box);
-        driver.options.onHighlightStarted(fieldOf(value), { popover: {} }, { index: 0 });
-        lead(tour, driver);
+        const field = Object.assign(fieldOf(value), box);
+        driver.getActiveElement = () => field;
+        driver.options.onHighlightStarted(field, { popover: {} }, { index: 0 });
+        lead(tour, driver, field);
         await settled();
         return tour.read().index;
     };
@@ -585,17 +586,34 @@ test("Next checks a value also without -Instruction, while a script always leads
     assert.equal(await next({}, "lab", click), 1);
     assert.equal(await next({}, "Paris", click, { getBoundingClientRect: () => ({ width: 0, height: 0 }) }), 1, "its field is gone");
     const asks = { instruction: "Choose Lab." };
-    assert.equal(await next(asks, "", click), 1, "driver.js goes on after the action, and the app has cleared the field");
-    assert.equal(await next(asks, "Laboratory", click), 0, "the reader typed on during -AdvanceDelay");
-    const changeTo = (value) => (tour, driver) => ((driver.getActiveElement = () => Object.assign(fieldOf(value), size)), click(tour, driver));
-    assert.equal(await next(asks, "Lab", changeTo("")), 0, "the right value was there, and the reader deleted it");
-    assert.equal(await next(asks, "Lab", changeTo("Paris")), 0);
-    assert.equal(await next(asks, "  ", click), 1, "spaces are no value");
+    // driver.js goes on by itself after the action, or after -AdvanceDelay
+    const enter = (...values) => (tour, driver, field) => {
+        for (const value of values) Object.assign(field, { value }).dispatchEvent(new Event("input"));
+        click(tour, driver);
+    };
+    const reset = (value) => (tour, driver, field) => {
+        Object.assign(field, { value: "Lab" }).dispatchEvent(new Event("input"));
+        field.value = value;
+        click(tour, driver);
+    };
+    assert.equal(await next(asks, "", enter("Paris", "Lab")), 1);
+    for (const value of ["", "Paris"]) assert.equal(await next(asks, "Oslo", reset(value)), 1, "the app has changed the field after the action");
+    for (const value of ["", "Laboratory"]) assert.equal(await next(asks, "", enter("Lab", value)), 0, "the reader went on typing during -AdvanceDelay");
+    assert.equal(await next(asks, "Lab", enter("Paris")), 0, "the right value was there, and the reader changed it");
     for (const interaction of ["None", "Hover"]) assert.equal(await next({ interaction }, "Paris", click), 1, interaction);
+    assert.equal(await next({}, "Paris", click, size, { interaction: "None" }), 1, "of the tour");
     assert.equal(await next({ interaction: "Page" }, "Paris", click), 0);
-    assert.equal(await next({}, "Paris", click, { ...size, disabled: true }), 1);
+    const disabled = { matches: (css) => css === ":disabled" || css === "input, textarea, select" };
+    assert.equal(await next({}, "Paris", click, { ...size, ...disabled }), 1);
     assert.equal(await next({}, "Paris", click, { ...size, readOnly: true }), 1);
-    assert.equal(await next({}, "Paris", click, { ...size, matches: () => false, textContent: "Paris" }), 1, "no field");
+    assert.equal(await next({}, "Paris", click, { ...size, readOnly: true, querySelector: (css) => (css.includes("CalendarIcon") ? {} : null) }), 0, "a picker on a phone");
+    const area = { ...size, value: undefined, textContent: "Paris", querySelector: () => null };
+    assert.equal(await next({}, "Paris", click, { ...area, matches: () => false }), 1, "no field");
+    assert.equal(await next({}, "Paris", click, { ...area, matches: (css) => css.includes("contenteditable") }), 0);
+    const radio = (value, isOff, checked = false) => ({ type: "radio", name: "place", value, checked, matches: (css) => isOff && css === ":disabled", closest: () => null });
+    const group = (...radios) => ({ ...size, matches: () => false, querySelector: () => null, querySelectorAll: () => radios });
+    assert.equal(await next({}, "", click, group(radio("Lab", true), radio("Paris", false, true))), 0, "one can still be chosen");
+    assert.equal(await next({}, "", click, group(radio("Lab", true), radio("Paris", true, true))), 1);
     const script = (tour) => tour.run({ action: "next" });
     assert.equal(await next(asks, "Paris", script), 1);
     assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
