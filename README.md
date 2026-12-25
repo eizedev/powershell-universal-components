@@ -115,7 +115,7 @@ A step can wait until the reader has done it, and PowerShell checks what they en
 
 A script can light up a single component, and the window takes any PSU component, here a link:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-highlight-dark.png"><img src="docs/assets/tour-showcase-highlight-light.png" alt="Tour: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-attention-dark.png"><img src="docs/assets/tour-showcase-attention-light.png" alt="Tour: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text" width="100%"></picture>
 
 After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
 

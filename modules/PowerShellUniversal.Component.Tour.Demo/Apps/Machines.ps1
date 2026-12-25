@@ -19,7 +19,9 @@ New-UDPage -Name 'Machines' -Url '/machines' -DefaultHomePage -Content {
             New-UDButton -Id 'attention' -Text 'What needs me?' -Variant outlined -OnClick {
                 Show-UDHighlight -Id 'look' -Element 'state-srv-web02' -Text 'srv-web02 has updates that need a restart.'
             }
-            New-UDHighlight -Id 'look' -Title 'One machine' -Side Left
+            New-UDHighlight -Id 'look' -Title 'Why a restart?' -Side Left -Content {
+                New-UDLink -Text 'Read the documentation' -Url 'https://powershell-universal-components.eize.dev/tour/' -OpenInNewWindow
+            }
             #endregion
         }
         # the tour points at the table with its search box, so both are in one element
