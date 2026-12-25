@@ -355,6 +355,11 @@
     opacity: var(--udtour-dim);
 }
 
+/* driver.js hides a footer without buttons, and with it the word that the window waits */
+.udtour .driver-popover-footer:has(> .udtour-status:not(:empty)) {
+    display: flex !important;
+}
+
 .udtour .driver-popover-close-btn {
     top: var(--udtour-space-2);
     inset-inline: auto var(--udtour-space-2);

@@ -12,6 +12,8 @@ import { stageOf } from "./tokens.js";
 export function createHighlight({ props, element, showContent }) {
     let current = null;
 
+    const step = (shown) => driveStep({ ...shown, buttons: shown.noClose ? [] : ["Close"] }, { labels: labelsOf(shown.locale, shown.labels), onWrong: () => {} });
+
     function optionsOf(shown, onHidden) {
         const isStill = prefersStillness();
         // nothing to lose here, so a click anywhere ends it
@@ -23,10 +25,13 @@ export function createHighlight({ props, element, showContent }) {
             animate: !shown.noAnimation && !isStill,
             smoothScroll: Boolean(shown.smoothScroll) && !isStill,
             allowClose: !shown.noClose,
+            // its only key is Escape, which onEscape hears
+            allowKeyboardControl: false,
+            steps: [step(shown)],
             overlayClickBehavior: closesOutside ? "close" : "none",
             popoverClass: classesOf(shown.className),
             onPopoverRender: (popover) => {
-                const host = dress(popover, { style: shown.style, hasContent: Boolean(shown.content) });
+                const host = dress(popover, { style: shown.style, hasContent: Boolean(shown.content), waiting: labelsOf(shown.locale, shown.labels).waiting });
                 showContent(host && { host, content: shown.content });
             },
             onHighlighted: drawRing,
@@ -63,7 +68,8 @@ export function createHighlight({ props, element, showContent }) {
             return true;
         });
         current = { driver, end, element: about.element, timer: shown.hideAfter ? setTimeout(hide, shown.hideAfter) : 0 };
-        driver.highlight(driveStep({ ...shown, buttons: shown.noClose ? [] : ["Close"] }, { labels: labelsOf(shown.locale, shown.labels), onWrong: () => {} }));
+        // a tour of one step: driver.js' own highlight() does not wait for an element
+        driver.drive();
         callEndpoint(props().onShow, about);
     }
 
