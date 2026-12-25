@@ -5,7 +5,7 @@ function Step-UDTour {
     .DESCRIPTION
         For what only the server knows, such as a saved form: the step waits with -Instruction, and the script goes on
         after its work. Does nothing while the tour does not run.
-        Checks neither the value of the step nor its -OnCheck: those are for the reader's click on Next.
+        Checks neither the value of the step nor its -OnCheck: those are for a reader who goes on.
     .PARAMETER Id
         The -Id of New-UDTour.
     .PARAMETER From

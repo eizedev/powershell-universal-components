@@ -91,9 +91,10 @@ New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
 }
 ```
 
-`$EventData.value` is what the element holds. When the script throws or does not run, the reader stays, and the
-window says that it could not be checked. PSU also shows the reader the text of the error. It can name a server
-or an account, so catch the error and return a text of your own.
+`$EventData.value` is what the element holds. When the script throws, the reader stays, and the window says
+that it could not be checked. PSU also shows the reader the text of the error. It can name a server or an
+account, so catch the error and return a text of your own. The reader also stays when PSU no longer runs the
+scripts of the page, such as after a sign-in that ended.
 
 An action whose end only your script knows goes on with `Step-UDTour`. `-From` names the step, so a second
 click does not skip one:

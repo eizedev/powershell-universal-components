@@ -62,7 +62,7 @@ The [showcase app](demo.md) points at the machine that needs a restart, with a t
 ![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
 ![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
-A highlight without other parameters ends with a click on the page, Escape, the close button or `Hide-UDHighlight`. `-HideAfter 5000` ends it
+By itself, a highlight ends with a click on the page, Escape, the close button or `Hide-UDHighlight`. `-HideAfter 5000` ends it
 after five seconds. A highlight and a tour also [end each other](events.md#start).
 
 Without a title and text, it only lights the component. It waits ten seconds for a component that loads later, or as long as `-WaitForElement` says, and the page stays usable meanwhile.

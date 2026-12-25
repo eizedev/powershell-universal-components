@@ -55,7 +55,7 @@ function New-UDTourStep {
     .PARAMETER Feedback
         What the window says when the value is wrong or the reader clicks elsewhere.
     .PARAMETER OnCheck
-        Runs before the tour leaves the step for the next one. $EventData has id, step, index, count and value.
+        Runs when the reader goes on to the next step, not for Step-UDTour. $EventData has id, step, index, count and value.
         Return $false, or a text that says why, and the reader stays. It does not run when the element did not come.
     .PARAMETER OnEnter
         Runs before the step shows, such as to open a tab or a modal the step points into. $EventData as in -OnCheck,

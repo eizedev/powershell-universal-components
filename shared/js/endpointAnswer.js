@@ -20,8 +20,8 @@ export const partsOf = (answer) => (Array.isArray(answer) ? answer.flat(Infinity
 export const isFailure = (answer) => partsOf(answer).some((part) => part.type === "error" && "errorRecords" in part);
 
 /**
- * Whether PSU answered without running the script: a page it no longer knows (it keeps the pages of a
- * session used last), or a reader whose sign-in ended, gets an empty object. A script's own object always
+ * Whether PSU answered without running the script: a page it no longer knows (it keeps only the
+ * pages a session used last), or a reader whose sign-in ended, gets an empty object. A script's own object always
  * arrives inside an array.
  */
 export const notRun = (answer) => Boolean(answer && typeof answer === "object" && !Array.isArray(answer) && !Object.keys(answer).length);

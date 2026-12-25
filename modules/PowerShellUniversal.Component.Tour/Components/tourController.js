@@ -55,7 +55,7 @@ class Tour {
     #place;
     #isGone = false;
     #openedOn = null;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, isLedOn, reason }
     #run = null;
     #ended = null;
 
@@ -194,9 +194,10 @@ class Tour {
             return;
         }
         if (step?.onCheck && !run.isMissing) {
+            run.isLedOn = false;
             const verdict = await whileBusy(run, () => askCheck(run.driver, this.#props[step.onCheck], this.#payload(index)));
             if (this.#run !== run || run.index !== index) return;
-            if (!verdict.ok) {
+            if (!verdict.ok && !run.isLedOn) {
                 this.#nudge(verdict.failed ? this.#labels.checkFailed : (verdict.message ?? step.feedback));
                 return;
             }
@@ -204,10 +205,11 @@ class Tour {
         await this.#forward();
     }
 
-    /** To the next step, without a check: also for a script that leads on. */
+    /** To the next step, without a check: also for a script that leads on, which overrules a check that still runs. */
     async #forward() {
         const run = this.#run;
-        if (run && !run.busy) await this.#go(run.index + 1, (driver) => driver.moveNext());
+        if (run?.busy) run.isLedOn = true;
+        else if (run) await this.#go(run.index + 1, (driver) => driver.moveNext());
     }
 
     #previous() {
@@ -262,7 +264,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, isLedOn: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {

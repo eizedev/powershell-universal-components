@@ -570,7 +570,7 @@ test("Next checks a value also without -Instruction, while a script always leads
     globalThis.document = Object.assign(new EventTarget(), globalThis.document);
     const size = { getBoundingClientRect: () => ({ width: 9, height: 9 }) };
     const next = async (step, value, lead, box = size, props = {}) => {
-        const tour = tourOf({ ...props, steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }] });
+        const tour = tourOf({ ...props, steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }, { title: "c" }] });
         tour.run({ action: "start" });
         await settled();
         const driver = drivers.at(-1);
@@ -589,6 +589,9 @@ test("Next checks a value also without -Instruction, while a script always leads
     assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
     assert.equal(await next({ onCheck: "check" }, "Lab", click, size, { check: () => "taken" }), 0);
     assert.equal(await next({ onCheck: "check" }, "Lab", script, size, { check: () => "taken" }), 1, "-OnCheck is for the reader");
+    const both = (tour, driver) => (click(tour, driver), script(tour));
+    assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => "taken" }), 1, "a script while the check runs");
+    assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => true }), 1, "and only one step");
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */
