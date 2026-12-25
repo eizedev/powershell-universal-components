@@ -16,6 +16,16 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 
 [Try it live](../try.md#echarts){ .md-button }
 
+![ECharts in the light theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](../assets/images/screenshot-highlights-light.png#only-light)
+![ECharts in the dark theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](../assets/images/screenshot-highlights-dark.png#only-dark)
+
+A click runs your PowerShell. Here it opens a window with the job's last runs
+([Interaction](interaction.md)). The code of both pictures:
+[examples/highlights.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.ECharts/examples/highlights.ps1).
+
+![ECharts in the light theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](../assets/images/screenshot-job-details-light.png#only-light)
+![ECharts in the dark theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](../assets/images/screenshot-job-details-dark.png#only-dark)
+
 ## First charts
 
 ### A bar chart from any PowerShell objects

@@ -1,10 +1,10 @@
 {
     "docs": {
         "pages": {
-            "README.md": [168],
-            "docs/index.md": [222]
+            "README.md": [188],
+            "docs/index.md": [240]
         },
-        "totalLines": 9853
+        "totalLines": 9993
     },
     "javascript": {
         "complexity": {
@@ -23,7 +23,7 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [680],
+            "docs/site/examples.ps1": [692],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1385],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [506],

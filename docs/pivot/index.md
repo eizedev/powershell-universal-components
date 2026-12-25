@@ -8,6 +8,14 @@ description: "New-UDPivotReport - a pivot report builder for PSU apps: readers d
 `New-UDPivotReport` puts a pivot report builder into PSU apps, built on
 [pivotkit](https://pivotkit.eize.dev/).
 
+![The pivot report in the light theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](../assets/pivot-weather-light.png#only-light)
+![The pivot report in the dark theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](../assets/pivot-weather-dark.png#only-dark)
+
+A click on a value shows the rows behind it:
+
+![The pivot report in the light theme: a click on the value of London in February has opened a panel with the 57 days behind it](../assets/pivot-rows-light.png#only-light)
+![The pivot report in the dark theme: a click on the value of London in February has opened a panel with the 57 days behind it](../assets/pivot-rows-dark.png#only-dark)
+
 !!! info "Where to read what"
     - **These pages**, for app authors: install and update, `New-UDPivotReport` and its parameters,
       data from SQL, REST and DataTables, themes, roles, template stores, `Invoke-UDPivotReport`.

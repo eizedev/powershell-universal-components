@@ -31,6 +31,12 @@ many source systems (coverage, gaps, network path, asset 360), calendars, intrad
 breaks, public data, layouts, technical examples, live data and a benchmark. All data is generated
 with a fixed seed; "Public data" calls public web APIs from the PSU server.
 
+![Operations page in the light theme: backup jobs per server as a gantt chart, maintenance windows, availability rings, an SLA gauge, and customers as bubbles](assets/images/screenshot-operations-light.png#only-light)
+![Operations page in the dark theme: backup jobs per server as a gantt chart, maintenance windows, availability rings, an SLA gauge, and customers as bubbles](assets/images/screenshot-operations-dark.png#only-dark)
+
+![Finance page in the light theme: a waterfall, plan against actual, the variance in red and blue, the year to date, and costs as a treemap and a sunburst](assets/images/screenshot-finance-light.png#only-light)
+![Finance page in the dark theme: a waterfall, plan against actual, the variance in red and blue, the year to date, and costs as a treemap and a sunburst](assets/images/screenshot-finance-dark.png#only-dark)
+
 ![Data platform page of the showcase app in the light theme: coverage heatmap of source systems per asset class, and assets per number of sources](assets/images/screenshot-data-platform-light.png#only-light)
 ![Data platform page of the showcase app in the dark theme: coverage heatmap of source systems per asset class, and assets per number of sources](assets/images/screenshot-data-platform-dark.png#only-dark)
 

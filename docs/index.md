@@ -41,8 +41,14 @@ Install-PSResource -Name PowerShellUniversal.Component.ECharts
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
 
-![ECharts in the light theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-light.png#only-light)
-![ECharts in the dark theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-dark.png#only-dark)
+![ECharts in the light theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-light.png#only-light)
+![ECharts in the dark theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-dark.png#only-dark)
+
+A click runs your PowerShell. Here it opens a window with the job's last runs. The code of both pictures:
+[examples/highlights.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.ECharts/examples/highlights.ps1).
+
+![ECharts in the light theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](assets/images/screenshot-job-details-light.png#only-light)
+![ECharts in the dark theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](assets/images/screenshot-job-details-dark.png#only-dark)
 
 [ECharts overview](echarts/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](demo.md){ .md-button title="PowerShellUniversal.Component.ECharts.Demo: 14 pages of New-UDEChart examples" }
@@ -52,8 +58,13 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 `New-UDPivotReport` puts a pivot report on a page: readers drag fields into rows, columns, values and
 filters and get a table or a chart.
 
-![The pivot report in the light theme: mean temperature per month and city of six cities as a colour scale, with the tabs Table, Chart and Both](assets/pivot-weather-light.png#only-light)
-![The pivot report in the dark theme: mean temperature per month and city of six cities as a colour scale, with the tabs Table, Chart and Both](assets/pivot-weather-dark.png#only-dark)
+![The pivot report in the light theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](assets/pivot-weather-light.png#only-light)
+![The pivot report in the dark theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](assets/pivot-weather-dark.png#only-dark)
+
+A click on a value shows the rows behind it:
+
+![The pivot report in the light theme: a click on the value of London in February has opened a panel with the 57 days behind it](assets/pivot-rows-light.png#only-light)
+![The pivot report in the dark theme: a click on the value of London in February has opened a panel with the 57 days behind it](assets/pivot-rows-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Pivot
@@ -69,7 +80,8 @@ New-UDPivotReport -Id 'weather' -Data $days -View @{
 }
 ```
 
-The full example, with the call that loads the weather data and the layout of the picture:
+The first picture shows this report with **Fields in the report** unfolded and the tab **Both**. The full example, with the call
+that loads the weather data:
 [Weather of six cities](pivot/index.md#weather-of-six-cities).
 
 [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot) ·
@@ -120,8 +132,11 @@ Install-PSResource -Name PowerShellUniversal.Component.Perspective
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
 
-![The Perspective viewer in the light theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-light.png#only-light)
-![The Perspective viewer in the dark theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-dark.png#only-dark)
+![Perspective in the light theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-light.png#only-light)
+![Perspective in the dark theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-dark.png#only-dark)
+
+![Perspective in the light theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](assets/perspective-editor-light.png#only-light)
+![Perspective in the dark theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](assets/perspective-editor-dark.png#only-dark)
 
 [Perspective overview](perspective/index.md){ .md-button .md-button--primary }
 [Using the viewer](perspective/using.md){ .md-button }
@@ -140,8 +155,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 ![A survey form in the light theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-light.png#only-light)
 ![A survey form in the dark theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-dark.png#only-dark)
 
-![A survey form in the light theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](assets/survey-form-incident-light.png#only-light)
-![A survey form in the dark theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](assets/survey-form-incident-dark.png#only-dark)
+![A survey form in the light theme: the review before the order is sent, with all answers for both servers](assets/survey-form-review-light.png#only-light)
+![A survey form in the dark theme: the review before the order is sent, with all answers for both servers](assets/survey-form-review-dark.png#only-dark)
 
 [Survey overview](survey/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](survey/demo.md){ .md-button }
@@ -162,6 +177,9 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 
 ![Media in the light theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-light.png#only-light)
 ![Media in the dark theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-dark.png#only-dark)
+
+![The video player in the light theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](assets/media-video-light.png#only-light)
+![The video player in the dark theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](assets/media-video-dark.png#only-dark)
 
 [Media overview](media/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](media/demo.md){ .md-button }
