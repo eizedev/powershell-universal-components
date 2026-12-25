@@ -15,7 +15,7 @@ function Assert-UDGanttLabel {
     # the keys of Components/labels.js; tests/powershell/Gantt.Tests.ps1 compares them
     $keys = 'chart', 'views', 'plan', 'roadmap', 'search', 'searchPlaceholder', 'types', 'add', 'newTask', 'tools', 'toolsFiltered', 'zoomIn', 'zoomOut', 'fit',
         'today', 'showTable', 'hideTable', 'openAll', 'closeAll', 'enlarge', 'reduce', 'fullScreen', 'exitFullScreen', 'export', 'exportXlsx', 'exportCsv',
-        'exportJson', 'title', 'start', 'end', 'days', 'progress', 'type', 'kind', 'parent', 'dependsOn', 'dependency', 'from', 'to', 'task', 'summary',
+        'exportJson', 'title', 'start', 'end', 'days', 'progress', 'type', 'kind', 'parent', 'dependsOn', 'dependency', 'dependencyKind', 'from', 'to', 'task', 'summary',
         'milestone', 'details', 'empty', 'close', 'collapse', 'expand', 'edit', 'delete', 'save', 'saving', 'savingWait', 'saved', 'moved', 'movedWith', 'savingLong',
         'saveUnknown', 'reloadPage', 'cancel', 'deleteTitle', 'deleteMany', 'deleteChildren', 'deleteNotLoaded', 'deleteWithLinks', 'deleteLink',
         'deleteLinks', 'deleted', 'deleteFailed', 'saveFailed', 'linkFailed', 'addChild', 'addBefore', 'addAfter', 'convert', 'cut', 'copy', 'paste', 'move',
