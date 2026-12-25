@@ -748,7 +748,8 @@ test("Gantt: the progress handle of a task takes no press in the row below", asy
     await page.mouse.down();
     await page.mouse.move(x + 60, below.y + 2, { steps: 5 });
     await page.mouse.up();
-    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    // one save, and it is stored
+    await expect.poll(async () => { const { calls, running } = await app.read(); return [calls, running]; }).toEqual([1, 0]);
     const { tasks } = await app.read();
     expect(tasks.map((t) => [t.progress, t.start === "2027-03-01"])).toEqual([[50, true], [0, false]]);
     // the handle itself still sets the progress
