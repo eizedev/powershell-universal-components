@@ -29,7 +29,7 @@ function New-UDGantt {
         The tasks: the output of ConvertTo-UDGanttData, or rows with its default columns.
     .PARAMETER LoadTasks
         Loads the tasks when the chart opens and on Set-UDGanttData -Reload, in place of -Tasks. Return the
-        output of ConvertTo-UDGanttData: other rows reach the browser with every property.
+        output of ConvertTo-UDGanttData: other rows can reach the browser with every property.
     .PARAMETER LoadChildren
         Loads the tasks below a task with HasChildren when a reader opens it. $EventData: the task. Return
         the output of ConvertTo-UDGanttData. A phase cannot be moved until its tasks are loaded, and the
@@ -151,7 +151,7 @@ function New-UDGantt {
             $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
             # your own check, before the first write: $EventData comes from the browser
             foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) { if ($null -ne $id -and -not (Test-PlanAccess -Task $id)) { throw 'No access' } }
-            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end -Progress $_.progress }
+            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Title $_.title -Start $_.start -End $_.end -Progress $_.progress -Parent $_.parent -Type $_.type -Kind $_.kind }
         }
     .OUTPUTS
         System.Collections.Hashtable - the component for PSU to render.

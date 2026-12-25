@@ -15,10 +15,10 @@ function ConvertTo-UDGanttTask {
     .EXAMPLE
         ConvertTo-UDGanttTask -Row $row -Map $map -Fields ([ordered]@{}) -Problems $problems
     .OUTPUTS
-        System.Management.Automation.PSCustomObject (type name UDGantt.Task)
+        UDGantt.Task (Task.cs)
     #>
     [CmdletBinding()]
-    [OutputType([pscustomobject])]
+    [OutputType('UDGantt.Task')]
     param(
         [Parameter(Mandatory)][object]$Row,
         [Parameter(Mandatory)][hashtable]$Map,
@@ -51,10 +51,12 @@ function ConvertTo-UDGanttTask {
     foreach ($name in $Fields.Keys) {
         $field = Get-PSUComponentField -Row $Row -Map $Fields[$name]
         if (@($field).Where({ $_ -is [scriptblock] })) { $field = $null }
-        $further[$name] = if ($null -eq $field -or $field -is [string] -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-PSUComponentText $_ }) -join ', ' }
+        $further[$name] = if ($field -is [string] -or $field -is [datetime] -or $field -is [datetimeoffset] -or $field -is [DateOnly]) { ConvertTo-UDGanttText $field -Iso } elseif ($null -eq $field -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-UDGanttText $_ }) -join ', ' }
     }
-    [pscustomobject]@{
-        PSTypeName  = 'UDGantt.Task'
+    $task = (Get-UDGanttTaskType)::new()
+    # the class has a suffix of its version; this name stays
+    $task.PSObject.TypeNames.Insert(0, 'UDGantt.Task')
+    $values = @{
         id          = [string]$value.Id
         title       = [string]$value.Title
         start       = $start ? $start : $null
@@ -69,4 +71,6 @@ function ConvertTo-UDGanttTask {
         fields      = [pscustomobject]$further
         details     = @()
     }
+    foreach ($name in $values.Keys) { $task.$name = $values[$name] }
+    $task
 }

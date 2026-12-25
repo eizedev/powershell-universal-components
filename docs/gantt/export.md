@@ -67,7 +67,7 @@ Check a file and read it in PowerShell:
 ```powershell
 $json = Get-Content -Path ./migration.json -Raw
 Test-Json -Json $json -Schema (Invoke-WebRequest 'https://powershell-universal-components.eize.dev/gantt/plan-1.schema.json').Content
-($json | ConvertFrom-Json).tasks | Where-Object progress -LT 100 | Select-Object title, end
+($json | ConvertFrom-Json).tasks | Where-Object { $null -ne $_.progress -and $_.progress -lt 100 } | Select-Object title, end
 ```
 
 Next: [Themes and layout](themes.md).

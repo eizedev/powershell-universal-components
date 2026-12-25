@@ -50,11 +50,11 @@ function ConvertTo-UDGanttBlock {
             $columns = @($rows[0].PSObject.Properties.Name)
             # a list, since PowerShell would unroll the cells of a single row
             $cells = [System.Collections.Generic.List[object]]::new()
-            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { $cell = $row.$column; if (& $hasCode $cell) { $null } else { ConvertTo-PSUComponentText $cell } })) }
+            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { $cell = $row.$column; if (& $hasCode $cell) { $null } else { ConvertTo-UDGanttText $cell } })) }
             [pscustomobject]@{ label = $label; kind = 'table'; columns = $columns; rows = $cells.ToArray() }
         }
-        elseif ($values.Count -gt 1) { [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-PSUComponentText $_ }) } }
-        else { [pscustomobject]@{ label = $label; kind = 'text'; value = ConvertTo-PSUComponentText $values[0] } }
+        elseif ($values.Count -gt 1) { [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-UDGanttText $_ }) } }
+        else { [pscustomobject]@{ label = $label; kind = 'text'; value = ConvertTo-UDGanttText $values[0] } }
     }
     , @($blocks)
 }

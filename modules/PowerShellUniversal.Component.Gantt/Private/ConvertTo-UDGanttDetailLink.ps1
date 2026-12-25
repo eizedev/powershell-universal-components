@@ -15,9 +15,9 @@ function ConvertTo-UDGanttDetailLink {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param([Parameter(Mandatory)][object]$Value)
-    if ($Value -isnot [System.Collections.IDictionary]) { return [pscustomobject]@{ text = ConvertTo-PSUComponentText $Value } }
+    if ($Value -isnot [System.Collections.IDictionary]) { return [pscustomobject]@{ text = ConvertTo-UDGanttText $Value } }
     $target = [string]($Value['action'] ? $Value['action'] : $Value['url'])
-    $text = $Value['text'] ? [string]$Value['text'] : $target
+    $text = $Value['text'] ? (ConvertTo-UDGanttText $Value['text']) : $target
     if ($Value['action']) { return [pscustomobject]@{ text = $text; action = $target } }
     # the same addresses as safeUrl in shared/js/address.js
     if ($target -match '^(?![^\x00-\x1f\x7f]*[\x00-\x1f\x7f])(/(?![/\\])|https?://|mailto:)') { return [pscustomobject]@{ text = $text; url = $target } }

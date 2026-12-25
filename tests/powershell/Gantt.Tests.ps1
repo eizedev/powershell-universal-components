@@ -86,6 +86,10 @@ Describe 'New-UDGantt' {
         (ToJson $c.columns) | Should -Be '[{"name":"title","label":"Step"},{"name":"cost","width":110,"align":"end","format":"currency:EUR"}]'
         (ToJson (New-UDGantt -Columns title, owner).columns) | Should -Be '[{"name":"title"},{"name":"owner"}]'
     }
+    It 'names the column whose width is no number above 0' {
+        { New-UDGantt -Columns @{ cost = @{ width = -5 } } } | Should -Throw '-Columns: width of the column cost*'
+        { New-UDGantt -Columns @{ cost = @{ width = 'wide' } } } | Should -Throw '-Columns: width of the column cost is a number of pixels above 0.*'
+    }
     It 'keeps a further column of -Columns for rows it converts itself' {
         $c = New-UDGantt -Tasks (Row @{ Id = 1; Title = 'x'; Start = '2027-01-04'; Owner = 'Kim'; Secret = 'no' }) -Columns title, owner
         (ToJson $c.tasks) | Should -Match '"fields":\{"owner":"Kim"\}'
@@ -93,7 +97,7 @@ Describe 'New-UDGantt' {
     }
     It 'sends markers and holidays from a dictionary, dates and rows' {
         (ToJson (New-UDGantt -Markers ([ordered]@{ '2026-12-18' = 'Freeze' })).markers) | Should -Be '[{"date":"2026-12-18","text":"Freeze"}]'
-        (ToJson (New-UDGantt -Holidays ([datetime]'2026-12-25'), '2026-12-26').holidays) | Should -Be '[{"date":"2026-12-25","text":""},{"date":"2026-12-26","text":""}]'
+        (ToJson (New-UDGantt -Holidays ([datetime]'2026-12-25'), ([DateOnly]'2026-12-26')).holidays) | Should -Be '[{"date":"2026-12-25","text":""},{"date":"2026-12-26","text":""}]'
         (ToJson (New-UDGantt -Markers (Row @{ Date = [datetime]'2026-12-18'; Text = 'Freeze' })).markers) | Should -Be '[{"date":"2026-12-18","text":"Freeze"}]'
     }
     It 'sends links with the kind in its own spelling' {
@@ -115,7 +119,9 @@ Describe 'New-UDGantt' {
     }
     It 'warns about an id that rows of <name> have, once' -ForEach @(
         @{ name = 'two lists'; tasks = { (One | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
-        @{ name = 'two lists joined'; tasks = { (One | ConvertTo-UDGanttData) + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'two lists with an empty one between them'; tasks = { (One | ConvertTo-UDGanttData), (@() | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'a filtered list and another'; tasks = { @(One | ConvertTo-UDGanttData | Where-Object id -EQ '1') + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'two lists joined'; tasks = { @(One | ConvertTo-UDGanttData) + @(One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'a list and plain rows'; tasks = { @(One | ConvertTo-UDGanttData) + (One) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'one list'; tasks = { (One), (One) | ConvertTo-UDGanttData }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
         @{ name = 'plain rows'; tasks = { (One), (One) }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
@@ -167,6 +173,24 @@ Describe 'Set-UDGanttData' {
     It 'sends a new value with each -Reload' {
         Set-UDGanttData -Id 'plan' -Reload; $first = (Sent).properties.reload
         Set-UDGanttData -Id 'plan' -Reload; (Sent).properties.reload | Should -Not -Be $first
+    }
+    It 'sends <name> as a list of <count> to the chart and to -Tasks of Set-UDGanttData' -ForEach @(
+        @{ name = 'no task'; count = 0; tasks = { @() | ConvertTo-UDGanttData } }
+        @{ name = 'one task'; count = 1; tasks = { Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData } }
+        @{ name = 'several tasks'; count = 2; tasks = { (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 2; Start = '2027-01-01' }) | ConvertTo-UDGanttData } }
+        @{ name = 'one plain row'; count = 1; tasks = { Row @{ Id = 1; Start = '2027-01-01' } } }
+        @{ name = 'no task behind a filter'; count = 0; tasks = { Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData | Where-Object id -EQ 'x' } }
+        @{ name = 'one task behind a filter'; count = 1; tasks = { (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 2; Start = '2027-01-01' }) | ConvertTo-UDGanttData | Where-Object id -EQ '2' } }
+        @{ name = 'an empty list between others'; count = 2; tasks = { (Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData), (@() | ConvertTo-UDGanttData), (Row @{ Id = 2; Start = '2027-01-01' } | ConvertTo-UDGanttData) } }
+    ) {
+        $given = & $tasks
+        $sent = (New-UDGantt -Tasks $given).tasks
+        , $sent | Should -BeOfType [array]
+        $sent | Should -HaveCount $count
+        Set-UDGanttData -Id 'plan' -Tasks $given
+        $new = (Sent).properties.tasks
+        , $new | Should -BeOfType [array]
+        $new | Should -HaveCount $count
     }
     It 'refuses a call without data' {
         { Set-UDGanttData -Id 'plan' } | Should -Throw 'Give -Tasks, -Links, -Markers or -Reload.'
