@@ -59,7 +59,7 @@ function toTask(row, { parents, summaries, types, open }) {
     const task = {
         id, text: str(row.title) || id, type: kind, parent: parents.get(id) || 0,
         category: type ? type.name : str(row.type), slot: type ? type.slot : 0,
-        progress: clamp(row.progress), blocks: details, fields: row.fields || {}, search: searchText(row, type, details)
+        progress: clamp(row.progress), derived: kind === "summary" && (row.progress ?? "") === "", blocks: details, fields: row.fields || {}, search: searchText(row, type, details)
     };
     if (kind === "milestone") task.start = isDay(row.start) ? parseEnd(row.start) : start;
     else if (start) {
@@ -93,7 +93,29 @@ export function toTasks(rows, types, open = () => true) {
     const summaries = new Set(parents.values());
     const tasks = usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean);
     const kept = new Set(tasks.map((t) => t.id));
-    return tasks.map((t) => (t.parent && !kept.has(t.parent) ? { ...t, parent: 0 } : t));
+    const placed = tasks.map((t) => (t.parent && !kept.has(t.parent) ? { ...t, parent: 0 } : t));
+    const progress = summaryProgress(placed);
+    return placed.map((t) => (progress.has(t.id) ? { ...t, progress: progress.get(t.id) } : t));
+}
+
+/**
+ * The progress of the summaries whose rows give none (`derived`): that of the tasks below them, each
+ * weighted by its length. Milestones have no length and do not count.
+ * @returns {Map<string, number>} by id
+ */
+export function summaryProgress(tasks) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const sums = new Map();
+    for (const t of tasks) {
+        if (!t.start || !t.end || t.type === "milestone" || t.derived) continue;
+        const length = t.end - t.start;
+        // a summary with a progress of its own stands for the tasks below it
+        for (let up = byId.get(t.parent); up?.derived; up = byId.get(up.parent)) {
+            const sum = sums.get(up.id) ?? { done: 0, all: 0 };
+            sums.set(up.id, { done: sum.done + length * t.progress, all: sum.all + length });
+        }
+    }
+    return new Map([...sums].map(([id, { done, all }]) => [id, clamp(done / all)]));
 }
 
 /** The type name of -Links or SVAR's own, as SVAR's; anything else is finish to start. */
@@ -128,7 +150,9 @@ export function isWholeDays(rows) {
 export function taskPayload(task) {
     if (!task) return null;
     return {
-        id: str(task.id), title: str(task.text), ...datesOf(task), progress: clamp(task.progress),
+        id: str(task.id), title: str(task.text), ...datesOf(task),
+        // a summary that takes it from the tasks below it has none of its own to save
+        progress: task.derived ? null : clamp(task.progress),
         kind: KINDS.find((k) => k === (task.kind ?? task.type)) ?? "task", type: str(task.category), parent: task.parent ? str(task.parent) : null
     };
 }
@@ -161,7 +185,7 @@ export function roadmapTasks(tasks, depth = 1) {
 }
 
 // what the module keeps of a task; the rest is SVAR's own ($x, $y, data, duration, ...)
-const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind"];
+const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived"];
 
 /** SVAR's tasks as toTasks makes them, to give them back to SVAR later. */
 export function plainTasks(tasks) {

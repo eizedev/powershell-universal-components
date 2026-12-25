@@ -38,7 +38,7 @@ export function useLines(props, now, labels) {
 }
 
 /** @returns {Set<string> | null} the ids the search and the type filter leave; null without one */
-export function useSync({ props, api, plan, shown, reader, latest, resumed, now }) {
+export function useSync({ props, api, plan, shown, reader, latest, resumed, now, host }) {
     // SVAR starts afresh with new rows: the reader's branches, order and selection follow
     useEffect(() => {
         if (!api) return;
@@ -56,7 +56,7 @@ export function useSync({ props, api, plan, shown, reader, latest, resumed, now 
         if (!api) return undefined;
         const frame = requestAnimationFrame(() => {
             if (resumed?.scroll && resumed.view === view) api.exec("scroll-chart", resumed.scroll);
-            else scrollToDate(api, parseDate(props.date) ?? now);
+            else scrollToDate(api, parseDate(props.date) ?? now, host.current);
         });
         return () => cancelAnimationFrame(frame);
         // where a chart opens; the reader scrolls on from there

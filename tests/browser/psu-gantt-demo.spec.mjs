@@ -1,0 +1,105 @@
+// Optional: the Gantt demo module's showcase (PowerShellUniversal.Component.Gantt.Demo, New-UDGanttShowcase) on a
+// PSU instance. Runs only when PSU_GANTT_DEMO_URL points at the app
+// (e.g. PSU_GANTT_DEMO_URL=https://psu.example.com/gantt npx playwright test psu-gantt-demo); skipped in CI.
+import { test, expect } from "@playwright/test";
+import { collectPageErrors } from "./page-errors.mjs";
+
+const base = (process.env.PSU_GANTT_DEMO_URL || "").replace(/\/$/, "");
+
+/** A bar of the chart by its title. */
+const bar = (chart, title) => chart.locator(".wx-bar", { has: chart.page().locator(".udgt-task-title", { hasText: new RegExp(`^${title}$`) }) });
+/** A row of the table by its title. */
+const row = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
+
+async function drag(page, target, dx) {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + dx, y, { steps: 6 });
+    await page.mouse.up();
+}
+
+test.describe("Gantt demo showcase on PSU", () => {
+    test.skip(!base, "PSU_GANTT_DEMO_URL is not set");
+
+    test("Migration: a moved task stays moved on a new visit of the page", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        const task = bar(chart, "Move the pilot servers");
+        await task.waitFor({ timeout: 30000 });
+        await row(chart, "Move the pilot servers").click();
+        const range = chart.locator(".udgt-panel");
+        const before = await range.innerText();
+        await drag(page, task, 60);
+        await expect.poll(() => range.innerText()).not.toBe(before);
+        const after = await range.innerText();
+        await expect(chart.locator(".udgt-status")).toHaveText("");
+        await page.waitForLoadState("networkidle");
+        await page.goto(`${base}/roadmap`);
+        await page.locator("#roadmap .wx-bar").first().waitFor({ timeout: 30000 });
+        await page.goto(`${base}/migration`);
+        await row(chart, "Move the pilot servers").click({ timeout: 30000 });
+        await expect.poll(() => range.innerText()).toBe(after);
+        expect(errors).toEqual([]);
+    });
+
+    test("Migration: a task is added below another one, and by the form", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        await bar(chart, "Mount and cable").waitFor({ timeout: 30000 });
+        await row(chart, "Mount and cable").click();
+        await chart.getByRole("button", { name: "Add task" }).click();
+        await expect(row(chart, "New task")).toBeVisible();
+        await page.getByRole("button", { name: "Add a task with a form" }).click();
+        await page.getByLabel("Title").fill("Added by the form");
+        // PSU's text field reports what was typed with a delay; until then the app asks for a title
+        await expect(async () => {
+            await page.getByRole("button", { name: "Add", exact: true }).click({ timeout: 1000 });
+            await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 1500 });
+        }).toPass();
+        await chart.getByRole("searchbox").fill("added by");
+        await expect(row(chart, "Added by the form")).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test("Migration: deleting asks first, and Backspace too", async ({ page }) => {
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        await row(chart, "Size the new cluster").click({ timeout: 30000 });
+        await page.keyboard.press("Backspace");
+        const question = chart.getByRole("alertdialog");
+        await question.getByRole("button", { name: "Cancel" }).click();
+        await expect(row(chart, "Size the new cluster")).toBeVisible();
+        await page.keyboard.press("Backspace");
+        await question.getByRole("button", { name: "Delete" }).click();
+        await expect(chart.locator(".wx-table .wx-row", { hasText: "Size the new cluster" })).toHaveCount(0);
+    });
+
+    test("Rollout: a ring loads its sites, and a site shows a PSU table", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/rollout`);
+        const chart = page.locator("#rollout");
+        await row(chart, "Ring 2: offices").locator("[data-action=open-task]").click({ timeout: 30000 });
+        await row(chart, "Hill office").click();
+        await expect(chart.locator(".udgt-panel table")).toContainText("Waiting");
+        await expect(chart.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+        expect(errors).toEqual([]);
+    });
+
+    test("Roadmap: details, an action that reaches PowerShell, and the plan", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/roadmap`);
+        const chart = page.locator("#roadmap");
+        await row(chart, "New server platform").click({ timeout: 30000 });
+        await expect(chart.locator(".udgt-panel")).toContainText("The old cluster is switched off.");
+        await chart.getByRole("button", { name: "Ask the owner" }).click();
+        await expect(page.getByText("PowerShell got the action ask for New server platform.")).toBeVisible();
+        await chart.getByRole("button", { name: "Plan" }).click();
+        await expect(row(chart, "Cluster and storage")).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+});

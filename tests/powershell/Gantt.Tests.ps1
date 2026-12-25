@@ -43,7 +43,7 @@ Describe 'New-UDGantt' {
     }
     It 'refuses <why>' -ForEach @(
         @{ why = '-NoEditor without -OnChange'; call = { New-UDGantt -NoEditor }; message = '-NoEditor needs -OnChange.*' }
-        @{ why = '-NoDeleteQuestion without -OnDelete'; call = { New-UDGantt -NoDeleteQuestion }; message = '-NoDeleteQuestion needs -OnDelete.*' }
+        @{ why = '-NoDeleteQuestion without -OnDelete'; call = { New-UDGantt -NoDeleteQuestion }; message = '-NoDeleteQuestion needs -OnDelete or -OnLinkChange.*' }
         @{ why = '-Actions without -OnAction'; call = { New-UDGantt -Actions open }; message = '-Actions needs -OnAction.*' }
         @{ why = '-ExportFileName without -Export'; call = { New-UDGantt -ExportFileName x }; message = '-ExportFileName needs -Export.*' }
         @{ why = '-DetailContent without a panel'; call = { New-UDGantt -NoPanel -DetailContent ([Endpoint]::new({ })) }; message = '-DetailContent shows in the detail panel*' }

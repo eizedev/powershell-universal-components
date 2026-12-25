@@ -52,7 +52,7 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
                 scale.fit(rangeOf(plan.read().tasks), api.getState()._chartWidth || scale.size.width);
                 requestAnimationFrame(() => api.exec("scroll-chart", { left: 0 }));
             },
-            today: () => api && scrollToDate(api, new Date())
+            today: () => api && scrollToDate(api, new Date(), host.current)
         },
         onExport: (format) => {
             const now = roadmap || !plan.api() ? shown : plan.read();

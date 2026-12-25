@@ -40,7 +40,7 @@ export function exportTable(tasks, links, { types, labels, columns }) {
         const p = taskPayload(t);
         return {
             id: p.id, title: p.title, type: typeOf(types, p.type)?.label ?? p.type, kind: labels[p.kind], start: p.start, end: p.end, days: daysOf(p),
-            progress: p.kind === "milestone" ? null : p.progress, parent: titles.get(p.parent) ?? "",
+            progress: p.kind === "milestone" ? null : t.progress, parent: titles.get(p.parent) ?? "",
             dependsOn: links.filter((l) => l.target === t.id).map((l) => titles.get(l.source) ?? l.source).join(", "),
             ...Object.fromEntries(fields.map((f, i) => [`field${i}`, t.fields?.[f] ?? null])),
             details: blockSummary(t.blocks || []).replace(/\s+/g, " ").trim()
@@ -63,7 +63,7 @@ export function exportDocument(tasks, links, { title, locale, view, types, marke
         types: types.map((t) => ({ name: t.name, label: t.label })),
         tasks: tasks.map((t) => {
             const p = taskPayload(t);
-            return { ...p, parent: ids.has(p.parent) ? p.parent : null, type: p.type || null, fields: t.fields || {}, details: t.blocks || [] };
+            return { ...p, progress: t.progress, parent: ids.has(p.parent) ? p.parent : null, type: p.type || null, fields: t.fields || {}, details: t.blocks || [] };
         }),
         links: links.map(linkPayload), markers: dated(markers), holidays: dated(holidays)
     };

@@ -42,13 +42,13 @@ export default function PlanBar({ api, labels, views, view, onView, canAdd, bran
                 {zoom && <IconButton icon="fit" label={labels.fit} onClick={actions.fit} />}
                 {today && <Command prefix="udgt" Icon={Icon} icon="today" label={labels.today} onClick={actions.today} />}
             </div>}
-            <div className="udgt-bar-end udgt-group">
-                {views.length > 1 && (
+            {views.length > 1 && (
+                <div className="udgt-bar-end udgt-group">
                     <div className="udgt-group udgt-views" role="group" aria-label={labels.views}>
                         {views.map((v) => <Command prefix="udgt" Icon={Icon} key={v} icon={VIEW_ICONS[v]} label={labels[v]} aria-pressed={view === v} onClick={() => onView(v)} />)}
                     </div>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }

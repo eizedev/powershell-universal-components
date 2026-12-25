@@ -93,6 +93,7 @@
     --psu-default-gantt-form-width: 400px;
     --psu-default-gantt-tip-width: 320px;
     --psu-default-gantt-meter-width: 40px;
+    --psu-default-gantt-title-gap: 24px;
     /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
     --psu-default-gantt-enlarged-layer: 1250;
     /* the Export menu over the chart's own layers */
@@ -202,6 +203,7 @@
     --udgt-form-width: var(--psu-gantt-form-width, var(--psu-default-gantt-form-width));
     --udgt-tip-width: var(--psu-gantt-tip-width, var(--psu-default-gantt-tip-width));
     --udgt-meter-width: var(--psu-gantt-meter-width, var(--psu-default-gantt-meter-width));
+    --udgt-title-gap: var(--psu-gantt-title-gap, var(--psu-default-gantt-title-gap));
     --udgt-font-size-bar: var(--psu-gantt-font-size-bar, var(--udgt-font-size-small));
     /* the height of a toolbar row: a control and the band's padding */
     --udgt-bar-height: calc(var(--udgt-control-height) + 2 * var(--udgt-space-2));
@@ -506,7 +508,11 @@
 /* a long bar's title stays in sight while the chart scrolls sideways */
 .udgt .wx-bar .wx-content { overflow: clip; }
 .udgt .udgt-task-title { position: sticky; inset-inline-start: var(--udgt-space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.udgt .udgt-task.udgt-outside { position: absolute; inset-block: 0; inset-inline-start: 100%; }
+/* beside the bar, clear of the line that leaves it for the next task */
+.udgt .udgt-task.udgt-outside { position: absolute; inset-block: 0; inset-inline-start: 100%; padding-inline-start: var(--udgt-title-gap); }
+/* -Columns align: SVAR writes the class and has no rule for it */
+.udgt .wx-table :is(.wx-text-end, .wx-text-end .wx-content) { justify-content: flex-end; text-align: end; }
+.udgt .wx-table :is(.wx-text-center, .wx-text-center .wx-content) { justify-content: center; text-align: center; }
 .udgt .udgt-outside .udgt-task-title { overflow: visible; }
 /* the selected task: a ring in the text colour, a shape and not only a colour */
 .udgt .wx-bar.wx-selected { outline: var(--udgt-selected-width) solid var(--udgt-selected); outline-offset: var(--udgt-line-width); }

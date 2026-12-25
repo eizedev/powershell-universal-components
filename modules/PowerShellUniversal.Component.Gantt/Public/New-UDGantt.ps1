@@ -98,7 +98,7 @@ function New-UDGantt {
     .PARAMETER NoEditor
         No edit form; with -OnChange, dragging still changes tasks.
     .PARAMETER NoDeleteQuestion
-        Deletes without asking first.
+        Deletes tasks and dependencies without asking first.
     .PARAMETER Locale
         Language of the controls (English and German) and formats of dates, e.g. de-DE. Default: the browser's.
     .PARAMETER FirstDay

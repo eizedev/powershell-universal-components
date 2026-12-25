@@ -46,7 +46,8 @@ function ConvertTo-UDGanttTask {
         start       = $start ? $start : $null
         end         = $end ? $end : $null
         parent      = [string]$value.Parent
-        progress    = [double]($value.Progress -as [double])
+        # a summary without one takes that of the tasks below it
+        progress    = '' -eq [string]$value.Progress ? $null : [double]($value.Progress -as [double])
         type        = [string]$value.Type
         kind        = [string]$value.Kind
         dependsOn   = @($before | ForEach-Object { "$_".Trim() } | Where-Object { $_ })

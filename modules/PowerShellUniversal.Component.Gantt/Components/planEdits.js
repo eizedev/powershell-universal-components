@@ -13,7 +13,7 @@ import { below, linkPayload } from "./tasks.js";
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
 const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, save }) {
+export function edits({ latest, api, task, read, remember, quiet, can, save, summarise, quietly }) {
     let touched = null;
     // the bar a reader drags
     let held = null;
@@ -23,9 +23,15 @@ export function edits({ latest, api, task, read, remember, quiet, can, save }) {
         const id = touched;
         touched = null;
         if (!api()) return;
-        const { before, now } = remember();
+        const { before } = remember();
+        // a summary whose progress a reader set no longer takes it from its tasks
+        const was = new Map(before.tasks.map((t) => [t.id, t.progress]));
+        const own = read().tasks.filter((t) => t.derived && was.has(t.id) && was.get(t.id) !== t.progress);
+        own.forEach((t) => quietly("update-task", { id: t.id, task: { derived: false } }));
+        const { now } = remember();
         const report = changeReport(before.tasks, now.tasks, id);
         if (!report) return;
+        summarise();
         latest.current.changed(task);
         const ids = [id, ...report.changes.map((c) => c.id)];
         save("onChange", report, latest.current.text("saveFailed", { title: report.title }), (later) => ({ tasks: takeBack(before.tasks, later.tasks, ids), links: later.links }));

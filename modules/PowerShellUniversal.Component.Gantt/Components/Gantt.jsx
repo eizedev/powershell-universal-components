@@ -67,7 +67,7 @@ export default function Gantt(props) {
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
     const { plan, api, svar, latest, resumed, switchView } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, host, questionId, mounted });
     const can = useAbilities(props, roadmap);
-    const matches = useSync({ props, api, plan, shown, reader, latest, resumed, now: mounted.now });
+    const matches = useSync({ props, api, plan, shown, reader, latest, resumed, now: mounted.now, host });
     const lines = useLines(props, mounted.now, labels);
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
     const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
@@ -103,7 +103,7 @@ export default function Gantt(props) {
                         onClose={() => { reader.setSelected(null); reader.setNotice(""); }} />
                 )}
             </div>
-            {question && <DeleteQuestion question={question} labels={labels} onAnswer={(yes) => { reader.setQuestion(null); if (yes) plan.remove(question.ids); }} />}
+            {question && <DeleteQuestion question={question} labels={labels} onAnswer={(yes) => { reader.setQuestion(null); if (yes) question.yes(); }} />}
         </div>
     );
 }

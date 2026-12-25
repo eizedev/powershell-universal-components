@@ -9,10 +9,12 @@ export function positionOf(date, state) {
     return Math.round(scales.diff(date, scales.start, scales.lengthUnit) * cellWidth);
 }
 
-/** Scrolls the chart so that the date stands at a third of its width. */
-export function scrollToDate(api, date) {
+/** Scrolls the chart in the element `host` so that the date stands at a third of its width. */
+export function scrollToDate(api, date, host) {
+    // SVAR's own state gets the width later than the chart is there
+    const width = host?.querySelector(".wx-chart")?.clientWidth ?? 0;
     const state = api.getState();
     const x = positionOf(date, state);
-    if (x !== null) api.exec("scroll-chart", { left: Math.max(0, Math.round(x - (state._chartWidth || 0) / 3)) });
+    if (x !== null) api.exec("scroll-chart", { left: Math.max(0, Math.round(x - width / 3)) });
     return x !== null;
 }

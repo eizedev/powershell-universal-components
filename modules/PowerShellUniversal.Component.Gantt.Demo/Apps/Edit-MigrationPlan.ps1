@@ -37,7 +37,8 @@ function Set-MigrationTask([hashtable]$Plan, [object]$Data) {
     if ($end -and $end -lt $start) { throw 'The end lies before the start.' }
     $task.Title = $title; $task.Type = [string]$Data.type; $task.Kind = [string]$Data.kind
     $task.Start = $start; $task.End = $end
-    $task.Progress = [math]::Clamp([int]$Data.progress, 0, 100)
+    # a summary without a progress of its own shows that of the tasks below it
+    $task.Progress = $null -eq $Data.progress ? $null : [math]::Clamp([int]$Data.progress, 0, 100)
     # the place among the tasks with the same parent; half a step before the one that stood there
     $siblings = @($Plan.Tasks.Values | Where-Object { $_.Parent -eq $parent -and $_.Id -ne $task.Id } | Sort-Object Order)
     $index = [math]::Clamp([int]$Data.index, 0, $siblings.Count)
@@ -75,7 +76,7 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     $target = if ($Data.target) { $Plan.Tasks[[string]$Data.target] }
     $id = [guid]::NewGuid().ToString('n')
     # a parent with its first task below it is drawn as a summary
-    if ($parent) { $Plan.Tasks[$parent].Kind = 'summary' }
+    if ($parent -and $Plan.Tasks[$parent].Kind -ne 'summary') { $Plan.Tasks[$parent].Kind = 'summary'; $Plan.Tasks[$parent].Progress = $null }
     $Plan.Tasks[$id] = [pscustomobject]@{
         Id = $id; Title = $title; Kind = ($source ? $source.Kind : 'task'); Type = $type; Parent = $parent; Start = $start; End = $end; Progress = 0
         Owner = ($source ? $source.Owner : 'You'); Order = $Data.place -eq 'before' ? $target.Order - 0.5 : ($Data.place -eq 'after' -and $target ? $target.Order + 0.5 : $MaxTasks)

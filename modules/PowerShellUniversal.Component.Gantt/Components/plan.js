@@ -2,7 +2,7 @@ import { isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 import { deletion } from "./planDelete.js";
 import { edits } from "./planEdits.js";
 import { loading } from "./planLoad.js";
-import { plainTasks } from "./tasks.js";
+import { plainTasks, summaryProgress } from "./tasks.js";
 
 /*
  * The plan as SVAR holds it, for the component and for what changes it: the reader's edits
@@ -55,8 +55,16 @@ export function createPlan(latest) {
         const found = id && api?.getTask(id);
         return found ? plainTasks([found])[0] : null;
     };
+    /** After a change: the progress of the summaries that take it from their tasks. */
+    const summarise = () => {
+        const { tasks } = read();
+        const progress = summaryProgress(tasks);
+        const changed = tasks.filter((t) => progress.has(t.id) && progress.get(t.id) !== t.progress);
+        changed.forEach((t) => quietly("update-task", { id: t.id, task: { progress: progress.get(t.id) } }));
+        if (changed.length) remember();
+    };
     const context = {
-        latest, task, read, remember, quietly, save,
+        latest, task, read, remember, quietly, save, summarise,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"

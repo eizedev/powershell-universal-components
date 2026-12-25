@@ -30,7 +30,8 @@ function ConvertTo-UDGanttData {
     .PARAMETER Parent
         The id of the task this one stands below. Default: the column Parent.
     .PARAMETER Progress
-        How much is done, 0 to 100. Default: the column Progress.
+        How much is done, 0 to 100. A summary without a value shows that of the tasks below it, weighted by
+        their length. Default: the column Progress.
     .PARAMETER Type
         The app's type of the task, which gives its colour and the type filter. Default: the column Type.
     .PARAMETER Kind

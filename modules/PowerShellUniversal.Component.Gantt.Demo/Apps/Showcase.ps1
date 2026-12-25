@@ -13,6 +13,8 @@
 
 $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
 $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
+# PSU leaves no space between a text and what follows it
+$introStyle = @{ marginBottom = '16px' }
 
 #region Migration data
 # the functions that change the plan are in a file of their own; each handler loads it
@@ -92,8 +94,8 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
-        New-UDTypography -Variant body2 -Paragraph -Text ('A server migration. Drag a bar to move it and its ends to resize it, draw from one bar to another for a dependency, ' +
-            'or right-click a task. Changes are kept for your session only.')
+        New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
+            'click the point at the end of a bar and then the one of another task for a dependency, or right-click a task. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
@@ -101,7 +103,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                 $start = $monday.AddDays(7 * [int]$row.Week + [int]$row.Day)
                 $plan.Tasks[$row.Id] = [pscustomobject]@{
                     Id = $row.Id; Title = $row.Title; Kind = $row.Kind; Type = $row.Type; Parent = $row.Parent; Start = $start
-                    End = $row.Kind -eq 'milestone' ? $null : $start.AddDays([int]$row.Days - 1); Progress = [int]$row.Progress; Owner = $row.Owner; Order = $plan.Tasks.Count
+                    End = $row.Kind -eq 'milestone' ? $null : $start.AddDays([int]$row.Days - 1); Progress = $row.Kind -eq 'summary' ? $null : [int]$row.Progress; Owner = $row.Owner; Order = $plan.Tasks.Count
                 }
                 if ($row.After) { $plan.Links["$($row.After)-$($row.Id)"] = [pscustomobject]@{ Id = "$($row.After)-$($row.Id)"; Source = $row.After; Target = $row.Id; Type = 'FinishToStart' } }
             }
@@ -109,7 +111,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
         $chart = @{
             Id = 'migration'; Tasks = ConvertTo-MigrationTask -Plan $Session:GanttMigration; Links = @($Session:GanttMigration.Links.Values)
-            Types = $migrationTypes; Columns = 'title', 'start', 'end', 'progress', 'owner'; ColumnMenu = $true
+            Types = $migrationTypes; Columns = 'title', 'Owner', 'progress'; ColumnMenu = $true
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }
@@ -159,7 +161,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
     }
     New-UDPage -Name 'Rollout' -Url '/rollout' -Content {
-        New-UDTypography -Variant body2 -Paragraph -Text 'An update in rings. Open a ring to load its sites; click a site for its devices. The bars cannot be changed here.'
+        New-UDTypography -Variant body2 -Style $introStyle -Text 'An update in rings. Open a ring to load its sites; click a site for its devices. The bars cannot be changed here.'
         $chart = @{
             Id = 'rollout'; Tasks = $ringTasks | ConvertTo-UDGanttData -Fields Devices; Types = $rolloutTypes; Views = 'Plan'; Scale = 'Day'
             Columns = [ordered]@{ title = @{ width = 200 }; devices = @{ label = 'Devices'; align = 'end'; format = 'integer'; width = 90 }; progress = @{} }
@@ -191,7 +193,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
     }
     New-UDPage -Name 'Roadmap' -Url '/roadmap' -Content {
-        New-UDTypography -Variant body2 -Paragraph -Text 'The initiatives of a year, quarter by quarter. Click one for its goal and steps, or switch to the plan for the steps on the chart.'
+        New-UDTypography -Variant body2 -Style $introStyle -Text 'The initiatives of a year, quarter by quarter. Click one for its goal and steps, or switch to the plan for the steps on the chart.'
         $chart = @{
             Id = 'roadmap'; Tasks = $roadmapTasks; Views = 'Roadmap', 'Plan'; Types = [ordered]@{ security = 'Security'; platform = 'Platform'; service = 'Service' }
             Columns = [ordered]@{ title = @{ width = 260 }; owner = 'Owner'; budget = @{ label = 'Budget'; align = 'end'; format = 'currency:EUR' }; progress = @{} }

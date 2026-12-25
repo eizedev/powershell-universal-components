@@ -16,10 +16,10 @@ function Assert-UDGanttParameter {
     [OutputType([void])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Bound)
     $needs = [ordered]@{
-        ExportFileName = 'Export'; Actions = 'OnAction'; NoEditor = 'OnChange'; NoDeleteQuestion = 'OnDelete'
+        ExportFileName = @('Export'); Actions = @('OnAction'); NoEditor = @('OnChange'); NoDeleteQuestion = 'OnDelete', 'OnLinkChange'
     }
     foreach ($name in $needs.Keys) {
-        if ($Bound[$name] -and -not $Bound[$needs[$name]]) { throw [System.ArgumentException]::new(('-{0} needs -{1}.' -f $name, $needs[$name]), $name) }
+        if ($Bound[$name] -and -not @($needs[$name] | Where-Object { $Bound[$_] }).Count) { throw [System.ArgumentException]::new(('-{0} needs -{1}.' -f $name, ($needs[$name] -join ' or -')), $name) }
     }
     foreach ($name in 'Actions', 'DetailContent') {
         if ($Bound['NoPanel'] -and $Bound[$name]) { throw [System.ArgumentException]::new(('-{0} shows in the detail panel, which -NoPanel leaves out.' -f $name), $name) }
