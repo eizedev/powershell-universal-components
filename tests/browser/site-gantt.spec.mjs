@@ -17,6 +17,8 @@ test("Gantt: a click shows a task's details, the search counts, and the roadmap 
     await row(chart, "Set up the cluster").click();
     await expect(chart.locator(".udgt-panel")).toContainText("Sam Lind");
     await expect(page.locator(`[data-example="${PLAN}"]`)).toBeVisible();
+    // SVAR gives the clicked row the focus a moment later; a reader's click on the field comes after that
+    await chart.getByRole("searchbox").click();
     await chart.getByRole("searchbox").fill("file servers");
     await expect(row(chart, "Move the file servers")).toBeVisible();
     await expect(row(chart, "Failover test")).toHaveCount(0);
