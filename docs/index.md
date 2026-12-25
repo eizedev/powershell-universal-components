@@ -174,6 +174,12 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powe
 ![A tour in the light theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
 ![A tour in the dark theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
 
+![A tour in the light theme: a step waits for the site Lab, and says so after the reader chose Paris](assets/tour-showcase-order-light.png#only-light)
+![A tour in the dark theme: a step waits for the site Lab, and says so after the reader chose Paris](assets/tour-showcase-order-dark.png#only-dark)
+
+![A tour in the light theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-light.png#only-light)
+![A tour in the dark theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-dark.png#only-dark)
+
 [Tour overview](tour/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](tour/demo.md){ .md-button }
 

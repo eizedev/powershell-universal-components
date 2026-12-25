@@ -35,8 +35,8 @@ The checklist at the bottom right is on every page. It starts both tours and tic
 
 After the tour, with the first hint open:
 
-![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows three first steps](../assets/tour-showcase-checklist-light.png#only-light)
-![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows three first steps](../assets/tour-showcase-checklist-dark.png#only-dark)
+![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
+![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
 
 ## How does someone learn a form?
 
@@ -55,3 +55,6 @@ How it works: [Steps the reader does](steps.md#steps-the-reader-does).
 
 **Building blocks** has one card per part: a tour that goes on inside a modal, a PSU component in a window,
 a tour with its own colours and texts, a hint that comes back, and a button that starts the welcome tour and the checklist over.
+
+![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
+![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)

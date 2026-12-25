@@ -371,8 +371,9 @@ async function mediaDemoShots(browser) {
 }
 
 // ---- the tour showcase app on PSU --------------------------------------------------------------------
-// What a reader sees at three moments: a step of the welcome tour, a step of the first order whose value is
-// wrong, and the checklist beside a hint after the tour.
+// What a reader sees at four moments: a step of the welcome tour, a step of the first order whose value is
+// wrong, the checklist with its first tick beside a hint, and a tour that goes on in a modal. The panels
+// with the showcase's code stay out: the pictures show what an app looks like.
 const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
 const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
 const step = (page, n, count = 5) => expect(tourWindow(page)).toContainText(`${n} of ${count}`, { timeout: 40000 });
@@ -395,21 +396,36 @@ async function wrongSite(page) {
 }
 
 async function afterTheTour(page) {
+    await welcomeStep(page);
+    await press(page, "Next");
+    await step(page, 4);
+    await page.locator("#newMachine").click();
+    await step(page, 5);
+    await press(page, "Done");
+    await page.goto(`${tourDemo}/machines`);
     await page.locator(".driver-checklist-launcher").click();
     await page.locator(".driver-hint").first().click();
     await expect(page.locator(".driver-hint-popover")).toBeVisible();
 }
 
+async function inTheModal(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startModal").click();
+    await press(page, "Next");
+    await expect(tourWindow(page)).toContainText("In the modal");
+}
+
 const TOUR_SHOTS = [
     ["tour-showcase-machines", false, welcomeStep],
     ["tour-showcase-order", true, wrongSite],
-    ["tour-showcase-checklist", true, afterTheTour],
+    ["tour-showcase-checklist", false, afterTheTour],
+    ["tour-showcase-modal", true, inTheModal],
 ];
 
 async function tourDemoShots(browser) {
     for (const mode of ["light", "dark"]) {
         for (const [name, hasSeen, prepare] of TOUR_SHOTS) {
-            const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "en-US", reducedMotion: "reduce" });
+            const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, locale: "en-US", reducedMotion: "reduce" });
             try {
                 await page.goto(`${tourDemo}/machines`);
                 await step(page, 1);
@@ -422,7 +438,8 @@ async function tourDemoShots(browser) {
                 await prepare(page);
                 // PSU draws a select that has the focus without its padding
                 if (name.endsWith("order")) await page.evaluate(() => document.activeElement.blur());
-                await page.mouse.move(4, 700);
+                await page.addStyleTag({ content: ".MuiAccordion-root { display: none; }" });
+                await page.mouse.move(4, 600);
                 await page.waitForTimeout(1200);
                 await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
                 console.log(`${name}-${mode}.png`);
