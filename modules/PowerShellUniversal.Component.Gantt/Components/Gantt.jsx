@@ -29,7 +29,7 @@ function useShown(data, roadmap, depth) {
         if (!roadmap) return data;
         const tasks = roadmapTasks(data.tasks, depth);
         const ids = new Set(tasks.map((t) => t.id));
-        return { tasks, links: data.links.filter((l) => ids.has(l.source) && ids.has(l.target)) };
+        return { ...data, tasks, links: data.links.filter((l) => ids.has(l.source) && ids.has(l.target)) };
     }, [roadmap, data, depth]);
 }
 
@@ -37,11 +37,11 @@ function useShown(data, roadmap, depth) {
  * The line at the chart: loading or a failure, an empty plan, a filter that hides everything. It stands
  * below the rows, which stay where the pointer is, and over a chart without any.
  */
-function Status({ rows, shown, whole, matches, message, labels }) {
+function Status({ loadState, shown, whole, matches, message, labels }) {
     const empty = !shown.tasks.length;
     const text = [
-        rows.state && labels[rows.state],
-        !rows.state && empty && labels.noTasks,
+        loadState && labels[loadState],
+        !loadState && empty && labels.noTasks,
         matches && !matches.size && !empty && fill(labels.noMatch, { count: shown.tasks.length }),
         matches && whole.some((t) => t.lazy) && labels.notSearched,
         message
@@ -76,7 +76,7 @@ export default function Gantt(props) {
     const columns = useMemo(() => tableColumns(roadmap ? roadmapColumns(props.columns, only) : props.columns, { types, labels, locale }), [roadmap, only, props.columns, types, labels, locale]);
     const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
-    const { plan, api, svar, latest, resumed, switchView, draftRef, save } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
+    const { plan, api, svar, latest, resumed, switchView, draftRef, save, loadState } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
     const can = useAbilities(props, roadmap);
     const matches = useSync({ props, api, plan, shown, current, whole: rows.current, types, reader, latest, resumed, now: mounted.now, host });
     const lines = useLines(props, mounted.now, labels);
@@ -111,7 +111,7 @@ export default function Gantt(props) {
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
                         {config && <Chart key={reader.view} {...context} />}
                     </div>
-                    <Status {...{ rows, matches, labels }} shown={current} whole={rows.current.tasks} message={reader.message} />
+                    <Status {...{ loadState, matches, labels }} shown={current} whole={rows.current.tasks} message={reader.message} />
                     <p className="udgt-saving" role="status">{savingText(reader.saving.phase, labels)}</p>
                     <p className="udgt-sr" role="status">{reader.saving.saved && !reader.saving.busy && !reader.message ? labels.saved : ""}</p>
                 </div>

@@ -2,6 +2,7 @@ import { blockText, normalizeBlocks } from "../../../shared/js/blockData.js";
 import { typeOf } from "../../../shared/js/typeList.js";
 import { brokenTasks } from "./links.js";
 import { datesOf, isDay, parseDate, parseEnd } from "./dates.js";
+import { phaseSpans, summaryProgress } from "./phases.js";
 
 /*
  * Tasks and links between PowerShell and SVAR. Rows come from ConvertTo-UDGanttData (camelCased by
@@ -14,8 +15,8 @@ export const KINDS = Object.freeze(["task", "summary", "milestone"]);
 /** The names -Links takes and $EventData gives, and SVAR's names. */
 export const LINK_TYPES = Object.freeze({ FinishToStart: "e2s", StartToStart: "s2s", FinishToFinish: "e2e", StartToFinish: "s2e" });
 
-const str = (v) => (v === null || v === undefined ? "" : String(v));
-const rowsOf = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r === "object");
+export const str = (v) => (v === null || v === undefined ? "" : String(v));
+export const rowsOf = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r === "object");
 const clamp = (n) => Math.min(100, Math.max(0, Math.round(Number(n)) || 0));
 
 /** The rows' parents as a Map id → parent id; a parent that is not in the plan, or is a row below it, counts as none. */
@@ -53,15 +54,14 @@ function toTask(row, { parents, summaries, types, open }) {
     const kind = kindOf(row, summaries.has(id));
     const start = parseDate(row.start);
     const end = parseEnd(row.end);
-    // a summary without dates gets those of its tasks (withSpans)
+    // a summary without dates gets those of its tasks (phases.js)
     if (!start && !(kind === "summary" && summaries.has(id))) return null;
     const type = typeOf(types, row.type);
     const details = normalizeBlocks(row.details);
     const task = {
         id, text: str(row.title) || id, type: kind, parent: parents.get(id) || 0,
         category: type ? type.name : str(row.type), slot: type ? type.slot : 0,
-        progress: clamp(row.progress), derived: kind === "summary" && (row.progress ?? "") === "", blocks: details, fields: row.fields || {}, search: searchText(row, details),
-        waits: [row.dependsOn ?? []].flat().map(str)
+        progress: clamp(row.progress), derived: kind === "summary" && (row.progress ?? "") === "", blocks: details, fields: row.fields || {}, search: searchText(row, details)
     };
     if (kind === "milestone") task.start = isDay(row.start) ? parseEnd(row.start) : start;
     else if (start) {
@@ -74,23 +74,6 @@ function toTask(row, { parents, summaries, types, open }) {
         if (row.hasChildren === true && !summaries.has(id)) Object.assign(task, { lazy: true, open: false });
     }
     return task;
-}
-
-/** The tasks, where a summary without dates spans the tasks below it: also in the roadmap, where SVAR sees none of them. */
-function withSpans(tasks) {
-    const byId = new Map(tasks.map((t) => [t.id, t]));
-    const spans = new Map();
-    for (const t of tasks) {
-        if (!t.start) continue;
-        const last = t.end ?? t.start;
-        // a summary with dates of its own stands for the tasks below it
-        for (let up = byId.get(t.parent); up && !(up.type === "summary" && up.start); up = byId.get(up.parent)) {
-            if (up.start) continue;
-            const { start, end } = spans.get(up.id) ?? { start: t.start, end: last };
-            spans.set(up.id, { start: t.start < start ? t.start : start, end: last > end ? last : end });
-        }
-    }
-    return tasks.map((t) => (spans.has(t.id) ? { ...t, ...spans.get(t.id) } : t)).filter((t) => t.start);
 }
 
 /**
@@ -110,35 +93,17 @@ export function toTasks(rows, types, open = () => true) {
     });
     const parents = parentsOf(usable);
     const summaries = new Set(parents.values());
-    const tasks = withSpans(usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean));
+    const all = usable.map((row) => toTask(row, { parents, summaries, types, open })).filter(Boolean);
+    const spans = phaseSpans(all, (t) => !t.start);
+    const tasks = all.map((t) => ({ ...t, ...spans.get(t.id) })).filter((t) => t.start);
     const kept = new Set(tasks.map((t) => t.id));
     const placed = tasks.map((t) => (t.parent && !kept.has(t.parent) ? { ...t, parent: 0 } : t));
     const progress = summaryProgress(placed);
     return placed.map((t) => (progress.has(t.id) ? { ...t, progress: progress.get(t.id) } : t));
 }
 
-/**
- * The progress of the summaries whose rows give none (`derived`): that of the tasks below them, each
- * weighted by its length. Milestones have no length and do not count.
- * @returns {Map<string, number>} by id
- */
-export function summaryProgress(tasks) {
-    const byId = new Map(tasks.map((t) => [t.id, t]));
-    const sums = new Map();
-    for (const t of tasks) {
-        if (!t.start || !t.end || t.type === "milestone" || t.derived) continue;
-        const length = t.end - t.start;
-        // a summary with a progress of its own stands for the tasks below it
-        for (let up = byId.get(t.parent); up?.derived; up = byId.get(up.parent)) {
-            const sum = sums.get(up.id) ?? { done: 0, all: 0 };
-            sums.set(up.id, { done: sum.done + length * t.progress, all: sum.all + length });
-        }
-    }
-    return new Map([...sums].map(([id, { done, all }]) => [id, clamp(done / all)]));
-}
-
 /** The type name of -Links or SVAR's own, as SVAR's; anything else is finish to start. */
-function linkType(value) {
+export function linkType(value) {
     const name = Object.keys(LINK_TYPES).find((k) => k.toLowerCase() === str(value).toLowerCase());
     return name ? LINK_TYPES[name] : LINK_TYPES.FinishToStart;
 }
@@ -150,53 +115,6 @@ export function linkId({ source, target, type }, taken) {
     let id = `${source}>${target}>${linkName(type)}`;
     while (taken.has(id)) id += "+";
     return id;
-}
-
-/**
- * SVAR's links: those of -Links and one finish-to-start link per -DependsOn of a row. Links to a task
- * that is not in the plan, to itself, and a second one between the same ends are left out. `fromTask`: the
- * link came with a row.
- */
-export function toLinks(links, rows, tasks) {
-    const known = new Set(tasks.map((t) => t.id));
-    const out = new Map();
-    const taken = new Set(rowsOf(links).map((l) => str(l.id)));
-    const add = (id, source, target, type, more) => {
-        if (source === target || !known.has(source) || !known.has(target)) return;
-        const key = JSON.stringify([source, target, type]);
-        const link = out.get(key) ?? { id: id || linkId({ source, target, type }, taken), source, target, type };
-        taken.add(link.id);
-        out.set(key, { ...link, ...more });
-    };
-    for (const l of rowsOf(links)) add(str(l.id), str(l.source), str(l.target), linkType(l.type));
-    for (const r of rowsOf(rows)) for (const from of [r.dependsOn ?? []].flat()) add("", str(from), str(r.id), LINK_TYPES.FinishToStart, { fromTask: true });
-    return [...out.values()];
-}
-
-/** The links of -Links and of the tasks' -DependsOn that reach into a branch whose tasks came just now. */
-export function linksInto(given, tasks, come) {
-    const now = new Set(come.map((t) => t.id));
-    return toLinks(given, tasks.map((t) => ({ id: t.id, dependsOn: t.waits })), tasks).filter((l) => now.has(l.source) || now.has(l.target));
-}
-
-/**
- * The rows of -Links with what the reader changed since: for new tasks that come without links. A link to a
- * task the plan does not have (yet) stays as it was given.
- * @param {unknown} given the rows of -Links
- * @param {{tasks: object[], links: object[]}} plan as the reader sees it
- */
-export function linksSince(given, plan) {
-    const known = new Set(plan.tasks.map((t) => t.id));
-    const now = plan.links.filter((l) => !l.fromTask).map(linkPayload);
-    return [...rowsOf(given).filter((l) => !known.has(str(l.source)) || !known.has(str(l.target))), ...now];
-}
-
-/** The links of a plan after new ones for -Links: those that came with a row stay, each dependency once. */
-export function linksWith(given, { tasks, links }) {
-    const same = (a) => (b) => a.source === b.source && a.target === b.target && a.type === b.type;
-    const come = toLinks(given, [], tasks);
-    const kept = links.filter((l) => l.fromTask);
-    return [...come.map((l) => (kept.some(same(l)) ? { ...l, fromTask: true } : l)), ...kept.filter((l) => !come.some(same(l)))];
 }
 
 /** Whether every date of the plan is a whole day; a time of day anywhere makes hours the unit. */
@@ -236,13 +154,14 @@ export function roadmapTasks(tasks, depth = 1) {
     return tasks.filter((t) => level(t) <= depth).map((t) => {
         const last = level(t) === depth;
         const [copy] = plainTasks([t]);
+        // it cannot open here, and the export says that its tasks are missing
         delete copy.lazy;
-        return { ...copy, type: t.type === "summary" && last ? "task" : t.type, kind: t.type, open: !last };
+        return { ...copy, notLoaded: !last && t.lazy === true, type: t.type === "summary" && last ? "task" : t.type, kind: t.type, open: !last };
     });
 }
 
 // what the module keeps of a task; the rest is SVAR's own ($x, $y, data, duration, ...)
-const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived", "broken", "waits"];
+const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived", "broken", "notLoaded"];
 
 /** SVAR's tasks as toTasks makes them, to give them back to SVAR later. */
 export function plainTasks(tasks) {

@@ -27,7 +27,7 @@ export function formOf(task, { tasks, links }, withLinks) {
 /** The form's values of a new task: what the reader asked for, and the tasks it can stand below. */
 export function newForm(wish, { tasks }) {
     const names = namesOf(tasks);
-    return { ...wish, isNew: true, title: "", type: wish.type ?? "", below: wish.parent ?? "", parents: tasks.filter((t) => t.type !== "milestone").map((t) => ({ id: t.id, text: names.get(t.id) })) };
+    return { ...wish, isNew: true, title: "", type: wish.type ?? "", below: wish.parent ?? "", parents: tasks.filter((t) => t.type !== "milestone" && !t.lazy).map((t) => ({ id: t.id, text: names.get(t.id) })) };
 }
 
 /** The tasks' titles by id for a list of them: a title that comes more than once with those above it. */

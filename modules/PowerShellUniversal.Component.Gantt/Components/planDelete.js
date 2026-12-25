@@ -1,4 +1,5 @@
 import { changedIds, payloads } from "./changes.js";
+import { unlinked } from "./given.js";
 import { below, taskPayload, unloadedIds } from "./tasks.js";
 
 /*
@@ -24,7 +25,7 @@ function collected(ask) {
     };
 }
 
-export function deletion({ latest, api, quiet, read, remember, quietly, can, allowed, step, derive }) {
+export function deletion({ latest, api, quiet, read, remember, quietly, can, allowed, step, derive, fit, regive }) {
     const remove = (ids) => {
         for (const id of ids) {
             const { now: before } = remember();
@@ -33,7 +34,9 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, all
             const children = below(before.tasks, id);
             const gone = new Set([id, ...children]);
             quietly("delete-task", { id, sure: true });
+            regive((given) => unlinked(given, gone));
             // the branches it stood in end earlier or start later without it
+            fit(before);
             const { tasks: after } = remember().now;
             const others = changedIds(before.tasks, after);
             derive();

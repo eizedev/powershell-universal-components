@@ -56,6 +56,10 @@ export function datesOf(task) {
     return { start: momentText(start), end: momentText(end) };
 }
 
+/** The first and the last moment of one of SVAR's tasks; a whole day's milestone, which stands at the end of its day, covers that day. */
+export const startOf = (t) => (t.type === "milestone" && isMidnight(t.start) ? addDays(t.start, -1) : t.start);
+export const endOf = (t) => (t.type === "milestone" ? t.start : t.end ?? t.start);
+
 /**
  * SVAR's dates of a task that becomes another kind: a milestone keeps the first day of the task, and a
  * task made from a milestone covers its day (or the hour from its time).

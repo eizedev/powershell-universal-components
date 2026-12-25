@@ -5,7 +5,9 @@ import { edits } from "./planEdits.js";
 import { loading } from "./planLoad.js";
 import { planOrder } from "./planOrder.js";
 import { saving } from "./planSave.js";
-import { plainTasks, summaryProgress } from "./tasks.js";
+import { drawnLinks } from "./given.js";
+import { phasesAround, phaseSpans, summaryProgress } from "./phases.js";
+import { plainTasks } from "./tasks.js";
 
 /*
  * The plan as SVAR holds it, for the component and for what changes it: the reader's edits
@@ -15,13 +17,15 @@ import { plainTasks, summaryProgress } from "./tasks.js";
 export function createPlan(latest) {
     let api = null;
     let known = { tasks: [], links: [] };
+    // the dependencies as they were given, with the reader's changes (given.js)
+    let given = null;
     const order = planOrder();
     let quiet = false;
 
     /** The plan in its own order, also while a column sorts the table. */
     const read = () => {
-        const links = api.getState().links.map((l) => ({ id: l.id, source: l.source, target: l.target, type: l.type, ...(l.fromTask && { fromTask: true }) }));
-        return { tasks: order.own(plainTasks(api.serialize({ data: "tasks" }))), links };
+        const tasks = order.own(plainTasks(api.serialize({ data: "tasks" })));
+        return { tasks, links: drawnLinks(given, tasks), given };
     };
     /** Takes SVAR's state as the known one, for the whole chart: every change ends here. @returns the one known before and the new one */
     const remember = () => {
@@ -54,6 +58,19 @@ export function createPlan(latest) {
         changed.forEach((t) => quietly("update-task", { id: t.id, task: now(t) }));
         if (changed.length) remember();
     };
+    /**
+     * The dates of the phases around what changed since `before`. SVAR works them out too, but takes a milestone's
+     * day for the one after it. "remote" writes them and moves no task along.
+     */
+    const fit = (before) => {
+        const { tasks } = read();
+        const around = phasesAround(before.tasks, tasks);
+        const spans = phaseSpans(tasks, (t) => around.has(t.id));
+        tasks.filter((t) => spans.has(t.id)).forEach((t) => {
+            const { start, end } = spans.get(t.id);
+            if (+t.start !== +start || +t.end !== +end) quietly("update-task", { id: t.id, task: { start, end, duration: undefined }, eventSource: "remote" });
+        });
+    };
     /** The plan with the reader's finished changes: a bar in the reader's hand is still where it was. */
     const settled = () => {
         settle();
@@ -61,7 +78,7 @@ export function createPlan(latest) {
     };
     const saves = saving({ latest, settle: () => settle(), forget: () => awaiting(null) });
     const context = {
-        latest, task, read, remember, quietly, derive, sorted: () => order.sorting().length > 0,
+        latest, task, read, remember, quietly, derive, fit, regive: (change) => { given = change(given); }, sorted: () => order.sorting().length > 0,
         begin: saves.begin, allowed: saves.allowed, step: saves.step, run: saves.run, idle: saves.idle, begun: saves.begun,
         api: () => api,
         quiet: () => quiet,
@@ -70,15 +87,17 @@ export function createPlan(latest) {
     const { open, applyOpen, openAll, wait, choose, loaded } = branches(context);
     const { add, create, awaiting, arrived, settle, listen: listenEdits } = edits(context);
     const { confirmed, listen: listenDelete } = deletion(context);
+    const load = loading({ ...context, open, loaded });
 
     return {
-        read, settled, open, openAll, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt,
+        read, settled, open, openAll, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt, load,
         api: () => api,
         init: (svar) => {
             api = svar;
+            given = latest.current.given;
             listenEdits(api);
             listenDelete(api);
-            loading({ ...context, open, loaded }).listen(api);
+            load.listen(api);
             // -NoZoom: also not with Ctrl and the wheel
             api.intercept("zoom-scale", () => latest.current.props.zoom !== false);
             // a created task is not there yet, and SVAR would select it
@@ -97,6 +116,7 @@ export function createPlan(latest) {
         /** After new rows: SVAR closed, unsorted and deselected everything. */
         resume: ({ selected, sorting }) => {
             if (!api) return;
+            given = latest.current.given;
             const columns = sorting ?? order.sorting();
             order.sortBy([]);
             // the new rows' own order, before a column sorts them

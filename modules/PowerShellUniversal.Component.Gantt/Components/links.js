@@ -1,4 +1,4 @@
-import { addDays, isMidnight } from "./dates.js";
+import { endOf, startOf } from "./dates.js";
 
 /*
  * What the dependencies of the plan mean: circles, which none may close, and dates that do not keep to
@@ -20,10 +20,6 @@ export function closesCircle(links, source, target) {
     }
     return false;
 }
-
-// a milestone of a whole day stands at the end of its day: a task may start on the same day
-const startOf = (t) => (t.type === "milestone" && isMidnight(t.start) ? addDays(t.start, -1) : t.start);
-const endOf = (t) => (t.type === "milestone" ? t.start : t.end);
 
 /** Whether the dates of two tasks break the dependency between them. */
 export function isBroken(link, source, target) {

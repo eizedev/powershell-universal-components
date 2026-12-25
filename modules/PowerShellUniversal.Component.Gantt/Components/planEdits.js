@@ -1,8 +1,8 @@
 import { changeReport, movedText } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
-import { closesCircle } from "./links.js";
+import { linkEdits } from "./planLinks.js";
 import { unloadedGuard } from "./planUnloaded.js";
-import { below, linkId, linkPayload, taskPayload, unloadedIds } from "./tasks.js";
+import { below, taskPayload, unloadedIds } from "./tasks.js";
 
 /*
  * What a reader changes in the plan (plan.js) and how it reaches PowerShell. Every action that changes it
@@ -13,10 +13,10 @@ import { below, linkId, linkPayload, taskPayload, unloadedIds } from "./tasks.js
 // SVAR's actions → the handler that saves them. Creating never reaches SVAR: the script sends the new
 // rows, with the ids of its own store.
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
-const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, begin, allowed, step, run, derive, quietly, sorted }) {
+export function edits({ latest, api, task, read, remember, quiet, can, begin, allowed, step, run, derive, fit, regive, quietly, sorted }) {
     const listenUnloaded = unloadedGuard({ latest, api, task, read, quiet, allowed: () => can("onChange") && allowed() });
+    const listenLinks = linkEdits({ latest, api, task, read, remember, quiet, can, allowed, step, derive, regive, quietly });
     // the task the reader edits: the first one SVAR asks for, since it reports the tasks around it first
     let touched = null;
     // the tasks before one was added, until the new one is there
@@ -28,6 +28,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         touched = null;
         if (id === null || !api()) return;
         const { before } = remember();
+        fit(before);
         // a summary whose progress a reader set no longer takes it from its tasks
         const was = new Map(before.tasks.map((t) => [t.id, t.progress]));
         const own = read().tasks.filter((t) => t.derived && was.has(t.id) && was.get(t.id) !== t.progress);
@@ -46,15 +47,6 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         begin();
     };
 
-    const reportLink = (change, id) => {
-        const { before, now } = remember();
-        const link = now.links.find((l) => l.id === id) ?? before.links.find((l) => l.id === id);
-        if (!link) return;
-        step({ handler: "onLinkChange", payload: { change, ...linkPayload(link) }, message: latest.current.text("linkFailed"), before });
-        derive();
-        latest.current.changed(task);
-    };
-
     /** -OnCreate: what the reader asked for; the chart shows the task once the script sent it. */
     const create = (wish, form) => run(() => {
         awaited = new Set(read().tasks.map((t) => t.id));
@@ -66,6 +58,10 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         const { props, text, say, askNew: edit } = latest.current;
         const source = task(copyOf);
         const at = task(target);
+        if (place === "child" && at?.lazy) {
+            say(text("notLoaded", { title: at.text }));
+            return;
+        }
         const today = datesOf({ start: new Date(new Date().setHours(0, 0, 0, 0)), type: "task" }).start;
         const like = source ?? at;
         const dates = like ? datesOf(like) : { start: today, end: today };
@@ -105,24 +101,11 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         latest.current.say(latest.current.text("sortedOrder"));
         return false;
     };
-    const newLink = ({ link }) => {
-        if (quiet()) return true;
-        const { links } = read();
-        if (links.some((l) => l.source === link.source && l.target === link.target && l.type === link.type)) return false;
-        const circle = closesCircle(links, link.source, link.target);
-        if (circle) latest.current.say(latest.current.text("linkCircle"));
-        if (circle) return false;
-        // an id that lasts: the one the module gives a dependency without its own
-        link.id = linkId(link, new Set(links.map((l) => l.id)));
-        return true;
-    };
-
     const listen = (svar) => {
         for (const action of ["move-task", "indent-task"]) svar.intercept(action, reorder);
         listenUnloaded(svar);
         for (const action of TASK_ACTIONS) svar.intercept(action, pass);
-        for (const action of Object.keys(LINK_CHANGE)) svar.intercept(action, () => quiet() || (can("onLinkChange") && allowed()));
-        svar.intercept("add-link", newLink);
+        listenLinks(svar);
         // the module's own form (TaskForm.jsx) in place of SVAR's
         svar.intercept("show-editor", (e) => {
             if (e.id && can("onChange") && latest.current.props.editor !== false && allowed()) latest.current.edit(task(e.id));
@@ -137,7 +120,6 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
             if (!quiet() && can("onCreate") && !e.eventSource) add({ target: e.target, place: e.mode ?? "after", copyOf: e.id });
             return quiet();
         });
-        for (const [action, change] of Object.entries(LINK_CHANGE)) svar.on(action, (e) => { if (!quiet()) reportLink(change, e.id); });
     };
     /** The tasks before one was added, which a chart mounted again still waits for; null when none will come. */
     const awaiting = (ids) => {

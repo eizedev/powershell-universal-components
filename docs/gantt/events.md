@@ -88,7 +88,8 @@ A click on the line selects the dependency instead of a task. The panel then nam
 delete it; Delete does the same. The form of a task lists what it depends on, for readers without a mouse.
 
 Store a dependency by `source`, `target` and `type`. One you send without an `Id` gets an id made of these
-three: `cluster>failover>FinishToStart`.
+three: `cluster>failover>FinishToStart`. With another type it keeps this id until you send the dependencies again.
+A change to one from `-DependsOn` belongs in the task's column too, or it comes back with the tasks.
 
 ## One change at a time
 
@@ -155,9 +156,7 @@ put it where it belongs.
 
 `Set-UDGanttData -Id <id> -Tasks $tasks` replaces the tasks, `-Links` the dependencies and `-Markers` the
 marked dates. The reader's view, scale, search, selection and opened phases stay. An open phase whose tasks
-load on demand loads them again.
-
-A chart with `-LoadTasks` takes `-Reload` instead and asks its script again:
+load on demand loads them again. With `-LoadTasks`, `-Reload` asks the script again:
 
 ```powershell
 New-UDGantt -Id 'plan' -LoadTasks { Get-Step | ConvertTo-UDGanttData }

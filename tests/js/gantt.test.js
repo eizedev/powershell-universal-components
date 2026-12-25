@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
-import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds, linksSince, linksWith } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { firstUnloaded, roadmapTasks, taskPayload, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { drawnLinks, givenOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/given.js";
+import { summaryProgress } from "../../modules/PowerShellUniversal.Component.Gantt/Components/phases.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
 import { fitScale, highlightTime, holidayMap, holidayNames, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
@@ -25,6 +27,7 @@ const ROWS = [
     { id: "m", title: "Done", start: "2027-01-22", dependsOn: "b" }
 ];
 const plan = () => toTasks(ROWS, TYPES);
+const toLinks = (links, rows, tasks) => drawnLinks(givenOf(links, rows), tasks);
 const byId = (tasks, id) => tasks.find((t) => t.id === id);
 
 test("a whole day ends with its last day, for people and in SVAR's exclusive ends", () => {
@@ -82,14 +85,6 @@ test("a summary without dates spans its tasks, also in the roadmap; one with dat
     assert.ok(!tasks.some((t) => ["none", "lost"].includes(t.id)));
 });
 
-test("new -Links and the links of the rows are one dependency each", () => {
-    const tasks = toTasks([{ id: "a", start: "2027-01-04", end: "2027-01-04" }, { id: "b", start: "2027-01-05", end: "2027-01-05", dependsOn: ["a"] }, { id: "c", start: "2027-01-06", end: "2027-01-06" }], []);
-    const links = toLinks([], [{ id: "b", dependsOn: ["a"] }], tasks);
-    const now = linksWith([{ source: "a", target: "b" }, { source: "b", target: "c" }], { tasks, links });
-    assert.deepEqual(now.map((l) => [l.source, l.target, Boolean(l.fromTask)]), [["a", "b", true], ["b", "c", false]]);
-    assert.equal(linksWith([], { tasks, links }).length, 1);
-});
-
 test("a summary takes the progress of its tasks by their length, unless it has one", () => {
     // 12 days done, 5 days not
     assert.equal(byId(plan(), "p").progress, 71);
@@ -109,13 +104,6 @@ test("ids with the sign that joins them keep their dependencies apart", () => {
     const tasks = toTasks(["a", "a>b", "b>c", "c"].map((id) => ({ id, title: id, start: "2027-01-04", end: "2027-01-05" })), []);
     const links = toLinks([{ source: "a>b", target: "c" }, { source: "a", target: "b>c" }], [], tasks);
     assert.deepEqual(links.map((l) => [l.id, l.source, l.target]), [["a>b>c>FinishToStart", "a>b", "c"], ["a>b>c>FinishToStart+", "a", "b>c"]]);
-});
-
-test("links go on from the reader's changes when tasks come without them", () => {
-    const tasks = plan();
-    const now = toLinks([{ source: "a", target: "m" }], ROWS, tasks);
-    const given = [{ source: "a", target: "b" }, { source: "a", target: "later" }];
-    assert.deepEqual(linksSince(given, { tasks, links: now }).map((l) => [l.source, l.target]), [["a", "later"], ["a", "m"]]);
 });
 
 test("a search keeps the branch above a match and the tasks below it; a type filter hides its type", () => {
@@ -230,6 +218,8 @@ function fakeSvar(tasks, links = []) {
             if (name === "update-task") Object.assign(byId(tasks, data.id), data.task);
             if (name === "delete-task") tasks.splice(tasks.findIndex((t) => t.id === data.id), 1);
             if (name === "provide-data") tasks.push(...data.data.tasks);
+            if (name === "update-link") Object.assign(byId(links, data.id), data.link);
+            if (name === "delete-link") links.splice(links.findIndex((l) => l.id === data.id), 1);
             if (name === "add-link") links.push({ ...data.link, id: data.id = data.link.id });
             listeners.get(name)?.(data);
         }
@@ -240,12 +230,13 @@ function fakeSvar(tasks, links = []) {
 function editable(tasks, links = [], context = {}) {
     const reports = [];
     const nothing = () => {};
-    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, ...context } });
-    const svar = fakeSvar(tasks, links);
+    const latest = { current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, loading: nothing, given: { links, waits: new Map() }, ...context } };
+    const plan = createPlan(latest);
+    const svar = fakeSvar(tasks, links.map((l) => ({ ...l })));
     plan.init(svar);
     // turns of the timers, not milliseconds: the plan's own timers of 0 come in between, however busy the computer is
     const settled = async () => { for (let turn = 0; turn < 10; turn++) await new Promise((done) => setTimeout(done, 0)); };
-    return { plan, svar, reports, settled };
+    return { plan, svar, latest, reports, settled };
 }
 const FAILED = JSON.stringify([{ type: "error", errorRecords: [{}] }]);
 
@@ -290,11 +281,12 @@ function answered(tasks, props = {}) {
     const [calls, outcomes, refused] = [[], [], []];
     const handlers = Object.fromEntries(["onChange", "onCreate", "onDelete", "onLinkChange"].map((name) => [name, (payload) => new Promise((done, lost) => calls.push({ name, payload, done, lost }))]));
     const chart = editable(tasks, [], {
-        props: { ...handlers, confirmDelete: false, ...props }, removed: () => {}, refused: () => refused.push(true), convert: (children) => toTasks(children, TYPES), linksInto: () => [],
+        props: { ...handlers, confirmDelete: false, ...props }, removed: () => {}, refused: () => refused.push(true), convert: (children) => toTasks(children, TYPES),
         ended: ({ before, ...outcome }) => {
             outcomes.push(outcome);
             if (!before) return;
             tasks.splice(0, tasks.length, ...before.tasks);
+            chart.latest.current.given = before.given;
             chart.plan.resume({});
         }
     });
@@ -504,12 +496,11 @@ test("a phase whose tasks are not loaded is not moved, and a script learns that 
 });
 
 test("a new dependency gets an id that lasts, which no other one has", async () => {
-    const links = [];
-    const { svar } = editable(flat(), links, { props: { onLinkChange: () => OK } });
+    const { svar, plan: chart } = editable(flat(), [], { props: { onLinkChange: () => OK } });
     svar.exec("add-link", { link: { id: "temp://1", source: "a", target: "b", type: "e2s" } });
-    links[0].type = "s2s";
+    svar.exec("update-link", { id: "a>b>FinishToStart", link: { type: "s2s" } });
     svar.exec("add-link", { link: { source: "a", target: "b", type: "e2s" } });
-    assert.deepEqual(links.map((l) => l.id), ["a>b>FinishToStart", "a>b>FinishToStart+"]);
+    assert.deepEqual(chart.read().links.map((l) => [l.id, l.type]), [["a>b>FinishToStart", "s2s"], ["a>b>FinishToStart+", "e2s"]]);
 });
 
 test("another start keeps the length of a task", () => {

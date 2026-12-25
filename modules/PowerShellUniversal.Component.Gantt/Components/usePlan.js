@@ -6,7 +6,7 @@ import { fill } from "./labels.js";
 import { createPlan } from "./plan.js";
 import { createTaskBar } from "./TaskBar";
 import { formOf, newForm } from "./formValues.js";
-import { taskPayload, linksInto, toTasks, visibleIds } from "./tasks.js";
+import { taskPayload, toTasks, visibleIds } from "./tasks.js";
 import { saveForm } from "./saveForm.js";
 import { revealBar } from "./timeline.js";
 import { useRemount } from "./useRemount.js";
@@ -23,6 +23,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
     const [resumed, setResumed] = useState(null);
     // what the reader typed into the form so far
     const draftRef = useRef(null);
+    // of -LoadTasks: loading, loadFailed or nothing
+    const [loadState, setLoadState] = useState("");
     const { types, data } = rows;
     // `plan` is there once a handler runs
     const latest = useLatest({
@@ -43,7 +45,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
                 if (deleted) reader.setNotice(labels.deleted);
             });
             // shows what the script stored, where that can be asked
-            if (unknown) rows.load();
+            if (unknown) plan.load.loadTasks();
             if (created !== undefined) setTimeout(() => {
                 // the script stored it and sent no tasks back
                 if (plan.awaiting()) latest.current.say(latest.current.text("createdLater", { title: created }));
@@ -75,7 +77,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         },
         ask: reader.setQuestion,
         convert: (children) => toTasks(children, types, () => props.collapsed !== true),
-        linksInto: (tasks, come) => linksInto(rows.links, tasks, come)
+        given: data.given, sent: rows.sent, loaded: rows.loaded, loading: setLoadState
     });
     const [plan] = useState(() => createPlan(latest));
     const [svar] = useState(() => ({
@@ -86,19 +88,21 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity, links: plan.api()?.getState().links ?? [] }), () => latest.current)
     }));
 
+    // Set-UDGanttData -Reload sends a new value each time; this is the last one that was asked for
+    const reload = useRef(props.reload);
     useRemount(props.id, () => {
         const state = plan.api()?.getState();
         return {
             view: reader.view, query: reader.query, hidden: [...reader.hidden], selected: reader.selected?.id ?? null, message: reader.message,
             enlarged: frame.enlarged, collapsed: frame.collapsed, open: [...plan.open], sorting: plan.sorting(),
-            rows: rows.keep(mounted, roadmap || !state ? data : plan.settled()), save: plan.handOver(), awaiting: plan.awaiting(),
+            rows: rows.keep(mounted, roadmap || !state ? data : plan.settled()), save: plan.handOver(), questions: plan.load.handOver(), reload: reload.current, awaiting: plan.awaiting(),
             form: reader.form && { ...reader.form, draft: draftRef.current }, question: reader.question,
             scroll: state ? { left: state.scrollLeft, top: state.scrollTop } : null,
             zoom: state?.zoom ? { level: state.zoom.level, cellWidth: state.cellWidth } : null
         };
     }, (before) => {
         if (!before) {
-            rows.load();
+            plan.load.loadTasks();
             return;
         }
         reader.setView(before.view);
@@ -115,7 +119,18 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         reader.setQuestion(before.question);
         if (before.zoom) scale.choose(before.zoom, before.view);
         setResumed(before);
+        plan.load.adopt(before.questions, true);
+        // it came together with the remount
+        if (props.reload && props.reload !== before.reload) plan.load.loadTasks();
     });
+    useEffect(() => {
+        if (api && resumed) plan.load.adopt(resumed.questions, false);
+    }, [api, resumed, plan]);
+    useEffect(() => {
+        if (props.reload === reload.current) return;
+        reload.current = props.reload;
+        plan.load.loadTasks();
+    }, [props.reload, plan]);
 
     useEffect(() => answerStateRequests(window.UniversalDashboard, props.id, () => {
         const { reader: now, frame: shown, selectedId } = latest.current;
@@ -127,7 +142,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
     }), [props.id, latest, plan]);
 
     return {
-        plan, api, svar, latest, resumed, draftRef,
+        plan, api, svar, latest, resumed, draftRef, loadState,
         save: (form, values) => saveForm(plan, form, values, latest.current),
         /** Another view gets a chart of its own; the plan with the reader's edits comes back with its view. */
         switchView: (next) => {

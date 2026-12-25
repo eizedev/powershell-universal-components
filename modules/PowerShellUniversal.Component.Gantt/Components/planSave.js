@@ -90,8 +90,12 @@ export function saving({ latest, settle, forget }) {
             changes();
             return save.done;
         },
-        /** The save that runs, for the chart that takes this one's place. */
-        handOver: () => running,
+        /** The save that runs, for the chart that takes this one's place; one without a step yet has nothing to save. */
+        handOver: () => {
+            const save = running;
+            running = null;
+            return save?.steps.length ? save : null;
+        },
         adopt: (save) => {
             if (!save) return;
             running = save;
