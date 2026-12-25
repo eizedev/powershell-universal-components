@@ -12,7 +12,7 @@ function Assert-UDTourPattern {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Pattern)
     # every escape that stands for a letter is one letter from here on, so what is left has a meaning
-    $letters = $Pattern -replace '\\(?![AZzGpPaebBck]).', 'x'
+    $letters = $Pattern -replace '\\(?![AZzGpPaebBck]).', '_'
     # and so is every class
     $plain = $letters -replace '\[[^\]]*\]', 'x'
     $escape = [regex]::Match($letters, '\\(?:[AZzGpPae]|c(?![A-Za-z])|k(?!<)).?').Value
@@ -29,8 +29,8 @@ function Assert-UDTourPattern {
     $twice = ($names | Where-Object Count -GT 1 | Select-Object -First 1).Group.Value | Select-Object -Last 1
     $foreign = $escape, $group, $other, $empty, $repeated, $look, $twice | Where-Object { $_ } | Select-Object -First 1
     if ($foreign) {
-        Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, cannot read '$foreign' here. Upper and lower case never matter; ^ and `$ are the start and the end."
+        Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, does not read '$foreign' as PowerShell does. Upper and lower case never matter; ^ and `$ are the start and the end."
     }
     try { $null = [regex]::new($Pattern) }
-    catch { Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: the browser cannot read -ExpectedPattern '$Pattern'. $($_.Exception.InnerException.Message)" }
+    catch { Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: -ExpectedPattern '$Pattern' is not a valid pattern. $($_.Exception.InnerException.Message)" }
 }

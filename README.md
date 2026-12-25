@@ -147,7 +147,7 @@ New-UDApp -Title 'Commands' -Content {
 ```
 
 With your own data, each module is one call. Perspective, EventCalendar and Survey install the same way, as
-`PowerShellUniversal.Component.<Name>`. So does Tour, which needs no data:
+`PowerShellUniversal.Component.<Name>`:
 
 ```powershell
 $tickets = Invoke-Sqlcmd -Query 'SELECT Id, Team, Priority, Title, Opened, Due FROM Tickets'
@@ -165,7 +165,7 @@ New-UDSurvey -Content {
 ```
 
 DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are. Column names match
-without regard to case.
+without regard to case. Tour installs the same way and needs no data.
 
 [Getting started](https://powershell-universal-components.eize.dev/getting-started/) goes on from here: data from SQL, REST and PowerShell for each module, and the showcase apps.
 

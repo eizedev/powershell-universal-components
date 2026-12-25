@@ -27,7 +27,7 @@ function New-UDHighlight {
         The reader cannot end it; -HideAfter or Hide-UDHighlight does.
     .PARAMETER OverlayClick
         What a click on the dimmed page does: Close (without it) or None. Without a window, it always closes.
-        With -Interaction Page, a click never closes it.
+        Not used with -Interaction Page, where clicks go to the page: give -HideAfter too, as a phone has no Escape.
     .PARAMETER Interaction
         What the reader can use meanwhile: Element (the element itself, without it), Hover (the element
         shows its tooltip but takes no click), None, or Page (everything).
