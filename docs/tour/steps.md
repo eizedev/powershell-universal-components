@@ -21,8 +21,8 @@ without an id.
 element: `-ScrollTo` says where it comes to rest.
 
 An element may load later. The tour waits ten seconds for it, or as long as `-WaitForElement` says. After
-that the window shows in the middle of the page and asks for no action, and `-OnCheck` does not run.
-`-WhenMissing Skip` leaves the step out: use it where `-Buttons` has no Next.
+that the window shows in the middle of the page with Next, asks for no action, and `-OnCheck` does not run.
+`-WhenMissing Skip` leaves the step out instead.
 
 ## Steps the reader does
 

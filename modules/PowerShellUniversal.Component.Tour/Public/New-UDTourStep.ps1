@@ -60,7 +60,7 @@ function New-UDTourStep {
         What the window says when the value is wrong or the reader clicks elsewhere.
     .PARAMETER OnCheck
         Runs before the tour leaves the step for the next one. $EventData has id, step, index, count and value.
-        Return $false, or a text that says why, and the reader stays.
+        Return $false, or a text that says why, and the reader stays. It does not run when the element did not come.
     .PARAMETER OnEnter
         Runs before the step shows, such as to open a tab or a modal the step points into. $EventData as in -OnCheck,
         without value.
@@ -78,7 +78,7 @@ function New-UDTourStep {
         How long to wait for an element that is not on the page yet, in milliseconds: 10000 without it.
         0 does not wait.
     .PARAMETER WhenMissing
-        When the element does not come: Show (the window in the middle of the page, without it), Skip the step,
+        When the element does not come: Show (the window in the middle of the page, with Next), Skip the step,
         go back to the Previous step, or to the PreviousAction step, whose action opens the element.
     .PARAMETER AdvanceDelay
         How long an action step shows that it is done before the tour goes on, in milliseconds.

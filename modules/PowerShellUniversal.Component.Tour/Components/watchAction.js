@@ -30,7 +30,7 @@ function entryOf({ key, target }) {
 /** Whether the event chooses once more what the element has chosen already. */
 function choosesAgain(event, element) {
     if (!isChoice(event)) return false;
-    if (isDatePicker(element)) return event.type === "click" && (okOf(event) ? endsChoice(event) : Boolean(event.target.closest?.(CHOSEN_DAY)));
+    if (isDatePicker(element)) return event.type === "click" && (okOf(event) ? endsChoice(event) && valueOf(element) !== "" : Boolean(event.target.closest?.(CHOSEN_DAY)));
     // the element itself has aria-expanded from driver.js, for the window
     if (!element.querySelector('[aria-expanded="true"]')) return false;
     // not every PSU version marks the chosen entry of an autocomplete, but its field shows the same text
@@ -55,13 +55,13 @@ function watchList(element, { signal, isAsked, isReal, isRight, done, onWrong })
 }
 
 /** A text box that was typed in and left as it was, or a click on the radio button that is on. */
-function watchField(element, { signal, isReal, isRight, done }) {
+function watchField(element, { signal, isReal, isRight, done, mayRetype }) {
     // what the reader did since the last change event, which is for driver.js
     let since = null;
     const listen = (type, handle) => element.addEventListener(type, (event) => isReal(event) && handle(event), { signal, capture: true });
     const finish = (deed) => since === deed && !signal.aborted && isRight() && done();
     listen("change", () => (since = null));
-    listen("input", () => (since = "typed"));
+    listen("input", () => (since = mayRetype ? "typed" : null));
     listen("focusout", () => finish("typed"));
     listen("click", ({ target }) => {
         if (!target.matches('input[type="radio"]')) return;
@@ -81,6 +81,6 @@ export function watchAction(element, step, context) {
     const rule = valueRule(step);
     const watch = { ...context, isReal, isRight: () => rule(valuesOf(element)) };
     if (isSilent(element)) watchList(element, watch);
-    // a step that neither asks for a value nor for -RequireAction needs a real change
-    else if (context.isAsked && (step.requireAction || expectsValue(step))) watchField(element, watch);
+    // a step that neither asks for a value nor for -RequireAction needs a changed text
+    else if (context.isAsked) watchField(element, { ...watch, mayRetype: step.requireAction || expectsValue(step) });
 }

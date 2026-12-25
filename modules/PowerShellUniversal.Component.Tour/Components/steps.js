@@ -98,6 +98,16 @@ export function isReady(element, step, { wasDone, buttons }) {
     return wasDone ? !isWrong(element, step) : !step.requireAction && isRight(element, step);
 }
 
+/** Next always leads on from a step whose element is missing. The step's own buttons come back with its element. */
+export function offerNext(popover, step, isMissing) {
+    const own = (popover.own ??= { showButtons: popover.showButtons, disableButtons: popover.disableButtons });
+    const shown = own.showButtons ?? listOf(step.buttons);
+    Object.assign(popover, own);
+    if (!isMissing) return;
+    if (shown) popover.showButtons = [...new Set([...shown, "next"])];
+    if (own.disableButtons) popover.disableButtons = own.disableButtons.filter((name) => name !== "next");
+}
+
 /** What the window asks for: the step's -Instruction, or the usual words when -RequireAction alone holds the reader. */
 export function instructionOf(step, labels) {
     const text = step.instruction || (step.requireAction && eventsOf(step).length ? labels.actionNeeded : undefined);

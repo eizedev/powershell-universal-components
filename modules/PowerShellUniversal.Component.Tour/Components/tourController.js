@@ -5,7 +5,7 @@ import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { instructionOf, isReady, isWrong, mustLeave } from "./steps.js";
+import { instructionOf, isReady, isWrong, mustLeave, offerNext } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
@@ -215,6 +215,7 @@ class Tour {
         const { buttons, requireAction } = this.#props;
         const step = { buttons, requireAction, ...own };
         run.isMissing = Boolean(step.element) && !target;
+        offerNext(popover, step, run.isMissing);
         run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons: step.buttons });
         run.mayLeave = !run.isReady && mustLeave(target, step);
         // driver.js holds the reader back as long as there is an instruction

@@ -582,6 +582,12 @@ test("doing a step again counts once, though the page has no change event", asyn
     plain.fire("input");
     plain.fire("focusout");
     assert.equal(taken.advanced(), 0);
+    // the radio button that is on is a choice of its own
+    const group = fieldOf("lab", "radio");
+    const kept = stepAt(group, { expectedValue: undefined });
+    group.fire("click");
+    await settled();
+    assert.equal(kept.advanced(), 1);
     const day = stepAt(fieldOf("lab", "picker"), { requireAction: true });
     await onPage("click", { closest: () => null });
     assert.equal(day.advanced(), 0);
@@ -595,6 +601,9 @@ test("doing a step again counts once, though the page has no change event", asyn
     assert.equal(date.advanced(), 0);
     await onPage("click", inPicker({ isOk: true }));
     assert.equal(date.advanced(), 1);
+    const empty = stepAt(fieldOf("", "picker"), { expectedValue: undefined });
+    await onPage("click", inPicker({ isOk: true }));
+    assert.equal(empty.advanced(), 0, "OK without a date is no choice");
     const radio = fieldOf("lab", "radio");
     const clicked = stepAt(radio, { requireAction: true, expectedValue: "true" });
     radio.fire("click");
@@ -625,13 +634,15 @@ test("what is no choice of the list's own entry does not count as doing it again
 
 test("a step whose element is missing holds nobody, and does not count as done", async () => {
     const asked = { title: "a", element: "site", advanceOn: "Change", instruction: "Choose Lab." };
-    const steps = [{ expectedValue: "Lab" }, { expectedPattern: "^Lab$" }, { requireAction: true }, { onCheck: "check" }];
+    const steps = [{ buttons: ["Previous"], disabledButtons: ["Next"] }, { expectedValue: "Lab" }, { expectedPattern: "^Lab$" }, { requireAction: true }, { onCheck: "check" }];
     for (const more of steps) {
         const tour = tourOf({ steps: [{ ...asked, ...more }, { title: "b" }], check: () => assert.fail("nothing to check") });
         tour.run({ action: "start" });
         const driver = drivers.at(-1);
         // the stand-in driver.js has for it
         driver.getActiveElement = () => fieldOf("");
+        const { showButtons = ["next"], disableButtons = [] } = driver.options.steps[0].popover;
+        assert.ok(showButtons.includes("next") && !disableButtons.includes("next"), "Next is there");
         driver.options.onNextClick();
         await settled();
         assert.equal(tour.read().index, 1, JSON.stringify(more));
