@@ -49,4 +49,4 @@ shows data only, never markup or code, and links only to app paths, `http(s)` an
 ## License
 
 MIT. Includes SVAR React Gantt and its parts (MIT), fflate (MIT) and PSU's universal-dashboard helper (ISC);
-their licence texts are in `THIRD-PARTY-NOTICES.txt` of the built module.
+`THIRD-PARTY-NOTICES.txt` of the built module has the licence texts of SVAR and fflate, and names that of the helper.

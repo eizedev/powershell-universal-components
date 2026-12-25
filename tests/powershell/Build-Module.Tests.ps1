@@ -90,6 +90,12 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         (& $notice -Path $folder) -join "`n" | Should -Match 'blob/v2\.0\.0/LICENSE'
     }
 
+    It 'takes the file of a second version of a package' {
+        $folder = & $script:packageFolder @{ '@svar-ui/lib-dom' = @{ version = '0.12.2'; license = 'MIT' } }
+        $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' '@svar-ui/lib-dom') -Force
+        (& $script:notice -Path $folder) -join "`n" | Should -Match 'lib-dom@0\.12\.2/package\.json'
+    }
+
     It 'skips an optional package that is not installed (one for another platform)' {
         $folder = & $script:packageFolder @{ 'native-x' = @{ version = '1.0.0'; license = 'MIT'; optional = $true } }
         @(& $script:notice -Path $folder) | Should -BeNullOrEmpty
