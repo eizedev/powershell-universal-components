@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import Icon from "./Icon";
 import { Command } from "../../../shared/js/DataBar";
 import { useRowFit } from "../../../shared/js/useRowFit.js";
@@ -6,7 +6,8 @@ import { useRowFit } from "../../../shared/js/useRowFit.js";
 /*
  * The toolbar's second row, over the chart beside the panel's head: Add (with -OnCreate), open and close
  * all branches, the zoom and Today, and at the end the views. The first row, over chart and panel, is
- * shared/js/DataBar.jsx, which also says what a narrow row hides.
+ * shared/js/DataBar.jsx, which also says what a narrow row hides. On a phone one button opens that row and
+ * the rarer tools here.
  */
 const VIEW_ICONS = { plan: "timeline", roadmap: "roadmap" };
 
@@ -25,30 +26,56 @@ function useTable(api) {
     return shown;
 }
 
-export default function PlanBar({ api, labels, views, view, onView, canAdd, branches, actions, today, tools, zoom }) {
-    const row = useRowFit("udgt");
+/** The tools for the chart itself; in a narrow frame behind the button, else in the row. */
+function ChartTools({ api, labels, branches, zoom, actions }) {
     const table = useTable(api);
-    // -NoToolbar leaves the views, which nothing else switches
-    if (!tools && views.length < 2) return null;
     return (
-        <div ref={row} className="udgt-bar udgt-view-bar">
-            {tools && <div className="udgt-group udgt-bar-start">
-                {canAdd && <Command prefix="udgt" Icon={Icon} icon="plus" label={labels.add} onClick={actions.add} />}
-                {branches && <IconButton icon="openAll" label={labels.openAll} onClick={() => actions.openAll(true)} />}
-                {branches && <IconButton icon="closeAll" label={labels.closeAll} onClick={() => actions.openAll(false)} />}
-                <IconButton icon="table" label={table ? labels.hideTable : labels.showTable} onClick={() => actions.showTable(!table)} />
-                {zoom && <IconButton icon="zoomOut" label={labels.zoomOut} onClick={() => actions.zoom(-1)} />}
-                {zoom && <IconButton icon="zoomIn" label={labels.zoomIn} onClick={() => actions.zoom(1)} />}
-                {zoom && <IconButton icon="fit" label={labels.fit} onClick={actions.fit} />}
-                {today && <Command prefix="udgt" Icon={Icon} icon="today" label={labels.today} onClick={actions.today} />}
-            </div>}
-            {views.length > 1 && (
-                <div className="udgt-bar-end udgt-group">
-                    <div className="udgt-group udgt-views" role="group" aria-label={labels.views}>
-                        {views.map((v) => <Command prefix="udgt" Icon={Icon} key={v} icon={VIEW_ICONS[v]} label={labels[v]} aria-pressed={view === v} onClick={() => onView(v)} />)}
+        <>
+            {branches && <IconButton icon="openAll" label={labels.openAll} onClick={() => actions.openAll(true)} />}
+            {branches && <IconButton icon="closeAll" label={labels.closeAll} onClick={() => actions.openAll(false)} />}
+            <IconButton icon="table" label={table ? labels.hideTable : labels.showTable} onClick={() => actions.showTable(!table)} />
+            {zoom && <IconButton icon="zoomOut" label={labels.zoomOut} onClick={() => actions.zoom(-1)} />}
+            {zoom && <IconButton icon="zoomIn" label={labels.zoomIn} onClick={() => actions.zoom(1)} />}
+            {zoom && <IconButton icon="fit" label={labels.fit} onClick={actions.fit} />}
+        </>
+    );
+}
+
+/**
+ * @param {object} props with `narrow`: a phone's width, where the button Search and tools opens the chart's
+ *   tools and `children`, the first row; `filtered`: a search or filter is on, which the button then says
+ */
+export default function PlanBar({ api, labels, views, view, onView, canAdd, branches, actions, today, tools, zoom, narrow, filtered, children }) {
+    const row = useRowFit("udgt");
+    const id = useId();
+    const [open, setOpen] = useState(false);
+    // -NoToolbar leaves the views, which nothing else switches
+    if (!tools && views.length < 2 && !narrow) return null;
+    const chartTools = tools && <ChartTools {...{ api, labels, branches, zoom, actions }} />;
+    return (
+        <>
+            <div ref={row} className="udgt-bar udgt-view-bar">
+                <div className="udgt-group udgt-bar-start">
+                    {narrow && <Command prefix="udgt" Icon={Icon} icon="tools" label={filtered ? labels.toolsFiltered : labels.tools} className={filtered ? "udgt-filtered" : ""}
+                        aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} />}
+                    {tools && canAdd && <Command prefix="udgt" Icon={Icon} icon="plus" label={labels.add} onClick={actions.add} />}
+                    {!narrow && chartTools}
+                    {tools && today && <Command prefix="udgt" Icon={Icon} icon="today" label={labels.today} onClick={actions.today} />}
+                </div>
+                {views.length > 1 && (
+                    <div className="udgt-bar-end udgt-group">
+                        <div className="udgt-group udgt-views" role="group" aria-label={labels.views}>
+                            {views.map((v) => <Command prefix="udgt" Icon={Icon} key={v} icon={VIEW_ICONS[v]} label={labels[v]} aria-pressed={view === v} onClick={() => onView(v)} />)}
+                        </div>
                     </div>
+                )}
+            </div>
+            {narrow && open && (
+                <div id={id} className="udgt-tools">
+                    {children}
+                    {chartTools && <div className="udgt-bar"><div className="udgt-group">{chartTools}</div></div>}
                 </div>
             )}
-        </div>
+        </>
     );
 }

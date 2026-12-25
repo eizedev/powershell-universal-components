@@ -19,7 +19,7 @@ function fill(columns, width) {
 /** The props of SVAR's Gantt; null until the chart has a width. */
 export function useChartConfig({ props, scale, shown, columns, roadmap, taskBar }) {
     const highlight = useMemo(() => highlightTime({ weekend: props.highlightWeekend === true, holidays: holidayMap(props.holidays, parseDate) }), [props.highlightWeekend, props.holidays]);
-    const tasks = useMemo(() => newTasks(shown.tasks), [shown]);
+    const tasks = useMemo(() => newTasks(shown.tasks, shown.links), [shown]);
     return useMemo(() => scale.config && {
         ...scale.config, tasks, links: shown.links, gridWidth: scale.gridWidth,
         cellHeight: roadmap ? scale.size.roadmapRowHeight : scale.size.rowHeight, scaleHeight: scale.size.scaleHeight,

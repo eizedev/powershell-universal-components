@@ -2,7 +2,7 @@ import { addDays, isMidnight } from "./dates.js";
 
 /*
  * What the dependencies of the plan mean: circles, which none may close, and dates that do not keep to
- * them. The chart moves no task by itself; the detail panel names what does not fit.
+ * them. The chart moves no task by itself: a sign marks the task, and the detail panel names what does not fit.
  */
 
 /** Whether a dependency from source to target would close a circle. */
@@ -31,6 +31,12 @@ export function isBroken(link, source, target) {
     const from = link.type[0] === "s" || source.type === "milestone" ? startOf(source) : endOf(source);
     const to = link.type[2] === "s" && target.type !== "milestone" ? startOf(target) : endOf(target);
     return Boolean(from && to && to < from);
+}
+
+/** The tasks whose dates do not keep to a dependency of theirs. @returns {Set<string>} their ids */
+export function brokenTasks(tasks, links) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    return new Set(links.filter((l) => isBroken(l, byId.get(l.source), byId.get(l.target))).map((l) => l.target));
 }
 
 /**

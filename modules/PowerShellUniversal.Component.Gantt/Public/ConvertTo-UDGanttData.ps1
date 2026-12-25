@@ -39,7 +39,8 @@ function ConvertTo-UDGanttData {
         task with others below it is a summary, one without an end a milestone.
     .PARAMETER DependsOn
         The ids of the tasks that must end before this one starts: several values, or one text with commas.
-        An id without a task is left out without a word: the task may load later (-LoadChildren).
+        New-UDGantt leaves out an id without a task and warns, unless the task may load later
+        (-LoadTasks, -LoadChildren).
         Other kinds of dependencies: New-UDGantt -Links. Default: the column DependsOn.
     .PARAMETER HasChildren
         $true for a task whose tasks New-UDGantt -LoadChildren loads when a reader opens it. Default: the

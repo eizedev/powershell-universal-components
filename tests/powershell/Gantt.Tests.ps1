@@ -78,6 +78,13 @@ Describe 'New-UDGantt' {
         (ToJson (New-UDGantt -Links @{ Source = 1; Target = 2; Type = 'starttostart' }).links) | Should -Be '[{"id":"","source":"1","target":"2","type":"StartToStart"}]'
         (New-UDGantt -Links @(@{ Source = 1; Target = 2 }, @{ Source = 2; Target = 3 })).links.type | Should -Be 'FinishToStart', 'FinishToStart'
     }
+    It 'warns about a dependency on a task that cannot come any more' {
+        $rows = @((Row @{ Id = 'a'; Start = '2027-01-01' }), (Row @{ Id = 'b'; Start = '2027-01-02'; DependsOn = 'a, gone' }))
+        New-UDGantt -Tasks $rows -Links @{ Source = 'a'; Target = 'A' } -WarningVariable warned -WarningAction SilentlyContinue | Out-Null
+        "$warned" | Should -Match 'no task with the id: A, gone\.$'
+        New-UDGantt -Tasks $rows -LoadChildren ([Endpoint]::new({ })) -WarningVariable quiet -WarningAction SilentlyContinue | Out-Null
+        $quiet | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'ConvertTo-UDGanttData' {

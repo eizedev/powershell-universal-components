@@ -25,6 +25,8 @@ export const ICONS = Object.freeze({
     unindent: "M4 5h16M11 12h9M4 19h16M7 9l-3 3 3 3",
     chevronUp: "m6 15 6-6 6 6",
     dots: "M12 5h.01M12 12h.01M12 19h.01",
+    tools: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+    warning: "M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01",
     check: "m5 12 5 5L20 7",
     eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"
 });

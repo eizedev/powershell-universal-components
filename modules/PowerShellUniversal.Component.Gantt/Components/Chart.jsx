@@ -18,6 +18,7 @@ function TaskTip({ data, format, labels }) {
             <strong>{task.text}</strong>
             <span>{rangeText(datesOf(task), format)}</span>
             {(task.kind ?? task.type) !== "milestone" && <span>{`${labels.progress}: ${task.progress} %`}</span>}
+            {task.broken && <span className="udgt-broken">{labels.brokenTask}</span>}
         </div>
     );
 }

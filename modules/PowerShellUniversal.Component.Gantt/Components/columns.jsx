@@ -1,4 +1,5 @@
 import React from "react";
+import Icon from "./Icon";
 import { resolveColumn } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
 import { dateFormat, datesOf, daysOf } from "./dates.js";
@@ -19,16 +20,23 @@ export function fieldValue(fields, name) {
     return fields?.[resolveColumn(name, Object.keys(fields || {}))] ?? "";
 }
 
+/** The title in the table, which a screen reader reads: the bars are hidden from it. */
+function titleCell(labels) {
+    return function Title({ row }) {
+        return <>{row.broken && <span className="udgt-sign" title={labels.brokenTask}><Icon name="warning" /><span className="udgt-sr">{labels.brokenTask}: </span></span>}{row.text}</>;
+    };
+}
+
 function Progress({ row }) {
     return row.type === "milestone" ? null : (
         <span className="udgt-meter"><span className="udgt-meter-bar" aria-hidden="true"><i style={{ width: `${row.progress}%` }} /></span>{`${row.progress} %`}</span>
     );
 }
 
-function cellOf(name, { types, locale }) {
+function cellOf(name, { types, locale, labels }) {
     const format = dateFormat(locale);
     return {
-        title: { id: "text", getter: (row) => row.text },
+        title: { id: "text", getter: (row) => row.text, cell: titleCell(labels) },
         start: { id: "start", template: (_v, row) => format(datesOf(row).start) },
         end: { id: "end", template: (_v, row) => format(datesOf(row).end) },
         days: { id: "days", align: "end", getter: (row) => daysOf(datesOf(row)) ?? "" },

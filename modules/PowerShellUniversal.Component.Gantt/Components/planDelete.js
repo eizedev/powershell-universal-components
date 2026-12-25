@@ -25,7 +25,7 @@ function collected(ask) {
     };
 }
 
-export function deletion({ latest, api, quiet, read, remember, quietly, can, save, summarise }) {
+export function deletion({ latest, api, quiet, read, remember, quietly, can, save, derive }) {
     const remove = (ids) => {
         for (const id of ids) {
             const { now: before } = remember();
@@ -36,7 +36,7 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
             quietly("delete-task", { id, sure: true });
             // the branches it stood in end earlier or start later without it
             const back = [...gone, ...changedIds(before.tasks, remember().now.tasks)];
-            summarise();
+            derive();
             latest.current.removed(gone);
             save("onDelete", { ...taskPayload(task), children }, latest.current.text("deleteFailed", { title: task.text }), (later) => ({
                 tasks: takeBack(before.tasks, later.tasks, back),

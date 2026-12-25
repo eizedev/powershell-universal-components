@@ -17,6 +17,7 @@ import TaskForm from "./TaskForm";
 import { roadmapTasks, taskPayload } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
+import { useNarrow } from "./useNarrow.js";
 import { usePlan } from "./usePlan.js";
 import { HANDLERS, useAbilities, useReader } from "./useReader.js";
 import { useRows } from "./useRows.js";
@@ -52,6 +53,7 @@ export default function Gantt(props) {
     const root = useRef(null);
     const host = useRef(null);
     const frame = useFrame(root);
+    const narrow = useNarrow(root);
     const theme = usePsuTheme();
     const questionId = useId();
     const [mounted] = useState(() => ({ tasks: props.tasks, links: props.links, now: new Date() }));
@@ -79,18 +81,24 @@ export default function Gantt(props) {
     const needs = useMemo(() => dependencies(selected?.id, api?.getState().links.map((l) => l) ?? [], (id) => api.getTask(id)), [api, selected]);
     const withPanel = props.panel !== false;
     const range = rangeOf(shown.tasks);
+    const dataBar = (
+        <DataBar prefix="udgt" Icon={Icon} labels={labels} search={props.search === true} query={reader.query} onQuery={reader.setQuery}
+            types={props.typeFilter === true ? types : []} hidden={reader.hidden} onToggle={reader.toggle} formats={reader.formats} onExport={commands.onExport} frame={frame} />
+    );
     const context = { api, svar, host, lines, config, words, labels, locale, props, can, mode: theme.mode };
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
-            style={props.style} data-enlarged={frame.enlarged ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
-            <DataBar prefix="udgt" Icon={Icon} labels={labels} search={props.search === true} query={reader.query} onQuery={reader.setQuery}
-                types={props.typeFilter === true ? types : []} hidden={reader.hidden} onToggle={reader.toggle} formats={reader.formats} onExport={commands.onExport} frame={frame} />
+            style={props.style} data-narrow={narrow ? "" : undefined} data-enlarged={frame.enlarged ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
+            {!narrow && dataBar}
             <div className="udgt-body" data-collapsed={frame.collapsed && withPanel ? "" : undefined} data-panel={withPanel ? undefined : "none"}>
                 {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
                 <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
-                        branches={shown.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)} />
+                        branches={shown.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
+                        narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)}>
+                        {dataBar}
+                    </PlanBar>
                     {/* always in the page, so a screen reader announces a message when it appears */}
                     <p className="udgt-status" role="status">{statusText({ rows, shown, matches, message: reader.message, labels })}</p>
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>

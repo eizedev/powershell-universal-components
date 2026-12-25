@@ -298,7 +298,7 @@
 .udgt .udgt-data-bar { padding-bottom: 0; }
 .udgt .udgt-view-bar { flex: none; min-height: var(--udgt-bar-height); border-bottom: var(--udgt-line-width) solid var(--udgt-border); }
 .udgt .udgt-group, .udgt .udgt-bar-end { display: flex; flex-wrap: nowrap; gap: var(--udgt-space-2); }
-/* on a phone the tools need two lines: none may be cut off */
+/* many tools beside the panel need two lines: none may be cut off */
 .udgt .udgt-view-bar .udgt-group:first-child { flex-wrap: wrap; }
 .udgt .udgt-bar-end { justify-content: flex-end; margin-inline-start: auto; }
 .udgt .udgt-command { position: relative; }
@@ -518,6 +518,8 @@
 .udgt .wx-table :is(.wx-text-end, .wx-text-end .wx-content) { justify-content: flex-end; text-align: end; }
 .udgt .wx-table :is(.wx-text-center, .wx-text-center .wx-content) { justify-content: center; text-align: center; }
 .udgt .udgt-outside .udgt-task-title { overflow: visible; }
+/* a task whose dates do not keep to a dependency: a sign before its title, on the bar and in the table */
+.udgt .udgt-sign { display: inline-flex; vertical-align: middle; margin-inline-end: var(--udgt-space-1); color: var(--udgt-danger); }
 /* the selected task: a ring in the text colour, a shape and not only a colour */
 .udgt .wx-bar.wx-selected { outline: var(--udgt-selected-width) solid var(--udgt-selected); outline-offset: var(--udgt-line-width); }
 /* SVAR sets its fonts as one value with a family; the module's text keeps the page's family */
@@ -555,6 +557,7 @@
 .udgt .udgt-dialog::backdrop { background: var(--udgt-backdrop); }
 .udgt .udgt-dialog-title { margin: 0 0 var(--udgt-space-2); font-size: var(--udgt-font-size-title); font-weight: var(--udgt-weight-strong); overflow-wrap: anywhere; }
 .udgt .udgt-dialog .udgt-actions { justify-content: flex-end; }
+.udgt .udgt-leave { flex: 1 0 100%; }
 .udgt .udgt-dialog.udgt-form { width: min(var(--udgt-form-width), 100%); }
 .udgt .udgt-form form { display: flex; flex-direction: column; gap: var(--udgt-space-3); }
 .udgt .udgt-form .udgt-dialog-title { margin: 0; }
@@ -608,12 +611,13 @@
     .udgt .udgt-panel-collapsed { flex-direction: row; }
 }
 
-/* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
-@container udgt (max-width: 30em) {
-    .udgt .udgt-search { flex-basis: 100%; max-width: none; }
-    /* the tools and the views share their lines */
-    .udgt .udgt-view-bar > .udgt-group, .udgt .udgt-view-bar .udgt-views { display: contents; }
-}
+/* a phone's width (useNarrow.js): the search takes a line of its own, behind the button for the tools */
+.udgt[data-narrow] .udgt-search { flex-basis: 100%; max-width: none; }
+.udgt .udgt-tools { flex: none; border-bottom: var(--udgt-line-width) solid var(--udgt-border); background: var(--udgt-toolbar); }
+/* its lines all start at the same edge */
+.udgt .udgt-tools .udgt-bar-end { justify-content: flex-start; margin-inline-start: 0; }
+/* a search or filter is on while its field may be closed: a dot, which the button's name says too */
+.udgt .udgt-filtered::before { content: ""; position: absolute; inset: var(--udgt-space-1) var(--udgt-space-1) auto auto; width: var(--udgt-space-2); height: var(--udgt-space-2); border-radius: 50%; background: var(--udgt-accent); }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */
 .udgt .udgt-panel {

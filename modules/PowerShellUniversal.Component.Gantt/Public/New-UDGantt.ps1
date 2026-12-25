@@ -221,6 +221,8 @@ function New-UDGantt {
         editor           = -not $NoEditor
         confirmDelete    = -not $NoDeleteQuestion
     }
+    # with -LoadTasks, -LoadChildren or an empty chart the task may come later
+    if ($component.tasks.Count -and -not $LoadChildren) { Write-UDGanttUnknownTask -Tasks $component.tasks -Links $component.links }
     foreach ($name in 'Start', 'End', 'Date') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-PSUComponentPropName $name)] = ConvertTo-UDGanttDate $PSBoundParameters[$name] }
     }

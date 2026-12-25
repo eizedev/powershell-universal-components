@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 import { isDay } from "./dates.js";
@@ -48,11 +48,39 @@ function Links({ links, others, labels, onLinks }) {
     );
 }
 
+/** The question before the form closes with changes, in place of its buttons. */
+function Leave({ labels, onStay, onLeave }) {
+    const id = useId();
+    return (
+        <div className="udgt-actions" role="group" aria-labelledby={id}>
+            <span id={id} className="udgt-leave">{labels.discard}</span>
+            <button type="button" className="udgt-button udgt-button-danger" onClick={onLeave}>{labels.discardYes}</button>
+            <button type="button" className="udgt-button" autoFocus onClick={onStay}>{labels.discardNo}</button>
+        </div>
+    );
+}
+
 export default function TaskForm({ form, types, labels, onSave, onClose }) {
     const id = useId();
     const [values, setValues] = useState(form);
     const [problem, setProblem] = useState({});
     const [saving, setSaving] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const back = useRef(null);
+    // Cancel and Escape: at once without a change, else after a question; Escape there goes on editing
+    const leave = () => {
+        if (JSON.stringify(values) === JSON.stringify(form)) {
+            onClose();
+            return;
+        }
+        if (!leaving) back.current = document.activeElement;
+        setLeaving(!leaving);
+    };
+    // the reader goes on editing: to the field they were in; Cancel is a new button then
+    useEffect(() => {
+        if (leaving || !back.current) return;
+        (back.current.isConnected ? back.current : back.current.ownerDocument.getElementById(`${id}-cancel`))?.focus();
+    }, [leaving, id]);
     const set = (part) => setValues((v) => ({ ...v, ...part }));
     const milestone = values.kind === "milestone";
     // a task of whole days keeps them, one with a time of day keeps its times
@@ -88,7 +116,7 @@ export default function TaskForm({ form, types, labels, onSave, onClose }) {
         });
     };
     return (
-        <Dialog className="udgt-form" aria-labelledby={id} onClose={onClose}>
+        <Dialog className="udgt-form" aria-labelledby={id} onClose={leave}>
             <form onSubmit={submit} noValidate>
                 <h3 id={id} className="udgt-dialog-title">{form.isNew ? labels.newTask : labels.editTask}</h3>
                 <Field label={labels.title} error={problem.title}>
@@ -114,10 +142,10 @@ export default function TaskForm({ form, types, labels, onSave, onClose }) {
                 </Field>}
                 {form.links && <Links links={values.links} others={form.others} labels={labels} onLinks={(links) => set({ links })} />}
                 {problem.form && <p className="udgt-field-error" role="alert">{problem.form}</p>}
-                <div className="udgt-actions">
-                    <button type="button" className="udgt-button" onClick={onClose}>{labels.cancel}</button>
+                {leaving ? <Leave labels={labels} onStay={() => setLeaving(false)} onLeave={onClose} /> : <div className="udgt-actions">
+                    <button type="button" id={`${id}-cancel`} className="udgt-button" onClick={leave}>{labels.cancel}</button>
                     <button type="submit" className="udgt-button udgt-button-primary" aria-disabled={saving || undefined}>{form.isNew ? labels.add : labels.save}</button>
-                </div>
+                </div>}
             </form>
         </Dialog>
     );

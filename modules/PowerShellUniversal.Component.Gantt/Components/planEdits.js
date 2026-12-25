@@ -14,7 +14,7 @@ import { below, linkPayload, taskPayload } from "./tasks.js";
 const TASK_ACTIONS = ["update-task", "move-task", "indent-task"];
 const LINK_CHANGE = { "add-link": "add", "update-link": "update", "delete-link": "delete" };
 
-export function edits({ latest, api, task, read, remember, quiet, can, call, save, summarise, quietly }) {
+export function edits({ latest, api, task, read, remember, quiet, can, call, save, derive, quietly }) {
     // the task the reader edits: the first one SVAR asks for, since it reports the tasks around it first
     let touched = null;
     // the tasks before one was added, until the new one is there
@@ -33,7 +33,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         const { now } = remember();
         const report = changeReport(before.tasks, now.tasks, id);
         if (!report) return;
-        summarise();
+        derive();
         latest.current.changed(task);
         const ids = [id, ...report.changes.map((c) => c.id)];
         save("onChange", report, latest.current.text("saveFailed", { title: report.title }), (later) => ({ tasks: takeBack(before.tasks, later.tasks, ids), links: later.links }));
@@ -52,6 +52,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
             tasks: later.tasks,
             links: [...later.links.filter((l) => l.id !== id), ...before.links.filter((l) => l.id === id)]
         }));
+        derive();
         latest.current.changed(task);
     };
 

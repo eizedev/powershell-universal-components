@@ -115,8 +115,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
 
 /** The font of the bars' titles and the room around them, from the tokens. */
 function barSizes(host) {
-    if (!host) return { font: "13px sans-serif", room: 0, gap: 0 };
+    if (!host) return { font: "13px sans-serif", sign: 0, room: 0, gap: 0 };
     const css = getComputedStyle(host);
     const pixels = (name) => parseFloat(css.getPropertyValue(name)) || 0;
-    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, room: 2 * pixels("--udgt-space-2"), gap: pixels("--udgt-title-gap") };
+    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, sign: pixels("--udgt-icon-size") + pixels("--udgt-space-1"), room: 2 * pixels("--udgt-space-2"), gap: pixels("--udgt-title-gap") };
 }

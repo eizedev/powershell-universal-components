@@ -2,7 +2,7 @@ import { answerRows, isError, notRun, parseAnswer } from "../../../shared/js/ans
 import { taskPayload } from "./tasks.js";
 
 /** -LoadChildren: the rows below a branch the reader opened, asked once; a failed branch asks again. */
-export function loading({ latest, api, task: taskOf, read, remember, quietly, summarise }) {
+export function loading({ latest, api, task: taskOf, read, remember, quietly, derive }) {
     const load = ({ id }) => {
         const { props, say, text } = latest.current;
         const task = api().getTask(id);
@@ -26,7 +26,7 @@ export function loading({ latest, api, task: taskOf, read, remember, quietly, su
             const tasks = latest.current.convert(rows).map((t) => ({ ...t, parent: t.parent || id }));
             quietly("provide-data", { id, data: { tasks, links: latest.current.convertLinks(rows, [...read().tasks, ...tasks]) } });
             remember();
-            summarise();
+            derive();
             latest.current.changed(taskOf);
         }, failed);
     };

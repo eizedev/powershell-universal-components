@@ -1,5 +1,6 @@
 import { isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 import { deletion } from "./planDelete.js";
+import { brokenTasks } from "./links.js";
 import { edits } from "./planEdits.js";
 import { loading } from "./planLoad.js";
 import { plainTasks, summaryProgress } from "./tasks.js";
@@ -57,16 +58,18 @@ export function createPlan(latest) {
         const found = id && api?.getTask(id);
         return found ? plainTasks([found])[0] : null;
     };
-    /** After a change: the progress of the summaries that take it from their tasks. */
-    const summarise = () => {
-        const { tasks } = read();
+    /** After a change: the progress of the summaries that take it from their tasks, and the sign of dates that do not fit. */
+    const derive = () => {
+        const { tasks, links } = read();
         const progress = summaryProgress(tasks);
-        const changed = tasks.filter((t) => progress.has(t.id) && progress.get(t.id) !== t.progress);
-        changed.forEach((t) => quietly("update-task", { id: t.id, task: { progress: progress.get(t.id) } }));
+        const broken = brokenTasks(tasks, links);
+        const now = (t) => ({ progress: progress.get(t.id) ?? t.progress, broken: broken.has(t.id) });
+        const changed = tasks.filter((t) => now(t).progress !== t.progress || now(t).broken !== Boolean(t.broken));
+        changed.forEach((t) => quietly("update-task", { id: t.id, task: now(t) }));
         if (changed.length) remember();
     };
     const context = {
-        latest, task, read, remember, quietly, call, save, summarise,
+        latest, task, read, remember, quietly, call, save, derive,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"
@@ -119,7 +122,7 @@ export function createPlan(latest) {
             if (id && api.getTask(id)) quietly("select-task", { id, ...(created ? { show: true } : {}) });
             if (created) latest.current.reveal(task(created));
             remember();
-            summarise();
+            derive();
             latest.current.changed(task);
         },
         sorting: () => sort,

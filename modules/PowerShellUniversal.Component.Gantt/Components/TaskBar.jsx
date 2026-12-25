@@ -1,4 +1,5 @@
 import React from "react";
+import Icon from "./Icon";
 import { titlePlace } from "./timeline.js";
 
 /*
@@ -16,13 +17,14 @@ function textWidth(text, font) {
     return canvas.measureText(text).width;
 }
 
-/** @param {() => {font: string, room: number, gap: number, width: number}} measure the bars' font and the sizes titlePlace takes */
+/** @param {() => {font: string, sign: number, room: number, gap: number, width: number}} measure the bars' font, the width of the sign of broken dates, and the sizes titlePlace takes */
 export function createTaskBar(measure) {
     return function TaskBar({ data }) {
-        const { font, ...size } = measure();
+        const { font, sign, ...size } = measure();
+        const text = textWidth(data.text, font) + (data.broken ? sign : 0);
         return (
-            <span className={`udgt-task udgt-type-${data.slot || 0} ${titlePlace(data, textWidth(data.text, font), size)}`} aria-hidden="true">
-                <span className="udgt-task-title">{data.text}</span>
+            <span className={`udgt-task udgt-type-${data.slot || 0} ${titlePlace(data, text, size)}`} aria-hidden="true">
+                <span className="udgt-task-title">{data.broken && <span className="udgt-sign"><Icon name="warning" /></span>}{data.text}</span>
             </span>
         );
     };

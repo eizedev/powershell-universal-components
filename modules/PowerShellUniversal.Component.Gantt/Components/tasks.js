@@ -1,5 +1,6 @@
 import { blockText, normalizeBlocks } from "../../../shared/js/blockData.js";
 import { typeOf } from "../../../shared/js/typeList.js";
+import { brokenTasks } from "./links.js";
 import { datesOf, isDay, parseDate, parseEnd } from "./dates.js";
 
 /*
@@ -186,7 +187,7 @@ export function roadmapTasks(tasks, depth = 1) {
 }
 
 // what the module keeps of a task; the rest is SVAR's own ($x, $y, data, duration, ...)
-const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived"];
+const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived", "broken"];
 
 /** SVAR's tasks as toTasks makes them, to give them back to SVAR later. */
 export function plainTasks(tasks) {
@@ -198,9 +199,10 @@ let given = 0;
  * The tasks for SVAR, marked as new. SVAR keeps its own where the content equals what it was given last,
  * so an edit taken back, or rows PowerShell sends again after one, would change nothing in the chart.
  */
-export function newTasks(tasks) {
+export function newTasks(tasks, links) {
     given += 1;
-    return tasks.map((t) => ({ ...t, given }));
+    const broken = brokenTasks(tasks, links);
+    return tasks.map((t) => ({ ...t, given, broken: broken.has(t.id) }));
 }
 
 /**

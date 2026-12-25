@@ -51,16 +51,16 @@ test("the state the module reads places a date as SVAR does", { skip }, async ()
 test("a plan given again after an edit replaces the edited one, also with the content it had before", { skip }, async () => {
     const { newTasks, plainTasks } = await import(new URL("Components/tasks.js", module));
     const plan = CONFIG.tasks.map((t) => ({ ...t, type: "task", parent: 0 }));
-    const data = await store({ tasks: newTasks(plan) });
+    const data = await store({ tasks: newTasks(plan, []) });
     const ids = () => data.serialize({ data: "tasks" }).map((t) => t.id);
     // refused twice: the second time SVAR was given the same content just before
     for (let i = 0; i < 2; i++) {
         data.in.exec("delete-task", { id: "a" });
         assert.deepEqual(ids(), ["b"]);
-        data.init({ ...CONFIG, tasks: newTasks(plan) });
+        data.init({ ...CONFIG, tasks: newTasks(plan, []) });
         assert.deepEqual(ids(), ["a", "b"]);
     }
-    assert.ok(!("given" in plainTasks(newTasks(plan))[0]), "the mark stays out of the module's own tasks");
+    assert.ok(!("given" in plainTasks(newTasks(plan, []))[0]), "the mark stays out of the module's own tasks");
 });
 
 test("every action the module sends or stops is one SVAR handles", { skip }, () => {

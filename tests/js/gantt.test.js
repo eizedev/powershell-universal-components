@@ -11,7 +11,7 @@ import { changedIds, changeReport, takeBack } from "../../modules/PowerShellUniv
 import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
 import { positionOf, titlePlace } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
-import { closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
+import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
 import { changesOf, formOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
 import { createPlan } from "../../modules/PowerShellUniversal.Component.Gantt/Components/plan.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/labels.js";
@@ -189,10 +189,10 @@ test("the CSV names the columns as the app does and guards formulas", () => {
 });
 
 /** SVAR's part of a plan, as far as plan.js uses it: actions run the interceptors, then change the tasks. */
-function fakeSvar(tasks) {
+function fakeSvar(tasks, links = []) {
     const stops = new Map();
     const api = {
-        getState: () => ({ links: [], selected: [] }), serialize: () => tasks, getTask: (id) => byId(tasks, id), on: () => {},
+        getState: () => ({ links, selected: [] }), serialize: () => tasks, getTask: (id) => byId(tasks, id), on: () => {},
         intercept: (name, stop) => stops.set(name, [...(stops.get(name) ?? []), stop]),
         exec: (name, data) => {
             for (const stop of stops.get(name) ?? []) if (stop(data) === false) return;
@@ -202,11 +202,11 @@ function fakeSvar(tasks) {
     return api;
 }
 /** A plan on it, with the reports -OnChange got. */
-function editable(tasks) {
+function editable(tasks, links = []) {
     const reports = [];
     const nothing = () => {};
     const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, commit: nothing } });
-    const svar = fakeSvar(tasks);
+    const svar = fakeSvar(tasks, links);
     plan.init(svar);
     return { svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
 }
@@ -259,6 +259,22 @@ test("a dependency is broken when the dates do not keep to it, by its kind", () 
     // a milestone at the end of a day: a task may start on that day, not before it
     const milestone = { type: "milestone", start: parseEnd("2027-01-06") };
     assert.deepEqual([broken("e2s", milestone, first), broken("e2s", milestone, day("2027-01-07", "2027-01-08")), broken("e2s", first, milestone)], [true, false, true]);
+});
+
+test("a sign marks the task that starts before what it depends on, and goes when the dates fit again", async () => {
+    const tasks = plan();
+    const links = toLinks([], ROWS, tasks);
+    const early = tasks.map((t) => (t.id === "b" ? { ...t, start: parseDate("2027-01-01"), end: parseEnd("2027-01-02") } : t));
+    assert.deepEqual([...brokenTasks(tasks, links)], []);
+    assert.deepEqual([...brokenTasks(early, links)], ["b"]);
+    // an edit in the chart sets it, without a report of its own
+    const { svar, reports, settled } = editable(tasks, links);
+    svar.exec("update-task", { id: "b", task: { start: parseDate("2027-01-01"), end: parseEnd("2027-01-02") } });
+    await settled();
+    assert.deepEqual([byId(tasks, "b").broken, reports.length], [true, 1]);
+    svar.exec("update-task", { id: "b", task: { start: parseDate("2027-02-01"), end: parseEnd("2027-02-02") } });
+    await settled();
+    assert.deepEqual([byId(tasks, "b").broken, reports.length], [false, 2]);
 });
 
 test("the panel lists what a task depends on and what needs it", () => {
