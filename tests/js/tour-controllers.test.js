@@ -590,7 +590,7 @@ test("Next checks a value also without -Instruction, while a script always leads
         const field = Object.assign(fieldOf(value), box);
         driver.getActiveElement = () => field;
         driver.options.onHighlightStarted(field, { popover: {} }, { index: 0 });
-        lead(tour, driver, field);
+        await lead(tour, driver, field);
         await settled();
         return tour.read().index;
     };
@@ -622,6 +622,14 @@ test("Next checks a value also without -Instruction, while a script always leads
         click(tour, driver);
     };
     assert.equal(await next(asks, "", drawAnew("Paris")), 0, "PSU has drawn the field anew");
+    const rewrite = async (tour, driver, field) => {
+        type(field, "Lab");
+        type(field, "paris");
+        field.value = "PARIS";
+        await settled();
+        click(tour, driver);
+    };
+    assert.equal(await next(asks, "", rewrite), 0, "the field rewrites what was typed");
     const change = (tour, driver, field) => ((field.value = "Paris"), click(tour, driver));
     assert.equal(await next(asks, "Lab", change), 0, "Next is free when the value is right already, and asks again");
     const early = (tour, driver, field) => {
