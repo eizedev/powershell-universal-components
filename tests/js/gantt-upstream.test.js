@@ -57,10 +57,10 @@ test("a plan given again after an edit replaces the edited one, also with the co
     const { newTasks, plainTasks } = await import(new URL("Components/tasks.js", module));
     const plan = CONFIG.tasks.map((t) => ({ ...t, type: "task", parent: 0 }));
     const data = await store({ tasks: newTasks(plan) });
-    const ids = () => data.getState()._tasks.map((t) => t.id);
+    const ids = () => data.serialize({ data: "tasks" }).map((t) => t.id);
     // refused twice: the second time SVAR was given the same content just before
     for (let i = 0; i < 2; i++) {
-        await data.in.exec("delete-task", { id: "a" });
+        data.in.exec("delete-task", { id: "a" });
         assert.deepEqual(ids(), ["b"]);
         data.init({ ...CONFIG, tasks: newTasks(plan) });
         assert.deepEqual(ids(), ["a", "b"]);
