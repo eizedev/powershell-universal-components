@@ -63,7 +63,7 @@ export function exportDocument(tasks, links, { title, locale, view, types, marke
         types: types.map((t) => ({ name: t.name, label: t.label })),
         tasks: tasks.map((t) => {
             const p = taskPayload(t);
-            return { ...p, progress: t.progress, parent: ids.has(p.parent) ? p.parent : null, type: p.type || null, fields: t.fields || {}, details: t.blocks || [] };
+            return { ...p, progress: t.progress, parent: ids.has(p.parent) ? p.parent : null, fields: t.fields || {}, details: t.blocks || [] };
         }),
         links: links.map(linkPayload), markers: dated(markers), holidays: dated(holidays)
     };

@@ -508,14 +508,16 @@
 .udgt .wx-bar:has(.udgt-type-11) { --udgt-type: var(--psu-gantt-type-11, var(--psu-chart-11, var(--psu-default-gantt-type-11))); }
 .udgt .wx-bar:has(.udgt-type-12) { --udgt-type: var(--psu-gantt-type-12, var(--psu-chart-12, var(--psu-default-gantt-type-12))); }
 /* the title: inside the bar, beside it where the bar is too short (TaskBar.jsx) */
-.udgt .wx-bar .udgt-task { position: relative; z-index: 1; display: flex; align-items: center; height: 100%; min-width: 0; padding: 0 var(--udgt-space-2); pointer-events: none; }
+.udgt .wx-bar .udgt-task { position: relative; z-index: 1; display: flex; align-items: center; height: 100%; min-width: 0; padding: 0 var(--udgt-space-1) 0 var(--udgt-space-2); pointer-events: none; }
 /* a long bar's title stays in sight while the chart scrolls sideways: clip, not hidden, up to the chart */
 .udgt .wx-chart .wx-bars, .udgt .wx-bar .wx-content { overflow: clip; }
 .udgt .udgt-task-title { position: sticky; inset-inline-start: var(--udgt-space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* beside the bar, clear of the line that leaves it for the next task */
-.udgt .udgt-task.udgt-outside { position: absolute; inset-block: 0; inset-inline-start: 100%; padding-inline-start: var(--udgt-title-gap); }
+/* beside the bar, clear of the line of a dependency there. The glow keeps it readable over the lines behind it */
+.udgt .udgt-task.udgt-outside { --udgt-task-gap: var(--udgt-space-2); position: absolute; inset-block: 0; inset-inline-start: 100%; padding-inline-start: var(--udgt-task-gap); }
+.udgt .udgt-task.udgt-linked { --udgt-task-gap: var(--udgt-title-gap); }
+.udgt .udgt-outside .udgt-task-title { text-shadow: 0 0 var(--udgt-space-1) var(--udgt-background), 0 0 var(--udgt-space-1) var(--udgt-background), 0 0 var(--udgt-space-1) var(--udgt-background), 0 0 var(--udgt-space-1) var(--udgt-background); }
 /* before the bar where the chart ends too soon for the title (timeline.js) */
-.udgt .udgt-task.udgt-before { inset-inline: auto 100%; padding-inline: 0 var(--udgt-title-gap); }
+.udgt .udgt-task.udgt-before { inset-inline: auto 100%; padding-inline: 0 var(--udgt-task-gap); }
 /* -Columns align: SVAR writes the class and has no rule for it */
 .udgt .wx-table :is(.wx-text-end, .wx-text-end .wx-content) { justify-content: flex-end; text-align: end; }
 .udgt .wx-table :is(.wx-text-center, .wx-text-center .wx-content) { justify-content: center; text-align: center; }
@@ -536,7 +538,7 @@
     background: linear-gradient(to left, var(--udgt-border) var(--udgt-line-width), transparent 0) 0 0 / var(--udgt-cell-width) 100%,
         linear-gradient(to top, var(--udgt-border) var(--udgt-line-width), transparent 0) 0 0 / 100% var(--udgt-cell-height) !important;
 }
-/* free days are a shade behind the bars; a holiday's name stands in its cell of the scale */
+/* free days are a shade behind the bars; the names of holidays stand under the chart (TimeLines.jsx) */
 .udgt :is(.udgt-weekend, .udgt-holiday) { background: var(--udgt-free-time); }
 /* SVAR places a shaded day by its left edge and leaves the rest to the stylesheet */
 .udgt .wx-gantt-holidays > * { position: absolute; top: 0; height: 100%; }
@@ -551,11 +553,14 @@
 .udgt .udgt-tip { display: flex; flex-direction: column; max-width: var(--udgt-tip-width); font-size: var(--udgt-font-size-small); white-space: normal; }
 
 /* ---- the lines of today and of -Markers (TimeLines.jsx) ---------------------------------------------- */
-.udgt .udgt-line { position: absolute; inset-block: 0; z-index: 1; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
+/* behind the bars and their titles */
+.udgt .wx-area .wx-bars { z-index: 1; }
+.udgt .udgt-line { position: absolute; inset-block: 0; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
 .udgt .udgt-line.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
 /* their names under the chart, clear of the tasks; one that would cover its neighbour stands lower */
 .udgt .udgt-line-names { position: relative; flex: none; height: calc(1lh * var(--udgt-line-levels)); overflow: clip; font-size: var(--udgt-font-size-small); }
 .udgt .udgt-line-name { position: absolute; top: calc(1lh * var(--udgt-line-level)); padding-inline: var(--udgt-space-1); border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); white-space: nowrap; }
+.udgt .udgt-line-name.udgt-free { border-inline-start: 0; color: var(--udgt-muted); }
 .udgt .udgt-line-name.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
 
 /* ---- the question before a delete and the task form (Dialog.jsx) -------------------------------------- */
@@ -731,12 +736,18 @@
 .udgt .udgt-table-wrap { overflow-x: auto; }
 .udgt .udgt-table { width: 100%; border-collapse: collapse; font-size: var(--udgt-font-size-small); }
 .udgt .udgt-table th, .udgt .udgt-table td { padding: var(--udgt-space-1) var(--udgt-space-2); border-bottom: var(--udgt-line-width) solid var(--udgt-border); text-align: start; }
+/* the table lines up with the text above it */
+.udgt .udgt-table :is(th, td):first-child { padding-inline-start: 0; }
+.udgt .udgt-table :is(th, td):last-child { padding-inline-end: 0; }
 .udgt .udgt-table th { color: var(--udgt-muted); font-weight: var(--udgt-weight-strong); }
 .udgt .udgt-detail-content { margin-top: var(--udgt-space-3); }
 /* a message over the chart (a failed -LoadTasks) or in the panel (a failed -DetailContent) */
 .udgt .udgt-status, .udgt .udgt-notice { margin: 0; color: var(--udgt-text); font-size: var(--udgt-font-size-small); }
-.udgt .udgt-status { padding: var(--udgt-space-2) var(--udgt-space-4); border-bottom: var(--udgt-line-width) solid var(--udgt-border); background: var(--udgt-surface); }
+.udgt .udgt-status { padding: var(--udgt-space-2) var(--udgt-space-4); border-top: var(--udgt-line-width) solid var(--udgt-border); background: var(--udgt-surface); }
 .udgt .udgt-status:empty { padding: 0; border: 0; }
+/* below the rows, so none moves under the pointer; without a row to show, over the empty chart */
+.udgt .udgt-status[data-empty] { order: -1; }
+.udgt .udgt-main > .udgt-view-bar { order: -2; }
 .udgt .udgt-notice { margin-top: var(--udgt-space-3); color: var(--udgt-danger); }
 .udgt .udgt-actions { margin-top: var(--udgt-space-3); }
 

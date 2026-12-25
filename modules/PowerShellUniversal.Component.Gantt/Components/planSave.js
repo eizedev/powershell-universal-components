@@ -48,7 +48,8 @@ export function saving({ latest, settle, forget }) {
         return save.steps.reduce(
             (before, step) => before.then((outcome) => (outcome.result === "saved" ? call(step).then((result) => ({ result, step })) : outcome)),
             Promise.resolve({ result: "saved" })
-        ).then((outcome) => {
+        // rows the script sent before it ended are drawn first: they belong to this save, not to the next one
+        ).then((outcome) => new Promise((drawn) => setTimeout(() => drawn(outcome), 0))).then((outcome) => {
             const message = messageOf(outcome);
             save.ended(save, outcome, message);
             return message;

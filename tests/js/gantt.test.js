@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
-import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
+import { firstUnloaded, roadmapTasks, summaryProgress, taskPayload, toLinks, toTasks, visibleIds, linksSince } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
-import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
+import { fitScale, highlightTime, holidayMap, holidayNames, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
-import { positionOf, titlePlace, withLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
+import { linkedSides, positionOf, titlePlace, withLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
 import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
 import { changesOf, formOf, namesOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
 import { saveForm } from "../../modules/PowerShellUniversal.Component.Gantt/Components/saveForm.js";
@@ -84,6 +84,19 @@ test("links come from -Links and DependsOn, each once and only between tasks of 
     assert.deepEqual(links.map((l) => [l.source, l.target, l.type]), [["a", "b", "e2s"], ["a", "m", "s2s"], ["b", "m", "e2s"]]);
 });
 
+test("ids with the sign that joins them keep their dependencies apart", () => {
+    const tasks = toTasks(["a", "a>b", "b>c", "c"].map((id) => ({ id, title: id, start: "2027-01-04", end: "2027-01-05" })), []);
+    const links = toLinks([{ source: "a>b", target: "c" }, { source: "a", target: "b>c" }], [], tasks);
+    assert.deepEqual(links.map((l) => [l.id, l.source, l.target]), [["a>b>c>FinishToStart", "a>b", "c"], ["a>b>c>FinishToStart+", "a", "b>c"]]);
+});
+
+test("links go on from the reader's changes when tasks come without them", () => {
+    const tasks = plan();
+    const now = toLinks([{ source: "a", target: "m" }], ROWS, tasks);
+    const given = [{ source: "a", target: "b" }, { source: "a", target: "later" }];
+    assert.deepEqual(linksSince(given, { tasks, links: now }).map((l) => [l.source, l.target]), [["a", "later"], ["a", "m"]]);
+});
+
 test("a search keeps the branch above a match and the tasks below it; a type filter hides its type", () => {
     const tasks = plan();
     assert.deepEqual([...visibleIds(tasks, "chg1", new Set())].sort(), ["b", "p"]);
@@ -128,6 +141,8 @@ test("the finest scale that shows the whole plan is taken", () => {
 });
 
 test("weekends and holidays are marked in days and hours only", () => {
+    const named = holidayNames(holidayMap(["2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01"].map((date, i) => ({ date, text: ["Break", "Break", "", "New Year"][i] })), parseDate));
+    assert.deepEqual(named.map((h) => [h.date.getDate(), h.text]), [[25, "Break"], [1, "New Year"]], "days in a row have their name once");
     const mark = highlightTime({ weekend: true, holidays: holidayMap([{ date: "2027-01-06", text: "x" }, { date: "nonsense" }], parseDate) });
     assert.deepEqual([mark(new Date(2027, 0, 9), "day"), mark(new Date(2027, 0, 6), "hour"), mark(new Date(2027, 0, 5), "day"), mark(new Date(2027, 0, 9), "month")], ["udgt-weekend", "udgt-holiday", "", ""]);
     assert.equal(highlightTime({ weekend: false, holidays: new Map() }), undefined);
@@ -153,6 +168,8 @@ test("a title stands in its bar, after it, or before it where the chart ends", (
     assert.equal(place({ $x: 300, $w: 50 }, 90), "udgt-outside udgt-before");
     assert.equal(place({ $x: 50, $w: 50 }, 390), "udgt-outside", "no room on either side");
     assert.equal(place({ $x: 0, $w: 100, type: "milestone" }, 20), "udgt-outside");
+    const links = [{ source: "a", target: "b", type: "e2s" }, { source: "b", target: "c", type: "s2e" }];
+    assert.deepEqual(["a", "b", "c"].map((id) => linkedSides(id, links)), [{ start: false, end: true }, { start: true, end: false }, { start: false, end: true }]);
 });
 
 test("the JSON follows the published schema, with a plan, a filtered one and an empty one", () => {
@@ -202,7 +219,7 @@ function fakeSvar(tasks, links = []) {
 function editable(tasks, links = [], context = {}) {
     const reports = [];
     const nothing = () => {};
-    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, ...context } });
+    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, ...context } });
     const svar = fakeSvar(tasks, links);
     plan.init(svar);
     return { plan, svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
@@ -250,7 +267,7 @@ function answered(tasks, props = {}) {
     const [calls, outcomes, refused] = [[], [], []];
     const handlers = Object.fromEntries(["onChange", "onCreate", "onDelete", "onLinkChange"].map((name) => [name, (payload) => new Promise((done, lost) => calls.push({ name, payload, done, lost }))]));
     const chart = editable(tasks, [], {
-        props: { ...handlers, confirmDelete: false, ...props }, removed: () => {}, refused: () => refused.push(true), convert: (children) => toTasks(children, TYPES), convertLinks: () => [],
+        props: { ...handlers, confirmDelete: false, ...props }, removed: () => {}, refused: () => refused.push(true), convert: (children) => toTasks(children, TYPES), linksInto: () => [],
         ended: ({ before, ...outcome }) => {
             outcomes.push(outcome);
             if (!before) return;
@@ -469,7 +486,7 @@ test("a new dependency gets an id that lasts, which no other one has", async () 
     svar.exec("add-link", { link: { id: "temp://1", source: "a", target: "b", type: "e2s" } });
     links[0].type = "s2s";
     svar.exec("add-link", { link: { source: "a", target: "b", type: "e2s" } });
-    assert.deepEqual(links.map((l) => l.id), ["a>b>e2s", "a>b>e2s+"]);
+    assert.deepEqual(links.map((l) => l.id), ["a>b>FinishToStart", "a>b>FinishToStart+"]);
 });
 
 test("another start keeps the length of a task", () => {

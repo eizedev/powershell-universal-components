@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { exportPlan } from "./exportPlan.js";
 import { rangeOf } from "./scales.js";
-import { taskPayload, visibleIds } from "./tasks.js";
+import { taskPayload } from "./tasks.js";
 import { scrollToDate } from "./timeline.js";
 
 /*
@@ -10,7 +10,7 @@ import { scrollToDate } from "./timeline.js";
  * does, Delete and Backspace ask to delete what is selected, a task or a dependency, and Alt+Shift with an
  * arrow moves the task. SVAR's context menu has no keys of its own.
  */
-export function useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
+export function useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
     const down = useRef({ x: 0, y: 0 });
     const showPanel = () => {
@@ -110,8 +110,7 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
         onExport: (format) => {
             const now = roadmap || !plan.api() ? shown : plan.read();
             if (now.tasks.some((t) => t.lazy)) say(labels.exportPartly);
-            const ids = visibleIds(now.tasks, reader.needle, reader.hidden);
-            exportPlan(format, ids ? now.tasks.filter((t) => ids.has(t.id)) : now.tasks, now.links, {
+            exportPlan(format, matches ? now.tasks.filter((t) => matches.has(t.id)) : now.tasks, now.links, {
                 fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, now: new Date()
             });
         }

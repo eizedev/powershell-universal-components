@@ -1,6 +1,7 @@
 // The Gantt chart on the documentation site, in a real browser: what a reader sees, and that the chart shows
 // what the app's script stored, whatever the reader does and however the script ends. Build the site first
 // (see site.spec.mjs).
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
 
@@ -13,6 +14,12 @@ const TASKS = [
     { id: "b", title: "Beta", parent: "p", start: DAY(4), end: DAY(8), progress: 0 },
     { id: "c", title: "Gamma", parent: "p", start: DAY(9), end: DAY(12), progress: 0 },
     { id: "d", title: "Delta", start: DAY(15), end: DAY(19), progress: 0 }
+];
+
+// a phase whose tasks load when it is opened
+const RING = [
+    { id: "r", title: "Ring", kind: "summary", hasChildren: true, start: DAY(22), end: DAY(26) },
+    { id: "h", title: "Harbour", parent: "r", start: DAY(22), end: DAY(26), progress: 0 }
 ];
 
 const row = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
@@ -48,8 +55,11 @@ async function openWithStore(page) {
             outer.Component = (props) => Component(props);
             setState(app.first);
         };
+        // the tasks of a row with hasChildren come when the reader opens it
+        const later = (tasks, t) => tasks.some((p) => p.hasChildren && p.id === t.parent);
+        const rows = (tasks) => structuredClone(tasks.filter((t) => !later(tasks, t)));
         app.send = () => {
-            setState(structuredClone({ tasks: app.tasks, links: app.links }));
+            setState({ tasks: rows(app.tasks), links: structuredClone(app.links) });
         };
         const script = (store, sends) => async () => {
             const { end, ms, rows } = app.mode;
@@ -63,6 +73,9 @@ async function openWithStore(page) {
             if (sends || rows) app.send();
             return end === "ok" ? "[]" : failed;
         };
+        const keep = (changes) => {
+            for (const { id, title, start, end, parent, progress, type } of changes) app.tasks = app.tasks.map((t) => (t.id === id ? { ...t, title, start, end, parent, progress, type } : t));
+        };
         const known = (id) => app.tasks.some((t) => t.id === id);
         const place = ({ id, index }) => {
             const task = app.tasks.find((t) => t.id === id);
@@ -72,13 +85,15 @@ async function openWithStore(page) {
             app.tasks = rest;
         };
         const handlers = {
+            loadChildren: async ({ id }) => JSON.stringify(app.tasks.filter((t) => t.parent === id)),
             onChange: (e) => script(() => {
-                for (const { id, title, start, end, parent, progress } of e.changes) app.tasks = app.tasks.map((t) => (t.id === id ? { ...t, title, start, end, parent, progress } : t));
+                keep(e.changes);
                 if (e.change === "order") place(e);
             })(),
             onDelete: (e) => script(() => {
                 app.tasks = app.tasks.filter((t) => t.id !== e.id && !e.children.includes(t.id));
                 app.links = app.links.filter((l) => known(l.source) && known(l.target));
+                keep(e.changes);
             })(),
             onLinkChange: (e) => script(() => {
                 app.links = app.links.filter((l) => l.source !== e.source || l.target !== e.target);
@@ -94,15 +109,18 @@ async function openWithStore(page) {
             app.count += 1;
             Object.assign(app, { id: `gantt-${app.count}`, tasks: structuredClone(tasks), links: structuredClone(links), running: 0, most: 0, calls: 0 });
             // the same rows again on a remount, as PSU passes the props of the command
-            app.first = structuredClone({ tasks, links });
+            app.first = { tasks: rows(tasks), links: structuredClone(links) };
             setState({ ...handlers, id: app.id, confirmDelete: false, ...more });
             mount();
         };
         app.remount = mount;
+        app.only = (change) => setState(structuredClone(change));
     });
     const app = {
         start: (tasks = TASKS, links, more) => page.evaluate((a) => window.app.start(...a), [tasks, links, more]),
         mode: (mode) => page.evaluate((m) => { window.app.mode = { end: "ok", ms: 20, rows: false, ...m }; }, mode),
+        /** Set-UDGanttData with one of its parameters. */
+        only: (change) => page.evaluate((c) => window.app.only(c), change),
         remount: () => page.evaluate(() => window.app.remount()),
         send: (change) => page.evaluate((c) => {
             if (c) window.app.tasks = window.app.tasks.map((t) => (t.id === c.id ? { ...t, ...c } : t));
@@ -124,6 +142,17 @@ async function drag(page, chart, title, from = 0.5) {
     await page.mouse.down();
     await page.mouse.move(x + 90, y, { steps: 4 });
     await page.mouse.up();
+}
+
+/** Opens the phase of RING, whose tasks load then. */
+async function openRing(page, chart, app) {
+    // a sequence can have deleted the only task in it, or is just storing that
+    const stored = async () => !app || (await app.read()).tasks.some((t) => t.id === "h");
+    if (!(await stored())) return;
+    if (await row(chart, "Harbour").count()) return;
+    await row(chart, "Ring").click();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => await row(chart, "Harbour").count() > 0 || !(await stored())).toBe(true);
 }
 
 /** The table's rows as text and the number of dependency lines, with the whole plan in view. */
@@ -319,6 +348,146 @@ test("Gantt: a sorted table keeps the plan's order, and the third click brings i
     await expect.poll(async () => (await app.read()).tasks.map((t) => t.id).join("")).toBe("pbacd");
 });
 
+test("Gantt: the search and the filter go by what the reader changed and by loaded tasks", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const titles = async () => (await shown(page, chart)).rows.map((r) => r.split(" ")[0]);
+    const types = [{ name: "work", label: "Work" }, { name: "test", label: "Test" }];
+    const tasks = [...TASKS.map((t) => (t.id === "p" ? t : { ...t, type: "work" })), ...RING.map((t) => ({ ...t, type: t.parent ? "test" : undefined }))];
+    await app.start(tasks, [], { search: true, typeFilter: true, types });
+    await row(chart, "Alpha").dblclick();
+    const form = chart.getByRole("dialog");
+    await form.getByLabel("Title").fill("Zulu");
+    await form.getByLabel("Type").selectOption("test");
+    await form.locator("button[type=submit]").click();
+    await expect(form).toHaveCount(0);
+    const search = chart.getByRole("searchbox");
+    await search.fill("zulu");
+    await expect.poll(titles).toEqual(["Phase", "Zulu"]);
+    await search.fill("alpha");
+    await expect(status(chart)).toContainText("No tasks match");
+    await search.fill("");
+    await openRing(page, chart);
+    await search.fill("harbour");
+    await expect.poll(titles).toEqual(["Ring", "Harbour"]);
+    await search.fill("");
+    await chart.getByRole("button", { name: "Work", exact: true }).click();
+    await expect.poll(titles).toEqual(["Phase", "Zulu", "Ring", "Harbour"]);
+    await chart.getByRole("button", { name: "Work", exact: true }).click();
+    // links alone: the plan stays the stored one, in the chart and in the file
+    await app.only({ links: [{ source: "a", target: "h" }], export: ["json"], roadmapDepth: 1, views: ["plan", "roadmap"] });
+    await expect.poll(async () => (await shown(page, chart)).links).toBeGreaterThan(0);
+    await search.fill("harbour");
+    await expect.poll(titles).toEqual(["Ring", "Harbour"]);
+    await search.fill("");
+    const file = async () => {
+        await chart.getByRole("button", { name: "Export" }).click();
+        const [download] = await Promise.all([page.waitForEvent("download"), chart.getByRole("menuitem", { name: /JSON/ }).click()]);
+        return JSON.parse(await readFile(await download.path(), "utf8"));
+    };
+    const plan = await file();
+    const stored = (await app.read()).tasks.filter((t) => t.start && t.id !== "r");
+    const kept = ({ id, title, start, end, type }) => ({ id, title, start, end, type });
+    expect(plan.tasks.filter((t) => t.kind === "task").map(kept)).toEqual(stored.filter((t) => t.id !== "p").map(kept));
+    expect(plan.links).toEqual([{ id: "a>h>FinishToStart", source: "a", target: "h", type: "FinishToStart" }]);
+    // the roadmap has the phase of a task that matches
+    await chart.getByRole("button", { name: "Roadmap" }).or(chart.getByRole("tab", { name: "Roadmap" })).or(chart.getByRole("radio", { name: "Roadmap" })).first().click();
+    await search.fill("harbour");
+    await expect.poll(titles).toEqual(["Ring"]);
+    await expect(status(chart)).toHaveText("");
+    expect((await file()).tasks.map((t) => t.title)).toEqual(["Ring"]);
+});
+
+test("Gantt: a line of text that comes or goes moves no row, so a double-click opens the task under the pointer", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const top = () => row(chart, "Alpha").evaluate((el) => el.getBoundingClientRect().top);
+    const before = await top();
+    await app.mode({ end: "fail" });
+    await drag(page, chart, "Beta");
+    await expect(status(chart)).toContainText("could not be saved");
+    expect(await top()).toBe(before);
+    await row(chart, "Alpha").dblclick();
+    await expect(chart.getByRole("dialog").getByLabel("Title")).toHaveValue("Alpha");
+    await expect(status(chart)).toHaveText("");
+    expect(await top()).toBe(before);
+});
+
+test("Gantt: links sent without tasks keep the reader's edits, and tasks without links the dependencies", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    // a line has one more to click on
+    const lines = async () => (await shown(page, chart)).links / 2;
+    await app.start(TASKS, [{ source: "a", target: "b" }]);
+    await row(chart, "Alpha").dblclick();
+    await save(page, chart, "Zulu");
+    await expect(row(chart, "Zulu")).toBeVisible();
+    await app.only({ links: [{ source: "a", target: "b" }, { source: "b", target: "c" }] });
+    await expect.poll(lines).toBe(2);
+    await expect(row(chart, "Zulu")).toBeVisible();
+    // one the reader adds in the form
+    await row(chart, "Delta").dblclick();
+    await save(page, chart, null);
+    await expect.poll(async () => (await app.read()).links.length).toBe(2);
+    await expect.poll(lines).toBe(3);
+    await app.only({ tasks: TASKS });
+    await expect(row(chart, "Alpha")).toBeVisible();
+    expect(await lines()).toBe(3);
+});
+
+test("Gantt: a phase that loads on demand keeps its links, and stays open when the script sends the tasks", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const tasks = [...TASKS, ...RING].map((t) => (t.id === "d" ? { ...t, dependsOn: ["h"] } : t));
+    await app.start(tasks, [{ source: "a", target: "h" }]);
+    await openRing(page, chart);
+    // one from -Links, one from -DependsOn of a task outside
+    await expect.poll(async () => (await shown(page, chart)).links / 2).toBe(2);
+    await row(chart, "Harbour").click();
+    await app.mode({ rows: true });
+    await row(chart, "Harbour").dblclick();
+    await save(page, chart, "Harbour 2");
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    await expect(saving(chart)).toHaveText("");
+    await expect(row(chart, "Harbour")).toBeVisible();
+    await expect(row(chart, "Harbour")).toHaveClass(/wx-selected/);
+    await expect(chart.locator(".udgt-panel")).toContainText("Harbour");
+    expect((await shown(page, chart)).links / 2).toBe(2);
+});
+
+test("Gantt: a chart mounted again while a column sorts keeps the plan's order", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const titles = async () => (await shown(page, chart)).rows.map((r) => r.split(" ")[0]);
+    const tasks = ["Delta", "Alpha", "Gamma", "Beta"].map((title, i) => ({ id: title[0], title, start: DAY(i + 1), end: DAY(i + 2), progress: 0 }));
+    await app.start(tasks);
+    const head = chart.locator(".wx-table .wx-header .wx-cell").first();
+    await head.click();
+    await expect.poll(titles).toEqual(["Alpha", "Beta", "Delta", "Gamma"]);
+    await app.remount();
+    await expect.poll(titles).toEqual(["Alpha", "Beta", "Delta", "Gamma"]);
+    await head.click();
+    await expect.poll(titles).toEqual(["Gamma", "Delta", "Beta", "Alpha"]);
+    await head.click();
+    await expect.poll(titles).toEqual(["Delta", "Alpha", "Gamma", "Beta"]);
+    await row(chart, "Alpha").click();
+    await page.keyboard.press("Alt+Shift+ArrowUp");
+    await expect.poll(async () => (await app.read()).tasks.map((t) => t.id).join("")).toBe("ADGB");
+});
+
+test("Gantt: a release that SVAR misses takes no bar along", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    // as after a very short click in PSU, where SVAR listens for the release only a moment after the press
+    const lose = () => page.evaluate(() => window.addEventListener("mouseup", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
+    for (const at of [0.5, 0.98]) {
+        const box = await bar(chart, "Beta").boundingBox();
+        const [x, y] = [box.x + box.width * at, box.y + box.height / 2];
+        await lose();
+        await page.mouse.click(x, y);
+        await page.mouse.move(x + 120, y + 5, { steps: 6 });
+        expect(await bar(chart, "Beta").boundingBox()).toEqual(box);
+        await page.mouse.click(x + 120, y + 90);
+    }
+    // a drag still moves it
+    await drag(page, chart, "Beta");
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+});
+
 test("Gantt: a week starts on Monday, and a weekend is shaded over the whole chart", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS, [], { scale: "Week", highlightWeekend: true });
@@ -344,11 +513,18 @@ function numbers(seed) {
 
 /** One step of a reader, or of the app around the chart. */
 async function step(page, chart, app, next) {
-    const name = ["Alpha", "Beta", "Gamma", "Delta"][next(4)];
-    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount"][next(9)];
+    const name = ["Alpha", "Beta", "Gamma", "Delta", "Harbour"][next(5)];
+    const action = ["drag", "resize", "order", "delete", "form", "add", "link", "rows", "remount", "links", "branch", "search"][next(12)];
+    // the script of the step before has begun, and with its own mode
+    await page.waitForTimeout(50);
     const mode = { end: ["ok", "ok", "ok", "fail", "lost"][next(5)], ms: [10, 120, 350][next(3)], rows: next(3) === 0 };
     await app.mode(mode);
     const said = `${action} ${name} ${mode.end} ${mode.ms}${mode.rows ? " rows" : ""}`;
+    // a delete stored only now, or tasks sent, can take the row away
+    const there = (click) => row(chart, name)[click]({ timeout: 2000 }).then(() => true, async (error) => {
+        if (await row(chart, name).count()) throw error;
+        return false;
+    });
     if (action === "remount") {
         await app.remount();
         await expect(chart.locator(".wx-bar").first()).toBeVisible();
@@ -356,6 +532,21 @@ async function step(page, chart, app, next) {
     else if (action === "rows") {
         // an app that sends its rows while its own script stores them would read half of them
         if (!(await app.read()).running) await app.send();
+    }
+    else if (action === "links") {
+        if (!(await app.read()).running) await app.only({ links: (await app.read()).links });
+    }
+    else if (action === "branch") await openRing(page, chart, app);
+    else if (action === "search") {
+        const search = chart.getByRole("searchbox");
+        await search.fill(name);
+        // the stored title, once nothing is saved any more
+        if (!(await app.read()).running) await expect(async () => {
+            const { tasks, running } = await app.read();
+            const there = tasks.some((t) => t.title.includes(name)) && (name !== "Harbour" || await row(chart, name).count());
+            if (!running && there) expect(await row(chart, name).count()).toBe(1);
+        }).toPass({ timeout: 3000 });
+        await search.fill("");
     }
     else if (action === "add") {
         const add = chart.getByRole("button", { name: "Add task" });
@@ -367,11 +558,11 @@ async function step(page, chart, app, next) {
     else if (action === "drag") await drag(page, chart, name);
     else if (action === "resize") await drag(page, chart, name, 1);
     else if (action === "link" || action === "form") {
-        await row(chart, name).dblclick();
+        if (!(await there("dblclick"))) return `${said} (gone)`;
         await save(page, chart, action === "form" ? `${name} ${next(9)}` : null);
     }
     else {
-        await row(chart, name).click();
+        if (!(await there("click"))) return `${said} (gone)`;
         await page.keyboard.press(action === "delete" ? "Delete" : `Alt+Shift+Arrow${next(2) ? "Up" : "Down"}`);
     }
     await page.waitForTimeout(next(3) * 40);
@@ -402,19 +593,22 @@ for (const first of [1, 6, 11]) {
         for (let seed = first; seed < first + 5; seed++) {
             const next = numbers(seed * 7919);
             const steps = [];
-            await app.start();
+            await app.start([...TASKS, ...RING], [], { search: true });
             await expect(row(chart, "Alpha")).toBeVisible();
             for (let i = 0; i < 8; i++) steps.push(await step(page, chart, app, next));
             // a script starts a moment after the reader's last step
             await page.waitForTimeout(100);
             await expect.poll(async () => (await app.read()).running).toBe(0);
             await expect(saving(chart)).toHaveText("");
+            await openRing(page, chart, app);
             const seen = await shown(page, chart);
             const { tasks, links, most } = await app.read();
             const story = `sequence ${seed}: ${steps.join(", ")}`;
             expect(most, story).toBeLessThanOrEqual(1);
             // a chart that never saw the changes draws the stored plan
             await app.start(tasks, links);
+            await expect(row(chart, "Harbour")).toHaveCount(0);
+            await openRing(page, chart, app);
             await expect(async () => expect(await shown(page, chart), story).toEqual(seen)).toPass({ timeout: 5000 });
         }
     });

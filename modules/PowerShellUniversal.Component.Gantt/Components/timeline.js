@@ -14,12 +14,22 @@ export function positionOf(date, state) {
  * soon for the title.
  * @param {object} bar SVAR's task, with its place $x and width $w
  * @param {number} text the width of the title
- * @param {{room: number, gap: number, width: number}} size the padding in a bar, the gap beside it, the chart's width
+ * @param {{room: number, gap: number, width: number}} size the padding in a bar, the gap beside one a dependency leaves, the chart's width
  */
 export function titlePlace(bar, text, { room, gap, width }) {
     if (bar.type !== "milestone" && text + room <= bar.$w) return "";
     const beside = text + gap;
     return bar.$x + bar.$w + beside > width && beside < bar.$x ? "udgt-outside udgt-before" : "udgt-outside";
+}
+
+/** Whether a dependency leaves or reaches a bar at its start and at its end. */
+export function linkedSides(id, links) {
+    const sides = { start: false, end: false };
+    links.forEach(({ source, target, type }) => {
+        if (source === id) sides[type[0] === "s" ? "start" : "end"] = true;
+        if (target === id) sides[type[2] === "s" ? "start" : "end"] = true;
+    });
+    return sides;
 }
 
 // the width of a character of a name, roughly

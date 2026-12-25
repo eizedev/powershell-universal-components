@@ -8,10 +8,10 @@ import { below } from "./tasks.js";
 
 /** What -OnCreate gets: the task asked for, with the values of the form. */
 function wishOf(form, { title, start, end, kind, type, below }) {
-    const { target, place, copyOf } = form;
+    const { target, place, copyOf, notLoaded } = form;
     // another parent than that of the task it was asked for: below it, as its child
     const at = below === form.below ? { parent: form.parent, target, place } : below ? { parent: below, target: below, place: "child" } : { parent: null, target: null, place: null };
-    return { title, start, end, kind, type, ...at, copyOf };
+    return { title, start, end, kind, type: type || null, ...at, copyOf, notLoaded };
 }
 
 /**

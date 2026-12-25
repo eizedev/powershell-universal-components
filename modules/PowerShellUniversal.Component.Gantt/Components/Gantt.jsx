@@ -14,7 +14,7 @@ import TaskDialogs from "./TaskDialogs";
 import { roadmapTasks } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
-import { useLinkDrag } from "./useLinkDrag.js";
+import { useLinkDrag, useRelease } from "./useLinkDrag.js";
 import { useNarrow } from "./useNarrow.js";
 import { usePlan } from "./usePlan.js";
 import { HANDLERS, useAbilities, useReader } from "./useReader.js";
@@ -32,15 +32,20 @@ function useShown(data, roadmap, depth) {
     }, [roadmap, data, depth]);
 }
 
-/** The line over the chart: loading or a failure, an empty plan, a filter that hides everything. */
-function statusText({ rows, shown, matches, message, labels }) {
+/**
+ * The line at the chart: loading or a failure, an empty plan, a filter that hides everything. It stands
+ * below the rows, which stay where the pointer is, and over a chart without any.
+ */
+function Status({ rows, shown, matches, message, labels }) {
     const empty = !shown.tasks.length;
-    return [
+    const text = [
         rows.state && labels[rows.state],
         !rows.state && empty && labels.noTasks,
         matches && !matches.size && !empty && fill(labels.noMatch, { count: shown.tasks.length }),
         message
     ].filter(Boolean).join(" ");
+    // always in the page, so a screen reader announces a message when it appears
+    return <p className="udgt-status" role="status" data-empty={empty || matches?.size === 0 ? "" : undefined}>{text}</p>;
 }
 
 /*
@@ -63,23 +68,26 @@ export default function Gantt(props) {
     const rows = useRows(props, reader.saving.busy);
     const { types } = rows;
     const shown = useShown(rows.data, roadmap, Number(props.roadmapDepth) || 1);
+    // the same with the edits since
+    const current = roadmap ? shown : rows.current;
     const only = reader.views.length === 1;
     const columns = useMemo(() => tableColumns(roadmap ? roadmapColumns(props.columns, only) : props.columns, { types, labels, locale }), [roadmap, only, props.columns, types, labels, locale]);
     const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
     const { plan, api, svar, latest, resumed, switchView, draftRef, save } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
     const can = useAbilities(props, roadmap);
-    const matches = useSync({ props, api, plan, shown, reader, latest, resumed, now: mounted.now, host });
+    const matches = useSync({ props, api, plan, shown, current, whole: rows.current, types, reader, latest, resumed, now: mounted.now, host });
     const lines = useLines(props, mounted.now, labels);
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
-    const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
+    const commands = useCommands({ props, api, plan, scale, shown, matches, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
+    useRelease(host, can.onChange && Boolean(api));
     useLinkDrag(host, can.onLinkChange && Boolean(api));
 
     // the next change has to wait, visibly
     const locked = reader.saving.phase !== "";
     const withPanel = props.panel !== false;
-    const range = rangeOf(shown.tasks);
+    const range = rangeOf(current.tasks);
     const dataBar = (
         <DataBar prefix="udgt" Icon={Icon} labels={labels} search={props.search === true} query={reader.query} onQuery={reader.setQuery}
             types={props.typeFilter === true ? types : []} hidden={reader.hidden} onToggle={reader.toggle} formats={reader.formats} onExport={commands.onExport} frame={frame} />
@@ -94,15 +102,14 @@ export default function Gantt(props) {
                 {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
                 <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} locked={locked} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
-                        branches={shown.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
+                        branches={current.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
                         narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)}>
                         {dataBar}
                     </PlanBar>
-                    {/* always in the page, so a screen reader announces a message when it appears */}
-                    <p className="udgt-status" role="status">{statusText({ rows, shown, matches, message: reader.message, labels })}</p>
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
                         {config && <Chart key={reader.view} {...context} />}
                     </div>
+                    <Status {...{ rows, matches, labels }} shown={current} message={reader.message} />
                     <p className="udgt-saving" role="status">{savingText(reader.saving.phase, labels)}</p>
                     <p className="udgt-sr" role="status">{reader.saving.saved && !reader.saving.busy ? labels.saved : ""}</p>
                 </div>

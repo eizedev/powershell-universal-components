@@ -95,3 +95,10 @@ export function holidayMap(rows, parse) {
     }
     return map;
 }
+
+/** The names of the days of holidayMap with their dates; days in a row with one name have it once. */
+export function holidayNames(map) {
+    const days = [...map].map(([key, text]) => ({ date: new Date(Math.floor(key / 10000), Math.floor(key / 100) % 100 - 1, key % 100), text }));
+    const before = ({ date }) => map.get(dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1)));
+    return days.filter((d) => d.text && before(d) !== d.text);
+}

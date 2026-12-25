@@ -1,7 +1,7 @@
 import { changeReport } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
 import { closesCircle } from "./links.js";
-import { below, firstUnloaded, linkKey, linkPayload, taskPayload, unloadedIds } from "./tasks.js";
+import { below, firstUnloaded, linkId, linkPayload, taskPayload, unloadedIds } from "./tasks.js";
 
 /*
  * What a reader changes in the plan (plan.js) and how it reaches PowerShell. Every action that changes it
@@ -67,7 +67,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         const today = datesOf({ start: new Date(new Date().setHours(0, 0, 0, 0)), type: "task" }).start;
         const like = source ?? at;
         const dates = like ? datesOf(like) : { start: today, end: today };
-        const { kind, type } = source ? taskPayload(source) : { kind: "task", type: at ? taskPayload(at).type : "" };
+        const { kind, type } = source ? taskPayload(source) : { kind: "task", type: at ? taskPayload(at).type : null };
         const wish = {
             title: source ? source.text : text("newTask"), start: dates.start, end: source ? dates.end : dates.start, kind, type,
             parent: (place === "child" ? target : at?.parent) || null, target: at ? at.id : null, place: at ? place : null,
@@ -119,8 +119,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, begin, al
         if (circle) latest.current.say(latest.current.text("linkCircle"));
         if (circle) return false;
         // an id that lasts: the one the module gives a dependency without its own
-        link.id = linkKey(link);
-        while (links.some((l) => l.id === link.id)) link.id += "+";
+        link.id = linkId(link, new Set(links.map((l) => l.id)));
         return true;
     };
 

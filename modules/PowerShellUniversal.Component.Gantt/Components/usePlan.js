@@ -6,7 +6,7 @@ import { fill } from "./labels.js";
 import { createPlan } from "./plan.js";
 import { createTaskBar } from "./TaskBar";
 import { formOf, newForm } from "./formValues.js";
-import { taskPayload, toLinks, toTasks, visibleIds } from "./tasks.js";
+import { taskPayload, linksInto, toTasks, visibleIds } from "./tasks.js";
 import { saveForm } from "./saveForm.js";
 import { revealBar } from "./timeline.js";
 import { useRemount } from "./useRemount.js";
@@ -54,6 +54,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
             if (task) reader.setNotice("");
             if (task) reader.link.clear();
         },
+        /** The plan is another one now, whatever changed it; the roadmap has only a part of it and no edits. */
+        known: (now) => { if (!roadmap) rows.note(now); },
         /** Gives SVAR the plan anew; the roadmap has only a part of it. */
         again: (now) => flushSync(() => rows.commit(roadmap ? { ...data } : now)),
         changed: (taskOf) => reader.setSelected((now) => (now ? taskOf(now.id) : null)),
@@ -64,7 +66,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         askNew: (wish) => reader.setForm(newForm(wish, plan.read())),
         /** A new task is there: selected, and in sight or named as hidden. */
         created: (task) => {
-            const ids = visibleIds(plan.read().tasks, reader.needle, reader.hidden);
+            const ids = visibleIds(plan.read().tasks, reader.needle, reader.hidden, types);
             if (ids && !ids.has(task.id)) reader.setMessage(fill(labels.createdHidden, { title: task.text }));
             else {
                 reader.setMessage("");
@@ -73,7 +75,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         },
         ask: reader.setQuestion,
         convert: (children) => toTasks(children, types, () => props.collapsed !== true),
-        convertLinks: (children, tasks) => toLinks([], children, tasks)
+        linksInto: (tasks, come) => linksInto(rows.links, tasks, come)
     });
     const [plan] = useState(() => createPlan(latest));
     const [svar] = useState(() => ({
@@ -81,7 +83,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
             plan.init(a);
             setApi(a);
         },
-        taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity }), () => latest.current)
+        taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity, links: plan.api()?.getState().links ?? [] }), () => latest.current)
     }));
 
     useRemount(props.id, () => {
@@ -143,5 +145,5 @@ function barSizes(host) {
     if (!host) return { font: "13px sans-serif", sign: 0, room: 0, gap: 0 };
     const css = getComputedStyle(host);
     const pixels = (name) => parseFloat(css.getPropertyValue(name)) || 0;
-    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, sign: pixels("--udgt-icon-size") + pixels("--udgt-space-1"), room: 2 * pixels("--udgt-space-2"), gap: pixels("--udgt-title-gap") };
+    return { font: `${css.getPropertyValue("--udgt-font-size-small").trim()} ${css.fontFamily}`, sign: pixels("--udgt-icon-size") + pixels("--udgt-space-1"), room: pixels("--udgt-space-2") + pixels("--udgt-space-1"), gap: pixels("--udgt-title-gap") };
 }

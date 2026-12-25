@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { answerRows, isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { typeList } from "../../../shared/js/typeList.js";
-import { toLinks, toTasks } from "./tasks.js";
+import { linksSince, toLinks, toTasks } from "./tasks.js";
 
 const same = (a, b) => a.rows === b.rows && a.links === b.links;
 
@@ -19,7 +19,9 @@ function useIncoming(props, loaded) {
  * The plan's rows as SVAR's tasks and links. SVAR then holds the plan and the reader's edits; `commit`
  * gives it a plan of the module's own (an edit taken back, the plan after PSU's remount or another view),
  * which holds until PowerShell sends new rows. Rows that come while a change is saved (`busy`) wait for its
- * end: they are the plan then, whether the script failed or not.
+ * end: they are the plan then, whether the script failed or not. `data` is what SVAR was given, `current` what
+ * SVAR has made of it since (`note`, from plan.js after every change): everything that reads the plan reads
+ * `current`, and links that come without tasks, or tasks without links, go on from it.
  */
 export function useRows(props, busy) {
     const [loaded, setLoaded] = useState(null);
@@ -29,13 +31,19 @@ export function useRows(props, busy) {
     const [asked, setAsked] = useState(0);
     const incoming = useIncoming(props, loaded);
     const [source, setSource] = useState(incoming);
-    if (!busy && !same(source, incoming)) setSource(incoming);
+    const [noted, setNoted] = useState(null);
     const types = useMemo(() => typeList(props.types, source.rows), [props.types, source]);
     const rows = useMemo(() => {
         const tasks = toTasks(source.rows, types, () => props.collapsed !== true);
-        return { tasks, links: toLinks(source.links, source.rows, tasks) };
+        return { tasks, links: toLinks(source.changed ?? source.links, source.rows, tasks) };
     }, [source, props.collapsed, types]);
     const data = own && same(own.source, source) ? own : rows;
+    const current = noted?.of === data ? noted : data;
+    if (!busy && !same(source, incoming)) {
+        const { tasks, links } = current;
+        setSource(source.links === incoming.links ? { ...incoming, changed: linksSince(source.changed ?? source.links, current) } : incoming);
+        if (source.rows === incoming.rows) setOwn({ tasks, links: [...toLinks(incoming.links, [], tasks), ...links.filter((l) => l.fromTask)], source: incoming });
+    }
     const now = useLatest({ busy, sent: { tasks: props.tasks, links: props.links } });
 
     const load = () => setAsked((n) => n + 1);
@@ -65,7 +73,8 @@ export function useRows(props, busy) {
         load();
     }, [props.reload]);
     return {
-        types, taskRows: source.rows, data, load,
+        types, taskRows: source.rows, data, current, links: source.changed ?? source.links, load,
+        note: ({ tasks, links }) => setNoted({ tasks, links, of: data }),
         /** loading, loadFailed or nothing */
         state,
         commit: ({ tasks, links }) => setOwn({ tasks, links, source }),

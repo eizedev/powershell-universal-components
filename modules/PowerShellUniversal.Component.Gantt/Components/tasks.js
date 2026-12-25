@@ -43,9 +43,9 @@ function kindOf(row, isParent) {
     return row.end ? "task" : "milestone";
 }
 
-/** What the search looks through: the title, the type's label, the extra columns and the details. */
-function searchText(row, type, details) {
-    return [str(row.title), type ? type.label : str(row.type), ...Object.values(row.fields || {}).map(str), blockText(details)].join(" ").toLowerCase();
+/** What the search looks through besides the title and the type, which a reader can change: the extra columns and the details. */
+function searchText(row, details) {
+    return [...Object.values(row.fields || {}).map(str), blockText(details)].join(" ").toLowerCase();
 }
 
 function toTask(row, { parents, summaries, types, open }) {
@@ -60,7 +60,8 @@ function toTask(row, { parents, summaries, types, open }) {
     const task = {
         id, text: str(row.title) || id, type: kind, parent: parents.get(id) || 0,
         category: type ? type.name : str(row.type), slot: type ? type.slot : 0,
-        progress: clamp(row.progress), derived: kind === "summary" && (row.progress ?? "") === "", blocks: details, fields: row.fields || {}, search: searchText(row, type, details)
+        progress: clamp(row.progress), derived: kind === "summary" && (row.progress ?? "") === "", blocks: details, fields: row.fields || {}, search: searchText(row, details),
+        waits: [row.dependsOn ?? []].flat().map(str)
     };
     if (kind === "milestone") task.start = isDay(row.start) ? parseEnd(row.start) : start;
     else if (start) {
@@ -125,24 +126,52 @@ function linkType(value) {
     return name ? LINK_TYPES[name] : LINK_TYPES.FinishToStart;
 }
 
-/** The id of a dependency that has none of its own. */
-export const linkKey = ({ source, target, type }) => `${source}>${target}>${type}`;
+const linkName = (type) => Object.keys(LINK_TYPES).find((k) => LINK_TYPES[k] === type) ?? "FinishToStart";
+
+/** The id of a dependency that has none of its own, which none of the ids in `taken` is. */
+export function linkId({ source, target, type }, taken) {
+    let id = `${source}>${target}>${linkName(type)}`;
+    while (taken.has(id)) id += "+";
+    return id;
+}
 
 /**
  * SVAR's links: those of -Links and one finish-to-start link per -DependsOn of a row. Links to a task
- * that is not in the plan, to itself, and a second one between the same ends are left out.
+ * that is not in the plan, to itself, and a second one between the same ends are left out. `fromTask`: the
+ * link came with a row.
  */
 export function toLinks(links, rows, tasks) {
     const known = new Set(tasks.map((t) => t.id));
     const out = new Map();
-    const add = (id, source, target, type) => {
+    const taken = new Set(rowsOf(links).map((l) => str(l.id)));
+    const add = (id, source, target, type, more) => {
         if (source === target || !known.has(source) || !known.has(target)) return;
-        const key = linkKey({ source, target, type });
-        if (!out.has(key)) out.set(key, { id: id || key, source, target, type });
+        const key = JSON.stringify([source, target, type]);
+        const link = out.get(key) ?? { id: id || linkId({ source, target, type }, taken), source, target, type };
+        taken.add(link.id);
+        out.set(key, { ...link, ...more });
     };
     for (const l of rowsOf(links)) add(str(l.id), str(l.source), str(l.target), linkType(l.type));
-    for (const r of rowsOf(rows)) for (const from of [r.dependsOn ?? []].flat()) add("", str(from), str(r.id), LINK_TYPES.FinishToStart);
+    for (const r of rowsOf(rows)) for (const from of [r.dependsOn ?? []].flat()) add("", str(from), str(r.id), LINK_TYPES.FinishToStart, { fromTask: true });
     return [...out.values()];
+}
+
+/** The links of -Links and of the tasks' -DependsOn that reach into a branch whose tasks came just now. */
+export function linksInto(given, tasks, come) {
+    const now = new Set(come.map((t) => t.id));
+    return toLinks(given, tasks.map((t) => ({ id: t.id, dependsOn: t.waits })), tasks).filter((l) => now.has(l.source) || now.has(l.target));
+}
+
+/**
+ * The rows of -Links with what the reader changed since: for new tasks that come without links. A link to a
+ * task the plan does not have (yet) stays as it was given.
+ * @param {unknown} given the rows of -Links
+ * @param {{tasks: object[], links: object[]}} plan as the reader sees it
+ */
+export function linksSince(given, plan) {
+    const known = new Set(plan.tasks.map((t) => t.id));
+    const now = plan.links.filter((l) => !l.fromTask).map(linkPayload);
+    return [...rowsOf(given).filter((l) => !known.has(str(l.source)) || !known.has(str(l.target))), ...now];
 }
 
 /** Whether every date of the plan is a whole day; a time of day anywhere makes hours the unit. */
@@ -157,21 +186,19 @@ export function taskPayload(task) {
         id: str(task.id), title: str(task.text), ...datesOf(task),
         // a summary that takes it from the tasks below it has none of its own to save
         progress: task.derived ? null : clamp(task.progress),
-        kind: KINDS.find((k) => k === (task.kind ?? task.type)) ?? "task", type: str(task.category), parent: task.parent ? str(task.parent) : null
+        kind: KINDS.find((k) => k === (task.kind ?? task.type)) ?? "task", type: str(task.category) || null, parent: task.parent ? str(task.parent) : null
     };
 }
 
 /** What $EventData carries about a link. */
 export function linkPayload(link) {
-    const type = Object.keys(LINK_TYPES).find((k) => LINK_TYPES[k] === link.type) ?? "FinishToStart";
-    return { id: str(link.id), source: str(link.source), target: str(link.target), type };
+    return { id: str(link.id), source: str(link.source), target: str(link.target), type: linkName(link.type) };
 }
 
-/** Whether a task passes the search and the type filter. */
-export function passes(task, query, hidden) {
+/** Whether a task passes the search, which finds the type's label of `types` too, and the type filter. */
+export function passes(task, query, hidden, types = []) {
     if (hidden.size && hidden.has(str(task.category).toLowerCase())) return false;
-    // the title once more: a reader may have changed it
-    return !query || str(task.search).includes(query) || str(task.text).toLowerCase().includes(query);
+    return !query || [task.text, typeOf(types, task.category)?.label ?? task.category, task.search].some((text) => str(text).toLowerCase().includes(query));
 }
 
 /**
@@ -190,7 +217,7 @@ export function roadmapTasks(tasks, depth = 1) {
 }
 
 // what the module keeps of a task; the rest is SVAR's own ($x, $y, data, duration, ...)
-const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived", "broken"];
+const KEPT = ["id", "text", "type", "parent", "start", "end", "progress", "category", "slot", "blocks", "fields", "search", "open", "lazy", "kind", "derived", "broken", "waits"];
 
 /** SVAR's tasks as toTasks makes them, to give them back to SVAR later. */
 export function plainTasks(tasks) {
@@ -252,13 +279,13 @@ export const unloadedIds = (tasks, id) => {
  * search, and every parent of one, so no task stands without its branch.
  * @returns {Set<string> | null} null without a search or filter
  */
-export function visibleIds(tasks, query, hidden) {
+export function visibleIds(tasks, query, hidden, types) {
     if (!query && !hidden.size) return null;
     const visible = new Set();
     const parents = new Map(tasks.map((t) => [t.id, t.parent]));
     const found = new Set();
     for (const t of tasks) {
-        if (passes(t, query, hidden) || (query && found.has(t.parent) && passes(t, "", hidden))) {
+        if (passes(t, query, hidden, types) || (query && found.has(t.parent) && passes(t, "", hidden))) {
             found.add(t.id);
             for (let id = t.id; id && !visible.has(id); id = parents.get(id)) visible.add(id);
         }
