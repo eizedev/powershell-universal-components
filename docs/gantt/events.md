@@ -16,8 +16,14 @@ A chart is read only until you give it a handler. Each handler switches on what 
 Two more report without changing anything: `-OnTaskClick` gets the clicked task, `-OnAction` an action
 ([Detail panel](panel.md)).
 
-A task in `$EventData` has id, title, start, end, progress, kind, type and parent. A whole day is
-`2026-12-14`, and `end` is the last day.
+A task in `$EventData` has id, title, start, end, progress, kind, type and parent.
+
+- `end` is the last day. A milestone has the `end` `$null`, and a phase without a progress of its own has the
+  `progress` `$null`. A task without a type or parent has `$null` there too.
+- A whole day is the text `2026-12-14`. A time of day arrives as a `[datetime]`: PowerShell Universal
+  converts such texts. `[datetime]$EventData.start` works for both.
+- `notLoaded` is in the events for deleting and adding a task. It names phases whose tasks the chart does not
+  know ([Phases that load on demand](data.md#phases-that-load-on-demand)).
 
 ## Save a change
 
@@ -31,7 +37,8 @@ New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
         if (-not (Test-StepAccess -Id $task.id)) { throw 'No access' }    # your own check, see Security
     }
     foreach ($task in $EventData.changes) {
-        Set-Step -Id $task.id -Title $task.title -Start $task.start -End $task.end -Progress $task.progress -Parent $task.parent
+        $end = $task.end ? [datetime]$task.end : $null    # a milestone has none
+        Set-Step -Id $task.id -Title $task.title -Start ([datetime]$task.start) -End $end -Progress $task.progress -Parent $task.parent
     }
 }
 ```
@@ -49,19 +56,19 @@ New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
 
 ## Add a task
 
-**Add task** opens a form. After **Save** your script gets the values and stores the task under an id of
+**Add task** opens a form. When the reader saves it, your script gets the values and stores the task under an id of
 its own. The chart shows the task once you send the tasks back:
 
 ```powershell
 -OnCreate {
     $ErrorActionPreference = 'Stop'
-    Add-Step -Title $EventData.title -Start $EventData.start -End $EventData.end -Parent $EventData.parent
+    Add-Step -Title $EventData.title -Start $EventData.start -End $EventData.end -Parent $EventData.parent -Kind $EventData.kind -Type $EventData.type
     Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
 }
 ```
 
 The chart then selects the new task. `target` and `place` (`before`, `after` or `child`) say where the
-reader wanted it. `copyOf` holds the id of a copied task; its children are yours to copy. When the script
+reader wanted it. `copyOf` holds the id of a copied task; the tasks below it, and the dependencies between them, are yours to copy. When the script
 sends no tasks back, the chart says that the task is saved but not in this chart yet.
 
 ## Delete a task
@@ -78,17 +85,8 @@ is "finish to start". A drop on the bar itself counts as its start.
 A click on the line selects the dependency instead of a task. The panel then names it and has a button to
 delete it; Delete does the same. The form of a task lists what it depends on, for readers without a mouse.
 
-Store a dependency by `source`, `target` and `type`. The `id` of a new one is made of these three.
-
-## Phases that load on demand
-
-With `-LoadChildren`, the chart does not know the tasks of a phase that nobody opened:
-
-- `notLoaded` holds the ids of such phases when one is deleted or copied, itself included. `children` cannot
-  name their tasks: find them in your store.
-- The question before a delete says that these tasks go too.
-- Such a phase, or one with such a phase below it, cannot be moved to other dates until it is open: its
-  tasks would stay behind. The chart says which one to open. It keeps its kind as well.
+Store a dependency by `source`, `target` and `type`. One you send without an `Id` gets an id made of these
+three: `cluster>failover>FinishToStart`.
 
 ## One change at a time
 
@@ -100,37 +98,43 @@ the next change. After a short moment the chart says that it saves. Scrolling, s
 - Tasks that arrive while a change is saved, such as from `Set-UDGanttData`, show when the script has
   ended. The chart shows what you sent last. So store the change first and read the tasks after that:
   tasks read before would hide the change.
-- After ten seconds the chart says that saving takes longer than usual. It does not end the script.
+- After ten seconds the chart says that saving takes longer than usual. It does not end the script. When no
+  answer comes, because the connection broke, the chart keeps saying so until the reader loads the page again.
 - The browser asks before the reader closes the tab while a change is saved.
 
 ## When a script fails
 
-The chart goes back to the plan before the change, and a line over it says so. A form stays open with what
-the reader typed. When the connection breaks, nobody knows whether the script ran: the chart goes back and
-says that too, and a chart with `-LoadTasks` loads its tasks again.
+The chart goes back to the plan before the change, and a line under it says so. A form stays open with what
+the reader typed. When the browser reports that the call failed, nobody knows whether the script ran: the
+chart goes back and says that too, and a chart with `-LoadTasks` loads its tasks again.
 
 A script fails when it throws. Most commands only write an error and go on, and PSU does not report that as
 a failure. The change would look saved. So start each script with `$ErrorActionPreference = 'Stop'`.
 
-The line does not show the text of the error, which could tell too much. Show your own reason:
+PowerShell Universal shows the text of the error to the reader in a red message. Throw a text that is meant
+for them, and catch errors whose text could tell too much, such as one from a database:
 
 ```powershell
 -OnChange {
     $ErrorActionPreference = 'Stop'
-    if (Test-ChangeFreeze -Date $EventData.start) {
-        Show-UDToast -Message 'No changes during the change freeze.'
-        throw 'Change freeze'
-    }
-    Save-Step -Changes $EventData.changes
+    if (Test-ChangeFreeze -Date $EventData.start) { throw 'No changes during the change freeze.' }
+    try { Save-Step -Changes $EventData.changes }
+    catch { throw 'The change could not be stored.' }
     Show-UDToast -Message 'Saved.'    # the chart itself says nothing after a successful save
 }
 ```
 
+While the chart's own form is open, a message of PowerShell Universal lies behind its shade. The form has a line
+of its own about the failure.
+
 ## Form, menu and keys
 
 A double-click on a task, or **Edit** in the panel, opens the form. It holds the title, dates, progress,
-type, kind, parent and dependencies. `-NoEditor` leaves it out. A right-click opens a menu
+type, parent, dependencies and how the task is shown (its kind). `-NoEditor` leaves it out. A right-click opens a menu
 (`-NoContextMenu` leaves it out).
+
+![The Gantt chart in the light theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-light.png#only-light)
+![The Gantt chart in the dark theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-dark.png#only-dark)
 
 | Key | Does |
 | --- | --- |
@@ -149,7 +153,8 @@ the keys above put it where it belongs.
 ## New data from PowerShell
 
 `Set-UDGanttData -Id <id> -Tasks $tasks` replaces the tasks, `-Links` the dependencies and `-Markers` the
-marked dates. The reader's view, scale, search, selection and opened phases stay.
+marked dates. The reader's view, scale, search, selection and opened phases stay. An open phase whose tasks
+load on demand loads them again.
 
 A chart with `-LoadTasks` takes `-Reload` instead and asks its script again:
 

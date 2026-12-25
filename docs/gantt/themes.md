@@ -90,7 +90,7 @@ A 0.x minor release may rename or change these. The changelog marks each such ch
 | `--psu-gantt-form-width`, `--psu-gantt-dialog-width`, `--psu-gantt-tip-width` | the form, a question, and the tooltip |
 | `--psu-gantt-search-width`, `--psu-gantt-search-min-width`, `--psu-gantt-search-max-width` | the search field, and how far it shrinks and grows |
 | `--psu-gantt-label-width`, `--psu-gantt-meter-width` | the labels in the panel, and the small progress bar |
-| `--psu-gantt-title-gap` | the space between a short bar and its title |
+| `--psu-gantt-title-gap` | the space between a short bar and its title where a dependency leaves the bar |
 | `--psu-gantt-icon-size`, `--psu-gantt-swatch-size` | the icons, and the dots of the type filter |
 | `--psu-gantt-line-width`, `--psu-gantt-focus-width`, `--psu-gantt-selected-width`, `--psu-gantt-today-width` | lines, the focus outline, the selected bar's ring, and the lines of today and of `-Markers` |
 | `--psu-gantt-scrollbar-size` | the scrollbars |
@@ -122,6 +122,6 @@ browser's language counts. `-Labels` replaces single texts:
 New-UDGantt -Tasks $tasks -Labels @{ add = 'New step'; plan = 'Schedule'; deleteTitle = 'Remove "{title}"?' }
 ```
 
-The names of all texts are in
+An unknown name stops the command with a list of all names. Their texts are in
 [labels.js](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt/Components/labels.js).
 A part in braces, such as `{title}`, is filled in by the chart.

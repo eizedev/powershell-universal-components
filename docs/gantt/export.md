@@ -54,8 +54,9 @@ schema stands in the file:
 - A parent stands before its tasks. A task whose parent is not in the file has `parent: null`.
 - Dependencies are in the file when both of their tasks are.
 
-A change that breaks readers of the file gets a new `version` and a schema of its own. The old schema stays
-at its address.
+A later version of the module may add a property. The schema at the same address then knows it too, so check
+files against the published schema, not a copy. A change that breaks readers of the file gets a new `version` and
+a schema of its own, and the old schema stays at its address.
 
 Check a file and read it in PowerShell:
 

@@ -18,7 +18,12 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 
 The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
 twice, a start or an end that is no date, an end before its start, a progress that is no number or lies
-outside 0 to 100, and an unknown `-Kind`.
+outside 0 to 100, an unknown `-Kind`, and a column you named that no row has. `New-UDGantt` warns about
+dependencies on tasks it does not have, and about unknown parents.
+
+"No value" is `$null` everywhere: in the tasks of `ConvertTo-UDGanttData`, in `$EventData`, from
+`Get-UDElement` and in the JSON export. A milestone has no `end`, and a phase without a progress of its own
+has no `progress`.
 
 ## Dates
 
@@ -28,6 +33,8 @@ outside 0 to 100, and an unknown `-Kind`.
   16th lasts three days.
 - `-ExclusiveEnd` is for ends that name the first moment after the task, as iCalendar does.
 - Tasks with times of day also get the scale Hour.
+- Times have no time zone. A time that does not exist where the reader is, in the hour the clocks skip in
+  spring, shows an hour later.
 
 ## Phases, tasks and milestones
 
@@ -61,7 +68,8 @@ New-UDGantt -Tasks $tasks -Links $links
 
 `-Types` lists the task types in their order, each with a label: `[ordered]@{ work = 'Work'; test = 'Test' }`.
 Type n takes colour n of twelve ([Themes](themes.md)). Without `-Types`, the types of the tasks count, in
-the order they appear, so a type can change its colour when the data changes. `-TypeFilter` adds one
+the order they appear, so a type can change its colour when the data changes. Name them when tasks load on
+demand. `-TypeFilter` adds one
 toggle per type.
 
 ## Columns
@@ -92,7 +100,8 @@ third click brings the order of the plan back. `-ColumnMenu` lets readers show a
 - A line marks today (`-NoToday` leaves it out). `-Markers` adds lines with a text:
   `@{ '2026-12-18' = 'Change freeze' }`. The names stand under the chart.
 - Weeks start on Monday and carry their ISO 8601 number.
-- `-HighlightWeekend` and `-Holidays` shade days in the scales Day and Hour.
+- `-HighlightWeekend` and `-Holidays` shade days in the scales Day and Hour. The names of holidays stand
+  under the chart: `@{ '2026-12-25' = 'Christmas Day' }`.
 
 ## The roadmap
 
@@ -116,8 +125,17 @@ New-UDGantt -Tasks $phases -LoadChildren {
 }
 ```
 
-The search knows only the tasks that were loaded, and so does the [export](export.md). What else to know when
-readers edit such a plan: [Phases that load on demand](events.md#phases-that-load-on-demand).
+The search knows only the tasks that were loaded, and so does the [export](export.md).
 `-LoadTasks` loads the first tasks the same way, in place of `-Tasks`.
+
+### Phases that load on demand
+
+When readers [edit](events.md) such a plan, the chart does not know the tasks of a phase that nobody opened:
+
+- `notLoaded` holds the ids of such phases when one is deleted or copied, itself included. `children` cannot
+  name their tasks: find them in your store.
+- The question before a delete says that these tasks go too.
+- Such a phase, or one with such a phase below it, cannot be moved to other dates until it is open: its
+  tasks would stay behind. The chart says which one to open. It keeps its kind as well.
 
 Next: [Detail panel](panel.md).

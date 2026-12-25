@@ -187,7 +187,8 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 ## Gantt
 
 `New-UDGantt` puts [SVAR React Gantt](https://github.com/svar-widgets/react-gantt) into an app: a plan with phases,
-dependencies and milestones beside its table, and the same tasks as a roadmap. A click opens a detail panel.
+dependencies and milestones beside its table, and the same tasks as a roadmap. Readers can edit it, and your
+script saves each change.
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Gantt
@@ -197,15 +198,6 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.pow
 
 ![The Gantt chart in the light theme: a server migration as a plan with phases, dependencies and milestones, and the selected task's details with what it waits for in the panel](assets/gantt-plan-light.png#only-light)
 ![The Gantt chart in the dark theme: a server migration as a plan with phases, dependencies and milestones, and the selected task's details with what it waits for in the panel](assets/gantt-plan-dark.png#only-dark)
-
-Readers change the plan when you give the chart a handler. They drag bars, draw dependencies or use the form, and your
-script saves each change:
-
-![The Gantt chart in the light theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](assets/gantt-form-light.png#only-light)
-![The Gantt chart in the dark theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](assets/gantt-form-dark.png#only-dark)
-
-![The Gantt chart in the light theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-light.png#only-light)
-![The Gantt chart in the dark theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-dark.png#only-dark)
 
 [Gantt overview](gantt/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](gantt/demo.md){ .md-button }

@@ -62,7 +62,7 @@ $rolloutTypes = [ordered]@{ ring = 'Ring'; site = 'Site'; gate = 'Gate' }
 
 #region Roadmap data
 $quarter = [datetime]::new($today.Year, 3 * [math]::Floor(($today.Month - 1) / 3) + 1, 1)
-# Month and Months: the first month from the start of the current quarter, and the length
+# Month and Months: the first month from the start of the current quarter, and the length; 0 is a milestone
 $initiatives = @'
 Id,Title,Type,Parent,Month,Months,Progress,Owner,Budget,Goal
 identity,One sign-in for everything,security,,-3,8,60,Team Identity,120000,Every application uses the same sign-in.
@@ -71,14 +71,18 @@ apps,Connect the last applications,security,identity,1,4,10,Team Identity,80000,
 platform,New server platform,platform,,-1,9,35,Team Servers,310000,The old cluster is switched off.
 cluster,Cluster and storage,platform,platform,-1,4,70,Team Servers,240000,Room for five years.
 workloads,Move the workloads,platform,platform,3,5,0,Team Servers,70000,No downtime in working hours.
+switchoff,Old cluster switched off,platform,,8,0,0,Team Servers,0,The room is empty and its power is off.
+backup,Backups at a second site,platform,,1,5,0,Team Servers,90000,A fire in one building costs no data.
+audit,Audit for the certificate,security,,4,0,0,Team Identity,15000,The auditors find no open point.
 automation,Self-service for the departments,service,,2,8,5,Team Automation,95000,Half of all requests need nobody from IT.
 portal,Portal with the ten most frequent requests,service,automation,2,4,10,Team Automation,55000,Done in minutes instead of days.
 reports,Reports for the departments,service,automation,6,4,0,Team Automation,40000,Everybody sees their own costs.
+offices,New network in the branch offices,platform,,3,6,0,Team Network,180000,Every office works at full speed.
 workplace,Workplace refresh,service,,5,7,0,Team Workplace,260000,No device is older than four years.
 '@ | ConvertFrom-Csv | ForEach-Object {
     $start = $quarter.AddMonths([int]$_.Month)
     $_ | Select-Object Id, Title, Type, Parent, @{ n = 'Progress'; e = { [int]$_.Progress } }, Owner, @{ n = 'Budget'; e = { [int]$_.Budget } }, Goal,
-        @{ n = 'Start'; e = { $start } }, @{ n = 'End'; e = { $start.AddMonths([int]$_.Months).AddDays(-1) } }
+        @{ n = 'Start'; e = { $start } }, @{ n = 'End'; e = { [int]$_.Months -gt 0 ? $start.AddMonths([int]$_.Months).AddDays(-1) : $null } }
 }
 $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Details {
     $id = $_.Id
@@ -118,20 +122,20 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         New-UDGantt @chart -OnChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Invoke-MigrationStep { Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData }
+            Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData
         } -OnCreate {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Invoke-MigrationStep { $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData }
+            $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData
             Send-MigrationPlan -Plan $Session:GanttMigration
         } -OnDelete {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Invoke-MigrationStep { Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id }
+            Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id
         } -OnLinkChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            Invoke-MigrationStep { Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData }
+            Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
             New-UDTypography -Variant body2 -Style $introStyle -Text 'The chart has a form of its own behind Add task. An app can also use a form made with PSU and send the new task to the chart:'
@@ -198,7 +202,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         $chart = @{
             Id = 'roadmap'; Tasks = $roadmapTasks; Views = 'Roadmap', 'Plan'; Types = [ordered]@{ security = 'Security'; platform = 'Platform'; service = 'Service' }
             Columns = [ordered]@{ title = @{ width = 260 }; owner = 'Owner'; budget = @{ label = 'Budget'; align = 'end'; format = 'currency:EUR' }; progress = @{} }
-            Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Json'; ExportFileName = 'roadmap'; Actions = [ordered]@{ ask = 'Ask the owner' }
+            Markers = @{ $quarter.AddMonths(3).ToString('yyyy-MM-dd') = 'Budget decided' }; Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Json'; ExportFileName = 'roadmap'; Actions = [ordered]@{ ask = 'Ask the owner' }
         }
         New-UDGantt @chart -OnAction {
             Show-UDToast -Message "PowerShell got the action $($EventData.action) for $($EventData.task.title)."

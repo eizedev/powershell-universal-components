@@ -29,6 +29,9 @@ New-UDGanttShowcase
 ![Rollout page in the light theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-light.png#only-light)
 ![Rollout page in the dark theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-dark.png#only-dark)
 
+![Roadmap page in the light theme: the initiatives of a year over the quarters, with goal, budget and steps of the selected one in the panel](../assets/gantt-roadmap-light.png#only-light)
+![Roadmap page in the dark theme: the initiatives of a year over the quarters, with goal, budget and steps of the selected one in the panel](../assets/gantt-roadmap-dark.png#only-dark)
+
 - All data is generated, with dates counted from the current week.
 - Changes stay in the server's memory for the reader's session (`$Session`) and end with it. The app writes
   nothing to disk and has no sign-in.

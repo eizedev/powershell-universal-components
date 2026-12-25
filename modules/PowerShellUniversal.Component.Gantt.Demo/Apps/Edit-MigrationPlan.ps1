@@ -2,7 +2,8 @@
     What the Migration page of the showcase does with a reader's changes. Every function checks what it
     gets: $EventData comes from the browser. A plan is @{ Tasks; Links }, both dictionaries by id; a task
     has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list).
-    The functions throw when a change is not allowed: the chart then takes it back and says so.
+    The functions throw when a change is not allowed: the chart then takes it back, and PowerShell Universal
+    shows the text of the error.
 #>
 # the functions change a plan in memory, nothing on the system, so no ShouldProcess
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
@@ -115,15 +116,6 @@ function Set-MigrationLink([hashtable]$Plan, [object]$Data) {
     if ($Data.type -notin 'FinishToStart', 'StartToStart', 'FinishToFinish', 'StartToFinish') { throw 'That dependency is unknown.' }
     if (-not $Plan.Links.Contains($id) -and $Plan.Links.Count -ge 3 * $MaxTasks) { throw 'The demo keeps no more dependencies.' }
     $Plan.Links[$id] = [pscustomobject]@{ Id = $id; Source = $source; Target = $target; Type = [string]$Data.type }
-}
-
-function Invoke-MigrationStep([scriptblock]$Step) {
-    # the chart says that a change failed; the app says why
-    try { & $Step }
-    catch {
-        Show-UDToast -Message $_.Exception.Message
-        throw
-    }
 }
 
 function Send-MigrationPlan([hashtable]$Plan) {

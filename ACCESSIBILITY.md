@@ -67,7 +67,7 @@ Each module wraps a library and offers what that library offers.
   - Dates, parent, type and dependencies can all be changed in a form, without a pointer.
   - The form and the question before a delete are dialogs of the browser. They hold the focus and give it back.
   - A task whose dates do not fit its dependencies has a sign with a text, not only a colour.
-  - Status lines say what a search found, that a change is being saved, and that it failed.
+  - Status lines say that a search found nothing, that a change is being saved, and that it failed.
 
 ## How it is checked
 
