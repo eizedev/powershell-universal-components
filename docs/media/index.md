@@ -28,6 +28,9 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 
 [Try it live](../try.md#media){ .md-button }
 
+![Media in the light theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](../assets/media-showcase-start-light.png#only-light)
+![Media in the dark theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](../assets/media-showcase-start-dark.png#only-dark)
+
 ## How are the servers doing today?
 
 --8<-- "examples/how-are-the-servers-doing-today.md"

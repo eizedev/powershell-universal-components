@@ -19,6 +19,9 @@ with the wheel or two fingers, and leave with Escape.
 
 ### What the full size offers
 
+![A gallery picture in full size in the light theme: a drawing of Hamburg with its title and text, buttons for full screen and zoom, arrows, and small pictures of the others below](../assets/media-full-size-light.png#only-light)
+![A gallery picture in full size in the dark theme: a drawing of Hamburg with its title and text, buttons for full screen and zoom, arrows, and small pictures of the others below](../assets/media-full-size-dark.png#only-dark)
+
 `-Tools` names the buttons and parts around a picture in full size. Without it, the first four are there:
 
 | Tool | Does |
@@ -81,6 +84,9 @@ New-UDGallery -Images {
 ### What did the weekend change in the server room?
 
 --8<-- "examples/what-did-the-weekend-change-in-the-server-room.md"
+
+![Before and after in the light theme: three racks with tangled cables on the left of a line, tidy ones on the right, and a handle to move the line](../assets/media-compare-light.png#only-light)
+![Before and after in the dark theme: three racks with tangled cables on the left of a line, tidy ones on the right, and a handle to move the line](../assets/media-compare-dark.png#only-dark)
 
 - `-Vertical` moves the line up and down.
 - `-MoveOnHover` lets the line follow the mouse without a click.

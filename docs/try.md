@@ -51,12 +51,12 @@ its run times in the panel. Click another job, or switch to Month or List.
 
 ## Perspective
 
-How warm is each city on average? Click Table for the rows, or Edit view to group, split and filter
-them yourself.
+Does more sunshine make a day warmer, and is it the same in every city? Click Table for the 4,386 rows behind the
+points, or Edit view to group, split and filter them yourself.
 
-<div class="psu-example" data-example="temperature-per-city"></div>
+<div class="psu-example" data-example="how-warm-is-a-sunny-day"></div>
 
-[The code and how it works](perspective/view.md#temperature-per-city) · [Perspective overview](perspective/index.md)
+[The code and how it works](perspective/view.md#how-warm-is-a-sunny-day) · [Perspective overview](perspective/index.md)
 
 --8<-- "examples/more-perspective.md"
 

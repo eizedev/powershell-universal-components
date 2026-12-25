@@ -1,5 +1,5 @@
-# Quick start of the root README: data every PSU server has, no database or API needed.
-# Deploy as an app's script; the README screenshots assets/screenshot-quickstart-light.png and -dark.png show this app.
+# The first app of docs/getting-started.md: data every PSU server has, no database or API needed.
+# Deploy as an app's script; the screenshots assets/screenshot-quickstart-light.png and -dark.png show this app.
 New-UDApp -Title 'Commands' -Content {
     New-UDCard -Title 'PowerShell commands per verb' -Content {
         $commands = Get-Command -CommandType Cmdlet, Function |
