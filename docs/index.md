@@ -171,14 +171,20 @@ Install-PSResource -Name PowerShellUniversal.Component.Tour
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
 
+A tour leads through the app, step by step and from page to page:
+
 ![A tour in the light theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
 ![A tour in the dark theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
 
-![A tour in the light theme: a step waits for the site Lab, and says so after the reader chose Paris](assets/tour-showcase-order-light.png#only-light)
-![A tour in the dark theme: a step waits for the site Lab, and says so after the reader chose Paris](assets/tour-showcase-order-dark.png#only-dark)
+A step can wait until the reader has done it, and PowerShell checks what they entered:
 
-![A tour in the light theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-light.png#only-light)
-![A tour in the dark theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-dark.png#only-dark)
+![A tour in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-light.png#only-light)
+![A tour in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-dark.png#only-dark)
+
+After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
+
+![The app in the light theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-light.png#only-light)
+![The app in the dark theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-dark.png#only-dark)
 
 [Tour overview](tour/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](tour/demo.md){ .md-button }

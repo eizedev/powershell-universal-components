@@ -13,8 +13,8 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
 #region order
 $nameRule = '\A[a-z][a-z0-9-]{2,14}\z'
 New-UDTour -Id 'firstOrder' -Steps {
-    New-UDTourStep -Element 'site' -Title 'Your first order' -Text 'It starts with the site. The lab is free of charge.' -Instruction 'Choose Lab.' -AdvanceOn Change -ExpectedValue 'Lab' -Feedback 'Please choose Lab for this first order.' -AdvanceDelay 500 -Page '/order'
-    New-UDTourStep -Element 'name' -Title 'Name' -Text 'Small letters, digits and hyphens. Try srv-web01 to see what happens to a name that is taken.' -Page '/order' -OnCheck {
+    New-UDTourStep -Element 'site' -Side Right -Title 'Your first order' -Text 'It starts with the site. The lab is free of charge.' -Instruction 'Choose Lab.' -AdvanceOn Change -ExpectedValue 'Lab' -Feedback 'Please choose Lab for this first order.' -AdvanceDelay 500 -Page '/order'
+    New-UDTourStep -Element 'name' -Side Right -Title 'Name' -Text 'Small letters, digits and hyphens. Try srv-web01 to see what happens to a name that is taken.' -Page '/order' -OnCheck {
         if ($EventData.value -cnotmatch $nameRule) { return 'Please type 3 to 15 small letters, digits and hyphens.' }
         if ($EventData.value -in 'srv-web01', 'srv-web02', 'srv-sql01') { return "$($EventData.value) is taken. Please type another name." }
     }

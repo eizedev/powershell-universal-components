@@ -26,17 +26,22 @@ page open the lines behind it.
 ## How does an app explain itself?
 
 **Machines** starts the welcome tour on the first visit. It has five steps. In the fourth the
-reader clicks **New machine**, and the last one is on the page that opens. After the tour, two hints wait at the buttons, and **What needs me?** lights up one row of the table.
+reader clicks **New machine**, and the last one is on the page that opens. After the tour, two hints wait at the buttons, and **What needs me?** lights up the state of the machine that needs a restart.
 
 The checklist at the bottom right is on every page. It starts both tours and ticks them off.
 
 ![The page Machines in the light theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-light.png#only-light)
 ![The page Machines in the dark theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-dark.png#only-dark)
 
-After the tour, with the first hint open:
+After the tour, with the first hint and the checklist open:
 
 ![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
 ![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
+
+**What needs me?** after a click:
+
+![The page Machines in the light theme: a highlight points at the state of srv-web02, which needs a restart](../assets/tour-showcase-highlight-light.png#only-light)
+![The page Machines in the dark theme: a highlight points at the state of srv-web02, which needs a restart](../assets/tour-showcase-highlight-dark.png#only-dark)
 
 ## How does someone learn a form?
 
@@ -46,8 +51,8 @@ After the tour, with the first hint open:
 - PowerShell checks the name. Try `srv-web01`, which is taken.
 - The last step points at the message that the order brings.
 
-![The page Order in the light theme: the tour asks for the site Lab and says that Paris is not the one](../assets/tour-showcase-order-light.png#only-light)
-![The page Order in the dark theme: the tour asks for the site Lab and says that Paris is not the one](../assets/tour-showcase-order-dark.png#only-dark)
+![The page Order in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-light.png#only-light)
+![The page Order in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-dark.png#only-dark)
 
 How it works: [Steps the reader does](steps.md#steps-the-reader-does).
 
@@ -58,3 +63,6 @@ a tour with its own colours and texts, a hint that comes back, and a button that
 
 ![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
+
+![The page Building blocks in the light theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-light.png#only-light)
+![The page Building blocks in the dark theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-dark.png#only-dark)

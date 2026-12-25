@@ -11,7 +11,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
             #region modal
             New-UDTour -Id 'modalTour' -Steps {
                 New-UDTourStep -Element 'startModal' -Title 'The button' -Text 'The next step opens a modal.'
-                New-UDTourStep -Element 'reason' -Title 'In the modal' -Text 'A tour works here too.' -OnEnter {
+                New-UDTourStep -Element 'reason' -Side Right -Title 'In the modal' -Text 'A tour works here too.' -OnEnter {
                     Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'Restart srv-web02' } -Content { New-UDTextbox -Id 'reason' -Label 'Reason' } -Footer { New-UDButton -Text 'Close' -OnClick { Hide-UDModal } }
                 }
             } -OnFinish { Hide-UDModal } -OnClose { Hide-UDModal }

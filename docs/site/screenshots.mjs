@@ -371,9 +371,9 @@ async function mediaDemoShots(browser) {
 }
 
 // ---- the tour showcase app on PSU --------------------------------------------------------------------
-// What a reader sees at four moments: a step of the welcome tour, a step of the first order whose value is
-// wrong, the checklist with its first tick beside a hint, and a tour that goes on in a modal. The panels
-// with the showcase's code stay out: the pictures show what an app looks like.
+// What a reader sees at six moments: a step of the welcome tour, a name that PowerShell refuses, the checklist
+// with its first tick beside a hint, a highlight, a tour that goes on in a modal, and one with its own colours.
+// The panels with the showcase's code stay out: the pictures show what an app looks like.
 const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
 const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
 const step = (page, n, count = 5) => expect(tourWindow(page)).toContainText(`${n} of ${count}`, { timeout: 40000 });
@@ -386,13 +386,16 @@ async function welcomeStep(page) {
     await step(page, 3);
 }
 
-async function wrongSite(page) {
+async function takenName(page) {
     await page.goto(`${tourDemo}/order`);
     await page.locator("#startOrder").click();
     await step(page, 1, 4);
     await page.locator("#site").locator("xpath=..").click();
-    await page.getByRole("option", { name: "Paris" }).click();
-    await expect(tourWindow(page).locator(".driver-popover-feedback")).toBeVisible();
+    await page.getByRole("option", { name: "Lab" }).click();
+    await step(page, 2, 4);
+    await page.locator("#name").fill("srv-web01");
+    await press(page, "Next");
+    await expect(tourWindow(page)).toContainText("srv-web01 is taken");
 }
 
 async function afterTheTour(page) {
@@ -415,17 +418,30 @@ async function inTheModal(page) {
     await expect(tourWindow(page)).toContainText("In the modal");
 }
 
+async function oneMachine(page) {
+    await page.locator("#attention").click();
+    await expect(tourWindow(page)).toContainText("srv-web02");
+}
+
+async function ownColours(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startLook").click();
+    await expect(tourWindow(page)).toContainText("Own colours");
+}
+
 const TOUR_SHOTS = [
     ["tour-showcase-machines", false, welcomeStep],
-    ["tour-showcase-order", true, wrongSite],
+    ["tour-showcase-order", true, takenName],
     ["tour-showcase-checklist", false, afterTheTour],
+    ["tour-showcase-highlight", true, oneMachine],
     ["tour-showcase-modal", true, inTheModal],
+    ["tour-showcase-look", true, ownColours],
 ];
 
 async function tourDemoShots(browser) {
     for (const mode of ["light", "dark"]) {
         for (const [name, hasSeen, prepare] of TOUR_SHOTS) {
-            const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, locale: "en-US", reducedMotion: "reduce" });
+            const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2, locale: "en-US", reducedMotion: "reduce" });
             try {
                 await page.goto(`${tourDemo}/machines`);
                 await step(page, 1);

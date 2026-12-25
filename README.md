@@ -89,14 +89,20 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 ### Tour
 
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. Highlights, hints and a checklist come with it.
+
+A tour leads through the app, step by step and from page to page:
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-machines-dark.png"><img src="docs/assets/tour-showcase-machines-light.png" alt="Tour: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-order-dark.png"><img src="docs/assets/tour-showcase-order-light.png" alt="Tour: a step waits for the site Lab, and says so after the reader chose Paris" width="100%"></picture>
+A step can wait until the reader has done it, and PowerShell checks what they entered:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-order-dark.png"><img src="docs/assets/tour-showcase-order-light.png" alt="Tour: the tour points at the field Name of an order form and says that srv-web01 is taken" width="100%"></picture>
+
+After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-checklist-dark.png"><img src="docs/assets/tour-showcase-checklist-light.png" alt="Tour: a hint at the button Export says what is new, and the checklist shows the first of three steps as done" width="100%"></picture>
-
-`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
-it. A step can wait until the reader has done it. Hints, highlights and a checklist come with it.
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)
 - Showcase app, a machine portal that explains itself: [Docs](https://powershell-universal-components.eize.dev/tour/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo)
