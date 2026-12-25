@@ -47,7 +47,7 @@
 //
 //   PSU_GANTT_DEMO_URL=https://psu.example.com/gantt node docs/site/screenshots.mjs
 //
-// The Tour showcase app's pages for docs/tour/demo.md, the README and the start page (tour-showcase-*): set
+// The Tour showcase app's pages for docs/tour/, the README and the start page (tour-showcase-*): set
 // PSU_TOUR_DEMO_URL to the app on a PSU instance (New-UDTourShowcase). Only those are taken then:
 //
 //   PSU_TOUR_DEMO_URL=https://psu.example.com/tour node docs/site/screenshots.mjs

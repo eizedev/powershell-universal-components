@@ -692,6 +692,10 @@ test("Tour: Got it takes a hint away, a script brings it back; a highlight ends 
     const hints = tourExample(page, "what-is-new-on-this-page");
     const points = page.locator(".driver-hint");
     await expect(points).toHaveCount(2);
+    // a point shows only while its component is on the screen
+    await expect(points.first()).toBeHidden();
+    await hints.example.scrollIntoViewIfNeeded();
+    await expect(points.first()).toBeVisible();
     const hint = page.locator(".driver-hint-popover");
     await points.first().click();
     await hint.getByRole("button", { name: "Close" }).click();

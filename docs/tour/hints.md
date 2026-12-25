@@ -6,7 +6,11 @@ description: "New-UDHintGroup and New-UDHighlight: points at components that are
 
 ## Hints
 
-A hint is a small point at a component. It opens a window on a click and never covers the page by itself.
+A hint is a small point at a component. It opens a window on a click and never covers the page by itself. In the
+[showcase app](demo.md), two of them wait at the buttons above the list:
+
+![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
+![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
 
 ### What is new on this page?
 
@@ -57,5 +61,10 @@ Without other parameters, it ends with a click on the page, Escape, the close bu
 after five seconds. A highlight and a tour also [end each other](events.md#start).
 
 Without a title and text, it only lights the component. It waits ten seconds for a component that loads later, or as long as `-WaitForElement` says, and the page stays usable meanwhile.
+
+The [showcase app](demo.md) leads to the machine that needs a restart, with a title and a link in the window:
+
+![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
+![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
 Next: [Checklist](checklist.md).
