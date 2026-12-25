@@ -5,7 +5,7 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-25
+## [0.1.0] - 2026-12-26
 
 ### Added
 
