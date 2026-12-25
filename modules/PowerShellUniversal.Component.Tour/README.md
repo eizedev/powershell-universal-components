@@ -40,5 +40,5 @@ their browser. See [Security](https://powershell-universal-components.eize.dev/t
 
 ## License
 
-MIT. Includes driver.js (MIT) and PSU's universal-dashboard helper (ISC); their licence texts are in
-`THIRD-PARTY-NOTICES.txt` of the built module.
+MIT. Includes driver.js (MIT) and PSU's universal-dashboard helper (ISC); `THIRD-PARTY-NOTICES.txt` of the
+built module has the notices.

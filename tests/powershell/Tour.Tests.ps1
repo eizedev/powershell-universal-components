@@ -91,6 +91,8 @@ Describe 'What does not fit together' {
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
         @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
+        @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a)*b' } }
+        @{ Case = 'two groups of one name'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<a>x)(?<a>y)' } }
         @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
         @{ Case = 'a tour with -NoClose and -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Buttons Next, Close -Steps { New-UDTourStep a } } }

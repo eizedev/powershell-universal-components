@@ -41,11 +41,18 @@ function chosenRadio(element) {
     return element.querySelectorAll('input[type="radio"]').length > 1 ? element.querySelector('input[type="radio"]:checked') : undefined;
 }
 
+/** The field of a component. Of several, such as in a form, the first one that is no secret. */
+function fieldIn(element) {
+    if (element.matches(FIELDS)) return element;
+    const fields = [...element.querySelectorAll(FIELDS)];
+    return fields.length > 1 ? fields.find(({ type }) => type !== "password" && type !== "hidden") : fields[0];
+}
+
 /** What the reader entered in the element, as text: "true" or "false" for a checkbox. */
 export function valueOf(element) {
     const radio = chosenRadio(element);
     if (radio !== undefined) return radio?.value ?? "";
-    const field = element.matches(FIELDS) ? element : element.querySelector(FIELDS);
+    const field = fieldIn(element);
     if (!field) return element.textContent.trim();
     return /^(checkbox|radio)$/.test(field.type) ? String(field.checked) : field.value;
 }

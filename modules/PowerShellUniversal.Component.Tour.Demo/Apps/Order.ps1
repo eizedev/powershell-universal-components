@@ -18,10 +18,10 @@ New-UDPage -Name 'Order' -Url '/order' -Content {
             New-UDSwitch -Id 'backup' -Label 'Backup every night'
             New-UDButton -Id 'sendOrder' -Text 'Order' -OnClick {
                 $name = (Get-UDElement -Id 'name').value
-                # the server checks again: a tour is no lock
-                $isRight = $name -match $nameRule
+                # the server checks again: a tour is no lock, and the browser may send anything, such as a list
+                $isRight = $name -is [string] -and $name -cmatch $nameRule
                 $answer = $isRight ? "The machine $name is ordered." : 'Please type a name of 3 to 15 small letters, digits and hyphens.'
-                Set-UDElement -Id 'result' -Content { New-UDAlert -Id 'orderResult' -Severity ($isRight ? 'success' : 'error') -Text $answer }
+                Set-UDElement -Id 'result' -Content { New-UDAlert -Severity ($isRight ? 'success' : 'error') -Text $answer }
             }
         }
         New-UDElement -Tag div -Id 'result' -Attributes @{ style = @{ marginTop = '16px'; maxWidth = '480px' } }

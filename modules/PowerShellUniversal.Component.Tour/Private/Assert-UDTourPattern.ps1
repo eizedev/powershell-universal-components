@@ -21,9 +21,13 @@ function Assert-UDTourPattern {
     $other = [regex]::Match($bare, '\[(?:[^\]\[\\]|\\.)*-\[|\\a').Value
     # .NET lets a start, an end or a word boundary repeat
     $repeated = [regex]::Match($plain, '(?:(?<!\\)[\^$]|\\[bB])(?:[*+?]|\{\d)').Value
-    $foreign = $escape, $group, $other, $repeated | Where-Object { $_ } | Select-Object -First 1
+    # it lets a look back repeat too, and two groups share a name
+    $look = [regex]::Match($plain, '\(\?<[=!][^()]*\)(?:[*+?]|\{\d)').Value
+    $names = [regex]::Matches($plain, '\(\?<([A-Za-z_]\w*)>') | Group-Object -Property { $_.Groups[1].Value } -CaseSensitive
+    $twice = ($names | Where-Object Count -GT 1 | Select-Object -First 1).Group.Value | Select-Object -Last 1
+    $foreign = $escape, $group, $other, $repeated, $look, $twice | Where-Object { $_ } | Select-Object -First 1
     if ($foreign) {
-        Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, has no '$foreign'. Upper and lower case never matter; ^ and `$ are the start and the end."
+        Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, cannot read '$foreign' here. Upper and lower case never matter; ^ and `$ are the start and the end."
     }
     try { $null = [regex]::new($Pattern) }
     catch { Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: the browser cannot read -ExpectedPattern '$Pattern'. $($_.Exception.InnerException.Message)" }

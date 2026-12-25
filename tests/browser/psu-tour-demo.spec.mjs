@@ -70,6 +70,15 @@ test.describe("tour demo showcase on PSU", () => {
         await expect(windowOf(page)).toContainText("4 of 4", { timeout: 15000 });
     });
 
+    test("without the tour, the order checks the name itself", async ({ page }) => {
+        await openSeen(page, "order");
+        for (const [name, answer] of [["SRV-NEW", "3 to 15"], ["srv-lab08", "is ordered"]]) {
+            await page.locator("#name").fill(name);
+            await page.locator("#sendOrder").click();
+            await expect(page.locator("#result")).toContainText(answer, { timeout: 15000 });
+        }
+    });
+
     test("the tour stays when the server's redirect to its page comes late and PSU builds the page again", async ({ page }) => {
         // holds back what the server sends over its live connection
         await page.routeWebSocket(/.*/, (socket) => {

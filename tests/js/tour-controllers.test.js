@@ -13,6 +13,7 @@ const { createTour } = await import(`${components}/tourController.js`);
 const { keepController } = await import(`${components}/keep.js`);
 const { createChecklist } = await import(`${components}/checklistController.js`);
 const { createHighlight } = await import(`${components}/highlightController.js`);
+const { createHints } = await import(`${components}/hintsController.js`);
 const { isReady } = await import(`${components}/steps.js`);
 const { onSignal, signal, startTour } = await import(`${components}/signals.js`);
 
@@ -360,6 +361,65 @@ test("a step asks for nothing once its value is right or it was done, but an act
     for (const advanceOn of ["Submit", "KeyPress", "Click"]) assert.equal(ready("lab", { ...site, advanceOn }), false, advanceOn);
     assert.equal(ready("x", { advanceOn: "Change" }), false);
     assert.equal(ready("x", { advanceOn: "Change" }, { wasDone: true }), true);
+});
+
+/** Every text in the options driver.js gets, also in what it is told later. */
+function textsIn(value, found = []) {
+    if (typeof value === "string") found.push(value);
+    else if (value && typeof value === "object") for (const [key, part] of Object.entries(value)) if (key !== "data" && !/label/i.test(key)) textsIn(part, found);
+    return found;
+}
+
+test("no text of an app reaches driver.js as HTML", async () => {
+    const evil = "<img src=x onerror=alert(1)>";
+    const texts = (names) => Object.fromEntries(names.map((name) => [name, `${name}${evil}`]));
+    const count = (options, names) => {
+        const all = textsIn(options);
+        assert.ok(!all.some((text) => text.includes("<img")), all.find((text) => text.includes("<img")));
+        for (const name of names) assert.ok(all.some((text) => text.includes(`${name}&lt;img`)), `${name} is there`);
+    };
+    const labels = texts(["next", "previous", "done", "progress", "checklist", "checklistProgress", "launcherProgress", "gotIt"]);
+    const step = ["title", "text", "instruction", "nextText", "previousText", "doneText"];
+    const tour = tourOf({ labels, steps: [texts(step), texts(step)] });
+    tour.run({ action: "start" });
+    await settled();
+    count(drivers[0].options, [...step, "next", "previous", "done", "progress"]);
+    // the step the reader is on gets its instruction anew
+    for (const { popover } of drivers[0].options.steps) assert.ok(popover.instruction.startsWith("instruction&lt;img"));
+
+    const list = ["title", "text", "launcherText", "completeTitle", "completeText", "completeLauncherText"];
+    checklistOf({ labels, ...texts(list), items: [{ name: "a", title: `item${evil}`, text: `about${evil}` }] });
+    await settled();
+    count(lists[0].options, [...list, "item", "about", "checklistProgress", "launcherProgress"]);
+
+    const groups = [];
+    globalThis.window.__psuTour.hints = (options) => (groups.push(options), { show() {}, hide() {}, refresh() {}, getActive: () => undefined });
+    globalThis.MutationObserver ??= class { observe() {} disconnect() {} };
+    globalThis.CSS ??= { escape: String };
+    const hints = createHints(place({ id: "hints", labels, hints: [{ name: "a", element: "x", ...texts(["title", "text", "buttonText"]) }, { name: "b", element: "x", title: "b" }] }));
+    await settled();
+    hints.destroy();
+    count(groups[0], ["title", "text", "buttonText", "gotIt"]);
+});
+
+test("-NoClose: no button and no key closes the tour", async () => {
+    const tour = tourOf({ noClose: true, buttons: ["Next", "Close"] });
+    tour.run({ action: "start" });
+    await settled();
+    assert.equal(drivers[0].options.allowClose, false);
+    assert.deepEqual(drivers[0].options.showButtons, ["next"]);
+    globalThis.window.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    assert.equal(tour.read().active, true);
+});
+
+test("a web address of an item opens without a way back to the app", async () => {
+    const opened = [];
+    globalThis.window.open = (...what) => opened.push(what);
+    checklistOf({ items: [{ name: "a", title: "a", href: "https://example.com/" }] });
+    await settled();
+    lists[0].options.items[0].action();
+    await settled();
+    assert.deepEqual(opened, [["https://example.com/", "_blank", "noopener"]]);
 });
 
 test("a signal says whether someone took it", () => {

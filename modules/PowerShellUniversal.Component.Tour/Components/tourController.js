@@ -140,7 +140,7 @@ class Tour {
     /** Leads to the page of a step; the tour goes on there, in this component or in the one on that page. */
     #travel(index, isNew) {
         const { page } = this.#steps[index];
-        saveJourney(this.#id, index, isNew);
+        saveJourney(this.#props, index, isNew);
         if (this.#run) this.#put(true);
         setTimeout(() => {
             if (!isOnPage(page)) openPage(page);
@@ -151,17 +151,17 @@ class Tour {
 
     /** Ends a tour whose next page has no component to go on with. */
     #getLost(index) {
-        if (readJourney(this.#id)?.index !== index) return;
-        endJourney(this.#id);
+        if (readJourney(this.#props)?.index !== index) return;
+        endJourney(this.#props);
         console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", which has no New-UDTour with this -Id.`);
         callEndpoint(this.#props.onClose, { ...this.#payload(index), reason: "page" });
     }
 
     /** Goes on with a tour that was on its way to this page. */
     #arrive() {
-        const { index, isNew } = readJourney(this.#id, currentPage()) ?? {};
+        const { index, isNew } = readJourney(this.#props, currentPage()) ?? {};
         if (index === undefined || this.#isGone || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
-        endJourney(this.#id);
+        endJourney(this.#props);
         this.#start(index, !isNew);
         return true;
     }
@@ -300,7 +300,7 @@ class Tour {
         nudge: ({ text }) => this.#nudge(text),
         reset: async () => {
             this.#ended = null;
-            endJourney(this.#id);
+            endJourney(this.#props);
             await this.#store.write(null);
         }
     };
@@ -314,7 +314,7 @@ class Tour {
     destroy() {
         this.#isGone = true;
         if (!this.#run) return;
-        saveRebuild(this.#id, this.#run.index, this.#run.page);
+        saveRebuild(this.#props, this.#run.index, this.#run.page);
         this.#put(true);
     }
 

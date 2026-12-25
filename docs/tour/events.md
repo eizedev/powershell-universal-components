@@ -102,9 +102,14 @@ New-UDTour -Id 'welcome' -AutoStart -Steps $steps -OnClose {
 
 - A tour is help, not a lock. A reader can end it, skip a step or change what the browser remembers.
   Check rights and values in the script that does the work, not in `-OnCheck`.
-- `$EventData` comes from the browser. Treat it like user input.
+- `$EventData` and the answer of `Get-UDElement` come from the browser. Treat them like user input: check the
+  type too, since `-match` on a list is true when one entry fits.
+- `-OnCheck` gets what the element holds. For a form or a card that is its first field, never a password beside others.
+- Do not build an `-Element` from data others write, unless it is a plain word: any other text is a CSS selector.
+- The names of items and hints stay in the browser. Without `-Name`, an item has its title there: name it when the
+  title says something about a person.
 - Titles and texts show as plain text, also when they come from your data.
 - A checklist item opens only pages of the app and addresses with `http://` or `https://`.
-- The module makes no network requests of its own.
+- The module calls only the app's PSU server: your scripts, and the answer to `Get-UDElement`.
 
 Next: [Themes and accessibility](themes.md), [Reference](reference.md).

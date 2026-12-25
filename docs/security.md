@@ -79,7 +79,7 @@ the most an Excel cell holds.
   `-AllowedUrl` limits it; an allowed server may redirect elsewhere ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
   commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
   opens only when a reader clicks it.
-- **Tour** makes none, except the pictures an app's own `-Content` names.
+- **Tour** calls only the PSU server. An app's own `-Content` can load more, such as pictures.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
   ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media and tour showcases make none.

@@ -70,7 +70,7 @@ async function finishedElsewhere({ items = [], storage, storageKey }, { complete
     for (const { name, tour, noAutoComplete } of items) {
         if (!tour || noAutoComplete || completed.includes(name)) continue;
         const seen = await storeOf("tour", { id: tour, storage, storageKey }).read();
-        if (seen?.state === "finished" && seen.at > Math.max(since, unticked[name] ?? 0)) names.push(name);
+        if (seen?.state === "finished" && seen.at > Math.max(since, Object.hasOwn(unticked, name) ? unticked[name] : 0)) names.push(name);
     }
     return names;
 }

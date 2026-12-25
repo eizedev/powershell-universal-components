@@ -2,7 +2,10 @@
  * What readers have seen, per app, kind and id. The only place so far is the browser; another one
  * needs the same two functions, and may answer later.
  */
-const keyOf = (kind, id, own) => ["psu-tour", window.baseUrl || "", kind, id, own].filter((part) => part !== undefined && part !== null && part !== "").join("|");
+const keyOf = (kind, { id, storageKey }) => ["psu-tour", window.baseUrl || "", kind, id, storageKey]
+    .filter((part) => part !== undefined && part !== null && part !== "")
+    // "a|b" is another id than "a" with the key "b"
+    .map((part) => String(part).replace(/[%|]/g, encodeURIComponent)).join("|");
 
 function readJson(area, key) {
     try {
@@ -31,7 +34,7 @@ function memory(key) {
 }
 
 /** The store of one component: -Storage, and -StorageKey, which keeps people who share a browser apart. */
-export const storeOf = (kind, { id, storage, storageKey }) => (storage === "None" ? memory : browser)(keyOf(kind, id, storageKey));
+export const storeOf = (kind, props) => (props.storage === "None" ? memory : browser)(keyOf(kind, props));
 
 /** A record counts only for the version it was written for. */
 export const isCurrent = (record, version) => Boolean(record) && (record.version ?? "") === (version ?? "");
@@ -55,19 +58,19 @@ export function doneItems(record, { version, items = [] }) {
     return [...new Set([...kept.filter((name) => known.has(name)), ...items.filter((item) => item.completed).map((item) => item.name)])];
 }
 
-// a tour on its way to another page, or whose page PSU is building again; older ones are left from a page that never came
+// The tour is its props, of which -Id and -StorageKey count: a tour on its way to another page, or whose page PSU is building again; older ones are left from a page that never came
 const FRESH = 60000;
 const FRESH_REBUILD = 10000;
 
 /** `isNew`: the app has not heard yet that the tour starts. */
-export const saveJourney = (id, index, isNew = false) => writeJson("sessionStorage", keyOf("journey", id), { index, isNew, at: Date.now() });
+export const saveJourney = (tour, index, isNew = false) => writeJson("sessionStorage", keyOf("journey", tour), { index, isNew, at: Date.now() });
 /** PSU took the page away under a running tour, which goes on only when the same page comes back. */
-export const saveRebuild = (id, index, page) => writeJson("sessionStorage", keyOf("journey", id), { index, page, at: Date.now() });
-export const endJourney = (id) => writeJson("sessionStorage", keyOf("journey", id), null);
+export const saveRebuild = (tour, index, page) => writeJson("sessionStorage", keyOf("journey", tour), { index, page, at: Date.now() });
+export const endJourney = (tour) => writeJson("sessionStorage", keyOf("journey", tour), null);
 
 /** Where a tour is on its way to, { index, isNew }, or null. */
-export function readJourney(id, page) {
-    const journey = readJson("sessionStorage", keyOf("journey", id));
+export function readJourney(tour, page) {
+    const journey = readJson("sessionStorage", keyOf("journey", tour));
     if (!journey || !Number.isInteger(journey.index)) return null;
     const isRebuild = journey.page !== undefined;
     if (isRebuild && journey.page !== page) return null;

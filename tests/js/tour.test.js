@@ -6,7 +6,7 @@ import { addressOf, currentPage, isOnPage, linkOf } from "../../modules/PowerShe
 import { eventsOf, isKey, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
 import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, saveRebuild, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
 import { asHtml, asPattern, fill } from "../../modules/PowerShellUniversal.Component.Tour/Components/text.js";
-import { valuesOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/target.js";
+import { valueOf, valuesOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/target.js";
 import { verdictOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/verdict.js";
 import { parseCommand } from "../../modules/PowerShellUniversal.Component.Tour/Components/parseCommand.js";
 
@@ -38,6 +38,9 @@ test("pages: below the app's address, with or without a slash at the end", () =>
     assert.equal(currentPage(), "/orders");
     for (const page of ["/orders", "/Orders/", "/orders?id=1", undefined, ""]) assert.ok(isOnPage(page), String(page));
     assert.ok(!isOnPage("/order"));
+    globalThis.window.location.pathname = "/shop/%C3%BCber%20uns";
+    assert.ok(isOnPage("/über uns"));
+    globalThis.window.location.pathname = "/shop/orders";
     assert.equal(addressOf("/customers"), "/shop/customers");
     globalThis.window.location.pathname = "/shop";
     assert.equal(currentPage(), "/");
@@ -138,18 +141,35 @@ test("the store: per app, kind, id and person; None forgets with the page; a bro
 
 test("a tour on its way to another page is found there, but not one from long ago", (t) => {
     t.mock.timers.enable({ apis: ["Date"], now: 1000 });
-    saveJourney("welcome", 3);
-    assert.deepEqual(readJourney("welcome"), { index: 3, isNew: false });
-    assert.equal(readJourney("other"), null);
+    saveJourney({ id: "welcome" }, 3);
+    assert.deepEqual(readJourney({ id: "welcome" }), { index: 3, isNew: false });
+    assert.equal(readJourney({ id: "other" }), null);
     t.mock.timers.setTime(1000 + 61000);
-    assert.equal(readJourney("welcome"), null);
-    saveJourney("welcome", 1);
-    endJourney("welcome");
-    assert.equal(readJourney("welcome"), null);
+    assert.equal(readJourney({ id: "welcome" }), null);
+    saveJourney({ id: "welcome" }, 1);
+    endJourney({ id: "welcome" });
+    assert.equal(readJourney({ id: "welcome" }), null);
     // a page that PSU builds again: the tour goes on there, and on no other page
-    saveRebuild("welcome", 2, "/orders");
-    assert.deepEqual(readJourney("welcome", "/orders"), { index: 2, isNew: false });
-    assert.equal(readJourney("welcome", "/machines"), null);
+    saveRebuild({ id: "welcome" }, 2, "/orders");
+    assert.deepEqual(readJourney({ id: "welcome" }, "/orders"), { index: 2, isNew: false });
+    assert.equal(readJourney({ id: "welcome" }, "/machines"), null);
+});
+
+test("the store: parts and names that look alike stay apart", async () => {
+    await storeOf("tour", { id: "a|b" }).write(1);
+    assert.equal(await storeOf("tour", { id: "a", storageKey: "b" }).read(), null);
+    saveJourney({ id: "t", storageKey: "anna" }, 2);
+    assert.equal(readJourney({ id: "t", storageKey: "ben" }), null);
+    const dismissed = JSON.parse('{"__proto__":""}');
+    assert.equal(isDismissed({ dismissed }, {}, { name: "__proto__" }), true);
+    assert.equal(isDismissed({ dismissed: {} }, {}, { name: "constructor" }), false);
+});
+
+test("the value of a form is its first field, never a password beside others", () => {
+    const form = (...types) => ({ matches: () => false, textContent: "Sign in", querySelectorAll: (css) => (css.includes("radio") ? [] : types.map((type) => ({ type, value: `a ${type}` }))) });
+    assert.equal(valueOf(form("password", "hidden", "text")), "a text");
+    assert.equal(valueOf(form("password", "password")), "Sign in");
+    assert.equal(valueOf(form("password")), "a password", "the step is about this field");
 });
 
 test("a command is a JSON object", () => {

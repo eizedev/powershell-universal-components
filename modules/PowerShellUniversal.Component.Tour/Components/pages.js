@@ -5,7 +5,15 @@ import { safeUrl } from "../../../shared/js/address.js";
  * follows the browser's history, so a new entry changes the page without loading the app again.
  */
 const base = () => String(window.baseUrl || "").replace(/\/+$/, "");
-const tidy = (path) => `/${String(path).split(/[?#]/)[0].replace(/^\/+|\/+$/g, "")}`.toLowerCase();
+/** The browser writes a space or an umlaut of an address as %20 or %C3%BC, an app as it is. */
+function plain(path) {
+    try {
+        return decodeURI(path);
+    } catch {
+        return path;
+    }
+}
+const tidy = (path) => `/${plain(String(path)).split(/[?#]/)[0].replace(/^\/+|\/+$/g, "")}`.toLowerCase();
 
 /** The page the reader is on, without the app's own address: "/orders". */
 export function currentPage() {

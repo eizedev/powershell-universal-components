@@ -51,7 +51,7 @@ export function createHints({ props, element, showContent }) {
 
     const { id } = props();
     // driver.js gives a beacon no id, so a class says whose it is
-    const mark = `udtour-hints-${id}`;
+    const mark = `udtour-hints-${id}`.replace(/\s+/g, "-");
     const markOf = (name) => `udtour-hint-${all().findIndex((hint) => hint.name === name)}`;
     const all = () => props().hints ?? [];
     const labels = () => labelsOf(props().locale, props().labels);
@@ -59,7 +59,8 @@ export function createHints({ props, element, showContent }) {
     /** Changes what is dismissed: { <name>: <version of the hint> }. */
     function save(change) {
         const group = props();
-        const dismissed = { ...(isCurrent(record, group.version) ? record.dismissed : {}) };
+        // without a prototype, any name can be a key
+        const dismissed = Object.assign(Object.create(null), isCurrent(record, group.version) ? record.dismissed : {});
         change(dismissed);
         record = { version: group.version, dismissed };
         storeOf("hints", group).write(record);

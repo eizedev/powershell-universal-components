@@ -11,15 +11,15 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
 #endregion
 
 #region order
-$nameRule = '^[a-z][a-z0-9-]{2,14}$'
+$nameRule = '\A[a-z][a-z0-9-]{2,14}\z'
 New-UDTour -Id 'firstOrder' -Steps {
     New-UDTourStep -Element 'site' -Title 'Your first order' -Text 'It starts with the site. The lab is free of charge.' -Instruction 'Choose Lab.' -AdvanceOn Change -ExpectedValue 'Lab' -Feedback 'Please choose Lab for this first order.' -AdvanceDelay 500 -Page '/order'
     New-UDTourStep -Element 'name' -Title 'Name' -Text 'Small letters, digits and hyphens. Try srv-web01 to see what happens to a name that is taken.' -Page '/order' -OnCheck {
-        if ($EventData.value -notmatch $nameRule) { return 'Please type 3 to 15 small letters, digits and hyphens.' }
+        if ($EventData.value -cnotmatch $nameRule) { return 'Please type 3 to 15 small letters, digits and hyphens.' }
         if ($EventData.value -in 'srv-web01', 'srv-web02', 'srv-sql01') { return "$($EventData.value) is taken. Please type another name." }
     }
     New-UDTourStep -Element 'sendOrder' -Title 'Send it' -Text 'In this showcase the order goes nowhere.' -Instruction 'Click Order.' -AdvanceOn Click -Page '/order'
-    New-UDTourStep -Element 'orderResult' -Title 'That was it' -Text 'Your order is on its way.' -Page '/order'
+    New-UDTourStep -Element 'result' -Title 'That was it' -Text 'Your order is on its way.' -Page '/order'
 } -OnFinish { Show-UDToast -Message 'The first order is done.' }
 #endregion
 

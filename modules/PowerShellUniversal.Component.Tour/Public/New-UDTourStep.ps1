@@ -11,6 +11,7 @@ function New-UDTourStep {
         The heading of the step.
     .PARAMETER Element
         What the step points at: the -Id of a PSU component, or a CSS selector such as '.MuiAppBar-root'.
+        For an -Id made from data, leave out letters such as '#', '.', ',' and spaces: a text with one of them is read as a selector.
         Without it, the window stands in the middle of the page. New-UDDynamic has no element of its own: name a component in it.
     .PARAMETER Name
         The step's name, for Start-UDTour -Step and in $EventData.step.

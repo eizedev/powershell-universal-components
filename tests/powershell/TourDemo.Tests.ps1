@@ -61,7 +61,7 @@ Describe 'Tour demo module' {
         }
         It 'points only at components that are on the page of the step' {
             # drawn later: a cell of the table, the result of the order, the field in the modal
-            $later = 'state-srv-web02', 'orderResult', 'reason'
+            $later = 'state-srv-web02', 'reason'
             $found = foreach ($page in $script:shown.Keys) {
                 foreach ($step in $script:shown[$page].steps + $script:shown[$page].hints | Where-Object { $_.element -and $_.element -notin $later }) {
                     $on = $step.page ? $step.page : $page
