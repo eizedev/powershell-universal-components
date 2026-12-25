@@ -182,7 +182,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powe
 ## Requirements
 
 PowerShell Universal 2026.2 or 2026.3 with PowerShell 7.6 or later for Pivot and 7.4 or later for the
-other modules, and a desktop browser. Which browsers, and what was tested: [Compatibility](compatibility.md).
+other modules, and a desktop browser. What was tested, and which versions Tour needs: [Compatibility](compatibility.md).
 
 ## Questions and stability
 
