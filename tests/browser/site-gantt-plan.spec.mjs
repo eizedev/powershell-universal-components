@@ -394,3 +394,56 @@ test("Gantt: a far date from a phase loaded on demand, or from the form, leaves 
     await checkScale();
     expect((await app.read()).tasks.find((t) => t.id === "d").end).toBe("9999-12-31");
 });
+
+test("Gantt: the browser asks before the page is left only while a change is saved", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const asks = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+    expect(await asks()).toBe(false);
+    await app.mode({ ms: 1500 });
+    await drag(page, chart, "Delta");
+    await expect(saving(chart)).toHaveText("Saving…");
+    expect(await asks()).toBe(true);
+    await expect.poll(async () => (await app.read()).running).toBe(0);
+    await expect.poll(asks).toBe(false);
+});
+
+test("Gantt: Get-UDElement gets the view and the selected task, never its fields, its details or the other tasks", async ({ page }) => {
+    await page.addInitScript(() => {
+        const topics = new Map();
+        window.UniversalDashboard = {
+            subscribe: (topic, run) => { const token = { topic, run }; topics.set(token, topic); return token; },
+            unsubscribe: (token) => topics.delete(token),
+            publish: (topic, event) => [...topics.keys()].filter((t) => t.topic === topic).forEach((t) => t.run(topic, event))
+        };
+    });
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS.map((t) => ({ ...t, fields: { salary: "secret-field" }, details: [{ label: "Note", kind: "text", value: "secret-detail" }] })), [], { columns: [{ name: "title" }, { name: "salary", label: "Salary" }] });
+    await row(chart, "Beta").click();
+    const state = () => page.evaluate(() => {
+        let answer;
+        window.UniversalDashboard.publish(window.app.id, { type: "requestState", callback: (s) => { answer = s; } });
+        return answer;
+    });
+    await expect.poll(async () => (await state()).selected?.id).toBe("b");
+    const now = await state();
+    expect(Object.keys(now).sort()).toEqual(["enlarged", "hiddenTypes", "panelCollapsed", "scale", "search", "selected", "view"]);
+    expect(JSON.stringify(now)).not.toMatch(/secret|Alpha/);
+});
+
+test("Gantt: the export holds the tasks the search shows, and the roadmap offers no edit", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await app.start(TASKS, [{ source: "a", target: "b" }], { ...JSON_ONLY, search: true, views: ["plan", "roadmap"] });
+    await expect(chart.getByRole("button", { name: "Add task" })).toBeVisible();
+    await chart.getByRole("searchbox").fill("Beta");
+    await expect(row(chart, "Alpha")).toHaveCount(0);
+    const { tasks, links: lines } = await file(page, chart);
+    expect([tasks.map((t) => t.id), lines]).toEqual([["p", "b"], []]);
+    await chart.getByRole("searchbox").fill("");
+    await chart.getByRole("button", { name: "Roadmap" }).click();
+    await expect(chart.getByRole("button", { name: "Add task" })).toHaveCount(0);
+    await bar(chart, "Delta").click();
+    await page.keyboard.press("Delete");
+    await bar(chart, "Delta").dblclick();
+    await expect(chart.locator("dialog")).toHaveCount(0);
+    expect((await app.read()).calls).toBe(0);
+});
