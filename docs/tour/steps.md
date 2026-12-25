@@ -83,6 +83,8 @@ the step. The text shows in the window, as in the showcase app:
 ![The page Order in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-light.png#only-light)
 ![The page Order in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-dark.png#only-dark)
 
+A check for a taken name:
+
 ```powershell
 New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
     if (Get-Machine -Name $EventData.value) { "$($EventData.value) is taken. Please type another name." }
@@ -132,7 +134,7 @@ console says so.
 ![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
 
-The parts it takes:
+In your app, such a tour looks like this:
 
 ```powershell
 New-UDTour -Id 'restart' -Steps {
@@ -146,6 +148,11 @@ New-UDTour -Id 'restart' -Steps {
 When the reader goes back, `-OnEnter` of the earlier step runs again.
 
 ## PSU components in a window
+
+In the showcase app, a link stands below the text:
+
+![The page Building blocks in the light theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
+![The page Building blocks in the dark theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
 
 `-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
 a line break stays, and HTML shows as it is written.

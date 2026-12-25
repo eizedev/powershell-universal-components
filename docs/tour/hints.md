@@ -57,14 +57,14 @@ New-UDButton -Text 'What needs me?' -OnClick {
 }
 ```
 
-The [showcase app](demo.md) does the same, with a title and a link in the window:
-
-![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
-![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
-
 Without other parameters, it ends with a click on the page, Escape, the close button or `Hide-UDHighlight`. `-HideAfter 5000` ends it
 after five seconds. A highlight and a tour also [end each other](events.md#start).
 
 Without a title and text, it only lights the component. It waits ten seconds for a component that loads later, or as long as `-WaitForElement` says, and the page stays usable meanwhile.
+
+The [showcase app](demo.md) leads to the machine that needs a restart, with a title and a link in the window:
+
+![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
+![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
 Next: [Checklist](checklist.md).

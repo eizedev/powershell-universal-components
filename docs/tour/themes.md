@@ -19,8 +19,8 @@ each value, the first one set wins:
 
 --8<-- "examples/how-does-a-tour-take-my-app-s-colours.md"
 
-A tour of the [showcase app](demo.md) sets only the accent, the corners and the colour of the page around it,
-and words its own buttons:
+A tour of the [showcase app](demo.md) sets the accent, the corners and the colour of the page around it, words
+its own buttons and hides the progress:
 
 ![The page Building blocks in the light theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour with a green button dims the page in green](../assets/tour-showcase-look-dark.png#only-dark)
