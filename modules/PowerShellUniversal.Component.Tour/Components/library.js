@@ -8,9 +8,13 @@ import { hints } from "driver.js/hints";
  * them the controllers of the components on the page (keep.js).
  */
 export function library() {
-    window.__psuTour ??= { driver, hints, checklist, kept: new Map(), active: null };
+    window.__psuTour ??= { driver, hints, checklist, kept: new Map(), active: null, stopHighlight: null };
     return window.__psuTour;
 }
 
-/** One tour at a time: ends the one that runs, also while it still waits for its first window. */
-export const stopRunningTour = () => library().kept.get(`tour|${library().active}`)?.controller.run({ action: "stop" });
+/** One tour or highlight at a time: ends the one that runs, also while it still waits for its first window. */
+export function stopRunning() {
+    const { kept, active, stopHighlight } = library();
+    kept.get(`tour|${active}`)?.controller.run({ action: "stop" });
+    stopHighlight?.();
+}

@@ -1,7 +1,7 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { LEFT, onEscape } from "./leave.js";
-import { library, stopRunningTour } from "./library.js";
+import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
@@ -11,7 +11,7 @@ import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
-import { watchPage } from "./watchPage.js";
+import { followElement, watchPage } from "./watchPage.js";
 
 // a click of the reader may already lead to the next page; only when it does not, the tour goes there
 const OWN_WAY = 250;
@@ -233,7 +233,7 @@ class Tour {
     #start(index = 0, isGoingOn = false) {
         if (this.#isGone || !this.#steps.length) return;
         if (this.#run) this.#put(true);
-        stopRunningTour();
+        stopRunning();
         if (!isOnPage(this.#steps[index].page)) {
             this.#travel(index, !isGoingOn);
             return;
@@ -252,6 +252,7 @@ class Tour {
         window.addEventListener("popstate", () => setTimeout(() => this.#leaveOtherPage(), 0), { signal: away.signal });
         if (!isGoingOn) callEndpoint(props.onStart, this.#payload(index));
         this.#go(index, (d) => d.drive(index));
+        followElement(driver, away.signal);
     }
 
     async #startByItself() {

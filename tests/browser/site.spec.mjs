@@ -712,26 +712,29 @@ test("Tour: Got it takes a hint away, a script brings it back; a highlight ends 
     await expect(look.window).toHaveCount(0);
 });
 
-test("Tour: a highlight waits for a component that is not on the page yet", async ({ page }) => {
+test("Tour: a highlight waits for a component that is not on the page yet, and the page stays usable", async ({ page }) => {
     await openPage(page, "/tour/hints/");
     const { example, window, press } = tourExample(page, "which-field-is-it-about");
-    const field = example.locator("#change");
-    await expect(field).toBeVisible();
+    await expect(example.locator("#change")).toBeVisible();
     const show = (display) => example.evaluate((el, value) => el.querySelector("#change").parentElement.style.setProperty("display", value), display);
     await show("none");
     await press("What is missing?");
-    await expect(window.getByRole("status")).toHaveText("One moment...");
+    await example.locator("#owner").click();
+    await expect(example.locator("#owner")).toBeFocused();
+    await expect(window).toHaveCount(0);
     await show("");
     await expect(window).toContainText("Production needs one");
     await expect(page.locator(".driver-active-element").locator("#change")).toBeVisible();
-    await page.keyboard.press("ArrowRight");
-    await expect(window).toBeVisible();
+    // the page grows above it, and the light goes along
+    const gap = async () => (await page.locator(".udtour-ring").boundingBox()).y - (await page.locator(".driver-active-element").boundingBox()).y;
+    const before = await gap();
+    await example.evaluate((el) => el.style.setProperty("padding-top", "60px"));
+    await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(2);
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
     // ended while it still waits, it stays away
     await show("none");
     await press("What is missing?");
-    await expect(window).toBeVisible();
     await page.keyboard.press("Escape");
     await show("");
     await page.waitForTimeout(500);

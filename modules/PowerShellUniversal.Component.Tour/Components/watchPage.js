@@ -20,3 +20,17 @@ export function watchPage(look) {
         size.disconnect();
     };
 }
+
+/** Keeps the light and the window at their element while the page around it grows or shrinks. */
+export function followElement(driver, signal) {
+    let last = "";
+    const stop = watchPage(() => {
+        const element = driver.getActiveElement();
+        if (!element) return;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const now = [x, y, width, height].join();
+        if (now !== last && driver.isActive()) driver.refresh();
+        last = now;
+    });
+    signal.addEventListener("abort", stop);
+}

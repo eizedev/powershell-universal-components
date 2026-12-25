@@ -355,9 +355,9 @@
     opacity: var(--udtour-dim);
 }
 
-/* driver.js hides a footer without buttons, and with it the word that the window waits */
-.udtour .driver-popover-footer:has(> .udtour-status:not(:empty)) {
-    display: flex !important;
+/* a highlight without a word only lights its element */
+.udtour.udtour-wordless {
+    display: none !important;
 }
 
 .udtour .driver-popover-close-btn {

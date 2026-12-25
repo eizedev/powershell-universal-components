@@ -20,7 +20,7 @@ function New-UDHighlight {
     .PARAMETER Align
         Which edge of the element it lines up with: Start (without it), Center or End.
     .PARAMETER HideAfter
-        Ends by itself after this time, in milliseconds.
+        Ends by itself this long after it showed, in milliseconds.
     .PARAMETER NoClose
         The reader cannot end it; -HideAfter or Hide-UDHighlight does.
     .PARAMETER OverlayClick
@@ -35,7 +35,7 @@ function New-UDHighlight {
         What gets the keyboard focus: Popover (the window, without it), Element, or None.
     .PARAMETER WaitForElement
         How long to wait for an element that is not on the page yet, in milliseconds: 10000 without it.
-        Meanwhile the window says so in the middle of the page, and stays there when the element does not come.
+        The page stays usable meanwhile. After it, the window shows in the middle of the page.
         0 does not wait.
     .PARAMETER SmoothScroll
         The page glides to the element instead of jumping.
@@ -61,7 +61,7 @@ function New-UDHighlight {
     .PARAMETER Locale
         The language of the module's own texts, such as de-DE. Without it, the browser's. English and German are built in.
     .PARAMETER Labels
-        Texts to replace: close, waiting.
+        Texts to replace: close.
     .PARAMETER ClassName
         A CSS class for the window.
     .PARAMETER Style
@@ -105,7 +105,7 @@ function New-UDHighlight {
         [string]$ClassName,
         [hashtable]$Style
     )
-    Assert-UDTourLabel -Command 'New-UDHighlight' -Labels $Labels -Known 'close', 'waiting'
+    Assert-UDTourLabel -Command 'New-UDHighlight' -Labels $Labels -Known 'close'
     if ($NoClose -and $OverlayClick -eq 'Close') { Stop-UDTourCommand -Id 'NoClose' -Message 'New-UDHighlight: -NoClose and -OverlayClick Close exclude each other.' }
     $component = New-UDTourComponent -Type 'ud-highlight' -Id $Id
     Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name Element, Title, Text, Side, Align, HideAfter, NoClose, OverlayClick, Interaction, ScrollTo, Focus, WaitForElement, SmoothScroll, NoAnimation, Duration, OverlayColor, OverlayOpacity, StagePadding, StageRadius, PopoverOffset, Locale, Labels, ClassName, Style -Endpoint OnShow, OnHide -Cmdlet $PSCmdlet

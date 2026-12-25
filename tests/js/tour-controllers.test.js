@@ -32,7 +32,7 @@ function fakeDriver(options) {
     };
     let at = 0;
     const self = {
-        options, moves, isActive: () => isActive, getState: () => undefined, getActiveElement: () => undefined,
+        options, moves, isActive: () => isActive, getState: () => undefined, getActiveElement: () => undefined, refresh() {},
         drive: (index) => (moves.push("drive"), show(at = index)),
         moveNext: () => (moves.push("next"), at + 1 < options.steps.length ? show(++at) : self.destroy("done")),
         movePrevious: () => (moves.push("previous"), show(--at)),
@@ -85,7 +85,7 @@ beforeEach(() => {
     lists = [];
     const page = new EventTarget();
     const style = { getPropertyValue: () => "", setProperty() {} };
-    const element = { querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
+    const element = { matches: () => false, getBoundingClientRect: () => ({ width: 9, height: 9 }), querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
     element.parentElement = element;
     globalThis.window = Object.assign(page, { baseUrl: "", location: { pathname: "/machines" }, localStorage: area(), sessionStorage: area(), matchMedia: () => ({ matches: false }) });
     globalThis.document = { activeElement: null, body: null, getElementById: () => element, querySelector: () => null, querySelectorAll: () => [] };
@@ -96,6 +96,26 @@ beforeEach(() => {
         kept: new Map(), active: null
     };
 });
+
+const watchers = new Set();
+class Observer {
+    constructor(tell) { this.tell = () => tell([{ target: {} }]); }
+    observe() { watchers.add(this.tell); }
+    disconnect() { watchers.delete(this.tell); }
+}
+Object.assign(globalThis, { MutationObserver: Observer, ResizeObserver: Observer, requestAnimationFrame: setTimeout, cancelAnimationFrame: clearTimeout });
+
+/** A page without the elements the parts point at; add() brings them and tells who watches it. */
+function withoutElements() {
+    const { getElementById } = globalThis.document;
+    globalThis.document.getElementById = () => null;
+    return {
+        add() {
+            globalThis.document.getElementById = getElementById;
+            for (const tell of [...watchers]) tell();
+        }
+    };
+}
 
 const place = (props) => ({ props: () => props, element: () => ({}), showContent() {} });
 /** A component on the page as useController puts it there; `shown` is what it draws. */
@@ -208,14 +228,44 @@ test("Escape ends a tour also while the focus is in a field, but first closes an
     assert.equal(tour.read().active, false);
 });
 
-test("a highlight hidden while it waits for its element tells the app and stays away", async () => {
-    const hides = [];
-    const highlight = createHighlight(place({ id: "look", element: "later", onHide: (event) => hides.push(event.reason) }));
-    highlight.run({ action: "show", changes: {} });
-    highlight.run({ action: "hide" });
+test("while a highlight waits for its element, a script, a tour or another highlight ends it for good", async () => {
+    const enders = {
+        script: (look) => look.run({ action: "hide" }),
+        tour: () => tourOf({}).run({ action: "start" }),
+        highlight: () => createHighlight(place({ id: "other", waitForElement: 0 })).run({ action: "show", changes: {} })
+    };
+    for (const [name, ender] of Object.entries(enders)) {
+        const events = [];
+        const page = withoutElements();
+        const look = createHighlight(place({ id: "look", element: "later", onShow: () => events.push("show"), onHide: (event) => events.push(event.reason) }));
+        look.run({ action: "show", changes: {} });
+        assert.equal(look.read().active, true, name);
+        assert.equal(drivers.length, 0, "the page stays as it is meanwhile");
+        ender(look);
+        page.add();
+        await settled();
+        assert.deepEqual(events, ["stopped"], name);
+        assert.equal(look.read().active, false, name);
+        drivers.length = 0;
+    }
+});
+
+test("a highlight shows when its element comes, or after its patience, and -HideAfter counts from then", async () => {
+    const events = [];
+    const props = { id: "look", element: "later", hideAfter: 20, onShow: () => events.push("show"), onHide: () => events.push("hide") };
+    const page = withoutElements();
+    createHighlight(place(props)).run({ action: "show", changes: {} });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepEqual(events, []);
+    page.add();
     await settled();
-    assert.deepEqual(hides, ["stopped"]);
-    assert.equal(highlight.read().active, false);
+    assert.deepEqual(events, ["show"]);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.deepEqual(events, ["show", "hide"]);
+    withoutElements();
+    createHighlight(place({ ...props, waitForElement: 10 })).run({ action: "show", changes: {} });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(events, ["show", "hide", "show"]);
 });
 
 test("a checklist ticks a tour finished earlier or on another page, tells the app once, and a reset stays", async () => {
