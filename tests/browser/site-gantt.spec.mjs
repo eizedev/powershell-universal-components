@@ -505,6 +505,21 @@ test("Gantt: a phase without any colour of the app is grey, with a white title i
     expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [202, 206, 210] });
 });
 
+test("Gantt: the title of a phase is readable on each of the twelve default type colours and on its done part", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const low = [];
+    const types = Array.from({ length: 12 }, (_, i) => ({ name: `T${i + 1}`, label: `T${i + 1}` }));
+    for (const [i, { name }] of types.entries()) {
+        await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type: name, progress: 50 } : t)), [], { types });
+        await expect(bar(chart, "Phase").locator(`.udgt-type-${i + 1}`)).toBeVisible();
+        for (const theme of ["light", "dark"]) {
+            const { title, fill, done } = await phaseColours(page, chart, theme, {});
+            for (const [part, ground] of [["fill", fill], ["done part", done]]) if (contrast(title, ground) < 4.5) low.push(`${name} ${theme} ${part} ${contrast(title, ground).toFixed(2)}`);
+        }
+    }
+    expect(low).toEqual([]);
+});
+
 test("Gantt: a title colour an app sets counts for a phase of every colour", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type: "One", progress: 50 } : t)), [], { types: null });
