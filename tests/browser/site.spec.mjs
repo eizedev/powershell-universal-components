@@ -2030,6 +2030,18 @@ test("Perspective: the grid holds the rows and follows the switch", async ({ pag
     await expect.poll(theme).not.toBe(before);
 });
 
+// PSU sets no color-scheme on the page, unlike the site; without one, Perspective asks the operating system
+test("Perspective: status bar and settings follow the app, not the operating system", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await openPage(page, "/perspective/view/");
+    await page.addStyleTag({ content: "html, body, [data-md-color-scheme] { color-scheme: normal !important; }" });
+    const viewer = page.locator('[data-example="which-month-is-sunny-in-which-city"] perspective-viewer');
+    await expect(viewer.locator("#status_bar")).toHaveCSS("background-color", "rgb(255, 255, 255)", { timeout: 30000 });
+    await page.locator("[data-md-component=palette] label:visible").first().click();
+    await expect(viewer.locator("#status_bar")).toHaveCSS("background-color", "rgb(36, 37, 38)");
+    await expect(viewer.locator("#settings_panel")).toHaveCSS("background-color", "rgb(36, 37, 38)");
+});
+
 test("Perspective: the only view cannot be closed", async ({ page }) => {
     await openPage(page, "/perspective/view/");
     const viewer = page.locator('[data-example="which-month-is-sunny-in-which-city"] perspective-viewer');

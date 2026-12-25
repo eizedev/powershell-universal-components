@@ -69,6 +69,14 @@ function adjustStyles(viewer) {
     for (const tab of viewer ? viewer.querySelectorAll("perspective-viewer-tab") : []) adoptStyles(tab, SINGLE_TAB_FIX);
 }
 
+// The viewer's own interface (status bar, settings, menus) has a theme beside the one of its panel. Left
+// alone it follows the operating system, not the app.
+async function showTheme(viewer, mode) {
+    const theme = THEMES[mode] || THEMES.light;
+    await viewer.restoreWorkspace({ theme });
+    await viewer.restore({ theme });
+}
+
 // a new table in the viewer, on the first load or for other columns: the reader's layout may name columns
 // that are gone, so the view starts again from the parameters. Returns the entries it left out.
 async function showTable(viewer, table, prepared, latest, modeRef) {
@@ -77,6 +85,7 @@ async function showTable(viewer, table, prepared, latest, modeRef) {
     adjustStyles(viewer);
     const types = await columnTypes(table, latest.current, prepared.schema);
     const problems = [];
+    await showTheme(viewer, modeRef.current);
     await viewer.restore(viewerConfig(latest.current, prepared.columns, modeRef.current, types, problems));
     return problems;
 }
@@ -209,7 +218,7 @@ export default function Perspective(props) {
     useEffect(() => {
         const viewer = viewerRef.current;
         if (viewer && tableRef.current) {
-            viewer.restore({ theme: THEMES[mode] || THEMES.light }).then(() => adjustStyles(viewer)).catch(() => {});
+            showTheme(viewer, mode).then(() => adjustStyles(viewer)).catch(() => {});
         }
     }, [mode]);
 
