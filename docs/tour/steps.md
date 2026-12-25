@@ -91,8 +91,8 @@ New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
 }
 ```
 
-`$EventData.value` is what the element holds. When the script throws, the reader stays, and the window
-says that it could not be checked. PSU also shows the reader the text of the error. It can name a server
+`$EventData.value` is what the element holds. When the script throws or does not run, the reader stays, and the
+window says that it could not be checked. PSU also shows the reader the text of the error. It can name a server
 or an account, so catch the error and return a text of your own.
 
 An action whose end only your script knows goes on with `Step-UDTour`. `-From` names the step, so a second
@@ -149,12 +149,12 @@ When the reader goes back, `-OnEnter` of the earlier step runs again.
 
 ## PSU components in a window
 
-In the showcase app, a link stands below the text:
+`-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
+a line break stays, and HTML shows as it is written.
+
+In the showcase app, a highlight has a link below its text:
 
 ![The page Building blocks in the light theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
 ![The page Building blocks in the dark theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
-
-`-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
-a line break stays, and HTML shows as it is written.
 
 Next: [Hints and highlights](hints.md), [Start, remember and control](events.md).

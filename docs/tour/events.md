@@ -55,7 +55,7 @@ They work in the script of a component or a handler, for the reader who caused i
 | Command | What it does |
 | --- | --- |
 | `Start-UDTour`, `Stop-UDTour` | starts or ends a tour; ended this way, it does not count as seen |
-| `Step-UDTour` | goes on, as the button Next does |
+| `Step-UDTour` | goes on, without the checks of the button Next |
 | `Show-UDTourMessage` | shows a message in the current step |
 | `Reset-UDTour` | forgets that the reader has seen it |
 | `Show-UDHighlight`, `Hide-UDHighlight` | [highlights](hints.md#highlights) |

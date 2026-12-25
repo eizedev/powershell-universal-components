@@ -180,6 +180,7 @@ class Tour {
         if (this.#run === run) move(run.driver);
     }
 
+    /** The reader goes on: a wrong value or -OnCheck keeps them on the step. */
     async #next() {
         const run = this.#run;
         if (!run || run.busy) return;
@@ -187,9 +188,8 @@ class Tour {
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
         const target = run.driver.getActiveElement();
-        // an instruction holds the reader by itself, and a script may lead on; nobody can correct a value that is out of sight
-        const isAsked = !run.isMissing && (run.isReady || !step?.instruction);
-        if (isAsked && isWrong(target, step) && isShown(target)) {
+        // nobody can correct a value that is out of sight
+        if (!run.isMissing && isWrong(target, step) && isShown(target)) {
             this.#wrong(step, true);
             return;
         }
@@ -201,7 +201,13 @@ class Tour {
                 return;
             }
         }
-        await this.#go(index + 1, (driver) => driver.moveNext());
+        await this.#forward();
+    }
+
+    /** To the next step, without a check: also for a script that leads on. */
+    async #forward() {
+        const run = this.#run;
+        if (run && !run.busy) await this.#go(run.index + 1, (driver) => driver.moveNext());
     }
 
     #previous() {
@@ -311,7 +317,7 @@ class Tour {
         stop: () => this.#leave("stopped"),
         next: ({ from }) => {
             if (from && !this.#steps.some(({ name }) => name === from)) console.warn(`Step-UDTour: the tour "${this.#id}" has no step "${from}".`);
-            if (!from || this.#steps[this.#run?.index]?.name === from) this.#next();
+            if (!from || this.#steps[this.#run?.index]?.name === from) this.#forward();
         },
         nudge: ({ text }) => this.#nudge(text),
         reset: async () => {
