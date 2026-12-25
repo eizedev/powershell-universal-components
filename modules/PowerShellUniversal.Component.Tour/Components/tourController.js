@@ -211,6 +211,7 @@ class Tour {
         const run = this.#run;
         const { buttons, requireAction } = this.#props;
         const step = { buttons, requireAction, ...own };
+        run.isMissing = Boolean(step.element) && !target;
         run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons: step.buttons });
         run.mayLeave = !run.isReady && mustLeave(target, step);
         // driver.js holds the reader back as long as there is an instruction
@@ -227,7 +228,7 @@ class Tour {
                 const step = this.#steps[index];
                 run.step?.abort();
                 run.step = new AbortController();
-                if (index > run.index) run.done.add(run.index);
+                if (index > run.index && !run.isMissing) run.done.add(run.index);
                 run.index = index;
                 run.page = currentPage();
                 this.#ask(target, step, popover);
@@ -254,7 +255,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isReady: false, mayLeave: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, mayLeave: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {

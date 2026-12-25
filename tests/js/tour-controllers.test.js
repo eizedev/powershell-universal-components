@@ -498,14 +498,14 @@ function fieldOf(value, type = "text") {
     const field = Object.assign(new EventTarget(), {
         value, type, checked: true, isOpen: isList, querySelectorAll: () => [],
         matches: (css) => (isList && css.includes(".MuiSelect-select")) || (type === "radio" && css.includes(type)) || css === "input, textarea, select",
-        querySelector: (css) => ((css.includes("aria-expanded") && field.isOpen) || (type === "picker" && css.includes("Choose date")) ? {} : null),
+        querySelector: (css) => ((css.includes("aria-expanded") && field.isOpen) || (type === "picker" && css.includes("CalendarIcon")) ? {} : null),
         fire: (name, more) => field.dispatchEvent(Object.assign(new Event(name), more))
     });
     return field;
 }
 
 /** An entry of an opened list. */
-const entry = (isChosen) => ({ closest: () => ({ matches: () => false, textContent: isChosen ? "lab" : "Paris" }) });
+const entry = (isChosen) => ({ closest: (css) => (css.includes("option") ? { textContent: isChosen ? "lab" : "Paris" } : null) });
 /** A click or a key anywhere on the page. */
 const onPage = async (type, target, key) => {
     globalThis.document.dispatchEvent(Object.defineProperty(Object.assign(new Event(type), { key }), "target", { value: target }));
@@ -570,7 +570,7 @@ test("doing a step again counts once, though the page has no change event", asyn
         text.fire("focusout");
         assert.equal(typed.advanced(), 1, "a change event is for driver.js");
 
-        for (const [type, key] of [["click"], ["keydown", "Enter"], ["keyup", " "]]) {
+        for (const [type, key] of [["click"], ["keydown", "Enter"]]) {
             const chosen = stepAt(fieldOf("lab", "list"), step);
             await onPage(type, entry(true), key);
             assert.equal(chosen.advanced(), 1, `${type} ${key}`);
@@ -581,6 +581,14 @@ test("doing a step again counts once, though the page has no change event", asyn
     assert.equal(day.advanced(), 0);
     await onPage("click", { closest: (css) => (css.includes("MuiPickersDay") ? {} : null) });
     assert.equal(day.advanced(), 1);
+    // with a button OK, only that ends the choice
+    const ok = { contains: (target) => target.isOk };
+    const inPicker = (more) => ({ ...more, closest: (css) => (css.includes("MuiPickersLayout") ? { querySelector: () => ok } : {}) });
+    const date = stepAt(fieldOf("lab", "picker"), { requireAction: true });
+    await onPage("click", inPicker({ isOk: false }));
+    assert.equal(date.advanced(), 0);
+    await onPage("click", inPicker({ isOk: true }));
+    assert.equal(date.advanced(), 1);
     const radio = fieldOf("lab", "radio");
     const clicked = stepAt(radio, { requireAction: true, expectedValue: "true" });
     radio.fire("click");
@@ -594,6 +602,7 @@ test("what is no choice of the list's own entry does not count as doing it again
     await onPage("click", { closest: () => null });
     await onPage("click", entry(false));
     await onPage("keydown", entry(true), " ");
+    await onPage("keyup", entry(true), " "); // MUI opens with Space, and the key comes up on the chosen entry
     await onPage("keydown", entry(true), "ArrowDown");
     list.isOpen = false;
     await onPage("click", entry(true));

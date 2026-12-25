@@ -72,8 +72,8 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
-/** Whether the element is a date or time picker: MUI's says "Choose date" at its button, or on a phone at its field. */
-export const isDatePicker = (element) => Boolean(element.querySelector('.ant-picker-input, [aria-label^="Choose date"], [aria-label^="Choose time"]'));
+/** Whether the element is a date or time picker, in any language: MUI's has an icon, or on a phone a read-only field that opens it. */
+export const isDatePicker = (element) => Boolean(element.querySelector('.ant-picker-input, [data-testid="CalendarIcon"], [data-testid="ClockIcon"], .MuiInputBase-adornedEnd > input[readonly][aria-label]'));
 
 /** Whether the element changes its value without a DOM event: MUI's lists, and pickers. */
 export const isSilent = (element) => isDatePicker(element) || Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input"));

@@ -50,8 +50,10 @@ function New-UDTourStep {
         their like.
     .PARAMETER RequireAction
         The reader has to do what -AdvanceOn names once, also when the element holds the expected value already.
-        Without it, such a step asks for nothing. The same choice counts again; a ticked box has to be unticked
-        first, so say so in -Instruction. A step the reader did and went back to on the same page asks for nothing.
+        Without it, such a step asks for nothing. The same choice counts again, a text has to be typed anew. With
+        -ExpectedValue 'true', a ticked box has to be unticked first, so say so in -Instruction. Without -Instruction,
+        the window says to do the step in the page. A step the reader did and went back to on the same page asks for
+        nothing.
     .PARAMETER Strict
         Counts only an action the reader really made, not one a script on the page fired.
     .PARAMETER Feedback

@@ -7,11 +7,18 @@ import { isDatePicker, isSilent, valueOf, valuesOf } from "./target.js";
  */
 const CHOSEN_DAY = ".MuiPickersDay-root.Mui-selected, .ant-picker-date-panel .ant-picker-cell-selected";
 
-// MUI chooses with Enter when the key goes down, and with Space when it comes up
-const isChoice = ({ type, key }) => type === "click" || (type === "keydown" && key === "Enter") || (type === "keyup" && key === " ");
+// MUI chooses with Enter when the key goes down. Space only opens a list, and presses the day of a calendar as a click.
+const isChoice = ({ type, key }) => type === "click" || (type === "keydown" && key === "Enter");
 
-/** Whether a choice may be over: the text somebody types into a list's field is none yet. */
-const endsChoice = ({ type, key, target }) => type === "click" || (type === "keyup" && (key === "Enter" || (key === " " && !target.matches?.("input"))));
+/** The button OK of the picker an event is in, where the picker has one: on a phone, and with a time. */
+const okOf = ({ target }) => target.closest?.(".MuiPickersLayout-root")?.querySelector(".MuiPickersLayout-actionBar button:last-of-type");
+
+/** Whether a choice may be over: not while somebody types into a list's field, nor before the OK of a picker. */
+function endsChoice(event) {
+    const ok = okOf(event);
+    if (ok) return event.type === "click" && ok.contains(event.target);
+    return event.type === "click" || (event.type === "keyup" && event.key === "Enter");
+}
 
 /** The entry of a list an event is about: the one it happened on, or the one an autocomplete marks for the keyboard. */
 function entryOf({ key, target }) {
@@ -22,7 +29,7 @@ function entryOf({ key, target }) {
 /** Whether the event chooses once more what the element has chosen already. */
 function choosesAgain(event, element) {
     if (!isChoice(event)) return false;
-    if (isDatePicker(element)) return Boolean(event.target.closest?.(CHOSEN_DAY));
+    if (isDatePicker(element)) return event.type === "click" && (okOf(event) ? endsChoice(event) : Boolean(event.target.closest?.(CHOSEN_DAY)));
     // the element itself has aria-expanded from driver.js, for the window
     if (!element.querySelector('[aria-expanded="true"]')) return false;
     // not every PSU version marks the chosen entry of an autocomplete, but its field shows the same text
