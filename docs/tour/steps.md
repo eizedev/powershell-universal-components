@@ -21,8 +21,7 @@ without an id.
 element: `-ScrollTo` says where it comes to rest.
 
 An element may load later. The tour waits ten seconds for it, or as long as `-WaitForElement` says. After
-that the window shows in the middle of the page with Next, asks for no action, and `-OnCheck` does not run.
-`-WhenMissing Skip` leaves the step out instead.
+that the window shows in the middle of the page. `-WhenMissing Skip` leaves the step out instead.
 
 ## Steps the reader does
 
@@ -42,14 +41,9 @@ that the window shows in the middle of the page with Next, asks for no action, a
 - `-ExpectedValue` takes the values that are right. A list or a radio group has the text it shows or its
   value, a switch `true` or `false`. Upper and lower case do not matter. Point the step at the field: of a form,
   the first field counts.
-- A `Change` or `Input` step whose element holds the right value already asks for nothing: its instruction is gone,
-  and Next is free. The same goes for a step the reader did and went back to on the same page. Without the
-  button Next, the step still waits for the action.
-- `-RequireAction` asks for the action once, also when the right value is there. The reader may choose the same
-  entry again, but has to type a text anew. Without `-Instruction`, the window says to do the step in the page.
-  On `New-UDTour` it counts for every step with `-AdvanceOn`.
-- A ticked box has to be unticked first, so say it: `-ExpectedValue 'true' -RequireAction -Instruction 'Untick the
-  box and tick it again.'` Without `-ExpectedValue`, unticking it is enough.
+- A `Change` or `Input` step whose element holds the right value already asks for nothing, nor does a step the
+  reader did and went back to: its instruction is gone, and Next is free. Without the button Next, the step still waits
+  for the action.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.

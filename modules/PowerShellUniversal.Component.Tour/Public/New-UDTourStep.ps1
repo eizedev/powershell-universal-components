@@ -48,19 +48,13 @@ function New-UDTourStep {
     .PARAMETER Key
         With -AdvanceOn KeyPress, the key that counts, such as Enter. Without it, any key but Tab, Escape, Shift and
         their like.
-    .PARAMETER RequireAction
-        The reader has to do what -AdvanceOn names once, also when the element holds the expected value already.
-        Without it, such a step asks for nothing. The same choice counts again, a text has to be typed anew. With
-        -ExpectedValue 'true', a ticked box has to be unticked first, so say so in -Instruction. Without -Instruction,
-        the window says to do the step in the page. A step the reader did and went back to on the same page asks for
-        nothing.
     .PARAMETER Strict
         Counts only an action the reader really made, not one a script on the page fired.
     .PARAMETER Feedback
         What the window says when the value is wrong or the reader clicks elsewhere.
     .PARAMETER OnCheck
         Runs before the tour leaves the step for the next one. $EventData has id, step, index, count and value.
-        Return $false, or a text that says why, and the reader stays. It does not run when the element did not come.
+        Return $false, or a text that says why, and the reader stays.
     .PARAMETER OnEnter
         Runs before the step shows, such as to open a tab or a modal the step points into. $EventData as in -OnCheck,
         without value.
@@ -78,7 +72,7 @@ function New-UDTourStep {
         How long to wait for an element that is not on the page yet, in milliseconds: 10000 without it.
         0 does not wait.
     .PARAMETER WhenMissing
-        When the element does not come: Show (the window in the middle of the page, with Next), Skip the step,
+        When the element does not come: Show (the window in the middle of the page, without it), Skip the step,
         go back to the Previous step, or to the PreviousAction step, whose action opens the element.
     .PARAMETER AdvanceDelay
         How long an action step shows that it is done before the tour goes on, in milliseconds.
@@ -115,7 +109,6 @@ function New-UDTourStep {
         [string[]]$ExpectedValue,
         [string]$ExpectedPattern,
         [string]$Key,
-        [switch]$RequireAction,
         [switch]$Strict,
         [string]$Feedback,
         [Endpoint]$OnCheck,
@@ -132,14 +125,14 @@ function New-UDTourStep {
     )
     if (-not ($Title -or $Text -or $Content)) { Stop-UDTourCommand -Id 'Step' -Message 'New-UDTourStep: a step needs -Title, -Text or -Content.' }
     if ($AdvanceOn -and -not $Element) { Stop-UDTourCommand -Id 'Step' -Message 'New-UDTourStep: -AdvanceOn needs -Element, the component the reader uses.' }
-    foreach ($parameter in 'ExpectedValue', 'ExpectedPattern', 'Key', 'RequireAction', 'Strict', 'AdvanceDelay') {
+    foreach ($parameter in 'ExpectedValue', 'ExpectedPattern', 'Key', 'Strict', 'AdvanceDelay') {
         if ($PSBoundParameters.ContainsKey($parameter) -and -not $AdvanceOn) { Stop-UDTourCommand -Id 'Step' -Message "New-UDTourStep: -$parameter needs -AdvanceOn." }
     }
     if ($Key -and 'KeyPress' -notin $AdvanceOn) { Stop-UDTourCommand -Id 'Step' -Message 'New-UDTourStep: -Key needs -AdvanceOn KeyPress.' }
     if ($ExpectedValue -and $ExpectedPattern) { Stop-UDTourCommand -Id 'Step' -Message 'New-UDTourStep: give -ExpectedValue or -ExpectedPattern.' }
     if ($ExpectedPattern) { Assert-UDTourPattern -Pattern $ExpectedPattern }
     $step = @{ part = 'tourStep' }
-    Add-UDTourProp -Component $step -Bound $PSBoundParameters -Name Text, Title, Element, Name, Page, Side, Align, Buttons, DisabledButtons, NextText, PreviousText, DoneText, Instruction, AdvanceOn, ExpectedValue, ExpectedPattern, Key, RequireAction, Strict, Feedback, Interaction, AllowElement, ScrollTo, Focus, WaitForElement, WhenMissing, AdvanceDelay, ClassName, Style
+    Add-UDTourProp -Component $step -Bound $PSBoundParameters -Name Text, Title, Element, Name, Page, Side, Align, Buttons, DisabledButtons, NextText, PreviousText, DoneText, Instruction, AdvanceOn, ExpectedValue, ExpectedPattern, Key, Strict, Feedback, Interaction, AllowElement, ScrollTo, Focus, WaitForElement, WhenMissing, AdvanceDelay, ClassName, Style
     if ($Content) { $step.content = @(& $Content) }
     # New-UDTour registers them, since only its own props reach PSU as endpoints
     if ($OnCheck) { $step.onCheck = $OnCheck }

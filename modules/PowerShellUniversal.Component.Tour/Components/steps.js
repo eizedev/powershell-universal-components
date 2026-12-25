@@ -1,6 +1,6 @@
 import { asHtml } from "./text.js";
 import { eventsOf, isKey, valueRule } from "./rules.js";
-import { findTarget, isShown, isTicked, OPENED_LISTS, valuesOf } from "./target.js";
+import { findTarget, isSilent, isShown, OPENED_LISTS, valueOf, valuesOf } from "./target.js";
 
 /*
  * The props of New-UDTour, New-UDTourStep and New-UDHighlight as driver.js' options. Only what the app set is
@@ -57,7 +57,7 @@ export function popoverOptions(props, labels) {
     });
 }
 
-/** When the reader has done an action step, and what a wrong value leads to. */
+/** When the reader has done an action step, and what a wrong value answers. */
 function advanceOf(step, onWrong) {
     const events = eventsOf(step);
     if (!events.length) return {};
@@ -77,61 +77,54 @@ function advanceOf(step, onWrong) {
     };
 }
 
-/** Whether a step asks for a value. */
-export const expectsValue = (step) => (step.expectedValue !== undefined || step.expectedPattern !== undefined) && eventsOf(step).some((event) => event === "change" || event === "input");
+const expectsValue = (step) => (step.expectedValue !== undefined || step.expectedPattern !== undefined) && eventsOf(step).some((event) => event === "change" || event === "input");
 
 /** Whether what the element holds is still wrong for a step that asks for a value. */
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
 
-/** Whether the element holds the value a step asks for. */
-const isRight = (element, step) => Boolean(element) && expectsValue(step) && !isWrong(element, step);
-
-/** Whether doing a step again starts with the wrong value: only a ticked box or a switch has to be left first. */
-export const mustLeave = (element, step) => isRight(element, step) && isTicked(element);
-
-/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there and -RequireAction is not set. */
+/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
 export function isReady(element, step, { wasDone, buttons }) {
-    // nobody can do a step whose element did not come
-    if (!element && step.element) return true;
     // without the button Next, only the action leads on
     if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
-    return wasDone ? !isWrong(element, step) : !step.requireAction && isRight(element, step);
+    return (wasDone || expectsValue(step)) && !isWrong(element, step);
 }
 
-/** Next always leads on from a step whose element is missing. The step's own buttons come back with its element. */
-export function offerNext(popover, step, isMissing) {
-    const own = (popover.own ??= { showButtons: popover.showButtons, disableButtons: popover.disableButtons });
-    const shown = own.showButtons ?? listOf(step.buttons);
-    Object.assign(popover, own);
-    if (!isMissing) return;
-    if (shown) popover.showButtons = [...new Set([...shown, "next"])];
-    if (own.disableButtons) popover.disableButtons = own.disableButtons.filter((name) => name !== "next");
-}
-
-/** What the window asks for: the step's -Instruction, or the usual words when -RequireAction alone holds the reader. */
-export function instructionOf(step, labels) {
-    const text = step.instruction || (step.requireAction && eventsOf(step).length ? labels.actionNeeded : undefined);
-    return text && asHtml(text);
+/**
+ * Follows a list or a picker, whose choice fires no event on the page: `done` runs once its value changed
+ * to a right one, `onWrong` when it changed to another.
+ */
+export function watchSilent(element, step, signal, { done, onWrong }) {
+    if (!eventsOf(step).includes("change") || !isSilent(element)) return;
+    const isRight = valueRule(step);
+    let last = valueOf(element);
+    const look = () => setTimeout(() => {
+        const value = valueOf(element);
+        if (signal.aborted || value === last) return;
+        last = value;
+        if (isRight(valuesOf(element))) done();
+        else onWrong();
+    }, 0);
+    for (const type of ["click", "keyup"]) document.addEventListener(type, look, { signal, capture: true });
 }
 
 /**
  * One step for driver.js.
  * @param {object} step what New-UDTourStep returned
- * @param {{ labels: object, onWrong: (step: object, isValue: boolean) => void }} context
+ * @param {{ labels: object, onWrong: (step: object) => void }} context
  */
 export function driveStep(step, { labels, onWrong }) {
-    const instruction = instructionOf(step, labels);
+    const wrong = () => onWrong(step);
     return {
         ...sharedOptions(step),
-        ...advanceOf(step, () => onWrong(step, true)),
+        ...advanceOf(step, wrong),
         ...(step.element ? { element: () => findTarget(step.element) } : {}),
         allowedElements: allowed(step.allowElement),
         // a click beside the element of an action step is a wrong turn
-        ...(instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && onWrong(step, false)) } : {}),
+        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && wrong()) } : {}),
         data: step,
         popover: {
             ...popoverOptions(step),
-            ...given({ title: step.title && asHtml(step.title), description: step.text && asHtml(step.text), instruction }),
+            ...given({ title: step.title && asHtml(step.title), description: step.text && asHtml(step.text), instruction: step.instruction && asHtml(step.instruction) }),
             closeBtnLabel: labels.close
         }
     };

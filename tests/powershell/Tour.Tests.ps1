@@ -90,7 +90,6 @@ Describe 'What does not fit together' {
         @{ Case = 'an empty step'; Id = 'Step'; Call = { New-UDTourStep -Element search } }
         @{ Case = '-AdvanceOn without -Element'; Id = 'Step'; Call = { New-UDTourStep a -AdvanceOn Click } }
         @{ Case = '-ExpectedValue without -AdvanceOn'; Id = 'Step'; Call = { New-UDTourStep a -Element search -ExpectedValue b } }
-        @{ Case = '-RequireAction without -AdvanceOn'; Id = 'Step'; Call = { New-UDTourStep a -Element search -RequireAction } }
         @{ Case = '-Key without KeyPress'; Id = 'Step'; Call = { New-UDTourStep a -Element search -AdvanceOn Click -Key Enter } }
         @{ Case = '-ExpectedValue with -ExpectedPattern'; Id = 'Step'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedValue b -ExpectedPattern c } }
         @{ Case = 'a pattern the browser cannot read'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a)b(' } }

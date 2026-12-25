@@ -6,7 +6,7 @@ import { stageOf } from "./tokens.js";
 
 /**
  * A tour's props as driver.js' options.
- * @param {{ element: Element, props: object, labels: object, showContent: Function, onWrong: (step: object, isValue: boolean) => void }} tour
+ * @param {{ element: Element, props: object, labels: object, showContent: Function, onWrong: (step: object) => void }} tour
  * @param {object} events what the tour does at each turn, such as onNextClick
  */
 export function tourOptions({ element, props, labels: texts, showContent, onWrong }, events) {
@@ -34,7 +34,7 @@ export function tourOptions({ element, props, labels: texts, showContent, onWron
         steps: steps.map((step, index) => {
             // nothing to go back to
             const buttons = index === 0 && !props.buttons ? ["Next", ...close] : undefined;
-            const drive = driveStep({ side: props.side, align: props.align, requireAction: props.requireAction, ...step, buttons: usable(step.buttons ?? buttons) }, { labels: texts, onWrong });
+            const drive = driveStep({ side: props.side, align: props.align, ...step, buttons: usable(step.buttons ?? buttons) }, { labels: texts, onWrong });
             if (step.className) drive.popover.popoverClass = classesOf(props.className, step.className);
             return drive;
         }),
