@@ -12,10 +12,10 @@ function Select-UDGanttDatedTask {
     .EXAMPLE
         Select-UDGanttDatedTask -Tasks $tasks -Problems $problems
     .OUTPUTS
-        System.Management.Automation.PSCustomObject[]
+        UDGantt.Task[]
     #>
     [CmdletBinding()]
-    [OutputType([pscustomobject[]])]
+    [OutputType('UDGantt.Task[]')]
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Tasks,
         [Parameter(Mandatory)][hashtable]$Problems

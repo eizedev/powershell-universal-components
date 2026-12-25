@@ -11,8 +11,12 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 
 - Each mapping parameter (`-Id`, `-Title`, `-Start`, `-End`, `-Parent`, `-Progress`, `-Type`, `-Kind`,
   `-DependsOn`, `-HasChildren`) names a column. Case does not matter.
-- A mapping can also be a script block. It computes the value from the row in `$_`.
+- A mapping can also be a script block. It computes the value from the row in `$_`. A `DateTime` of the row is
+  ISO 8601 text in `$_`: write `[datetime]$_.Due` to compare or format it.
 - Without a mapping, the command reads the column of the same name.
+- The tasks come back one by one. You can sort and filter them, but keep the objects: `Select-Object -Property`
+  makes others, which lose their fields and details. A filter sees the task, not the row. To decide what a reader may
+  see, filter the rows first ([Security](events.md#security)).
 
 `-Tasks` of `New-UDGantt` also takes raw rows. It converts them with these default columns. It takes several
 lists as well (`-Tasks $servers, $clients`): an id must be unique over all of them.
@@ -29,8 +33,9 @@ columns no task has.
 
 ## Dates
 
-- Give dates as `DateTime` values or as ISO 8601 text (`2026-12-14` or `2026-12-14T22:00`).
-- Dates are shown as written. An offset is dropped, not applied, so every reader sees the same day.
+- Give the dates of the rows as `DateTime` or `DateOnly` values or as ISO 8601 text (`2026-12-14` or `2026-12-14T22:00`).
+- Dates are shown as written, so every reader sees the same day. An offset in a text is dropped, not applied.
+  PowerShell applies the offset of dates in JSON before: [Dates from a REST API](sources.md#dates-from-a-rest-api).
 - A date without a time is a whole day. The end is the last day of the task: a task from the 14th to the
   16th lasts three days.
 - `-ExclusiveEnd` is for ends that name the first moment after the task, as iCalendar does.
@@ -97,7 +102,8 @@ New-UDGantt -Tasks $tasks -Columns ([ordered]@{
 })
 ```
 
-The formats are those of the charts ([Formats](../echarts/formats.md)). A click on a column's head sorts, and the
+The formats are those of the charts ([Formats](../echarts/formats.md)). A date without a format looks like the
+chart's own dates, and the search finds it as `2027-02-01`. A click on a column's head sorts, and the
 third click brings the order of the plan back. `-ColumnMenu` lets readers show and hide columns with a right-click on the head.
 
 ## Time scale

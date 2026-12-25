@@ -11,8 +11,8 @@ function Set-UDGanttData {
     .PARAMETER Id
         The chart's -Id.
     .PARAMETER Tasks
-        The new tasks. Name further columns of the chart's -Columns with ConvertTo-UDGanttData -Fields: other
-        rows keep only the default ones.
+        The new tasks. Convert them as for the chart, with the same -Fields and -Details of
+        ConvertTo-UDGanttData: they replace the old ones, and other rows keep only the default columns.
     .PARAMETER Links
         The new dependencies, as New-UDGantt -Links takes them.
     .PARAMETER Markers
@@ -24,7 +24,7 @@ function Set-UDGanttData {
             $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
             # your own check, before the first write: $EventData comes from the browser
             foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) { if ($null -ne $id -and -not (Test-PlanAccess -Task $id)) { throw 'No access' } }
-            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end }
+            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Title $_.title -Start $_.start -End $_.end -Progress $_.progress -Parent $_.parent -Type $_.type -Kind $_.kind }
             Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
         }
     .OUTPUTS

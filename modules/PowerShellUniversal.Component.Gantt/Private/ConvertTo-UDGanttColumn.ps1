@@ -21,7 +21,9 @@ function ConvertTo-UDGanttColumn {
             $unknown = @($given.Keys | Where-Object { $_ -notin 'label', 'width', 'align', 'format' })
             if ($unknown) { throw (New-UDGanttError ('-Columns: {0} of the column {1} is unknown. A column takes label, width, align and format.' -f ($unknown -join ', '), $item.name) 'Columns') }
             if ($given['align'] -and $given['align'] -notin 'start', 'center', 'end') { throw (New-UDGanttError ('-Columns: align of the column {0} is start, center or end.' -f $item.name) 'Columns') }
-            if ($given['width']) { $column.width = [int]$given['width'] }
+            $width = $given['width'] -as [int]
+            if ($given['width'] -and $width -lt 1) { throw (New-UDGanttError ('-Columns: width of the column {0} is a number of pixels above 0.' -f $item.name) 'Columns') }
+            if ($width) { $column.width = $width }
             if ($given['align']) { $column.align = ([string]$given['align']).ToLowerInvariant() }
             if ($given['format']) { $column.format = [string]$given['format'] }
         }

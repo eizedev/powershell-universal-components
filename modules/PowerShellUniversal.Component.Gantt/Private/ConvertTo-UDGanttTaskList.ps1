@@ -11,10 +11,10 @@ function ConvertTo-UDGanttTaskList {
     .EXAMPLE
         ConvertTo-UDGanttTaskList -InputObject $rows -Column 'title', 'owner'
     .OUTPUTS
-        System.Management.Automation.PSCustomObject[]
+        UDGantt.Task[]
     #>
     [CmdletBinding()]
-    [OutputType([pscustomobject[]])]
+    [OutputType('UDGantt.Task[]')]
     param([AllowNull()][object]$InputObject, [string[]]$Column)
     if ($null -eq $InputObject) { return , @() }
     # several results of ConvertTo-UDGanttData in one list, each a list of its own
@@ -24,7 +24,7 @@ function ConvertTo-UDGanttTaskList {
     if ($others.Count) {
         $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
         $arguments = if ($own.Count) { @{ Fields = $own } } else { @{} }
-        $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
+        $converted = @(ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments)
         $list = [object[]]@($list | Where-Object $isTask) + $converted
     }
     # an id twice in one list was named by ConvertTo-UDGanttData, which does not see the other lists

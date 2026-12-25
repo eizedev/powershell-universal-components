@@ -16,6 +16,8 @@ A chart is read only until you give it a handler. Each handler switches on what 
 Two more report without changing anything: `-OnTaskClick` gets the clicked task, `-OnAction` an action
 ([Detail panel](panel.md)).
 
+The [showcase app](demo.md) has a whole script that saves every change.
+
 A task in `$EventData` has id, title, start, end, progress, kind, type and parent.
 
 - `end` is the last day. A milestone has the `end` `$null`, and a phase without a progress of its own has the
@@ -37,7 +39,8 @@ New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
     }
     foreach ($task in $EventData.changes) {
         $end = $task.end ? [datetime]$task.end : $null    # a milestone has none
-        Set-Step -Id $task.id -Title $task.title -Start ([datetime]$task.start) -End $end -Progress $task.progress -Parent $task.parent
+        Set-Step -Id $task.id -Title $task.title -Start ([datetime]$task.start) -End $end -Progress $task.progress -Parent $task.parent `
+            -Type $task.type -Kind $task.kind
     }
 }
 ```
@@ -71,6 +74,9 @@ its own. The chart shows the task once you send the tasks back:
     Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
 }
 ```
+
+Convert the tasks here as you did for the chart, with the same `-Fields` and `-Details`: the new list replaces
+the old one. When you store `kind`, set it to `summary` for a task that gets its first task below it.
 
 The chart then selects the new task. `target` and `place` (`before`, `after` or `child`) say where the
 reader wanted it. `copyOf` holds the id of a copied task; the tasks below it, and the dependencies between them, are
@@ -161,8 +167,10 @@ of its own about the failure.
 
 - Every task goes to the browser with its details and the columns of `-Fields`, also those a reader never
   opens. Leave out what readers must not see. A mapping you leave out takes the column of the same name.
-  Rows that `-LoadTasks` or `-LoadChildren` returns without `ConvertTo-UDGanttData` go to the browser with
+  Rows that `-LoadTasks` or `-LoadChildren` returns without `ConvertTo-UDGanttData` can go to the browser with
   every property.
+- Filter the rows by what a reader may see before `ConvertTo-UDGanttData`. A filter behind it sees the task, not the
+  row: `Where-Object Owner -NE 'hr'` lets every task through, since the owner is in `fields.owner`.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
 - `$EventData` comes from the browser. Treat it like user input: the reader chooses every value in it, ids
   included. The chart checks no rights. Your script does, before it writes anything. Pass values to a query as parameters.

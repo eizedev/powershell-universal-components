@@ -1,8 +1,8 @@
 import React from "react";
 import Icon from "./Icon";
 import { resolveColumn } from "../../../shared/js/columns.js";
-import { formatter } from "../../../shared/js/formatters.js";
 import { dateFormat, datesOf, daysOf } from "./dates.js";
+import { fieldText } from "./fieldText.js";
 import { typeOf } from "../../../shared/js/typeList.js";
 
 /*
@@ -65,8 +65,8 @@ function cellOf(name, { types, locale, labels }) {
 /** A column of the app's own; sorted by its value, shown in its format (shared/js/formatters.js). */
 function fieldCell(column, locale) {
     const value = (row) => fieldValue(row.fields, column.name);
-    const format = formatter(column.format, locale);
-    return { id: `field-${String(column.name).toLowerCase()}`, getter: value, ...(format ? { template: (_v, row) => (value(row) === "" ? "" : format(value(row))) } : {}) };
+    const text = fieldText(column.format, locale);
+    return { id: `field-${String(column.name).toLowerCase()}`, getter: value, template: (_v, row) => text(value(row)) };
 }
 
 /**

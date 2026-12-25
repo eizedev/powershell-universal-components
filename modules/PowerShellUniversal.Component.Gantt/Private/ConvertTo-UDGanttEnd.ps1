@@ -20,7 +20,7 @@ function ConvertTo-UDGanttEnd {
     [OutputType([string])]
     param([AllowNull()][object]$Value, [Parameter(Mandatory)][AllowEmptyString()][string]$Start, [switch]$Exclusive)
     # a date without a time is a day also beside a start with one
-    $isDay = "$Value".Trim() -match '^\d{4}-\d{2}-\d{2}$'
+    $isDay = $Value -is [DateOnly] -or "$Value".Trim() -match '^\d{4}-\d{2}-\d{2}$'
     $end = ConvertTo-UDGanttDate $Value -KeepTime:($Start.Length -gt 10 -and -not $isDay)
     if ($Exclusive -and "$end".Length -eq 10 -and $end -gt $Start.Substring(0, [math]::Min(10, $Start.Length))) {
         return [datetime]::ParseExact($end, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture).AddDays(-1).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
