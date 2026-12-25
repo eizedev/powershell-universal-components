@@ -69,7 +69,9 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 
 ### Survey
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-showcase-server-dark.png"><img src="docs/assets/survey-showcase-server-light.png" alt="Survey: a request for a server in four steps, at the choice of the vCenter and the operating system, and below it the PowerShell code of a step that shows only when it applies" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-order-dark.png"><img src="docs/assets/survey-form-order-light.png" alt="Survey: an order of two servers, the second one for production with a maintenance window" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-incident-dark.png"><img src="docs/assets/survey-form-incident-light.png" alt="Survey: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field" width="100%"></picture>
 
 `New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One request
 can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
@@ -80,6 +82,8 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 ### Media
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-carousel-dark.png"><img src="docs/assets/media-carousel-light.png" alt="Media: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides" width="100%"></picture>
 
 `New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and `New-UDVideo` show pictures, PSU components and films.
 `New-UDNumber` shows key figures that roll to their value. Each needs no card or style around it.
