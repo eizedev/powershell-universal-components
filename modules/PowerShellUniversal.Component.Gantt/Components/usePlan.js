@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { fill } from "./labels.js";
@@ -25,7 +26,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         props, roadmap, rows: data, source: rows.source, types, labels, locale, reader, frame, selectedId: reader.selected?.id ?? null,
         say: reader.setMessage,
         text: (key, values = {}) => fill(labels[key], values),
-        commit: rows.commit,
+        // drawn at once: the next failure and the reader's next change start from the plan after it
+        commit: (next) => flushSync(() => rows.commit(next)),
         select: (task) => {
             reader.setSelected(task);
             if (task) reader.setNotice("");
@@ -60,7 +62,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
 
     useRemount(props.id, () => {
         const state = plan.api()?.getState();
-        const kept = rows.keep(mounted, roadmap || !state ? data : plan.read());
+        const kept = rows.keep(mounted, roadmap || !state ? data : plan.settled());
         return {
             view: reader.view, query: reader.query, hidden: [...reader.hidden], selected: reader.selected?.id ?? null, message: reader.message,
             enlarged: frame.enlarged, collapsed: frame.collapsed, open: [...plan.open], sorting: plan.sorting(),
@@ -105,7 +107,7 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, lo
         /** Another view gets a chart of its own; the plan with the reader's edits comes back with its view. */
         switchView: (next) => {
             if (next === reader.view) return;
-            if (!roadmap && plan.api()) rows.commit(plan.read());
+            if (!roadmap && plan.api()) rows.commit(plan.settled());
             plan.detach();
             setApi(null);
             reader.setView(next);

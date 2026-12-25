@@ -51,14 +51,19 @@ export function createPlan(latest) {
         changed.forEach((t) => quietly("update-task", { id: t.id, task: now(t) }));
         if (changed.length) remember();
     };
-    const saves = saving({ latest, api: () => api, read });
+    /** The plan with the reader's finished changes, all of them reported: a bar in the reader's hand is still where it was. */
+    const settled = () => {
+        settle();
+        return known;
+    };
+    const saves = saving({ latest, shown: () => (api ? settled() : null) });
     const context = {
         latest, task, read, remember, quietly, derive, call: saves.call, save: saves.save,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"
     };
-    const { add, create, awaiting, arrived, listen: listenEdits } = edits(context);
+    const { add, create, awaiting, arrived, settle, listen: listenEdits } = edits(context);
     const { confirmed, listen: listenDelete } = deletion(context);
 
     /** SVAR forgets the branches a reader opened and closed with new rows, and a filter opens them. */
@@ -70,7 +75,7 @@ export function createPlan(latest) {
     };
 
     return {
-        read, open, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt,
+        read, settled, open, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt,
         api: () => api,
         init: (svar) => {
             api = svar;

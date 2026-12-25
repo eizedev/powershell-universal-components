@@ -123,8 +123,8 @@ function New-UDGantt {
         before or child of which task), and copyOf (the id of a copied task). The chart shows nothing new
         until the script sends the tasks back (Set-UDGanttData); it then selects the new task.
     .PARAMETER OnDelete
-        Switches on deleting; runs after the reader confirmed. $EventData: the task, and children (the ids
-        below it, which go with it).
+        Switches on deleting; runs after the reader confirmed. $EventData: the task, children (the ids
+        below it, which go with it) and changes: every task that changed with it, such as a shorter summary.
     .PARAMETER OnLinkChange
         Switches on drawing, changing and deleting dependencies. $EventData: change (add, update or delete),
         id, source, target, type.

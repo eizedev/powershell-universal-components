@@ -263,6 +263,52 @@ test("a failed save after PSU mounted the chart again is taken back by the new c
     assert.deepEqual([said, committed], [{ old: [], now: ["saveFailed"] }, [["now", "Build"]]]);
 });
 
+/** A plan whose scripts answer when the test says so; an undo is the chart's plan from then on. */
+function answered(rows) {
+    const calls = [];
+    const plain = toTasks(rows, TYPES);
+    const props = Object.fromEntries(["onChange", "onDelete"].map((name) => [name, (report) => new Promise((done) => calls.push({ report, done }))]));
+    const chart = editable(plain, [], {
+        props, source: { tasks: rows, links: null },
+        commit: ({ tasks }) => {
+            plain.splice(0, plain.length, ...tasks);
+            chart.plan.resume({});
+        }
+    });
+    return { ...chart, calls, tasks: plain };
+}
+
+test("a change waits for the one before it on the same task, and goes with it when that fails", async () => {
+    const { svar, calls, tasks, settled } = answered(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })));
+    const text = (id, value) => svar.exec("update-task", { id, task: { text: value } });
+    text("a", "First");
+    await settled();
+    text("a", "Second");
+    await settled();
+    text("b", "Other");
+    await settled();
+    assert.deepEqual(calls.map((c) => c.report.title), ["First", "Other"]);
+    // reported while the failure is taken back
+    text("a", "Third");
+    calls[0].done(FAILED);
+    await settled();
+    assert.deepEqual([byId(tasks, "a").text, byId(tasks, "b").text, calls.length], ["Build", "Other", 2]);
+});
+
+test("a bar in the reader's hand is not taken for a saved change when another change fails", async () => {
+    const { svar, calls, tasks, settled } = answered(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })));
+    svar.exec("update-task", { id: "a", task: { text: "First" } });
+    await settled();
+    const start = new Date(2027, 0, 19);
+    svar.exec("update-task", { id: "b", task: { start }, inProgress: true });
+    calls[0].done(FAILED);
+    await settled();
+    assert.equal(+byId(tasks, "b").start, +new Date(2027, 0, 18));
+    svar.exec("update-task", { id: "b", task: { start } });
+    await settled();
+    assert.deepEqual([calls[1].report.id, calls[1].report.start, calls[1].report.old.start], ["b", "2027-01-19", "2027-01-18"]);
+});
+
 test("the form learns whether its scripts ran, and that its task is gone", async () => {
     const tasks = plan();
     const answers = [FAILED, "[]"];

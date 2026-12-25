@@ -1,4 +1,4 @@
-import { changeReport, takeBack } from "./changes.js";
+import { changeReport, rowOf, takeBack } from "./changes.js";
 import { datesAs, datesOf } from "./dates.js";
 import { closesCircle } from "./links.js";
 import { below, linkPayload, taskPayload } from "./tasks.js";
@@ -24,7 +24,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
     const settle = () => {
         const id = touched;
         touched = null;
-        if (!api()) return;
+        if (id === null || !api()) return;
         const { before } = remember();
         // a summary whose progress a reader set no longer takes it from its tasks
         const was = new Map(before.tasks.map((t) => [t.id, t.progress]));
@@ -36,7 +36,12 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         derive();
         latest.current.changed(task);
         const ids = [id, ...report.changes.map((c) => c.id)];
-        save("onChange", report, latest.current.text("saveFailed", { title: report.title }), (later) => ({ tasks: takeBack(before.tasks, later.tasks, ids), links: later.links }));
+        const moved = report.change === "order" ? id : null;
+        save({
+            handler: "onChange", payload: report, message: latest.current.text("saveFailed", { title: report.title }),
+            ids: moved ? [...ids, rowOf(before.tasks, id), rowOf(now.tasks, id)] : ids,
+            undo: (later) => ({ tasks: takeBack(before.tasks, later.tasks, ids, moved), links: later.links })
+        });
     };
     const touch = (id) => {
         if (touched !== null) return;
@@ -48,10 +53,10 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         const { before, now } = remember();
         const link = now.links.find((l) => l.id === id) ?? before.links.find((l) => l.id === id);
         if (!link) return;
-        save("onLinkChange", { change, ...linkPayload(link) }, latest.current.text("linkFailed"), (later) => ({
-            tasks: later.tasks,
-            links: [...later.links.filter((l) => l.id !== id), ...before.links.filter((l) => l.id === id)]
-        }));
+        save({
+            handler: "onLinkChange", payload: { change, ...linkPayload(link) }, message: latest.current.text("linkFailed"), ids: [id],
+            undo: (later) => ({ tasks: later.tasks, links: [...later.links.filter((l) => l.id !== id), ...before.links.filter((l) => l.id === id)] })
+        });
         derive();
         latest.current.changed(task);
     };
@@ -136,5 +141,5 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         if (ids) awaited = ids;
         return awaited;
     };
-    return { add, create, awaiting, arrived, listen };
+    return { add, create, awaiting, arrived, settle, listen };
 }
