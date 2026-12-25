@@ -64,7 +64,7 @@ A phase is filled with exactly the colour of its type or of `--psu-gantt-summary
 black or white to stay readable, for each phase on its own. That needs an opaque colour. When you set
 `--psu-gantt-on-summary`, that colour counts for every phase: check it in both themes on the colour of every phase,
 also of one without a type, with and without progress. On a very light or an almost black colour, the done part
-hardly stands out; the table and the panel still give the progress.
+hardly stands out; the details, the tooltip and the table's `progress` column still give the progress.
 
 ## Sizes and fonts
 
