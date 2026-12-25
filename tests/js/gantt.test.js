@@ -657,3 +657,25 @@ test("the years before 100 are no date", () => {
     assert.equal(parseDate("0099-12-31T10:00:00"), null);
     assert.equal(parseDate("0100-01-01").getFullYear(), 100);
 });
+
+test("a date in a column of the app's own shows the day it is written with, in every time zone", async () => {
+    const { fieldText } = await import("../../modules/PowerShellUniversal.Component.Gantt/Components/fieldText.js");
+    const zone = process.env.TZ;
+    try {
+        for (const tz of ["America/New_York", "UTC", "Pacific/Auckland"]) {
+            process.env.TZ = tz;
+            assert.equal(fieldText("date", "en-GB")("2027-02-01"), "1 Feb 2027", tz);
+            assert.equal(fieldText("date", "en-GB")("2027-02-01T00:00:00Z"), "1 Feb 2027", tz);
+            assert.equal(fieldText(undefined, "en-GB")("2027-02-01"), "01/02/2027", tz);
+            assert.equal(fieldText(undefined, "en-GB")("2027-02-01T14:30:00"), "01/02/2027, 14:30", tz);
+        }
+    } finally {
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+    }
+    // what is no date stays as it is, or takes its format
+    const plain = fieldText(undefined, "en-GB");
+    for (const value of ["", "Kim", "2027-02-31", "2027-02-01 to 2027-02-05", 7]) assert.equal(plain(value), value);
+    assert.equal(fieldText("currency:EUR", "en-GB")(1200), "€1,200.00");
+    assert.equal(fieldText("date", "en-GB")(""), "");
+});

@@ -18,6 +18,32 @@ Describe 'ConvertTo-UDGanttData' {
         (ToJson (ConvertTo-UDGanttData -InputObject $row)) | Should -Be $expected
         (ToJson (ConvertTo-UDGanttData -InputObject { [pscustomobject]$row }.GetNewClosure())) | Should -Be $expected
     }
+    It 'gives a filter behind it in the pipeline the tasks one by one' {
+        $rows = 'Kim', 'Sam', 'Noa' | ForEach-Object { Row @{ Id = $_; Start = '2027-01-04'; Owner = $_ } }
+        ($rows | ConvertTo-UDGanttData -Fields Owner | Where-Object { $_.fields.owner -eq 'Sam' }).id | Should -Be 'Sam'
+        ($rows | ConvertTo-UDGanttData | Where-Object id -NE 'Sam').id | Should -Be 'Kim', 'Noa'
+    }
+    It 'writes a date of the rows in the details and the further columns without its decimals' {
+        $table = [System.Data.DataTable]::new()
+        [void]$table.Columns.Add('Id', [int]); [void]$table.Columns.Add('Start', [datetime]); [void]$table.Columns.Add('Due', [datetime]); [void]$table.Columns.Add('Call', [datetime])
+        [void]$table.Rows.Add(1, [datetime]'2027-01-04', [datetime]'2027-02-01', [datetime]'2027-02-01T14:30')
+        $task = ConvertTo-UDGanttData -InputObject $table -Fields Due, Call -Details {
+            [ordered]@{ Due = $_.Due; Call = $_.Call; Both = $_.Due, $_.Call; Table = [pscustomobject]@{ Day = [datetime]'2027-02-01' }; Own = '2027-02-01T00:00:00'; Weekday = "$(([datetime]$_.Due).DayOfWeek)" }
+        }
+        $task.fields.due, $task.fields.call | Should -Be '2027-02-01', '2027-02-01T14:30:00'
+        $task.details[0].value, $task.details[1].value | Should -Be '2027-02-01', '2027-02-01 14:30'
+        $task.details[2].items | Should -Be '2027-02-01', '2027-02-01 14:30'
+        $task.details[3].rows[0][0] | Should -Be '2027-02-01'
+        $task.details[4].value, $task.details[5].value | Should -Be '2027-02-01T00:00:00', 'Monday'
+    }
+    It 'takes a DateOnly, also from a DataTable' {
+        $table = [System.Data.DataTable]::new()
+        [void]$table.Columns.Add('Id', [int]); [void]$table.Columns.Add('Start', [DateOnly]); [void]$table.Columns.Add('End', [DateOnly])
+        [void]$table.Rows.Add(1, [DateOnly]'2027-01-04', [DateOnly]'2027-01-05')
+        foreach ($task in (ConvertTo-UDGanttData -InputObject $table), (Row @{ Id = 1; Start = [DateOnly]'2027-01-04'; End = [DateOnly]'2027-01-05' } | ConvertTo-UDGanttData)) {
+            $task.start, $task.end | Should -Be '2027-01-04', '2027-01-05'
+        }
+    }
     It 'takes a DataTable with DBNull' {
         $table = [System.Data.DataTable]::new()
         [void]$table.Columns.Add('Id', [int]); [void]$table.Columns.Add('Title'); [void]$table.Columns.Add('Start', [datetime]); [void]$table.Columns.Add('End', [datetime]); [void]$table.Columns.Add('Parent', [int])

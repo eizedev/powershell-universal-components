@@ -86,6 +86,16 @@ Describe 'New-UDGantt' {
         (ToJson $c.columns) | Should -Be '[{"name":"title","label":"Step"},{"name":"cost","width":110,"align":"end","format":"currency:EUR"}]'
         (ToJson (New-UDGantt -Columns title, owner).columns) | Should -Be '[{"name":"title"},{"name":"owner"}]'
     }
+    It 'names the column whose width is no number' {
+        { New-UDGantt -Columns @{ cost = @{ width = 'wide' } } } | Should -Throw '-Columns: width of the column cost is a number of pixels.*'
+    }
+    It 'sends one task, one plain row and no task as a list' {
+        (ToJson (New-UDGantt -Tasks (One | ConvertTo-UDGanttData)).tasks) | Should -BeLike '`[{*}`]'
+        (ToJson (New-UDGantt -Tasks (One | ConvertTo-UDGanttData | Where-Object id -EQ '1')).tasks) | Should -BeLike '`[{*}`]'
+        (ToJson (New-UDGantt -Tasks (One)).tasks) | Should -BeLike '`[{*}`]'
+        (ToJson (New-UDGantt -Tasks (@() | ConvertTo-UDGanttData)).tasks) | Should -Be '[]'
+        (ToJson (New-UDGantt -Tasks (Row @{ Id = 1 }) -WarningAction SilentlyContinue).tasks) | Should -Be '[]'
+    }
     It 'keeps a further column of -Columns for rows it converts itself' {
         $c = New-UDGantt -Tasks (Row @{ Id = 1; Title = 'x'; Start = '2027-01-04'; Owner = 'Kim'; Secret = 'no' }) -Columns title, owner
         (ToJson $c.tasks) | Should -Match '"fields":\{"owner":"Kim"\}'

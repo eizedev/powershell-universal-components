@@ -5,9 +5,12 @@ function ConvertTo-UDGanttData {
     .DESCRIPTION
         Accepts a DataTable, objects (Invoke-RestMethod, Select-Object, Import-Csv), hashtables or a
         script block returning them. Each mapping parameter names a column, matched without regard to
-        case, or is a script block that computes the value from the row ($_).
+        case, or is a script block that computes the value from the row ($_). A date in $_ is ISO 8601 text:
+        [datetime]$_.Due makes a date of it.
 
-        Dates are shown as written: an offset is dropped, not applied. Midnight means a whole day, and the
+        Dates are shown as written: an offset in a text is dropped, not applied. Invoke-RestMethod and
+        ConvertFrom-Json turn such a text into the server's time before this command sees it; ConvertFrom-Json
+        -DateKind String (PowerShell 7.5) keeps the text. Midnight means a whole day, and the
         end is the last day of the task, as in a date column of SQL; next to a start with a time of day,
         midnight is the moment. -ExclusiveEnd takes ends that name the first moment after the task.
 
@@ -15,9 +18,10 @@ function ConvertTo-UDGanttData {
         ISO 8601 text (2026-12-14, 2026-12-14T22:00). A row without a start stays when other rows name it
         as their parent: it takes the dates of the tasks below it.
 
-        The tasks come back as one list, so a single task stays a list in the browser. Pipe it through
-        ForEach-Object or Where-Object after storing it in a variable. -Tasks also takes several of these
-        lists: -Tasks $servers, $clients. An id must be unique over all of them.
+        The tasks come back as one list, so a single task stays a list in the browser; a command behind it in the
+        pipeline gets them one by one. In a script of -LoadTasks or -LoadChildren, filter the rows before this
+        command: PowerShell Universal loses tasks that come from a command behind it. -Tasks also takes several of
+        these lists: -Tasks $servers, $clients. An id must be unique over all of them.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id
@@ -55,7 +59,7 @@ function ConvertTo-UDGanttData {
         Everything named here reaches the browser.
     .PARAMETER Details
         A script block that returns the detail panel's dictionary for the row in $_: each key is a label.
-        A text, number or date shows as text, several values as a list, objects as a small table,
+        A text, number or date (2027-02-01) shows as text, several values as a list, objects as a small table,
         @{ text = 'CHG41'; url = '/changes/41' } as a link and @{ text = 'Restart'; action = 'restart' }
         as a button that calls New-UDGantt -OnAction. Only data goes to the browser, never markup or code.
     .EXAMPLE
@@ -122,6 +126,8 @@ function ConvertTo-UDGanttData {
         # New-UDGantt and Set-UDGanttData look for ids that several lists share, and need not name these again
         foreach ($task in $twice.Group) { $task.PSObject.TypeNames.Add('UDGantt.Twice') }
         Write-UDGanttProblem -Problems $problems
-        , $placed
+        # one list where the command ends the pipeline: PSU empties objects that a script such as -LoadTasks returns
+        # one by one. A command behind it gets the tasks one by one: a filter would let the whole list through
+        if ($MyInvocation.PipelinePosition -lt $MyInvocation.PipelineLength) { $placed } else { , $placed }
     }
 }

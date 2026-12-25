@@ -21,7 +21,7 @@ label, and each value becomes one block:
 
 | Value | Shows as |
 | --- | --- |
-| text, a number, a date | a text |
+| text, a number, a date | a text; a date as `2027-02-01`, with a time of day as `2027-02-01 14:30` |
 | several values | a list |
 | `@{ text = 'CHG41'; url = '/changes/41' }` (one or more) | links: app paths, `http(s)` and `mailto` |
 | `@{ text = 'Restart'; action = 'restart' }` | a button that calls `-OnAction` |
@@ -31,7 +31,8 @@ The panel shows data only, never markup or code. A script block, or a hashtable 
 is left out with a warning. A link with another kind of address shows as text, also with a warning.
 
 `-Actions` adds buttons for every task. A label can carry an icon:
-`@{ open = @{ text = 'Open ticket'; icon = 'open' } }`. `-OnAction` gets the name in `action` and the task
+`@{ open = @{ text = 'Open ticket'; icon = 'open' } }`. Other icons are `check`, `edit`, `eye`, `list`, `search`,
+`tools`, `trash` and `warning`. `-OnAction` gets the name in `action` and the task
 in `task`.
 
 ## Which ring gets the update when?

@@ -51,7 +51,7 @@ function ConvertTo-UDGanttTask {
     foreach ($name in $Fields.Keys) {
         $field = Get-PSUComponentField -Row $Row -Map $Fields[$name]
         if (@($field).Where({ $_ -is [scriptblock] })) { $field = $null }
-        $further[$name] = if ($null -eq $field -or $field -is [string] -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-PSUComponentText $_ }) -join ', ' }
+        $further[$name] = if ($field -is [string] -or $field -is [datetime] -or $field -is [datetimeoffset] -or $field -is [DateOnly]) { ConvertTo-UDGanttText $field -Iso } elseif ($null -eq $field -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-UDGanttText $_ }) -join ', ' }
     }
     [pscustomobject]@{
         PSTypeName  = 'UDGantt.Task'

@@ -18,7 +18,8 @@ function ConvertTo-UDGanttDate {
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Position = 0)][AllowNull()][object]$Value, [switch]$KeepTime)
-    if ($Value -is [datetime] -or $Value -is [datetimeoffset]) { $Value = $Value.ToString('s', [cultureinfo]::InvariantCulture) }
+    if ($Value -is [DateOnly]) { $Value = $Value.ToString('o', [cultureinfo]::InvariantCulture) }
+    elseif ($Value -is [datetime] -or $Value -is [datetimeoffset]) { $Value = $Value.ToString('s', [cultureinfo]::InvariantCulture) }
     if ("$Value".Trim() -notmatch '^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?.*)?$') { return }
     $text = '{0}T{1}{2}' -f $Matches[1], ($Matches[2] ? $Matches[2] : '00:00'), ($Matches[3] ? $Matches[3] : ':00')
     $date = [datetime]::MinValue

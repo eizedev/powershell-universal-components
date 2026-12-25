@@ -24,7 +24,7 @@ function Set-UDGanttData {
             $ErrorActionPreference = 'Stop'    # only a script that throws counts as failed
             # your own check, before the first write: $EventData comes from the browser
             foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) { if ($null -ne $id -and -not (Test-PlanAccess -Task $id)) { throw 'No access' } }
-            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Start $_.start -End $_.end }
+            $EventData.changes | ForEach-Object { Set-Step -Id $_.id -Title $_.title -Start $_.start -End $_.end -Progress $_.progress -Parent $_.parent -Type $_.type -Kind $_.kind }
             Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
         }
     .OUTPUTS
