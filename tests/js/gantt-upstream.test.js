@@ -60,7 +60,7 @@ test("a plan given again after an edit replaces the edited one, also with the co
     const ids = () => data.getState()._tasks.map((t) => t.id);
     // refused twice: the second time SVAR was given the same content just before
     for (let i = 0; i < 2; i++) {
-        data.in.exec("delete-task", { id: "a" });
+        await data.in.exec("delete-task", { id: "a" });
         assert.deepEqual(ids(), ["b"]);
         data.init({ ...CONFIG, tasks: newTasks(plan) });
         assert.deepEqual(ids(), ["a", "b"]);
