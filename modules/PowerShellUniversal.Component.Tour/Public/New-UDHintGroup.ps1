@@ -76,7 +76,9 @@ function New-UDHintGroup {
     $parts = Get-UDTourPart -InputObject $Hints -Kind hint -Hint 'New-UDHintGroup: -Hints takes the hints of New-UDHint.'
     Assert-UDTourName -Command 'New-UDHintGroup' -Name $parts.name
     $component = New-UDTourComponent -Type 'ud-hint-group' -Id $Id
-    Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name Hidden, Overlay, OverlayColor, OverlayOpacity, ButtonText, NoAnimation, PopoverOffset, Version, Storage, StorageKey, Locale, Labels, ClassName, Style -Endpoint OnOpen, OnDismiss -Cmdlet $PSCmdlet
+    Add-UDTourProp -Component $component -Bound $PSBoundParameters -Name Overlay, OverlayColor, OverlayOpacity, ButtonText, NoAnimation, PopoverOffset, Version, Storage, StorageKey, Locale, Labels, ClassName, Style -Endpoint OnOpen, OnDismiss -Cmdlet $PSCmdlet
+    # PSU itself leaves out a component with the prop hidden
+    if ($PSBoundParameters.ContainsKey('Hidden')) { $component.startHidden = $Hidden.IsPresent }
     $component.hints = $parts
     $component
 }

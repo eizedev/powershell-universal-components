@@ -8,29 +8,33 @@ import { isCurrent, isDismissed, storeOf } from "./storage.js";
 import { findTarget } from "./target.js";
 import { asHtml, fill } from "./text.js";
 import { stageOf } from "./tokens.js";
+import { watchPage } from "./watchPage.js";
 
 const lower = (value) => value && String(value).toLowerCase();
 
-/** Runs look() once per frame in which the page changed or grew; returns the function that ends it. */
-function watchPage(look) {
-    let frame = 0;
-    const later = () => {
-        frame ||= requestAnimationFrame(() => {
-            frame = 0;
-            look();
-        });
-    };
-    // placing a beacon is a change too, and must not call for the next one
-    const changes = new MutationObserver((records) => {
-        if (records.some(({ target }) => !target.closest?.(".udtour, .driver-layer"))) later();
-    });
-    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
-    const size = new ResizeObserver(later);
-    size.observe(document.body);
-    return () => {
-        cancelAnimationFrame(frame);
-        changes.disconnect();
-        size.disconnect();
+/** One hint for driver.js; `marks` are the classes that say whose beacon it is. */
+function hintOf(hint, { group, labels, marks, showContent, onTour }) {
+    return {
+        id: hint.name,
+        element: () => findTarget(hint.element),
+        data: hint,
+        beacon: {
+            side: lower(hint.beaconSide) ?? "top", align: lower(hint.beaconAlign) ?? "end", offsetX: hint.offsetX ?? 0, offsetY: hint.offsetY ?? 0,
+            animate: !(hint.noAnimation || group.noAnimation), className: classesOf(...marks, hint.className)
+        },
+        popover: {
+            ...popoverOptions(hint),
+            title: hint.title && asHtml(hint.title),
+            description: hint.text && asHtml(hint.text),
+            popoverClass: classesOf(group.className, hint.className),
+            showButton: !hint.noButton,
+            buttonText: asHtml(hint.buttonText || group.buttonText || labels.gotIt),
+            onPopoverRender: (popover) => {
+                const host = dress(popover, { style: { ...group.style, ...hint.style }, hasContent: Boolean(hint.content) });
+                showContent(host && { host, content: hint.content });
+            },
+            ...(hint.tour ? { onButtonClick: () => onTour(hint) } : {})
+        }
     };
 }
 
@@ -38,8 +42,7 @@ function watchPage(look) {
 export function createHints({ props, element, showContent }) {
     let hints = null;
     let record = null;
-    let open = null;
-    let isHidden = Boolean(props().hidden);
+    let isHidden = Boolean(props().startHidden);
     let isGone = false;
     let there = "";
 
@@ -59,36 +62,6 @@ export function createHints({ props, element, showContent }) {
         storeOf("hints", group).write(record);
     }
 
-    /** One hint for driver.js. */
-    function hintOf(hint) {
-        const group = props();
-        return {
-            id: hint.name,
-            element: () => findTarget(hint.element),
-            data: hint,
-            beacon: {
-                side: lower(hint.beaconSide) ?? "top", align: lower(hint.beaconAlign) ?? "end", offsetX: hint.offsetX ?? 0, offsetY: hint.offsetY ?? 0,
-                animate: !(hint.noAnimation || group.noAnimation), className: classesOf(mark, markOf(hint.name), hint.className)
-            },
-            popover: {
-                ...popoverOptions(hint),
-                title: hint.title && asHtml(hint.title),
-                description: hint.text && asHtml(hint.text),
-                popoverClass: classesOf(group.className, hint.className),
-                showButton: !hint.noButton,
-                buttonText: asHtml(hint.buttonText || group.buttonText || labels().gotIt),
-                onPopoverRender: (popover) => {
-                    const host = dress(popover, { style: { ...group.style, ...hint.style }, hasContent: Boolean(hint.content) });
-                    showContent(host && { host, content: hint.content });
-                },
-                ...(hint.tour ? { onButtonClick: () => {
-                    hints.dismiss(hint.name);
-                    signal("start", { id: hint.tour });
-                } } : {})
-            }
-        };
-    }
-
     /** driver.js calls every beacon the same; a screen reader hears what each one is about. */
     function dressBeacons() {
         for (const beacon of document.querySelectorAll(`.driver-hint.${CSS.escape(mark)}`)) {
@@ -105,17 +78,21 @@ export function createHints({ props, element, showContent }) {
         hints?.hide();
         const { overlayColor, overlayOpacity, popoverOffset } = stageOf(element, group);
         hints = library().hints({
-            hints: all().filter((hint) => !isDismissed(record, group, hint)).map(hintOf),
+            hints: all().filter((hint) => !isDismissed(record, group, hint)).map((hint) => hintOf(hint, {
+                group, labels: labels(), marks: [mark, markOf(hint.name)], showContent,
+                onTour: ({ name, tour }) => {
+                    hints.dismiss(name);
+                    signal("start", { id: tour });
+                }
+            })),
             overlay: Boolean(group.overlay),
             overlayColor,
             overlayOpacity,
             popoverOffset,
             onOpen: (_element, { data }) => {
-                open = data.name;
                 callEndpoint(props().onOpen, { id, hint: data.name });
             },
             onDismiss: (_element, { data }) => {
-                open = null;
                 showContent(null);
                 save((dismissed) => {
                     dismissed[data.name] = data.version ?? "";
@@ -166,7 +143,7 @@ export function createHints({ props, element, showContent }) {
 
     return {
         run: (command) => commands[command.action]?.(command),
-        read: () => ({ id, visible: !isHidden, open, dismissed: all().filter((hint) => isDismissed(record, props(), hint)).map((hint) => hint.name) }),
+        read: () => ({ id, visible: !isHidden, open: hints?.getActive()?.id ?? null, dismissed: all().filter((hint) => isDismissed(record, props(), hint)).map((hint) => hint.name) }),
         destroy() {
             isGone = true;
             stopWatching();
