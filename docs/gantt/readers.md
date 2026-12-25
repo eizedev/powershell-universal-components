@@ -47,7 +47,7 @@ dependencies, and whether the task is shown as a task, a phase or a milestone. T
   Ctrl and the mouse wheel zoom too.
 - The search looks through titles and details. The coloured buttons beside it switch types off and on.
 - A click on a column's head sorts the table. The third click brings back the order of the plan.
-- **Roadmap** shows only the phases, over months and quarters.
+- **Roadmap** shows only the top level of the plan, over months and quarters.
 - On a phone, the first button opens the search and the tools, and the table lies behind the arrow at the left.
   Tap a task to select it, then hold its bar to drag it.
 

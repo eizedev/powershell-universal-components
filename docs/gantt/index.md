@@ -37,7 +37,7 @@ The same plan from SQL:
 
 ```powershell
 $tasks = Invoke-Sqlcmd -Query 'SELECT * FROM ProjectSteps' |
-    ConvertTo-UDGanttData -Id StepId -Title Name -Start Begins -End Ends -Parent PhaseId -DependsOn After -Progress Done -Type Kind
+    ConvertTo-UDGanttData -Id StepId -Title Name -Start Begins -End Ends -Parent PhaseId -DependsOn After -Progress Done -Type Area
 New-UDGantt -Tasks $tasks -Search -TypeFilter -Export Xlsx, Json
 ```
 

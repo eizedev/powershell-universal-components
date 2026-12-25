@@ -43,7 +43,7 @@ columns no task has.
 
 | Row | Shows as |
 | --- | --- |
-| other rows name it in `-Parent` | a phase: a grey bar over its tasks, with their dates |
+| other rows name it in `-Parent` | a phase: a filled bar over its tasks, with their dates |
 | a start and an end | a task |
 | a start only | a milestone |
 

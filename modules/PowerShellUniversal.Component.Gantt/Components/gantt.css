@@ -513,8 +513,8 @@
 }
 .udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
 /* a phase is filled, and its title is bold, also in the table; beside a short bar it keeps the text's colour */
-.udgt .wx-bar.wx-summary { --psu-default-gantt-summary-fill: lab(from var(--udgt-bar) clamp(var(--udgt-summary-lightness-min), l, var(--udgt-summary-lightness-max)) a b); background: color-mix(in srgb, var(--psu-default-gantt-summary-fill) var(--udgt-summary-tint), var(--udgt-background)); }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--psu-default-gantt-summary-fill) var(--udgt-summary-progress-tint), var(--udgt-text)); }
+.udgt .wx-bar.wx-summary { --udgt-summary-fill: lab(from var(--udgt-bar) clamp(var(--udgt-summary-lightness-min), l, var(--udgt-summary-lightness-max)) a b); background: color-mix(in srgb, var(--udgt-summary-fill) var(--udgt-summary-tint), var(--udgt-background)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-summary-fill) var(--udgt-summary-progress-tint), var(--udgt-text)); }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

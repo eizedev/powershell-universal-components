@@ -83,7 +83,8 @@ function New-UDGantt {
         Export buttons: Xlsx, Csv, Json. They export the tasks the reader sees (search and type filter),
         built in the browser. The JSON follows a published JSON Schema.
     .PARAMETER ExportFileName
-        The file name of an export, without extension, and the title in the JSON. Default: plan.
+        The file name of an export, without extension, and the title in the JSON. Default: the file is plan, the
+        title the chart's name (chart in -Labels).
     .PARAMETER Actions
         Buttons in the panel for every task: [ordered]@{ open = 'Open ticket' } or names. A label can carry
         an icon: [ordered]@{ open = @{ text = 'Open ticket'; icon = 'open' } }. A click calls -OnAction.
