@@ -32,6 +32,34 @@ Describe 'What a reader reads when the store fails' {
         finally { Remove-Item -LiteralPath $blocker -Force }
     }
 
+    It 'a folder of views the server cannot read: the list says that views are missing, the log why' -Skip:($IsWindows -or [System.Environment]::UserName -eq 'root') {
+        $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('pivot-tests-{0}' -f [guid]::NewGuid().ToString('n'))
+        $shared = New-Item -ItemType Directory -Path (Join-Path $folder 'shared') -Force
+        try {
+            $report = New-UDPivotReport -Id 'tickets3' -Data $script:rows -TemplateStore (New-UDPivotFileTemplateStore -Path $folder) -UserName 'alex'
+            & chmod 000 $shared.FullName
+            $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onListTemplates) -Action List -UserName 'alex' -WarningVariable logged -WarningAction SilentlyContinue
+            $answer.failed | Should -BeTrue
+            ($logged -join "`n") | Should -Match 'denied'
+        }
+        finally {
+            & chmod 700 $shared.FullName
+            Remove-Item -LiteralPath $folder -Recurse -Force
+        }
+    }
+
+    It 'a report that stopped waiting for its views: a warning in the log, the store is not asked' {
+        $asked = [System.Collections.Generic.List[string]]::new()
+        $store = New-UDPivotTemplateStore -Get { $asked.Add('get') } -Save { } -Delete { } -LoadTimeoutSec 3
+        $report = New-UDPivotReport -Id 'tickets4' -Data $script:rows -TemplateStore $store -UserName 'alex'
+        $report.loadTimeoutSec | Should -Be 3
+        $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onListTemplates) -Action List -EventData @{ late = $true } -UserName 'alex' -WarningVariable logged -WarningAction SilentlyContinue
+        $answer | Should -BeNullOrEmpty
+        "$logged" | Should -Match 'tickets4.*within 3 seconds'
+        $asked | Should -BeNullOrEmpty
+        (New-UDPivotFileTemplateStore -Path 'TestDrive:/views').LoadTimeoutSec | Should -Be 10
+    }
+
     It 'a store of the app: its own refusal reaches the reader, an error of a .NET method does not' {
         $refusing = New-UDPivotTemplateStore -Get { } -Save { throw 'Not on weekends.' } -Delete { }
         $report = New-UDPivotReport -Id 'tickets' -Data $script:rows -TemplateStore $refusing -UserName 'alex' -Roles 'Reader'

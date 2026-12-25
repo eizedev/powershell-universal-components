@@ -2,7 +2,7 @@
 // contrast (modules/PowerShellUniversal.Component.ECharts/Components). Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatter, formatDuration, formatBytes } from "../../modules/PowerShellUniversal.Component.ECharts/Components/formatters.js";
+import { formatter, formatDuration, formatBytes } from "../../shared/js/formatters.js";
 
 test("formats", () => {
     assert.equal(formatter("number:1", "de-DE")(1234.56), "1.234,6");
@@ -31,7 +31,7 @@ test("durations and bytes", () => {
 
 test("html: interpolations escaped, nested html and markers kept", async () => {
     const { html, joinHtml, trusted, escapeHtml } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/html.js");
-    assert.equal(escapeHtml('<img src=x onerror="a">'), "&lt;img src=x onerror=&quot;a&quot;&gt;");
+    assert.equal(escapeHtml(`<img src='x' onerror="a&b">`), "&lt;img src=&#39;x&#39; onerror=&quot;a&amp;b&quot;&gt;");
     const name = "<script>x</script>";
     assert.equal(String(html`<b>${name}</b>`), "<b>&lt;script&gt;x&lt;/script&gt;</b>");
     assert.equal(String(html`${trusted("<span></span>")}${html`<i>${"&"}</i>`}`), "<span></span><i>&amp;</i>");

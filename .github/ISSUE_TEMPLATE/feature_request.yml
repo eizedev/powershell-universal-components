@@ -1,10 +1,26 @@
 name: Feature request
-description: A chart type, an option or a new component.
+description: A new option or view for a module, or a new module.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: "[PRODUCT.md](https://github.com/eizedev/powershell-universal-components/blob/main/PRODUCT.md) says what the modules are and are not. Short answers are fine."
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: A showcase app belongs to its module.
+      options:
+        - ECharts
+        - Pivot
+        - EventCalendar
+        - Media
+        - Perspective
+        - Survey
+        - A new module
+        - Several or the site
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
@@ -33,4 +49,4 @@ body:
     id: reference
     attributes:
       label: References
-      description: Links to library examples (e.g. an Apache ECharts example) that come close.
+      description: Links to examples that come close, from the module's library or another tool.

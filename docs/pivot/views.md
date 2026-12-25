@@ -86,7 +86,8 @@ light/dark switch) keeps the app's limits.
 
 The items of a field in Rows or Columns are in the first of these orders that applies:
 
-1. The view's `sort` entry for the field.
+1. The view's `sort` entry for the field. `@{ field = 'Month'; by = 'custom'; order = 'desc' }` without
+   `items` reverses the field's own order, 2 or 3 below: **Calendar order, reversed** in its menu.
 2. The field's `Order` from `-FieldDefaults` or `-Schema` ([Fields](fields.md)).
 3. Calendar order, for a text field whose different values are all month names or all day names of
    one language, English or German, in full or short, with at least 3 different months or days.

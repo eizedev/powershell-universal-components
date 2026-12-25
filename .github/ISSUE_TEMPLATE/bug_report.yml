@@ -2,11 +2,26 @@ name: Bug report
 description: Something does not work as described.
 labels: ["bug"]
 body:
-  - type: input
+  - type: dropdown
     id: module
     attributes:
-      label: Module and version
-      placeholder: PowerShellUniversal.Component.ECharts 0.1.0
+      label: Module
+      description: A showcase app belongs to its module. For a page of the documentation site, choose "Several or the site", enter "site" for both versions and name the page under What happens.
+      options:
+        - ECharts
+        - Pivot
+        - EventCalendar
+        - Media
+        - Perspective
+        - Survey
+        - Several or the site
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Module or showcase app version
+      placeholder: 0.1.0
     validations:
       required: true
   - type: input
@@ -22,8 +37,6 @@ body:
       label: The command
       description: The New-UD... call, with a few rows of sample data if possible (no real data).
       render: powershell
-    validations:
-      required: true
   - type: textarea
     id: what
     attributes:

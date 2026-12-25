@@ -3,6 +3,7 @@
 // key or another quoting style changes nothing; a step's `run` is text, read line by line.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { GUARD_NAMES } from "../../build/growth.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
@@ -87,6 +88,38 @@ test("CI cancels outdated runs of a pull request, never a run of main", () => {
     assert.deepEqual(ci.on.push?.branches, ["main"], "ci.yml does not run on a push to main, so a release finds no CI run");
 });
 
+// A Dependabot pull request takes no runner before a maintainer read the update and added the label
+// run-ci. Only that label event starts the jobs, so a commit pushed later waits for the label again.
+// Any other label event of a pull request runs everything too: its skipped jobs would replace the
+// results of the run before
+test("a Dependabot pull request runs CI only when the label run-ci is added", () => {
+    const rule = "github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]' || (github.event.action == 'labeled' && github.event.label.name == 'run-ci')";
+    const files = workflowFiles().filter((file) => "pull_request" in (workflow(file).on ?? {}));
+    assert.deepEqual([...files].sort(), ["ci.yml", "docs.yml"], "a workflow that runs on pull requests needs the condition, and a check here");
+    for (const file of files)
+        assert.deepEqual(workflow(file).on.pull_request.types, ["opened", "synchronize", "reopened", "labeled"], `${file}: GitHub's default events and the label`);
+    assert.equal(jobOf("ci.yml", "gate").if, rule);
+    assert.equal(jobOf("docs.yml", "build").if, rule);
+    const { jobs } = workflow("ci.yml");
+    const waits = (name) => name === "gate" || [jobs[name].needs ?? []].flat().some(waits);
+    assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), [], "a job of ci.yml does not wait for gate");
+    const always = Object.keys(jobs).filter((name) => /always\(\)|cancelled\(\)|failure\(\)/.test(jobs[name].if ?? ""));
+    assert.deepEqual(always, ["done"], "a job of ci.yml runs although gate was skipped");
+});
+
+// GitHub counts a skipped job as passed, so one job looks at all the others and fails unless each passed
+test("done passes only when every other job passed", () => {
+    const done = jobOf("ci.yml", "done");
+    assert.equal(done.if, "always()");
+    assert.deepEqual([...done.needs].sort(), Object.keys(workflow("ci.yml").jobs).filter((name) => name !== "done").sort(), "done does not need every job of ci.yml");
+    const [step] = done.steps;
+    assert.deepEqual(step.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
+    const passes = (...results) =>
+        spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env: { PATH: process.env.PATH, RESULTS: results.join(" ") } }).status === 0;
+    assert.ok(passes("success", "success"));
+    for (const result of ["failure", "cancelled", "skipped"]) assert.ok(!passes("success", result, "success"), `a job that ended with ${result}`);
+});
+
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing
 test("the release runs on a pushed module tag or by hand, and publishes only for the tag", () => {
     const release = workflow("release.yml");
@@ -158,35 +191,6 @@ test("the docs workflow checks the README links against the built site, after bu
     assert.ok(check > build, "docs.yml checks no README links against the built site after building it");
     const upload = steps.findIndex((step) => String(step.uses ?? "").startsWith("actions/upload-pages-artifact@"));
     assert.ok(check < upload, "docs.yml uploads the site before checking the README links");
-});
-
-// The whole-change check (build/whole-change-check.js) runs again when the description is edited,
-// reads only, and gets the description, title and author through env: an expression in a `run` would
-// put text whoever opens the pull request wrote into the shell script
-test("the whole-change check runs on every pull request event that can fix it, reads only, and takes the pull request only through env", () => {
-    const check = workflow("whole-change-check.yml");
-    assert.deepEqual(Object.keys(check.on), ["pull_request"], "the check runs on another event than pull_request (pull_request_target would hold a write token)");
-    assert.deepEqual([...check.on.pull_request.types].sort(), ["edited", "opened", "reopened", "synchronize"]);
-    assert.equal(check.on.pull_request.paths ?? check.on.pull_request["paths-ignore"], undefined, "the script decides what needs the check");
-    assert.deepEqual(check.on.pull_request.branches, workflow("ci.yml").on.pull_request.branches, "the check runs for other base branches than ci.yml");
-    assert.deepEqual(check.permissions, { contents: "read" });
-    assert.notEqual(check.concurrency.group, workflow("ci.yml").concurrency.group, "an edit of the description cancels CI");
-    const steps = Object.values(check.jobs).flatMap((job) => {
-        assert.equal(job.permissions, undefined, "a job of the check asks for more permissions");
-        return job.steps;
-    });
-    for (const step of steps) assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, `"${step.name ?? step.uses}" has an expression in its run`);
-    const run = steps.find((step) => commandsOf(step).includes("node build/whole-change-check.js"));
-    assert.ok(run, "no step runs build/whole-change-check.js");
-    assert.deepEqual(run.env, {
-        PR_BODY: "${{ github.event.pull_request.body }}",
-        PR_TITLE: "${{ github.event.pull_request.title }}",
-        PR_AUTHOR: "${{ github.event.pull_request.user.login }}",
-    });
-    assert.ok(commandsOf(run).some((line) => /^CHANGED_FILES="\$\(git -c core\.quotepath=off diff --no-renames --name-only HEAD\^1 HEAD\)"$/.test(line)), "the changed files are not the merge commit's difference to its base");
-    const checkout = steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
-    assert.equal(checkout.with["persist-credentials"], false);
-    assert.equal(checkout.with["fetch-depth"], 2, "without the merge commit's parent there is nothing to compare with");
 });
 
 // New-UDPivotUserToken's tokens are checked by the real pivotkit-server on every pull request

@@ -21,31 +21,42 @@ Each event parameter takes a script block. It runs in PSU, with the browser's da
 ## Editing reports, the script saves
 
 Each kind of editing is on when you give its handler: `-OnChange` for moving and resizing,
-`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button. The calendar shows the
-change at once and reports it to the handler. Saving it is your script's job. When the
-`-OnDelete` script fails, the event stays removed from the view until the events are loaded again,
-or you send them with `Set-UDEventCalendarData` ([#475](https://github.com/eizedev/powershell-universal-components/issues/475)).
+`-OnCreate` for selecting a free range, `-OnDelete` for the Delete button in the detail panel. The calendar shows the
+change at once and reports it to the handler. Saving it is your script's job.
 
 On a touch screen a reader holds an event to move it, or to resize it with the handle at its end. The
 event stays held until the reader touches something else; until then a swipe that starts on it moves
 it. The panel shows the event that was held, also after moving or resizing it. A pen works like a
 finger.
 
-### Which room is free when today?
+When your script refuses a change, the calendar has to go back to what is saved:
 
---8<-- "examples/which-room-is-free-when-today.md"
+- **Delete:** let the `-OnDelete` script [fail](#when-a-script-fails) with `throw`. The event comes
+  back to its place, and a line over the calendar says that it could not be deleted.
+- **Move or resize:** send the stored state with `Set-UDEventCalendarData`. `throw` in `-OnChange`
+  does not undo the change. A calendar with `-LoadEvents` takes `-Reload` instead of `-Events`.
+- **Create:** do nothing, because the calendar added nothing. To show an event your script saved, send
+  the stored state in the same way.
 
-When your script refuses a change, or creates an event, it sends the stored state back. The
-calendar then shows what is saved:
+This script saves a change. When the reader may not make it or the room is taken, it sends the stored
+state back:
 
 ```powershell
 -OnChange {
-    if (-not (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $EventData.resourceId)) {
-        Show-UDToast -Message 'The room is taken.'
+    # resourceId comes only with a move to another row
+    $room = if ($EventData.resourceId) { $EventData.resourceId } else { (Get-Booking -Id $EventData.id).Room }
+    $saved = (Test-BookingAccess -Id $EventData.id -Room $room) -and    # your own check, see Security
+        (Move-Booking -Id $EventData.id -Start $EventData.start -End $EventData.end -Room $room)
+    if (-not $saved) {
+        Show-UDToast -Message 'The booking was not changed.'
         Set-UDEventCalendarData -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData -Resource Room)
     }
 }
 ```
+
+### Which room is free when today?
+
+--8<-- "examples/which-room-is-free-when-today.md"
 
 ## The reader's state: Get-UDElement
 
@@ -91,6 +102,7 @@ the event in `$EventData`:
 ```powershell
 New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
     $window = $EventData.id    # the button's own $EventData is the click, not the event
+    if (-not (Test-WindowAccess -Window $window)) { return }    # your own check, see Security
     New-UDTable -Id "vms-$window" -Data (Get-PatchStatus -Window $window)
     New-UDButton -Text 'Open log' -OnClick { Show-UDModal -Content { New-UDTypography -Text (Get-PatchLog $window) } }
 }
@@ -99,22 +111,34 @@ New-UDEventCalendar -Events $events -Resources $rings -DetailContent {
 Prefer `-Details` where it is enough. Its blocks need no round trip to the server, and search and
 export include them. Use `-DetailContent` for what they cannot show.
 
-When the script of `-LoadEvents` or `-DetailContent` fails, its error goes to the app's log. The
-calendar shows a message instead:
+## When a script fails
+
+The script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails when it throws, or when a command
+stops it with `-ErrorAction Stop`. `Write-Error` alone does not count. The error goes to the app's
+log, and the calendar shows a message instead:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
+- over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
+  `{title}` stands for the event's title). It goes away when the reader clicks, closes or deletes an
+  event, or when `Set-UDEventCalendarData` sends new ones or runs with `-Reload`;
 - in the panel: "The details could not be loaded." (label `detailFailed`).
 
 ## Security
 
 - Every event goes to the browser with all its details, also those a reader never opens. Leave out
-  what readers must not see.
+  what readers must not see. `ConvertTo-UDEventCalendarData` sends the columns its
+  parameters name and what `-Details` returns. A parameter you leave out takes the column with its own
+  name, such as `Subtitle`. Rows that `-LoadEvents` returns without it go to the browser with every
+  property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
-  `New-UDEventCalendarLink` refuses anything else.
+  Any other link shows its text only, and `ConvertTo-UDEventCalendarData` warns.
 - `$EventData` comes from the browser. Treat it like user input:
-  - check in the script that the reader may change the event before you save it;
+  - the reader chooses every value in it, ids included. Check that they may see the event before
+    `-OnEventClick`, `-OnAction` or `-DetailContent` shows more of it;
+  - check that they may change the event before you save it;
   - `action` can be any text, not only the actions you declared, so compare it with them;
   - pass `start` and `end` of `-LoadEvents` to a query as parameters.
 - The browser builds exports from the events the reader sees. Nothing goes to the server.
+- CSV export guards text that a spreadsheet would run as a formula ([CSV export](../security.md#csv-export)).
 
 Next: [Themes and layout](themes.md), [Reference](reference.md).

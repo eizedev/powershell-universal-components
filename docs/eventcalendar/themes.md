@@ -71,6 +71,7 @@ An event is a chip in a calm tint of its type colour. The type filter's swatches
 - In the week and day views a chip shows the lines that fit whole. With room for one line, the start
   stands beside the title if it fits and the event ends the same day. An event of a few minutes is
   one line high.
+- In the timeline the texts stay in view on a sideways scroll, the subtitle only while it fits whole.
 - A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
   time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
@@ -122,7 +123,7 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 | `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
-| `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title |
+| `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title; a length, not a percentage |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
@@ -134,9 +135,12 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 
 The calendar takes the width of its container and `-Height` (default: `--psu-calendar-height`).
 
-- The panel sits beside it, behind a divider the reader drags. The calendar keeps 40 to 80 % of the
-  width. With the divider focused, the arrow keys move it; Home gives the panel its least width, End
-  its most.
+- The panel sits beside it, behind a divider. Readers can make the panel 20 to 60 % of the width. Its
+  starting width (`--psu-calendar-panel-width`) is always allowed too, even outside that range. Once
+  the divider has been moved, the calendar keeps at least 20 %.
+- A moved panel keeps its share when the window changes. A panel at its starting width follows
+  `--psu-calendar-panel-width`.
+- With the divider focused, the arrow keys move it. Home gives the panel its least width, End its most.
 - The button in the panel's head collapses the panel to a narrow strip, and the calendar takes the
   width. A click on an event, or Enter, opens the panel again with that event, and the divider goes
   back to where it was.

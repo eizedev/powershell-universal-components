@@ -17,7 +17,8 @@ Thanks for helping.
 ## Make a change
 
 1. Fork the repository and create a branch named after the change: `feat/...`, `fix/...` or `docs/...`.
-2. For a fix, write the test first (see [Tests](#tests)).
+2. Read each file and page you touch whole, and reshape it instead of appending. For a fix, write
+   the test first (see [Tests](#tests)).
 3. Run the checks below.
 4. Update the pages in `docs/` and add an entry under `[Unreleased]` in the `CHANGELOG.md` of each
    module you changed: one sentence of at most 160 characters, link URLs not counted; the details go into
@@ -25,8 +26,6 @@ Thanks for helping.
    and your name, after any issue link: `([#123](https://github.com/eizedev/powershell-universal-components/pull/123), thanks @you)`.
    If you leave it out, the maintainer adds it. Each release also thanks its contributors by name.
 5. Open a pull request. Use Conventional Commits with the module as scope: `fix(pivot): ...`.
-   A change to docs or code fills in the template's whole-change check: what you read whole, and how
-   you reshaped it instead of appending. CI fails without it; editing the description runs it again.
    An independent review before you open it is strongly recommended: have code an AI assistant wrote
    reviewed by someone who did not write it, and read, run and understand it yourself. Every pull
    request gets an independent review before the merge anyway ([AGENTS.md](AGENTS.md#reviews-and-merging)).
@@ -80,6 +79,10 @@ Then, depending on what you changed:
 - Prefer a small own wrapper over a wrapper package.
 - Never bundle React, ReactDOM or `UniversalDashboard`: PSU provides them ([AGENTS.md](AGENTS.md#rules-that-matter-here)).
 
+## Triage
+
+Maintainers give each new issue the label of the module its form names, and a milestone.
+
 ## Adding a module
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse
@@ -87,6 +90,8 @@ Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type
 
 - a README, a CHANGELOG, an example app and tests
 - an entry in the build matrix of `.github/workflows/ci.yml` (`tests/js/ci.test.js` checks it)
+- a label with the module's name, and the module as a choice in the issue forms and discussion
+  templates (`tests/js/issue-forms.test.js` checks the choice)
 - its pages in `nav` and in one `llmstxt` section of `zensical.toml`
 - a link on the docs start page and in the root README
 

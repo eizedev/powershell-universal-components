@@ -14,6 +14,12 @@ function line(className, text) {
     return div;
 }
 
+function row(className, nodes) {
+    const div = line(className, "");
+    div.append(...nodes);
+    return div;
+}
+
 // an all-day event has no time; the timeline views still pass its midnight as timeText
 const timeOf = (event, timeText) => (timeText && !event.allDay ? timeText : "");
 
@@ -59,8 +65,13 @@ export function eventContent({ event, timeText, view }, locale) {
     const time = timeOf(event, timeText);
     if (time) nodes.push(VIEW_KINDS[view.type] === "time-grid" ? rangeAndStart(time, event, locale) : line(TIME, time));
     const subtitle = event.extendedProps && event.extendedProps.subtitle;
-    if (subtitle) nodes.push(line(`${TITLE} udec-subtitle`, subtitle));
-    return { domNodes: nodes };
+    const subtitles = subtitle ? [line(`${TITLE} udec-subtitle`, subtitle)] : [];
+    // in the timeline all three stay in sight while a long event scrolls, the title and the time longest
+    // (eventcalendar.css, subtitles.js)
+    if (VIEW_KINDS[view.type] === "timeline") {
+        return { domNodes: [row("udec-event-texts", [row("udec-event-line", nodes), ...subtitles])] };
+    }
+    return { domNodes: [...nodes, ...subtitles] };
 }
 
 /** The tooltip of an event's element: time, title and subtitle, so a short chip still tells all. */

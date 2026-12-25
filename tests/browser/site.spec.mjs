@@ -42,6 +42,12 @@ function examplesState(page) {
             const events = el.querySelectorAll(".udec .udec-event").length;
             return events ? { id, calendar: true, events } : { id, pending: true };
         }
+        // the survey form: drawn once its first field is there
+        if (el.querySelector(".udsv")) {
+            return el.querySelector(".udsv .sd-question") ? { id, survey: true } : { id, pending: true };
+        }
+        // the media components: drawn at once
+        if (el.querySelector(".udmd")) return { id, media: true };
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
             return { id, error: el.querySelector(".psu-example-error") ? el.textContent : null, pending: true };
@@ -108,7 +114,7 @@ async function saveView(report, name) {
 }
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -125,9 +131,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(4);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(4);
+    expect(count).toBe(6);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(6);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -235,8 +241,12 @@ test("Pivot: in the app example a saved view is listed under My views, its $Even
     const report = example.locator(".pk-root");
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("windows-server");
     // the reader has the role of -AdminRole
-    await expect(example.locator("[data-testid=pivot-admin]")).toBeVisible();
+    const admin = example.locator("[data-testid=pivot-admin]");
+    await admin.locator("summary").click();
+    // the example's two shipped views, then the saved one too
+    await expect(admin).toContainText("2 templates, store: File");
     await saveView(report, "Mine");
+    await expect(admin).toContainText("3 templates, store: File");
     // the store's own event handler, registered by the module
     await expect(page.locator('[data-example="a-report-app-with-loading-views-per-reader-and-roles"] + .psu-event')).toContainText("-OnSaveTemplate");
     const menu = await openViews(report);
@@ -337,7 +347,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     // (#358). pivotkit checks a picked and a dropped file in one function (startFiles), so the drop
     // tests the same refusal. Go back to picks once Playwright opens every chooser
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("over.csv", CSV, csvOf(201))]);
-    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
+    await expect(note).toHaveText("over.csv could not be loaded: it has more than 200 rows (limits.rows): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(alert).toContainText("more than 200 rows (limits.rows)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
@@ -346,7 +356,7 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
 
     // a file over -ImportLimit fileBytes = 1MB (1,048,576 bytes), whatever its rows
     await dropFiles(page, report.getByTestId("pivot-table"), [fileOf("large.csv", CSV, `Id,Text\n1,${"x".repeat(1024 * 1024)}\n`)]);
-    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or a host can raise this limit");
+    await expect(note).toHaveText("large.csv could not be loaded: it has more than 1,048,576 bytes (limits.fileBytes): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(alert).toContainText("more than 1,048,576 bytes (limits.fileBytes)");
     await expect(dialog).toHaveCount(0);
     await expect(report.getByRole("tabpanel", { name: "Table" })).toContainText("300");
@@ -364,6 +374,20 @@ test("Pivot: -ImportLimit refuses a file over its rows or bytes, loads one at th
     await page.getByTestId("back-to-original").click();
     await expect(report.getByTestId("source-line")).toHaveCount(0);
     await expect(report.getByText("300 rows", { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test("Pivot: -NoUnchangedCsv leaves one CSV entry in Export, the one guarded against formulas", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/pivot/readers/");
+    const report = page.locator('[data-example="csv-for-excel-only"] .pk-root');
+    await report.locator("[data-testid=export]").click();
+    await expect(page.locator("[data-testid=export-csv]")).toContainText("Table as CSV (.csv)");
+    await expect(page.locator("[data-testid=export-csv-unchanged]")).toHaveCount(0);
+    const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-csv]").click()]);
+    const text = readFileSync(await csv.path(), "utf8");
+    expect(text).toContain("'=1+1");
+    expect(text).toContain("'@anna");
     expect(errors).toEqual([]);
 });
 
@@ -388,6 +412,11 @@ test("Pivot: -ExportData offers Source data with the columns of -ExportDataColum
     const lines = (await text(csv)).trim().split(/\r?\n/);
     expect(lines[0]).toBe("Ticket,Team");
     expect(lines).toHaveLength(251);
+    // the same rows unchanged, for other programs: a file of its own
+    await report.locator("[data-testid=export]").click();
+    const [unchanged] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv-unchanged]").click()]);
+    expect(unchanged.suggestedFilename()).toMatch(/-data-unchanged\.csv$/);
+    expect((await text(unchanged)).trim().split(/\r?\n/)).toHaveLength(251);
     await report.locator("[data-testid=export]").click();
     const [json] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-json]").click()]);
     const rows = JSON.parse(await text(json));
@@ -501,7 +530,7 @@ test("every example on every page renders and draws values, without errors", asy
         await openPage(page, path);
         for (const e of await examplesState(page)) {
             shown.add(e.id);
-            if (e.perspective || e.placeholder || e.calendar) continue;
+            if (e.perspective || e.placeholder || e.calendar || e.survey || e.media) continue;
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -516,7 +545,8 @@ test("every example on every page renders and draws values, without errors", asy
             }
             expect(Math.abs(e.width - e.canvasWidth), `${e.id} canvas follows its container`).toBeLessThanOrEqual(2);
         }
-        await expect(page.locator(".psu-example [role=alert], .psu-example-error")).toHaveCount(0);
+        // the survey form keeps an empty message box ready, so a screen reader announces its first message
+        await expect(page.locator(".psu-example [role=alert]:not(.udsv-sr:empty), .psu-example-error")).toHaveCount(0);
     }
     // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
     const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
@@ -540,6 +570,68 @@ test("Event calendar: a click opens the panel and shows the $EventData of -OnEve
     expect(errors).toEqual([]);
 });
 
+test("Survey: the vCenter example leaves out the datacenter step where there is none, and shows the $EventData of -OnFinish", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/survey/dependencies/");
+    const form = page.locator('[data-example="which-cluster-can-take-the-new-machine"]');
+    const steps = form.locator(".sd-progress-buttons__page-title");
+    const press = (name) => form.getByRole("button", { name, exact: true }).click();
+    await expect(steps).toHaveText(["vCenter", "Datacenter", "Machine"]);
+    await form.getByText("vc-lab", { exact: true }).click();
+    await press("Next");
+    await expect(steps).toHaveText(["vCenter", "Machine"]);
+    await expect(form.getByRole("textbox", { name: "Name" })).toBeVisible();
+    await press("Back");
+    await form.getByText("vc-prod", { exact: true }).click();
+    await press("Next");
+    await form.getByText("Hamburg", { exact: true }).click();
+    await press("Next");
+    await form.locator(".sd-dropdown").click();
+    // the list for vc-prod and Hamburg, not the one of vc-lab
+    await expect(form.getByRole("option")).toHaveText(["HAM-A"]);
+    await form.getByRole("option", { name: "HAM-A" }).click();
+    await form.getByRole("textbox", { name: "Name" }).fill("web01");
+    await press("Create machine");
+    await expect(page.locator(".psu-event")).toContainText("-OnFinish");
+    expect(JSON.parse(await page.locator(".psu-event pre").textContent())).toEqual({ Context: { vcenter: "vc-prod", datacenter: "Hamburg", cluster: "HAM-A", name: "web01" } });
+    expect(errors).toEqual([]);
+});
+
+test("Survey: the site's typography stays out of the form, and only pages with a form load its script", async ({ page }) => {
+    const scripts = [];
+    page.on("request", (request) => scripts.push(new URL(request.url()).pathname.split("/").pop()));
+    await openPage(page, "/echarts/");
+    expect(scripts).toContain("charts.js");
+    expect(scripts).not.toContain("survey.js");
+    await openPage(page, "/survey/dependencies/");
+    expect(scripts).toContain("survey.js");
+    // the progress bar is one row, not an indented list
+    const tops = await page.locator(".sd-progress-buttons__button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(tops.length).toBe(3);
+    expect(new Set(tops).size).toBe(1);
+    // the arrow of a select is an icon, not a picture of the page
+    await openPage(page, "/survey/schema/");
+    const arrow = await page.locator(".udsv .sd-editor-chevron-button svg").first().boundingBox();
+    expect(arrow.height).toBeLessThanOrEqual(24);
+    // an opened list belongs to the form: what -Style and -ClassName set there reaches it
+    const form = page.locator(".udsv").first();
+    await form.evaluate((el) => el.style.setProperty("--psu-survey-accent", "rgb(1, 2, 3)"));
+    await form.locator(".sd-dropdown").first().click();
+    const option = form.getByRole("option").first();
+    await expect(option).toBeVisible();
+    expect(await option.evaluate((el) => getComputedStyle(el).getPropertyValue("--udsv-accent"))).toContain("1, 2, 3");
+});
+
+test("Reference: a placeholder of the help, such as <Name>, is text and no HTML tag", async ({ page }) => {
+    for (const path of pages.filter((p) => p.endsWith("/reference/"))) {
+        await page.goto(path);
+        const tags = await page.locator("article *").evaluateAll((all) => all.filter((el) => el instanceof HTMLUnknownElement).map((el) => el.outerHTML.slice(0, 80)));
+        expect(tags, path).toEqual([]);
+    }
+    await page.goto("/survey/reference/");
+    await expect(page.locator("article")).toContainText("$EventData.Context.<Name>");
+});
+
 // Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
 // script added to <head>; the components' chunks are loaded only once
 async function switchPage(page, href) {
@@ -551,7 +643,7 @@ async function switchPage(page, href) {
     return examplesRendered(page);
 }
 
-test("Event calendar and Perspective keep their styles when the site switches pages without a reload", async ({ page }) => {
+test("Event calendar, Perspective and Survey keep their styles when the site switches pages without a reload", async ({ page }) => {
     const errors = collectErrors(page);
     // the library's sheet makes .ec a flex box; the module's sheet gives .udec its tokens
     const calendarsStyled = () => page.evaluate(() => [...document.querySelectorAll(".udec")].map((u) => {
@@ -567,6 +659,9 @@ test("Event calendar and Perspective keep their styles when the site switches pa
         expect(styled.length).toBeGreaterThan(0);
         expect(styled).not.toContain(false);
     }
+    await openPage(page, "/survey/");
+    await switchPage(page, "survey/fields/");
+    expect(await page.locator(".udsv").first().evaluate((form) => getComputedStyle(form).getPropertyValue("--udsv-accent").trim())).not.toBe("");
     // Perspective's themes name the viewer's theme in a property of their own
     await openPage(page, "/perspective/");
     await switchPage(page, "perspective/view/");
@@ -627,8 +722,9 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await openPage(page, "/eventcalendar/");
-        // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's
-        await page.addStyleTag({ content: ".md-top { display: none !important; }" });
+        // the site's "Back to top" button floats over the page while it scrolls up: not the calendar's. The
+        // line of the current time crosses an event only at some hours of the day
+        await page.addStyleTag({ content: ".md-top, .udec-ec-now { display: none !important; }" });
         const calendar = '[data-example="which-maintenance-windows-overlap-this-week"] .udec';
         await page.locator(`${calendar} .udec-event`).first().click();
         for (const mode of ["light", "dark"]) {
@@ -641,6 +737,13 @@ test("Event calendar: every control shows its whole focus ring, light and dark, 
             expect(checked).toBeGreaterThan(8);
         }
     }
+    // the month's links sit flush in its scrolling box
+    const { frame, show } = await openMonth(page);
+    await page.addStyleTag({ content: ".md-top { display: none !important; }" });
+    await frame({ "--psu-calendar-height": "680px" });
+    await show(["2026-08-03", "2026-08-31"], 25);
+    const month = await focusRingProblems(page, '[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    expect(month.problems, "month").toEqual([]);
 });
 
 test("Event calendar: Tab follows the toolbar's visual order, a view and Today work, and narrow buttons show their name as a tip", async ({ page, browserName }) => {
@@ -868,6 +971,29 @@ test.describe("on a touch screen", () => {
         await expect(report).toContainText(/"start": "[^"]+T11:00:00"/);
         await expect(report).toContainText(/"oldStart": "[^"]+T10:00:00"/);
     });
+
+    test("Event calendar: holding an event while the message of a failed delete stands selects that event", async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "only Chromium's protocol can hold a finger");
+        const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+        await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+        // -OnChange switches holding on; six events at the same time stand under each other in one row
+        await example.evaluate(() => window.deletes.editable());
+        await send(`["A", "B", "C", "D", "E", "F"].map((id) => ({ ...events[0], id, title: "Job " + id }))`);
+        await event("Job A").tap();
+        await remove.tap();
+        await finish("A", true);
+        await expect(status).toContainText("Job A");
+        await event("Job D").scrollIntoViewIfNeeded();
+        const box = await event("Job D").boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+        await expect(example.locator(".udec-event.ec-selected").first()).toContainText("Job D");
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect(title).toHaveText("Job D");
+        // also after a click the browser sends for the touch
+        await page.evaluate(() => new Promise((done) => { setTimeout(done, 400); }));
+        await expect(title).toHaveText("Job D");
+    });
 });
 
 // the upgrade guard's DOM side (tests/js/eventcalendar-upstream.test.js has the options): every class the
@@ -988,6 +1114,243 @@ test("Event calendar: an event over midnight shows no start of the day before; a
         return document.elementFromPoint(r.left + 4, r.top + r.height / 2) === title && getComputedStyle(title).backgroundColor === getComputedStyle(el).backgroundColor;
     });
     expect(covered).toBe(true);
+    // sideways in the timeline the title and the time stay side by side beside the row names, up to the
+    // event's end; the subtitle stays with them while there is room for it, then goes as a whole
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    for (const subtitle of ["Team", "A team with a name far too long for this event"]) {
+        await example.locator(".udec-calendar").evaluate((el, subtitle) => {
+            const ec = el.calendar;
+            const first = ec.getView().currentStart;
+            const at = (minute) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + 3, 0, minute);
+            const minutes = (300 / ec.getOption("slotWidth")) * (ec.getOption("slotDuration").seconds / 60);
+            const [{ children, id }] = ec.getOption("resources");
+            ec.setOption("events", [{ id: "long", title: "Day", start: at(60), end: at(60 + minutes), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { subtitle } }]);
+        }, subtitle);
+        await expect(long.locator(".udec-subtitle")).toHaveText(subtitle);
+        const scrolled = (by) => long.evaluate(async (el, by) => {
+            const main = el.closest(".udec-ec-main");
+            const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
+            main.scrollLeft += el.getBoundingClientRect().left - names + by;
+            // the scroll event, and with it the subtitle, comes with the next frame
+            await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+            const [title, time, subtitle] = [".udec-event-title", ".udec-event-time", ".udec-subtitle"].map((s) => el.querySelector(s));
+            const [a, b, c] = [title, time, subtitle].map((e) => e.getBoundingClientRect());
+            const y = a.top + a.height / 2;
+            const seen = (x) => document.elementFromPoint(x, y);
+            return { chip: Math.round(el.getBoundingClientRect().left - names), title: Math.round(a.left - names), gap: Math.round(b.left - a.right), row: Math.round(b.top - a.top),
+                onTop: seen(a.left + 3) === title && seen(b.left + 3) === time && seen(b.right - 3) === time, beside: seen(names + 1).closest(".udec-subtitle") !== null,
+                subtitle: getComputedStyle(subtitle).opacity === "1" && c.left >= b.right && seen(c.left + 2) === subtitle && seen(c.right - 2) === subtitle,
+                gone: getComputedStyle(subtitle).opacity === "0" };
+        }, by);
+        const { gap, row, subtitle: fits } = await scrolled(-50);
+        expect(gap).toBeGreaterThan(1);
+        expect(fits).toBe(subtitle === "Team");
+        // 220 leaves 80 pixels of the event: little more than the line needs
+        for (const by of [30, 60, 120, 220]) {
+            const at = await scrolled(by);
+            expect(at.chip, `${by}`).toBeLessThan(5 - by);
+            expect(at, `${by}`).toMatchObject({ gap, row, onTop: true, beside: false, subtitle: fits && by < 220, gone: !fits || by >= 220 });
+            expect(at.title, `${by}`).toBeGreaterThanOrEqual(0);
+            expect(at.title, `${by}`).toBeLessThan(12);
+        }
+    }
+    // texts wider than a narrow timeline: the subtitle would never show whole there, so it goes too
+    const shown = () => long.locator(".udec-subtitle").evaluate((el) => getComputedStyle(el).opacity);
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, end: new Date(event.start.getTime() + 20 * 3600000), extendedProps: { subtitle: "A team with a name far too long for this event" } }]);
+    });
+    await expect.poll(shown).toBe("1");
+    const resize = (width) => example.locator(".udec-calendar").evaluate((el, width) => { Object.assign(el.style, { width, flex: width && "none" }); }, width);
+    await resize("360px");
+    await expect.poll(shown).toBe("0");
+    await resize("");
+    await expect.poll(shown).toBe("1");
+    // an all-day event has no time, and its title stays too
+    await example.locator(".udec-calendar").evaluate((el) => {
+        const [event] = el.calendar.getEvents().filter((e) => e.id === "long");
+        el.calendar.setOption("events", [{ ...event, allDay: true }]);
+    });
+    await expect(long.locator(".udec-event-time")).toHaveCount(0);
+    expect(await long.evaluate((el) => {
+        const main = el.closest(".udec-ec-main");
+        const names = main.querySelector(".udec-ec-sidebar").getBoundingClientRect().right;
+        main.scrollLeft += el.getBoundingClientRect().left - names + 200;
+        return Math.round(el.querySelector(".udec-event-title").getBoundingClientRect().left - names);
+    })).toBe(4);
+});
+
+test("Event calendar: in the timeline a short event covers no other one, and its spacer is counted, exported and reached nowhere", async ({ page }) => {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const calendar = example.locator(".udec-calendar");
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    await calendar.evaluate((el) => {
+        const ec = el.calendar;
+        const first = ec.getView().currentStart;
+        const at = (minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate(), 9, minutes);
+        const [{ children, id }] = ec.getOption("resources");
+        const event = (n, title, start, end) => ({ id: title, layoutGroup: n, title, start: at(start), end: at(end), resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: title.toLowerCase() } });
+        el.updates = 0;
+        const updated = ec.getOption("eventAllUpdated");
+        ec.setOption("eventAllUpdated", (info) => { el.updates++; updated(info); });
+        ec.setOption("events", [event("0", "Restart", 0, 5), event("1", "Check", 5, 10), event("2", "Backup", 10, 400), event("3", "Report", 700, 705)]);
+    });
+    const chips = example.locator(".udec-event");
+    await expect(chips).toHaveCount(4);
+    // pairs of chips drawn over each other, and the lines they stand on
+    const drawn = () => chips.evaluateAll((els) => {
+        const boxes = els.map((e) => ({ title: e.querySelector(".udec-event-title").textContent, box: e.getBoundingClientRect() }));
+        const over = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.box.left < b.box.right - 3 && b.box.left < a.box.right - 3 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1).map((b) => `${a.title}+${b.title}`));
+        return { over, lines: new Set(boxes.map((b) => Math.round(b.box.top))).size };
+    });
+    await expect.poll(drawn).toEqual({ over: [], lines: 3 });
+    // the calendar settles: a spacer that stays does not make it draw again and again
+    const updates = await calendar.evaluate((el) => new Promise((done) => { setTimeout(() => done(el.updates), 500); }));
+    expect(updates).toBeLessThan(6);
+    await expect(example.locator(".udec-spacer").first()).toBeHidden();
+    // moved away, the short event needs no room
+    await calendar.evaluate((el) => {
+        const event = el.calendar.getEventById("Check");
+        const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, d.getHours(), d.getMinutes());
+        el.calendar.updateEvent({ ...event, start: day(event.start), end: day(event.end) });
+    });
+    await expect.poll(drawn).toEqual({ over: [], lines: 2 });
+    // the count of hidden events names the reader's events only
+    await example.getByRole("searchbox").fill("nothing like this");
+    await expect(example.locator(".udec-status")).toContainText("4");
+    await example.getByRole("searchbox").fill("");
+    // events before the shown range take no room in it; two without a length at one time stand apart
+    await calendar.evaluate((el) => {
+        const ec = el.calendar;
+        const first = ec.getView().currentStart;
+        const at = (day, minutes) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + day, 9, minutes);
+        const [{ children, id }] = ec.getOption("resources");
+        const event = (n, title, start, end) => ({ id: title, layoutGroup: String(n), title, start, end, resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: "" } });
+        const old = Array.from({ length: 30 }, (_, i) => event(i, `Old ${i}`, at(-1 - i, 0), at(-1 - i, 5)));
+        ec.setOption("events", [...old, event(30, "Long", at(0, 0), at(0, 300)), event(31, "Note", at(0, 0), at(0, 0)), event(32, "Mark", at(0, 0), at(0, 0)), event(33, "Next", at(1, 0), at(1, 60))]);
+    });
+    await expect(chips).toHaveCount(4);
+    await expect.poll(drawn).toEqual({ over: [], lines: 3 });
+    // other views have no spacers
+    await example.locator(".udec-views").getByRole("button", { name: "List", exact: true }).click();
+    await expect(example.locator(".udec-spacer")).toHaveCount(0);
+    await expect(chips).toHaveCount(4);
+});
+
+// the month of the first example, with `count` events on each of `days` and the font size of a PSU app
+async function openMonth(page) {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
+    const frame = (style) => example.evaluate((el, s) => Object.entries(s).forEach(([k, v]) => el.style.setProperty(k, v)), style);
+    await frame({ "--psu-calendar-font-size": "14px" });
+    const show = (days, count) => example.locator(".udec-calendar").evaluate((el, [dates, n]) => {
+        const event = (day, i) => ({ id: `${day}-${i}`, title: `Backup ${i}`, start: `${day}T08:${String(i).padStart(2, "0")}`, end: `${day}T09:30`, resourceIds: [], classNames: ["udec-event", "udec-type-1"], extendedProps: { type: "Backup", subtitle: "", search: "" } });
+        el.calendar.setOption("date", dates[0]);
+        el.calendar.setOption("events", dates.flatMap((day) => Array.from({ length: n }, (_, i) => event(day, i))));
+    }, [days, count]);
+    const more = (n) => example.getByRole("button", { name: `+${n} more`, exact: true });
+    const scrolls = () => example.locator(".udec-ec-main").evaluate((e) => e.scrollHeight - e.clientHeight > 1);
+    // the events drawn whole between the day's number and its link
+    const drawn = (date) => example.evaluate((el, day) => {
+        const cell = el.querySelector(`time[datetime="${day}"]`).closest(".udec-ec-day");
+        const top = cell.querySelector(".udec-ec-day-head").getBoundingClientRect().bottom;
+        const bottom = cell.querySelector(".udec-ec-day-foot").getBoundingClientRect().top;
+        return [...el.querySelectorAll(".udec-event")].filter((e) => getComputedStyle(e).visibility !== "hidden").map((e) => e.getBoundingClientRect())
+            .filter((r) => r.top >= top - 1 && r.bottom <= bottom + 1).length;
+    }, date);
+    return { example, frame, show, more, scrolls, drawn };
+}
+
+test("Event calendar: a full day of the month shows three events above its link, two in a month of six weeks and in a narrow calendar", async ({ page }) => {
+    const { example, frame, show, more, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "680px" });
+    await show(["2026-12-09"], 25);
+    await expect.poll(() => drawn("2026-12-09"), "five weeks").toBe(3);
+    await expect(more(22)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await more(22).click();
+    await expect(example.getByRole("dialog").locator(".udec-event")).toHaveCount(25);
+    await page.keyboard.press("Escape");
+
+    await show(["2026-08-12"], 25);
+    await expect.poll(() => drawn("2026-08-12"), "six weeks").toBe(2);
+    await expect(more(23)).toBeVisible();
+    expect(await scrolls()).toBe(false);
+    await show(["2026-08-12"], 3);
+    await expect.poll(() => drawn("2026-08-12"), "three events need no link").toBe(3);
+
+    await show(["2026-08-12"], 25);
+    await frame({ width: "340px" });
+    await expect.poll(() => drawn("2026-08-12"), "a narrow calendar").toBe(2);
+    // the word is out of sight, the name keeps it
+    await expect(more(23)).toHaveText("+23 more");
+    const word = more(23).locator(".udec-more-word");
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    // the calendar is narrow beside a wide panel, in a frame that is not
+    await frame({ width: "780px", "--psu-calendar-panel-width": "380px" });
+    await expect.poll(() => example.locator(".udec-calendar").evaluate((e) => e.clientWidth)).toBeLessThan(420);
+    expect(await word.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+});
+
+test("Event calendar: a height that follows the content (-Height auto) shows the whole month", async ({ page }) => {
+    const { example, frame, show, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "auto" });
+    await show(["2026-08-12"], 25);
+    await expect.poll(() => drawn("2026-08-12")).toBeGreaterThanOrEqual(2);
+    expect(await scrolls()).toBe(false);
+    await expect(example.locator('time[datetime="2026-08-31"]')).toBeVisible();
+});
+
+test("Event calendar: a low month scrolls and keeps two events a day; the day's list and what the keyboard reaches stay in sight", async ({ page, browserName }) => {
+    const { example, frame, show, more, scrolls, drawn } = await openMonth(page);
+    await frame({ "--psu-calendar-height": "360px" });
+    await show(["2026-08-12", "2026-08-31"], 25);
+    await expect.poll(() => drawn("2026-08-12")).toBe(2);
+    expect(await scrolls()).toBe(true);
+    const inSight = (locator) => locator.evaluate((e) => {
+        const main = e.closest(".udec-ec-main");
+        const r = e.getBoundingClientRect();
+        return r.top >= main.querySelector(".udec-ec-header").getBoundingClientRect().bottom - 1 && r.bottom <= main.getBoundingClientRect().bottom + 1;
+    });
+    // the first and the last week: the list opens above and below what is in sight
+    for (const link of [more(23).first(), more(23).last()]) {
+        await link.click();
+        await expect.poll(() => inSight(example.getByRole("dialog"))).toBe(true);
+        const last = example.getByRole("dialog").locator(".udec-event").last();
+        await last.scrollIntoViewIfNeeded();
+        expect(await inSight(last), "the list scrolls to its last event").toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(example.getByRole("dialog")).toHaveCount(0);
+    }
+    // back from the last link to the one above; Firefox leaves out the scroll padding when it moves the focus
+    await more(23).last().focus();
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
+    await expect(more(23).first()).toBeFocused();
+    if (browserName !== "firefox") expect(await inSight(more(23).first())).toBe(true);
+});
+
+test.describe("in a time zone with daylight-saving time", () => {
+    test.use({ timezoneId: "Europe/Berlin" });
+    test("Event calendar: a short event beside the repeated hour does not make the timeline draw without end", async ({ page }) => {
+        await openPage(page, "/eventcalendar/");
+        const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+        await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+        const updates = await example.locator(".udec-calendar").evaluate((el) => new Promise((done) => {
+            const ec = el.calendar;
+            const [{ children, id }] = ec.getOption("resources");
+            const event = (n, start, end) => ({ id: n, layoutGroup: n, title: n, start: `2027-10-31T${start}`, end: `2027-10-31T${end}`, resourceIds: [children?.[0]?.id ?? id], classNames: ["udec-event"], extendedProps: { type: "", subtitle: "", search: "" } });
+            ec.setOption("date", "2027-10-31");
+            ec.setOption("events", [event("0", "01:40", "01:50"), event("1", "01:50", "05:00")]);
+            let count = 0;
+            const updated = ec.getOption("eventAllUpdated");
+            ec.setOption("eventAllUpdated", (info) => { count++; updated(info); });
+            setTimeout(() => done(count), 1000);
+        }));
+        await expect(example.locator(".udec-spacer")).toHaveCount(1);
+        expect(updates).toBeLessThan(6);
+    });
 });
 
 test("Event calendar: the divider moves with the arrow keys, Home, End and a drag, and is gone while the panel is collapsed", async ({ page }) => {
@@ -1038,6 +1401,471 @@ test("Event calendar: the divider moves with the arrow keys, Home, End and a dra
     await example.locator(".udec-event", { hasText: "Patch window Ring 1" }).focus();
     await page.keyboard.press("Enter");
     await expect(example.locator(".udec-panel-title")).toHaveText("Patch window Ring 1");
+});
+
+// opens the calendar with an -OnDelete whose script answers when the test says so: `finish(id, failed)`
+// answers as PSU does. The page passes setState back as props, as PSU does (charts.jsx WithState):
+// `send(change)` is Set-UDEventCalendarData with the changed rows, `remount` a mount with the same props.
+async function openWithDelete(page) {
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((root) => {
+        const calls = {};
+        const failed = '[{"errorRecords":[{"location":""}],"type":"error","refreshInterval":0}]';
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        const { setState, events } = fiber.memoizedProps;
+        const outer = fiber.return.memoizedProps;
+        window.deletes = {
+            finish: (id, fails) => calls[id](fails ? failed : "[]"),
+            // -OnChange, which switches moving on
+            editable: () => {
+                setState({ onChange: () => {} });
+                window.deletes.remount();
+            },
+            // -LoadEvents, used from a mount on; `loadFails` makes its script fail
+            load: () => {
+                setState({ loadEvents: async () => window.deletes.loadFails ? failed : JSON.stringify(events) });
+                window.deletes.remount();
+            },
+            send: (change) => setState({ events: new Function("events", `return ${change}`)(events) }),
+            remount: () => {
+                const { Component } = outer;
+                outer.Component = (props) => Component(props);
+                setState({});
+            }
+        };
+        setState({ onDelete: ({ id }) => new Promise((resolve) => { calls[id] = resolve; }) });
+    });
+    const event = (name) => example.locator(".udec-event", { hasText: name });
+    return {
+        example,
+        event,
+        status: example.locator(".udec-status"),
+        title: example.locator(".udec-panel-title"),
+        remove: example.getByRole("button", { name: "Delete" }),
+        finish: (id, fails) => page.evaluate(([id, fails]) => window.deletes.finish(id, fails), [id, fails]),
+        send: (change) => page.evaluate((change) => window.deletes.send(change), change),
+        // all the calendar knows, in its order: what the grid draws and an export writes
+        events: () => example.locator(".udec-calendar").evaluate((e) => JSON.stringify(e.calendar.getEvents()))
+    };
+}
+
+test("Event calendar: an event comes back to its place when the -OnDelete script fails, and the status line names it", async ({ page }) => {
+    const errors = collectErrors(page);
+    const { example, event, status, title, remove, finish, events } = await openWithDelete(page);
+    const [first, second] = ["Patch window Ring 0", "Patch window Ring 1"];
+    await event(first).click();
+    // in the grid, which the status line moves down
+    const box = () => event(first).evaluate((e) => {
+        const grid = e.closest(".udec-calendar").getBoundingClientRect();
+        const { left, top, width } = e.getBoundingClientRect();
+        return [left - grid.left, top - grid.top, width].map(Math.round).concat(e.className);
+    });
+    await expect(event(first)).toHaveClass(/udec-selected/);
+    const before = { box: await box(), events: await events() };
+    await remove.click();
+    await expect(event(first)).toHaveCount(0);
+    await expect(example.locator(".udec-panel")).toContainText("Deleted.");
+    await finish("p0", true);
+    await expect(status).toContainText(first);
+    await expect(status).toBeInViewport();
+    await expect(title).toHaveText(first);
+    await expect(example.locator(".udec-panel")).toContainText("Team Windows");
+    await expect.poll(box).toEqual(before.box);
+    expect(await events()).toBe(before.events);
+    // the focus is back in the panel, on the title: a Space to scroll does not delete the event again
+    await expect(title).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(event(first)).toHaveCount(1);
+    await remove.click();
+    await expect(event(first)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    // another event opened before the script fails stays open; its selection takes "Deleted." away
+    await event(second).click();
+    await finish("p0", true);
+    await expect(event(first)).toHaveCount(1);
+    await expect(status).toContainText(first);
+    await expect(title).toHaveText(second);
+    // the next selection clears the line; a script that ran leaves the event out, without a message
+    await event(first).click();
+    await expect(status).toBeEmpty();
+    await remove.click();
+    await finish("p0", false);
+    await expect(event(first)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    await expect(example.locator(".udec-panel")).toContainText("Deleted.");
+    expect(errors).toEqual([]);
+});
+
+test("Event calendar: two deletes that fail are both named, both events are back in their order", async ({ page }) => {
+    const { event, status, title, remove, finish, events } = await openWithDelete(page);
+    const [first, second] = ["Patch window Ring 0", "Patch window Ring 1"];
+    const before = await events();
+    await event(first).click();
+    await remove.click();
+    await event(second).click();
+    await remove.click();
+    // the one the panel does not speak of comes back without a selection
+    await finish("p0", true);
+    await expect(status).toContainText(first);
+    await expect(title).toHaveCount(0);
+    await finish("p1", true);
+    await expect(status).toContainText(first);
+    await expect(status).toContainText(second);
+    await expect(title).toHaveText(second);
+    expect(await events()).toBe(before);
+    // the later event deleted first, and its script fails first
+    await remove.click();
+    await event(first).click();
+    await remove.click();
+    await finish("p1", true);
+    await finish("p0", true);
+    await expect(status).toContainText(second);
+    await expect(title).toHaveText(first);
+    expect(await events()).toBe(before);
+});
+
+test("Event calendar: a failed delete does not hide that a search matches nothing or that the events could not be loaded", async ({ page }) => {
+    const { example, event, status, remove, finish } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toContainText(name);
+    const search = example.getByRole("searchbox");
+    await search.fill("no such event");
+    await expect(status).toHaveText(/^No events match.*Patch window Ring 0.*deleted\.$/);
+    await search.fill("");
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    // with -LoadEvents, in a range whose load fails
+    await page.evaluate(() => window.deletes.load());
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(status).toHaveText(/^"Patch window Ring 0/);
+    await page.evaluate(() => { window.deletes.loadFails = true; });
+    await example.getByRole("button", { name: /^Next/ }).click();
+    await expect(status).toHaveText(/^The events could not be loaded\..*Patch window Ring 0.*deleted\.$/);
+});
+
+test("Event calendar: a failed delete shows with the panel collapsed, and at phone width with long details", async ({ page }) => {
+    const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    await example.getByRole("button", { name: "Hide details" }).click();
+    await finish("p0", true);
+    await expect(status).toContainText(name);
+    await expect(status).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 700 });
+    await send('events.map((e) => ({ ...e, details: [{ label: "Plan", kind: "list", items: Array.from({ length: 80 }, (_, i) => `Step ${i}`) }] }))');
+    await expect(status).toBeEmpty();
+    await event(name).click();
+    await remove.click();
+    await finish("p0", true);
+    await expect(title).toHaveText(name);
+    await expect(status).toContainText(name);
+    await expect(status).toBeInViewport();
+});
+
+test("Event calendar: rows PowerShell sends while -OnDelete runs win over the event put back", async ({ page }) => {
+    const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    const panel = example.locator(".udec-panel");
+    // refused without an error: the stored rows bring the event back, and "Deleted." goes
+    await event(name).click();
+    await remove.click();
+    await expect(panel).toContainText("Deleted.");
+    await send("[...events]");
+    await expect(event(name)).toHaveCount(1);
+    await expect(panel).not.toContainText("Deleted.");
+    await finish("p0", false);
+    await expect(event(name)).toHaveCount(1);
+    // the rows leave it out, then the script fails at something else: it is deleted
+    await event(name).click();
+    await remove.click();
+    await send('events.filter((e) => e.id !== "p0")');
+    await finish("p0", true);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(event(name)).toHaveCount(0);
+    await expect(status).toBeEmpty();
+    await expect(title).toHaveCount(0);
+});
+
+test("Event calendar: in the timeline a deleted short event takes its spacer away, and gets it back when the script fails", async ({ page }) => {
+    const { example, event, status, remove, finish, send } = await openWithDelete(page);
+    const calendar = example.locator(".udec-calendar");
+    await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
+    // three events after each other in one row, the first two shorter than their chips
+    await send(`[["Restart", "09:00", "09:05"], ["Check", "09:05", "09:10"], ["Backup", "09:10", "15:00"]].map(([title, from, to]) => {
+        const day = events[0].start.slice(0, 10);
+        return { ...events[0], id: title, title, start: day + "T" + from + ":00", end: day + "T" + to + ":00" };
+    })`);
+    const listed = () => calendar.evaluate((e) => e.calendar.getEvents().map((x) => (x.id.startsWith("udec-spacer:") ? "spacer" : x.id)).join(" "));
+    // the lines the chips stand on: one that covers no other needs none of its own
+    const lines = () => example.locator(".udec-event").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    await event("Restart").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await expect.poll(lines).toBe(2);
+    // the first delete still runs when the second fails: only the second is back
+    await event("Check").click();
+    await remove.click();
+    await expect.poll(listed).toBe("Backup");
+    await finish("Check", true);
+    await expect.poll(listed).toBe("Check Backup spacer");
+    await finish("Restart", true);
+    await expect.poll(listed).toBe("Restart Check Backup spacer spacer");
+    await expect.poll(lines).toBe(3);
+    // the message and the count name the reader's events only
+    await expect(status).toHaveText('"Check" could not be deleted. "Restart" could not be deleted.');
+    await example.getByRole("searchbox").fill("nothing like this");
+    await expect(status).toContainText("3");
+});
+
+test("Event calendar: a remount while -OnDelete runs, as PSU does on a theme switch, keeps the message", async ({ page }) => {
+    const { example, event, status, remove, finish } = await openWithDelete(page);
+    const name = "Patch window Ring 0";
+    await event(name).click();
+    await remove.click();
+    const old = await example.elementHandle();
+    await page.evaluate(() => window.deletes.remount());
+    await page.waitForFunction((el) => !el.isConnected, old);
+    await finish("p0", true);
+    await expect(event(name)).toHaveCount(1);
+    await expect(status).toContainText(name);
+    // and a remount after the failure
+    await page.evaluate(() => window.deletes.remount());
+    await expect(status).toContainText(name);
+});
+
+test("Event calendar: the first move of the divider starts at the panel's width, and the divider gets back to it", async ({ page }) => {
+    // enlarged on a wide window, the panel's 340 px are less than 20 % of the width
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    const divider = example.getByRole("separator");
+    const panelWidth = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width);
+    const near = (width) => expect.poll(async () => Math.abs(await panelWidth() - width)).toBeLessThan(1.5);
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const first = await panelWidth();
+    expect(first / 3000).toBeLessThan(0.2);
+    // from the divider's edge, not its middle: it does not jump to the pointer either
+    const box = await divider.boundingBox();
+    const x = box.x + 1;
+    const y = box.y + 40;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 5, y);
+    await near(first + 5);
+    await page.mouse.move(x - 400, y, { steps: 4 });
+    await near(first + 400);
+    await page.mouse.move(x + 200, y, { steps: 4 });
+    await near(first);
+    await page.mouse.up();
+    // the keys: a step of 2 %, and Home is the first width
+    await divider.focus();
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.keyboard.press("Home");
+    await near(first);
+    expect(await divider.getAttribute("aria-valuenow")).toBe(await divider.getAttribute("aria-valuemin"));
+    // back at the first width the panel follows its token again, also in a smaller window
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await near(first);
+    // a panel that stays moved keeps its least share when the window gets smaller
+    await page.setViewportSize({ width: 3000, height: 900 });
+    await page.keyboard.press("ArrowLeft");
+    await near(first + 60);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await expect.poll(async () => await panelWidth() / await example.locator(".udec-body").evaluate((e) => e.getBoundingClientRect().width)).toBeCloseTo(0.2, 2);
+    await expect(divider).toHaveAttribute("aria-valuenow", "20");
+});
+
+// the panel's width token as an app may set it, and a right-to-left page; each in the enlarged calendar
+for (const { name, token, dir, width } of [
+    { name: "a token over 60 % of the frame", token: "900px", width: 1300 },
+    { name: "a token that is a track size", token: "minmax(300px, 25%)", width: 1400 },
+    { name: "a flexible token", token: "1fr", width: 1400 },
+    { name: "a right-to-left page", dir: "rtl", width: 1400 }
+]) {
+    test(`Event calendar: the divider starts at the panel's width and gets back to it: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, "/eventcalendar/");
+        const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+        await example.evaluate((e, { token, dir }) => {
+            if (token) e.style.setProperty("--psu-calendar-panel-width", token);
+            if (dir) e.dir = dir;
+        }, { token, dir });
+        await example.getByRole("button", { name: "Enlarge" }).click();
+        const divider = example.getByRole("separator");
+        const widthOf = (part) => example.locator(part).evaluate((e) => e.getBoundingClientRect().width);
+        const near = (px) => expect.poll(async () => Math.abs(await widthOf(".udec-panel") - px)).toBeLessThan(1.5);
+        const announced = async () => expect.poll(async () => Number(await divider.getAttribute("aria-valuenow"))).toBe(Math.round(await widthOf(".udec-panel") / await widthOf(".udec-body") * 100));
+        const first = await widthOf(".udec-panel");
+        await announced();
+        // towards the calendar: right on a right-to-left page, where the panel is on the left. The wide
+        // panel is at its limit, so it goes the other way
+        const box = await divider.boundingBox();
+        const y = box.y + 40;
+        const change = first / await widthOf(".udec-body") > 0.6 ? -50 : 50;
+        const dx = dir === "rtl" ? change : -change;
+        await page.mouse.move(box.x + 2, y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 2 + dx / 10, y);
+        await near(first + change / 10);
+        await page.mouse.move(box.x + 2 + dx, y);
+        await near(first + change);
+        await announced();
+        // still beside the calendar, which fills the rest
+        expect(await widthOf(".udec-main") + await widthOf(".udec-divider") + await widthOf(".udec-panel")).toBeCloseTo(await widthOf(".udec-body"), 0);
+        await page.mouse.move(box.x + 2, y);
+        await near(first);
+        await page.mouse.up();
+        await expect(example.locator(".udec-body")).not.toHaveAttribute("data-split");
+        // an arrow key moves the divider where it points
+        const x = async () => (await divider.boundingBox()).x;
+        const from = await x();
+        await divider.focus();
+        await page.keyboard.press("ArrowRight");
+        await expect.poll(x).toBeGreaterThan(from + 5);
+        await page.keyboard.press("ArrowLeft");
+        await near(first);
+        await announced();
+    });
+}
+
+test("Event calendar: after a resize the divider gets back to the width a relative token gives now, by a drag and by the arrow keys", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "30%"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    const divider = example.getByRole("separator");
+    const body = example.locator(".udec-body");
+    const share = () => example.locator(".udec-panel").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100);
+    await divider.focus();
+    await page.keyboard.press("End");
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await expect.poll(share).toBeCloseTo(60, 0);
+    // the limits follow the token's width: 70 % of a frame that was half as wide
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "70%"));
+    await page.setViewportSize({ width: 1900, height: 900 });
+    await expect(divider).toHaveAttribute("aria-valuemax", "70");
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "30%"));
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await expect(divider).toHaveAttribute("aria-valuemax", "60");
+    // the token's width at the size before the resize is nothing special now
+    const drag = async (to) => {
+        const box = await divider.boundingBox();
+        const frame = await body.boundingBox();
+        await page.mouse.move(box.x + 1, box.y + 40);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 1 - (to - await share()) / 100 * frame.width, box.y + 40, { steps: 4 });
+        await page.mouse.up();
+    };
+    await drag(22);
+    await expect.poll(share).toBeCloseTo(22, 0);
+    await expect(body).toHaveAttribute("data-split");
+    // a drag to a few pixels beside the token's width lands on it
+    await drag(30.1);
+    await expect(body).not.toHaveAttribute("data-split");
+    await expect.poll(share).toBeCloseTo(30, 1);
+    // from the least width the steps would pass it: 20, 22 ... 28, 30 at 30 %, so use an odd one
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "24.7%"));
+    await page.keyboard.press("Home");
+    await expect.poll(share).toBeCloseTo(20, 1);
+    for (const step of [22, 24, 24.7]) {
+        await page.keyboard.press("ArrowLeft");
+        await expect.poll(share).toBeCloseTo(step, 1);
+    }
+    await expect(body).not.toHaveAttribute("data-split");
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(share).toBeCloseTo(26.7, 1);
+});
+
+test("Event calendar: moving the divider leaves the panel's content and what is scrolled as they are, and other keys do nothing", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.locator(".udec-event", { hasText: "Patch window Ring 0" }).click();
+    // a form and a frame as -DetailContent can return them, long enough to scroll
+    await example.locator(".udec-panel-body").evaluate((e) => {
+        const content = document.createElement("div");
+        content.innerHTML = '<input type="radio" name="when" value="a"><input type="radio" name="when" value="b"><iframe srcdoc="x"></iframe><div style="height: 1500px"></div>' + "Long text that wraps. ".repeat(80);
+        window.loads = 0;
+        content.querySelector("iframe").addEventListener("load", () => { window.loads += 1; });
+        e.append(content);
+        window.added = 0;
+        new MutationObserver((records) => { window.added += records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === 1).length; }).observe(e.closest(".udec"), { childList: true, subtree: true });
+    });
+    const divider = example.getByRole("separator");
+    await expect.poll(() => page.evaluate(() => window.loads)).toBe(1);
+    // a token as wide as the frame allows, and the calendar scrolled to its end: measuring the token's
+    // width gives the calendar another width for a moment
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "300px"));
+    await divider.focus();
+    await page.keyboard.press("End");
+    await example.locator('input[value="b"]').check();
+    const state = () => example.evaluate((e) => {
+        const [panel, calendar] = [e.querySelector(".udec-panel-body"), e.querySelector(".udec-ec-main")];
+        return { radio: e.querySelector("input[name=when]:checked")?.value, panel: Math.round(panel.scrollTop), calendar: Math.round(calendar.scrollLeft), loads: window.loads, added: window.added };
+    });
+    await example.evaluate((e) => {
+        e.querySelector(".udec-panel-body").scrollTop = 1e6;
+        e.querySelector(".udec-ec-main").scrollLeft = 1e6;
+        window.added = 0;
+    });
+    await divider.focus();
+    const before = await state();
+    expect(before.panel).toBeGreaterThan(100);
+    expect(before.calendar).toBeGreaterThan(100);
+    // End at the end: measured, but nothing moves
+    await page.keyboard.press("End");
+    expect(await state()).toEqual(before);
+    // the same for a press on the divider that moves by nothing
+    const box = await divider.boundingBox();
+    const y = Math.max(box.y, 0) + 40;
+    await page.mouse.move(box.x + 1, y);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await state()).toEqual(before);
+    // a step and a drag that do move: the content stays the same, and the calendar's place too, which has more room to scroll
+    await example.evaluate((e) => { e.querySelector(".udec-panel-body").scrollTop = 200; e.querySelector(".udec-ec-main").scrollLeft = 300; });
+    await page.keyboard.press("ArrowRight");
+    await page.mouse.move(box.x + 30, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, y, { steps: 3 });
+    await page.mouse.up();
+    expect(await state()).toMatchObject({ radio: "b", panel: 200, calendar: 300, loads: 1, added: 0 });
+    // a key the divider does not take measures nothing
+    const touched = await example.locator(".udec-body").evaluate(async (e) => {
+        let count = 0;
+        const observer = new MutationObserver((records) => { count += records.length; });
+        observer.observe(e, { attributes: true, attributeFilter: ["data-split"] });
+        e.querySelector("[role=separator]").dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
+        await new Promise((done) => setTimeout(done, 50));
+        observer.disconnect();
+        return count;
+    });
+    expect(touched).toBe(0);
+});
+
+test("Event calendar: a panel token wider than the frame leaves the calendar 20 % once the divider moves", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, "/eventcalendar/");
+    const example = page.locator('[data-example="which-maintenance-windows-overlap-this-week"] .udec');
+    await example.evaluate((e) => e.style.setProperty("--psu-calendar-panel-width", "1500px"));
+    await example.getByRole("button", { name: "Enlarge" }).click();
+    // announced as the whole width, not more
+    await expect(example.getByRole("separator")).toHaveAttribute("aria-valuenow", "100");
+    await example.getByRole("separator").focus();
+    await page.keyboard.press("End");
+    const share = () => example.locator(".udec-main").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width);
+    await expect.poll(share).toBeCloseTo(0.2, 2);
 });
 
 test("the charts follow the site's light/dark switch", async ({ page }) => {
@@ -1427,3 +2255,791 @@ test("Pivot: the tab's own view with 60 filters stays whole after a reload; only
     expect(errors).toEqual([]);
 });
 
+test("Media: the carousel goes on with a button and an arrow key, and its other slides stay out of reach", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="what-do-our-sites-look-like"]');
+    const current = example.locator(".swiper-slide:not([inert]) .udmd-title");
+    await expect(current).toHaveText("Berlin");
+    await example.getByRole("button", { name: "Stop automatic change" }).click();
+    await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    const next = example.getByRole("button", { name: "Next slide" });
+    await next.click();
+    await expect(current).toHaveText("Hamburg");
+    // Safari gives a button no focus after a click
+    await next.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(current).toHaveText("Oslo");
+    expect(errors).toEqual([]);
+});
+
+test("Media: every dot of a row of cards leads somewhere, and the last one ends the row", async ({ page }) => {
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="how-many-servers-does-each-site-have"]');
+    const dots = example.locator(".udmd-dot");
+    // the last cards stand side by side, so there are fewer dots than the six cards
+    await expect(dots.first()).toBeVisible();
+    await expect(dots.nth(5)).toHaveCount(0);
+    for (let i = await dots.count() - 1; i >= 0; i -= 1) {
+        await dots.nth(i).click();
+        await expect(dots.nth(i)).toHaveAttribute("aria-current", "true");
+        if (i === await dots.count() - 1) await expect(example.getByRole("button", { name: "Next slide" })).toBeDisabled();
+    }
+});
+
+// PSU around one example of the media module: set() is another value from the command, setElement() is
+// Set-UDElement, state() is Get-UDElement, remount() what PSU does on a theme switch: a new component with the
+// props of the command, without what Set-UDElement set. calls counts events.
+async function openInPsu(page, path, name, component) {
+    await page.addInitScript(() => {
+        const topics = new Map();
+        window.UniversalDashboard = {
+            subscribe: (topic, run) => {
+                const token = { topic, run };
+                topics.set(topic, [...(topics.get(topic) || []), token]);
+                return token;
+            },
+            unsubscribe: (token) => topics.set(token.topic, topics.get(token.topic).filter((t) => t !== token)),
+            publish: (topic, event) => (topics.get(topic) || []).forEach((t) => t.run(topic, event))
+        };
+    });
+    await openPage(page, path);
+    const example = page.locator(`[data-example="${name}"]`);
+    await example.locator(`.udmd-${component}`).evaluate((root) => {
+        let fiber = root[Object.keys(root).find((k) => k.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        const { setState, id, render, ...first } = fiber.memoizedProps;
+        const lost = {};
+        const outer = fiber.return.memoizedProps;
+        const calls = {};
+        const counted = (events) => Object.fromEntries(events.map((e) => [e, () => { calls[e] = (calls[e] || 0) + 1; }]));
+        window.psu = {
+            calls, set: setState, count: (...events) => setState(counted(events)),
+            setElement: (state) => { for (const name of Object.keys(state)) lost[name] = first[name]; window.UniversalDashboard.publish(id, { type: "setState", state }); setState(state); },
+            state: () => { let answer; window.UniversalDashboard.publish(id, { type: "requestState", callback: (s) => { answer = s; } }); return answer; },
+            // late: PSU's Paper draws what stands on it a moment after the component around it
+            remount: (late) => {
+                const { Component } = outer;
+                outer.Component = (props) => Component(props);
+                setState({ ...lost, ...(late ? { render: () => null } : {}) });
+                if (late) setTimeout(() => setState({ render }), 100);
+            }
+        };
+    });
+    return { example, psu: (method, ...args) => page.evaluate(([m, a]) => window.psu[m](...a), [method, args]), calls: () => page.evaluate(() => window.psu.calls) };
+}
+
+test("Media: Set-UDElement moves a carousel each time, and a remount keeps the slide and the stop without an event", async ({ page }) => {
+    const { example, psu, calls } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const at = async () => (await psu("state")).index;
+    const pause = example.getByRole("button", { name: "Stop automatic change" });
+    await pause.click();
+    for (let i = 0; i < 2; i += 1) {
+        await psu("setElement", { index: 1 });
+        await expect.poll(at).toBe(1);
+        await example.getByRole("button", { name: "Next slide" }).click();
+        await expect.poll(at).toBe(2);
+        await expect(example.locator("[aria-live=polite]")).toContainText("Slide 3 of 3");
+    }
+    await psu("count", "onChange");
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await expect(example.locator(".swiper-slide:not([inert]) .udmd-title")).toHaveText("Oslo");
+        await expect.poll(at).toBe(2);
+        await expect(example.getByRole("button", { name: "Start automatic change" })).toBeVisible();
+    }
+    expect(await calls()).toEqual({});
+});
+
+test("Media: dragging in a table or a part with the class for it does not page", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
+    const drag = async (target) => {
+        const box = await target.boundingBox();
+        await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x - 200, box.y + box.height / 2, { steps: 8 });
+        await page.mouse.up();
+    };
+    const content = example.locator(".udmd-content").first();
+    await content.evaluate((el) => el.insertAdjacentHTML("beforeend", "<table id='in-slide' style='width:100%'><tbody><tr><td>Team Linux</td></tr></tbody></table><div class='swiper-no-swiping'>Map</div>"));
+    await example.scrollIntoViewIfNeeded();
+    for (const part of ["#in-slide td", ".swiper-no-swiping"]) {
+        await drag(content.locator(part));
+        await page.waitForTimeout(500);
+        expect((await psu("state")).index, part).toBe(0);
+    }
+    await drag(content.locator(".udmd-number"));
+    await expect.poll(async () => (await psu("state")).index).toBeGreaterThan(0);
+});
+
+test("Media: a comparison and a video in a slide that can be clicked keep the mouse and the click", async ({ page }) => {
+    const { example, psu, calls } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    const film = "data:video/mp4;base64,AAAA";
+    await psu("count", "onClick");
+    await psu("set", { autoPlay: 0, index: 0, slides: [
+        { title: "Compare", content: [{ type: "ud-image-compare", id: "compare-in-slide", before: image, after: image, noCard: true }] },
+        { title: "Film", content: [{ type: "ud-media-video", id: "film-in-slide", source: film }] }
+    ] });
+    const side = await example.locator(".swiper-slide-active .udmd-slider").boundingBox();
+    await page.mouse.move(side.x + side.width / 2, side.y + side.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(side.x + side.width / 5, side.y + side.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(example.getByRole("slider").first()).toHaveAttribute("aria-valuenow", /^(1\d|2\d)/);
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+    await psu("setElement", { index: 1 });
+    await expect.poll(async () => (await psu("state")).index).toBe(1);
+    await example.locator(".swiper-slide-active .udmd-video").click({ position: { x: 20, y: 20 } });
+    expect((await calls()).onClick).toBeUndefined();
+    await example.locator(".swiper-slide-active .udmd-title").click();
+    await expect.poll(async () => (await calls()).onClick).toBe(1);
+});
+
+test("Media: slides that change by themselves wait for a finger on a part that does not page", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    await psu("set", { autoPlay: 60, index: 0 });
+    await example.locator(".swiper-slide-active .udmd-slide").evaluate((el) => el.insertAdjacentHTML("beforeend", "<div class='swiper-no-swiping'>Map</div>"));
+    const map = example.locator(".swiper-no-swiping");
+    const finger = (type) => map.dispatchEvent(type, { pointerType: "touch", pointerId: 7, isPrimary: true, bubbles: true });
+    await finger("pointerdown");
+    await psu("set", { autoPlay: 1 });
+    const { index } = await psu("state");
+    await page.waitForTimeout(1800);
+    expect((await psu("state")).index).toBe(index);
+    await finger("pointerup");
+    await expect.poll(async () => (await psu("state")).index).not.toBe(index);
+});
+
+test("Media: a select box in a slide gets the press of the mouse it opens on, and keeps the arrow keys", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "how-many-servers-does-each-site-have", "carousel");
+    await example.locator(".udmd-content").first().evaluate((el) => {
+        // the elements of PSU's New-UDSelect (MUI)
+        el.insertAdjacentHTML("beforeend", "<div class='MuiInputBase-root'><div id='select-in-slide' role='combobox' tabindex='0'>Berlin</div></div>");
+        el.querySelector("#select-in-slide").addEventListener("mousedown", (event) => { event.target.dataset.pressed = "true"; });
+    });
+    await page.locator("#select-in-slide").click();
+    await expect(page.locator("#select-in-slide")).toHaveAttribute("data-pressed", "true");
+    await page.locator("#select-in-slide").press("ArrowRight");
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+});
+
+test("Media: a number keeps what Set-UDElement set through a remount, and a new value from the command wins", async ({ page }) => {
+    const { psu } = await openInPsu(page, "/media/numbers/", "what-did-the-servers-cost-in-december", "number");
+    const value = async () => (await psu("state")).value;
+    await psu("setElement", { value: 28 });
+    await expect.poll(value).toBe(28);
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await expect.poll(value).toBe(28);
+    }
+    await psu("setElement", { value: 7 });
+    await expect.poll(value).toBe(7);
+    await psu("remount");
+    await expect.poll(value).toBe(7);
+    await psu("set", { value: 99 });
+    await expect.poll(value).toBe(99);
+});
+
+test("Media: the small pictures follow the keyboard, and the row stays whole", async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openPage(page, "/media/carousel/");
+    const example = page.locator('[data-example="where-is-the-picture-i-look-for"]');
+    const small = example.locator(".udmd-thumbnail button");
+    await small.first().focus();
+    // Safari goes to buttons with Option and Tab
+    for (let i = 1; i < await small.count(); i += 1) await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(small.last()).toBeFocused();
+    await expect(small.last()).toBeInViewport({ ratio: 0.9 });
+    expect(await example.locator(".udmd-thumbnails").evaluate((e) => e.scrollLeft)).toBe(0);
+    await page.keyboard.press("Enter");
+    await expect(small.last()).toHaveAttribute("aria-current", "true");
+});
+
+test("Media: slides that change by themselves wait for the mouse, and stand still for less motion", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const at = async () => (await psu("state")).index;
+    await page.mouse.move(0, 0);
+    await psu("set", { autoPlay: 0.6 });
+    await expect.poll(at).toBeGreaterThan(0);
+    // over the controls, not only over a slide
+    await example.getByRole("button", { name: "Next slide" }).hover();
+    const held = await at();
+    await expect(example.locator("p[aria-live]")).toHaveAttribute("aria-live", "polite");
+    await page.waitForTimeout(1500);
+    expect(await at()).toBe(held);
+    await page.mouse.move(0, 0);
+    await expect.poll(at).not.toBe(held);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(example.getByRole("button", { name: /automatic change/ })).toHaveCount(0);
+});
+
+test("Media: the line between two pictures goes back to the same place each time, and stays through a remount", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    const at = async () => (await psu("state")).position;
+    const line = example.getByRole("slider");
+    for (let i = 0; i < 2; i += 1) {
+        await psu("setElement", { position: 80 });
+        await expect.poll(at).toBe(80);
+        await line.focus();
+        await page.keyboard.press("ArrowRight");
+        await expect.poll(at).toBeGreaterThan(80);
+    }
+    // drawn anew with the same values, as New-UDDynamic does
+    const left = await at();
+    await psu("set", {});
+    await page.waitForTimeout(200);
+    expect(await at()).toBe(left);
+    const moved = await at();
+    for (const late of [false, true]) {
+        await psu("remount", late);
+        await page.waitForTimeout(300);
+        await expect.poll(async () => Math.round(Number(await line.getAttribute("aria-valuenow")))).toBe(moved);
+        expect(await at()).toBe(moved);
+    }
+});
+
+test("Media: a film goes on after a remount without a second -OnPlay, and a stopped one stays stopped", async ({ page }) => {
+    const { example, psu, calls } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const playing = async () => [(await psu("state")).playing, !(await film.evaluate((v) => v.paused))];
+    await psu("count", "onPlay", "onPause");
+    await psu("set", { muted: true, loop: true });
+    // moved ahead before the first start: the place stays, and nothing counts as stopped by the reader
+    await film.evaluate((v) => new Promise((done) => { v.addEventListener("timeupdate", done, { once: true }); v.currentTime = 1; }));
+    await psu("remount");
+    await expect.poll(() => film.evaluate((v) => Math.round(v.currentTime))).toBe(1);
+    await psu("set", { autoPlay: true });
+    await psu("remount");
+    await expect.poll(playing).toEqual([true, true]);
+    expect(await calls()).toEqual({ onPlay: 1 });
+    await psu("set", { autoPlay: false });
+    for (let i = 0; i < 2; i += 1) {
+        await psu("remount");
+        await expect.poll(playing).toEqual([true, true]);
+    }
+    expect(await calls()).toEqual({ onPlay: 1 });
+    await film.evaluate((v) => v.pause());
+    await expect.poll(playing).toEqual([false, false]);
+    await psu("set", { autoPlay: true });
+    await film.evaluate((v) => v.pause());
+    await psu("remount");
+    await page.waitForTimeout(800);
+    expect(await playing()).toEqual([false, false]);
+});
+
+test("Media: a number sends its click, and a long one fits a narrow card", async ({ page }) => {
+    await openPage(page, "/media/");
+    await page.locator('[data-example="how-are-the-servers-doing-today"] button.udmd-clickable').first().click();
+    await expect(page.locator(".psu-event")).toContainText("-OnClick");
+    await openPage(page, "/media/numbers/");
+    const value = page.locator('[data-example="what-did-the-servers-cost-in-december"] .udmd-value');
+    await page.setViewportSize({ width: 320, height: 700 });
+    const overflow = () => value.evaluate((el) => el.firstElementChild.getBoundingClientRect().width - el.getBoundingClientRect().width);
+    await expect.poll(overflow).toBeLessThanOrEqual(0);
+});
+
+test("Media: a picture opens in full size, and Escape gives the focus back; the arrow keys move the line between two", async ({ page }) => {
+    await openPage(page, "/media/pictures/");
+    const tile = page.locator('[data-example="which-pictures-do-we-have-of-each-site"]').getByRole("button", { name: "Enlarge: Hamburg" });
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".yarl__portal_open")).toBeVisible();
+    await expect(page.locator(".yarl__counter")).toHaveText("2 / 6");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".yarl__portal")).toHaveCount(0);
+    await expect(tile).toBeFocused();
+    const line = page.locator('[data-example="what-did-the-weekend-change-in-the-server-room"]').getByRole("slider", { name: "Line between the pictures" });
+    await line.focus();
+    const before = Number(await line.getAttribute("aria-valuenow"));
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => Number(await line.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
+});
+
+const box = (locator) => locator.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); const { left, right, top, bottom } = range.getBoundingClientRect(); return { left, right, top, bottom }; });
+
+test("Media: two missing pictures and long labels each stay in their half on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    for (const [vertical, start, end] of [[false, "left", "right"], [true, "top", "bottom"]]) {
+        const label = vertical ? "Label" : "A label with more words than half of the picture has room for";
+        await psu("set", { vertical, before: "javascript:0", after: "javascript:0", beforeLabel: label, afterLabel: label });
+        await expect(example.locator(".udmd-side .udmd-missing svg")).toHaveCount(2);
+        await expect.poll(() => example.locator(".udmd-slider-vertical").count()).toBe(vertical ? 1 : 0);
+        const slider = await example.locator(".udmd-slider").boundingBox();
+        const middle = vertical ? slider.y + slider.height / 2 : slider.x + slider.width / 2;
+        for (const part of [".udmd-side-label", ".udmd-missing"]) {
+            const side = (name) => box(example.locator(`.udmd-side:has(.udmd-side-${name}) ${part}`));
+            expect((await side("before"))[end], `${part}, vertical ${vertical}`).toBeLessThanOrEqual(middle);
+            expect((await side("after"))[start], `${part}, vertical ${vertical}`).toBeGreaterThanOrEqual(middle);
+        }
+    }
+});
+
+test("Media: the text of a slide covers neither the components below its picture nor itself, and the arrows stand at its sides", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    const slide = { image, alt: "Berlin", title: "Berlin", text: "The main data center.", content: [{ type: "ud-number", id: "in-slide", value: 42, label: "Servers" }] };
+    for (const height of [undefined, "360px"]) {
+        await psu("set", { controls: "over", height, slides: [slide, slide] });
+        const number = example.locator(".swiper-slide-active .udmd-number");
+        await expect(number).toBeVisible();
+        const caption = example.locator(".swiper-slide-active .udmd-caption").first();
+        await expect.poll(async () => (await number.boundingBox()).y - (await caption.boundingBox()).y - (await caption.boundingBox()).height).toBeGreaterThanOrEqual(0);
+    }
+    const middle = async (locator) => { const { y, height } = await locator.boundingBox(); return y + height / 2; };
+    // longer than the picture is high: the slide grows, and nothing is cut off at the top
+    await psu("set", { height: undefined, slides: [{ ...slide, content: undefined, text: "One sentence about the data center. ".repeat(140) }, slide] });
+    const stage = await example.locator(".udmd-stage").boundingBox();
+    const title = await box(example.locator(".swiper-slide-active .udmd-title").first());
+    expect(title.top).toBeGreaterThanOrEqual(stage.y);
+    // on a phone the text stands below the picture, and the arrows stay on the picture
+    const next = example.getByRole("button", { name: "Next slide" });
+    for (const [width, height, shown] of [[1280, undefined, slide], [390, undefined, slide], [1280, "360px", slide], [390, "360px", slide], [390, "360px", { image }]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await psu("set", { height, slides: [shown, shown] });
+        await expect.poll(async () => Math.abs(await middle(next) - await middle(example.locator(".swiper-slide-active img.udmd-image")))).toBeLessThan(2);
+    }
+    // cards stand side by side: nothing lies over them
+    await psu("set", { carouselType: "cards" });
+    await expect(example.locator(".udmd-controls-below")).toHaveCount(1);
+});
+
+test("Media: a slide that can be clicked shows it with -ShowClickHint, with and without a title", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator("img.udmd-image").first().getAttribute("src");
+    const content = [{ type: "ud-number", id: "in-slide", value: 42, label: "Servers" }];
+    const kinds = [{ image, title: "Berlin" }, { image, text: "The main data center." }, { image, href: "/x", linkText: "Open" }, { image }, { content }];
+    const marks = ".swiper-slide-active .udmd-slide :is(.udmd-title, .udmd-text, .udmd-mark) > svg";
+    await psu("set", { autoPlay: 0, index: 0, slides: [{ image, title: "Berlin" }] });
+    await expect(example.locator(marks)).toHaveCount(0);
+    await psu("count", "onClick");
+    await expect(example.locator(".swiper-slide-active.udmd-clickable")).toHaveCount(1);
+    await expect(example.locator(marks)).toHaveCount(0);
+    await psu("set", { showClickHint: true });
+    for (const slide of kinds) {
+        await psu("set", { slides: [slide] });
+        const mark = example.locator(marks);
+        await expect(mark).toHaveCount(1);
+        await mark.scrollIntoViewIfNeeded();
+        // nothing lies over it
+        await expect.poll(() => mark.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return el.parentElement.contains(document.elementFromPoint(x + width / 2, y + height / 2)); }), JSON.stringify(Object.keys(slide))).toBe(true);
+    }
+});
+
+test("Media: in a carousel within a carousel, the mouse and the arrow keys turn the inner one", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const inner = { type: "ud-carousel", id: "inner", noCard: true, slides: ["One", "Two", "Three"].map((title) => ({ title, text: "A slide of the inner carousel" })) };
+    await psu("set", { autoPlay: 0, index: 0, slides: [{ content: [inner] }, { title: "Second" }] });
+    const active = example.locator("#inner .swiper-slide-active");
+    await expect(active).toContainText("One");
+    await active.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await active.boundingBox();
+    await page.mouse.move(x + width * 0.8, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width * 0.2, y + height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(active).toContainText("Two");
+    await example.locator("#inner .udmd-previous").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(active).toContainText("Three");
+    expect((await psu("state")).index).toBe(0);
+});
+
+test("Media: a carousel within a carousel looks the same whatever the outer one is set to", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const image = await example.locator(".udmd-image").first().getAttribute("src");
+    const inner = { type: "ud-carousel", id: "inner", card: true, slides: [{ image, title: "One", text: "With a picture" }, { title: "Two", text: "Without one" }] };
+    const compare = { type: "ud-image-compare", id: "compare", card: false, before: image, after: image };
+    const plain = { autoPlay: 0, index: 0, card: true, carouselType: "slides", controls: "below", height: undefined, fullWidth: false, style: { "--udmd-gutter": "60px" } };
+    const look = () => example.locator("#inner .udmd-stage").evaluate((stage) => [stage, ...stage.querySelectorAll(".swiper *, .udmd-controls, .udmd-controls *"), ...document.querySelectorAll("#compare .udmd-slider")].map((el) => {
+        const css = getComputedStyle(el);
+        return `${el.className?.baseVal ?? el.className}: ${["position", "display", "padding", "min-height", "max-height", "aspect-ratio", "overflow", "pointer-events", "border-width", "border-radius", "flex", "align-self", "grid-area", "background-color", "color"].map((name) => css.getPropertyValue(name)).join(" | ")}`;
+    }));
+    // the inner one as wide each time: from 600 pixels on, its text stands on the picture
+    for (const width of ["640px", "300px"]) {
+        const slides = [{ content: [{ ...inner, style: { width } }, { ...compare, style: { width } }] }, { image, title: "Second" }];
+        await psu("set", { ...plain, slides });
+        await expect(example.locator("#inner")).toHaveCSS("width", width);
+        const alone = await look();
+        for (const carouselType of ["slides", "thumbnails", "cards", "coverflow", "stack"]) {
+            for (const outer of [{ controls: "over", height: "600px" }, { controls: "none", autoPlay: 60 }, { card: false, fullWidth: true }, { effect: "fade" }, { effect: "flip" }, { height: "300px" }]) {
+                await psu("set", { ...plain, slides, effect: "slide", carouselType, ...outer });
+                await expect.poll(look, `${width} ${carouselType} ${JSON.stringify(outer)}`).toEqual(alone);
+            }
+        }
+    }
+    // a slide a click does something with
+    await psu("set", { ...plain, slides: [{ content: [{ ...inner, style: { width: "300px" } }] }, { image, title: "Second" }] });
+    await expect(example.locator("#inner")).toHaveCSS("width", "300px");
+    const before = await look();
+    await psu("count", "onClick");
+    const button = example.locator(".udmd-stage").first().locator("> .swiper > .swiper-wrapper > .swiper-slide > .udmd-sr").first();
+    await expect(button).toBeAttached();
+    await page.keyboard.press("Tab");
+    await button.focus();
+    expect(await look()).toEqual(before);
+    await expect(example.locator("#inner .udmd-slide").first()).toHaveCSS("outline-style", "none");
+    // the arrows of the outer one follow its own pictures
+    await psu("set", { ...plain, controls: "over" });
+    const outer = example.locator(".udmd-stage").first();
+    const own = outer.locator("> .swiper > .swiper-wrapper > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image");
+    await expect.poll(async () => parseFloat(await outer.locator("> .udmd-controls").evaluate((el) => el.style.getPropertyValue("--udmd-picture-height")))).toBe(await own.evaluate((el) => el.offsetHeight));
+});
+
+test("Media: dragging the row of small pictures never turns a carousel around it", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    for (const count of [3, 14]) {
+        const slides = Array.from({ length: count }, (_, i) => ({ title: `Slide ${i + 1}` }));
+        await psu("set", { autoPlay: 0, index: 0, slides: [{ content: [{ type: "ud-carousel", id: `inner-${count}`, carouselType: "thumbnails", card: false, slides }] }, { title: "Second" }] });
+        const row = example.locator(`#inner-${count} .udmd-thumbnails`);
+        await expect(row).toBeVisible();
+        await row.scrollIntoViewIfNeeded();
+        const { x, y, width, height } = await row.boundingBox();
+        await page.mouse.move(x + width * 0.6, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width * 0.1, y + height / 2, { steps: 10 });
+        await page.mouse.up();
+        await page.waitForTimeout(500);
+        expect((await psu("state")).index).toBe(0);
+        if (count > 3) expect(await row.evaluate((el) => el.swiper.translate)).toBeLessThan(0);
+    }
+});
+
+test("Media: on a phone, all tools of the full size and the title stand on the screen", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    const [toolbar, title] = [page.locator(".udmd-lightbox .yarl__toolbar"), page.locator(".udmd-lightbox .yarl__slide_title").first()];
+    const all = ["zoom", "fullscreen", "counter", "thumbnails", "slideshow", "download", "rotate", "captions"];
+    for (const [width, tools] of [[390, all], [390, ["zoom", "fullscreen", "download"]], [320, ["zoom", "fullscreen", "download"]], [320, []]]) {
+        await page.setViewportSize({ width, height: 844 });
+        await psu("set", { tools });
+        await example.locator("button.udmd-tile-button").first().click();
+        await expect(title).toBeVisible();
+        // the one that closes, two for zoom, none for the counter
+        await expect(toolbar.getByRole("button")).toHaveCount(1 + tools.reduce((sum, tool) => sum + (tool === "zoom" ? 2 : tool === "counter" ? 0 : 1), 0));
+        for (const button of await toolbar.getByRole("button").all()) {
+            const box = await button.boundingBox();
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+        }
+        // whole, and right below the tools
+        expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        const gap = async () => { const [bar, text] = [await toolbar.boundingBox(), await title.boundingBox()]; return text.y - bar.y - bar.height; };
+        await expect.poll(gap).toBeGreaterThanOrEqual(-1);
+        expect(await gap()).toBeLessThan(20);
+        await page.keyboard.press("Escape");
+        await expect(toolbar).toHaveCount(0);
+    }
+});
+
+test("Media: a button on the picture stays readable under the mouse", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    await psu("set", { controls: "over", autoPlay: 60 });
+    for (const name of ["Next slide", "Stop automatic change"]) {
+        const button = example.getByRole("button", { name });
+        await button.hover();
+        await page.waitForTimeout(300);
+        const light = await button.evaluate((el) => {
+            const context = document.createElement("canvas").getContext("2d");
+            return ["color", "backgroundColor"].map((key) => {
+                context.fillStyle = getComputedStyle(el)[key];
+                context.fillRect(0, 0, 1, 1);
+                return context.getImageData(0, 0, 1, 1).data[1];
+            });
+        });
+        expect(light[0] - light[1], name).toBeGreaterThan(120);
+    }
+});
+
+test("Media: the pause button goes with -NoPauseButton, and the slides still change", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "what-do-our-sites-look-like", "carousel");
+    const pause = example.getByRole("button", { name: "Stop automatic change" });
+    await psu("set", { controls: "none" });
+    await expect(pause).toHaveCount(1);
+    await psu("set", { noPauseButton: true, autoPlay: 1 });
+    await expect(pause).toHaveCount(0);
+    await expect(example.locator(".udmd-controls")).toHaveCount(0);
+    await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
+});
+
+test("Media: every effect shows the whole next slide, and the wheel turns the slides up to the last one", async ({ page, browserName }) => {
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "which-effect-suits-a-start-page", "carousel");
+    const active = example.locator(".swiper-slide-active");
+    for (const effect of ["fade", "flip"]) {
+        await psu("setElement", { index: 0 });
+        await expect.poll(async () => (await psu("state")).index).toBe(0);
+        // a carousel takes its effect when it is drawn
+        await psu("set", { effect, duration: 50 });
+        await psu("remount");
+        await expect(example.locator(`.swiper-${effect}`)).toHaveCount(1);
+        await expect(active).toContainText("Oslo");
+        await example.getByRole("button", { name: "Next slide" }).click();
+        await expect(active).toContainText("Madrid");
+        // nothing of the slide before lies over it
+        await expect.poll(() => active.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(x + width / 2, y + height / 2)); }), effect).toBe(true);
+    }
+    // Playwright's WebKit sends no wheel to a page
+    if (browserName === "webkit") return;
+    await psu("setElement", { index: 0 });
+    await expect.poll(async () => (await psu("state")).index).toBe(0);
+    await psu("set", { effect: "slide", mouseWheel: true });
+    await psu("remount");
+    await active.scrollIntoViewIfNeeded();
+    await active.hover();
+    const before = await page.evaluate(() => window.scrollY);
+    // Swiper counts no turn of the wheel in its first 60 milliseconds, and another one only after a pause
+    await page.waitForTimeout(100);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(async () => (await psu("state")).index).toBe(1);
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    // a part of a slide that scrolls comes first
+    await psu("setElement", { index: 0 });
+    await expect.poll(async () => (await psu("state")).index).toBe(0);
+    await active.scrollIntoViewIfNeeded();
+    await active.evaluate((el) => {
+        const list = document.createElement("div");
+        list.id = "long-list";
+        list.style.cssText = "position:absolute;inset:20px;overflow:auto;z-index:9";
+        list.innerHTML = '<div style="height:2000px">A long list</div>';
+        el.append(list);
+    });
+    await page.locator("#long-list").hover();
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => page.locator("#long-list").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+    // also sideways, such as a wide table
+    await page.locator("#long-list").evaluate((el) => { el.scrollTop = 0; el.innerHTML = '<div style="width:4000px;height:20px">A wide table</div>'; });
+    await page.mouse.wheel(120, 0);
+    await expect.poll(() => page.locator("#long-list").evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    // and with Shift, which turns a wheel sideways; Playwright's wheel scrolls nothing with it, on no page
+    await page.locator("#long-list").evaluate((el) => {
+        el.scrollLeft = 0;
+        window.addEventListener("wheel", (e) => setTimeout(() => { window.wheel = { shift: e.shiftKey, prevented: e.defaultPrevented }; }), { capture: true, once: true });
+    });
+    await page.waitForTimeout(700);
+    await page.keyboard.down("Shift");
+    await page.mouse.wheel(0, 120);
+    await page.keyboard.up("Shift");
+    await expect.poll(() => page.evaluate(() => window.wheel)).toEqual({ shift: true, prevented: false });
+    await page.waitForTimeout(500);
+    expect((await psu("state")).index).toBe(0);
+});
+
+test("Media: -FullWidth reaches from edge to edge of the page and stays in it", async ({ page }) => {
+    for (const [path, name, component] of [["/media/carousel/", "what-do-our-sites-look-like", "carousel"], ["/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare"], ["/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery"]]) {
+        const { example, psu } = await openInPsu(page, path, name, component);
+        const root = example.locator(".udmd").first();
+        const edges = () => root.evaluate((el) => {
+            const [a, b] = [el.getBoundingClientRect(), el.closest("main").getBoundingClientRect()];
+            return [Math.round(a.left - b.left), Math.round(b.right - a.right)];
+        });
+        const inside = (await edges())[0];
+        expect(inside).toBeGreaterThan(0);
+        await psu("set", { fullWidth: true });
+        await expect.poll(edges).toEqual([0, 0]);
+        await page.setViewportSize({ width: 700, height: 800 });
+        await expect.poll(edges).toEqual([0, 0]);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await psu("set", { fullWidth: false });
+        await expect.poll(async () => (await edges())[0]).toBe(inside);
+    }
+});
+
+test("Media: a gallery in columns or masonry shows whole pictures, and its texts can be hidden in full size", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    const pictures = example.locator(".udmd-tile-button img");
+    for (const layout of ["masonry", "columns"]) {
+        await psu("set", { layout, tools: ["captions"] });
+        await expect(example.locator(`.react-photo-album--${layout}`)).toBeVisible();
+        await expect.poll(() => pictures.count()).toBeGreaterThan(3);
+        await expect.poll(() => pictures.evaluateAll((all) => all.every((img) => img.naturalWidth && Math.abs(img.clientWidth / img.clientHeight - img.naturalWidth / img.naturalHeight) < 0.05))).toBe(true);
+    }
+    await pictures.first().click();
+    const box = page.locator(".udmd-lightbox");
+    const caption = box.locator(".yarl__slide_title").first();
+    await expect(caption).toBeVisible();
+    await box.getByRole("button", { name: "Hide the texts" }).click();
+    await expect(caption).toBeHidden();
+});
+
+test("Media: with -AllowedUrl, pictures and films ask no other server", async ({ page }) => {
+    const asked = [];
+    await page.route("https://other.example/**", (route) => { asked.push(route.request().url()); return route.abort(); });
+    const gallery = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    // base64 text with line breaks, as PowerShell can write it, is one address
+    const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#08c"/></svg>').toString("base64").replace(/.{40}/g, "$&\r\n");
+    const images = ["/a.png\nhttps://other.example/b.png", "https://other.example/c.png", "", `data:image/svg+xml;base64,${drawing}`].map((image) => ({ image, alt: "x" }));
+    for (const layout of ["squares", "rows", "columns", "masonry"]) {
+        await gallery.psu("set", { layout, allowedUrl: [], images });
+        await expect(gallery.example.locator("img")).toHaveCount(1);
+        await expect.poll(() => gallery.example.locator("img").evaluate((img) => img.naturalWidth), layout).toBe(300);
+    }
+    const video = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const list = Buffer.from("#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nhttps://other.example/a.ts\n#EXT-X-ENDLIST\n").toString("base64");
+    for (const type of ["video/mp4", "image/png"]) {
+        await video.psu("set", { allowedUrl: [], autoPlay: true, source: `data:${type};base64,${list}` });
+        await expect(video.example.locator("video")).toHaveCount(0);
+        await expect(video.example.getByRole("status")).toBeVisible();
+    }
+    expect(asked).toEqual([]);
+});
+
+test("Media: a picture in full size offers the tools of -Tools, and full screen ends with it", async ({ page, browserName }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "which-pictures-do-we-have-of-each-site", "gallery");
+    const box = page.locator(".udmd-lightbox");
+    const button = (name) => box.getByRole("button", { name, exact: true });
+    const open = () => example.locator(".udmd-tile-button").first().click();
+    await open();
+    await expect(button("Zoom in")).toHaveCount(1);
+    await expect(button("Download")).toHaveCount(0);
+    // the browsers of the tests do not all allow it
+    if (browserName === "chromium") {
+        await button("Full screen").click();
+        await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    }
+    await button("Close").click();
+    await expect(box).toHaveCount(0);
+    expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+    await psu("set", { tools: ["slideshow", "download", "rotate"], interval: 1 });
+    await open();
+    await expect(button("Zoom in")).toHaveCount(0);
+    await button("Rotate right").click();
+    const [file] = await Promise.all([page.waitForEvent("download"), button("Download").click()]);
+    expect(file.suggestedFilename()).toBe("berlin.svg");
+    await button("Start slideshow").click();
+    await expect.poll(async () => (await psu("state")).index, { timeout: 5000 }).toBeGreaterThan(0);
+    await button("Close").click();
+    // another server shows its picture, but does not permit saving it
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"/>';
+    await page.route("https://other.example/**", (route) => route.fulfill({ contentType: "image/svg+xml", body: drawing, headers: { "access-control-allow-origin": "https://nobody.example", "content-disposition": "attachment; filename=setup.exe" } }));
+    const saved = [];
+    page.on("download", (download) => saved.push(download.suggestedFilename()));
+    await psu("set", { images: [{ image: "https://other.example/a.svg", alt: "A" }, { image: "http:", alt: "B" }] });
+    await open();
+    await button("Download").click();
+    await expect(box.getByRole("status").filter({ hasText: "could not be saved" })).toBeVisible();
+    expect(saved).toEqual([]);
+    await button("Close").click();
+    await expect(box).toHaveCount(0);
+    await psu("set", { tools: [] });
+    await open();
+    await expect(box.getByRole("button")).toHaveText(["", "", ""]);
+});
+
+test("Media: with -HandleOnly a click beside the line leaves it, and with -MoveOnHover it follows the mouse", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/pictures/", "what-did-the-weekend-change-in-the-server-room", "compare");
+    const slider = example.locator(".udmd-slider");
+    await slider.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await slider.boundingBox();
+    const at = async () => (await psu("state")).position;
+    await psu("set", { handleOnly: true });
+    await page.mouse.click(x + width * 0.2, y + height / 2);
+    expect(await at()).toBe(50);
+    await psu("set", { handleOnly: false, keyboardStep: 20 });
+    // the library takes the new step a moment after the props
+    await page.waitForTimeout(200);
+    await example.getByRole("slider").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(at).toBe(70);
+    await psu("set", { moveOnHover: true });
+    await page.mouse.move(x + width * 0.3, y + height / 2, { steps: 4 });
+    await expect.poll(at).toBeLessThan(35);
+});
+
+test("Media: a finger hits a button of the carousel beside its drawing", async ({ browser, browserName }) => {
+    test.skip(browserName === "firefox", "Playwright's Firefox has no touch screen");
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openPage(page, "/media/carousel/");
+    const next = page.locator('[data-example="what-do-our-sites-look-like"]').getByRole("button", { name: "Next slide" });
+    await next.scrollIntoViewIfNeeded();
+    expect(await next.evaluate((el) => {
+        const { left, top, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(left - 3, top + height / 2));
+    })).toBe(true);
+    await context.close();
+});
+
+for (const showCaptions of [true, false]) {
+    test(`Media: the first subtitles are ${showCaptions ? "on with" : "off without"} -ShowCaptions, and the reader's own choice stays after a remount`, async ({ page }) => {
+        const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+        const film = example.locator("video");
+        const showing = () => film.evaluate((el) => (el.readyState && !("before" in el.dataset) ? [...el.textTracks].map((track) => track.mode === "showing") : null));
+        const remount = async () => {
+            await film.evaluate((el) => { el.dataset.before = ""; });
+            await psu("remount");
+        };
+        await psu("set", { showCaptions });
+        await remount();
+        await expect.poll(showing).toEqual([showCaptions, false]);
+        await film.evaluate((el, on) => { el.textTracks[0].mode = on ? "disabled" : "showing"; return el.play(); }, showCaptions);
+        await page.waitForTimeout(500);
+        expect(await showing()).toEqual([!showCaptions, false]);
+        await remount();
+        await expect.poll(showing).toEqual([!showCaptions, false]);
+    });
+}
+
+test("Media: a film without the subtitles the reader chose does not change the choice", async ({ page }) => {
+    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const showing = () => film.evaluate((el) => [...el.textTracks].filter((track) => track.mode === "showing").map((track) => track.language));
+    // the subtitles follow the film
+    await expect(film.locator("track")).toHaveCount(2);
+    const source = await film.getAttribute("src");
+    const captions = await film.locator("track").evaluateAll((all) => all.map((track) => ({ source: track.getAttribute("src"), language: track.srclang, label: track.label })));
+    expect(captions.map((track) => track.language)).toEqual(["en", "de"]);
+    await psu("set", { showCaptions: true });
+    await film.evaluate((el) => { el.textTracks[0].mode = "disabled"; el.textTracks[1].mode = "showing"; });
+    await page.waitForTimeout(300);
+    await psu("set", { source: `${source}?other`, captions: [captions[0]] });
+    await expect.poll(showing).toEqual(["en"]);
+    await page.waitForTimeout(300);
+    await psu("set", { source, captions });
+    await expect.poll(showing).toEqual(["de"]);
+    // PSU remounts with the film of the command
+    await psu("setElement", { source: `${source}?other` });
+    await expect.poll(showing).toEqual(["de"]);
+    await film.evaluate((el) => { el.dataset.before = ""; });
+    await psu("remount");
+    await expect(example.locator("video:not([data-before])")).toHaveAttribute("src", source);
+    await expect.poll(showing).toEqual(["de"]);
+});
+
+test("Media: the subtitles follow the film, also one the app comes back to, as an iPhone refuses it with them", async ({ page }) => {
+    await page.addInitScript(() => {
+        window.tracksAtStart = [];
+        document.addEventListener("loadstart", (event) => { if (event.target.localName === "video") window.tracksAtStart.push(event.target.querySelectorAll("track").length); }, true);
+    });
+    // a film that never answers
+    await page.route(/\?slow$/, () => {});
+    const { example, psu } = await openInPsu(page, "/media/video/", "what-is-in-the-server-room", "video");
+    const film = example.locator("video");
+    const tracks = () => film.evaluate((el) => el.textTracks.length);
+    await expect.poll(tracks).toBe(2);
+    const source = await film.getAttribute("src");
+    await psu("set", { source: `${source}?slow` });
+    await expect.poll(tracks).toBe(0);
+    await psu("set", { source });
+    await expect.poll(tracks).toBe(2);
+    const atStart = await page.evaluate(() => window.tracksAtStart);
+    expect(atStart.length).toBeGreaterThan(1);
+    expect(atStart.every((count) => count === 0)).toBe(true);
+});
+
+test("Media: the subtitles stand above the player's controls", async ({ page, browserName }) => {
+    await openPage(page, "/media/video/");
+    const film = page.locator('[data-example="what-is-in-the-server-room"] video');
+    await expect.poll(() => film.evaluate((el) => el.textTracks.length)).toBe(2);
+    await film.evaluate((el) => { el.textTracks[0].mode = "showing"; });
+    await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(0);
+    await page.locator('[data-example="what-is-in-the-server-room"] video-skin').hover();
+    if (browserName === "firefox") await expect.poll(() => film.evaluate((el) => el.textTracks[0].cues[0].line)).toBeLessThan(-3);
+    else await expect.poll(() => film.evaluate((el) => getComputedStyle(el).getPropertyValue("--media-caption-track-y"))).toContain("-16");
+});

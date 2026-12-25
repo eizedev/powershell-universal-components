@@ -71,20 +71,22 @@ function New-UDEventCalendar {
     .PARAMETER Labels
         Words of the calendar's own controls in another language, any of: today, the view names
         (resourceTimelineWeek, timeGridWeek, dayGridMonth, listWeek, ...), views, search, searchPlaceholder,
-        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, delete, close,
-        collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
+        types, export, exportJson, exportCsv, exportXlsx, exportIcs, details, empty, deleted, deleteFailed,
+        delete, close, collapse, expand, divider, dividerValue, enlarge, reduce, fullScreen, exitFullScreen, noEvents,
         noMatch, loadFailed, detailFailed, ok, slow, failed, planned, average, runs.
     .PARAMETER NoPanel
         No detail panel; for a calendar that only reports clicks with -OnEventClick.
     .PARAMETER Height
-        Height of the calendar, e.g. 640px (default, theme token --psu-calendar-height) or 70vh.
+        Height of the calendar, e.g. 680px (default, theme token --psu-calendar-height) or 70vh. A taller
+        calendar shows more events per day in the month.
     .PARAMETER ClassName
         CSS class of the outer element.
     .PARAMETER Style
         CSS styles of the outer element.
     .PARAMETER LoadEvents
         Loads the events of the visible range on every navigation, in place of -Events. $EventData: start,
-        end, timeZone. Return the output of ConvertTo-UDEventCalendarData. Give -Types with it.
+        end, timeZone. Return the output of ConvertTo-UDEventCalendarData: other rows
+        reach the browser with every property. Give -Types with it.
     .PARAMETER OnEventClick
         Runs on a click on an event. $EventData: id, title, start, end, allDay, resourceIds, type, timeZone.
     .PARAMETER OnChange
@@ -97,6 +99,7 @@ function New-UDEventCalendar {
         (Set-UDEventCalendarData).
     .PARAMETER OnDelete
         Adds Delete to the panel; runs after the event was removed from the view. $EventData: the event.
+        When the script fails (throw), the event comes back and a line over the calendar says so.
     .PARAMETER OnAction
         Runs on an action link (New-UDEventCalendarLink -Action) or an -Actions button. $EventData: action
         (the name), event (the selected event), timeZone.
@@ -106,6 +109,7 @@ function New-UDEventCalendar {
     .EXAMPLE
         $events = Get-PatchWindow | ConvertTo-UDEventCalendarData -Title Name -Start Begins -End Ends -Resource Ring -Type Kind
         New-UDEventCalendar -Events $events -Resources $rings -Search -TypeFilter -Export Csv, Ics -OnEventClick {
+            if (-not (Test-WindowAccess -Window $EventData.id)) { return }    # your own check: $EventData comes from the browser
             Show-UDModal -Header { New-UDTypography -Text $EventData.title } -Content { New-UDTable -Data (Get-PatchStatus $EventData.id) }
         }
     .OUTPUTS

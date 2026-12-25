@@ -47,6 +47,8 @@ The end of an all-day event is the day after its last day, as in iCalendar. A on
 `-Resources` are the rows of the resource timeline. Pass objects with `Id`, `Title` and `Group`, a
 DataTable, or plain names. Rows with the same `Group` show under one group row, which readers can fold.
 An event belongs to the rows its `-Resource` column names: one id or several.
+A short event is drawn wide enough to show the start of its title. An event it would cover moves a line
+down, so the row gets taller.
 
 The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `TimeGridWeek`,
 `DayGridMonth`, `ListWeek` and `ListMonth`.
@@ -59,6 +61,8 @@ The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `Tim
   current time or to the first event of the range. The week and the day start an hour earlier.
 - `-SlotDuration` sets the step of the time axis. The default is three hours on the week's timeline
   and one hour on the day's.
+- `-Height`: a taller calendar shows more events per day in the month. The default height has room for
+  three, or for two in a month of six weeks and on a phone. A lower calendar scrolls, so two always fit.
 - `-Locale` sets the date and time format. `-Labels` sets the words of the calendar's own controls.
 
 ## Types

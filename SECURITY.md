@@ -5,7 +5,7 @@
 The PowerShell modules and JavaScript bundles in this repository, the demo modules included.
 
 The modules treat as untrusted: the data, what comes back from the browser (views and `$EventData`),
-view files, a reader's own files and request headers. The full list, what runs where and which
+view files, a reader's own files, a survey definition's content and request headers. The full list, what runs where and which
 requests the modules make: [Security](https://powershell-universal-components.eize.dev/security/).
 
 Report a way to:
@@ -16,12 +16,20 @@ Report a way to:
 - leak a request, header or token into an error, `$Error`, a log line or an event
 - make a module fetch an address from the data, a view or a request header (the server fetches only
   addresses the app author gives, such as `-Uri` or `-Schema`)
+- make a survey definition run script, or load from an address that is neither the PSU server nor below
+  an address in `-AllowedUrl`
+- make a media component run a script address, or load a picture, a video or subtitles from outside its `-AllowedUrl`
 
 Not a vulnerability, by design and documented on the pages of each module:
 
 - everything in `-Data` reaches the browser; the app removes what a reader must not see first
 - configuration such as `-Options`, themes, `-ChartOptions` or a `-Schema` address comes from the app
   author, and the modules trust it
+- a picture, a video or subtitles of the PSU server or a server in `-AllowedUrl` may be redirected by that server, and a
+  video there may name other servers
+- `Download` of a gallery saves a picture unchanged, also an SVG file with script in it
+- a survey definition reads values of `-Context`, sends GET requests to the PSU server as the reader, and
+  sends what it reads to an address in `-AllowedUrl`: apps take definitions from people they trust
 - a Perspective column the app author formats as a link makes the URLs in it clickable
 
 A vulnerability in a bundled library (for example Apache ECharts or pivotkit) belongs to that

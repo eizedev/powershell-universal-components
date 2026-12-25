@@ -86,7 +86,8 @@ templates: [Templates, view files and roles](templates.md).
   browser; pass only addresses you trust, never one a reader typed. `-ChartOptions` is plain JSON:
   pivotkit drops options that are markup or addresses.
 - Exports and copies are made in the browser from what the reader sees; nothing is sent to a server. Print
-  runs from a frame sandboxed without scripts. The CSV export guards against formulas (a value starting with `=`, `+`, `-` or `@` is not run by Excel).
+  runs from a frame sandboxed without scripts. A CSV for Excel guards against formulas in texts. The
+  unchanged CSV does not; `-NoUnchangedCsv` leaves that entry out ([Each CSV twice](readers.md#csv-twice)).
 - `-AllowImport` reads a reader's file in the browser; no byte of it goes to the server. Only
   `-OnDataLoad` sends something about it: the file's name, size and type, whether it was pasted, its
   sheet and column names ([Readers' own files](import.md#security)).
@@ -109,7 +110,8 @@ The module itself makes these requests, all from the PSU server, never from the 
 - `Get-UDPivotSource`: `GET /sources` of pivotkit-server.
 - `New-UDPivotReport -Uri -Source`: `POST /sources/records` of pivotkit-server on every render, and
   `GET /sources` first when the page has a query string
-  ([rows from a server](server-rows.md)).
+  ([rows from a server](server-rows.md)). With a view's name in `-View`, then
+  `GET /sources/{id}/views/{name}` ([a view of the server](links.md#start-with-a-view-of-the-server)).
 - `-Credential` with `-TokenUri`: the OAuth token endpoint, before the request to pivotkit-server.
 - The demo module's **Live data** switch: the public APIs of endoflife.date and Open-Meteo. It is off
   by default ([the demo](demo.md#public-data-offline-or-live)).

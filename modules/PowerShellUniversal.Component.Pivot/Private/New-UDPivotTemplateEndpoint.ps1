@@ -8,7 +8,7 @@ function New-UDPivotTemplateEndpoint {
     .PARAMETER Key
         The store's key.
     .PARAMETER Action
-        Save, Publish or Delete.
+        List, Save, Publish or Delete.
     .EXAMPLE
         New-UDPivotTemplateEndpoint -Key $key -Action Save
     .OUTPUTS
@@ -17,7 +17,7 @@ function New-UDPivotTemplateEndpoint {
     # describes a handler for PSU to register; changes no state, so no ShouldProcess
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '')]
     [CmdletBinding()]
-    param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{32}$')][string]$Key, [Parameter(Mandatory)][ValidateSet('Save', 'Publish', 'Delete')][string]$Action)
+    param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{32}$')][string]$Key, [Parameter(Mandatory)][ValidateSet('List', 'Save', 'Publish', 'Delete')][string]$Action)
     $code = @'
 Import-Module PowerShellUniversal.Component.Pivot
 Invoke-UDPivotTemplateRequest -Key '{0}' -Action {1} -EventData $EventData -UserName ([string](Get-Variable -Name User -ValueOnly -ErrorAction Ignore)) -Roles @(Get-Variable -Name Roles -ValueOnly -ErrorAction Ignore)

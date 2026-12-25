@@ -34,18 +34,19 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
-  A split module (ECharts, Pivot and EventCalendar) has `Public/` and `Private/` with one function per file. A module
+  A split module (ECharts, Pivot, EventCalendar, Survey and Media) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
   pivot demo carries the site's examples and data snapshots and the pivot showcase), so each is defined once.
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
-  (`chartTokens.js`), the latest props for handlers
+  (`chartTokens.js`), a text size given as a bare number (`fontSize.js`), the latest props for handlers
   registered once (`useLatest.js`), the hand-over of a component's state across PSU's remount
   (`handOver.js`), column matching and the answer
-  to `Get-UDElement` in `elementState.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
+  to `Get-UDElement` in `elementState.js`, the named formats in `formatters.js`, which web addresses a component
+  may load or open in `address.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
-  Formats and text contrast on fills serve only the ECharts module and live in its `Components/`.
+  Text contrast on fills serves only the ECharts module and lives in its `Components/`.
 - `shared/powershell/` - PowerShell used by several modules (data conversion with its C# converter in
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's
@@ -60,8 +61,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   `Version:` and `Source:` lines with each version bump of that package, or the build stops.
 - `docs/` - the documentation site (Zensical, `zensical.toml`, shared design of eizedev/brand): the pages
   as Markdown, the complete documentation of every module. `docs/site/` builds its live parts:
-  `examples.ps1` and `examples-eventcalendar.ps1` (code and chart from one source, run with the real
-  `New-UDEChart`/`New-UDPivotReport`/`New-UDEventCalendar`/`New-UDPerspective` by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
+  `examples.ps1`, `examples-eventcalendar.ps1`, `examples-survey.ps1` and `examples-media.ps1` (code and chart from one source, run with the real
+  `New-UDEChart`/`New-UDPivotReport`/`New-UDEventCalendar`/`New-UDPerspective`/`New-UDSurvey` or the media module's commands by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
   `src/charts.jsx` (draws the modules' own components into the pages) and its own `package.json`. A new
   parameter or chart type belongs on the page that owns its topic, with an example there. Zensical's
   `llmstxt` plugin writes `llms.txt`, `llms-full.txt` and a Markdown file per page from the pages in the
@@ -100,13 +101,13 @@ The limits and their reasons are in that file. Each guard is a CI step:
 
 The offenders over a limit are in `build/growth-baseline.json`. A new or grown one fails. A smaller one
 fails until `node build/growth.js --update` lowers the baseline in the same pull request. A raised
-baseline needs its reason in the pull request's whole-change check.
+baseline needs its reason in the pull request's Summary.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise the docs total in
 `build/growth-baseline.json` (with `node build/growth.js --update --accept-growth`) by up to 2 % over
-its value on main itself, after measuring, and names the raise with its measurement in the
-whole-change check. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
+its value on main itself, after measuring, and names the raise with its measurement in its
+Summary. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
 Any other raised entry, or a larger raise, waits for a maintainer's decision.
 
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
@@ -127,15 +128,16 @@ pivot module before pivotkit merges it:
   case-insensitively (`shared/js/columns.js`), never by exact key.
 - Data goes through `ConvertTo-PSUComponentData` (DataTable, DBNull, dates). An `[ordered]` dictionary
   arrives in the browser as key/value pairs; return PSCustomObjects.
-- PowerShell sends no functions: formats are names resolved in the ECharts module's
-  `Components/formatters.js`. Never evaluate a string from props as code.
+- PowerShell sends no functions: formats are names resolved in
+  `shared/js/formatters.js`. Never evaluate a string from props as code.
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
 - Showcase screenshots are the whole window of the showcase app on PSU, light and dark. The README and
-  start-page screenshots (`echarts-weather-*`, `pivot-weather-*`, `perspective-weather-*`) show the
-  component alone, cut out of the built site without the page around it
-  ([Development](docs/development/index.md#this-site)).
+  start-page screenshots (`pivot-weather-*`, `pivot-rows-*`, `perspective-*`, `survey-form-*`, `media-carousel-*`,
+  `media-video-*`) show the component alone, cut out without the page around it. ECharts shows its example app
+  `highlights.ps1` as a whole window (`screenshot-highlights-*`, `screenshot-job-details-*`), Media its start page
+  (`media-showcase-start-*`) ([Development](docs/development/index.md#this-site)).
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
@@ -143,6 +145,7 @@ pivot module before pivotkit merges it:
 - Behaviour is documented on the site pages in `docs/`; the root README and the module READMEs stay
   short (what it is, install, a quick example, links to the pages). Where pivotkit's docs own a topic
   (how readers use the report, the view format), link them instead of copying.
+- Docs are British English, in short sentences.
 - Docs describe the current state and name no release of pivotkit or a module, only minimum versions;
   history belongs in `CHANGELOG.md`, commits and pull requests.
 - An entry from a contributor's pull request ends with the pull request and the name, after any issue link:
@@ -158,12 +161,12 @@ pivot module before pivotkit merges it:
   module's `psu.css`, and documented on `docs/echarts/themes.md`) are the contract between the modules
   and an app's stylesheet: a token is added to the page and the reader together, and renaming or
   removing one is a breaking change in every module. A module's own tokens (`--psu-pivot-*`,
-  `--psu-calendar-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
+  `--psu-calendar-*`, `--psu-survey-*`, `--psu-media-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
   - Every visual value a reader sees and an app's design may change comes from a token, also when it
     is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
     line styles. Literals live only in the tokens' defaults: the `LIGHT`/`DARK` values in the ECharts
     module's `Components/themes.js`, the `--psu-default-*` blocks of the pivot module's `psu.css`
-    (its AGENTS.md). Shapes such as `50%` circles and `0`, and layout steps computed from the data,
+    (its AGENTS.md) and of the calendar's, the survey's and the media module's stylesheet. Shapes such as `50%` circles and `0`, and layout steps computed from the data,
     are not theme values.
   - A value an app sets per chart (a threshold, a height) also gets a parameter of its own; `-Options`
     is the escape hatch, not that parameter. The parameter wins, the token is the app-wide default
@@ -181,8 +184,14 @@ pivot module before pivotkit merges it:
   `udec-ec-*` classes the `theme` option adds, `--ec-header-height` and `--ec-sidebar-width`) must
   pass. Read the release notes for changed defaults of the options in `Components/options.js` and
   look at the demo's month, week and timeline pages before the merge.
+- A new `survey-core` version (also a Dependabot pull request) needs `node build/survey-definition-keys.js`, which
+  writes the keys and types a definition may use; `tests/js/survey-upstream.test.js` fails until then.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
+- A demo app should stay plain PSU around the component: PSU's own commands and their parameters, as in the
+  other demo apps. Where PSU's default looks broken or is hard to use, such as no space between a heading, its
+  text and the component, fix it there with a parameter or a small `-Style`. Build no design that only the
+  demo app needs.
 
 ## Reviews and merging
 
@@ -190,8 +199,11 @@ pivot module before pivotkit merges it:
   asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. An independent review is done by a person or a
   separate AI session that did not write the change. A maintainer's AI-written change gets one
-  before the pull request; for outside contributors it is strongly recommended
+  before it is pushed; for outside contributors it is strongly recommended
   ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
+- Another review round is due when a finding of medium severity or worse was fixed since the last
+  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
+  go on, or, while none is available, the agent that leads the work.
 - A larger feature gets reviews as reader, app author and developer, run with the built module on a
   PSU instance.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
@@ -199,8 +211,19 @@ pivot module before pivotkit merges it:
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
   maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
   `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
-- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone. A
-  design decision on an issue is written as a comment there; a lasting one becomes a decision record.
+- CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
+  reading the update. Check that the head commit is the one you read, and add `run-ci` after any
+  other label: a later label starts a run without it. Each new commit on it, your own included,
+  needs the label again: remove it and add it. Until then `done` fails: do not merge the update.
+- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
+- Maintainers' issues and pull requests (also those their agents open) each have one text: the
+  description, kept current. It says the problem, how to reproduce it, the cause, the decision with
+  its reason, and the solution. "Worth knowing" adds a wrong turn when it spares the next person
+  time. No work logs, review rounds or lists of files read or changed. Maintainers comment only to
+  talk with other people.
+- Someone else's issue or pull request keeps its text: cause, decision and solution go into one
+  reply, kept current. Contributors only fill in the template.
+- A lasting design decision becomes a decision record.
 
 ## Do not
 

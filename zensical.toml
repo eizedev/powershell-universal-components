@@ -2,7 +2,7 @@
 # examples and the reference are generated first by docs/site/Build-Site.ps1 (see docs/development/).
 [project]
 site_name = "powershell-universal-components"
-site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts"
+site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, a Perspective datagrid, pivot and charts, forms whose fields depend on each other, and carousels, galleries, key figures and videos"
 site_url = "https://powershell-universal-components.eize.dev/"
 repo_url = "https://github.com/eizedev/powershell-universal-components"
 repo_name = "eizedev/powershell-universal-components"
@@ -105,6 +105,26 @@ nav = [
     { "Events, security and limits" = "perspective/events.md" },
     { "Commands and parameters" = "perspective/reference.md" },
   ] },
+  { "Survey" = [
+    { "Overview" = "survey/index.md" },
+    { "Fields, groups and steps" = "survey/fields.md" },
+    { "Fields that depend on each other" = "survey/dependencies.md" },
+    { "Events and drafts" = "survey/events.md" },
+    { "A form as JSON" = "survey/schema.md" },
+    { "Themes" = "survey/themes.md" },
+    { "Commands and parameters" = "survey/reference.md" },
+    { "Showcase app (demo)" = "survey/demo.md" },
+  ] },
+  { "Media" = [
+    { "Overview" = "media/index.md" },
+    { "Key figures" = "media/numbers.md" },
+    { "Carousel" = "media/carousel.md" },
+    { "Pictures" = "media/pictures.md" },
+    { "Video" = "media/video.md" },
+    { "Themes" = "media/themes.md" },
+    { "Commands and parameters" = "media/reference.md" },
+    { "Showcase app (demo)" = "media/demo.md" },
+  ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
     { "Releases" = "development/release.md" },
@@ -126,9 +146,13 @@ Custom components for PowerShell Universal (PSU) apps, MIT licensed, each a Powe
 PowerShell Gallery: PowerShellUniversal.Component.ECharts (`New-UDEChart`, Apache ECharts charts),
 PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder built on
 pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
-(`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar) and
-PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
-PowerShellUniversal.Component.Pivot.Demo and PowerShellUniversal.Component.EventCalendar.Demo. Data goes in as it comes from SQL (DataTable), REST or
+(`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar),
+PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts),
+PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library) and
+PowerShellUniversal.Component.Media (`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare`, `New-UDNumber` and
+`New-UDVideo`: carousels, galleries, before and after, key figures and videos), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
+PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo,
+PowerShellUniversal.Component.Survey.Demo and PowerShellUniversal.Component.Media.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
@@ -138,6 +162,8 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 "Pivot module" = ["pivot/*.md"]
 "EventCalendar module" = ["eventcalendar/*.md"]
 "Perspective module" = ["perspective/*.md"]
+"Survey module" = ["survey/*.md"]
+"Media module" = ["media/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]
 

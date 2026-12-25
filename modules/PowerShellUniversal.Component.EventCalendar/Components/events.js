@@ -1,6 +1,7 @@
 import { blockText, normalizeBlocks } from "./blockData.js";
 import { typeOf } from "./types.js";
 import { pad } from "./dates.js";
+import { isSpacer } from "./spacers.js";
 
 /*
  * Events and resources between PowerShell and EventCalendar. Rows come from
@@ -50,9 +51,13 @@ export function toCalendarEvent(row, types) {
     return event;
 }
 
-/** The events of the rows; rows without id or start are left out. */
+/**
+ * The events of the rows; rows without id or start are left out. Each gets a layout group of its own, which
+ * it can share with a spacer (spacers.js); not its id, which two rows may share.
+ */
 export function toCalendarEvents(rows, types) {
-    return (Array.isArray(rows) ? rows : []).map((r) => toCalendarEvent(r, types)).filter(Boolean);
+    return (Array.isArray(rows) ? rows : []).map((r) => toCalendarEvent(r, types)).filter(Boolean)
+        .map((event, i) => ({ ...event, layoutGroup: String(i) }));
 }
 
 /**
@@ -117,12 +122,11 @@ export function eventPayload(event) {
     };
 }
 
-/** Whether an event overlaps the range [start, end). */
-/** The calendar's events in the shown range (EventCalendar's view: activeStart to activeEnd). */
+/** The rows' events in the shown range (EventCalendar's view: activeStart to activeEnd). */
 export function inView(ec) {
     if (!ec) return [];
     const view = ec.getView();
-    return ec.getEvents().filter((e) => overlaps(e, view.activeStart, view.activeEnd));
+    return ec.getEvents().filter((e) => !isSpacer(e) && overlaps(e, view.activeStart, view.activeEnd));
 }
 
 /**
@@ -133,6 +137,7 @@ export function hiddenByFilter(events, query, hidden) {
     return events.some((e) => passes(e, query, hidden)) ? 0 : events.length;
 }
 
+/** Whether an event overlaps the range [start, end). */
 export function overlaps(event, start, end) {
     const s = event.start;
     const e = event.end || event.start;

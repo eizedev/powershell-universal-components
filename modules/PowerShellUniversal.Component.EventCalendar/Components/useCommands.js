@@ -5,10 +5,10 @@ import { localeOf } from "./options.js";
 import { timeZoneOf } from "./dates.js";
 
 /*
- * What the toolbar and the panel do: export the visible events, the -Actions and Delete of the
- * selected event, a type toggle. Each reports to PowerShell through the endpoints in the props.
+ * What the toolbar and the panel do: export the visible events, the -Actions of the selected event, a
+ * type toggle. Delete is in useDelete.js.
  */
-export function useCommands({ props, calendar, needle, hidden, setHidden, selected, setSelected, setNotice, labels, types, resourceTitles }) {
+export function useCommands({ props, calendar, needle, hidden, setHidden, selected, types, resourceTitles }) {
     const visible = () => inView(calendar.current).filter((e) => passes(e, needle, hidden));
     const onExport = (format) => exportEvents(format, visible(), {
         fileName: props.exportFileName,
@@ -18,13 +18,6 @@ export function useCommands({ props, calendar, needle, hidden, setHidden, select
         typeLabel: (name) => typeOf(types, name)?.label ?? name ?? ""
     });
     const onAction = (action) => props.onAction?.({ action, event: eventPayload(selected), timeZone: timeZoneOf(props.timeZone) });
-    const onDelete = () => {
-        const payload = eventPayload(selected);
-        calendar.current?.removeEventById(selected.id);
-        setSelected(null);
-        setNotice(labels.deleted);
-        props.onDelete?.({ ...payload, timeZone: timeZoneOf(props.timeZone) });
-    };
     const toggle = (name) => setHidden((h) => {
         const next = new Set(h);
         const key = name.toLowerCase();
@@ -32,5 +25,5 @@ export function useCommands({ props, calendar, needle, hidden, setHidden, select
         return next;
     });
     const formats = (Array.isArray(props.export) ? props.export : []).map((f) => String(f).toLowerCase()).filter((f) => EXPORT_FORMATS.includes(f));
-    return { onExport, onAction, onDelete, toggle, formats };
+    return { onExport, onAction, toggle, formats };
 }

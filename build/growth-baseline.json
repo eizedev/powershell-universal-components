@@ -1,33 +1,34 @@
 {
     "docs": {
         "pages": {
-            "README.md": [128]
+            "README.md": [164],
+            "docs/index.md": [205]
         },
-        "totalLines": 6834
+        "totalLines": 9127
     },
     "javascript": {
         "complexity": {
             "Function 'cartesian'": [39],
             "Function 'formatter'": [26],
-            "Function 'histogram'": [27],
+            "Function 'histogram'": [26],
             "Function 'responsive'": [32],
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },
         "lines": {
             "Function 'EChart'": [245],
-            "Function 'Perspective'": [135],
+            "Function 'Perspective'": [132],
             "Function 'cartesian'": [258],
             "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
         }
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [671],
+            "docs/site/examples.ps1": [692],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1385],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
-            "tests/powershell/Pivot.Tests.ps1": [521],
+            "tests/powershell/Pivot.Tests.ps1": [506],
             "tests/powershell/PivotReport.Tests.ps1": [1408],
-            "tests/powershell/PivotTemplates.Tests.ps1": [674]
+            "tests/powershell/PivotTemplates.Tests.ps1": [650]
         },
         "functions": {
             "New-UDEChart": [130]

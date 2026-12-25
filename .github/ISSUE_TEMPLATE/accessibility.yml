@@ -1,12 +1,27 @@
 name: Accessibility barrier
-description: Something in a chart, grid or pivot report is hard or impossible to use with a keyboard, a screen reader, zoom or touch.
+description: Something in a component or on the site is hard or impossible to use with a keyboard, a screen reader, zoom or touch.
 labels: ["accessibility"]
 body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: A showcase app belongs to its module.
+      options:
+        - ECharts
+        - Pivot
+        - EventCalendar
+        - Media
+        - Perspective
+        - Survey
+        - Several or the site
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
       label: What you tried to do, and what happened
-      description: The component, the steps and, if you can, the New-UD... call. Made-up data, no real data.
+      description: The steps and, if you can, the New-UD... call. Made-up data, no real data.
     validations:
       required: true
   - type: dropdown
@@ -27,8 +42,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Module and version
-      placeholder: PowerShellUniversal.Component.Pivot 0.x
+      label: Module or showcase app version
+      placeholder: 0.1.0
   - type: input
     id: psu
     attributes:

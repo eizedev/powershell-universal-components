@@ -12,8 +12,9 @@
  *                        psu.css where both have one.
  * The resolved values are --udec-* on the component's root; the rules use only those. EventCalendar
  * itself is styled through its documented --ec-* properties and the udec-ec-* and udec-view-* classes
- * the module adds through its `theme` option (theme.js). The one exception: the scroll padding reads
- * two size variables EventCalendar sets on its main element (below). The tokens are documented in docs/eventcalendar/themes.md
+ * the module adds through its `theme` option (theme.js). Two exceptions, each marked below: the scroll
+ * padding reads two size variables EventCalendar sets on its main element, and the month sets its row
+ * height. The tokens are documented in docs/eventcalendar/themes.md
  * (tests/js/eventcalendar-tokens.test.js keeps both in step).
  *
  * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
@@ -65,7 +66,7 @@
     --psu-default-calendar-space-3: 12px;
     --psu-default-calendar-space-4: 16px;
     --psu-default-calendar-control-height: 36px;
-    --psu-default-calendar-height: 640px;
+    --psu-default-calendar-height: 680px;
     --psu-default-calendar-panel-width: 340px;
     --psu-default-calendar-panel-collapsed-width: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
     /* the search field: its width where the row has room, and how far it shrinks and grows */
@@ -250,11 +251,11 @@
 /* the timeline's group expander is a button too: a small square, not a toolbar control */
 .udec .udec-ec-expander .udec-ec-button { justify-content: center; min-width: var(--udec-swatch-size); min-height: 0; padding: 0 var(--udec-space-1); border-radius: var(--udec-radius-small); background: transparent; line-height: inherit; }
 /* one focus ring, whole: outside the control and above its neighbours (a button group has no gap);
-   inside an event or a list row, which sit flush in EventCalendar's scrolling boxes. A browser test
+   inside an event, a list row or the month's "+n more", which sit flush in EventCalendar's scrolling boxes. A browser test
    reads the ring's pixels (tests/browser/focus-ring.mjs). */
 /* the search field stands apart from :is(), whose specificity would else be that of `.udec-search
    input` for every control and win over the events' rule below */
-.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event):focus-visible,
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event, .udec-panel-title):focus-visible,
 .udec .udec-search input:focus-visible {
     outline: var(--udec-focus-width) solid var(--udec-accent);
     outline-offset: var(--udec-line-width);
@@ -262,6 +263,7 @@
 .udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run):focus-visible { position: relative; z-index: var(--udec-focus-layer); }
 /* the search field's label rises, not the field (a flex item), so the magnifier stays above it */
 .udec .udec-search:focus-within { z-index: var(--udec-focus-layer); }
+.udec .udec-ec-day-foot a:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
 /* events keep EventCalendar's own position (absolute in the time grid) */
 .udec .udec-event:focus-visible { z-index: var(--udec-focus-layer); outline-offset: calc(-1 * var(--udec-focus-width)); }
 /* Firefox lets Tab reach EventCalendar's scrolling box: the same ring as the controls */
@@ -428,6 +430,28 @@
 
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-title { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .udec :is(.udec-view-timeline, .udec-view-day-grid, .udec-ec-all-day) .udec-event .udec-event-time { margin: 0; max-inline-size: none; text-overflow: clip; }
+/* the texts of a long event stay in sight beside the row names while it scrolls sideways (content.js).
+   Near the event's end the title and the time stay longest: they are sticky within the texts. The subtitle
+   goes there as a whole (subtitles.js) */
+.udec .udec-view-timeline .udec-event {
+    .udec-event-texts, .udec-event-line {
+        display: flex; flex-wrap: wrap; column-gap: var(--udec-space-1); height: 1lh; max-inline-size: 100%;
+        position: sticky; inset-inline-start: var(--ec-sidebar-width, 0px);
+    }
+    /* clipped only up and down: sideways the line's padding stays visible, and the inset leaves room for it */
+    .udec-event-texts { overflow-y: clip; inset-inline-start: calc(var(--ec-sidebar-width, 0px) + var(--udec-space-1)); }
+    .udec-event-line {
+        overflow: clip; z-index: 1; background: var(--ec-event-bg-color);
+        /* covers the gaps beside the line too, without moving it */
+        box-sizing: content-box; padding-inline: var(--udec-space-1); margin-inline: calc(-1 * var(--udec-space-1));
+    }
+    /* EventCalendar makes the title and the subtitle sticky each, which then lie over the time */
+    .udec-event-title { position: static; }
+    /* unseen, but still in the event's accessible name */
+    .udec-no-room { opacity: 0; }
+}
+/* the room a short event's chip takes past its end (spacers.js) */
+.udec .udec-spacer { visibility: hidden; pointer-events: none; }
 /* week and day of hours: the chip is as high as the event is long and shows whole lines only, the title
    first; a line that does not fit wraps into a column out of sight */
 .udec .udec-view-time-grid .udec-event:not(.udec-ec-all-day *) {
@@ -463,11 +487,39 @@
 .udec .udec-event .udec-event-time { color: var(--udec-muted); }
 .udec .udec-event .udec-event-title { font-weight: var(--udec-weight-strong); }
 .udec .udec-event .udec-subtitle { color: var(--udec-muted); font-weight: inherit; }
-/* the list: rows on the background with EventCalendar's tag in the type colour; today marked on its
-   day's header only, a whole block in the today colour reads as a selection */
+/* the month: a day shows as many whole events as fit above its "+n more". Low lines leave room for three in
+   a month of five weeks and two in one of six at the default height. A row never gets lower than two events
+   and the link: in a lower calendar the month scrolls */
+.udec .udec-view-day-grid .udec-ec-uniform {
+    /* line heights of their own, layout steps like the breakpoints: a page's wide lines would cost an event a day */
+    --udec-month-head: calc(var(--udec-font-size) * 1.4);
+    --udec-month-line: calc(var(--udec-font-size-event) * 1.5);
+    --udec-month-link: calc(var(--udec-font-size-small) * 1.3);
+    --udec-month-pad: calc(var(--udec-space-1) / 2);
+    --udec-month-header: calc(var(--udec-month-head) + var(--udec-space-3) + var(--udec-line-width));
+    --udec-month-event: calc(var(--udec-month-line) + 2 * var(--udec-month-pad) + var(--udec-line-width));
+    --udec-month-least: calc(var(--udec-month-head) + 2 * var(--udec-month-pad) + 2 * var(--udec-month-event) + var(--udec-month-link) + var(--udec-line-width));
+    /* not in EventCalendar's documented list; a browser test fails when an update drops it */
+    --ec-row-height: minmax(var(--udec-month-least), 1fr);
+    overflow: auto;
+    /* what Tab reaches, and a day's list, scroll clear of the sticky weekdays */
+    scroll-padding-top: var(--udec-month-header);
+    .udec-ec-header .udec-ec-col-head { padding-block: calc(var(--udec-space-3) / 2); line-height: var(--udec-month-head); }
+    /* the height in sight, from dayPopup.js */
+    .udec-ec-popup { max-block-size: calc(var(--udec-month-in-sight, 100%) - var(--udec-month-header)); }
+    .udec-event { padding-block: var(--udec-month-pad); line-height: var(--udec-month-line); }
+    .udec-ec-day > .udec-ec-day-head { padding-block: var(--udec-month-pad); line-height: var(--udec-month-head); }
+    .udec-ec-day-foot { padding: 0; font-size: var(--udec-font-size-small); line-height: var(--udec-month-link); }
+    .udec-ec-day-foot a { display: block; padding-inline: var(--udec-space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .udec-ec-day-foot a:hover { text-decoration: underline; }
+    /* EventCalendar keeps the events behind the link in place, unseen: they add nothing to scroll to */
+    :not(.udec-ec-popup) > .udec-ec-events { max-block-size: 100%; overflow: clip; }
+}
 /* the days before and after the month: in the muted colour (4.5:1, a test checks it) instead of
    EventCalendar's 30 % opacity, which leaves their numbers at about 2:1 */
 .udec .udec-ec-other-month .udec-ec-day-head time { opacity: 1; color: var(--udec-muted); }
+/* the list: rows on the background with EventCalendar's tag in the type colour; today marked on its
+   day's header only, a whole block in the today colour reads as a selection */
 .udec .udec-view-list { --ec-today-bg-color: var(--udec-background); }
 /* rows and day heads share one inset */
 .udec .udec-view-list .udec-ec-day-head { padding: var(--udec-space-2) var(--udec-space-4); background: var(--udec-surface); }
@@ -487,13 +539,21 @@
     grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) var(--udec-panel-width);
     min-width: 0;
 }
-/* the reader moved the divider: the calendar takes its share, the panel the rest */
-.udec .udec-body[data-split] { grid-template-columns: minmax(0, var(--udec-split)) var(--udec-divider-width) minmax(0, 1fr); }
+/* the reader moved the divider: the panel takes its share, the calendar the rest, also after a resize
+   within the limits of split.js splitLimits. The width of the token comes measured, in pixels: the token
+   can be any track size (minmax(), 1fr), which clamp() does not take */
+.udec .udec-body[data-split] {
+    grid-template-columns: minmax(0, 1fr) var(--udec-divider-width) clamp(
+        min(var(--udec-split-min), var(--udec-split-token)),
+        var(--udec-split),
+        min(100% - var(--udec-split-calendar) - var(--udec-divider-width), max(var(--udec-split-max), var(--udec-split-token)))
+    );
+}
 .udec .udec-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udec-panel-collapsed-width); }
 .udec .udec-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the calendar; -Height sets their height (EventCalendar.jsx) */
 .udec .udec-main { display: flex; flex-direction: column; height: var(--udec-height); min-width: 0; }
-.udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; }
+.udec .udec-calendar { flex: 1; min-width: 0; min-height: 0; container: udec-calendar / inline-size; }
 
 /* the divider (Divider.jsx, after pivotkit's): the panel's border line, an accent line while pointed
    at, dragged or focused, and a grip in the middle that says it can be dragged */
@@ -528,6 +588,11 @@
 /* a narrow frame: the search takes a line of its own (a layout step; container queries take no var()) */
 @container udec (max-width: 30em) {
     .udec .udec-search { flex-basis: 100%; max-width: none; }
+}
+/* a narrow calendar, also beside a wide panel: a day has no room for "+12 more"; the word stays in the
+   link's accessible name */
+@container udec-calendar (max-width: 34em) {
+    .udec .udec-more-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */
@@ -590,7 +655,8 @@
 .udec .udec-block-title { margin: 0 0 var(--udec-space-2); color: var(--udec-muted); font-size: var(--udec-font-size-small); font-weight: var(--udec-weight-strong); }
 .udec .udec-text { margin: 0; white-space: pre-line; }
 .udec .udec-list { margin: 0; padding-inline-start: var(--udec-space-4); }
-.udec .udec-chip-plain { cursor: default; }
+/* a link the panel does not open: text, so that nobody takes it for a link */
+.udec .udec-chip-plain { align-self: center; }
 .udec .udec-chip { color: var(--udec-accent); }
 .udec .udec-table-wrap { overflow-x: auto; }
 .udec .udec-table { width: 100%; border-collapse: collapse; font-size: var(--udec-font-size-small); }

@@ -40,7 +40,7 @@ Describe 'New-UDPivotReport' {
         $c.drillDown | Should -BeTrue
         $c.addressBar | Should -BeTrue
         (New-UDPivotReport -Id 'p2' -Data $rows -NoAddressBar).addressBar | Should -BeFalse
-        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData', 'loadingIndicator') {
+        foreach ($key in 'view', 'savedView', 'templates', 'height', 'labels', 'fieldDefaults', 'onViewChange', 'onCellClick', 'onSaveTemplate', 'onDeleteTemplate', 'allowImport', 'onDataLoad', 'importLimits', 'limits', 'exportData', 'unchangedCsv', 'loadingIndicator') {
             $c.ContainsKey($key) | Should -BeFalse -Because "$key was not passed"
         }
     }
@@ -54,37 +54,17 @@ Describe 'New-UDPivotReport' {
         { New-UDPivotReport -Id 'own3' -Data @() -OnDataLoad ([Endpoint]::new({ 5 })) } | Should -Throw '*-OnDataLoad needs -AllowImport*'
     }
 
-    It '-ExportData: Source data off by default, every column with the switch, named columns as the data spells them' {
-        $rows = @([pscustomobject]@{ Id = 1; Team = 'A'; Customer = 'x'; Hours = 2 })
-        (New-UDPivotReport -Id 'e0' -Data $rows).ContainsKey('exportData') | Should -BeFalse
-        (New-UDPivotReport -Id 'e1' -Data $rows -ExportData).exportData | Should -BeTrue
-        $c = New-UDPivotReport -Id 'e2' -Data $rows -ExportData -ExportDataColumn 'hours', 'TEAM', 'Team'
-        # the JSON PSU sends: a list also for one name, each column once, in the order given
-        $c.exportData | ConvertTo-Json -Compress | Should -Be '{"columns":["Hours","Team"]}'
-        (New-UDPivotReport -Id 'e3' -Data $rows -ExportData -ExportDataColumn 'Id').exportData | ConvertTo-Json -Compress | Should -Be '{"columns":["Id"]}'
-    }
-
-    It '-ExportDataColumn: a name that is no column is an error (never every column); needs -ExportData' {
-        $rows = @([pscustomobject]@{ Id = 1; Team = 'A' })
-        { New-UDPivotReport -Id 'e' -Data $rows -ExportData -ExportDataColumn 'Team', 'Taem' } | Should -Throw '*"Taem" is no column of -Data (columns: Id, Team)*'
-        { New-UDPivotReport -Id 'e' -Data $rows -ExportData -ExportDataColumn 'a', 'b' } | Should -Throw '*"a", "b" are no column*'
-        { New-UDPivotReport -Id 'e' -Data $rows -ExportDataColumn 'Team' } | Should -Throw '*-ExportDataColumn needs -ExportData*'
-        # no rows to check against (-AllowImport, a file comes later): the names go as given, pivotkit
-        # offers nothing for a name the file does not have
-        (New-UDPivotReport -Id 'e' -Data @() -AllowImport -ExportData -ExportDataColumn 'Team').exportData | ConvertTo-Json -Compress | Should -Be '{"columns":["Team"]}'
-    }
-
     It '-ImportLimit: pivotkit''s key names in any case, whole numbers, sent as importLimits (never limits); only with -AllowImport' {
-        $c = New-UDPivotReport -Id 'own' -Data @() -AllowImport -ImportLimit @{ FILEBYTES = 250MB; rows = 2000000; importcells = 2e7; UnpackedBytes = 1GB; textlength = 100; archiveEntries = 50 }
+        $c = New-UDPivotReport -Id 'own' -Data @() -AllowImport -ImportLimit @{ FILEBYTES = 250MB; rows = 2000000; importcells = 2e7; UnpackedBytes = 1GB; textlength = 100; repeatedtext = 1e9; archiveEntries = 50 }
         # the JSON PSU sends: pivotkit's spelling and order, numbers, only the keys given
-        $c.importLimits | ConvertTo-Json -Compress | Should -Be '{"fileBytes":262144000,"rows":2000000,"importCells":20000000,"textLength":100,"archiveEntries":50,"unpackedBytes":1073741824}'
+        $c.importLimits | ConvertTo-Json -Compress | Should -Be '{"fileBytes":262144000,"rows":2000000,"importCells":20000000,"textLength":100,"repeatedText":1000000000,"archiveEntries":50,"unpackedBytes":1073741824}'
         # the app's data keeps pivotkit's limits
         $c.ContainsKey('limits') | Should -BeFalse
         (New-UDPivotReport -Id 'own2' -Data @() -AllowImport -ImportLimit @{ columns = 5GB }).importLimits.columns | Should -Be 5368709120
         (New-UDPivotReport -Id 'own3' -Data @() -AllowImport -ImportLimit @{ rows = 9007199254740991 }).importLimits.rows | Should -Be 9007199254740991
         # an empty hashtable changes nothing
         (New-UDPivotReport -Id 'own4' -Data @() -AllowImport -ImportLimit @{}).ContainsKey('importLimits') | Should -BeFalse
-        { New-UDPivotReport -Id 'x' -Data @() -AllowImport -ImportLimit @{ groups = 5 } } | Should -Throw '*unknown limit "groups"*fileBytes, rows, columns, importCells, textLength, archiveEntries, unpackedBytes*'
+        { New-UDPivotReport -Id 'x' -Data @() -AllowImport -ImportLimit @{ groups = 5 } } | Should -Throw '*unknown limit "groups"*fileBytes, rows, columns, importCells, textLength, repeatedText, archiveEntries, unpackedBytes*'
         { New-UDPivotReport -Id 'x' -Data @() -AllowImport -ImportLimit @{ cells = 5 } } | Should -Throw '*unknown limit "cells"*'
         foreach ($bad in 0, -1, 2.5, '100', $true, $null, 9007199254740992, [double]::NaN, [double]::PositiveInfinity) {
             { New-UDPivotReport -Id 'x' -Data @() -AllowImport -ImportLimit @{ rows = $bad } } | Should -Throw '*rows must be a whole number*' -Because "rows = $bad"

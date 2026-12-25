@@ -9,13 +9,15 @@
 
 import { pad, timeZoneOf } from "./dates.js";
 
-/** A text value with RFC 5545's escapes. */
+/** A text value with RFC 5545's escapes, without the control characters it does not allow. */
 export function escapeText(value) {
     return String(value ?? "")
         .replace(/\\/g, "\\\\")
         .replace(/;/g, "\\;")
         .replace(/,/g, "\\,")
-        .replace(/\r\n|\r|\n/g, "\\n");
+        .replace(/\r\n|\r|\n/g, "\\n")
+        // eslint-disable-next-line no-control-regex -- removes them on purpose
+        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 }
 
 /** One content line folded at 75 octets (UTF-8), continuation lines starting with a space. */

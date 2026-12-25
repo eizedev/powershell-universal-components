@@ -1,3 +1,5 @@
+import { safeUrl } from "../../../shared/js/address.js";
+
 /*
  * The detail panel's blocks, as ConvertTo-UDEventCalendarData sends them: data only, never markup or
  * code. Each block is { label, kind, ... }:
@@ -12,21 +14,6 @@ const KINDS = new Set(["text", "list", "links", "table", "history"]);
 const STATES = new Set(["ok", "slow", "failed"]);
 
 const text = (v) => (v === null || v === undefined ? "" : String(v));
-
-/**
- * A link target the panel may open: an app path ("/ops/assets/SRV1", not "//host"), or an http(s) or
- * mailto address. Everything else (javascript:, data:, relative tricks) is refused with null, also an
- * address with control characters: browsers drop tabs and line breaks, so "/\t/host" would open //host.
- * @param {unknown} url
- */
-export function safeUrl(url) {
-    if (typeof url !== "string") return null;
-    const u = url.trim();
-    // eslint-disable-next-line no-control-regex
-    if (/[\u0000-\u001f\u007f]/.test(u)) return null;
-    if (/^\/(?![/\\])/.test(u)) return u;
-    return /^(https?:\/\/|mailto:)/i.test(u) ? u : null;
-}
 
 function link(item) {
     if (!item || typeof item !== "object") return null;

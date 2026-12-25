@@ -44,7 +44,7 @@ These are the parts a break can hit:
 - The error ids of a command, such as `PivotServerUnreachable`.
 - The `--psu-*` CSS custom properties an app's stylesheet sets
   ([themes](echarts/themes.md), [pivot themes](pivot/themes.md),
-  [event calendar themes](eventcalendar/themes.md)).
+  [event calendar themes](eventcalendar/themes.md), [survey themes](survey/themes.md), [media themes](media/themes.md)).
 - The data and view formats: the rows a component takes, a pivot view and the view file, with its
   `$schema`.
 - The keys of `-Labels`.
@@ -59,4 +59,5 @@ These are not public interface and can change in any release:
 - The look: colours, sizes, and spacing.
 - The wording of messages. Match on the error id, not on the text.
 - The code in a module's `Private/` folder and the bundled JavaScript libraries.
-- What `-Options` passes to Apache ECharts or `-Config` to Perspective: those libraries define it.
+- What `-Options` passes to Apache ECharts or `-Config` to Perspective, and the keys
+  of a survey's `-Definition`: those libraries define it.

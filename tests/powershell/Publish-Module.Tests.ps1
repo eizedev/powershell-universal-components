@@ -36,6 +36,25 @@ Describe 'Publish-Module.ps1 prepare step' {
         }
         finally { Remove-Item -LiteralPath $root -Recurse -Force }
     }
+    It 'takes the publishing commands from PowerShell, not from a module in the output folder' {
+        $root = Initialize-ReleaseFixture "## [1.2.3]`n`n- x`n"
+        try {
+            $name = 'Microsoft.PowerShell.PSResourceGet'
+            $planted = New-Item -ItemType Directory -Path (Join-Path $root 'output' $name '99.0.0') -Force
+            Set-Content -LiteralPath (Join-Path $planted "$name.psm1") -Value 'function Find-PSResource { }; function Publish-PSResource { }'
+            Set-Content -LiteralPath (Join-Path $planted "$name.psd1") -Value "@{ RootModule = '$name.psm1'; ModuleVersion = '99.0.0'; FunctionsToExport = @('Find-PSResource', 'Publish-PSResource') }"
+            # a new process: this one may have loaded the module already
+            $probe = Join-Path $root 'probe.ps1'
+            Set-Content -LiteralPath $probe -Value @'
+& (Join-Path $PSScriptRoot 'build' 'Publish-Module.ps1') -Module Demo.Module -Version 1.2.3 6>$null | Out-Null
+'Find-PSResource', 'Publish-PSResource' | ForEach-Object { '{0} {1}' -f $_, (Get-Command $_).Version.Major }
+'@
+            $found = & (Join-Path $PSHOME 'pwsh') -NoProfile -File $probe
+            $found | Should -HaveCount 2
+            $found | Should -Not -BeLike '* 99'
+        }
+        finally { Remove-Item -LiteralPath $root -Recurse -Force }
+    }
     It 'refuses a version without a CHANGELOG section' {
         $root = Initialize-ReleaseFixture "# Changelog`n`n## [Unreleased]`n`n- Something.`n"
         try { { & (Join-Path $root 'build' 'Publish-Module.ps1') -Module Demo.Module -Version 1.2.3 } | Should -Throw '*no section*1.2.3*' }

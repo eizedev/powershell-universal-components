@@ -1,14 +1,14 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, and carousels, galleries, key figures and videos.
 ---
 
 # Components for PowerShell Universal apps
 
 Custom components for [PowerShell Universal](https://devolutions.net/powershell-universal/) (PSU)
-apps, each one a PowerShell module you install on its own. Pass the data as it comes - a DataTable
-from SQL, objects from `Invoke-RestMethod` or any PowerShell command - name the columns, and the
-component is drawn in the browser.
+apps, each one a PowerShell module you install on its own. Pass your data as it comes, a DataTable from SQL,
+objects from `Invoke-RestMethod` or any PowerShell command, and the component draws it in the browser. A form
+works the other way: a reader fills it in, and your script gets the answers.
 
 [Getting started](getting-started.md){ .md-button .md-button--primary }
 [Try it live](try.md){ .md-button }
@@ -19,12 +19,13 @@ component is drawn in the browser.
 - [**Pivot**](pivot/index.md)<br>`New-UDPivotReport`: a pivot report builder with table, chart, views and Excel export.
 - [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
+- [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
+- [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
 
 </div>
 
-The examples on this site run live in your browser, without a PowerShell Universal server: their
-PowerShell ran when the site was built, and script blocks meant for the server show their `$EventData`
-instead of running.
+The examples on this site run live in your browser, without a PowerShell Universal server. A script block meant for
+the server shows its `$EventData` instead of running.
 
 ## ECharts
 
@@ -39,8 +40,14 @@ Install-PSResource -Name PowerShellUniversal.Component.ECharts
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
 
-![ECharts in the light theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-light.png#only-light)
-![ECharts in the dark theme: monthly mean temperature of six cities in 2024 and 2025 as lines, with a zoom slider](assets/echarts-weather-dark.png#only-dark)
+![ECharts in the light theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-light.png#only-light)
+![ECharts in the dark theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-dark.png#only-dark)
+
+A click runs your PowerShell. Here it opens a window with the job's last runs. The code of both pictures:
+[examples/highlights.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.ECharts/examples/highlights.ps1).
+
+![ECharts in the light theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](assets/images/screenshot-job-details-light.png#only-light)
+![ECharts in the dark theme: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend](assets/images/screenshot-job-details-dark.png#only-dark)
 
 [ECharts overview](echarts/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](demo.md){ .md-button title="PowerShellUniversal.Component.ECharts.Demo: 14 pages of New-UDEChart examples" }
@@ -50,8 +57,13 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.p
 `New-UDPivotReport` puts a pivot report on a page: readers drag fields into rows, columns, values and
 filters and get a table or a chart.
 
-![The pivot report in the light theme: mean temperature per month and city of six cities as a colour scale, with the tabs Table, Chart and Both](assets/pivot-weather-light.png#only-light)
-![The pivot report in the dark theme: mean temperature per month and city of six cities as a colour scale, with the tabs Table, Chart and Both](assets/pivot-weather-dark.png#only-dark)
+![The pivot report in the light theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](assets/pivot-weather-light.png#only-light)
+![The pivot report in the dark theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](assets/pivot-weather-dark.png#only-dark)
+
+A click on a value shows the rows behind it:
+
+![The pivot report in the light theme: a click on the value of London in February has opened a panel with the 57 days behind it](assets/pivot-rows-light.png#only-light)
+![The pivot report in the dark theme: a click on the value of London in February has opened a panel with the 57 days behind it](assets/pivot-rows-dark.png#only-dark)
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Pivot
@@ -67,7 +79,8 @@ New-UDPivotReport -Id 'weather' -Data $days -View @{
 }
 ```
 
-The full example, with the call that loads the weather data and the layout of the picture:
+The first picture shows this report with **Fields in the report** unfolded and the tab **Both**. The full example, with the call
+that loads the weather data:
 [Weather of six cities](pivot/index.md#weather-of-six-cities).
 
 [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot) ·
@@ -118,33 +131,75 @@ Install-PSResource -Name PowerShellUniversal.Component.Perspective
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
 
-![The Perspective viewer in the light theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-light.png#only-light)
-![The Perspective viewer in the dark theme: a bar chart of the mean temperature of six cities, with the toolbar Edit view, Table and Chart](assets/perspective-weather-dark.png#only-dark)
+![Perspective in the light theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-light.png#only-light)
+![Perspective in the dark theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-dark.png#only-dark)
+
+![Perspective in the light theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](assets/perspective-editor-light.png#only-light)
+![Perspective in the dark theme: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it](assets/perspective-editor-dark.png#only-dark)
 
 [Perspective overview](perspective/index.md){ .md-button .md-button--primary }
 [Using the viewer](perspective/using.md){ .md-button }
+
+## Survey
+
+`New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One
+request can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Survey
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+
+![A survey form in the light theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-light.png#only-light)
+![A survey form in the dark theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-dark.png#only-dark)
+
+![A survey form in the light theme: the review before the order is sent, with all answers for both servers](assets/survey-form-review-light.png#only-light)
+![A survey form in the dark theme: the review before the order is sent, with all answers for both servers](assets/survey-form-review-dark.png#only-dark)
+
+[Survey overview](survey/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](survey/demo.md){ .md-button }
+
+## Media
+
+The media module shows pictures, films and key figures: a carousel, a gallery, before and after, a video player, and
+numbers that roll to their value. Each is one command and needs no card or style around it.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Media
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
+
+![Media in the light theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-light.png#only-light)
+![Media in the dark theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-dark.png#only-dark)
+
+![Media in the light theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-light.png#only-light)
+![Media in the dark theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-dark.png#only-dark)
+
+![The video player in the light theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](assets/media-video-light.png#only-light)
+![The video player in the dark theme: a film of a server room with a subtitle, and the controls for subtitles, settings, picture in picture and full screen](assets/media-video-dark.png#only-dark)
+
+[Media overview](media/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](media/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
 ## Requirements
 
-PowerShell Universal 2026.2 or 2026.3 with PowerShell 7.4 or later, and a desktop browser built on
-Chromium, Firefox or WebKit (Safari). What was tested and how: [Compatibility](compatibility.md).
+PowerShell Universal 2026.2 or 2026.3 with PowerShell 7.6 or later for Pivot and 7.4 or later for the
+other modules, and a desktop browser. Which browsers, and what was tested: [Compatibility](compatibility.md).
 
 ## Questions and stability
 
-The modules are 0.x. A minor release can break things. Each break is marked **Breaking** in the module's
-`CHANGELOG.md`, and [Upgrading](upgrading.md) says what to do. [Versioning](versioning.md) lists what the
-modules treat as public interface.
+The modules are 0.x: a minor release can break things. [Upgrading](upgrading.md) says what to do then,
+and [Versioning](versioning.md) what the modules treat as public interface.
 
 Ask questions and share ideas in [GitHub Discussions](https://github.com/eizedev/powershell-universal-components/discussions). Bugs go into
 [issues](https://github.com/eizedev/powershell-universal-components/issues). Each release of a component module is announced in Discussions too.
 
 ## License
 
-MIT. The bundled libraries keep their own licenses: Apache ECharts (Apache-2.0), ZRender
-(BSD-3-Clause), fflate (MIT), tslib (0BSD), pivotkit,
-dnd-kit and Preact Signals (MIT), EventCalendar and Svelte (MIT), Perspective and regular-table (Apache-2.0), PSU's universal-dashboard helper (ISC), and, for two small helpers of Perspective's WebAssembly packaging
-(`buffer-pipe`, `leb128`), MPL-2.0. The build writes their texts into each module's
-`THIRD-PARTY-NOTICES.txt`. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
+MIT. The bundled libraries keep their own licenses: each module's README names them, and its
+`THIRD-PARTY-NOTICES.txt` holds their texts. Icon and header are made in [eizedev/brand](https://github.com/eizedev/brand)
 and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

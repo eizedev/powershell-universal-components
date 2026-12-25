@@ -1,7 +1,8 @@
 // Tests for the EventCalendar module's browser code that runs without a page. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blockSummary, blockText, normalizeBlocks, safeUrl } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
+import { safeUrl } from "../../shared/js/address.js";
+import { blockSummary, blockText, normalizeBlocks } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/blockData.js";
 import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
 import { typeList, typeOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/types.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
@@ -9,6 +10,7 @@ import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellU
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
 import { answerRows, parseAnswer } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js";
 import { eventContent, eventTip } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/content.js";
+import { isSpacer, spacersFor } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/spacers.js";
 import { createHandlers } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/handlers.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/labels.js";
 import { navChanged, navState, todayIn } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/navigation.js";
@@ -17,7 +19,7 @@ test("safeUrl lets app paths, http(s) and mailto through and refuses the rest", 
     assert.equal(safeUrl("/ops/assets/SRV1"), "/ops/assets/SRV1");
     assert.equal(safeUrl(" https://example.com/x "), "https://example.com/x");
     assert.equal(safeUrl("mailto:ops@example.com"), "mailto:ops@example.com");
-    for (const bad of ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://ok.example/\r\nx", "ops/x", "", null, 42]) {
+    for (const bad of ["javascript:alert(1)", "javascript:alert(1)//http://x", "data:text/html,mailto:a", "JAVASCRIPT:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "https://ok.example/\r\nx", "/a\u007fb", "ops/x", "", null, 42]) {
         assert.equal(safeUrl(bad), null, String(bad));
     }
 });
@@ -139,18 +141,23 @@ test("viewList, duration and the options from props", () => {
 
 test("ICS: RFC 5545 escapes, folding at 75 octets, UTC times and whole days", () => {
     assert.equal(escapeText("a;b,c\\d\ne"), "a\\;b\\,c\\\\d\\ne");
-    const folded = fold("DESCRIPTION:" + "ä".repeat(60));
-    for (const line of folded.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
-    assert.equal(folded.replace(/\r\n /g, ""), "DESCRIPTION:" + "ä".repeat(60));
+    assert.equal(escapeText("a\rb\r\nc\u0000\u000b\u001f\u007f\td"), "a\\nb\\nc\td", "every line break escaped, no control character but the tab");
+    for (let code = 0; code < 32; code++) if (![9, 10, 13].includes(code)) assert.equal(escapeText(`a${String.fromCharCode(code)}b`), "ab", code.toString(16));
+    for (const text of ["ä".repeat(60), "a".repeat(200)]) {
+        const folded = fold("DESCRIPTION:" + text);
+        for (const line of folded.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+        assert.equal(folded.replace(/\r\n /g, ""), "DESCRIPTION:" + text);
+    }
     assert.equal(dateProperty("DTSTART", new Date(2026, 11, 8, 22, 0), false, "Europe/Berlin"), "DTSTART:20261208T210000Z");
     assert.equal(dateProperty("DTSTART", new Date(2026, 6, 8, 22, 0), false, "Europe/Berlin"), "DTSTART:20260708T200000Z", "summer time");
     assert.equal(dateProperty("DTEND", new Date(2026, 11, 8, 9, 0), false, "+02:00"), "DTEND:20261208T070000Z");
     assert.equal(dateProperty("DTSTART", new Date(2026, 11, 24), true, "UTC"), "DTSTART;VALUE=DATE:20261224");
-    const ics = toIcs([{ id: "a,1", title: "Patch; Ring 0", start: new Date(2026, 11, 8, 22), end: new Date(2026, 11, 9, 1), description: "x" }], { timeZone: "UTC", now: new Date(Date.UTC(2026, 11, 13, 12)) });
+    const ics = toIcs([{ id: "a,1", title: "Patch; Ring 0", start: new Date(2026, 11, 8, 22), end: new Date(2026, 11, 9, 1), description: "x;\\\nATTACH:y" }], { timeZone: "UTC", now: new Date(Date.UTC(2026, 11, 13, 12)) });
     assert.match(ics, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
-    assert.match(ics, /\r\nUID:a\\,1@eventcalendar\.psu\r\nDTSTAMP:20261213T120000Z\r\nDTSTART:20261208T220000Z\r\nDTEND:20261209T010000Z\r\nSUMMARY:Patch\\; Ring 0\r\n/);
+    assert.match(ics, /\r\nUID:a\\,1@eventcalendar\.psu\r\nDTSTAMP:20261213T120000Z\r\nDTSTART:20261208T220000Z\r\nDTEND:20261209T010000Z\r\nSUMMARY:Patch\\; Ring 0\r\nDESCRIPTION:x\\;\\\\\\nATTACH:y\r\n/);
     assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
     assert.doesNotMatch(ics, /TZID/);
+    assert.ok(toIcs([{ id: "1", title: "ä".repeat(100), start: new Date(2026, 11, 8) }]).split("\r\n").every((line) => Buffer.byteLength(line) <= 75), "long lines are folded");
 });
 
 test("export rows: wall-clock dates, resource titles, type labels, labelled details", () => {
@@ -173,11 +180,11 @@ test("export rows: wall-clock dates, resource titles, type labels, labelled deta
 });
 
 test("export: a cell that starts like a formula is written as text in CSV, and a title's line break stays inside the ICS field", () => {
-    const events = toCalendarEvents(["=SUM(A1)", "+1", "-1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
+    const events = toCalendarEvents(["=SUM(A1)", "+A1", "-A1", "@cmd", "line one\nline two"].map((title, i) => ({ id: String(i), title, start: "2026-12-08T22:00:00" })), [])
         .map((e) => ({ ...e, start: new Date(2026, 11, 8, 22), end: null }));
     const options = { locale: "en-US", timeZone: "UTC", resourceTitle: (id) => id, typeLabel: (n) => n };
     const csv = exportFile("csv", events, options).data;
-    for (const cell of ["'=SUM(A1)", "'+1", "'-1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
+    for (const cell of ["'=SUM(A1)", "'+A1", "'-A1", "'@cmd"]) assert.ok(csv.includes(`,${cell},`), cell);
     const ics = exportFile("ics", events, options).data;
     assert.match(ics, /\r\nSUMMARY:line one\\nline two\r\n/);
     assert.doesNotMatch(ics, /\r\nline two/);
@@ -263,6 +270,28 @@ test("the time of a chip in the week: the start alone only where the chip starts
     }
 });
 
+test("a short event gets a spacer only where its chip would cover a later event in its row", () => {
+    const at = (hour, minute = 0) => new Date(2027, 0, 4, hour, minute);
+    const event = (n, start, end, resourceIds = ["a"], more = {}) => ({ id: "same", layoutGroup: String(n), start, end, resourceIds, extendedProps: { type: "Patch", search: "x" }, ...more });
+    const size = { least: 60 * 60, slack: 5 * 60, from: at(0) };
+    const spans = (events, s = size) => spacersFor(events, s).map((e) => [e.layoutGroup, e.start.getHours() * 60 + e.start.getMinutes(), e.end.getHours() * 60 + e.end.getMinutes()]);
+    const short = event(0, at(9), at(9, 10));
+    assert.deepEqual(spans([event(1, at(9, 10), at(12)), short]), [["0", 550, 600]]);
+    // not beside: another row, far enough away, already overlapping in time (EventCalendar stacks those), or alone
+    for (const other of [event(1, at(9, 10), at(12), ["b"]), event(1, at(9, 56), at(12)), event(1, at(9, 5), at(12))]) assert.deepEqual(spans([short, other]), []);
+    assert.deepEqual(spans([short]), []);
+    // one of two rows is enough; an event without a length; one that began before the shown range
+    assert.equal(spans([event(0, at(9), at(9, 10), ["a", "b"]), event(1, at(9, 30), at(12), ["b"])]).length, 1);
+    assert.deepEqual(spans([event(0, at(9), at(9)), event(1, at(9), at(12))]), [["0", 540, 600]]);
+    assert.deepEqual(spans([event(1, at(9), at(12)), event(0, at(9), at(9)), event(2, at(9), at(9))]).map(([n]) => n), ["0", "2"]);
+    assert.deepEqual(spans([event(0, at(1), at(9, 10)), event(1, at(9, 10), at(12))], { ...size, from: at(9) }), [["0", 550, 600]]);
+    const [spacer] = spacersFor([short, event(1, at(9, 10), at(12))], size);
+    assert.ok(isSpacer(spacer) && !isSpacer(short));
+    // a row from any source is an event, whatever its id is
+    assert.ok(!isSpacer({ ...short, id: "udec-spacer:0" }));
+    assert.equal(spacer.extendedProps, short.extendedProps);
+});
+
 test("the run history's date labels thin out to what fits and always show the newest run", async () => {
     const { labelStep, labelShown } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/historyAxis.js");
     assert.equal(labelStep(10, 1000, 40, 8), 1);
@@ -295,18 +324,41 @@ test("the labels of the frame, the panel and the run history have English defaul
     for (const key of ["enlarge", "reduce", "fullScreen", "exitFullScreen", "collapse", "expand", "ok", "slow", "failed", "planned", "average", "runs"]) assert.ok(labels[key], key);
 });
 
-test("the divider: the calendar's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
-    const { SPLIT, clampSplit, splitForKey } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
+test("the divider: the panel's share stays between its limits; arrows step, Home gives the panel its least width, End its most", async () => {
+    const { SPLIT, SPLIT_KEYS, clampSplit, moveTo, splitForKey, splitLimits } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/split.js");
     assert.equal(clampSplit(10), SPLIT.min);
     assert.equal(clampSplit(99), SPLIT.max);
-    assert.equal(clampSplit(62.4), 62);
-    assert.equal(splitForKey("ArrowLeft", 60), 60 - SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", 60), 60 + SPLIT.step);
-    assert.equal(splitForKey("ArrowRight", SPLIT.max), SPLIT.max);
+    // not rounded: on a wide frame a whole percent is a jump of many pixels
+    assert.equal(clampSplit(37.6), 37.6);
+    assert.equal(splitForKey("ArrowLeft", 40), 40 + SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", 40), 40 - SPLIT.step);
+    assert.equal(splitForKey("ArrowRight", SPLIT.min), SPLIT.min);
+    assert.equal(splitForKey("ArrowLeft", SPLIT.max), SPLIT.max);
     assert.equal(SPLIT.step, 2);
-    assert.equal(splitForKey("Home", 60), SPLIT.max);
-    assert.equal(splitForKey("End", 60), SPLIT.min);
-    assert.equal(splitForKey("a", 60), null);
+    assert.equal(splitForKey("Home", 40), SPLIT.min);
+    assert.equal(splitForKey("End", 40), SPLIT.max);
+    assert.deepEqual([...SPLIT_KEYS], ["ArrowLeft", "ArrowRight", "Home", "End"]);
+    // on a right-to-left page the panel is on the left: the arrows still point where the divider goes
+    assert.equal(splitForKey("ArrowLeft", 40, SPLIT, { rtl: true }), 38);
+    assert.equal(splitForKey("ArrowRight", 40, SPLIT, { rtl: true }), 42);
+    // a step over the width of the token stops there, a step from it goes on; Home still goes to the limit
+    assert.equal(splitForKey("ArrowLeft", 24, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowRight", 26, SPLIT, { tokenShare: 24.3 }), 24.3);
+    assert.equal(splitForKey("ArrowLeft", 24.3, SPLIT, { tokenShare: 24.3 }), 26.3);
+    assert.equal(splitForKey("Home", 40, SPLIT, { tokenShare: 24.3 }), SPLIT.min);
+    // the limits include the width of the panel's token, when it is less than 20 % or more than 60 % of the frame
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 340), { min: 20, max: 60 });
+    assert.deepEqual(splitLimits({ width: 3400, divider: 0 }, 340), { min: 10, max: 60 });
+    assert.deepEqual(splitLimits({ width: 1000, divider: 0 }, 700), { min: 20, max: 70 });
+    // but the calendar keeps 20 %
+    assert.deepEqual(splitLimits({ width: 1000, divider: 10 }, 1500), { min: 20, max: 79 });
+    // back at the width of the token the moved state ends
+    const frame = { width: 3400, divider: 0 };
+    assert.deepEqual(moveTo(30, frame, 340), { share: 30, tokenWidth: 340 });
+    assert.equal(moveTo(5, frame, 340), null);
+    assert.equal(moveTo(10.01, frame, 340), null);
+    assert.equal(moveTo(10.1, frame, 340, 4), null);
+    assert.deepEqual(moveTo(10.2, frame, 340, 4), { share: 10.2, tokenWidth: 340 });
 });
 
 test("the timeline opens at the current time, else at the first event, past the resource column", async () => {
@@ -365,6 +417,14 @@ test("a failed endpoint is told from an answer: PSU's error record, as text or p
     assert.equal(isError(parseAnswer(JSON.stringify(record))), true);
     assert.equal(isError([{ id: "1", type: "error" }]), false, "an event of the type error is an answer");
     for (const answer of [[], null, [{ id: "1" }], { type: "x" }]) assert.equal(isError(answer), false);
+});
+
+test("a called endpoint failed when its script or the request failed, not when it answered or returned nothing", async () => {
+    const { endpointFailed } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/answer.js");
+    const record = [{ errorRecords: [{ location: "" }], type: "error", refreshInterval: 0 }];
+    assert.equal(await endpointFailed(Promise.resolve(JSON.stringify(record))), true);
+    assert.equal(await endpointFailed(Promise.reject(new Error("offline"))), true);
+    for (const answer of [undefined, Promise.resolve(""), Promise.resolve([]), Promise.resolve('[{"id":"1"}]')]) assert.equal(await endpointFailed(answer), false);
 });
 
 test("the help of -Labels names every label key except the view names", async () => {
@@ -428,6 +488,20 @@ test("a run history without runs is left out, like an empty list", () => {
     assert.deepEqual(blocks.map((b) => b.label), ["Owner"]);
 });
 
+test("a click on an event takes the message of a failed delete away; holding it on a touch screen or moving it does not", () => {
+    const event = { id: "b2", title: "Change board", start: new Date(2026, 11, 14, 10), end: new Date(2026, 11, 14, 11), allDay: false, resourceIds: [] };
+    const forgets = (kind, pointerType) => {
+        let count = 0;
+        const latest = { current: { props: {}, selectedId: "b2", frame: {}, select: () => {}, forgetDelete: () => { count += 1; } } };
+        createHandlers(latest)[kind]({ event, oldEvent: event, jsEvent: { pointerType } });
+        return count;
+    };
+    assert.equal(forgets("eventClick", "mouse"), 1);
+    // the grid would move up under the finger
+    assert.equal(forgets("eventDrop", "touch"), 0);
+    assert.equal(forgets("eventDrop", "mouse"), 0);
+});
+
 test("a drop reports -OnChange only when the event changed; after a touch the panel follows the event, after a mouse only its own", () => {
     const at = (hour, resource = "atlas") => ({ id: "b2", title: "Change board", start: new Date(2026, 11, 14, hour), end: new Date(2026, 11, 14, hour + 1), allDay: false, resourceIds: [resource] });
     const run = (kind, event, oldEvent, pointerType, selectedId = null) => {
@@ -454,4 +528,14 @@ test("a drop reports -OnChange only when the event changed; after a touch the pa
 
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b1").selected, []);
     assert.deepEqual(run("eventDrop", at(12), at(10), "mouse", "b2").selected, ["b2"]);
+});
+
+test("a timeline subtitle shows only whole: beside the title and the time, and within the timeline's width", async () => {
+    const { hasRoom } = await import("../../modules/PowerShellUniversal.Component.EventCalendar/Components/subtitles.js");
+    const box = (left, right) => ({ left, right });
+    assert.equal(hasRoom(box(60.4, 90), box(0, 61), 300), true, "edge to edge, rounded");
+    assert.equal(hasRoom(box(40, 70), box(0, 61), 300), false, "partly under the time");
+    assert.equal(hasRoom(box(61, 400), box(0, 61), 300), false, "wider than the timeline");
+    assert.equal(hasRoom(box(200, 239), box(239, 300), 300), true, "right to left");
+    assert.equal(hasRoom(box(230, 270), box(239, 300), 300), false, "right to left, partly under the time");
 });

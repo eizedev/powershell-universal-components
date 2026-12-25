@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { createCalendar, destroyCalendar, DayGrid, Interaction, List, ResourceTimeline, TimeGrid } from "@event-calendar/core";
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
+import { watchDayPopup } from "./dayPopup.js";
 import { changedKeys } from "./options.js";
+import { watchSubtitles } from "./subtitles.js";
 import { theme, withViewThemes } from "./theme.js";
 
 /*
@@ -46,7 +48,9 @@ export function useCalendar(id, host, attach, options, readState, resume) {
         attach(ec);
         if (resumed) restore.current(resumed, ec);
         const state = keep;
+        const unwatch = [watchSubtitles(host.current), watchDayPopup(host.current)];
         return () => {
+            unwatch.forEach((stop) => stop());
             const view = ec.getView();
             // the reader's state at this moment, not at mount: read through the latest-value ref
             // the calendar's own date, not the view's start: a month keeps the day the reader was on

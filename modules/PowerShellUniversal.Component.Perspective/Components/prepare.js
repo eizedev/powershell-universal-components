@@ -52,8 +52,23 @@ function filterValue(raw, operator, type) {
     return typed(raw);
 }
 
+// the expression columns that -Config defines: name -> expression
+function expressionsOf(props) {
+    const expressions = props.config && props.config.expressions;
+    return expressions && typeof expressions === "object" ? expressions : {};
+}
+
+// column -> type for the values of -Filter: the data's columns, and the expression columns as the table
+// types them. An expression it refuses gets no type; the viewer reports it.
+export async function columnTypes(table, props, schema) {
+    const expressions = expressionsOf(props);
+    if (!props.filter || !Object.keys(expressions).length) return schema;
+    const { expression_schema: types } = await table.validate_expressions(expressions);
+    return { ...types, ...schema };
+}
+
 // the viewer configuration from the simple parameters; -Config (the full Perspective config) wins.
-// `schema` (column -> type) types filter values; unparsable entries are reported in `problems`.
+// `schema` (columnTypes) types filter values; unparsable entries are reported in `problems`.
 export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
     const config = {
         plugin: props.plugin || "Datagrid",
@@ -61,7 +76,7 @@ export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
         settings: Boolean(props.settings)
     };
     // expression columns defined in -Config are valid names too
-    const expressions = props.config && props.config.expressions && typeof props.config.expressions === "object" ? Object.keys(props.config.expressions) : [];
+    const expressions = Object.keys(expressionsOf(props));
     if (props.columns) config.columns = mapColumns(props.columns, keys, "-Columns", problems, expressions);
     if (props.groupBy) config.group_by = mapColumns(props.groupBy, keys, "-GroupBy", problems, expressions);
     if (props.splitBy) config.split_by = mapColumns(props.splitBy, keys, "-SplitBy", problems, expressions);
@@ -80,12 +95,13 @@ export function viewerConfig(props, keys, mode, schema = {}, problems = []) {
         config.aggregates = Object.fromEntries(Object.entries(props.aggregates).map(([k, v]) => [mapColumns(k, keys, "-Aggregates", problems, expressions)[0], String(v)]).filter(([k]) => k !== undefined));
     }
     if (props.filter) {
-        // "Column == value" / "Column > 5": column, operator, value
+        // "Column == value" / "Column > 5": column, operator, value; expression columns filter like data columns
+        const names = [...keys, ...expressions];
         config.filter = (Array.isArray(props.filter) ? props.filter : [props.filter]).map((f) => {
-            const parsed = leadingColumn(String(f).trim(), keys);
+            const parsed = leadingColumn(String(f).trim(), names);
             const op = parsed && OPERATORS.find((o) => parsed.rest.toLowerCase().startsWith(o) && (/^[=!<>]/.test(o) || parsed.rest.length === o.length || /\s/.test(parsed.rest[o.length])));
-            if (!parsed || !op || !keys.includes(parsed.column)) {
-                problems.push(`-Filter "${f}": expected "<column> <operator> <value>" with a column of the data`);
+            if (!parsed || !op || !names.includes(parsed.column)) {
+                problems.push(`-Filter "${f}": expected "<column> <operator> <value>" with a column of the data or an expression of -Config`);
                 return null;
             }
             try {

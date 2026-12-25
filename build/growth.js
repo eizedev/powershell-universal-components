@@ -13,8 +13,7 @@
 // build/growth-baseline.json with their numbers. A check fails when an offender grows or a new one
 // appears. It also fails when an offender shrank or went: the baseline must follow in the same pull
 // request (--update), or the room it left could be filled again unseen. --update never raises an
-// entry by itself. Raising one is --accept-growth, and the pull request's whole-change check says
-// why (.github/PULL_REQUEST_TEMPLATE.md).
+// entry by itself. Raising one is --accept-growth, and the pull request's Summary says why.
 // eizedev/pivotkit has the same guards in scripts/growth.js; both work alike.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -62,7 +61,7 @@ export const DOCS_TOTAL_MARGIN = 2;
  * What to do when a function or a page grew. A number cannot judge sense: the guard is an alarm to
  * look at the whole, and squeezing lines or cutting words to pass it makes the code or page worse.
  */
-const STOP = `Stop and read the whole of it; write what you found in the pull request's whole-change check (.github/PULL_REQUEST_TEMPLATE.md, "Whole-change check").`;
+const STOP = "Stop and read the whole of it.";
 
 /** What to do when a guard fails, said once per guard. */
 const ADVICE = {
@@ -73,7 +72,7 @@ const ADVICE = {
 };
 
 /** The way out when the growth is right, said under every guard that grew. */
-const ACCEPT = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
+const ACCEPT = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the pull request's Summary; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
 
 const posix = (path, base = root) => relative(base, path).split(sep).join("/");
 
@@ -327,7 +326,7 @@ export async function main(argv, { dir = root, baselineFile = fileURLToPath(BASE
         writeFileSync(baselineFile, formatBaseline(next));
         console.log(`wrote ${posix(baselineFile)}`);
     } else if (update) {
-        console.error(`\nThe baseline was not written: something grew. Reshape it, or raise the baseline with ${UPDATE} --accept-growth and give the reason in the pull request's whole-change check.`);
+        console.error(`\nThe baseline was not written: something grew. Reshape it, or raise the baseline with ${UPDATE} --accept-growth and give the reason in the pull request's Summary.`);
     }
     process.exitCode = failed ? 1 : 0;
 }

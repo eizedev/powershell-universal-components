@@ -5,10 +5,27 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
-### Changed
+### Fixed
 
-- The CSV and XLSX export is built from the repository's shared exporter; the exported files stay the same ([#439](https://github.com/eizedev/powershell-universal-components/issues/439)).
-- The hand-over of a chart's view and rows across PSU's remount comes from the repository's shared code; it works as before ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
+- The formats `date`, `datetime` and `time` show a number that is no date, such as .NET ticks, as it is. It kept the whole chart from showing.
+- A format with more than 20 decimals, such as `number:101`, shows 20. It kept the whole chart from showing.
+
+## [0.5.1] - 2026-12-23
+
+### Fixed
+
+- **Security:** in the CSV export, a text can no longer call a function, start a program or read a file when split at a comma, `;`, `|` or tab ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- The CSV export adds a `'` in more places: inside or at the end of some texts, and before a formula that follows blanks ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- A number in a text column, such as `-5` or `+49 30 1234567`, no longer gets a leading `'` in the CSV export ([CSV export](https://powershell-universal-components.eize.dev/security/#csv-export)).
+- The CSV export writes numbers with the digits 0 to 9 and a plain `-` in every language, so that programs read them as numbers.
+- The CSV export writes small numbers with up to 15 significant digits, and one below 0.0000000001 no longer becomes 0.
+- A CSV export of one column puts a value such as `1,5` in quotes, so that programs do not split it.
+- **Security:** in a `candlestick` chart, an object in the `-X` column can no longer make a reader's browser request an address from the data.
+- The CSV and XLSX exports leave out invisible characters that change the text direction.
+- An XLSX export opens in Excel with a text longer than 32,767 characters, which is cut, and with an infinite number.
+- An XLSX export leaves out characters Excel refuses, so that Excel opens it.
+- A sheet name Excel refuses, such as `History`, is changed in the XLSX export.
+- The toolbox no longer lies over the plot or its labels: with a toolbox, plots start up to 27 px lower, and always below a subtitle ([#409](https://github.com/eizedev/powershell-universal-components/issues/409)).
 
 ## [0.5.0] - 2026-12-12
 
@@ -254,7 +271,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Labels inside funnel stages, pie slices, treemap tiles and sunburst rings take dark or white text,
   whichever contrasts more with the fill, so they stay readable on palettes with dark and light colours.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.1...HEAD
+[0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.0...PowerShellUniversal.Component.ECharts-v0.5.1
 [0.5.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.4.0...PowerShellUniversal.Component.ECharts-v0.5.0
 [0.4.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.1...PowerShellUniversal.Component.ECharts-v0.4.0
 [0.3.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.0...PowerShellUniversal.Component.ECharts-v0.3.1

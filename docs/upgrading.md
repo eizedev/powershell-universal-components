@@ -48,14 +48,18 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
-### Pivot 0.18 { #pivot }
+### Pivot 0.20 { #pivot }
 
-- **Pivot: a `-FileName` that ends with the extension of the format exported gets it once.**
-  `-FileName 'sales.csv'` downloads `sales.csv` from CSV, not `sales.csv.csv`; from Excel it stays
-  `sales.csv.xlsx` ([pivotkit#1420](https://github.com/eizedev/pivotkit/issues/1420)).
-    - Who is affected: an app that passes `-FileName` with a format's extension and relies on the
-      doubled name.
-    - What to do: pass the name without the extension, as `-FileName` asks.
+- **Pivot needs PowerShell 7.6 or later**, before 7.4 ([when the lowest versions rise](compatibility.md#lowest-versions)).
+    - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
+    - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
+      install an environment with 7.6 or later before you update.
+- **The saved views of a store are listed for the signed-in user**, no longer for `-UserName` and `-Roles`, and the
+  object `New-UDPivotReport` returns does not hold them ([your user and roles](pivot/roles.md#user-and-roles-of-the-page)).
+    - Who is affected: an app that passes a `-UserName` or `-Roles` other than the signed-in user's, for example to show a
+      colleague's views, and a script that reads stored views from `templates` of the object `New-UDPivotReport` returns.
+    - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
+      `-TemplatePath` are still in `templates`; read stored views from your storage.
 
 ### ECharts 0.5 { #echarts }
 
@@ -74,6 +78,10 @@ The breaks of every release, marked **Breaking:**, are in each module's `CHANGEL
 [Pivot](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Pivot/CHANGELOG.md),
 [Event calendar](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar/CHANGELOG.md),
 [Perspective](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Perspective/CHANGELOG.md),
+[Survey](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Survey/CHANGELOG.md),
+[Media](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Media/CHANGELOG.md),
 [ECharts showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.ECharts.Demo/CHANGELOG.md),
 [Pivot showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Pivot.Demo/CHANGELOG.md),
-[Event calendar showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/CHANGELOG.md).
+[Event calendar showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.EventCalendar.Demo/CHANGELOG.md),
+[Survey showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Survey.Demo/CHANGELOG.md),
+[Media showcase app](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Media.Demo/CHANGELOG.md).

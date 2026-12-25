@@ -18,6 +18,7 @@ function Set-UDEventCalendarData {
         Makes a calendar with -LoadEvents load the visible range again.
     .EXAMPLE
         New-UDEventCalendar -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData) -OnCreate {
+            if (-not (Test-RoomAccess -Room $EventData.resourceId)) { return }    # your own check: $EventData comes from the browser
             Add-Booking -Start $EventData.start -End $EventData.end -Room $EventData.resourceId
             Set-UDEventCalendarData -Id 'rooms' -Events (Get-Booking | ConvertTo-UDEventCalendarData)
         }

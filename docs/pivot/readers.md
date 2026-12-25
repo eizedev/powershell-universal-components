@@ -20,7 +20,7 @@ app decide.
 | Charts | [Charts](https://pivotkit.eize.dev/use/charts/) | The start view's chart ([Views](views.md)) |
 | The rows behind a number | [The rows behind a number](https://pivotkit.eize.dev/use/drill-down/) | `-NoDrillDown`, `-DrillDownExport`, `-ExportData` ([below](#source-data-exportdata)) |
 | Save, pick and share views | [Views, saving and sharing](https://pivotkit.eize.dev/use/views/) | Shared views, readers' own views and roles ([Templates, view files and roles](templates.md)) |
-| Export and print | [Export and copy](https://pivotkit.eize.dev/use/export/) | Source data with `-ExportData` ([below](#source-data-exportdata)), the colours ([Themes](themes.md#one-stylesheet-for-echarts-and-the-pivot-report)) |
+| Export and print | [Export and copy](https://pivotkit.eize.dev/use/export/) | Source data with `-ExportData` ([below](#source-data-exportdata)), whether each CSV is also offered unchanged with `-NoUnchangedCsv` ([below](#csv-twice)), the colours ([Themes](themes.md#one-stylesheet-for-echarts-and-the-pivot-report)) |
 | Load their own file or paste data | [Load your own data](https://pivotkit.eize.dev/use/load-data/) | `-AllowImport` ([Readers' own files](import.md)) |
 | Tips, small screens | [Small screens, menus and tips](https://pivotkit.eize.dev/use/layout/) | `-Tips` (`Off`, or the tip ids to keep), `-FieldInfo`, `-ZoneInfo` and `-SettingInfo` for the "i" explanations, `-Height`, `-Zones` ([below](#size-and-layout)) |
 | Ask the report how | [How do I…? Help in the report](https://pivotkit.eize.dev/use/help/) | `-Help`, the questions and their docs links ([below](#the-help)) |
@@ -73,8 +73,8 @@ to Source data then names those columns.
 
 What each part hands out:
 
-- **Export** (**Excel workbook**, **Table as CSV**, **HTML report**, **Print**, **Chart image**): the result shown: groups, totals, the
-  chart.
+- **Export** (**Excel workbook**, **Table as CSV for Excel**, **Table as CSV, unchanged**, **HTML report**,
+  **Print**, **Chart image**): the result shown: groups, totals, the chart.
 - **Drill-down**: up to 1,000 rows behind a clicked value (all rows behind the grand total); the panel
   shows every column. Its Export menu (copies and files) is there with `-ExportData`, holding only the
   columns of `-ExportDataColumn`, or with `-DrillDownExport`, holding every column; without
@@ -85,9 +85,31 @@ What each part hands out:
 All three are rows the browser holds already: its developer tools reach them. Turn Source data on only
 where readers may take every row home, and leave columns readers must not have out of `-Data`
 ([security notes](events.md#security-notes), pivotkit's
-[Source data](https://pivotkit.eize.dev/security/#source-data)). A CSV file and the report's view
-file (Views, Download view) make the report again with pivotkit's command line:
-`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`.
+[Source data](https://pivotkit.eize.dev/security/#source-data)). **All rows as CSV, unchanged** and the
+report's view file (Views, Download view) make the report again with pivotkit's command line:
+`pivotkit render <view>.pivotkit.json --data <data>.csv -o report.html`. With `-NoUnchangedCsv`, take
+the JSON: `--data <data>.json`.
+
+## Each CSV twice: for Excel and unchanged { #csv-twice }
+
+Export, Source data and the drill-down panel offer each CSV twice:
+
+| Entry | For | Texts |
+| --- | --- | --- |
+| **Table as CSV for Excel**, **All rows as CSV for Excel**, **Download CSV for Excel** | a spreadsheet | a `'` before what a spreadsheet could run as a formula: `@anna` becomes `'@anna` |
+| **Table as CSV, unchanged**, **All rows as CSV, unchanged**, **Download CSV, unchanged** | a database or another program | as they are |
+
+Source data differs in one more way: for Excel it is written as `-Locale` writes it, `;` and `1234,5` in German,
+with `2026-07-03 08:15:00`; unchanged it has `,`, `1234.5` and `2026-07-03T08:15:00` in every language.
+The name of an unchanged file ends in `-unchanged`.
+
+`-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel are then called **Table as CSV**,
+**All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet or the
+data holds text from strangers, such as a ticket's subject. It is no access control: the texts are in
+the browser either way. More: pivotkit's
+[CSV for Excel, or unchanged](https://pivotkit.eize.dev/use/export/#csv-for-excel-or-unchanged).
+
+--8<-- "examples/csv-for-excel-only.md"
 
 ## Size and layout
 

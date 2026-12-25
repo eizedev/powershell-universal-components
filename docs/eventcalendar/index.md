@@ -1,4 +1,5 @@
 ---
+title: Event calendar
 hide:
   - toc
 description: "New-UDEventCalendar - a planning calendar in PSU apps: resource timeline, week, month and list, a detail panel per event, search, type filter and export, fed from SQL, REST and PowerShell objects."
@@ -27,6 +28,8 @@ calendar reports each change to PowerShell, and your script saves it.
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 ```
 
+Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
+
 In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar).
 
 [Try it live](../try.md#event-calendar){ .md-button }
@@ -46,7 +49,7 @@ $rings = @(
 $events = Invoke-Sqlcmd -Query 'SELECT * FROM MaintenanceWindows' |
     ConvertTo-UDEventCalendarData -Id WindowId -Title Name -Start Begins -End Ends -Resource Ring -Type Kind -Details {
         [ordered]@{
-            Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$($_.Change)"
+            Ticket   = New-UDEventCalendarLink -Text $_.Change -Url "/ops/changes/$([uri]::EscapeDataString($_.Change))"
             Owner    = $_.Owner
             Machines = $_.Servers -split ',' | ForEach-Object { New-UDEventCalendarLink -Text $_ -Action "machine:$_" }
         }
