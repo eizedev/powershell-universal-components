@@ -1,7 +1,7 @@
 // Screenshots for the documentation, in the light and the dark theme. The files land in docs/assets/
 // (the ECharts showcase app's in assets/) and are committed; look at them before committing.
 //
-// The live examples of the README and the start page: each one is the component alone, cut out of the built site,
+// The ECharts, Pivot and Perspective examples of the README and the start page: each one is the component alone, cut out of the built site,
 // drawn by the module's own component. Build and serve the site first (docs/development/), then:
 //
 //   node docs/site/screenshots.mjs [http://127.0.0.1:8765]
@@ -23,12 +23,15 @@
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 //
-// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*): set PSU_SURVEY_DEMO_URL to the
+// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*) and its forms alone for the README
+// and the start page (survey-form-*): set PSU_SURVEY_DEMO_URL to the
 // app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
 //
-// The Media showcase app's pages for docs/media/demo.md and carousel.md (media-showcase-*): set PSU_MEDIA_DEMO_URL to the
+// The Media showcase app's pages for docs/media/demo.md and carousel.md (media-showcase-*; the start page also
+// stands in the README and on the site's start page), and its
+// coverflow carousel alone for the README and the start page (media-carousel-*): set PSU_MEDIA_DEMO_URL to the
 // app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
 //
 //   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
@@ -40,7 +43,7 @@ import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
 import { waitForCharts } from "../../tests/browser/echarts-page.mjs";
-import { externalPerson, labChosen, openCode, severeIncident } from "../../tests/browser/survey-showcase.mjs";
+import { externalPerson, labChosen, openCode, severeIncident, twoServers } from "../../tests/browser/survey-showcase.mjs";
 
 const out = fileURLToPath(new URL("../assets/", import.meta.url));
 // the root's assets/: the showcase app's screenshots, which Build-Site.ps1 copies into the site
@@ -55,27 +58,12 @@ const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$
 // ---- the site's live examples ----------------------------------------------------------------------
 const base = process.argv[2] || "http://127.0.0.1:8765";
 // what shows that an example has drawn: the pivot report's table, a chart's canvas, Perspective's grid
-const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer", survey: ".udsv .sd-question", media: ".udmd-number" };
-// the form a reader has filled in up to its last step: vc-prod, Hamburg, its only cluster and a name
-async function fillMachine(example) {
-    const press = (name) => example.getByRole("button", { name, exact: true }).click();
-    await example.getByText("vc-prod", { exact: true }).click();
-    await press("Next");
-    await example.getByText("Hamburg", { exact: true }).click();
-    await press("Next");
-    await example.locator(".sd-dropdown").click();
-    await example.getByRole("option", { name: "HAM-A" }).click();
-    const name = example.getByRole("textbox", { name: "Name" });
-    await name.fill("web01");
-    await name.blur();
-}
-// page, example id, file name (without -light/-dark), kind of component and what a reader does before the shot
+const DRAWN = { pivot: ".pk-result td", echarts: "canvas", perspective: "perspective-viewer" };
+// page, example id, file name (without -light/-dark), kind of component
 const SHOTS = [
     ["/echarts/lines-and-time/", "temperature-of-six-cities", "echarts-weather", "echarts"],
     ["/perspective/view/", "temperature-per-city", "perspective-weather", "perspective"],
     ["/pivot/", "weather-of-six-cities", "pivot-weather", "pivot"],
-    ["/survey/dependencies/", "which-cluster-can-take-the-new-machine", "survey-machine", "survey", fillMachine],
-    ["/media/", "how-are-the-servers-doing-today", "media-numbers", "media", (example) => example.scrollIntoViewIfNeeded()],
 ];
 // for the shots only: the content takes the window's width without the navigation and the table of
 // contents, so every example is as wide and the pivot report is wide enough (1,024 pixels) for its tab Both;
@@ -90,13 +78,12 @@ const SHOT_LAYOUT = `.md-sidebar, .psu-example-label { display: none !important;
 async function siteShots(browser) {
     for (const scheme of ["light", "dark"]) {
         const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
-        for (const [path, id, name, kind, prepare] of SHOTS) {
+        for (const [path, id, name, kind] of SHOTS) {
             await page.goto(base + path);
             const example = page.locator(`[data-example="${id}"]`);
             await example.locator(DRAWN[kind]).first().waitFor();
             await page.addStyleTag({ content: SHOT_LAYOUT });
-            await prepare?.(example);
-            // let fonts, the new width and the charts' entry animation settle, and the numbers roll
+            // let fonts, the new width and the charts' entry animation settle
             await page.waitForTimeout(2500);
             await example.screenshot({ path: `${out}${name}-${scheme}.png`, animations: "disabled" });
             console.log(`${name}-${scheme}.png`);
@@ -314,6 +301,14 @@ async function calendarDemoShots(browser) {
     }
 }
 
+// One component of a showcase app alone, with a margin of the page's background around it.
+async function shotAlone(page, component, name, margin = 16) {
+    const { x, y, width, height } = await component.boundingBox();
+    const clip = { x: x - margin, y: y - margin, width: width + 2 * margin, height: height + 2 * margin };
+    await page.screenshot({ path: `${out}${name}.png`, clip, animations: "disabled" });
+    console.log(`${name}.png`);
+}
+
 // ---- the survey showcase app on PSU ------------------------------------------------------------------
 // page, file name (without -light/-dark) and what the reader has filled in; PSU's theme switch keeps the answers
 const SURVEY_SHOTS = [
@@ -322,23 +317,53 @@ const SURVEY_SHOTS = [
     ["incident", "survey-showcase-incident", severeIncident],
 ];
 
+// the forms alone, without the page and its code around them, for the README and the start page
+const SURVEY_FORMS = [
+    ["order", "survey-form-order", twoServers],
+    ["incident", "survey-form-incident", severeIncident],
+];
+
+async function surveyFormShots(browser) {
+    for (const [path, name, fill] of SURVEY_FORMS) {
+        const page = await browser.newPage({ viewport: { width: 1200, height: 1400 }, deviceScaleFactor: 2, locale: "en-US" });
+        try {
+            const form = await filledForm(page, path, fill);
+            for (const mode of ["light", "dark"]) {
+                await themeForShot(page, form, mode);
+                await shotAlone(page, form, `${name}-${mode}`);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
+async function filledForm(page, path, fill) {
+    await page.goto(`${surveyDemo}/${path}`);
+    const form = page.locator(".udsv");
+    await expect(form.locator(".sd-root-modern")).toBeVisible({ timeout: 30000 });
+    await fill(form);
+    return form;
+}
+
+async function themeForShot(page, form, mode) {
+    await setTheme(page, mode);
+    await expect(form.locator(".sd-root-modern")).toBeVisible();
+    await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+    await page.mouse.move(4, 80);
+    // lists that load again after the switch
+    await page.waitForTimeout(1500);
+}
+
 async function surveyDemoShots(browser) {
     for (const [path, name, fill] of SURVEY_SHOTS) {
         // high enough for the form and the open panel with its code
         const page = await browser.newPage({ viewport: { width: 1280, height: 1120 }, locale: "en-US" });
         try {
-            await page.goto(`${surveyDemo}/${path}`);
-            const form = page.locator(".udsv");
-            await expect(form.locator(".sd-root-modern")).toBeVisible({ timeout: 30000 });
-            await fill(form);
+            const form = await filledForm(page, path, fill);
             await openCode(page);
             for (const mode of ["light", "dark"]) {
-                await setTheme(page, mode);
-                await expect(form.locator(".sd-root-modern")).toBeVisible();
-                await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
-                await page.mouse.move(4, 80);
-                // lists that load again after the switch
-                await page.waitForTimeout(1500);
+                await themeForShot(page, form, mode);
                 await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
                 console.log(`${name}-${mode}.png`);
             }
@@ -349,6 +374,24 @@ async function surveyDemoShots(browser) {
 }
 
 // ---- the Media showcase app on PSU -----------------------------------------------------------------
+// the coverflow carousel alone, for the README and the start page
+async function mediaCarouselShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 1500 }, deviceScaleFactor: 2 });
+    try {
+        await page.goto(`${mediaDemo}/carousel`);
+        const carousel = page.locator("#coverflow");
+        await carousel.waitFor({ timeout: 30000 });
+        for (const mode of ["light", "dark"]) {
+            await setTheme(page, mode);
+            await page.waitForTimeout(2500);
+            // it brings its own margin, and the demo's text stands close above and below it
+            await shotAlone(page, carousel, `media-carousel-${mode}`, 0);
+        }
+    } finally {
+        await page.close();
+    }
+}
+
 async function mediaDemoShots(browser) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
     try {
@@ -471,8 +514,14 @@ try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
     if (calendarDemo) await calendarDemoShots(browser);
-    if (surveyDemo) await surveyDemoShots(browser);
-    if (mediaDemo) await mediaDemoShots(browser);
+    if (surveyDemo) {
+        await surveyDemoShots(browser);
+        await surveyFormShots(browser);
+    }
+    if (mediaDemo) {
+        await mediaDemoShots(browser);
+        await mediaCarouselShots(browser);
+    }
     if (tourDemo) await tourDemoShots(browser);
     if (!demo && !echartsDemo && !calendarDemo && !surveyDemo && !mediaDemo && !tourDemo) await siteShots(browser);
 } finally {

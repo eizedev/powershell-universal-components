@@ -69,7 +69,9 @@ charts in one. Readers group, split, filter, and sort. A WebAssembly engine hand
 
 ### Survey
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-machine-dark.png"><img src="docs/assets/survey-machine-light.png" alt="Survey: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-order-dark.png"><img src="docs/assets/survey-form-order-light.png" alt="Survey: an order of two servers, the second one for production with a maintenance window" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-incident-dark.png"><img src="docs/assets/survey-form-incident-light.png" alt="Survey: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field" width="100%"></picture>
 
 `New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One request
 can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
@@ -79,10 +81,12 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 ### Media
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-numbers-dark.png"><img src="docs/assets/media-numbers-light.png" alt="Media: four key figures of a server room, with the servers up by five and the open incidents down by two" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture>
 
-`New-UDNumber` shows key figures that roll to their value. `New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and
-`New-UDVideo` show pictures, PSU components and films. Each needs no card or style around it.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-carousel-dark.png"><img src="docs/assets/media-carousel-light.png" alt="Media: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides" width="100%"></picture>
+
+`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and `New-UDVideo` show pictures, PSU components and films.
+`New-UDNumber` shows key figures that roll to their value. Each needs no card or style around it.
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
 - Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
