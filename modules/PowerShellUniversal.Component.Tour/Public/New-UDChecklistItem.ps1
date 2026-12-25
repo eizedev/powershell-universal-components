@@ -3,8 +3,8 @@ function New-UDChecklistItem {
     .SYNOPSIS
         One item of a checklist.
     .DESCRIPTION
-        A click starts a tour, opens a page or runs a script, and ticks the item. An item without any of them is ticked by
-        hand with -AllowManual, or from a script.
+        A click opens a page or runs a script, and ticks the item. With -Tour, it starts the tour, and the item is ticked
+        when that is finished. An item without any of them is ticked by hand with -AllowManual, or from a script.
     .PARAMETER Title
         What there is to do.
     .PARAMETER Text

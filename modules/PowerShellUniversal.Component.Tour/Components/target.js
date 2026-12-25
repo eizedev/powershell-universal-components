@@ -69,7 +69,7 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
-const EDITABLE = '[contenteditable="true"]';
+const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
 
 /** Whether the reader can change the value of the element: it is in sight, with a field that takes one. */
 export function isUsable(element) {

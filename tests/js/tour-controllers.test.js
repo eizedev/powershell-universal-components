@@ -490,9 +490,10 @@ test("a step asks for nothing once its value is right or it was done, but an act
 });
 
 /** A list or a picker of the page. */
+const size = { getBoundingClientRect: () => ({ width: 9, height: 9 }) };
 function fieldOf(value, type) {
     return Object.assign(new EventTarget(), {
-        value, type: "text", querySelectorAll: () => [], matches: (css) => css === "input, textarea, select",
+        value, type: "text", isConnected: true, querySelectorAll: () => [], matches: (css) => css === "input, textarea, select",
         querySelector: (css) => (css.includes(type === "picker" ? "CalendarIcon" : ".MuiSelect-select") ? {} : null)
     });
 }
@@ -526,6 +527,19 @@ test("a list and a picker lead on when the choice is over, not before", async ()
         await act(field, "lab", "keyup", {}, "Enter");
         assert.deepEqual(step.did(), [1, 1]);
     }
+    // PSU draws the list anew, and the reader chooses in the new one
+    const old = fieldOf("", "list");
+    const drawn = stepAt(old, { instruction: "Choose Lab." });
+    old.isConnected = false;
+    const anew = Object.assign(fieldOf("Lab", "list"), size);
+    drivers.at(-1).getActiveElement = () => anew;
+    globalThis.document.dispatchEvent(Object.defineProperty(new Event("click"), "target", { value: { closest: () => null } }));
+    await settled();
+    assert.deepEqual(drawn.did(), [1, 0]);
+    const next = () => (drivers.at(-1).options.onNextClick(), settled());
+    await act(anew, "Paris", "click");
+    await next();
+    assert.equal(drivers.at(-1).moves.includes("next"), false, "another choice during -AdvanceDelay");
     const ok = { contains: (target) => target.isOk };
     const inPicker = (isOk) => ({ isOk, closest: (css) => (css.includes("MuiPickersLayout") ? { querySelector: () => ok } : null) });
     const date = fieldOf("", "picker");
@@ -568,7 +582,6 @@ test("a step whose element is missing holds nobody, and does not count as done",
 
 test("Next checks a value also without -Instruction, while a script always leads on", async () => {
     globalThis.document = Object.assign(new EventTarget(), globalThis.document);
-    const size = { getBoundingClientRect: () => ({ width: 9, height: 9 }) };
     const next = async (step, value, lead, box = size, props = {}) => {
         const tour = tourOf({ ...props, steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }, { title: "c" }] });
         tour.run({ action: "start" });
@@ -587,15 +600,39 @@ test("Next checks a value also without -Instruction, while a script always leads
     assert.equal(await next({}, "Paris", click, { getBoundingClientRect: () => ({ width: 0, height: 0 }) }), 1, "its field is gone");
     const asks = { instruction: "Choose Lab." };
     // driver.js goes on by itself after the action, or after -AdvanceDelay
+    const type = (field, value) => {
+        Object.assign(field, { value, contains: (element) => element === field });
+        globalThis.document.dispatchEvent(Object.defineProperty(new Event("input"), "target", { value: field }));
+    };
     const enter = (...values) => (tour, driver, field) => {
-        for (const value of values) Object.assign(field, { value }).dispatchEvent(new Event("input"));
+        for (const value of values) type(field, value);
         click(tour, driver);
     };
     const reset = (value) => (tour, driver, field) => {
-        Object.assign(field, { value: "Lab" }).dispatchEvent(new Event("input"));
+        type(field, "Lab");
         field.value = value;
         click(tour, driver);
     };
+    const drawAnew = (value) => (tour, driver, field) => {
+        type(field, "Lab");
+        field.isConnected = false;
+        const anew = Object.assign(fieldOf("Lab"), size);
+        driver.getActiveElement = () => anew;
+        type(anew, value);
+        click(tour, driver);
+    };
+    assert.equal(await next(asks, "", drawAnew("Paris")), 0, "PSU has drawn the field anew");
+    const change = (tour, driver, field) => ((field.value = "Paris"), click(tour, driver));
+    assert.equal(await next(asks, "Lab", change), 0, "Next is free when the value is right already, and asks again");
+    const early = (tour, driver, field) => {
+        const former = Object.assign(fieldOf("Lab"), size, { contains: () => false });
+        driver.getActiveElement = () => former;
+        type(field, "Paris");
+        driver.getActiveElement = () => field;
+        click(tour, driver);
+    };
+    assert.equal(await next(asks, "", early), 0, "driver.js was still on its way to the field");
+    assert.equal(await next(asks, "", drawAnew("Lab")), 1);
     assert.equal(await next(asks, "", enter("Paris", "Lab")), 1);
     for (const value of ["", "Paris"]) assert.equal(await next(asks, "Oslo", reset(value)), 1, "the app has changed the field after the action");
     for (const value of ["", "Laboratory"]) assert.equal(await next(asks, "", enter("Lab", value)), 0, "the reader went on typing during -AdvanceDelay");
@@ -622,6 +659,21 @@ test("Next checks a value also without -Instruction, while a script always leads
     const both = (tour, driver) => (click(tour, driver), script(tour));
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => "taken" }), 1, "a script while the check runs");
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => true }), 1, "and only one step");
+});
+
+test("a finished tour stays finished when the reader looks at it again and closes it, but not in a new version", async () => {
+    const kept = () => JSON.parse(globalThis.window.localStorage.getItem("psu-tour|tour|again")).state;
+    const run = async (reason, version) => {
+        tourOf({ id: "again", version }).run({ action: "start" });
+        await settled();
+        drivers.at(-1).options.onDestroyed(null, null, { reason });
+        await settled();
+        return kept();
+    };
+    assert.equal(await run("close"), "closed");
+    assert.equal(await run("done"), "finished");
+    assert.equal(await run("close"), "finished");
+    assert.equal(await run("close", "2"), "closed");
 });
 
 test("while -OnCheck runs, a second click asks nothing, and a restarted tour ignores its answer", async () => {

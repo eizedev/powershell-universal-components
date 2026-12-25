@@ -113,17 +113,17 @@ function endsChoice({ type, key, target }) {
 
 /**
  * Follows a list or a picker, whose choice fires no event on the page: `done` runs once its value changed
- * to a right one, `onWrong` when it changed to another.
+ * to a right one, `onWrong` when it changed to another. `current` gives the element as it is on the page now.
  */
-export function watchSilent(element, step, signal, { done, onWrong }) {
-    if (!eventsOf(step).includes("change") || !isSilent(element)) return;
+export function watchSilent(current, step, signal, { done, onWrong }) {
+    if (!eventsOf(step).includes("change") || !isSilent(current())) return;
     const isRight = valueRule(step);
-    let last = valueOf(element);
+    let last = valueOf(current());
     const look = (event) => endsChoice(event) && setTimeout(() => {
-        const value = valueOf(element);
+        const value = valueOf(current());
         if (signal.aborted || value === last) return;
         last = value;
-        if (isRight(valuesOf(element))) done();
+        if (isRight(valuesOf(current()))) done();
         else onWrong();
     }, 0);
     for (const type of ["click", "keyup"]) document.addEventListener(type, look, { signal, capture: true });
