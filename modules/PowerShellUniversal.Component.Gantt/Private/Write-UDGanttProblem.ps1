@@ -3,7 +3,7 @@ function Write-UDGanttProblem {
     .SYNOPSIS
         Warns once per kind about what ConvertTo-UDGanttData left out over all rows.
     .PARAMETER Problems
-        The counts Id, Start, End, Early, Progress, Outside, Kind and Twice, the ids of phases in Empty and
+        The counts Id, Start, End, Early, Progress, Outside, Kind and Twice, the ids of phases in
         Unloaded, the columns no row has in Missing, and the labels in Unshown and Unlinked.
     .EXAMPLE
         Write-UDGanttProblem -Problems $problems
@@ -18,7 +18,6 @@ function Write-UDGanttProblem {
         if ($Problems.Missing) { 'no row has the column(s): {0}.' -f ($Problems.Missing -join ', ') }
         if ($Problems.Id) { '{0} row(s) without an id left out.' -f $Problems.Id }
         if ($Problems.Start) { '{0} row(s) left out whose start is missing or neither a date nor ISO 8601 text (2026-12-14T22:00).' -f $Problems.Start }
-        if ($Problems.Empty.Count) { 'phases left out that have no start, and no task with a start below them: {0}.' -f (& $short $Problems.Empty) }
         if ($Problems.Unloaded.Count) { 'phases left out that load their tasks on demand and have no start: {0}. Give them a start and an end of their own.' -f (& $short $Problems.Unloaded) }
         if ($Problems.End) { '{0} end(s) dropped that are neither a date nor ISO 8601 text; those tasks show as milestones.' -f $Problems.End }
         if ($Problems.Early) { '{0} row(s) whose end lies before the start; those tasks show as one day.' -f $Problems.Early }

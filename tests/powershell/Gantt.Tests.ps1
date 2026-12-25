@@ -173,12 +173,24 @@ Describe 'ConvertTo-UDGanttData' {
             [pscustomobject]@{ Id = 'dated'; HasChildren = $true; Start = '2027-01-04'; End = '2027-01-08'; DependsOn = 'none' }
         )
         $tasks = $given | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue
-        $tasks.id | Should -Be 'p', 'q', 'a', 'dated'
-        $warnings | Should -HaveCount 3
-        "$warnings" | Should -BeLike '*1 row(s) left out*no task with a start below them: none, below, empty.*on demand and have no start: lazy. Give them*'
-        New-UDGantt -Tasks $given -WarningVariable once -WarningAction SilentlyContinue | Out-Null
+        $tasks.id | Should -Be 'p', 'q', 'a', 'none', 'below', 'empty', 'dated'
+        $warnings | Should -HaveCount 2
+        "$warnings" | Should -BeLike '*1 row(s) left out*on demand and have no start: lazy. Give them*'
+        $chart = New-UDGantt -Tasks $given -WarningVariable once -WarningAction SilentlyContinue
+        $chart.tasks.id | Should -Be 'p', 'q', 'a', 'dated'
+        "$once" | Should -BeLike '*no task with a start below them: none, below, empty.*'
         @("$once" | Select-String 'lazy' -AllMatches).Matches | Should -HaveCount 1
         "$once" | Should -Match 'no task with the id: none\.'
+    }
+    It 'takes phases and their tasks from lists of their own' {
+        $phases = @([pscustomobject]@{ Id = 'p'; Kind = 'summary' }, [pscustomobject]@{ Id = 'none'; Kind = 'summary' }) | ConvertTo-UDGanttData
+        $steps = @([pscustomobject]@{ Id = 'a'; Parent = 'p'; Start = '2027-01-04'; End = '2027-01-05' }) | ConvertTo-UDGanttData
+        foreach ($tasks in @(, @($phases, $steps); , @($steps, $phases))) {
+            $chart = New-UDGantt -Tasks $tasks -WarningVariable warnings -WarningAction SilentlyContinue
+            $chart.tasks.id | Sort-Object | Should -Be 'a', 'p'
+            $warnings | Should -HaveCount 1
+            "$warnings" | Should -BeLike '*below them: none.'
+        }
     }
     It 'warns about an end before the start, a progress outside 0 to 100 and an unknown kind' {
         $null = @(

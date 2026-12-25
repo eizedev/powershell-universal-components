@@ -2,7 +2,7 @@ function ConvertTo-UDGanttTaskList {
     <#
     .SYNOPSIS
         The tasks for the browser: ConvertTo-UDGanttData's output as it is, other rows converted with its
-        default columns.
+        default columns. Phases without a dated task anywhere in the list are left out with a warning.
     .PARAMETER InputObject
         The tasks of -Tasks (New-UDGantt, Set-UDGanttData).
     .PARAMETER Column
@@ -20,9 +20,18 @@ function ConvertTo-UDGanttTaskList {
     $list = @($InputObject | ForEach-Object { $_ } | Where-Object { $null -ne $_ })
     $isTask = { $_.PSObject.TypeNames -contains 'UDGantt.Task' }
     $others = @($list | Where-Object { -not (& $isTask) })
-    if (-not $others.Count) { return , $list }
-    $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
-    $arguments = if ($own.Count) { @{ Fields = $own } } else { @{} }
-    $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
-    , ([object[]]@($list | Where-Object $isTask) + $converted)
+    if ($others.Count) {
+        $own = @($Column | Where-Object { $_ -and $_ -notin 'title', 'start', 'end', 'days', 'progress', 'type' })
+        $arguments = if ($own.Count) { @{ Fields = $own } } else { @{} }
+        $converted = ConvertTo-UDGanttData -InputObject ($InputObject -is [scriptblock] ? $InputObject : $others) @arguments
+        $list = [object[]]@($list | Where-Object $isTask) + $converted
+    }
+    # phases and their tasks can come in lists of their own, so only the whole list tells which phase has no dates
+    $spans = Get-UDGanttSpannedId -Tasks $list
+    $placed = @($list | Where-Object { $_.start -or $spans.Contains($_.id) })
+    if ($placed.Count -lt $list.Count) {
+        $empty = @($list | Where-Object { -not $_.start -and -not $spans.Contains($_.id) })
+        Write-Warning ('-Tasks: phases left out that have no start, and no task with a start below them: {0}{1}.' -f (@($empty.id | Select-Object -First 5) -join ', '), ($empty.Count -gt 5 ? ', ...' : ''))
+    }
+    , $placed
 }

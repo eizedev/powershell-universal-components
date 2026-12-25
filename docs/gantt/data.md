@@ -18,9 +18,9 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 
 The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
 twice, a start or an end that is no date, an end before its start, a progress that is no number or lies
-outside 0 to 100, and an unknown `-Kind`. It names phases without dates, and a column you named that no row
-has. `New-UDGantt` warns about dependencies on tasks it does not have, unknown parents, and columns no task
-has.
+outside 0 to 100, and an unknown `-Kind`. It names a column you named that no row has.
+`New-UDGantt` warns about phases without dates, dependencies on tasks it does not have, unknown parents, and
+columns no task has.
 
 "No value" is `$null` in the tasks of `ConvertTo-UDGanttData`, in `$EventData` and from `Get-UDElement`: the
 `end` of a milestone, and the `progress` of a phase that has none of its own. The [JSON export](export.md) has
@@ -49,8 +49,8 @@ has.
 that of its tasks, weighted by their length. Phases can stand in phases, to any depth.
 
 A phase without a start takes its dates from the tasks below it. Without a dated task there it is left out, and
-a warning names its id. A phase that [loads its tasks on demand](#large-plans) needs a start and an end of its
-own.
+a warning names its id. When a reader takes its last task away, it keeps its dates until you send the tasks
+again. A phase that [loads its tasks on demand](#large-plans) needs a start and an end of its own.
 
 ## Dependencies
 
@@ -62,7 +62,8 @@ $links = [pscustomobject]@{ Source = 'install'; Target = 'monitor'; Type = 'Star
 New-UDGantt -Tasks $tasks -Links $links
 ```
 
-`Type` is `FinishToStart` (the default), `StartToStart`, `FinishToFinish` or `StartToFinish`.
+`Type` is `FinishToStart` (the default), `StartToStart`, `FinishToFinish` or `StartToFinish`. The same dependency in
+both counts once.
 
 - A task whose dates do not fit its dependencies gets a warning sign on its bar and in the table. The panel
   and the tooltip say what does not fit. The chart never moves other tasks by itself.
