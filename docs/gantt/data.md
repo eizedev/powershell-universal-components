@@ -50,7 +50,8 @@ that of its tasks, weighted by their length. Phases can stand in phases, to any 
 
 A phase without a start takes its dates from the tasks below it. Without a dated task there it is left out, and
 a warning names its id. When a reader takes its last task away, it keeps its dates until you send the tasks
-again. A phase that [loads its tasks on demand](#large-plans) needs a start and an end of its own.
+again. A phase that [loads its tasks on demand](#large-plans) needs a start and an end of its own. When you
+convert phases without their tasks, in a list of their own, give those without a start the `-Kind` `summary`.
 
 ## Dependencies
 
@@ -144,7 +145,7 @@ When readers [edit](events.md) such a plan, the chart does not know the tasks of
   name their tasks: find them in your store.
 - The question before a delete says that these tasks go too.
 - Such a phase, or one with such a phase below it, cannot be moved to other dates until it is open: its
-  tasks would stay behind. Nor can a task be put into it. The chart says which one to open. It keeps its kind
-  as well.
+  tasks would stay behind. No task can be put into a phase before it was open. The chart says which one to open.
+  Such a phase keeps its kind as well.
 
 Next: [Detail panel](panel.md).
