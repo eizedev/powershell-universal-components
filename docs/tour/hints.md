@@ -6,7 +6,8 @@ description: "New-UDHintGroup and New-UDHighlight: points at components that are
 
 ## Hints
 
-A hint is a small point at a component. It opens a window on a click and never covers the page by itself.
+A hint is a small point at a component. It opens a window on a click and never covers the page by itself. In the
+[showcase app](demo.md), two of them wait at the buttons above the list:
 
 ![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
 ![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
@@ -46,10 +47,7 @@ A highlight lights up one component when a script asks for it.
 --8<-- "examples/which-field-is-it-about.md"
 
 `Show-UDHighlight` can name another `-Element`, `-Title` and `-Text` each time, so one `New-UDHighlight`
-serves a whole page. In the [showcase app](demo.md), a button leads to the machine that needs a restart:
-
-![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
-![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
+serves a whole page:
 
 ```powershell
 New-UDHighlight -Id 'look'
@@ -58,6 +56,11 @@ New-UDButton -Text 'What needs me?' -OnClick {
     if ($machine) { Show-UDHighlight -Id 'look' -Element "state-$($machine.Name)" -Text "$($machine.Name) needs a restart." }
 }
 ```
+
+The [showcase app](demo.md) does the same, with a title and a link in the window:
+
+![The page Machines in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-light.png#only-light)
+![The page Machines in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](../assets/tour-showcase-attention-dark.png#only-dark)
 
 Without other parameters, it ends with a click on the page, Escape, the close button or `Hide-UDHighlight`. `-HideAfter 5000` ends it
 after five seconds. A highlight and a tour also [end each other](events.md#start).

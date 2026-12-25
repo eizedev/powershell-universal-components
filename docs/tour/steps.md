@@ -8,6 +8,8 @@ A tour is a list of `New-UDTourStep`. Each needs at least one of `-Title`, `-Tex
 
 ## What a step points at
 
+A step lights up one component and dims the rest, as here in the [showcase app](demo.md):
+
 ![The page Machines in the light theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-light.png#only-light)
 ![The page Machines in the dark theme: a step of the welcome tour points at the machine that needs a restart](../assets/tour-showcase-machines-dark.png#only-dark)
 
@@ -76,7 +78,7 @@ New-UDTour -Id 'short' -Buttons Next -OverlayClick Next -HideProgress -Steps {
 ## Checks in PowerShell
 
 `-OnCheck` runs on the server when the reader goes on. Return `$false` or a text, and the reader stays on
-the step. The text shows in the window:
+the step. The text shows in the window, as in the showcase app:
 
 ![The page Order in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-light.png#only-light)
 ![The page Order in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](../assets/tour-showcase-order-dark.png#only-dark)
@@ -125,10 +127,12 @@ console says so.
 
 ## Modals and tabs
 
-`-OnEnter` runs before a step shows, and can open what the step points at, as here in the [showcase app](demo.md):
+`-OnEnter` runs before a step shows, and can open what the step points at. In the showcase app, a tour leads into a modal:
 
 ![The page Building blocks in the light theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-light.png#only-light)
 ![The page Building blocks in the dark theme: a tour has opened a modal and points at the field Reason in it](../assets/tour-showcase-modal-dark.png#only-dark)
+
+The parts it takes:
 
 ```powershell
 New-UDTour -Id 'restart' -Steps {
