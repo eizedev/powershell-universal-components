@@ -61,6 +61,9 @@ export function valueOf(element) {
     return /^(checkbox|radio)$/.test(field.type) ? String(field.checked) : field.value;
 }
 
+/** Whether the element is a checkbox or a switch, which one click takes from the right value to the wrong one. */
+export const isTicked = (element) => fieldIn(element)?.type === "checkbox";
+
 /** The value, and for a list or a radio group also the text it shows: an app may expect either. */
 export function valuesOf(element) {
     // MUI draws a list as a box beside its field
@@ -69,8 +72,11 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
-/** Whether the element changes its value without a DOM event: MUI's lists, and pickers such as PSU's dates. */
-export const isSilent = (element) => Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input, .ant-picker-input"));
+/** Whether the element is a date or time picker: MUI's says "Choose date" at its button, or on a phone at its field. */
+export const isDatePicker = (element) => Boolean(element.querySelector('.ant-picker-input, [aria-label^="Choose date"], [aria-label^="Choose time"]'));
 
-/** Lists and pickers PSU opens at the end of the page. They stay usable during a step. */
-export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown";
+/** Whether the element changes its value without a DOM event: MUI's lists, and pickers. */
+export const isSilent = (element) => isDatePicker(element) || Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input"));
+
+/** Lists and pickers PSU opens at the end of the page, a date picker on a phone as a dialog. They stay usable during a step. */
+export const OPENED_LISTS = ".MuiPopover-root, .MuiPopper-root, .MuiAutocomplete-popper, .ant-picker-dropdown, .ant-select-dropdown, .MuiDialog-root:has(.MuiPickersLayout-root)";

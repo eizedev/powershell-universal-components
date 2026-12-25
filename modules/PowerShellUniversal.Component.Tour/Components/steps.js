@@ -1,6 +1,6 @@
 import { asHtml } from "./text.js";
 import { eventsOf, isKey, valueRule } from "./rules.js";
-import { findTarget, isSilent, isShown, OPENED_LISTS, valueOf, valuesOf } from "./target.js";
+import { findTarget, isShown, isTicked, OPENED_LISTS, valuesOf } from "./target.js";
 
 /*
  * The props of New-UDTour, New-UDTourStep and New-UDHighlight as driver.js' options. Only what the app set is
@@ -83,34 +83,24 @@ const expectsValue = (step) => (step.expectedValue !== undefined || step.expecte
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
 
 /** Whether the element holds the value a step asks for. */
-export const isRight = (element, step) => Boolean(element) && expectsValue(step) && !isWrong(element, step);
+const isRight = (element, step) => Boolean(element) && expectsValue(step) && !isWrong(element, step);
 
-/** Whether the reader has to do a step whatever the element holds: -RequireAction of the step, or else of its tour. */
-export const mustAct = (step, tour) => Boolean(step.requireAction ?? tour.requireAction) && eventsOf(step).length > 0;
+/** Whether doing a step again starts with the wrong value: only a ticked box or a switch has to be left first. */
+export const mustLeave = (element, step) => isRight(element, step) && isTicked(element);
 
-/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
-export function isReady(element, step, { wasDone, buttons, isAsked }) {
+/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there and -RequireAction is not set. */
+export function isReady(element, step, { wasDone, buttons }) {
+    // nobody can do a step whose element did not come
+    if (!element && step.element) return true;
     // without the button Next, only the action leads on
     if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
-    return wasDone ? !isWrong(element, step) : !isAsked && isRight(element, step);
+    return wasDone ? !isWrong(element, step) : !step.requireAction && isRight(element, step);
 }
 
-/**
- * Follows a list or a picker, whose choice fires no event on the page: `done` runs once its value changed
- * to a right one, `onWrong` when it changed to another.
- */
-export function watchSilent(element, step, signal, { done, onWrong }) {
-    if (!eventsOf(step).includes("change") || !isSilent(element)) return;
-    const isRight = valueRule(step);
-    let last = valueOf(element);
-    const look = () => setTimeout(() => {
-        const value = valueOf(element);
-        if (signal.aborted || value === last) return;
-        last = value;
-        if (isRight(valuesOf(element))) done();
-        else onWrong();
-    }, 0);
-    for (const type of ["click", "keyup"]) document.addEventListener(type, look, { signal, capture: true });
+/** What the window asks for: the step's -Instruction, or the usual words when -RequireAction alone holds the reader. */
+export function instructionOf(step, labels) {
+    const text = step.instruction || (step.requireAction && eventsOf(step).length ? labels.actionNeeded : undefined);
+    return text && asHtml(text);
 }
 
 /**
@@ -119,17 +109,18 @@ export function watchSilent(element, step, signal, { done, onWrong }) {
  * @param {{ labels: object, onWrong: (step: object, isValue: boolean) => void }} context
  */
 export function driveStep(step, { labels, onWrong }) {
+    const instruction = instructionOf(step, labels);
     return {
         ...sharedOptions(step),
         ...advanceOf(step, () => onWrong(step, true)),
         ...(step.element ? { element: () => findTarget(step.element) } : {}),
         allowedElements: allowed(step.allowElement),
         // a click beside the element of an action step is a wrong turn
-        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && onWrong(step, false)) } : {}),
+        ...(instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && onWrong(step, false)) } : {}),
         data: step,
         popover: {
             ...popoverOptions(step),
-            ...given({ title: step.title && asHtml(step.title), description: step.text && asHtml(step.text), instruction: step.instruction && asHtml(step.instruction) }),
+            ...given({ title: step.title && asHtml(step.title), description: step.text && asHtml(step.text), instruction }),
             closeBtnLabel: labels.close
         }
     };

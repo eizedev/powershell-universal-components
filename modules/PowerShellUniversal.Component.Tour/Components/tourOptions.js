@@ -34,7 +34,7 @@ export function tourOptions({ element, props, labels: texts, showContent, onWron
         steps: steps.map((step, index) => {
             // nothing to go back to
             const buttons = index === 0 && !props.buttons ? ["Next", ...close] : undefined;
-            const drive = driveStep({ side: props.side, align: props.align, ...step, buttons: usable(step.buttons ?? buttons) }, { labels: texts, onWrong });
+            const drive = driveStep({ side: props.side, align: props.align, requireAction: props.requireAction, ...step, buttons: usable(step.buttons ?? buttons) }, { labels: texts, onWrong });
             if (step.className) drive.popover.popoverClass = classesOf(props.className, step.className);
             return drive;
         }),

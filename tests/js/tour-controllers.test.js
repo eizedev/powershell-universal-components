@@ -479,25 +479,38 @@ test("a highlight ends a tour that still waits for its first window", async () =
 test("a step asks for nothing once its value is right or it was done, but an action stays an action", () => {
     const field = (value) => ({ value, type: "text", matches: (css) => css.startsWith("input"), querySelector: () => null, querySelectorAll: () => [] });
     const ready = (value, step, before = {}) => isReady(field(value), step, before);
+    const always = { advanceOn: "Change", expectedValue: "Lab", requireAction: true };
     const site = { advanceOn: "Change", expectedValue: "Lab" };
     assert.equal(ready("lab", site), true);
     assert.equal(ready("Paris", site, { wasDone: true }), false);
     assert.equal(ready("lab", site, { buttons: [] }), false, "no button leads on");
-    assert.equal(ready("lab", site, { isAsked: true }), false);
-    assert.equal(ready("lab", site, { isAsked: true, wasDone: true }), true, "done in this tour is done");
+    assert.equal(isReady(undefined, { ...site, element: "site" }, {}), true, "nobody can do a step whose element is missing");
+    assert.equal(ready("lab", always), false);
+    assert.equal(ready("lab", always, { wasDone: true }), true, "done in this tour is done");
     for (const advanceOn of ["Submit", "KeyPress", "Click"]) assert.equal(ready("lab", { ...site, advanceOn }), false, advanceOn);
     assert.equal(ready("x", { advanceOn: "Change" }), false);
     assert.equal(ready("x", { advanceOn: "Change" }, { wasDone: true }), true);
 });
 
 /** A field of the page that holds a value, with real events. */
-function fieldOf(value, { type = "text", isList = false } = {}) {
+function fieldOf(value, type = "text") {
+    const isList = type === "list";
     const field = Object.assign(new EventTarget(), {
-        value, type, checked: true, matches: (css) => css.startsWith("input") || css.includes(type) || (isList && css.includes("MuiSelect")), querySelector: () => null, querySelectorAll: () => [],
+        value, type, checked: true, isOpen: isList, querySelectorAll: () => [],
+        matches: (css) => (isList && css.includes(".MuiSelect-select")) || (type === "radio" && css.includes(type)) || css === "input, textarea, select",
+        querySelector: (css) => ((css.includes("aria-expanded") && field.isOpen) || (type === "picker" && css.includes("Choose date")) ? {} : null),
         fire: (name, more) => field.dispatchEvent(Object.assign(new Event(name), more))
     });
     return field;
 }
+
+/** An entry of an opened list. */
+const entry = (isChosen) => ({ closest: () => ({ matches: () => false, textContent: isChosen ? "lab" : "Paris" }) });
+/** A click or a key anywhere on the page. */
+const onPage = async (type, target, key) => {
+    globalThis.document.dispatchEvent(Object.defineProperty(Object.assign(new Event(type), { key }), "target", { value: target }));
+    await settled();
+};
 
 /** Shows a step at a field, and says what the window asks for and what the tour did. */
 function stepAt(field, step, tour = {}) {
@@ -505,64 +518,94 @@ function stepAt(field, step, tour = {}) {
     tourOf({ ...tour, steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", feedback: "Lab, please.", ...step }, { title: "b" }] }).run({ action: "start" });
     const driver = Object.assign(drivers.at(-1), { advance: () => driver.moves.push("advance") });
     const popover = {};
-    driver.options.onHighlightStarted(field, { popover }, { index: 0 });
+    const show = (index) => (popover.instruction = undefined, driver.options.onHighlightStarted(field, { popover }, { index }));
+    show(0);
     const count = (name) => driver.moves.filter((move) => move.startsWith(name)).length;
-    return { asks: popover.instruction, advanced: () => count("advance"), nudged: () => count("nudge"), leaveWith: (value) => {
-        field.value = value;
+    return { popover, show, options: driver.options.steps[0], advanced: () => count("advance"), nudged: () => count("nudge"), leaveWith: (values) => {
+        Object.assign(field, values);
         driver.options.steps[0].advanceOn.when(field, null, { event: { type: "change" } });
     } };
 }
 
 test("-RequireAction asks although the value is right, also without -Instruction; a step's own wins", () => {
-    const asks = (tour, step) => stepAt(fieldOf("lab"), step, tour).asks;
+    const asks = (tour, step) => stepAt(fieldOf("lab"), step, tour).popover.instruction;
     const [on, off] = [{ requireAction: true }, { requireAction: false }];
     assert.equal(asks({}, { instruction: "Choose Lab." }), undefined);
     assert.equal(asks({}, { instruction: "Choose Lab.", ...on }), "Choose Lab.");
     assert.match(asks(on, {}), /Do this step/);
     assert.equal(asks(on, { instruction: "Choose Lab.", ...off }), undefined);
     assert.equal(asks(on, { advanceOn: undefined }), undefined, "a step without an action asks for none");
+    const { popover, options, show } = stepAt(fieldOf("lab"), {}, on);
+    assert.match(options.popover.instruction, /Do this step/, "driver.js knows it as an action step");
+    assert.equal(typeof options.onInteraction, "function");
+    show(1);
+    show(0);
+    assert.equal(popover.instruction, undefined, "a step that was done asks for nothing on the way back");
 });
 
-test("-RequireAction: leaving the right value once is no mistake, a second wrong one is", () => {
-    const step = stepAt(fieldOf("lab"), { requireAction: true });
-    step.leaveWith("Paris");
-    assert.equal(step.nudged(), 0);
-    step.leaveWith("Berlin");
-    assert.equal(step.nudged(), 1);
-    const usual = stepAt(fieldOf("Berlin"), { requireAction: true });
-    usual.leaveWith("Paris");
-    assert.equal(usual.nudged(), 1, "the value was wrong from the start");
-});
-
-test("-RequireAction: doing it again counts once, though the page has no change event", async () => {
+test("-RequireAction: unticking a box is no mistake once, a wrong value elsewhere always is", () => {
     const on = { requireAction: true };
-    const text = fieldOf("lab");
-    const typed = stepAt(text, on);
-    text.fire("focusout");
-    assert.equal(typed.advanced(), 0, "only passing through is not doing it");
-    text.fire("input");
-    text.fire("focusout");
-    assert.equal(typed.advanced(), 1);
-    text.fire("input");
-    text.fire("change");
-    text.fire("focusout");
-    assert.equal(typed.advanced(), 1, "a change event is for driver.js");
+    const box = stepAt(fieldOf("on", "checkbox"), { ...on, expectedValue: "true" });
+    box.leaveWith({ checked: false });
+    assert.equal(box.nudged(), 0);
+    box.leaveWith({ checked: false });
+    assert.equal(box.nudged(), 1);
+    const text = stepAt(fieldOf("lab"), on);
+    text.leaveWith({ value: "Paris" });
+    assert.equal(text.nudged(), 1);
+});
 
-    const radio = fieldOf("lab", { type: "radio" });
-    const clicked = stepAt(radio, { ...on, expectedValue: "true" });
+test("doing a step again counts once, though the page has no change event", async () => {
+    // -RequireAction, with and without a value to expect, and a step without the button Next
+    for (const step of [{ requireAction: true }, { requireAction: true, expectedValue: undefined }, { buttons: [] }]) {
+        const text = fieldOf("lab");
+        const typed = stepAt(text, step);
+        text.fire("focusout");
+        assert.equal(typed.advanced(), 0, "only passing through is not doing it");
+        text.fire("input");
+        text.fire("focusout");
+        assert.equal(typed.advanced(), 1);
+        text.fire("input");
+        text.fire("change");
+        text.fire("focusout");
+        assert.equal(typed.advanced(), 1, "a change event is for driver.js");
+
+        for (const [type, key] of [["click"], ["keydown", "Enter"], ["keyup", " "]]) {
+            const chosen = stepAt(fieldOf("lab", "list"), step);
+            await onPage(type, entry(true), key);
+            assert.equal(chosen.advanced(), 1, `${type} ${key}`);
+        }
+    }
+    const day = stepAt(fieldOf("lab", "picker"), { requireAction: true });
+    await onPage("click", { closest: () => null });
+    assert.equal(day.advanced(), 0);
+    await onPage("click", { closest: (css) => (css.includes("MuiPickersDay") ? {} : null) });
+    assert.equal(day.advanced(), 1);
+    const radio = fieldOf("lab", "radio");
+    const clicked = stepAt(radio, { requireAction: true, expectedValue: "true" });
     radio.fire("click");
     await settled();
     assert.equal(clicked.advanced(), 1);
+});
 
-    const list = fieldOf("lab", { isList: true });
-    const chosen = stepAt(list, on);
-    const at = (target, more) => globalThis.document.dispatchEvent(Object.defineProperty(Object.assign(new Event("click"), more), "target", { value: target }));
-    at({ closest: () => null });
-    await settled();
-    assert.equal(chosen.advanced(), 0);
-    at({ closest: () => ({}) });
-    await settled();
-    assert.equal(chosen.advanced(), 1);
+test("what is no choice of the list's own entry does not count as doing it again", async () => {
+    const list = fieldOf("lab", "list");
+    const step = stepAt(list, { requireAction: true });
+    await onPage("click", { closest: () => null });
+    await onPage("click", entry(false));
+    await onPage("keydown", entry(true), " ");
+    await onPage("keydown", entry(true), "ArrowDown");
+    list.isOpen = false;
+    await onPage("click", entry(true));
+    assert.equal(step.advanced(), 0);
+    list.isOpen = true;
+    list.value = "Paris";
+    await onPage("click", entry(true));
+    assert.deepEqual([step.advanced(), step.nudged()], [0, 1]);
+
+    const strict = stepAt(fieldOf("lab", "list"), { requireAction: true, strict: true });
+    await onPage("click", entry(true));
+    assert.equal(strict.advanced(), 0, "-Strict takes no click of a script");
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */

@@ -5,13 +5,13 @@ import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { watchRedo } from "./redo.js";
-import { isReady, isRight, isWrong, mustAct, watchSilent } from "./steps.js";
+import { instructionOf, isReady, isWrong, mustLeave } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
+import { watchAction } from "./watchAction.js";
 import { followElement, watchPage } from "./watchPage.js";
 
 // a click of the reader may already lead to the next page; only when it does not, the tour goes there
@@ -97,7 +97,7 @@ class Tour {
     }
 
     #wrong(step, isValue) {
-        // whoever does a step again may have to leave the right value first
+        // whoever ticks a box again has to untick it first
         if (isValue && this.#run?.mayLeave) this.#run.mayLeave = false;
         else if (!this.#run?.busy) this.#nudge(step.feedback || this.#labels.actionNeeded);
     }
@@ -207,18 +207,16 @@ class Tour {
     }
 
     /** Tells the reader what to do in a step and follows it, unless nothing is left to do. */
-    #ask(target, step, popover) {
+    #ask(target, own, popover) {
         const run = this.#run;
-        const isAsked = Boolean(target) && mustAct(step, this.#props);
-        run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons: step.buttons ?? this.#props.buttons, isAsked });
-        run.mayLeave = isAsked && !run.isReady && isRight(target, step);
+        const { buttons, requireAction } = this.#props;
+        const step = { buttons, requireAction, ...own };
+        run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons: step.buttons });
+        run.mayLeave = !run.isReady && mustLeave(target, step);
         // driver.js holds the reader back as long as there is an instruction
-        const instruction = step.instruction ?? (isAsked ? this.#labels.actionNeeded : undefined);
-        if (instruction) popover.instruction = run.isReady ? undefined : asHtml(instruction);
-        if (!target) return;
-        const done = () => run.driver.advance();
-        watchSilent(target, step, run.step.signal, { done, onWrong: () => this.#wrong(step, true) });
-        if (run.mayLeave) watchRedo(target, step, run.step.signal, done);
+        const instruction = instructionOf(step, this.#labels);
+        if (instruction) popover.instruction = run.isReady ? undefined : instruction;
+        if (target) watchAction(target, step, { signal: run.step.signal, isAsked: !run.isReady, done: () => run.driver.advance(), onWrong: () => this.#wrong(own, true) });
     }
 
     /** What the tour does at each turn of driver.js. */
