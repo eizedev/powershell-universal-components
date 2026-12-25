@@ -83,6 +83,7 @@ Describe 'Gantt demo module' {
                 @($chart.tasks.parent | Where-Object { $_ -and $_ -notin $ids }) | Should -BeNullOrEmpty -Because $name
                 @($chart.links | Where-Object { $_.source -notin $ids -or $_.target -notin $ids }) | Should -BeNullOrEmpty -Because $name
                 @($chart.tasks.type | Where-Object { $_ -and $_ -notin $chart.types.name }) | Should -BeNullOrEmpty -Because $name
+                @($chart.types | Where-Object { $_.label -ceq $_.name }).name | Should -BeNullOrEmpty -Because 'the reader sees the label'
             }
         }
         It 'plans without a broken dependency on a <day>, and nothing has progress before it began' -ForEach @(

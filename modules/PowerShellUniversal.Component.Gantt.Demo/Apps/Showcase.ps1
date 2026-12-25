@@ -17,7 +17,7 @@ $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
 # PSU leaves no space between a text and what follows it
 $introStyle = @{ marginBottom = '16px' }
 # of the pages Change and Migration
-$taskTypes = [ordered]@{ plan = 'Planning'; work = 'Work'; test = 'Test' }
+$planTypes = [ordered]@{ plan = 'Planning'; work = 'Work'; test = 'Test' }
 
 #region Change data
 # Day and Days: the first day from today, and the length in days; 0 is a milestone. After: what has to end before
@@ -32,9 +32,9 @@ firewalls,Update the firewalls,task,work,window,3,3,0,approved
 switches,Replace the switches,task,work,window,4,3,0,approved
 servers,Move the servers,task,work,window,7,3,0,firewalls switches
 after,After the change,summary,,,10,6,,
-test,Test with the departments,task,test,after,10,4,0,servers
-document,Update the documentation,task,plan,after,11,4,0,servers
-closed,Change closed,milestone,test,after,15,0,,test document
+document,Update the documentation,task,plan,after,10,4,0,servers
+test,Test with the departments,task,test,after,11,4,0,servers
+closed,Change closed,milestone,test,after,15,0,,test
 '@ | ConvertFrom-Csv | ConvertTo-UDGanttData -DependsOn { (-split $_.After) -ne '' } -Start { $today.AddDays($_.Day) } -End {
     if ($_.Kind -ne 'milestone') { $today.AddDays([int]$_.Day + $_.Days - 1) }
 }
@@ -117,11 +117,12 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Change' -Url '/change' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text 'A change on one page: what comes before it, what waits for what, and where it stands today.'
-        New-UDGantt -Id 'change' -Tasks $changeTasks -Types $taskTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
+        New-UDGantt -Id 'change' -Tasks $changeTasks -Types $planTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
     }
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
-            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or click it and choose Edit. On a phone, tap a task and use Edit. Changes are kept for your session only.')
+            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or double-click it for its form. The details start collapsed: "Show details" in the strip beside the chart opens them, ' +
+            'below the chart on a phone. Then a click on a task shows them, with a button to edit it. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
@@ -139,7 +140,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
         $chart = @{
             Id = 'migration'; Tasks = ConvertTo-MigrationTask -Plan $Session:GanttMigration; Links = @($Session:GanttMigration.Links.Values)
-            Types = $taskTypes; Columns = [ordered]@{ title = @{ width = 200 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true
+            Types = $planTypes; Columns = [ordered]@{ title = @{ width = 240 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true; PanelCollapsed = $true
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }
@@ -170,7 +171,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                     New-UDForm -Id 'new-task' -SubmitText 'Add' -Content {
                         New-UDTextbox -Id 'new-title' -Label 'Title' -FullWidth
                         New-UDSelect -Id 'new-type' -Label 'Type' -DefaultValue 'work' -FullWidth -Option {
-                            foreach ($name in $taskTypes.Keys) { New-UDSelectOption -Name $taskTypes[$name] -Value $name }
+                            foreach ($name in $planTypes.Keys) { New-UDSelectOption -Name $planTypes[$name] -Value $name }
                         }
                         New-UDTextbox -Id 'new-start' -Label 'Start (yyyy-MM-dd)' -Value (Get-Date).ToString('yyyy-MM-dd') -FullWidth
                         New-UDTextbox -Id 'new-days' -Label 'Length in days' -Value '5' -FullWidth

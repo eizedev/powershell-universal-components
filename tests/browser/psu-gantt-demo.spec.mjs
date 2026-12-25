@@ -11,6 +11,9 @@ const bar = (chart, title) => chart.locator(".wx-bar", { has: chart.page().locat
 /** A row of the table by its title. */
 const row = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
 
+/** The details of the Migration page start collapsed. */
+const openDetails = (chart) => chart.getByRole("button", { name: "Show details" }).click({ timeout: 30000 });
+
 async function drag(page, target, dx) {
     await target.scrollIntoViewIfNeeded();
     const box = await target.boundingBox();
@@ -43,7 +46,10 @@ test.describe("Gantt demo showcase on PSU", () => {
         const chart = page.locator("#migration");
         const task = bar(chart, "Move the file servers");
         await task.waitFor({ timeout: 30000 });
+        // a click alone shows no details
         await row(chart, "Move the file servers").click();
+        await expect(chart.locator(".udgt-panel-title")).toHaveCount(0);
+        await openDetails(chart);
         const range = chart.locator(".udgt-panel");
         const before = await range.innerText();
         await drag(page, task, 60);
@@ -54,7 +60,8 @@ test.describe("Gantt demo showcase on PSU", () => {
         await page.goto(`${base}/roadmap`);
         await page.locator("#roadmap .wx-bar").first().waitFor({ timeout: 30000 });
         await page.goto(`${base}/migration`);
-        await row(chart, "Move the file servers").click({ timeout: 30000 });
+        await openDetails(chart);
+        await row(chart, "Move the file servers").click();
         await expect.poll(() => range.innerText()).toBe(after);
         expect(errors).toEqual([]);
     });
@@ -64,6 +71,7 @@ test.describe("Gantt demo showcase on PSU", () => {
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
         await bar(chart, "Set up the cluster").waitFor({ timeout: 30000 });
+        await openDetails(chart);
         await row(chart, "Set up the cluster").click();
         await chart.getByRole("button", { name: "Add task" }).click();
         const form = chart.getByRole("dialog", { name: "New task" });
@@ -90,7 +98,8 @@ test.describe("Gantt demo showcase on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
-        await row(chart, "Order the hardware").click({ timeout: 30000 });
+        await openDetails(chart);
+        await row(chart, "Order the hardware").click();
         const panel = chart.locator(".udgt-panel");
         await panel.getByRole("button", { name: "Edit", exact: true }).press("Enter");
         const form = chart.getByRole("dialog", { name: "Edit task" });
@@ -122,7 +131,8 @@ test.describe("Gantt demo showcase on PSU", () => {
     test("Migration: a changed form asks before it closes, an unchanged one closes at once", async ({ page }) => {
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
-        await row(chart, "Set up the cluster").click({ timeout: 30000 });
+        await openDetails(chart);
+        await row(chart, "Set up the cluster").click();
         const edit = chart.locator(".udgt-panel").getByRole("button", { name: "Edit", exact: true });
         const form = chart.getByRole("dialog", { name: "Edit task" });
         await edit.click();
