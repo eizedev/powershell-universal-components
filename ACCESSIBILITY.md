@@ -51,6 +51,9 @@ Each module wraps a library and offers what that library offers.
     error, and after a failed list to its Try again button.
   - A line under a field with a list says in text whether it waits, loads or has failed.
   - The marks that turn while something loads stand still for readers who asked for reduced motion.
+- **Tour**: `New-UDTour` moves the focus into its window with each step and back at the end. The arrow
+  keys lead through it, Escape ends it, and messages are read aloud
+  ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/tour/themes/#keyboard-and-screen-readers)).
 
 ## How it is checked
 
@@ -85,6 +88,7 @@ The PowerShell Universal versions and browsers under
   button leaves the enlarged view ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
 - The survey form is not tested with a screen reader. The field types that only a definition offers, such as a drawn
   signature, a ranking or a matrix, are not checked with a keyboard either.
+- The tour module is not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier

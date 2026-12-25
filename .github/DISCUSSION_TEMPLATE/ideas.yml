@@ -14,6 +14,7 @@ body:
         - EventCalendar
         - Perspective
         - Survey
+        - Tour
         - A new module
         - Several or the site
   - type: textarea

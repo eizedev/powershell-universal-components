@@ -1,0 +1,96 @@
+---
+description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFinished, where it is remembered, the commands for a running tour, events, Get-UDElement and security."
+---
+
+# Start, remember and control
+
+## Start
+
+| What starts it | How |
+| --- | --- |
+| the reader's first visit | `New-UDTour -AutoStart` |
+| a button or another script | `Start-UDTour -Id 'welcome'`; `-Step` starts at a step's `-Name` |
+| a hint or a checklist item | `-Tour 'welcome'` |
+
+One tour runs at a time. A second one with `-AutoStart` waits until the first has ended.
+
+## Who sees it again?
+
+With `-AutoStart`, a tour starts once per reader. A tour that was closed early counts as seen.
+
+- `-RepeatUntilFinished` brings a closed tour back on the next visit, at the step where the reader left,
+  until it is finished.
+- `-Version '2'` shows a changed tour to everyone once more.
+- `Reset-UDTour -Id 'welcome'` forgets it for the reader on the page.
+
+## Where it is remembered
+
+Tours, hints and checklists remember in the browser's local storage. So each browser and device
+remembers for itself, and a reader who clears the browser's data sees the tour again.
+
+Do several people share one browser and sign in to PSU? `-StorageKey $User` keeps them apart. It becomes
+part of the entry's name, so anyone who uses this browser can read it.
+
+`-Storage None` remembers nothing beyond the page.
+
+## Commands
+
+They work in the script of a component or a handler, for the reader who caused it.
+
+| Command | What it does |
+| --- | --- |
+| `Start-UDTour`, `Stop-UDTour` | starts or ends a tour; ended this way, it does not count as seen |
+| `Step-UDTour` | goes on, as the button Next does |
+| `Show-UDTourMessage` | shows a message in the current step |
+| `Reset-UDTour` | forgets that the reader has seen it |
+| `Show-UDHighlight`, `Hide-UDHighlight` | [highlights](hints.md#highlights) |
+| `Set-UDHintGroup` | [hints](hints.md#hints) |
+| `Set-UDChecklist` | [checklist](checklist.md) |
+
+## Events
+
+Each takes a script block, which runs in PSU with the browser's data in `$EventData`.
+
+| Parameter | Runs | `$EventData` |
+| --- | --- | --- |
+| `New-UDTour -OnStart`, `-OnStep` | when the tour starts, and with each step | id, step (its `-Name`), index (from 0), count |
+| `New-UDTour -OnFinish` | at the end | the same, and reason: `finished` |
+| `New-UDTour -OnClose` | when it ended early | the same; reason is `close`, `escape`, `overlay` or `stopped` |
+| `New-UDTourStep -OnEnter` | before the step shows | id, step, index, count |
+| `New-UDTourStep -OnCheck` | before the tour goes on | the same, and value |
+| `New-UDHighlight -OnShow`, `-OnHide` | when it shows and ends | id, element; `-OnHide` also reason |
+| `New-UDHintGroup -OnOpen`, `-OnDismiss` | when a hint opens, and with its button | id, hint |
+| `New-UDChecklist -OnItemComplete`, `-OnComplete` | when an item or all are done | id, item, completed, done, total |
+| `New-UDChecklistItem -OnClick` | on a click | the same |
+
+Where do readers give up? `-OnClose` knows the step:
+
+```powershell
+New-UDTour -Id 'welcome' -AutoStart -Steps $steps -OnClose {
+    Write-Information "Tour $($EventData.id): left at step $($EventData.index + 1) of $($EventData.count)"
+}
+```
+
+## Get-UDElement
+
+`Get-UDElement -Id <id>` returns the state on the reader's page:
+
+| Component | Keys |
+| --- | --- |
+| Tour | `active`, `state` (`running`, `finished`, `closed`, `stopped` or `$null`), `step`, `index`, `count` |
+| Highlight | `active`, `element` |
+| Hint group | `visible`, `open`, `dismissed` |
+| Checklist | `open`, `completed`, `done`, `total` |
+
+`state` is about this visit to the page, not about what the browser remembers.
+
+## Security
+
+- A tour is help, not a lock. A reader can end it, skip a step or change what the browser remembers.
+  Check rights and values in the script that does the work, not in `-OnCheck`.
+- `$EventData` comes from the browser. Treat it like user input.
+- Titles and texts show as plain text, also when they come from your data.
+- A checklist item opens only pages of the app and addresses with `http://` or `https://`.
+- The module makes no network requests of its own.
+
+Next: [Themes and accessibility](themes.md), [Reference](reference.md).

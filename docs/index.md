@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, and forms that hand their answers to PowerShell.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, and guided tours.
 ---
 
 # Components for PowerShell Universal apps
@@ -20,6 +20,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Event calendar**](eventcalendar/index.md)<br>`New-UDEventCalendar`: a planning calendar with a resource timeline and a detail panel per event.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
+- [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, hints and a checklist that explain an app to its readers.
 
 </div>
 
@@ -140,6 +141,23 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 
 [Survey overview](survey/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](survey/demo.md){ .md-button }
+
+## Tour
+
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. A step can wait until the reader has done it. Hints, highlights and a checklist come with it.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Tour
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
+
+![A tour in the light theme: the welcome tour of a machine portal points at the search field, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
+![A tour in the dark theme: the welcome tour of a machine portal points at the search field, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
+
+[Tour overview](tour/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](tour/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

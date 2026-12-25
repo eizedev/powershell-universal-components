@@ -13,6 +13,7 @@ body:
         - EventCalendar
         - Perspective
         - Survey
+        - Tour
         - Several or the site
     validations:
       required: true

@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar and the survey form go into the page, as
- * in PSU (perspective.js, eventcalendar.js and survey.js say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form and the tour go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js and tour.jsx say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -30,7 +30,7 @@ const EVENTS = {
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, tour) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -102,6 +102,8 @@ function propsOf(example, el, listScripts) {
             props[key] = (data) => showEvent(el, name, data);
         }
     }
+    // an example of the tour module holds several components, each with its own events
+    if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
     // -TemplateStore: no server here, so the store holds nothing yet
     if (props.onListTemplates) props.onListTemplates = async () => [{ templates: "[]", failed: false }];
     return props;
@@ -134,6 +136,10 @@ const COMPONENTS = {
     survey: async () => {
         const m = await import(/* webpackChunkName: "survey" */ "./survey.js");
         return { Component: m.default, pageStyles: m.pageStyles, listScripts: m.listScripts };
+    },
+    tour: async () => {
+        const m = await import(/* webpackChunkName: "tour" */ "./tour.jsx");
+        return { Component: m.default, pageStyles: m.pageStyles };
     },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");

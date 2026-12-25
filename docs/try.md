@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid and a form to click, filter and fill in."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form and a guided tour to click, filter and fill in."
 hide:
   - toc
 ---
@@ -70,3 +70,13 @@ which has none, and that step is gone.
 [The code and how it works](survey/dependencies.md) · [Survey overview](survey/index.md)
 
 --8<-- "examples/more-survey.md"
+
+## Tour
+
+How does a new colleague find their way around? Click Show me around. The arrow keys lead on, Escape ends it.
+
+<div class="psu-example" data-example="how-does-a-new-colleague-find-their-way-around"></div>
+
+[The code and how it works](tour/index.md#how-does-a-new-colleague-find-their-way-around) · [Tour overview](tour/index.md)
+
+--8<-- "examples/more-tour.md"

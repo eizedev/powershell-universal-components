@@ -16,6 +16,7 @@ body:
         - EventCalendar
         - Perspective
         - Survey
+        - Tour
         - A new module
         - Several or the site
     validations:

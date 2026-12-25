@@ -1,0 +1,109 @@
+---
+description: "Steps of New-UDTour: what a step points at, action steps that wait for a click or a value, checks in PowerShell, tours over several pages, steps in modals and tabs, elements that load later."
+---
+
+# Steps
+
+A tour is a list of `New-UDTourStep`. Each needs a `-Title`, a `-Text` or `-Content`.
+
+## What a step points at
+
+`-Element` takes the `-Id` of a PSU component, or a CSS selector such as `.MuiAppBar-root` for something
+without an id.
+
+- `New-UDDynamic` has no element of its own. Name a component inside it.
+- In a table, give the cell a component with an id: `New-UDTableColumn -Render { New-UDChip -Id "state-$($EventData.Name)" ... }`.
+- For a text box or a list, the light takes in the whole field with its label.
+
+`-Side` and `-Align` say where the window stands. It moves when there is no room. The page scrolls to the
+element: `-ScrollTo` says where it comes to rest.
+
+An element may load later. The tour waits ten seconds for it, or as long as `-WaitForElement` says. After
+that the window shows in the middle of the page. `-WhenMissing Skip` leaves the step out instead.
+
+## Steps the reader does
+
+--8<-- "examples/how-does-someone-learn-a-form-by-using-it.md"
+
+`-Instruction` says what to do, and Next waits until it is done. `-AdvanceOn` says what counts:
+
+| `-AdvanceOn` | Goes on when the reader |
+| --- | --- |
+| `Click`, `DoubleClick`, `RightClick` | clicks the element |
+| `Change` | leaves a changed text box, or chooses in a list, a date picker, a checkbox or a switch |
+| `Input` | types, with every key |
+| `KeyPress` | presses a key; `-Key Enter` names it |
+| `Focus`, `Leave` | goes into the field or leaves it |
+| `Submit` | sends the form |
+
+- `-ExpectedValue` takes the values that are right. A list has the text it shows, a switch `true` or
+  `false`. `-ExpectedPattern` takes a regular expression. Neither looks at upper and lower case.
+- `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
+- `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.
+- The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and
+  `-Interaction Page` opens the whole page.
+
+## Checks in PowerShell
+
+`-OnCheck` runs on the server when the reader goes on. Return `$false` or a text, and the reader stays on
+the step. The text shows in the window:
+
+```powershell
+New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
+    if (Get-Machine -Name $EventData.value) { "$($EventData.value) is taken. Please type another name." }
+}
+```
+
+`$EventData.value` is what the element holds. When the script throws, the reader stays, and the window
+says that it could not be checked.
+
+An action whose end only your script knows goes on with `Step-UDTour`. `-From` names the step, so a second
+click does not skip one:
+
+```powershell
+New-UDTourStep -Name 'send' -Element 'send' -Title 'Send it' -Instruction 'Click Order.'
+New-UDButton -Id 'send' -Text 'Order' -OnClick {
+    if (Send-Order) { Step-UDTour -Id 'firstOrder' -From 'send' }
+    else { Show-UDTourMessage -Id 'firstOrder' -Text 'The order did not go through. Please try again.' }
+}
+```
+
+## Several pages
+
+`-Page` names the page of the app a step is on, such as `/orders`, without the app's own address. The tour
+opens the page and goes on there.
+
+The tour has to be on each of these pages. Put `New-UDTour` into a script that every page runs, or into the
+app's header. The [showcase app](demo.md) does the first:
+
+```powershell
+New-UDPage -Name 'Orders' -Url '/orders' -Content {
+    . $guide    # the file with New-UDTour
+    # ...
+}
+```
+
+When a click on the element opens the next page itself, the tour follows it. A reader who goes to another
+page on their own ends the tour. It does not count as seen then.
+
+## Modals and tabs
+
+`-OnEnter` runs before a step shows, and can open what the step points at:
+
+```powershell
+New-UDTour -Id 'restart' -Steps {
+    New-UDTourStep -Element 'restartButton' -Title 'Restart' -Text 'It asks for a reason.'
+    New-UDTourStep -Element 'reason' -Title 'Reason' -Text 'One line is enough.' -OnEnter {
+        Show-UDModal -Content { New-UDTextbox -Id 'reason' -Label 'Reason' }
+    }
+} -OnFinish { Hide-UDModal } -OnClose { Hide-UDModal }
+```
+
+When the reader goes back, `-OnEnter` of the earlier step runs again.
+
+## PSU components in a window
+
+`-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
+a line break stays, and HTML shows as it is written.
+
+Next: [Hints and highlights](hints.md), [Start, remember and control](events.md).

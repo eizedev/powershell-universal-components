@@ -87,7 +87,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo"]
+        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,6 +116,9 @@ jobs:
       - name: Survey form and the showcase's conditions on the module's survey-core, and what the module takes from it (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Survey'
         run: node build/test-without-skips.js tests/js/survey-form.test.js tests/js/survey-answers.test.js tests/js/survey-addresses.test.js tests/js/survey-upstream.test.js tests/js/survey-demo-rows.test.js
+      - name: driver.js still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Tour'
+        run: node build/test-without-skips.js tests/js/tour-upstream.test.js
       # needs the module's packages, which only this job installs; selects the Describe "Build-Module.ps1
       # with the pivot module" of tests/powershell/Build-Module.Tests.ps1 by name: pivotkit-core's schema
       # files of the bundle's version, pivotkit-react's tip ids

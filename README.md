@@ -9,7 +9,7 @@
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
   charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell, and forms that hand their answers to your script.
+  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, and guided tours.
 </p>
 
 <p align="center">
@@ -84,6 +84,16 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
 - Showcase app with a server request, an order of several servers, a form from a table and a form from a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
+
+### Tour
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-machines-dark.png"><img src="docs/assets/tour-showcase-machines-light.png" alt="Tour: a step of a welcome tour points at the search field of a machine portal, the rest of the page is dimmed" width="100%"></picture>
+
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. A step can wait until the reader has done it. Hints, highlights and a checklist come with it.
+
+- [Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)
+- Showcase app, a machine portal that explains itself: [Docs](https://powershell-universal-components.eize.dev/tour/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo)
 
 ## Quick start
 

@@ -41,13 +41,24 @@ function onEscapeInModal(signal, leave) {
     }, { capture: true, signal });
 }
 
+/**
+ * Puts the focus back where the reader was before the tour. driver.js remembers the button of the window
+ * before instead, which is gone by then. A reader who is in a field already stays there.
+ */
+function returnFocus(origin) {
+    setTimeout(() => {
+        const { activeElement, body } = document;
+        if (!activeElement || activeElement === body) origin?.focus?.({ preventScroll: true });
+    }, 0);
+}
+
 class Tour {
     #id;
     // the component on the page: its props, its element and its place for PSU components
     #place = null;
     #attached = false;
     #leaving = 0;
-    // the tour while it runs: { driver, index, away, step, busy, reason }
+    // the tour while it runs: { driver, index, origin, away, step, busy, reason }
     #run = null;
     #ended = null;
 
@@ -96,8 +107,9 @@ class Tour {
     }
 
     async #finish(reason) {
-        const { index } = this.#run;
+        const { index, origin } = this.#run;
         this.#put(false);
+        returnFocus(origin);
         const state = reason === "done" ? "finished" : LEFT.has(reason) ? "closed" : "stopped";
         this.#ended = state;
         const props = this.#props;
@@ -200,7 +212,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ place: this.#place, props, labels: this.#labels, onWrong: (step) => this.#wrong(step) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, away, step: null, busy: false, reason: null };
+        this.#run = { driver, index, origin: document.activeElement, away, step: null, busy: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscapeInModal(away.signal, () => {

@@ -1,0 +1,52 @@
+---
+description: "New-UDChecklist: first steps in a corner of a PSU app that tick themselves off when a tour is finished, a page was opened or a script says so."
+---
+
+# Checklist
+
+A checklist keeps a reader's first steps at hand. It opens from a button in a corner of the page and
+remembers what is done.
+
+## What does a new colleague do first?
+
+--8<-- "examples/what-does-a-new-colleague-do-first.md"
+
+Put the checklist on every page where it should show, as a [tour over several pages](steps.md#several-pages).
+
+## When is an item done?
+
+| The item has | A click | It is done |
+| --- | --- | --- |
+| `-Tour` | starts the tour | when the tour is finished, however it was started |
+| `-Href` | opens the page, or a web address in a new tab | with the click |
+| `-OnClick` | runs the script | with the click |
+| `-NoAutoComplete` beside one of these | does the same | when a script says so |
+| `-AllowManual` | on the circle | with that click; another one takes the tick away |
+| `-Completed` | | from the start |
+
+When only your script knows that the work is done, it sets the tick:
+
+```powershell
+New-UDChecklist -Id 'firstSteps' -Items {
+    New-UDChecklistItem -Name 'order' -Title 'Order your first machine' -Href '/orders' -NoAutoComplete
+}
+New-UDButton -Text 'Order' -OnClick {
+    Send-Order
+    Set-UDChecklist -Id 'firstSteps' -Complete 'order'
+}
+```
+
+`Set-UDChecklist` reaches a checklist on the reader's current page. What your data already knows goes into
+`-Completed:$isDone` when the page is built.
+
+## The list and its button
+
+- `-Position` chooses the corner, `-OffsetX` and `-OffsetY` the distance to it.
+- `-Open` opens the list on the first visit. After that it is as the reader left it.
+- `-LauncherText`, `-CompleteTitle`, `-CompleteText` and `-CompleteLauncherText` set the texts.
+- `-HideWhenComplete` takes all of it away once everything is done.
+- `-NoLauncher` leaves the button out. A button of your own opens the list with `Set-UDChecklist -Open`.
+
+The list steps aside while a tour runs.
+
+Next: [Start, remember and control](events.md).
