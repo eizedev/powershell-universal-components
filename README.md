@@ -79,10 +79,10 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 ### Media
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-numbers-dark.png"><img src="docs/assets/media-numbers-light.png" alt="Media: four key figures of a server room, with the servers up by five and the open incidents down by two" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture>
 
-`New-UDNumber` shows key figures that roll to their value. `New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and
-`New-UDVideo` show pictures, PSU components and films. Each needs no card or style around it.
+`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and `New-UDVideo` show pictures, PSU components and films.
+`New-UDNumber` shows key figures that roll to their value. Each needs no card or style around it.
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
 - Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
