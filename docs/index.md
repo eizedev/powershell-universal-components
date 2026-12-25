@@ -136,8 +136,11 @@ Install-PSResource -Name PowerShellUniversal.Component.Survey
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
 
-![A survey form in the light theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-light.png#only-light)
-![A survey form in the dark theme: the last of three steps of a request for a virtual machine, with the cluster HAM-A of the chosen datacenter and the name web01](assets/survey-machine-dark.png#only-dark)
+![A survey form in the light theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-light.png#only-light)
+![A survey form in the dark theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-dark.png#only-dark)
+
+![A survey form in the light theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](assets/survey-form-incident-light.png#only-light)
+![A survey form in the dark theme: the first of three steps of an incident review, with a list, a rating from 1 to 5 and a text field](assets/survey-form-incident-dark.png#only-dark)
 
 [Survey overview](survey/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](survey/demo.md){ .md-button }
@@ -153,8 +156,11 @@ Install-PSResource -Name PowerShellUniversal.Component.Media
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
 
-![Media in the light theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-light.png#only-light)
-![Media in the dark theme: four key figures of a server room, with the servers up by five and the open incidents down by two](assets/media-numbers-dark.png#only-dark)
+![Media in the light theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-light.png#only-light)
+![Media in the dark theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-dark.png#only-dark)
+
+![Media in the light theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-light.png#only-light)
+![Media in the dark theme: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides](assets/media-carousel-dark.png#only-dark)
 
 [Media overview](media/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](media/demo.md){ .md-button }
