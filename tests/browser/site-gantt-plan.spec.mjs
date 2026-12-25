@@ -379,11 +379,13 @@ test("Gantt: a far date from a phase loaded on demand, or from the form, leaves 
         for (let n = 0; n < 12; n++) await zoomIn.click();
         expect(await cells()).toBeLessThan(100000 * 160);
     };
-    const far = RING.map((t) => (t.id === "h" ? { ...t, end: "9999-12-31" } : t));
-    await app.start([...TASKS, ...far], [{ source: "a", target: "b" }], { scale: "Day" });
+    const far = RING.map((t) => (t.id === "h" ? { ...t, end: "9999-12-31", dependsOn: ["d"] } : t));
+    await app.start([...TASKS, ...far], [{ source: "a", target: "b" }], { scale: "Day", ...JSON_ONLY });
     await openRing(page, chart);
     await expect(row(chart, "Harbour")).toBeVisible();
     await expect(row(chart, "Alpha")).toBeVisible();
+    // the plan has the dependency that came with the phase
+    expect(await links(page, chart)).toEqual(["a>b FinishToStart", "d>h FinishToStart"]);
     await checkScale();
     expect((await app.read()).tasks).toHaveLength(TASKS.length + 2);
     await app.start(TASKS, [], { scale: "Day" });
@@ -445,5 +447,21 @@ test("Gantt: the export holds the tasks the search shows, and the roadmap offers
     await page.keyboard.press("Delete");
     await bar(chart, "Delta").dblclick();
     await expect(chart.locator("dialog")).toHaveCount(0);
+    expect((await app.read()).calls).toBe(0);
+});
+
+test("Gantt: the form refuses a date that is none", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    await row(chart, "Delta").dblclick();
+    const form = chart.getByRole("dialog");
+    const end = form.getByLabel("End", { exact: true });
+    // what a browser's date field gives for a year of five digits
+    await end.evaluate((el) => {
+        el.type = "text";
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "12027-03-19");
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await form.locator("button[type=submit]").click();
+    await expect(end).toHaveAttribute("aria-invalid", "true");
     expect((await app.read()).calls).toBe(0);
 });

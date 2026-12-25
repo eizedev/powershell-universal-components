@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
-import { endAfter, isDay } from "./dates.js";
+import { endAfter, isDay, parseDate } from "./dates.js";
 import { LINK_NAMES } from "./labels.js";
 import { KINDS } from "./tasks.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
@@ -74,8 +74,8 @@ function problemsOf(form, values, labels) {
     const percent = form.isNew || milestone || (progress === "" ? values.kind === "summary" : Number(progress) >= 0 && Number(progress) <= 100);
     return {
         ...(values.title.trim() ? {} : { title: labels.required }),
-        ...(form.summed || values.start ? {} : { start: labels.required }),
-        ...(form.summed || milestone || end ? {} : { end: labels.required }),
+        ...(form.summed || parseDate(values.start) ? {} : { start: labels.required }),
+        ...(form.summed || milestone || parseDate(end) ? {} : { end: labels.required }),
         ...(!form.summed && end && values.start && end < values.start ? { end: labels.endBeforeStart } : {}),
         ...(percent ? {} : { progress: labels.progressRange })
     };
@@ -120,7 +120,7 @@ export default function TaskForm({ form: { draft: before, ...form }, types, labe
     };
     const date = (name, label) => (
         <Field label={label} error={problem[name]} hint={format(values[name])}>
-            {(field) => <input {...field} className="udgt-input" type={dateType} value={values[name] ?? ""} onChange={(e) => (name === "start" ? moveStart(e.target.value) : set({ [name]: e.target.value }))} />}
+            {(field) => <input {...field} className="udgt-input" type={dateType} max={dateType === "date" ? "9999-12-31" : "9999-12-31T23:59"} value={values[name] ?? ""} onChange={(e) => (name === "start" ? moveStart(e.target.value) : set({ [name]: e.target.value }))} />}
         </Field>
     );
     useEffect(() => { draftRef.current = { values, saving }; }, [draftRef, values, saving]);

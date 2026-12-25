@@ -50,6 +50,7 @@ function ConvertTo-UDGanttTask {
     $further = [ordered]@{}
     foreach ($name in $Fields.Keys) {
         $field = Get-PSUComponentField -Row $Row -Map $Fields[$name]
+        if (@($field).Where({ $_ -is [scriptblock] })) { $field = $null }
         $further[$name] = if ($null -eq $field -or $field -is [string] -or $field -is [ValueType]) { $field } else { (@($field) | ForEach-Object { ConvertTo-PSUComponentText $_ }) -join ', ' }
     }
     [pscustomobject]@{

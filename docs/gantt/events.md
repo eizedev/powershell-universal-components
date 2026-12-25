@@ -184,7 +184,7 @@ put it where it belongs.
 | `-OnChange` | every `id` in `changes` and its `parent`; the `id` beside `index` when you save the order |
 | `-OnCreate` | `parent` and `target`; for `copyOf`, that the reader may see that task and every task you copy with it |
 | `-OnDelete` | `id` and every task below it in your store, `children` and `notLoaded` if you use them, and `changes` as above |
-| `-OnLinkChange` | for `update` and `delete`, both ends of the dependency your store has under `id`; for `add` and `update`, also `source` and `target`; for `add`, that your store has no dependency under `id` yet |
+| `-OnLinkChange` | `source` and `target` for every `change`, `delete` too; for `update` and `delete`, also both ends your store has under `id`; for `add`, that your store has no dependency under `id` yet |
 | `-OnTaskClick`, `-DetailContent`, `-LoadChildren` | that the reader may see the task `id` |
 | `-OnAction` | that `action` is one you declared, and that the reader may use it on `task` |
 

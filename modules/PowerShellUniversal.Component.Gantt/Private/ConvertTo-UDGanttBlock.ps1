@@ -31,7 +31,9 @@ function ConvertTo-UDGanttBlock {
         throw (New-UDGanttError '-Details must return a dictionary such as [ordered]@{ Owner = ...; Steps = ... }.' 'Details')
     }
     $isRow = { $args[0] -is [System.Data.DataRow] -or $args[0] -is [System.Data.DataRowView] -or $args[0].PSObject.BaseObject -is [System.Management.Automation.PSCustomObject] }
-    $isLink = { ($args[0]['url'] -or $args[0]['action']) -and $args[0]['url'] -isnot [scriptblock] -and $args[0]['action'] -isnot [scriptblock] }
+    # alone or in a list
+    $hasCode = { @($args[0]).Where({ $_ -is [scriptblock] }).Count -gt 0 }
+    $isLink = { $link = $args[0]; ($link['url'] -or $link['action']) -and -not @('url', 'action', 'text').Where({ & $hasCode $link[$_] }) }
     $blocks = foreach ($key in $Details.Keys) {
         $label = [string]$key
         $given = @(foreach ($value in $Details[$key]) { if ($null -ne $value -and '' -ne $value -and $value -isnot [System.DBNull]) { $value } })
@@ -48,7 +50,7 @@ function ConvertTo-UDGanttBlock {
             $columns = @($rows[0].PSObject.Properties.Name)
             # a list, since PowerShell would unroll the cells of a single row
             $cells = [System.Collections.Generic.List[object]]::new()
-            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { $cell = $row.$column; if ($cell -isnot [scriptblock]) { ConvertTo-PSUComponentText $cell } else { $null } })) }
+            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { $cell = $row.$column; if (& $hasCode $cell) { $null } else { ConvertTo-PSUComponentText $cell } })) }
             [pscustomobject]@{ label = $label; kind = 'table'; columns = $columns; rows = $cells.ToArray() }
         }
         elseif ($values.Count -gt 1) { [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-PSUComponentText $_ }) } }

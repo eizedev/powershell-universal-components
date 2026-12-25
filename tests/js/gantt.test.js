@@ -425,6 +425,28 @@ test("rows of a branch that come while a change is saved are in the plan after i
     assert.deepEqual([byId(tasks, "below")?.parent, byId(tasks, "a").text], ["lazy", "Build"]);
 });
 
+test("the scale makes room for a branch while the plan is still as it was", async () => {
+    const seen = [];
+    const [lazy, below] = [{ id: "lazy", title: "Site", start: "2027-01-04", end: "2027-01-08", hasChildren: true }, { id: "below", title: "Rack", start: "2027-01-05", end: "9999-12-31", dependsOn: ["b"] }];
+    const { svar, plan: chart, settled } = editable(toTasks([...ROWS, lazy], TYPES), [], {
+        props: { loadChildren: () => Promise.resolve(JSON.stringify([below])) }, convert: (rows) => toTasks(rows, TYPES),
+        makeRoom: (tasks) => seen.push(tasks.map((t) => t.id), JSON.stringify(chart.read()))
+    });
+    const before = JSON.stringify(chart.read());
+    svar.emit("request-data", { id: "lazy" });
+    await settled();
+    assert.deepEqual(seen, [["below"], before]);
+    assert.ok(chart.read().links.some((l) => l.source === "b" && l.target === "below"));
+});
+
+test("a plan PSU did not load is no empty plan", async () => {
+    const said = [];
+    const { plan: chart, settled } = editable(flat(), [], { props: { loadTasks: () => Promise.resolve("{}") }, loading: (state) => said.push(state), loaded: () => said.push("loaded") });
+    chart.load.loadTasks();
+    await settled();
+    assert.deepEqual(said, ["loading", "loadFailed"]);
+});
+
 test("the form learns whether its scripts ran, that its task is gone, and that its kind is fixed now", async () => {
     const tasks = flat();
     const answers = [FAILED, OK];
