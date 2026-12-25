@@ -45,6 +45,7 @@ that the window shows in the middle of the page. `-WhenMissing Skip` leaves the 
   reader did and went back to: its instruction is gone, and Next is free. Without the button Next, the step still waits
   for the action.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
+  There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
 - `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.
 - The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and

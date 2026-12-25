@@ -100,6 +100,8 @@ Describe 'What does not fit together' {
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
+        @{ Case = 'a class without a bracket'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '[a-[]]]' } }
+        @{ Case = 'a class in a class'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '[[-[a]]' } }
         @{ Case = 'a number that stands for a group'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '\1(a)' } }
         @{ Case = 'a control sign without its letter'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern 'a\c[b]' } }
         @{ Case = 'a group named in quotes'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern "(?<a>x)\k'a'" } }

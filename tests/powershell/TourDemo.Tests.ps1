@@ -84,6 +84,15 @@ Describe 'Tour demo module' {
                 (& $click).severity | Should -Be $case.Is -Because "$($case.Value)"
             }
         }
+        It 'takes only a name that is right and free in the tour, whatever the browser sends' {
+            # the step holds only the id of its script, so the script comes from the source
+            $guide = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:demo 'Apps' 'Guide.ps1'), [ref]$null, [ref]$null)
+            $check = $guide.Find({ $args[0] -is [System.Management.Automation.Language.ScriptBlockExpressionAst] -and $args[0].Parent.CommandElements[$args[0].Parent.CommandElements.IndexOf($args[0]) - 1].ParameterName -eq 'OnCheck' }, $true).ScriptBlock.GetScriptBlock()
+            foreach ($case in @{ Value = 'srv-new01'; Says = $null }, @{ Value = 'srv-web01'; Says = '*is taken*' }, @{ Value = "abc`n"; Says = 'Please*' }, @{ Value = @('srv-new01', 'srv-new02'); Says = 'Please*' }, @{ Value = $null; Says = 'Please*' }) {
+                $answer = $check.InvokeWithContext($null, [psvariable]::new('EventData', @{ value = $case.Value }))
+                if ($case.Says) { $answer | Should -BeLike $case.Says } else { $answer | Should -BeNullOrEmpty }
+            }
+        }
         It 'shows the code of every example' {
             foreach ($page in $script:shown.Keys) {
                 $codes = @($script:shown[$page] | Where-Object { $_.ContainsKey('code') })

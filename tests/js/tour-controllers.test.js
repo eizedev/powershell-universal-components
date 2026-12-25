@@ -295,6 +295,16 @@ test("a highlight without a word takes the focus off the button behind the dimme
     assert.equal(lightUp({ title: "Here" }), 0, "the window has the focus");
     assert.equal(lightUp({ focus: "None" }), 0);
     assert.equal(lightUp({}), 1);
+    globalThis.document.activeElement = null;
+});
+
+test("a highlight without a word leaves the focus in the element it lights up", (t) => {
+    const field = { blur: () => assert.fail("the reader types here") };
+    globalThis.document.activeElement = field;
+    t.after(() => (globalThis.document.activeElement = null));
+    createHighlight(place({ id: "look", element: "chip" })).run({ action: "show", changes: {} });
+    t.mock.method(globalThis.document.getElementById("chip"), "contains", (other) => other === field);
+    drivers.at(-1).options.onHighlighted();
 });
 
 test("a highlight without a word ends with a click on the page, whatever -OverlayClick says", () => {

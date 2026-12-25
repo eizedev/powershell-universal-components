@@ -46,7 +46,7 @@ another value that says nothing by itself. An empty `-StorageKey` writes a warni
 `<app>` is the app's base address, and `<key>` is there with `-StorageKey` only. So a new `-Id` or another
 address shows a tour to everyone again. An update of the module does not. While a tour changes the page, its step is in the tab's session storage.
 
-`-Storage None` remembers nothing but that step.
+`-Storage None` remembers that step, and the rest only until the page loads again.
 
 ## Commands
 

@@ -60,7 +60,7 @@ function New-UDHighlight {
         Runs when it shows. $EventData has id and element.
     .PARAMETER OnHide
         Runs when it ended. $EventData also has reason: close, escape, overlay, or stopped (a script,
-        -HideAfter, another highlight or tour that began, or the reader going to another page).
+        -HideAfter, another highlight or tour that began, or a page change that takes the highlight away).
     .PARAMETER Locale
         The language of the module's own texts, such as de-DE. Without it, the browser's. English and German are built in.
     .PARAMETER Labels

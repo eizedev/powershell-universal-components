@@ -26,7 +26,7 @@ Chosen option: the browser only, because a tour works there without a sign-in, a
 before the first window opens. The issue asks for the other places too; they are
 [#647](https://github.com/eizedev/powershell-universal-components/issues/647).
 
-- `-Storage LocalStorage` is the default, and `None` remembers nothing but the step of a tour on its way to another page.
+- `-Storage LocalStorage` is the default, and `None` keeps only the step of a tour on its way to another page once the page loads again.
 - Further places become further values of `-Storage`. An app that names none keeps the browser.
 
 ### Consequences

@@ -22,7 +22,7 @@ function Assert-UDTourPattern {
         [regex]::Match($plain, '\\(?:\d+|k(?:<\w+>|''\w+'')?|<\w+>|''\w+'')')
         [regex]::Match($plain, '\(\?(?!:|=|!|<=|<!|<[A-Za-z_]\w*>)[^)]?')
         # a class without some of its letters is one in .NET only
-        [regex]::Match($letters, '\[(?>\^?)[^\]\[]+-\[(?!\])')
+        [regex]::Match($letters, '\[[^\]]*-\[')
         # a bracket right after the start of a class: a letter in .NET, the end of the class in JavaScript
         [regex]::Match($letters, '^(?>[^\[]|\[(?!\^?\])\^?[^\]]+\])*(?<class>\[\^?\])').Groups['class']
         # .NET lets a start, an end or a word boundary repeat, a look back too
