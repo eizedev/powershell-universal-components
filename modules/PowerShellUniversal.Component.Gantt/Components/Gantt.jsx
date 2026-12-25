@@ -50,6 +50,23 @@ function Status({ loadState, shown, whole, matches, message, labels }) {
     return <p className="udgt-status" role="status" data-empty={empty || matches?.size === 0 ? "" : undefined}>{text}</p>;
 }
 
+/**
+ * The toolbar's first row. A phone has it behind a button (PlanBar.jsx). With nothing at its start it is left
+ * out, and its end stands in the second row.
+ * @returns {{dataBar: object, above: boolean, end: object | null}} the row, whether it stands above the chart, and what goes into the second one
+ */
+function firstRow({ props, types, reader, frame, narrow, labels, onExport }) {
+    const atEnd = { prefix: "udgt", Icon, labels, formats: reader.formats, onExport, frame };
+    const search = props.search === true;
+    const filterTypes = props.typeFilter === true ? types : [];
+    const above = !narrow && (search || filterTypes.length > 0);
+    return {
+        above,
+        dataBar: <DataBar {...atEnd} search={search} query={reader.query} onQuery={reader.setQuery} types={filterTypes} hidden={reader.hidden} onToggle={reader.toggle} />,
+        end: narrow || above ? null : <FrameCommands {...atEnd} />
+    };
+}
+
 /*
  * New-UDGantt: SVAR React Gantt with a toolbar (search, type filter, export, zoom, views) and a detail
  * panel. The props are those of New-UDGantt, camelCased by PSU.
@@ -90,23 +107,19 @@ export default function Gantt(props) {
     const locked = reader.saving.phase !== "";
     const withPanel = props.panel !== false;
     const range = rangeOf(current.tasks);
-    const atEnd = { prefix: "udgt", Icon, labels, formats: reader.formats, onExport: commands.onExport, frame };
-    const filterTypes = props.typeFilter === true ? types : [];
-    const dataBar = <DataBar {...atEnd} search={props.search === true} query={reader.query} onQuery={reader.setQuery} types={filterTypes} hidden={reader.hidden} onToggle={reader.toggle} />;
-    // with nothing at its start the first row is left out, and its end stands in the second
-    const oneRow = !narrow && props.search !== true && !filterTypes.length;
+    const { dataBar, above, end } = firstRow({ props, types, reader, frame, narrow, labels, onExport: commands.onExport });
     const context = { api, svar, host, lines, config, words, labels, locale, props, can, mode: theme.mode };
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
             style={props.style} data-narrow={narrow ? "" : undefined} data-enlarged={frame.enlarged ? "" : undefined} data-saving={locked ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
-            {!narrow && !oneRow && dataBar}
+            {above && dataBar}
             <div className="udgt-body" data-collapsed={frame.collapsed && withPanel ? "" : undefined} data-panel={withPanel ? undefined : "none"}>
                 {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
                 <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} locked={locked} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
                         branches={current.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
-                        narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)} end={oneRow && <FrameCommands {...atEnd} />}>
+                        narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)} end={end}>
                         {dataBar}
                     </PlanBar>
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
