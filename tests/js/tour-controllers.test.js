@@ -590,6 +590,12 @@ test("Next checks a value also without -Instruction, while a script always leads
     const changeTo = (value) => (tour, driver) => ((driver.getActiveElement = () => Object.assign(fieldOf(value), size)), click(tour, driver));
     assert.equal(await next(asks, "Lab", changeTo("")), 0, "the right value was there, and the reader deleted it");
     assert.equal(await next(asks, "Lab", changeTo("Paris")), 0);
+    assert.equal(await next(asks, "  ", click), 1, "spaces are no value");
+    for (const interaction of ["None", "Hover"]) assert.equal(await next({ interaction }, "Paris", click), 1, interaction);
+    assert.equal(await next({ interaction: "Page" }, "Paris", click), 0);
+    assert.equal(await next({}, "Paris", click, { ...size, disabled: true }), 1);
+    assert.equal(await next({}, "Paris", click, { ...size, readOnly: true }), 1);
+    assert.equal(await next({}, "Paris", click, { ...size, matches: () => false, textContent: "Paris" }), 1, "no field");
     const script = (tour) => tour.run({ action: "next" });
     assert.equal(await next(asks, "Paris", script), 1);
     assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
@@ -598,6 +604,22 @@ test("Next checks a value also without -Instruction, while a script always leads
     const both = (tour, driver) => (click(tour, driver), script(tour));
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => "taken" }), 1, "a script while the check runs");
     assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => true }), 1, "and only one step");
+});
+
+test("while -OnCheck runs, a second click asks nothing, and a restarted tour ignores its answer", async () => {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    const check = script();
+    const tour = tourOf({ steps: [{ title: "a", onCheck: "check" }, { title: "b" }], check });
+    tour.run({ action: "start" });
+    await settled();
+    drivers.at(-1).options.onNextClick();
+    drivers.at(-1).options.onNextClick();
+    assert.equal(check.waiting.length, 1);
+    tour.run({ action: "start" });
+    await settled();
+    check.waiting[0].resolve([]);
+    await settled();
+    assert.equal(tour.read().index, 0);
 });
 
 test("a script that leads on while -OnEnter runs does not overrule a later check", async () => {

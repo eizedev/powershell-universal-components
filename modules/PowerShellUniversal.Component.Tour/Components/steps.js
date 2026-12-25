@@ -1,6 +1,6 @@
 import { asHtml } from "./text.js";
 import { eventsOf, isKey, valueRule } from "./rules.js";
-import { findTarget, isSilent, isShown, OPENED_LISTS, valueOf, valuesOf } from "./target.js";
+import { findTarget, isSilent, isShown, isUsable, OPENED_LISTS, valueOf, valuesOf } from "./target.js";
 
 /*
  * The props of New-UDTour, New-UDTourStep and New-UDHighlight as driver.js' options. Only what the app set is
@@ -81,6 +81,9 @@ const expectsValue = (step) => (step.expectedValue !== undefined || step.expecte
 
 /** Whether what the element holds is still wrong for a step that asks for a value. */
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
+
+/** Whether the reader can put a wrong value right: not where -Interaction keeps them from the element. */
+export const canCorrect = (element, { interaction }) => isUsable(element) && !/^(none|hover)$/i.test(interaction ?? "");
 
 /** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
 export function isReady(element, step, { wasDone, buttons }) {

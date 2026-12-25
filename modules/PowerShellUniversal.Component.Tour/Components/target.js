@@ -69,6 +69,12 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
+/** Whether the reader can change the value of the element: it is in sight, with a field that takes one. */
+export function isUsable(element) {
+    const field = fieldIn(element);
+    return isShown(element) && Boolean(field) && !field.disabled && (!field.readOnly || isDatePicker(element));
+}
+
 /** Whether nothing is typed or chosen in the element. */
 export const isEmpty = (element) => valuesOf(element).every((value) => String(value ?? "").trim() === "");
 
