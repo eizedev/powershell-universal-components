@@ -51,7 +51,7 @@ export function createHints({ props, element, showContent }) {
 
     const { id } = props();
     // driver.js gives a beacon no id, so a class says whose it is
-    const mark = `udtour-hints-${id}`.replace(/\s+/g, "-");
+    const mark = `udtour-hints-${id}`.replace(/[\s_]/g, (sign) => `_${sign.charCodeAt(0)}_`);
     const markOf = (name) => `udtour-hint-${all().findIndex((hint) => hint.name === name)}`;
     const all = () => props().hints ?? [];
     const labels = () => labelsOf(props().locale, props().labels);

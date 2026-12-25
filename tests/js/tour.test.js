@@ -85,9 +85,11 @@ test("a key: the one the app names, or any that types", () => {
 
 test("the value of a radio group is the chosen button's, with its label", () => {
     const label = { textContent: " Paris " };
-    const group = (chosen) => ({ querySelectorAll: () => [1, 2, 3].map(() => ({ type: "radio" })), querySelector: (css) => (css.includes(":checked") ? chosen : null) });
-    assert.deepEqual(valuesOf(group({ value: "par", closest: () => label })), ["par", "Paris"]);
-    assert.deepEqual(valuesOf(group(null)), [""]);
+    const radio = (name, value, checked = false) => ({ type: "radio", name, value, checked, closest: () => label });
+    const group = (...radios) => ({ matches: () => false, querySelectorAll: () => radios, querySelector: () => null });
+    assert.deepEqual(valuesOf(group(radio("city", "ber"), radio("city", "par", true))), ["par", "Paris"]);
+    assert.deepEqual(valuesOf(group(radio("city", "ber"), radio("city", "par"))), [""]);
+    assert.deepEqual(valuesOf(group(radio("city", "ber"), radio("city", "par"), radio("size", "l", true), radio("size", "s"))), [""], "two groups: the first");
 });
 
 test("-OnCheck: $false or a text keeps the reader, everything else lets them go on", () => {
@@ -169,10 +171,11 @@ test("the store: parts and names that look alike stay apart", async () => {
 });
 
 test("the value of a form is its first field, never a password beside others", () => {
-    const form = (...types) => ({ matches: () => false, textContent: "Sign in", querySelectorAll: () => types.map((type) => ({ type, value: `a ${type}` })) });
+    const form = (...types) => ({ matches: () => false, textContent: "Sign in", querySelector: () => types[0], querySelectorAll: () => types.map((type) => ({ type, value: `a ${type}` })) });
     assert.equal(valueOf(form("password", "hidden", "text")), "a text");
     assert.equal(valueOf(form("text", "radio", "radio")), "a text");
-    assert.equal(valueOf(form("password", "password")), "Sign in");
+    assert.equal(valueOf(form("password", "password")), "", "not the labels");
+    assert.equal(valueOf(form()), "Sign in", "without a field, the text");
     assert.equal(valueOf(form("password")), "a password", "the step is about this field");
 });
 

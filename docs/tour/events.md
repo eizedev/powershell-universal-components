@@ -16,14 +16,15 @@ description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFin
 stays there and sees the tour once they open that page.
 
 One tour runs at a time. A second one with `-AutoStart` waits until the first has ended. One that a button, a
-hint or a checklist starts takes its place, and so does a highlight. The first then ends as `stopped`.
+hint or a checklist starts takes its place. A highlight and a tour end each other in the same way.
+The first then ends as `stopped`.
 
 ## Who sees it again?
 
 With `-AutoStart`, a tour starts once per browser. A tour that was closed early counts as seen.
 
 - `-RepeatUntilFinished` brings a closed tour back on the next visit, at the step where the reader left,
-  until it is finished.
+  until it is finished. Give the steps a `-Name`, so that it finds the step again when you add one before it.
 - `-Version '2'` shows a changed tour to everyone once more.
 - `Reset-UDTour -Id 'welcome'` forgets it for the reader on the page.
 
@@ -107,8 +108,10 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
   Check rights and values in the script that does the work, not in `-OnCheck`.
 - `$EventData` and the answer of `Get-UDElement` come from the browser. Treat them like user input: check the
   type too, since `-match` on a list is true when one entry fits.
-- `-OnCheck` gets what the element holds. For a form or a card that is its first field, never a password beside others.
-- Do not build an `-Element` from data others write: a text with a space or one of `# . [ ] > :` is a CSS selector.
+- `-OnCheck` gets what the element holds. For a form or a card that is its first field, never a password beside
+  others. So point the step at the one field you check.
+- Do not build an `-Element` from data others write: without such an `-Id` on the page, a text with a
+  space or one of `# . [ ] > :` is tried as a CSS selector.
 - The names of items and hints stay in the browser. Without `-Name`, an item has its title there: name it when the
   title says something about a person.
 - Titles and texts show as plain text, also when they come from your data.

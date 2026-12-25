@@ -36,12 +36,6 @@ export function findTarget(name) {
 
 const FIELDS = "input, textarea, select";
 
-/** The radio button that is on in a group, or null; undefined when the element is no group, such as a form with one in it. */
-function chosenRadio(element) {
-    const fields = [...element.querySelectorAll(FIELDS)];
-    return fields.length > 1 && fields.every(({ type }) => type === "radio") ? element.querySelector('input[type="radio"]:checked') : undefined;
-}
-
 /** The field of a component. Of several, such as in a form, the first one that is no secret. */
 function fieldIn(element) {
     if (element.matches(FIELDS)) return element;
@@ -49,12 +43,21 @@ function fieldIn(element) {
     return fields.length > 1 ? fields.find(({ type }) => type !== "password" && type !== "hidden") : fields[0];
 }
 
+/** The radio button that is on in the group of the element's field, or null; undefined when the field is in no group. */
+function chosenRadio(element) {
+    const field = fieldIn(element);
+    if (field?.type !== "radio") return undefined;
+    const group = [...element.querySelectorAll('input[type="radio"]')].filter(({ name }) => name === field.name);
+    return group.length > 1 ? (group.find(({ checked }) => checked) ?? null) : undefined;
+}
+
 /** What the reader entered in the element, as text: "true" or "false" for a checkbox. */
 export function valueOf(element) {
     const radio = chosenRadio(element);
     if (radio !== undefined) return radio?.value ?? "";
     const field = fieldIn(element);
-    if (!field) return element.textContent.trim();
+    // fields that are all secret say nothing, and neither do their labels
+    if (!field) return element.querySelector(FIELDS) ? "" : element.textContent.trim();
     return /^(checkbox|radio)$/.test(field.type) ? String(field.checked) : field.value;
 }
 

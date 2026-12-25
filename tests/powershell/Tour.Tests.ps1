@@ -98,6 +98,9 @@ Describe 'What does not fit together' {
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
         @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
         @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=(a))*b' } }
+        @{ Case = 'a look back with groups in groups that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a(b(c)))+x' } }
+        @{ Case = 'a look back with a bracket in it that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a\))+x' } }
+        @{ Case = 'the escape sign'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern 'a\e' } }
         @{ Case = 'two groups of one name'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<a>x)(?<a>y)' } }
         @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
@@ -109,7 +112,7 @@ Describe 'What does not fit together' {
 }
 
 Describe '-ExpectedPattern' {
-    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)' {
+    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)', '(?<=x\)+)y', '(?<!\(a\)+)b' {
         (New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern $_).expectedPattern | Should -Be $_
     }
 }

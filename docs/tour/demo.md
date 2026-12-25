@@ -40,7 +40,7 @@ After the tour, with the first hint open:
 
 ## How does someone learn a form?
 
-**Order** has a form with three fields. **Show me how** starts a tour that waits for the site, the name and the order:
+**Order** has a form with three fields. **Show me how** starts a tour that waits for the site and the order, and checks the name:
 
 - Another site than Lab gets a friendly message.
 - PowerShell checks the name. Try `srv-web01`, which is taken.
