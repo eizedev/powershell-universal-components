@@ -68,7 +68,7 @@ function LinkDetails({ link, locked, labels, onShow, onDeleteLink }) {
             <dl className="udgt-fields">
                 <dt>{labels.from}</dt><dd>{end(link.source)}</dd>
                 <dt>{labels.to}</dt><dd>{end(link.target)}</dd>
-                <dt>{labels.kind}</dt>
+                <dt>{labels.dependencyKind}</dt>
                 <dd>{labels[LINK_NAMES[link.type]]}{link.broken && <span className="udgt-broken">{misfit(labels, { type: link.type, source: link.source.text, target: link.target.text })}</span>}</dd>
             </dl>
             <div className="udgt-actions">

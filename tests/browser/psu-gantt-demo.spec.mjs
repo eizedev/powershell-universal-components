@@ -55,7 +55,7 @@ test.describe("Gantt demo showcase on PSU", () => {
         await drag(page, task, 60);
         await expect.poll(() => range.innerText()).not.toBe(before);
         const after = await range.innerText();
-        await expect(chart.locator(".udgt-status")).toHaveText(/^"Move the file servers": now .+, before .+\.$/);
+        await expect(chart.locator(".udgt-status")).toHaveText(/^"Move the file servers": now .+, was .+\.$/);
         await page.waitForLoadState("networkidle");
         await page.goto(`${base}/roadmap`);
         await page.locator("#roadmap .wx-bar").first().waitFor({ timeout: 30000 });

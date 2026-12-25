@@ -145,7 +145,8 @@ function rearrange(api, plan, id, key) {
     const { tasks } = plan.read();
     const siblings = tasks.filter((t) => (t.parent || 0) === (plan.task(id).parent || 0));
     const other = siblings.findIndex((t) => t.id === id) + (key === "ArrowUp" ? -1 : 1);
-    if (siblings[other]) api.exec("move-task", { id, mode: key === "ArrowUp" ? "up" : "down" });
+    // in a sorted table it does not move, and a line says why, also for the first and the last task
+    if (siblings[other] || plan.sorted()) api.exec("move-task", { id, mode: key === "ArrowUp" ? "up" : "down" });
 }
 
 /** Below the chart (a narrow container) the panel can be out of sight: a click scrolls it into view. */

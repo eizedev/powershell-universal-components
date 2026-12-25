@@ -556,7 +556,7 @@ test("Gantt: after a move the chart says what was there before, and how many tas
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS, [{ source: "a", target: "b" }], { scale: "Day" });
     await drag(page, chart, "Alpha");
-    await expect(status(chart)).toHaveText(/^"Alpha": now .+, before .*01.*03.*\.$/);
+    await expect(status(chart)).toHaveText(/^"Alpha": now .+, was .*01.*03.*\.$/);
     // the sign says what does not fit
     await row(chart, "Beta").click();
     await expect(chart.locator(".udgt-panel .udgt-broken")).toHaveText('"Beta" starts before "Alpha" ends.');
@@ -641,6 +641,17 @@ test("Gantt: with a finger a hold moves only the bar of the selected task", asyn
     await expect(bar(chart, "Alpha")).toHaveCSS("outline-style", "none");
     await hold();
     await expect.poll(async () => (await app.read()).calls).toBe(1);
+    // the first tap after it counts
+    await bar(chart, "Alpha").tap();
+    await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha");
+    // so does a tap where a bar that is not selected has its progress handle
+    await app.start([{ ...TASKS[0] }, { ...TASKS[1], progress: 50 }, ...TASKS.slice(2)], [], { scale: "Day" });
+    await bar(chart, "Beta").tap();
+    await page.waitForTimeout(700);    // the page scrolls to the panel
+    await bar(chart, "Alpha").scrollIntoViewIfNeeded();
+    const [handle, alpha] = [await bar(chart, "Alpha").locator(".wx-progress-marker").boundingBox(), await bar(chart, "Alpha").boundingBox()];
+    await page.touchscreen.tap(handle.x + handle.width / 2, alpha.y + alpha.height - 4);
+    await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha");
     // a finger beside a short bar takes it too
     await app.start(TASKS, [], { scale: "Month" });
     await expect(async () => {
@@ -650,6 +661,33 @@ test("Gantt: with a finger a hold moves only the bar of the selected task", asyn
         await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha", { timeout: 500 });
     }).toPass({ timeout: 8000 });
     await context.close();
+});
+
+test("Gantt: the progress handle of a task takes no press in the row below", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    // the handle stands in the middle of the first bar, over the second
+    await app.start([
+        { id: "a", title: "Alpha", start: "2027-03-01", end: "2027-03-10", progress: 50 },
+        { id: "b", title: "Beta", start: "2027-03-01", end: "2027-03-10", progress: 0 }
+    ], [], { scale: "Day" });
+    await bar(chart, "Alpha").click();
+    const handle = await bar(chart, "Alpha").locator(".wx-progress-marker").boundingBox();
+    const below = await bar(chart, "Beta").boundingBox();
+    expect(handle.y + handle.height).toBeLessThanOrEqual(below.y);
+    const x = handle.x + handle.width / 2;
+    await page.mouse.move(x, below.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, below.y + 2, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    const { tasks } = await app.read();
+    expect(tasks.map((t) => [t.progress, t.start === "2027-03-01"])).toEqual([[50, true], [0, false]]);
+    // the handle itself still sets the progress
+    await page.mouse.move(x, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, handle.y + handle.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await app.read()).tasks[0].progress).toBeGreaterThan(50);
 });
 
 test("Gantt: a week starts on Monday, and a weekend is shaded over the whole chart", async ({ page }) => {

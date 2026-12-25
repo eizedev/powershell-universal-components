@@ -4,7 +4,7 @@
 import { test, expect } from "@playwright/test";
 import { DAY, TASKS, RING, row, bar, status, saving, openWithStore, drag, openRing, shown, save, file } from "./gantt-store.mjs";
 
-for (const [end, says] of [["ok", /^"Delta": now .+, before .+\.$/], ["fail", 'The change to "Delta" could not be saved.'], ["lost", "It is not known whether the last change was saved. Reload the page to see what is stored."]]) {
+for (const [end, says] of [["ok", /^"Delta": now .+, was .+\.$/], ["fail", 'The change to "Delta" could not be saved.'], ["lost", "It is not known whether the last change was saved. Reload the page to see what is stored."]]) {
     test(`Gantt: while a change is saved the next one waits, then the chart shows what is stored (${end})`, async ({ page }) => {
         const { chart, app } = await openWithStore(page);
         await app.mode({ end, ms: 1500 });
@@ -41,7 +41,7 @@ for (const end of ["ok", "fail"]) {
         await app.remount();
         await expect(saving(chart)).toHaveText("Saving…");
         await expect(saving(chart)).toHaveText("");
-        await expect(status(chart)).toHaveText(end === "ok" ? /^"Delta": now .+, before .+\.$/ : 'The change to "Delta" could not be saved.');
+        await expect(status(chart)).toHaveText(end === "ok" ? /^"Delta": now .+, was .+\.$/ : 'The change to "Delta" could not be saved.');
         const { tasks, calls } = await app.read();
         expect(calls).toBe(1);
         const [year, month, day] = tasks.find((t) => t.id === "d").start.split("-");

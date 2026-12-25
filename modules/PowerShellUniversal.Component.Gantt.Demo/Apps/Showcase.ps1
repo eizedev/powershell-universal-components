@@ -270,7 +270,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
     }
     New-UDPage -Name 'Roadmap' -Url '/roadmap' -Content {
-        New-UDTypography -Variant body2 -Style $introStyle -Text 'The initiatives of a year, quarter by quarter. Click one for its goal and steps, or switch to the plan for the steps on the chart.'
+        New-UDTypography -Variant body2 -Style $introStyle -Text 'The initiatives of a year. Click one for its goal and steps, or switch to the plan for the steps on the chart.'
         $chart = @{
             Id = 'roadmap'; Tasks = $roadmapTasks; Views = 'Roadmap', 'Plan'; Types = [ordered]@{ security = 'Security'; platform = 'Platform'; service = 'Service' }
             Columns = [ordered]@{ title = @{ width = 260 }; owner = 'Owner'; budget = @{ label = 'Budget'; align = 'end'; format = 'currency:EUR' }; progress = @{} }

@@ -90,7 +90,7 @@ export function createPlan(latest) {
     const load = loading({ ...context, open, loaded });
 
     return {
-        read, settled, open, openAll, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt, load,
+        read, settled, sorted: context.sorted, open, openAll, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt, load,
         api: () => api,
         init: (svar) => {
             api = svar;
