@@ -169,6 +169,8 @@ of its own about the failure.
   opens. Leave out what readers must not see. A mapping you leave out takes the column of the same name.
   Rows that `-LoadTasks` or `-LoadChildren` returns without `ConvertTo-UDGanttData` can go to the browser with
   every property.
+- Filter the rows by what a reader may see before `ConvertTo-UDGanttData`. A filter behind it sees the task, not the
+  row: `Where-Object Owner -NE 'hr'` lets every task through, since the owner is in `fields.owner`.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
 - `$EventData` comes from the browser. Treat it like user input: the reader chooses every value in it, ids
   included. The chart checks no rights. Your script does, before it writes anything. Pass values to a query as parameters.

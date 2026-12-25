@@ -18,10 +18,11 @@ function ConvertTo-UDGanttData {
         ISO 8601 text (2026-12-14, 2026-12-14T22:00). A row without a start stays when other rows name it
         as their parent: it takes the dates of the tasks below it.
 
-        The tasks come back one by one, so Where-Object and Sort-Object work behind this command. A command that
-        makes new objects of them, such as Select-Object -Property, does not: the chart needs the tasks as they
-        are. -Tasks
-        also takes several results: -Tasks $servers, $clients. An id must be unique over all of them.
+        The tasks come back one by one, so Where-Object and Sort-Object work behind this command. They see the
+        task (title, type, fields.Owner), not the row: a comparison with a column the task does not have can let
+        every task through. So filter the rows before this command by what a reader may see. Select-Object -Property
+        behind it makes other objects, which are no tasks. -Tasks also takes several results:
+        -Tasks $servers, $clients. An id must be unique over all of them.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id

@@ -6,8 +6,11 @@ namespace UDGantt
     /// The names are those of the browser. A value that can be missing is an object, since PowerShell turns
     /// $null into "" for a string.
     /// </summary>
-    public class Task_SUFFIX
+    public class Task_SUFFIX : System.ICloneable
     {
+        /// <summary>For PSObject.Copy(), which hands on the same object of a class without it.</summary>
+        public object Clone() { return MemberwiseClone(); }
+
         public string id { get; set; }
         public string title { get; set; }
         public object start { get; set; }

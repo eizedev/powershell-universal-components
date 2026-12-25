@@ -27,10 +27,21 @@ Describe 'ConvertTo-UDGanttData' {
         (& { $rows | ConvertTo-UDGanttData } | Where-Object id -EQ 'Sam').id | Should -Be 'Sam'
         (@($rows | ConvertTo-UDGanttData) | Where-Object id -EQ 'Sam').id | Should -Be 'Sam'
         @($rows | ConvertTo-UDGanttData) | Should -HaveCount 3
+        @($rows | ConvertTo-UDGanttData -Fields Owner).Where({ $_.fields.owner -eq 'Sam' }).id | Should -Be 'Sam'
+        (Get-Plan | Sort-Object id -Descending).id | Should -Be 'Sam', 'Noa', 'Kim'
+        (Get-Plan | Group-Object { $_.fields.owner }).Name | Should -Be 'Kim', 'Noa', 'Sam'
+        (Get-Plan)[1].id, (Get-Plan)[1].fields.owner | Should -Be 'Sam', 'Sam'
+    }
+    It 'keeps the day of a date with an offset that PowerShell read as the time of the server' {
+        $row = '{"Id":1,"Start":"2026-12-14T00:00:00+01:00"}' | ConvertFrom-Json
+        ($row | ConvertTo-UDGanttData -Start { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetimeoffset]$_.Start, 'Europe/Berlin') }).start | Should -Be '2026-12-14'
     }
     It 'makes tasks of a class: PowerShell Universal empties PSCustomObjects a script returns one by one' {
         $task = Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData
         $task.PSObject.BaseObject.GetType().FullName | Should -BeLike 'UDGantt.Task_*'
+        $copy = $task.PSObject.Copy(); $copy.title = 'changed'
+        $task.title | Should -Not -Be 'changed'
+        (New-UDGantt -Tasks $copy).tasks[0].PSObject.TypeNames | Should -Contain 'UDGantt.Task'
         $null -eq $task.end -and $null -eq $task.parent -and $null -eq $task.progress | Should -BeTrue
     }
     It 'writes a date of the rows in the details and the further columns without its decimals' {

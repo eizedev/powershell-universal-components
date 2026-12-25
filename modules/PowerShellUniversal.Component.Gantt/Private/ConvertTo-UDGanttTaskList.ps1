@@ -11,10 +11,10 @@ function ConvertTo-UDGanttTaskList {
     .EXAMPLE
         ConvertTo-UDGanttTaskList -InputObject $rows -Column 'title', 'owner'
     .OUTPUTS
-        System.Management.Automation.PSCustomObject[]
+        UDGantt.Task[]
     #>
     [CmdletBinding()]
-    [OutputType([pscustomobject[]])]
+    [OutputType('UDGantt.Task[]')]
     param([AllowNull()][object]$InputObject, [string[]]$Column)
     if ($null -eq $InputObject) { return , @() }
     # several results of ConvertTo-UDGanttData in one list, each a list of its own
