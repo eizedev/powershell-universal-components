@@ -388,7 +388,9 @@ test("Gantt: the frame's buttons share the row of the tools while nothing stands
     await page.keyboard.press("Escape");
     // too narrow for the texts: they stay, and the frame's buttons take a line of their own at the row's end
     await tools.evaluate((el) => { el.style.maxWidth = "700px"; });
-    await expect.poll(lines).toBe(2);
+    // the row is measured in the frame after its change
+    await expect(tools).toHaveAttribute("data-wrapped", "");
+    expect(await lines()).toBe(2);
     await expect(tools).not.toHaveAttribute("data-compact");
     expect(await whole()).toBe(true);
     const box = (name) => tools.getByRole("button", { name }).boundingBox();
@@ -397,7 +399,8 @@ test("Gantt: the frame's buttons share the row of the tools while nothing stands
     expect(frame.x + frame.width - full.x - full.width).toBeLessThan(20);
     await expect(tools.getByRole("button", { name: "Enlarge" }).locator(".udgt-label")).toHaveCSS("position", "static");
     await tools.evaluate((el) => { el.style.maxWidth = ""; });
-    await expect.poll(lines).toBe(1);
+    await expect(tools).not.toHaveAttribute("data-wrapped");
+    expect(await lines()).toBe(1);
     // narrower still: icons, and nothing is cut off
     for (const width of [1000, 920, 760, 620, 540]) {
         await page.setViewportSize({ width, height: 900 });
