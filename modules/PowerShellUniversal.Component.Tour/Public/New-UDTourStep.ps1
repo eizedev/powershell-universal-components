@@ -51,7 +51,8 @@ function New-UDTourStep {
         With -AdvanceOn KeyPress, the key that counts, such as Enter. Without it, any key but Tab, Escape, Shift and
         their like.
     .PARAMETER Strict
-        Counts only an action the reader really made, not one a script on the page fired.
+        Blocks the other mouse clicks on the element, such as a left click in a step that waits for a right click.
+        Works only when -AdvanceOn names nothing but Click, DoubleClick or RightClick.
     .PARAMETER Feedback
         What the window says when the value is wrong or the reader clicks elsewhere.
     .PARAMETER OnCheck
