@@ -57,7 +57,7 @@ function Status({ loadState, shown, whole, matches, message, labels }) {
 export default function Gantt(props) {
     const root = useRef(null);
     const host = useRef(null);
-    const frame = useFrame(root);
+    const frame = useFrame(root, props.panelCollapsed === true);
     const narrow = useNarrow(root);
     const theme = usePsuTheme();
     const [mounted] = useState(() => ({ tasks: props.tasks, links: props.links, now: new Date() }));

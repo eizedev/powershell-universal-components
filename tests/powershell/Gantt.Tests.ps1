@@ -21,6 +21,8 @@ Describe 'New-UDGantt' {
         $c.view | Should -Be 'plan'
         (ToJson $c.views) | Should -Be '["plan","roadmap"]'
         foreach ($list in 'tasks', 'links', 'types', 'columns', 'markers', 'holidays', 'export', 'actions') { (ToJson $c[$list]) | Should -Be '[]' -Because $list }
+        $c.panelCollapsed | Should -BeFalse
+        (New-UDGantt -PanelCollapsed).panelCollapsed | Should -BeTrue
         foreach ($on in 'panel', 'toolbar', 'tooltip', 'contextMenu', 'editor', 'confirmDelete', 'today', 'zoom') { $c[$on] | Should -BeTrue -Because $on }
         foreach ($key in 'start', 'date', 'scale', 'height', 'labels', 'onChange', 'loadTasks') { $c.ContainsKey($key) | Should -BeFalse -Because $key }
     }
@@ -45,6 +47,7 @@ Describe 'New-UDGantt' {
         @{ why = '-NoDeleteQuestion without -OnDelete'; call = { New-UDGantt -NoDeleteQuestion }; message = '-NoDeleteQuestion needs -OnDelete or -OnLinkChange.*' }
         @{ why = '-Actions without -OnAction'; call = { New-UDGantt -Actions open }; message = '-Actions needs -OnAction.*' }
         @{ why = '-ExportFileName without -Export'; call = { New-UDGantt -ExportFileName x }; message = '-ExportFileName needs -Export.*' }
+        @{ why = '-PanelCollapsed without a panel'; call = { New-UDGantt -NoPanel -PanelCollapsed }; message = '-PanelCollapsed needs the detail panel*' }
         @{ why = '-DetailContent without a panel'; call = { New-UDGantt -NoPanel -DetailContent ([Endpoint]::new({ })) }; message = '-DetailContent shows in the detail panel*' }
         @{ why = 'a view that is not offered'; call = { New-UDGantt -Views Plan -View Roadmap }; message = '-View Roadmap is not one of -Views.*' }
         @{ why = '-RoadmapDepth without the roadmap'; call = { New-UDGantt -Views Plan -RoadmapDepth 2 }; message = '-RoadmapDepth needs Roadmap in -Views.*' }

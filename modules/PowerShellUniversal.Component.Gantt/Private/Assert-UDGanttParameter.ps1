@@ -24,6 +24,7 @@ function Assert-UDGanttParameter {
     foreach ($name in 'Actions', 'DetailContent') {
         if ($Bound['NoPanel'] -and $Bound[$name]) { throw (New-UDGanttError ('-{0} shows in the detail panel, which -NoPanel leaves out.' -f $name) $name) }
     }
+    if ($Bound['NoPanel'] -and $Bound['PanelCollapsed']) { throw (New-UDGanttError '-PanelCollapsed needs the detail panel, which -NoPanel leaves out.' 'PanelCollapsed') }
     if ($Bound['Views'] -and $Bound['View'] -and $Bound['View'] -notin $Bound['Views']) { throw (New-UDGanttError ('-View {0} is not one of -Views.' -f $Bound['View']) 'View') }
     if ($Bound['RoadmapDepth'] -and $Bound['Views'] -and 'Roadmap' -notin $Bound['Views']) { throw (New-UDGanttError '-RoadmapDepth needs Roadmap in -Views.' 'RoadmapDepth') }
     if ($Bound['Labels']) { Assert-UDGanttLabel -Labels $Bound['Labels'] }

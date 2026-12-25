@@ -93,6 +93,9 @@ function New-UDGantt {
     .PARAMETER NoPanel
         No detail panel; for a chart that only reports clicks with -OnTaskClick.
         With the panel, a reader can collapse it; it stays collapsed until its own button opens it.
+    .PARAMETER PanelCollapsed
+        The panel starts collapsed to its narrow strip. A click on a task then shows no details until the reader
+        opens the panel with the button in the strip. Without this switch the panel starts open.
     .PARAMETER NoToolbar
         No buttons over the chart for a new task, branches, table, zoom and today. The switch of the views
         stays, and so do the menu on a right-click and the keys.
@@ -185,6 +188,7 @@ function New-UDGantt {
         [AllowNull()][object]$Actions,
         [Endpoint]$DetailContent,
         [switch]$NoPanel,
+        [switch]$PanelCollapsed,
         [switch]$NoToolbar,
         [switch]$NoTooltip,
         [switch]$NoContextMenu,
@@ -227,6 +231,7 @@ function New-UDGantt {
         zoom             = -not $NoZoom
         today            = -not $NoToday
         panel            = -not $NoPanel
+        panelCollapsed   = $PanelCollapsed.IsPresent
         toolbar          = -not $NoToolbar
         tooltip          = -not $NoTooltip
         contextMenu      = -not $NoContextMenu

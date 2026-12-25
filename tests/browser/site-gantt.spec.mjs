@@ -347,6 +347,32 @@ test("Gantt: a collapsed panel stays so until its button opens it, and nothing i
     await expect(chart.locator(".udgt-panel-title")).toHaveText("Echo");
 });
 
+for (const [where, width] of [["beside the chart", 1280], ["on a phone", 390]]) {
+    test(`Gantt: with -PanelCollapsed the panel starts collapsed ${where}, and stays as the reader leaves it`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const { chart, app } = await openWithStore(page);
+        const panel = chart.locator(".udgt-panel");
+        await app.start(TASKS);
+        await expect(panel.getByRole("button", { name: "Hide details" })).toBeVisible();
+        await app.start(TASKS, [], { panelCollapsed: true });
+        const button = panel.getByRole("button", { name: "Show details" });
+        await expect(button).toBeVisible();
+        await bar(chart, "Alpha").click();
+        await expect(button).toHaveAttribute("aria-expanded", "false");
+        await expect(chart.locator(".udgt-panel-title")).toHaveCount(0);
+        await button.click();
+        await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha");
+        // PSU's remount brings the switch again, but not the collapsed panel
+        await app.remount();
+        await expect(bar(chart, "Alpha")).toBeVisible();
+        await expect(chart.locator(".udgt-panel-title")).toHaveText("Alpha");
+        await panel.getByRole("button", { name: "Hide details" }).click();
+        await app.remount();
+        await expect(bar(chart, "Alpha")).toBeVisible();
+        await expect(button).toBeVisible();
+    });
+}
+
 test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS, [{ source: "a", target: "b" }], { scale: "Day" });
@@ -373,8 +399,12 @@ test("Gantt: the tooltip has inner space, and gives way to the number of the pro
     const tip = page.locator(".udgt-tip");
     const handle = bar(chart, "Delta").locator(".wx-progress-marker");
     const color = () => handle.evaluate((el) => getComputedStyle(el).color);
-    await bar(chart, "Delta").hover();
-    await expect(tip).toBeVisible();
+    await expect(async () => {
+        // "Fit to width" can still move the bar away from under the pointer
+        await page.mouse.move(0, 0);
+        await bar(chart, "Delta").hover();
+        await expect(tip).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await expect(tip).toHaveCSS("padding", "8px 12px");
     expect(await color()).toBe("rgba(0, 0, 0, 0)");
     const { x, y, width, height } = await handle.boundingBox();

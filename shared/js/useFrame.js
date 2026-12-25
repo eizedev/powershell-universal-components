@@ -9,10 +9,13 @@ import { fullScreenSupported } from "./fullScreen.js";
  * collapsed to a narrow strip. Enlarged and collapsed survive PSU's remount where the component hands them over (handOver.js).
  */
 
-/** @param {React.RefObject<HTMLElement | null>} root the frame */
-export function useFrame(root) {
+/**
+ * @param {React.RefObject<HTMLElement | null>} root the frame
+ * @param {boolean} [startCollapsed] whether the panel starts collapsed
+ */
+export function useFrame(root, startCollapsed = false) {
     const [enlarged, setEnlarged] = useState(false);
-    const [collapsed, setCollapsed] = useState(false);
+    const [collapsed, setCollapsed] = useState(startCollapsed);
     const [full, setFull] = useState(false);
     useEffect(() => {
         const doc = root.current?.ownerDocument;

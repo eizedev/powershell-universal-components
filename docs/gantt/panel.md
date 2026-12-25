@@ -13,6 +13,9 @@ those goes to that task. Your own details follow.
 The button in the panel's head collapses it to a narrow strip. It stays so while the reader works in the chart,
 until the same button opens it. Messages stand below the rows, so they are seen then too.
 
+`-PanelCollapsed` starts with the collapsed panel, which leaves more room for the chart. A click on a task then
+shows no details until the reader opens the panel. Tell readers above the chart that the button "Show details" does it.
+
 They come from `-Details` of `ConvertTo-UDGanttData`. It returns a dictionary per row. Each key is a
 label, and each value becomes one block:
 
