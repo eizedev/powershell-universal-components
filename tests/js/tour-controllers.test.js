@@ -566,17 +566,18 @@ test("a step whose element is missing holds nobody, and does not count as done",
     assert.deepEqual(did(), [0, 1]);
 });
 
-test("Next checks a value also without -Instruction, while a script still leads on from a step that holds the reader", async () => {
+test("Next checks a value also without -Instruction, while a script always leads on", async () => {
     globalThis.document = Object.assign(new EventTarget(), globalThis.document);
     const size = { getBoundingClientRect: () => ({ width: 9, height: 9 }) };
-    const next = async (step, value, lead, box = size) => {
-        const tour = tourOf({ steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }] });
+    const next = async (step, value, lead, box = size, props = {}) => {
+        const tour = tourOf({ ...props, steps: [{ title: "a", advanceOn: "Change", expectedValue: "Lab", ...step }, { title: "b" }, { title: "c" }] });
         tour.run({ action: "start" });
         await settled();
         const driver = drivers.at(-1);
-        driver.getActiveElement = () => Object.assign(fieldOf(value), box);
-        driver.options.onHighlightStarted(fieldOf(value), { popover: {} }, { index: 0 });
-        lead(tour, driver);
+        const field = Object.assign(fieldOf(value), box);
+        driver.getActiveElement = () => field;
+        driver.options.onHighlightStarted(field, { popover: {} }, { index: 0 });
+        lead(tour, driver, field);
         await settled();
         return tour.read().index;
     };
@@ -584,7 +585,76 @@ test("Next checks a value also without -Instruction, while a script still leads 
     assert.equal(await next({}, "Paris", click), 0);
     assert.equal(await next({}, "lab", click), 1);
     assert.equal(await next({}, "Paris", click, { getBoundingClientRect: () => ({ width: 0, height: 0 }) }), 1, "its field is gone");
-    assert.equal(await next({ instruction: "Choose Lab." }, "Paris", (tour) => tour.run({ action: "next" })), 1);
+    const asks = { instruction: "Choose Lab." };
+    // driver.js goes on by itself after the action, or after -AdvanceDelay
+    const enter = (...values) => (tour, driver, field) => {
+        for (const value of values) Object.assign(field, { value }).dispatchEvent(new Event("input"));
+        click(tour, driver);
+    };
+    const reset = (value) => (tour, driver, field) => {
+        Object.assign(field, { value: "Lab" }).dispatchEvent(new Event("input"));
+        field.value = value;
+        click(tour, driver);
+    };
+    assert.equal(await next(asks, "", enter("Paris", "Lab")), 1);
+    for (const value of ["", "Paris"]) assert.equal(await next(asks, "Oslo", reset(value)), 1, "the app has changed the field after the action");
+    for (const value of ["", "Laboratory"]) assert.equal(await next(asks, "", enter("Lab", value)), 0, "the reader went on typing during -AdvanceDelay");
+    assert.equal(await next(asks, "Lab", enter("Paris")), 0, "the right value was there, and the reader changed it");
+    for (const interaction of ["None", "Hover"]) assert.equal(await next({ interaction }, "Paris", click), 1, interaction);
+    assert.equal(await next({}, "Paris", click, size, { interaction: "None" }), 1, "of the tour");
+    assert.equal(await next({ interaction: "Page" }, "Paris", click), 0);
+    const disabled = { matches: (css) => css === ":disabled" || css === "input, textarea, select" };
+    assert.equal(await next({}, "Paris", click, { ...size, ...disabled }), 1);
+    assert.equal(await next({}, "Paris", click, { ...size, readOnly: true }), 1);
+    assert.equal(await next({}, "Paris", click, { ...size, readOnly: true, querySelector: (css) => (css.includes("CalendarIcon") ? {} : null) }), 0, "a picker on a phone");
+    const area = { ...size, value: undefined, textContent: "Paris", querySelector: () => null };
+    assert.equal(await next({}, "Paris", click, { ...area, matches: () => false }), 1, "no field");
+    assert.equal(await next({}, "Paris", click, { ...area, matches: (css) => css.includes("contenteditable") }), 0);
+    const radio = (value, isOff, checked = false) => ({ type: "radio", name: "place", value, checked, matches: (css) => isOff && css === ":disabled", closest: () => null });
+    const group = (...radios) => ({ ...size, matches: () => false, querySelector: () => null, querySelectorAll: () => radios });
+    assert.equal(await next({}, "", click, group(radio("Lab", true), radio("Paris", false, true))), 0, "one can still be chosen");
+    assert.equal(await next({}, "", click, group(radio("Lab", true), radio("Paris", true, true))), 1);
+    const script = (tour) => tour.run({ action: "next" });
+    assert.equal(await next(asks, "Paris", script), 1);
+    assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
+    assert.equal(await next({ onCheck: "check" }, "Lab", click, size, { check: () => "taken" }), 0);
+    assert.equal(await next({ onCheck: "check" }, "Lab", script, size, { check: () => "taken" }), 1, "-OnCheck is for the reader");
+    const both = (tour, driver) => (click(tour, driver), script(tour));
+    assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => "taken" }), 1, "a script while the check runs");
+    assert.equal(await next({ onCheck: "check" }, "Lab", both, size, { check: () => true }), 1, "and only one step");
+});
+
+test("while -OnCheck runs, a second click asks nothing, and a restarted tour ignores its answer", async () => {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    const check = script();
+    const tour = tourOf({ steps: [{ title: "a", onCheck: "check" }, { title: "b" }], check });
+    tour.run({ action: "start" });
+    await settled();
+    drivers.at(-1).options.onNextClick();
+    drivers.at(-1).options.onNextClick();
+    assert.equal(check.waiting.length, 1);
+    tour.run({ action: "start" });
+    await settled();
+    check.waiting[0].resolve([]);
+    await settled();
+    assert.equal(tour.read().index, 0);
+});
+
+test("a script that leads on while -OnEnter runs does not overrule a later check", async () => {
+    globalThis.document = Object.assign(new EventTarget(), globalThis.document);
+    let entered;
+    const tour = tourOf({ steps: [{ title: "a" }, { title: "b", onEnter: "enter", onCheck: "check" }, { title: "c" }], enter: () => new Promise((resolve) => (entered = resolve)), check: () => "taken" });
+    tour.run({ action: "start" });
+    await settled();
+    const driver = drivers.at(-1);
+    tour.run({ action: "next" });
+    tour.run({ action: "next" });
+    entered();
+    await settled();
+    assert.equal(tour.read().index, 1);
+    driver.options.onNextClick();
+    await settled();
+    assert.equal(tour.read().index, 1);
 });
 
 /** Every text in the options driver.js gets, also in what it is told later. */

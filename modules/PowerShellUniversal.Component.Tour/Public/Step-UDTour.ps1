@@ -4,8 +4,9 @@ function Step-UDTour {
         Leads a running tour to its next step.
     .DESCRIPTION
         For what only the server knows, such as a saved form: the step waits with -Instruction, and the script goes on
-        after its work. Does nothing while the tour does not run.
-        A step without -Instruction still checks its -ExpectedValue, as the button Next does.
+        after its work. Does nothing while the tour does not run, or while a script of -OnEnter still runs.
+        Checks neither the value of the step nor its -OnCheck: those are for a reader who goes on.
+        A check that still runs is waited for, and its answer then does not count.
     .PARAMETER Id
         The -Id of New-UDTour.
     .PARAMETER From

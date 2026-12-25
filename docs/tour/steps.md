@@ -52,7 +52,8 @@ the one whose action opens the element.
 - Next is free, and the instruction gone, when the element of a `Change` or `Input` step holds the right value already,
   or when the reader did the step and went back to it, with a value that is still right. Without the button Next, the step still waits for the action.
 - Without `-Instruction`, the reader may go on without the action. A `Change` or `Input` step with an expected value
-  still holds them until the value is right.
+  still holds them until the value is right, unless they cannot change it,
+  such as in a disabled field or with `-Interaction None`.
 - `-Strict` counts only what the reader does, not an event that a script on the page fires.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
@@ -91,9 +92,10 @@ New-UDTourStep -Element 'name' -Title 'Name' -OnCheck {
 }
 ```
 
-`$EventData.value` is what the element holds. When the script throws, the reader stays, and the window
-says that it could not be checked. PSU also shows the reader the text of the error. It can name a server
-or an account, so catch the error and return a text of your own.
+`$EventData.value` is what the element holds. When the script throws, the reader stays, and the window says
+that it could not be checked. PSU also shows the reader the text of the error. It can name a server or an
+account, so catch the error and return a text of your own. The reader also stays when PSU no longer runs the
+scripts of the page, such as after a sign-in that ended.
 
 An action whose end only your script knows goes on with `Step-UDTour`. `-From` names the step, so a second
 click does not skip one:
@@ -149,12 +151,12 @@ When the reader goes back, `-OnEnter` of the earlier step runs again.
 
 ## PSU components in a window
 
-In the showcase app, a link stands below the text:
+`-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
+a line break stays, and HTML shows as it is written.
+
+In the showcase app, a highlight has a link below its text:
 
 ![The page Building blocks in the light theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-light.png#only-light)
 ![The page Building blocks in the dark theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](../assets/tour-showcase-highlight-dark.png#only-dark)
-
-`-Content` puts PSU components below the text, such as a picture, a link or a chip. Texts are plain text:
-a line break stays, and HTML shows as it is written.
 
 Next: [Hints and highlights](hints.md), [Start, remember and control](events.md).
