@@ -100,6 +100,11 @@ Describe 'New-UDGantt' {
         New-UDGantt -Tasks $rows -LoadChildren ([Endpoint]::new({ })) -WarningVariable quiet -WarningAction SilentlyContinue | Out-Null
         $quiet | Should -BeNullOrEmpty
     }
+    It 'warns about a column that no task has' {
+        $tasks = Row @{ Id = 'a'; Start = '2027-01-01'; Owner = 'Kim' } | ConvertTo-UDGanttData -Fields Owner
+        New-UDGantt -Tasks $tasks -Columns title, OWNER, cost -WarningVariable warned -WarningAction SilentlyContinue | Out-Null
+        $warned | Should -Be 'New-UDGantt: -Columns names cost, which no task has. Pass it on with ConvertTo-UDGanttData -Fields.'
+    }
     It 'warns about a parent the chart does not have, and about parents in a circle' {
         $rows = @((Row @{ Id = 'a'; Start = '2027-01-01'; Parent = 'gone' }), (Row @{ Id = 'b'; Start = '2027-01-02'; Parent = 'c' }), (Row @{ Id = 'c'; Start = '2027-01-02'; Parent = 'b' }), (Row @{ Id = 'd'; Start = '2027-01-02'; Parent = 'c' }))
         New-UDGantt -Tasks $rows -WarningVariable warned -WarningAction SilentlyContinue | Out-Null

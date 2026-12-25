@@ -19,7 +19,7 @@ description: "Data of New-UDGantt: tasks from SQL, REST and PowerShell objects, 
 The command warns once for each kind of problem, with the number of rows: a missing id, an id that comes
 twice, a start or an end that is no date, an end before its start, a progress that is no number or lies
 outside 0 to 100, an unknown `-Kind`, and a column you named that no row has. `New-UDGantt` warns about
-dependencies on tasks it does not have, and about unknown parents.
+dependencies on tasks it does not have, unknown parents, and columns no task has.
 
 "No value" is `$null` everywhere: in the tasks of `ConvertTo-UDGanttData`, in `$EventData`, from
 `Get-UDElement` and in the JSON export. A milestone has no `end`, and a phase without a progress of its own

@@ -231,7 +231,10 @@ function New-UDGantt {
         confirmDelete    = -not $NoDeleteQuestion
     }
     # with -LoadTasks, -LoadChildren or an empty chart the task may come later
-    if ($component.tasks.Count -and -not $LoadChildren) { Write-UDGanttUnknownTask -Tasks $component.tasks -Links $component.links }
+    if ($component.tasks.Count -and -not $LoadChildren) {
+        Write-UDGanttUnknownTask -Tasks $component.tasks -Links $component.links
+        Write-UDGanttUnknownColumn -Tasks $component.tasks -Column $component.columns.name
+    }
     foreach ($name in 'Start', 'End', 'Date') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-PSUComponentPropName $name)] = ConvertTo-UDGanttDate $PSBoundParameters[$name] }
     }

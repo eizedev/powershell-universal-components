@@ -99,7 +99,7 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
-            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or click it and choose Edit. Changes are kept for your session only.')
+            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or click it and choose Edit. On a phone, tap a task and use Edit. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
