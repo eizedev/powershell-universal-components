@@ -6,7 +6,7 @@ New-UDPage -Name 'Order' -Url '/order' -Content {
         New-UDTypography -Variant h5 -Text 'Order a machine'
         New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'How does someone learn a form? The tour waits until each step is done, and PowerShell checks the name before it goes on.' }
         New-UDElement -Tag div -Attributes $row.Clone() -Content {
-            New-UDButton -Id 'startOrder' -Text 'Show me how' -Variant outlined -OnClick { Start-UDTour -Id 'firstOrder' -Step 'site' }
+            New-UDButton -Id 'startOrder' -Text 'Show me how' -Variant outlined -OnClick { Start-UDTour -Id 'firstOrder' }
         }
         New-UDElement -Tag div -Id 'orderForm' -Attributes @{ style = @{ display = 'flex'; flexDirection = 'column'; alignItems = 'flex-start'; gap = '16px'; maxWidth = '360px' } } -Content {
             New-UDSelect -Id 'site' -Label 'Site' -DefaultValue 'berlin' -Option {
@@ -18,7 +18,10 @@ New-UDPage -Name 'Order' -Url '/order' -Content {
             New-UDSwitch -Id 'backup' -Label 'Backup every night'
             New-UDButton -Id 'sendOrder' -Text 'Order' -OnClick {
                 $name = (Get-UDElement -Id 'name').value
-                Set-UDElement -Id 'result' -Content { New-UDAlert -Id 'orderResult' -Severity success -Text "The machine $name is ordered." }
+                # the server checks again: a tour is no lock
+                $isRight = $name -match $nameRule
+                $answer = $isRight ? "The machine $name is ordered." : 'Please type a name of 3 to 15 small letters, digits and hyphens.'
+                Set-UDElement -Id 'result' -Content { New-UDAlert -Id 'orderResult' -Severity ($isRight ? 'success' : 'error') -Text $answer }
             }
         }
         New-UDElement -Tag div -Id 'result' -Attributes @{ style = @{ marginTop = '16px'; maxWidth = '480px' } }

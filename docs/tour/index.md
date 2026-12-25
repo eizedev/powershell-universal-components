@@ -10,12 +10,13 @@ description: "New-UDTour - guided tours in PSU apps that remember who has seen t
 `New-UDTour` lets an app explain itself. A window points at one component after another and says what it
 is for. It is built on [driver.js](https://driverjs.com/).
 
-- A tour starts by itself on a reader's first visit, and only then.
+- With `-AutoStart`, a tour starts by itself on a reader's first visit, and only then.
 - A step can wait until the reader has done it: clicked the button, chosen the value, typed the name.
 - One tour can lead over several pages of the app and into a modal.
 - [Hints](hints.md#hints) mark what is new, a [highlight](hints.md#highlights) shows one component from a
   script, and a [checklist](checklist.md) keeps the first steps at hand.
-- Everything works with the keyboard and a screen reader, in light and dark, and on a phone.
+- Everything works with the keyboard, in light and dark, and on a phone. It is built for screen readers too,
+  but [not tested with one yet](themes.md#keyboard-and-screen-readers).
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Tour
@@ -47,6 +48,16 @@ page. To start the tour on a reader's first visit, add `-AutoStart`:
 
 A text that everyone needs every time belongs on the page itself, and a short one into a PSU
 [tooltip](https://docs.devolutions.net/powershell-universal/apps/components/feedback/tooltip).
+
+## The tour does nothing?
+
+The browser's console (F12) names a page without the tour, and a tour, step, hint or item that does not exist.
+Otherwise:
+
+- `New-UDTour` has to be on the page that is open, and `Start-UDTour` takes its `-Id`.
+- `-AutoStart` starts it once. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
+- The window stands in the middle of the page? The page has no component with the step's `-Element`, or it is
+  hidden, such as in a closed tab.
 
 ## Where to read on
 

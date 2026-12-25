@@ -16,7 +16,7 @@ function New-UDHighlight {
     .PARAMETER Content
         PSU components below the text.
     .PARAMETER Side
-        Where the window stands beside the element. Without it, Bottom.
+        Where the window stands beside the element: Top, Right, Bottom (without it), Left, or Over it.
     .PARAMETER Align
         Which edge of the element it lines up with: Start (without it), Center or End.
     .PARAMETER HideAfter
@@ -29,7 +29,8 @@ function New-UDHighlight {
         What the reader can use meanwhile: Element (the element itself, without it), Hover (the element
         shows its tooltip but takes no click), None, or Page (everything).
     .PARAMETER ScrollTo
-        Where the element comes to rest when the page scrolls to it. None does not scroll.
+        Where the element comes to rest when the page scrolls to it: Center, Start, End or Nearest. None does not
+        scroll.
     .PARAMETER Focus
         What gets the keyboard focus: Popover (the window, without it), Element, or None.
     .PARAMETER WaitForElement
@@ -54,7 +55,8 @@ function New-UDHighlight {
     .PARAMETER OnShow
         Runs when it shows. $EventData has id and element.
     .PARAMETER OnHide
-        Runs when it ended. $EventData also has reason: close, escape, overlay or stopped.
+        Runs when it ended. $EventData also has reason: close, escape, overlay, or stopped (a script, -HideAfter, or a
+        tour that began).
     .PARAMETER Locale
         The language of the module's own texts, such as de-DE. Without it, the browser's. English and German are built in.
     .PARAMETER Labels

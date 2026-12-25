@@ -375,7 +375,7 @@ async function mediaDemoShots(browser) {
 // wrong, and the checklist beside a hint after the tour.
 const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
 const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
-const step = (page, n) => expect(tourWindow(page)).toContainText(`${n} of 5`, { timeout: 40000 });
+const step = (page, n, count = 5) => expect(tourWindow(page)).toContainText(`${n} of ${count}`, { timeout: 40000 });
 
 async function welcomeStep(page) {
     await step(page, 1);
@@ -388,7 +388,7 @@ async function welcomeStep(page) {
 async function wrongSite(page) {
     await page.goto(`${tourDemo}/order`);
     await page.locator("#startOrder").click();
-    await step(page, 2);
+    await step(page, 1, 4);
     await page.locator("#site").locator("xpath=..").click();
     await page.getByRole("option", { name: "Paris" }).click();
     await expect(tourWindow(page).locator(".driver-popover-feedback")).toBeVisible();

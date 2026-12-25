@@ -643,10 +643,14 @@ test("Tour: the keyboard leads through a tour, Escape ends it, and the focus com
     // the keyboard's way: a click in WebKit gives a button no focus
     await start.focus();
     await page.keyboard.press("Enter");
+    const hasFocus = () => window.evaluate((el) => el.contains(document.activeElement));
     await expect(window).toContainText("1 of 4");
+    await expect.poll(hasFocus).toBe(true);
+    // driver.js takes no key in the first frames after a window opened, sooner than any reader is
+    await page.waitForTimeout(200);
     await page.keyboard.press("ArrowRight");
     await expect(window).toContainText("Finds a machine");
-    expect(await window.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect.poll(hasFocus).toBe(true);
     await page.keyboard.press("ArrowLeft");
     await expect(window).toContainText("1 of 4");
     await page.keyboard.press("Escape");
@@ -679,14 +683,25 @@ test("Tour: Got it takes a hint away, a script brings it back; a highlight ends 
     const hints = tourExample(page, "what-is-new-on-this-page");
     const points = page.locator(".driver-hint");
     await expect(points).toHaveCount(2);
+    const hint = page.locator(".driver-hint-popover");
     await points.first().click();
-    await page.locator(".driver-hint-popover").getByRole("button", { name: "Got it" }).click();
+    await hint.getByRole("button", { name: "Close" }).click();
+    await expect(hint).toHaveCount(0);
+    await expect(points).toHaveCount(2);
+    await points.first().click();
+    await hint.getByRole("button", { name: "Got it" }).click();
     await expect(points).toHaveCount(1);
     await hints.press("Show again");
     await expect(points).toHaveCount(2);
     const look = tourExample(page, "which-field-is-it-about");
     await look.press("What is missing?");
     await expect(look.window.getByRole("link", { name: "How changes work" })).toBeVisible();
+    // beyond the light, the dimmed page would cover the line around the component
+    const line = await page.locator(".driver-active-element").evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { reach: Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth), light: Number(style.getPropertyValue("--udtour-stage-padding")) };
+    });
+    expect(line.reach).toBeLessThanOrEqual(line.light);
     await page.keyboard.press("Escape");
     await expect(look.window).toHaveCount(0);
 });

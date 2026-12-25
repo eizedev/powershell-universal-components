@@ -3,7 +3,8 @@ function Start-UDTour {
     .SYNOPSIS
         Starts a guided tour on the reader's page.
     .DESCRIPTION
-        Also a tour the reader has already seen. The tour's New-UDTour has to be on the page.
+        Also a tour the reader has already seen. The tour's New-UDTour has to be on the page. One tour runs at a time:
+        another one that runs, or a highlight, ends.
     .PARAMETER Id
         The -Id of New-UDTour.
     .PARAMETER Step
@@ -17,7 +18,7 @@ function Start-UDTour {
     [OutputType([void])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Id,
-        [string]$Step
+        [ValidateNotNullOrEmpty()][string]$Step
     )
     if ($PSCmdlet.ShouldProcess($Id, 'Start tour')) { Send-UDTourCommand -Id $Id -Action start -Value ($Step ? @{ step = $Step } : @{}) }
 }

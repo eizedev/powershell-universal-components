@@ -36,15 +36,25 @@ export function findTarget(name) {
 
 const FIELDS = "input, textarea, select";
 
+/** The radio button that is on in a group, or null; undefined when the element is no group. */
+function chosenRadio(element) {
+    return element.querySelectorAll('input[type="radio"]').length > 1 ? element.querySelector('input[type="radio"]:checked') : undefined;
+}
+
 /** What the reader entered in the element, as text: "true" or "false" for a checkbox. */
 export function valueOf(element) {
+    const radio = chosenRadio(element);
+    if (radio !== undefined) return radio?.value ?? "";
     const field = element.matches(FIELDS) ? element : element.querySelector(FIELDS);
     if (!field) return element.textContent.trim();
     return /^(checkbox|radio)$/.test(field.type) ? String(field.checked) : field.value;
 }
 
-/** The value, and for a list also the text it shows: an app may expect either. */
-export const valuesOf = (element) => [valueOf(element), element.querySelector(".MuiSelect-select")?.textContent.trim()].filter((value) => value !== undefined);
+/** The value, and for a list or a radio group also the text it shows: an app may expect either. */
+export function valuesOf(element) {
+    const shown = element.querySelector(".MuiSelect-select") ?? chosenRadio(element)?.closest("label");
+    return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
+}
 
 /** Whether the element changes its value without a DOM event: MUI's lists, and pickers such as PSU's dates. */
 export const isSilent = (element) => Boolean(element.matches(".MuiFormControl-root:has(.MuiSelect-root, .MuiSelect-select), .MuiFormControl-root:has(.MuiAutocomplete-input)") || element.querySelector(".MuiSelect-select, .MuiAutocomplete-input, .ant-picker-input"));

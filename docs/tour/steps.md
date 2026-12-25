@@ -4,7 +4,7 @@ description: "Steps of New-UDTour: what a step points at, action steps that wait
 
 # Steps
 
-A tour is a list of `New-UDTourStep`. Each needs a `-Title`, a `-Text` or `-Content`.
+A tour is a list of `New-UDTourStep`. Each needs at least one of `-Title`, `-Text` and `-Content`.
 
 ## What a step points at
 
@@ -14,6 +14,8 @@ without an id.
 - `New-UDDynamic` has no element of its own. Name a component inside it.
 - In a table, give the cell a component with an id: `New-UDTableColumn -Render { New-UDChip -Id "state-$($EventData.Name)" ... }`.
 - For a text box or a list, the light takes in the whole field with its label.
+- A table's search box and buttons are not part of `New-UDTable -Id`. Put the table into a
+  `New-UDElement -Tag div -Id` and name that.
 
 `-Side` and `-Align` say where the window stands. It moves when there is no room. The page scrolls to the
 element: `-ScrollTo` says where it comes to rest.
@@ -30,14 +32,15 @@ that the window shows in the middle of the page. `-WhenMissing Skip` leaves the 
 | `-AdvanceOn` | Goes on when the reader |
 | --- | --- |
 | `Click`, `DoubleClick`, `RightClick` | clicks the element |
-| `Change` | leaves a changed text box, or chooses in a list, a date picker, a checkbox or a switch |
+| `Change` | leaves a changed text box, or chooses in a list, a radio group, a date picker, a checkbox or a switch |
 | `Input` | types, with every key |
-| `KeyPress` | presses a key; `-Key Enter` names it |
+| `KeyPress` | presses a key that types or moves; `-Key Enter` names one |
 | `Focus`, `Leave` | goes into the field or leaves it |
 | `Submit` | sends the form |
 
-- `-ExpectedValue` takes the values that are right. A list has the text it shows, a switch `true` or
-  `false`. `-ExpectedPattern` takes a regular expression. Neither looks at upper and lower case.
+- `-ExpectedValue` takes the values that are right. A list or a radio group has the text it shows or its
+  value, a switch `true` or `false`. Upper and lower case do not matter.
+- `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)` and no `\A`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.
 - `-AdvanceDelay` shows for a moment that the step is done before the tour goes on.
 - The rest of the page takes no clicks. `-AllowElement` names more components the reader may use, and
@@ -84,7 +87,7 @@ New-UDPage -Name 'Orders' -Url '/orders' -Content {
 ```
 
 When a click on the element opens the next page itself, the tour follows it. A reader who goes to another
-page on their own ends the tour. It does not count as seen then.
+page on their own ends the tour. It does not count as seen then, and `-OnClose` has the reason `page`.
 
 ## Modals and tabs
 

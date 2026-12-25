@@ -29,6 +29,7 @@ function New-UDHintGroup {
         Where it is remembered: LocalStorage (without it), the reader's browser on this device, or None.
     .PARAMETER StorageKey
         Keeps people apart who share one browser, such as $User. It is part of the name in the browser's storage.
+        An empty one, such as $User without a sign-in, warns and keeps nobody apart.
     .PARAMETER OnOpen
         Runs when a hint opens. $EventData has id and hint (its -Name).
     .PARAMETER OnDismiss

@@ -3,7 +3,7 @@ function Set-UDHintGroup {
     .SYNOPSIS
         Shows, hides, opens or restores the hints on the reader's page.
     .DESCRIPTION
-        One action per call.
+        Give one of -Show, -Hide, -Open, -Dismiss and -Restore.
     .PARAMETER Id
         The -Id of New-UDHintGroup.
     .PARAMETER Show
@@ -35,7 +35,7 @@ function Set-UDHintGroup {
         [Parameter(Mandatory, ParameterSetName = 'Open')][string]$Open,
         [Parameter(Mandatory, ParameterSetName = 'Dismiss')][string]$Dismiss,
         [Parameter(Mandatory, ParameterSetName = 'Restore')][switch]$Restore,
-        [Parameter(ParameterSetName = 'Restore')][string]$Name
+        [Parameter(ParameterSetName = 'Restore')][ValidateNotNullOrEmpty()][string]$Name
     )
     $hint = switch ($PSCmdlet.ParameterSetName) { 'Open' { $Open } 'Dismiss' { $Dismiss } 'Restore' { $Name } }
     # a switch set to $false asks for nothing

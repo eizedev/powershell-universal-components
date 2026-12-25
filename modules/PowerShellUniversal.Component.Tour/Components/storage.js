@@ -24,13 +24,14 @@ function writeJson(area, key, value) {
 
 const browser = (key) => ({ read: async () => readJson("localStorage", key), write: async (value) => writeJson("localStorage", key, value) });
 
-function nowhere() {
-    let kept = null;
-    return { read: async () => kept, write: async (value) => void (kept = value) };
+/** Until the page is loaded again. PSU mounts components again and runs the bundle more than once, so it hangs at the window. */
+function memory(key) {
+    const kept = (window.__psuTourMemory ??= new Map());
+    return { read: async () => kept.get(key) ?? null, write: async (value) => void kept.set(key, value) };
 }
 
 /** The store of one component: -Storage, and -StorageKey, which keeps people who share a browser apart. */
-export const storeOf = (kind, { id, storage, storageKey }) => (storage === "None" ? nowhere() : browser(keyOf(kind, id, storageKey)));
+export const storeOf = (kind, { id, storage, storageKey }) => (storage === "None" ? memory : browser)(keyOf(kind, id, storageKey));
 
 /** A record counts only for the version it was written for. */
 export const isCurrent = (record, version) => Boolean(record) && (record.version ?? "") === (version ?? "");
@@ -49,7 +50,7 @@ export function isDismissed(record, group, hint) {
 
 /** What is done: what the reader did before, and what the app says is done. */
 export function doneItems(record, { version, items = [] }) {
-    const kept = isCurrent(record, version) ? (record.completed ?? []) : [];
+    const kept = isCurrent(record, version) && Array.isArray(record.completed) ? record.completed : [];
     const known = new Set(items.map((item) => item.name));
     return [...new Set([...kept.filter((name) => known.has(name)), ...items.filter((item) => item.completed).map((item) => item.name)])];
 }
@@ -58,16 +59,17 @@ export function doneItems(record, { version, items = [] }) {
 const FRESH = 60000;
 const FRESH_REBUILD = 10000;
 
-export const saveJourney = (id, index) => writeJson("sessionStorage", keyOf("journey", id), { index, at: Date.now() });
+/** `isNew`: the app has not heard yet that the tour starts. */
+export const saveJourney = (id, index, isNew = false) => writeJson("sessionStorage", keyOf("journey", id), { index, isNew, at: Date.now() });
 /** PSU took the page away under a running tour, which goes on only when the same page comes back. */
 export const saveRebuild = (id, index, page) => writeJson("sessionStorage", keyOf("journey", id), { index, page, at: Date.now() });
 export const endJourney = (id) => writeJson("sessionStorage", keyOf("journey", id), null);
 
-/** The step a tour is on its way to, or null. */
+/** Where a tour is on its way to, { index, isNew }, or null. */
 export function readJourney(id, page) {
     const journey = readJson("sessionStorage", keyOf("journey", id));
     if (!journey || !Number.isInteger(journey.index)) return null;
     const isRebuild = journey.page !== undefined;
     if (isRebuild && journey.page !== page) return null;
-    return Date.now() - journey.at < (isRebuild ? FRESH_REBUILD : FRESH) ? journey.index : null;
+    return Date.now() - journey.at < (isRebuild ? FRESH_REBUILD : FRESH) ? { index: journey.index, isNew: Boolean(journey.isNew) } : null;
 }

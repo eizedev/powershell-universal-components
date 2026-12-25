@@ -22,18 +22,24 @@ New-UDPage -Name 'Machines' -Url '/machines' -DefaultHomePage -Content {
             New-UDHighlight -Id 'look' -Title 'One machine' -Side Left
             #endregion
         }
-        New-UDTable -Id 'machineList' -Data $machines -ShowSearch -ShowSort -Columns @(
-            New-UDTableColumn -Property Name -Title 'Name'
-            New-UDTableColumn -Property Site -Title 'Site'
-            New-UDTableColumn -Property Owner -Title 'Owner'
-            New-UDTableColumn -Property State -Title 'State' -Render { New-UDChip -Id "state-$($EventData.Name)" -Label $EventData.State }
-        )
+        # the tour points at the table with its search box, so both are in one element
+        New-UDElement -Tag div -Id 'machineList' -Attributes @{ style = @{ paddingRight = '8px' } } -Content {
+            New-UDTable -Id 'machineTable' -Data $machines -ShowSearch -ShowSort -Columns @(
+                New-UDTableColumn -Property Name -Title 'Name'
+                New-UDTableColumn -Property Site -Title 'Site'
+                New-UDTableColumn -Property Owner -Title 'Owner'
+                New-UDTableColumn -Property State -Title 'State' -Render { New-UDChip -Id "state-$($EventData.Name)" -Label $EventData.State }
+            )
+        }
         #region hints
         New-UDHintGroup -Id 'news' -Hints {
             New-UDHint -Element 'export' -Title 'New: export' -Text 'Saves the list with the filters you have set.'
             New-UDHint -Element 'attention' -Title 'Too many rows?' -Text 'This button shows the machine that needs you.'
         }
         #endregion
-        & $codePanel -File 'Guide.ps1' -Region welcome
+        & $codePanel -File 'Guide.ps1' -Region welcome -Title 'Code of the tour'
+        & $codePanel -File 'Guide.ps1' -Region checklist -Title 'Code of the checklist'
+        & $codePanel -File 'Machines.ps1' -Region hints -Title 'Code of the hints'
+        & $codePanel -File 'Machines.ps1' -Region highlight -Title 'Code of the highlight'
     }
 }

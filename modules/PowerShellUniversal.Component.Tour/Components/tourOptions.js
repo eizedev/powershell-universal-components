@@ -40,7 +40,7 @@ export function tourOptions({ place, props, labels: texts, onWrong }, events) {
         }),
         onPopoverRender: (popover, { index }) => {
             const step = steps[index];
-            const host = dress(popover, { style: { ...props.style, ...step?.style }, hasContent: Boolean(step?.content) });
+            const host = dress(popover, { style: { ...props.style, ...step?.style }, hasContent: Boolean(step?.content), waiting: texts.waiting });
             place.showContent(host && { host, content: step.content });
         },
         ...events

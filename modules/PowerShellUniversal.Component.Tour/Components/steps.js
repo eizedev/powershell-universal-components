@@ -1,5 +1,5 @@
 import { asHtml } from "./text.js";
-import { eventsOf, valueRule } from "./rules.js";
+import { eventsOf, isKey, valueRule } from "./rules.js";
 import { findTarget, isSilent, isShown, OPENED_LISTS, valueOf, valuesOf } from "./target.js";
 
 /*
@@ -67,7 +67,7 @@ function advanceOf(step, onWrong) {
             event: events,
             strict: Boolean(step.strict),
             when: (element, _step, { event }) => {
-                if (event.type === "keydown" && step.key && lower(event.key) !== lower(step.key)) return false;
+                if (event.type === "keydown" && !isKey(event.key, step.key)) return false;
                 if (isRight(valuesOf(element))) return true;
                 // while someone still types, a half-written value is no mistake
                 if (event.type !== "input" && event.type !== "keydown") onWrong();

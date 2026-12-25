@@ -12,7 +12,8 @@ description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFin
 | a button or another script | `Start-UDTour -Id 'welcome'`; `-Step` starts at a step's `-Name` |
 | a hint or a checklist item | `-Tour 'welcome'` |
 
-One tour runs at a time. A second one with `-AutoStart` waits until the first has ended.
+One tour runs at a time. A second one with `-AutoStart` waits until the first has ended. One that a button, a
+hint or a checklist starts takes its place, and so does a highlight. The first then ends as `stopped`.
 
 ## Who sees it again?
 
@@ -29,7 +30,17 @@ Tours, hints and checklists remember in the browser's local storage. So each bro
 remembers for itself, and a reader who clears the browser's data sees the tour again.
 
 Do several people share one browser and sign in to PSU? `-StorageKey $User` keeps them apart. It becomes
-part of the entry's name, so anyone who uses this browser can read it.
+part of the entry's name, so anyone who uses this browser can read it. Where that matters, give a number or
+another value that says nothing by itself. An empty `-StorageKey` writes a warning and keeps nobody apart.
+
+| Entry | Holds |
+| --- | --- |
+| `psu-tour\|<app>\|tour\|<id>\|<key>` | finished or closed, the step, the time and `-Version` |
+| `psu-tour\|<app>\|hints\|<id>\|<key>` | the names of the hints the reader dismissed, and `-Version` |
+| `psu-tour\|<app>\|checklist\|<id>\|<key>` | the names of the items that are done, whether it is open, and `-Version` |
+
+`<app>` is the app's base address, and `<key>` is there with `-StorageKey` only. So a new `-Id` or another
+address shows a tour to everyone again. While a tour changes the page, its step is in the tab's session storage.
 
 `-Storage None` remembers nothing beyond the page.
 
@@ -55,7 +66,7 @@ Each takes a script block, which runs in PSU with the browser's data in `$EventD
 | --- | --- | --- |
 | `New-UDTour -OnStart`, `-OnStep` | when the tour starts, and with each step | id, step (its `-Name`), index (from 0), count |
 | `New-UDTour -OnFinish` | at the end | the same, and reason: `finished` |
-| `New-UDTour -OnClose` | when it ended early | the same; reason is `close`, `escape`, `overlay` or `stopped` |
+| `New-UDTour -OnClose` | when it ended early | the same; reason is `close`, `escape`, `overlay`, `page` (the reader went to another page) or `stopped` (a script, another tour or a highlight) |
 | `New-UDTourStep -OnEnter` | before the step shows | id, step, index, count |
 | `New-UDTourStep -OnCheck` | before the tour goes on | the same, and value |
 | `New-UDHighlight -OnShow`, `-OnHide` | when it shows and ends | id, element; `-OnHide` also reason |

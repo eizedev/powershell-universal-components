@@ -3,7 +3,7 @@ import { labelsOf } from "./labels.js";
 import { library } from "./library.js";
 import { linkOf, openPage } from "./pages.js";
 import { classesOf, setStyle } from "./popover.js";
-import { onSignal, signal } from "./signals.js";
+import { onSignal, startTour } from "./signals.js";
 import { doneItems, isCurrent, storeOf } from "./storage.js";
 import { asHtml, asPattern, fill } from "./text.js";
 
@@ -51,32 +51,52 @@ function openLink(href) {
     else window.open(link.address, "_blank", "noopener");
 }
 
+/** driver.js has these texts in English only. */
+function translateList(root, items, labels) {
+    root.querySelector(".driver-checklist-close-btn").setAttribute("aria-label", labels.close);
+    root.querySelectorAll(".driver-checklist-item").forEach((row, i) => {
+        const isDone = row.classList.contains("driver-checklist-item-done");
+        row.querySelector("button.driver-checklist-check")?.setAttribute("aria-label", fill(labels.markDone, { title: items[i].title }));
+        row.querySelector(".driver-checklist-sr-only").textContent = isDone ? ` (${labels.itemDone})` : "";
+    });
+}
+
+/** The items whose tour was finished where the list was not: on another page, or before the app had it. */
+async function finishedElsewhere({ items = [], storage, storageKey }, { completed, since }) {
+    const names = [];
+    for (const { name, tour, noAutoComplete } of items) {
+        if (!tour || noAutoComplete || completed.includes(name)) continue;
+        const seen = await storeOf("tour", { id: tour, storage, storageKey }).read();
+        if (seen?.state === "finished" && seen.at > since) names.push(name);
+    }
+    return names;
+}
+
 /** A list of first steps in a corner of the page. */
 export function createChecklist({ props }) {
-    const { id, version, items = [], hideWhenComplete } = props();
-    const store = storeOf("checklist", props());
+    const { id } = props();
     let list = null;
     let root = null;
+    let record = null;
     let isGone = false;
+    // ticks from before the list is there
+    const early = new Set();
 
-    const progress = () => list?.getProgress() ?? { completed: [], done: 0, total: items.length };
-    const save = (open) => store.write({ version, completed: progress().completed, open });
+    const items = () => props().items ?? [];
+    const progress = () => list?.getProgress() ?? { completed: [], done: 0, total: items().length };
     const about = (item) => ({ id, item: item ?? null, ...progress() });
 
-    /** driver.js has these texts in English only. */
-    function translate() {
-        const labels = labelsOf(props().locale, props().labels);
-        root?.querySelector(".driver-checklist-close-btn").setAttribute("aria-label", labels.close);
-        root?.querySelectorAll(".driver-checklist-item").forEach((row, i) => {
-            const isDone = row.classList.contains("driver-checklist-item-done");
-            row.querySelector("button.driver-checklist-check")?.setAttribute("aria-label", fill(labels.markDone, { title: items[i].title }));
-            row.querySelector(".driver-checklist-sr-only").textContent = isDone ? ` (${labels.itemDone})` : "";
-        });
+    /** `since`: tours finished before it no longer count, because the reader started over. */
+    function save(change) {
+        record = { ...record, version: props().version, ...change };
+        storeOf("checklist", props()).write(record);
     }
+
+    const translate = () => root && translateList(root, items(), labelsOf(props().locale, props().labels));
 
     function onClick(item) {
         // the list hides during the tour and is back after it, with the tick
-        if (item.tour) signal("start", { id: item.tour });
+        if (item.tour) startTour(item.tour, "New-UDChecklistItem");
         if (item.onClick) callEndpoint(props()[item.onClick], about(item.name));
         if (!item.href) return;
         // on a phone the list would cover the page
@@ -85,51 +105,97 @@ export function createChecklist({ props }) {
         setTimeout(() => openLink(item.href), 0);
     }
 
-    function draw(record) {
-        const completed = doneItems(record, props());
-        if (hideWhenComplete && completed.length === items.length) return;
+    /** Takes the list away once everything is done, and brings it back when a tick went. */
+    function settle() {
+        const { done, total } = progress();
+        if (props().hideWhenComplete && done === total) {
+            list.hide();
+        } else if (!list.isVisible()) {
+            list.show();
+            root = document.getElementById(`driver-checklist-${id}`).parentElement;
+            setStyle(root, props().style);
+        }
+        translate();
+    }
+
+    function draw() {
+        const { open } = record;
         list = library().checklist({
             ...optionsOf(props(), labelsOf(props().locale, props().labels)),
-            completed,
-            items: items.map((item) => itemOf(item, onClick)),
+            completed: record.completed,
+            items: items().map((item) => itemOf(item, onClick)),
             onProgress() {
-                save(list.isOpen());
+                save({ completed: progress().completed });
                 // driver.js writes its own texts after this
                 queueMicrotask(translate);
             },
             onItemComplete: (item) => callEndpoint(props().onItemComplete, about(item.id)),
             onComplete() {
                 callEndpoint(props().onComplete, about());
-                if (hideWhenComplete) list.hide();
+                settle();
             },
             onEvent({ type }) {
-                if (!isGone && (type === "opened" || type === "closed")) save(type === "opened");
+                if (!isGone && (type === "opened" || type === "closed")) save({ open: type === "opened" });
             }
         });
-        list.show();
-        root = document.getElementById(`driver-checklist-${id}`).parentElement;
-        setStyle(root, props().style);
-        translate();
-        if (isCurrent(record, version) ? record.open : props().open) list.open();
+        settle();
+        if (open) list.open();
+        for (const name of early) list.complete(name);
+        early.clear();
     }
 
-    store.read().then((record) => {
-        if (!isGone) draw(record);
-    });
+    /** What the browser remembers, for this version of the list. */
+    function recordFrom(kept) {
+        const { version, open } = props();
+        const isSame = isCurrent(kept, version);
+        const since = isSame ? (Number(kept.since) || 0) : kept ? Date.now() : 0;
+        return { version, completed: doneItems(kept, props()), open: Boolean(isSame ? kept.open : open), since };
+    }
+
+    async function load() {
+        const kept = await storeOf("checklist", props()).read();
+        record = recordFrom(kept);
+        if (kept && !isCurrent(kept, record.version)) save();
+        for (const name of await finishedElsewhere(props(), record)) early.add(name);
+        if (!isGone) draw();
+    }
+    load();
 
     const stop = onSignal("ended", ({ id: tour, state }) => {
         if (state !== "finished") return;
-        for (const item of items) if (item.tour === tour && !item.noAutoComplete) list?.complete(item.name);
+        for (const item of items()) {
+            if (item.tour !== tour || item.noAutoComplete) continue;
+            if (list) list.complete(item.name);
+            else early.add(item.name);
+        }
     });
+
+    function setTicks(action, names) {
+        for (const name of names) {
+            if (items().some((item) => item.name === name)) list[action](name);
+            else console.warn(`Set-UDChecklist: "${name}" is no item of "${id}".`);
+        }
+    }
 
     return {
         run({ action, items: names = [] }) {
             if (!list) return;
-            if (["open", "close", "reset"].includes(action)) list[action]();
-            else if (["complete", "uncomplete"].includes(action)) for (const name of names) list[action](name);
-            translate();
+            if (action === "reset" || action === "uncomplete") save({ since: Date.now() });
+            if (["complete", "uncomplete"].includes(action)) setTicks(action, names);
+            else if (["open", "close", "reset"].includes(action)) list[action]();
+            settle();
         },
         read: () => ({ id, open: list?.isOpen() ?? false, ...progress() }),
+        // PSU loaded the part of the page again, with other items
+        update() {
+            if (!list) return;
+            const { open, since } = record;
+            isGone = true;
+            list.hide();
+            isGone = false;
+            record = { ...recordFrom(record), open, since };
+            draw();
+        },
         destroy() {
             isGone = true;
             stop();

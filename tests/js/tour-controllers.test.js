@@ -1,0 +1,264 @@
+// How the tour module's controllers use driver.js: what a reader's clicks, a script's commands and other parts of
+// the page lead to. driver.js is a stand-in here that records its calls, so no page and no package is needed;
+// the real one runs in tests/browser/site.spec.mjs. Run: node --test tests/js/
+import { registerHooks } from "node:module";
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+
+registerHooks({
+    resolve: (name, context, next) => (/^driver\.js(\/|$)/.test(name) ? { url: "data:text/javascript,export const driver = 0, hints = 0, checklist = 0;", shortCircuit: true } : next(name, context))
+});
+const components = "../../modules/PowerShellUniversal.Component.Tour/Components";
+const { openTour } = await import(`${components}/tourController.js`);
+const { createChecklist } = await import(`${components}/checklistController.js`);
+const { createHighlight } = await import(`${components}/highlightController.js`);
+const { onSignal, signal, startTour } = await import(`${components}/signals.js`);
+
+function area() {
+    const map = new Map();
+    return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, String(v)), removeItem: (k) => void map.delete(k) };
+}
+
+/** driver.js' tour: `moves` says what it was told. */
+function fakeDriver(options) {
+    const moves = [];
+    let isActive = false;
+    const show = (index) => {
+        isActive = true;
+        options.onHighlightStarted?.(null, options.steps[index], { index });
+    };
+    let at = 0;
+    const self = {
+        options, moves, isActive: () => isActive, getState: () => undefined, getActiveElement: () => undefined,
+        drive: (index) => (moves.push("drive"), show(at = index)),
+        moveNext: () => (moves.push("next"), at + 1 < options.steps.length ? show(++at) : self.destroy("done")),
+        movePrevious: () => (moves.push("previous"), show(--at)),
+        nudge: (text) => moves.push(`nudge ${text}`),
+        highlight: () => moves.push("highlight"),
+        destroy(reason = "api") {
+            // as driver.js: before the first window there is nothing to end
+            if (!isActive) return;
+            isActive = false;
+            options.onDestroyed(null, null, { reason });
+        }
+    };
+    return self;
+}
+
+/** driver.js' checklist, which knows what is done also while it is hidden. */
+function fakeList(options) {
+    const done = new Set(options.completed);
+    let isVisible = false;
+    const progress = () => ({ completed: [...done], done: done.size, total: options.items.length });
+    return {
+        options, isVisible: () => isVisible, isOpen: () => false, getProgress: progress, open() {}, close() {},
+        show: () => void (isVisible = true),
+        hide: () => void (isVisible = false),
+        complete(name) {
+            if (done.has(name)) return;
+            done.add(name);
+            options.onItemComplete({ id: name });
+            options.onProgress();
+            if (done.size === options.items.length) options.onComplete();
+        },
+        uncomplete: (name) => (done.delete(name), options.onProgress()),
+        reset: () => (done.clear(), options.onProgress())
+    };
+}
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+/** A script on the server whose answer the test gives. */
+function script() {
+    const waiting = [];
+    const run = (payload) => new Promise((resolve) => waiting.push({ payload, resolve }));
+    return Object.assign(run, { waiting });
+}
+
+let drivers;
+let lists;
+let id = 0;
+beforeEach(() => {
+    drivers = [];
+    lists = [];
+    const page = new EventTarget();
+    const style = { getPropertyValue: () => "", setProperty() {} };
+    const element = { querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
+    element.parentElement = element;
+    globalThis.window = Object.assign(page, { baseUrl: "", location: { pathname: "/machines" }, localStorage: area(), sessionStorage: area(), matchMedia: () => ({ matches: false }) });
+    globalThis.document = { activeElement: null, body: null, getElementById: () => element, querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.getComputedStyle = () => style;
+    globalThis.window.__psuTour = {
+        driver: (options) => drivers[drivers.push(fakeDriver(options)) - 1],
+        checklist: (options) => lists[lists.push(fakeList(options)) - 1],
+        tours: new Map(), active: null
+    };
+});
+
+const place = (props) => ({ props: () => props, element: {}, showContent() {} });
+/** A tour on the page, with an id of its own so tests share nothing. */
+function tourOf(props) {
+    const own = { id: `tour${id++}`, steps: [{ title: "a" }, { title: "b" }, { title: "c" }], ...props };
+    return Object.assign(openTour(place(own)), { id: own.id });
+}
+const checklistOf = (props) => createChecklist(place({ id: `list${id++}`, ...props }));
+
+for (const name of ["onNextClick", "onPrevClick"]) {
+    test(`a second click while -OnEnter runs does nothing (${name})`, async () => {
+        const onEnter = script();
+        const steps = [{ title: "a", onEnter: "enter" }, { title: "b" }, { title: "c", onEnter: "enter" }, { title: "d" }];
+        const enter = Object.assign((payload) => (payload.index === 0 && !drivers[0]?.moves.length ? null : onEnter(payload)), {});
+        const tour = tourOf({ steps, enter });
+        tour.run({ action: "start" });
+        await settled();
+        drivers[0].options.onNextClick();
+        await settled();
+        assert.equal(tour.read().index, 1);
+        drivers[0].options[name]();
+        drivers[0].options[name]();
+        await settled();
+        assert.equal(onEnter.waiting.length, 1, "the app's script runs once");
+        onEnter.waiting[0].resolve();
+        await settled();
+        assert.equal(tour.read().index, name === "onNextClick" ? 2 : 0, "one step, not two");
+    });
+}
+
+test("-OnCheck keeps the reader with its text, and lets them go on after it", async () => {
+    const check = script();
+    const tour = tourOf({ steps: [{ title: "a", onCheck: "check" }, { title: "b" }], check });
+    tour.run({ action: "start" });
+    await settled();
+    drivers[0].options.onNextClick();
+    check.waiting[0].resolve("Please <b>type</b> a name.");
+    await settled();
+    assert.equal(drivers[0].moves.at(-1), "nudge Please &lt;b&gt;type&lt;/b&gt; a name.");
+    drivers[0].options.onNextClick();
+    check.waiting[1].resolve(true);
+    await settled();
+    assert.equal(tour.read().index, 1);
+});
+
+test("a tour a script stops before its first window ends, tells the app, and never shows", async () => {
+    const enter = script();
+    const ends = [];
+    const tour = tourOf({ steps: [{ title: "a", onEnter: "enter" }], enter, onClose: (event) => ends.push(event.reason) });
+    tour.run({ action: "start" });
+    tour.run({ action: "stop" });
+    enter.waiting[0].resolve();
+    await settled();
+    assert.deepEqual(ends, ["stopped"]);
+    assert.deepEqual(drivers[0].moves, []);
+    assert.equal(tour.read().state, "stopped");
+});
+
+test("a tour whose first step is on another page tells the app that it started, once and there", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    globalThis.window.history = { pushState: (_state, _title, address) => void (globalThis.window.location.pathname = address) };
+    globalThis.window.dispatchEvent = EventTarget.prototype.dispatchEvent.bind(globalThis.window);
+    globalThis.PopStateEvent ??= class extends Event {};
+    const starts = [];
+    const tour = tourOf({ steps: [{ title: "a", page: "/order" }, { title: "b", page: "/order" }], onStart: (event) => starts.push(event.index) });
+    tour.run({ action: "start" });
+    assert.deepEqual(starts, []);
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(300);
+    assert.equal(globalThis.window.location.pathname, "/order");
+    assert.deepEqual(starts, [0]);
+});
+
+test("-OnClose tells a reader who went to another page from a script that stopped the tour", async () => {
+    const ends = [];
+    const tour = tourOf({ steps: [{ title: "a", page: "/machines" }], onClose: (event) => ends.push(event.reason) });
+    tour.run({ action: "start" });
+    await settled();
+    globalThis.window.location.pathname = "/order";
+    globalThis.window.dispatchEvent(new Event("popstate"));
+    await settled();
+    assert.deepEqual(ends, ["page"]);
+});
+
+test("a hint or an item learns whether its tour is on the page", async (t) => {
+    const warn = t.mock.method(console, "warn", () => {});
+    const tour = tourOf({});
+    assert.equal(startTour(tour.id, "New-UDHint"), true);
+    await settled();
+    assert.equal(tour.read().state, "running");
+    assert.equal(startTour("gone", "New-UDHint"), false);
+    assert.match(warn.mock.calls[0].arguments[0], /New-UDHint.*gone/);
+});
+
+test("Escape ends a tour also while the focus is in a field, but first closes an open list", async () => {
+    const tour = tourOf({});
+    tour.run({ action: "start" });
+    await settled();
+    const escape = () => globalThis.window.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    const opened = (css) => ({ getBoundingClientRect: () => ({ width: 9, height: 9 }), matches: () => css === "tooltip" });
+    globalThis.document.querySelectorAll = () => [opened("list")];
+    escape();
+    assert.equal(tour.read().active, true);
+    globalThis.document.querySelectorAll = () => [opened("tooltip")];
+    escape();
+    assert.equal(tour.read().active, false);
+});
+
+test("a highlight hidden while it waits for its element tells the app and stays away", async () => {
+    const hides = [];
+    const highlight = createHighlight(place({ id: "look", element: "later", onHide: (event) => hides.push(event.reason) }));
+    highlight.run({ action: "show", changes: {} });
+    highlight.run({ action: "hide" });
+    await settled();
+    assert.deepEqual(hides, ["stopped"]);
+    assert.equal(highlight.read().active, false);
+});
+
+test("a checklist ticks a tour finished earlier or on another page, tells the app once, and a reset stays", async () => {
+    const done = [];
+    const props = { id: `list${id++}`, items: [{ name: "a", title: "A", tour: "early" }, { name: "b", title: "B" }], onItemComplete: (event) => done.push(event.item) };
+    globalThis.window.localStorage.setItem("psu-tour|tour|early", JSON.stringify({ state: "finished", step: 0, at: Date.now() - 1000 }));
+    let list = createChecklist(place(props));
+    await settled();
+    assert.deepEqual(list.read().completed, ["a"]);
+    list.destroy();
+    list = createChecklist(place(props));
+    await settled();
+    assert.deepEqual(done, ["a"], "the next visit does not tell it again");
+    list.run({ action: "reset" });
+    list.destroy();
+    list = createChecklist(place(props));
+    await settled();
+    assert.deepEqual(list.read().completed, [], "the tour was finished before the reset");
+});
+
+test("a tour that ends before the checklist is there still counts", async () => {
+    const list = checklistOf({ items: [{ name: "a", title: "A", tour: "quick" }, { name: "b", title: "B" }] });
+    signal("ended", { id: "quick", state: "finished" });
+    await settled();
+    assert.deepEqual(list.read().completed, ["a"]);
+});
+
+test("-HideWhenComplete: gone once all is done, back after a reset", async () => {
+    const list = checklistOf({ hideWhenComplete: true, items: [{ name: "a", title: "A" }] });
+    await settled();
+    assert.equal(lists[0].isVisible(), true);
+    list.run({ action: "complete", items: ["a"] });
+    assert.equal(lists[0].isVisible(), false);
+    list.run({ action: "reset" });
+    assert.equal(lists[0].isVisible(), true);
+});
+
+test("a checklist follows items PSU loaded again and keeps the ticks", async () => {
+    const props = { id: `list${id++}`, items: [{ name: "a", title: "A" }, { name: "b", title: "B" }] };
+    const list = createChecklist({ props: () => props, element: {}, showContent() {} });
+    await settled();
+    list.run({ action: "complete", items: ["a"] });
+    props.items = [{ name: "a", title: "A" }, { name: "b", title: "B", completed: true }, { name: "c", title: "C" }];
+    list.update();
+    assert.deepEqual({ completed: list.read().completed.sort(), total: list.read().total }, { completed: ["a", "b"], total: 3 });
+});
+
+test("a signal says whether someone took it", () => {
+    assert.equal(signal("start", { id: "x" }), false);
+    const stop = onSignal("start", () => true);
+    assert.equal(signal("start", { id: "x" }), true);
+    stop();
+    assert.equal(signal("start", { id: "x" }), false);
+});

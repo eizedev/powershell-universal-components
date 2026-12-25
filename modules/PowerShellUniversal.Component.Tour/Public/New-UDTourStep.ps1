@@ -19,7 +19,8 @@ function New-UDTourStep {
     .PARAMETER Page
         The page of the app the step is on, such as '/orders', without the app's own address. The tour opens it.
     .PARAMETER Side
-        Where the window stands beside the element. It moves when there is no room. Without it, Bottom.
+        Where the window stands beside the element: Top, Right, Bottom (without it), Left, or Over it. It moves when
+        there is no room.
     .PARAMETER Align
         Which edge of the element the window lines up with: Start (without it), Center or End.
     .PARAMETER Buttons
@@ -38,11 +39,14 @@ function New-UDTourStep {
     .PARAMETER AdvanceOn
         What the reader does at the element to go on. Change also sees a choice in PSU's lists and date pickers.
     .PARAMETER ExpectedValue
-        The values that are right, in any case. A checkbox or switch has 'true' or 'false', a list the text it shows.
+        The values that are right, in any case. A checkbox or switch has 'true' or 'false', a list or a radio
+        group the text it shows or its value.
     .PARAMETER ExpectedPattern
-        A regular expression the value has to match, in any case, such as '^SRV-\d+$'.
+        A regular expression the value has to match, in any case, such as '^SRV-\d+$'. The browser reads it, so it
+        takes only what JavaScript has too.
     .PARAMETER Key
-        With -AdvanceOn KeyPress, the key that counts, such as Enter.
+        With -AdvanceOn KeyPress, the key that counts, such as Enter. Without it, any key but Tab, Escape, Shift and
+        their like.
     .PARAMETER Strict
         Counts only an action the reader really made, not one a script on the page fired.
     .PARAMETER Feedback
@@ -59,7 +63,8 @@ function New-UDTourStep {
     .PARAMETER AllowElement
         More elements the reader can use during the step, as in -Element. PSU's opened lists always work.
     .PARAMETER ScrollTo
-        Where the element comes to rest when the page scrolls to it. None does not scroll.
+        Where the element comes to rest when the page scrolls to it: Center, Start, End or Nearest. None does not
+        scroll.
     .PARAMETER Focus
         What gets the keyboard focus: Popover (the window, without it), Element, or None.
     .PARAMETER WaitForElement
@@ -87,8 +92,8 @@ function New-UDTourStep {
     param(
         [Parameter(Position = 1)][string]$Text,
         [Parameter(Position = 0)][string]$Title,
-        [string]$Element,
-        [string]$Name,
+        [ValidateNotNullOrEmpty()][string]$Element,
+        [ValidateNotNullOrEmpty()][string]$Name,
         [scriptblock]$Content,
         [ValidatePattern('^/')][string]$Page,
         [ValidateSet('Top', 'Right', 'Bottom', 'Left', 'Over')][string]$Side,

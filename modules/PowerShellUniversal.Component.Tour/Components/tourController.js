@@ -1,5 +1,6 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
+import { LEFT, onEscape } from "./leave.js";
 import { library } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { onSignal, signal } from "./signals.js";
@@ -15,30 +16,28 @@ import { verdictOf } from "./verdict.js";
  * the component again while the tour runs (a modal opens, the theme changes), and the tour has to stay.
  */
 
-// the browser's own way to say how the reader left; "api" is a script or a page that went
-const LEFT = new Set(["close", "escape", "overlay"]);
 // a click of the reader may already lead to the next page; only when it does not, the tour goes there
 const OWN_WAY = 250;
+// by then, a page that has the tour has taken it over
+const ARRIVED = 10000;
 
 /** Asks a step's -OnCheck, with the value of the element the step points at. */
 async function askCheck(driver, endpoint, payload) {
-    const { wrapper } = driver.getState("popover") ?? {};
     const target = driver.getActiveElement();
-    wrapper?.setAttribute("aria-busy", "true");
-    const answer = await callEndpoint(endpoint, { ...payload, value: target ? valueOf(target) : null });
-    wrapper?.removeAttribute("aria-busy");
-    return verdictOf(answer);
+    return verdictOf(await callEndpoint(endpoint, { ...payload, value: target ? valueOf(target) : null }));
 }
 
-/** MUI's modals stop Escape before driver.js hears it; `leave` says whether it ended the tour. */
-function onEscapeInModal(signal, leave) {
-    window.addEventListener("keydown", (event) => {
-        const inModal = document.activeElement?.closest(".MuiModal-root");
-        const hasOpenList = document.querySelector(".MuiPopover-root, .MuiAutocomplete-popper");
-        if (event.key !== "Escape" || !inModal || hasOpenList || !leave()) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-    }, { capture: true, signal });
+/** Runs work() with the tour busy: until it is done, another click or key does nothing. */
+async function whileBusy(run, work) {
+    const { wrapper } = run.driver.getState("popover") ?? {};
+    run.busy = true;
+    wrapper?.setAttribute("aria-busy", "true");
+    try {
+        return await work();
+    } finally {
+        wrapper?.removeAttribute("aria-busy");
+        run.busy = false;
+    }
 }
 
 /**
@@ -113,8 +112,8 @@ class Tour {
         const state = reason === "done" ? "finished" : LEFT.has(reason) ? "closed" : "stopped";
         this.#ended = state;
         const props = this.#props;
-        const event = { ...this.#payload(index), reason: state === "closed" ? reason : state };
-        if (state !== "stopped") await this.#store.write({ version: props.version, state, step: index });
+        const event = { ...this.#payload(index), reason: state === "closed" || reason === "page" ? reason : state };
+        if (state !== "stopped") await this.#store.write({ version: props.version, state, step: index, at: Date.now() });
         signal("ended", { id: this.#id, state });
         callEndpoint(state === "finished" ? props.onFinish : props.onClose, event);
     }
@@ -123,31 +122,36 @@ class Tour {
     #leave(reason) {
         if (!this.#run) return;
         this.#run.reason = reason;
-        this.#run.driver.destroy();
+        // before its first window there is nothing driver.js could end
+        if (this.#run.driver.isActive()) this.#run.driver.destroy();
+        else this.#finish(reason);
     }
 
     /** The reader went to another page on their own, such as with the browser's back button. */
     #leaveOtherPage() {
-        if (this.#run && !isOnPage(this.#steps[this.#run.index]?.page)) this.#leave("stopped");
+        if (this.#run && !isOnPage(this.#steps[this.#run.index]?.page)) this.#leave("page");
     }
 
     /** Leads to the page of a step; the tour goes on there, in this component or in the one on that page. */
-    #travel(index) {
+    #travel(index, isNew) {
         const { page } = this.#steps[index];
-        saveJourney(this.#id, index);
+        saveJourney(this.#id, index, isNew);
         if (this.#run) this.#put(true);
         setTimeout(() => {
             if (!isOnPage(page)) openPage(page);
             setTimeout(() => this.#arrive(), 0);
+            setTimeout(() => {
+                if (readJourney(this.#id)?.index === index) console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${page}", which has no New-UDTour with this -Id.`);
+            }, ARRIVED);
         }, OWN_WAY);
     }
 
     /** Goes on with a tour that was on its way to this page. */
     #arrive() {
-        const index = readJourney(this.#id, currentPage());
-        if (index === null || !this.#attached || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
+        const { index, isNew } = readJourney(this.#id, currentPage()) ?? {};
+        if (index === undefined || !this.#attached || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
         endJourney(this.#id);
-        this.#start(index, true);
+        this.#start(index, !isNew);
         return true;
     }
 
@@ -159,7 +163,7 @@ class Tour {
             return;
         }
         const run = this.#run;
-        if (step?.onEnter) await callEndpoint(this.#props[step.onEnter], this.#payload(index));
+        if (step?.onEnter) await whileBusy(run, () => callEndpoint(this.#props[step.onEnter], this.#payload(index)));
         if (this.#run === run) move(run.driver);
     }
 
@@ -169,9 +173,7 @@ class Tour {
         const { index } = run;
         const step = this.#steps[index];
         if (step?.onCheck) {
-            run.busy = true;
-            const verdict = await askCheck(run.driver, this.#props[step.onCheck], this.#payload(index));
-            run.busy = false;
+            const verdict = await whileBusy(run, () => askCheck(run.driver, this.#props[step.onCheck], this.#payload(index)));
             if (this.#run !== run || run.index !== index) return;
             if (!verdict.ok) {
                 this.#nudge(verdict.failed ? this.#labels.checkFailed : (verdict.message ?? step.feedback));
@@ -179,6 +181,11 @@ class Tour {
             }
         }
         await this.#go(index + 1, (driver) => driver.moveNext());
+    }
+
+    #previous() {
+        const run = this.#run;
+        if (run && !run.busy) this.#go(run.index - 1, (driver) => driver.movePrevious());
     }
 
     /** What the tour does at each turn of driver.js. */
@@ -195,7 +202,7 @@ class Tour {
                 callEndpoint(this.#props.onStep, this.#payload(index));
             },
             onNextClick: () => void this.#next(),
-            onPrevClick: () => void this.#go(this.#run.index - 1, (driver) => driver.movePrevious()),
+            onPrevClick: () => this.#previous(),
             onDestroyed: (_element, _step, { reason }) => {
                 if (this.#run) this.#finish(this.#run.reason ?? reason);
             }
@@ -207,7 +214,7 @@ class Tour {
         if (!this.#attached || !this.#steps.length) return;
         if (this.#run) this.#put(true);
         if (!isOnPage(this.#steps[index].page)) {
-            this.#travel(index);
+            this.#travel(index, !isGoingOn);
             return;
         }
         const props = this.#props;
@@ -216,7 +223,7 @@ class Tour {
         this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
-        onEscapeInModal(away.signal, () => {
+        onEscape(away.signal, () => {
             if (props.noClose || props.noKeyboard) return false;
             this.#leave("escape");
             return true;
@@ -250,6 +257,7 @@ class Tour {
         },
         stop: () => this.#leave("stopped"),
         next: ({ from }) => {
+            if (from && !this.#steps.some(({ name }) => name === from)) console.warn(`Step-UDTour: the tour "${this.#id}" has no step "${from}".`);
             if (!from || this.#steps[this.#run?.index]?.name === from) this.#next();
         },
         nudge: ({ text }) => this.#nudge(text),
@@ -304,7 +312,12 @@ export function openTour(context) {
     if (!tours.has(id)) tours.set(id, new Tour(id));
     const tour = tours.get(id);
     tour.attach(context);
-    const stop = onSignal("start", (detail) => detail.id === id && tour.run({ action: "start" }));
+    const stop = onSignal("start", (detail) => {
+        if (detail.id !== id) return false;
+        // whoever asked puts its own window away first
+        queueMicrotask(() => tour.run({ action: "start" }));
+        return true;
+    });
     return {
         run: (command) => tour.run(command),
         read: () => tour.read(),

@@ -2,7 +2,7 @@ import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { library } from "./library.js";
 import { classesOf, dress } from "./popover.js";
-import { signal } from "./signals.js";
+import { startTour } from "./signals.js";
 import { popoverOptions } from "./steps.js";
 import { isCurrent, isDismissed, storeOf } from "./storage.js";
 import { findTarget } from "./target.js";
@@ -30,6 +30,9 @@ function hintOf(hint, { group, labels, marks, showContent, onTour }) {
             showButton: !hint.noButton,
             buttonText: asHtml(hint.buttonText || group.buttonText || labels.gotIt),
             onPopoverRender: (popover) => {
+                // driver.js leaves its close button out of hints; without it, only the button that ends the hint shows
+                popover.closeButton.style.display = "block";
+                popover.closeButton.setAttribute("aria-label", labels.close);
                 const host = dress(popover, { style: { ...group.style, ...hint.style }, hasContent: Boolean(hint.content) });
                 showContent(host && { host, content: hint.content });
             },
@@ -80,10 +83,8 @@ export function createHints({ props, element, showContent }) {
         hints = library().hints({
             hints: all().filter((hint) => !isDismissed(record, group, hint)).map((hint) => hintOf(hint, {
                 group, labels: labels(), marks: [mark, markOf(hint.name)], showContent,
-                onTour: ({ name, tour }) => {
-                    hints.dismiss(name);
-                    signal("start", { id: tour });
-                }
+                // without the tour, the hint stays
+                onTour: ({ name, tour }) => startTour(tour, "New-UDHint") && hints.dismiss(name)
             })),
             overlay: Boolean(group.overlay),
             overlayColor,
@@ -122,6 +123,19 @@ export function createHints({ props, element, showContent }) {
         dressBeacons();
     });
 
+    // driver.js keeps every click in its window to itself, from the document on
+    const listening = new AbortController();
+    window.addEventListener("click", ({ target }) => {
+        if (target.closest?.(".driver-hint-popover .driver-popover-close-btn")) hints?.close();
+    }, { capture: true, signal: listening.signal });
+
+    /** Whether the group has the hint a script names. */
+    function has(name, command) {
+        const isThere = all().some((hint) => hint.name === name);
+        if (!isThere) console.warn(`Set-UDHintGroup: -${command} "${name}" is no hint of "${id}".`);
+        return isThere;
+    }
+
     const commands = {
         show() {
             isHidden = false;
@@ -131,9 +145,10 @@ export function createHints({ props, element, showContent }) {
             isHidden = true;
             draw();
         },
-        open: ({ hint }) => hints?.open(hint),
-        dismiss: ({ hint }) => hints?.dismiss(hint),
+        open: ({ hint }) => has(hint, "Open") && hints?.open(hint),
+        dismiss: ({ hint }) => has(hint, "Dismiss") && hints?.dismiss(hint),
         restore({ hint }) {
+            if (hint && !has(hint, "Name")) return;
             save((dismissed) => {
                 for (const name of hint ? [hint] : Object.keys(dismissed)) delete dismissed[name];
             });
@@ -143,9 +158,12 @@ export function createHints({ props, element, showContent }) {
 
     return {
         run: (command) => commands[command.action]?.(command),
+        // PSU loaded the part of the page again, with other hints
+        update: () => hints && draw(),
         read: () => ({ id, visible: !isHidden, open: hints?.getActive()?.id ?? null, dismissed: all().filter((hint) => isDismissed(record, props(), hint)).map((hint) => hint.name) }),
         destroy() {
             isGone = true;
+            listening.abort();
             stopWatching();
             hints?.hide();
         }

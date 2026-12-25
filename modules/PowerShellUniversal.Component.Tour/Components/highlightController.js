@@ -1,5 +1,6 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
+import { LEFT, onEscape } from "./leave.js";
 import { library } from "./library.js";
 import { prefersStillness } from "./motion.js";
 import { classesOf, dress } from "./popover.js";
@@ -31,8 +32,11 @@ export function createHighlight({ props, element, showContent }) {
         };
     }
 
-    function hide() {
-        current?.driver.destroy();
+    /** Ends it; while it waits for its element, there is nothing driver.js could end. */
+    function hide(reason = "stopped") {
+        const { driver, end } = current ?? {};
+        end?.(reason);
+        driver?.destroy();
     }
 
     function show(changes) {
@@ -40,13 +44,22 @@ export function createHighlight({ props, element, showContent }) {
         // Show-UDHighlight can point the same highlight at something else
         const shown = { ...props(), ...changes };
         const about = { id: shown.id, element: shown.element ?? null };
-        const driver = library().driver(optionsOf(shown, (reason) => {
-            clearTimeout(current?.timer);
+        const away = new AbortController();
+        const end = (reason) => {
+            if (away.signal.aborted) return;
+            away.abort();
+            clearTimeout(current.timer);
             current = null;
             showContent(null);
-            callEndpoint(props().onHide, { ...about, reason: reason === "api" ? "stopped" : reason });
-        }));
-        current = { driver, element: about.element, timer: shown.hideAfter ? setTimeout(hide, shown.hideAfter) : 0 };
+            callEndpoint(props().onHide, { ...about, reason: LEFT.has(reason) ? reason : "stopped" });
+        };
+        const driver = library().driver(optionsOf(shown, end));
+        onEscape(away.signal, () => {
+            if (shown.noClose) return false;
+            hide("escape");
+            return true;
+        });
+        current = { driver, end, element: about.element, timer: shown.hideAfter ? setTimeout(hide, shown.hideAfter) : 0 };
         driver.highlight(driveStep({ ...shown, buttons: shown.noClose ? [] : ["Close"] }, { labels: labelsOf(shown.locale, shown.labels), onWrong: () => {} }));
         callEndpoint(props().onShow, about);
     }
@@ -54,6 +67,6 @@ export function createHighlight({ props, element, showContent }) {
     return {
         run: ({ action, changes }) => (action === "show" ? show(changes) : hide()),
         read: () => ({ id: props().id, active: Boolean(current), element: current?.element ?? null }),
-        destroy: hide
+        destroy: () => hide()
     };
 }

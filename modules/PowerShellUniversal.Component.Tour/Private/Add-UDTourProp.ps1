@@ -27,6 +27,10 @@ function Add-UDTourProp {
         [string[]]$Endpoint = @(),
         [System.Management.Automation.PSCmdlet]$Cmdlet
     )
+    # an empty key is no mistake of the app's author: $User is empty where nobody signs in
+    if ($Bound.ContainsKey('StorageKey') -and -not $Bound['StorageKey']) {
+        Write-Warning "$($Component.type) '$($Component.id)': -StorageKey is empty, so everyone who uses this browser shares what it remembers."
+    }
     foreach ($parameter in $Name + $Endpoint) {
         if (-not $Bound.ContainsKey($parameter) -or $null -eq $Bound[$parameter]) { continue }
         $value = $Bound[$parameter]

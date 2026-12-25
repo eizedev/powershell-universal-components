@@ -21,7 +21,7 @@ function Step-UDTour {
     [OutputType([void])]
     param(
         [Parameter(Mandatory, Position = 0)][string]$Id,
-        [string]$From
+        [ValidateNotNullOrEmpty()][string]$From
     )
     if ($PSCmdlet.ShouldProcess($Id, 'Next step')) { Send-UDTourCommand -Id $Id -Action next -Value ($From ? @{ from = $From } : @{}) }
 }

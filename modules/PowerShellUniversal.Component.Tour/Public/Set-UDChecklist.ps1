@@ -3,7 +3,7 @@ function Set-UDChecklist {
     .SYNOPSIS
         Opens, closes, ticks or empties a checklist on the reader's page.
     .DESCRIPTION
-        One action per call.
+        Give one of -Open, -Close, -Complete, -Uncomplete and -Reset.
     .PARAMETER Id
         The -Id of New-UDChecklist.
     .PARAMETER Open

@@ -21,7 +21,7 @@ function New-UDHint {
     .PARAMETER NoButton
         No button. The hint then stays until Set-UDHintGroup -Dismiss.
     .PARAMETER BeaconSide
-        The edge of the element the point sits on. Without it, Top.
+        The edge of the element the point sits on: Top (without it), Right, Bottom or Left.
     .PARAMETER BeaconAlign
         Where on this edge: Start, Center or End (without it).
     .PARAMETER OffsetX
@@ -31,9 +31,10 @@ function New-UDHint {
     .PARAMETER NoAnimation
         The point does not pulse.
     .PARAMETER Side
-        Where the window stands beside the point. It moves when there is no room.
+        Where the window stands beside the point: Top, Right, Bottom (without it), Left, or Over it. It moves when
+        there is no room.
     .PARAMETER Align
-        Which edge of the point it lines up with.
+        Which edge of the point it lines up with: Start (without it), Center or End.
     .PARAMETER Version
         A new value shows this hint again to readers who dismissed it.
     .PARAMETER ClassName
@@ -52,9 +53,9 @@ function New-UDHint {
         [Parameter(Mandatory, Position = 0)][string]$Element,
         [Parameter(Position = 1)][string]$Title,
         [Parameter(Position = 2)][string]$Text,
-        [string]$Name,
+        [ValidateNotNullOrEmpty()][string]$Name,
         [scriptblock]$Content,
-        [string]$Tour,
+        [ValidateNotNullOrEmpty()][string]$Tour,
         [string]$ButtonText,
         [switch]$NoButton,
         [ValidateSet('Top', 'Right', 'Bottom', 'Left')][string]$BeaconSide,

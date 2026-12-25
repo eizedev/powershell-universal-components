@@ -12,10 +12,12 @@ A hint is a small point at a component. It opens a window on a click and never c
 
 --8<-- "examples/what-is-new-on-this-page.md"
 
-- The button **Got it** takes the hint away for good. Closing the window in another way keeps the point.
+- The button **Got it** takes the hint away for good. The close button, Escape or a click beside the window keeps
+  the point.
 - A hint shows as soon as its component is on the page, also when that loads later.
 - `-BeaconSide`, `-BeaconAlign`, `-OffsetX` and `-OffsetY` place the point.
-- `-Tour` starts a [tour](steps.md) with the button, and `-ButtonText` says so.
+- `-Tour` starts a [tour](steps.md) with the button, and `-ButtonText` says so. Without this tour on the page, the hint
+  stays.
 - `-Version` at a hint shows this one again after a change, `-Version` at the group shows all of them.
 - `-Overlay` dims the page while a window is open.
 

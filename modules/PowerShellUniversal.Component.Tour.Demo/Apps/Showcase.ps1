@@ -21,7 +21,7 @@ $row = @{ style = @{ display = 'flex'; flexWrap = 'wrap'; gap = '12px'; alignIte
 
 # every page runs this file, so the tours go on when the reader changes the page
 $guide = Join-Path $PSScriptRoot 'Guide.ps1'
-# the panel "Code of this example"
+# the panels with the code
 $codePanel = Join-Path $PSScriptRoot 'CodePanel.ps1'
 
 New-UDApp -Title 'Tours for PowerShell Universal' -Pages @(

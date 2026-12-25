@@ -225,6 +225,12 @@
     overflow: auto;
 }
 
+/* links of PSU in a step; a link that looks like a button keeps its look */
+.udtour .udtour-content a:not([class*="MuiButton"]) {
+    color: var(--udtour-accent);
+    text-decoration: underline;
+}
+
 .udtour .driver-popover-instruction,
 .udtour .driver-popover-feedback {
     margin-top: var(--udtour-space-3);
@@ -247,6 +253,42 @@
     color: var(--udtour-muted);
 }
 
+/* takes the place of "2 of 5" while the tour waits */
+.udtour-status {
+    display: flex;
+    gap: var(--udtour-space-2);
+    align-items: center;
+    font-size: var(--udtour-small-size);
+    color: var(--udtour-text);
+}
+
+.udtour-status:empty,
+.udtour-status:not(:empty) ~ .driver-popover-progress-text {
+    display: none;
+}
+
+.udtour-status::before {
+    width: var(--udtour-space-3);
+    height: var(--udtour-space-3);
+    content: "";
+    border: var(--udtour-focus-width) solid var(--udtour-border);
+    border-top-color: var(--udtour-accent);
+    border-radius: 50%;
+    animation: udtour-turn calc(3 * var(--udtour-duration) * 1ms) linear infinite;
+}
+
+@keyframes udtour-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .udtour-status::before {
+        animation: none;
+    }
+}
+
 .udtour .driver-popover-navigation-btns {
     flex-wrap: wrap;
     gap: var(--udtour-space-2);
@@ -264,7 +306,7 @@
     font-weight: var(--udtour-button-weight);
     line-height: inherit;
     text-align: center;
-    color: var(--udtour-accent);
+    color: var(--udtour-text);
     background: none;
     border: 1px solid transparent;
     border-radius: var(--udtour-radius-small);
@@ -303,7 +345,7 @@
 }
 
 .udtour[aria-busy="true"] .driver-popover-next-btn,
-.udtour.driver-popover-waiting :is(.driver-popover-title, .driver-popover-description, .driver-popover-footer) {
+.udtour.driver-popover-waiting :is(.driver-popover-title, .driver-popover-description, .driver-popover-navigation-btns) {
     opacity: var(--udtour-dim);
 }
 
@@ -342,10 +384,10 @@
     border-bottom-color: var(--udtour-background);
 }
 
-/* the lit element: the dimmed page alone does not set it off in the dark */
+/* the lit element: the dimmed page alone does not set it off in the dark. The line runs in the space the light leaves
+   around the element, for beyond it the dimmed page would cover it */
 .driver-active-element:not(#driver-dummy-element) {
     outline: var(--udtour-ring-width) solid var(--udtour-ring);
-    outline-offset: calc(var(--udtour-stage-padding) * 1px);
 }
 
 /* ---- beacons of hints ---------------------------------------------------------------------------- */
@@ -383,6 +425,7 @@
 }
 
 .udtour .driver-checklist-launcher {
+    max-width: min(100%, var(--udtour-checklist-width));
     min-height: var(--udtour-touch-height);
     gap: var(--udtour-space-2);
     padding: var(--udtour-space-2) var(--udtour-space-4);
@@ -402,7 +445,13 @@
 
 .udtour .driver-checklist-panel {
     width: var(--udtour-checklist-width);
-    background: var(--udtour-background);
+    /* all of the window's height but the button's */
+    max-height: calc(100dvh - 2 * var(--driver-checklist-y) - var(--udtour-touch-height) - var(--udtour-space-3));
+    /* a line at the lower edge says that there is more; the end of the list covers it */
+    background:
+        linear-gradient(var(--udtour-background), var(--udtour-background)) bottom / 100% var(--udtour-space-2) no-repeat local,
+        linear-gradient(transparent, var(--udtour-muted)) bottom / 100% var(--udtour-space-2) no-repeat scroll,
+        var(--udtour-background);
     border: 1px solid var(--udtour-border);
     border-radius: var(--udtour-radius);
     box-shadow: var(--udtour-shadow);
@@ -484,6 +533,8 @@
 
 .udtour .driver-checklist-item-done .driver-checklist-item-title {
     color: var(--udtour-muted);
+    /* struck through, it would look as if it could not be opened again */
+    text-decoration: none;
 }
 
 .udtour .driver-checklist-check {
@@ -517,6 +568,15 @@
 @media (pointer: coarse) {
     .udtour .driver-popover-footer-btn {
         min-height: var(--udtour-touch-height);
+    }
+
+    .udtour :is(.driver-popover-close-btn, .driver-checklist-close-btn) {
+        width: var(--udtour-touch-height);
+        height: var(--udtour-touch-height);
+    }
+
+    .udtour button.driver-checklist-check::before {
+        inset: calc((var(--udtour-check-size) - var(--udtour-touch-height)) / 2);
     }
 }
 

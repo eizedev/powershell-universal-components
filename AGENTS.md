@@ -42,7 +42,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - `shared/js/` - JavaScript used by several modules: the PSU theme bridge with the `--psu-chart-*` token names
   (`chartTokens.js`), a text size given as a bare number (`fontSize.js`), the latest props for handlers
   registered once (`useLatest.js`), the hand-over of a component's state across PSU's remount
-  (`handOver.js`), column matching and the answer
+  (`handOver.js`), running a script of the app and reading its answer (`endpointAnswer.js`), column matching and the answer
   to `Get-UDElement` in `elementState.js`, the named formats in `formatters.js`, which web addresses a component
   may load or open in `address.js`, the CSV/XLSX export (`exporter.js`, which takes a module's
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.

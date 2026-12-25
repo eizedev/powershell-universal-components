@@ -20,13 +20,13 @@ App content (admin console > Apps > create, or a script):
 New-UDTourShowcase
 ```
 
-The app is a small portal for machines. All data is invented, and an order goes nowhere. **Code of this
-example** on each page opens the lines behind it.
+The app is a small portal for machines. All data is invented, and an order goes nowhere. Panels on each
+page open the lines behind it.
 
 ## How does an app explain itself?
 
-**Machines** starts the welcome tour on the first visit. It has five steps, and the last one is on the next
-page. After the tour, two hints wait at the buttons, and **What needs me?** lights up one row of the table.
+**Machines** starts the welcome tour on the first visit. It has five steps. In the fourth the
+reader clicks **New machine**, and the last one is on the page that opens. After the tour, two hints wait at the buttons, and **What needs me?** lights up one row of the table.
 
 The checklist at the bottom right is on every page. It starts both tours and ticks them off.
 
@@ -40,7 +40,7 @@ After the tour, with the first hint open:
 
 ## How does someone learn a form?
 
-**Order** has a form with three fields. **Show me how** starts a tour that waits for each step:
+**Order** has a form with three fields. **Show me how** starts a tour of four steps that waits for each:
 
 - Another site than Lab gets a friendly message.
 - PowerShell checks the name. Try `srv-web01`, which is taken.
@@ -54,4 +54,4 @@ How it works: [Steps the reader does](steps.md#steps-the-reader-does).
 ## What can each part do alone?
 
 **Building blocks** has one card per part: a tour that goes on inside a modal, a PSU component in a window,
-a tour with its own colours and texts, a hint that comes back, and a button that forgets everything.
+a tour with its own colours and texts, a hint that comes back, and a button that starts the welcome tour and the checklist over.

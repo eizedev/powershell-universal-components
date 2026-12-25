@@ -3,9 +3,10 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { LABEL_KEYS, labelsOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/labels.js";
 import { addressOf, currentPage, isOnPage, linkOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/pages.js";
-import { eventsOf, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
+import { eventsOf, isKey, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
 import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, saveRebuild, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
 import { asHtml, asPattern, fill } from "../../modules/PowerShellUniversal.Component.Tour/Components/text.js";
+import { valuesOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/target.js";
 import { verdictOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/verdict.js";
 import { parseCommand } from "../../modules/PowerShellUniversal.Component.Tour/Components/parseCommand.js";
 
@@ -50,7 +51,7 @@ test("pages: below the app's address, with or without a slash at the end", () =>
 test("a link leads to a page of the app or a web address, never to a script", () => {
     assert.deepEqual(linkOf("/orders"), { page: "/orders", address: "/shop/orders" });
     assert.deepEqual(linkOf("https://example.com/a"), { address: "https://example.com/a" });
-    for (const href of ["javascript:alert(1)", " javascript:alert(1)", "//example.com", "/\\example.com", "data:text/html,x", "orders", ""]) assert.equal(linkOf(href), null, href);
+    for (const href of ["javascript:alert(1)", " javascript:alert(1)", "//example.com", "/\\example.com", "/\t/example.com", "mailto:a@example.com", "data:text/html,x", "orders", ""]) assert.equal(linkOf(href), null, href);
 });
 
 test("an action step: the events by PSU's names, and the values that are right", () => {
@@ -64,6 +65,26 @@ test("an action step: the events by PSU's names, and the values that are right",
     assert.ok(valueRule({ expectedPattern: "^SRV-\\d+$" })(["srv-12"]));
     assert.ok(!valueRule({ expectedPattern: "^SRV-\\d+$" })(["srv"]));
     assert.ok(valueRule({})([""]));
+});
+
+test("a pattern the browser cannot read lets no value pass; the app hears why", (t) => {
+    const warn = t.mock.method(console, "warn", () => {});
+    assert.ok(!valueRule({ expectedPattern: "(?i)srv" })(["srv"]));
+    assert.equal(warn.mock.callCount(), 1);
+});
+
+test("a key: the one the app names, or any that types", () => {
+    assert.ok(isKey("Enter", "enter") && !isKey("a", "Enter"));
+    assert.ok(isKey("a") && isKey("ArrowDown"));
+    for (const key of ["Tab", "Escape", "Shift"]) assert.ok(!isKey(key), key);
+    assert.ok(isKey("Tab", "Tab"));
+});
+
+test("the value of a radio group is the chosen button's, with its label", () => {
+    const label = { textContent: " Paris " };
+    const group = (chosen) => ({ querySelectorAll: () => [1, 2, 3], querySelector: (css) => (css.includes(":checked") ? chosen : null) });
+    assert.deepEqual(valuesOf(group({ value: "par", closest: () => label })), ["par", "Paris"]);
+    assert.deepEqual(valuesOf(group(null)), [""]);
 });
 
 test("-OnCheck: $false or a text keeps the reader, everything else lets them go on", () => {
@@ -95,6 +116,7 @@ test("hints and checklists: what is dismissed or done, for this version", () => 
     assert.deepEqual(doneItems({ version: "1", completed: ["c", "gone"] }, { version: "1", items }), ["c", "b"]);
     assert.deepEqual(doneItems({ version: "1", completed: ["c"] }, { version: "2", items }), ["b"]);
     assert.deepEqual(doneItems(null, { items: [] }), []);
+    assert.deepEqual(doneItems({ version: "1", completed: "a" }, { version: "1", items }), ["b"], "a record someone changed by hand");
 });
 
 test("the store: per app, kind, id and person; None forgets with the page; a browser that refuses is no error", async () => {
@@ -107,6 +129,7 @@ test("the store: per app, kind, id and person; None forgets with the page; a bro
     const none = storeOf("tour", { id: "welcome", storage: "None" });
     await none.write({ state: "closed" });
     assert.deepEqual(await none.read(), { state: "closed" });
+    assert.deepEqual(await storeOf("tour", { id: "welcome", storage: "None" }).read(), { state: "closed" }, "PSU mounted the component again");
     assert.deepEqual(globalThis.window.localStorage.keys(), []);
     Object.defineProperty(globalThis.window, "localStorage", { get: () => { throw new Error("SecurityError"); } });
     await storeOf("tour", { id: "welcome" }).write({ state: "closed" });
@@ -116,7 +139,7 @@ test("the store: per app, kind, id and person; None forgets with the page; a bro
 test("a tour on its way to another page is found there, but not one from long ago", (t) => {
     t.mock.timers.enable({ apis: ["Date"], now: 1000 });
     saveJourney("welcome", 3);
-    assert.equal(readJourney("welcome"), 3);
+    assert.deepEqual(readJourney("welcome"), { index: 3, isNew: false });
     assert.equal(readJourney("other"), null);
     t.mock.timers.setTime(1000 + 61000);
     assert.equal(readJourney("welcome"), null);
@@ -125,7 +148,7 @@ test("a tour on its way to another page is found there, but not one from long ag
     assert.equal(readJourney("welcome"), null);
     // a page that PSU builds again: the tour goes on there, and on no other page
     saveRebuild("welcome", 2, "/orders");
-    assert.equal(readJourney("welcome", "/orders"), 2);
+    assert.deepEqual(readJourney("welcome", "/orders"), { index: 2, isNew: false });
     assert.equal(readJourney("welcome", "/machines"), null);
 });
 

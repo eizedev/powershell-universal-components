@@ -22,7 +22,7 @@ function New-UDChecklist {
     .PARAMETER CompleteLauncherText
         The text of the button then.
     .PARAMETER Position
-        The corner of the window. Without it, BottomRight.
+        The corner of the window: BottomRight (without it), BottomLeft, TopRight or TopLeft.
     .PARAMETER OffsetX
         The distance to the side, in pixels.
     .PARAMETER OffsetY
@@ -41,6 +41,7 @@ function New-UDChecklist {
         Where it is remembered: LocalStorage (without it), the reader's browser on this device, or None.
     .PARAMETER StorageKey
         Keeps people apart who share one browser, such as $User. It is part of the name in the browser's storage.
+        An empty one, such as $User without a sign-in, warns and keeps nobody apart.
     .PARAMETER OnItemComplete
         Runs when an item is done. $EventData has id, item, completed (the names), done and total.
     .PARAMETER OnComplete

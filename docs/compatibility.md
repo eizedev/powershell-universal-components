@@ -17,7 +17,8 @@ has checked it.
 | pivotkit-server, for the tokens of `New-UDPivotUserToken` | what [the Sign-in page](pivot/server-sign-in.md#a-token-for-the-signed-in-user) names | pivotkit-server 0.10.0 | Pester against the real server on every pull request ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 | pivotkit-server, for `Invoke-UDPivotReport -Engine Rest` | what [Reports from a pivotkit-server](pivot/reports-server.md) names | pivotkit-server 0.10.0, 0.11.0, 0.11.1 and 0.13.0 | Pester against the real server: 0.10.0 on every pull request with the token tests, the others by hand with every opt-in test ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 
-The media module also works with PowerShell Universal 2027.1, tested the same way with 2027.1.2.
+The media and tour modules also work with PowerShell Universal 2027.1, tested the same way with 2027.1.2.
+The tour module was tested with 2026.2.5 and 2027.1.2, not with 2026.3.
 
 The enlarged event calendar sits between PSU's app bar and its modals by stacking level, as PSU
 2026.2 and 2026.3 draw them (`--psu-calendar-enlarged-layer`, [Themes and layout](eventcalendar/themes.md));

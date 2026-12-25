@@ -1,3 +1,5 @@
+import { safeUrl } from "../../../shared/js/address.js";
+
 /*
  * The pages of a PSU app. PSU's router works below the app's own address (window.baseUrl, such as /shop) and
  * follows the browser's history, so a new entry changes the page without loading the app again.
@@ -26,12 +28,7 @@ export function openPage(page) {
 
 /** What a checklist item's -Href leads to: a page of the app or a web address, never a script. */
 export function linkOf(href) {
-    if (!href) return null;
-    if (/^\/(?![/\\])/.test(href)) return { page: href, address: addressOf(href) };
-    try {
-        const url = new URL(href);
-        return /^https?:$/.test(url.protocol) ? { address: url.href } : null;
-    } catch {
-        return null;
-    }
+    const url = safeUrl(href);
+    if (url?.startsWith("/")) return { page: url, address: addressOf(url) };
+    return /^https?:/i.test(url ?? "") ? { address: url } : null;
 }

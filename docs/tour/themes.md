@@ -4,8 +4,8 @@ description: "Themes of the tour module: light and dark with the app, the --psu-
 
 # Themes and accessibility
 
-The windows look like PSU's own and follow the app's light and dark switch. Only the button that leads on
-has the accent colour.
+The windows look like PSU's own and follow the app's light and dark switch. The accent colour marks what leads
+on: the button Next, the hint points and the checklist's button.
 
 Every colour, size, space and font comes from a CSS custom property with a light and a dark default. For
 each value, the first one set wins:
@@ -36,7 +36,7 @@ To set every tour of an app, put the properties into its stylesheet:
 
 | Property | Used for |
 | --- | --- |
-| `--psu-tour-accent` (falls back to `--psu-chart-accent`), `--psu-tour-on-accent` | the button that leads on, links, hint points, the checklist's button; the text on them |
+| `--psu-tour-accent` (falls back to `--psu-chart-accent`), `--psu-tour-on-accent` | Next, links in `-Content`, hint points, the progress bar, the checklist's button; the text on them |
 | `--psu-tour-text` (falls back to `--psu-chart-text`) | titles and texts |
 | `--psu-tour-muted` (falls back to `--psu-chart-muted`) | the text below a title, "2 of 5" |
 | `--psu-tour-background`, `--psu-tour-border` | windows and the checklist |
@@ -83,9 +83,10 @@ other language.
 
 - The arrow keys lead through a tour, Escape ends it, Tab stays inside the window and what the step points at.
 - The focus goes into the window with each step, and back to where it was at the end.
-- A screen reader reads the title, the text and each message. A hint point says what it is about.
+- Titles, texts and messages are marked up for screen readers, and a hint point says what it is about. This is not
+  tested with a screen reader yet.
 - A reader who asked the system for less motion sees none.
-- On a touch screen the buttons are 44 px high. On a phone, the windows and the checklist take the width there is.
+- On a touch screen, buttons and the circles of the checklist take a tap on 44 px. On a phone, the windows and the checklist take the width there is.
 
 `-NoClose`, `-NoKeyboard` and `-LockScroll` take ways out from the reader. Use them only where you must.
 

@@ -29,10 +29,12 @@ test.describe("tour demo showcase on PSU", () => {
     test("the welcome tour starts on the first visit, leads to the next page, and does not come back", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/machines`);
-        for (const step of [1, 2, 3, 4]) {
+        for (const step of [1, 2, 3]) {
             await expect(windowOf(page)).toContainText(`${step} of 5`, { timeout: 40000 });
             await press(page, "Next");
         }
+        await expect(windowOf(page)).toContainText("4 of 5");
+        await page.locator("#newMachine").click();
         await expect(windowOf(page)).toContainText("5 of 5", { timeout: 20000 });
         await expect(page).toHaveURL(/\/order$/);
         await press(page, "Done");
@@ -48,22 +50,21 @@ test.describe("tour demo showcase on PSU", () => {
         await openSeen(page, "machines");
         await page.locator(".driver-checklist-launcher").click();
         await page.locator(".driver-checklist-panel").getByRole("button", { name: /Order your first/ }).click();
-        await page.locator("#newMachine").click();
         await expect(page.locator("#site")).toBeAttached({ timeout: 20000 });
-        await expect(windowOf(page)).toContainText("2 of 5", { timeout: 20000 });
+        await expect(windowOf(page)).toContainText("1 of 4", { timeout: 20000 });
         await choose(page, "site", "Paris");
         await expect(windowOf(page).locator(".driver-popover-feedback")).toContainText("Lab");
         await choose(page, "site", "Lab");
-        await expect(windowOf(page)).toContainText("3 of 5");
+        await expect(windowOf(page)).toContainText("2 of 4");
         await page.locator("#name").fill("srv-web01");
         await press(page, "Next");
         // the step's own text names srv-web01 too: wait for PowerShell's answer
         await expect(windowOf(page).locator(".driver-popover-feedback")).toContainText("is taken");
         await page.locator("#name").fill("srv-lab08");
         await press(page, "Next");
-        await expect(windowOf(page)).toContainText("4 of 5");
+        await expect(windowOf(page)).toContainText("3 of 4");
         await page.locator("#sendOrder").click();
-        await expect(windowOf(page)).toContainText("5 of 5", { timeout: 15000 });
+        await expect(windowOf(page)).toContainText("4 of 4", { timeout: 15000 });
     });
 
     test("the tour stays when the server's redirect to its page comes late and PSU builds the page again", async ({ page }) => {
@@ -73,14 +74,14 @@ test.describe("tour demo showcase on PSU", () => {
             socket.onMessage((message) => server.send(message));
             server.onMessage((message) => setTimeout(() => socket.send(message), 1000));
         });
-        await openSeen(page, "machines");
-        await page.locator(".driver-checklist-launcher").click();
-        await page.locator(".driver-checklist-panel").getByRole("button", { name: /Order your first/ }).click();
+        await page.goto(`${base}/machines`);
+        await expect(windowOf(page)).toContainText("1 of 5", { timeout: 40000 });
+        for (let i = 0; i < 3; i++) await press(page, "Next");
         await page.locator("#newMachine").click();
-        await expect(windowOf(page)).toContainText("2 of 5", { timeout: 20000 });
+        await expect(windowOf(page)).toContainText("5 of 5", { timeout: 20000 });
         // the redirect arrives meanwhile
         await page.waitForTimeout(2500);
-        await expect(windowOf(page)).toContainText("2 of 5");
+        await expect(windowOf(page)).toContainText("5 of 5");
     });
 
     test("a tour goes on inside a modal", async ({ page }) => {

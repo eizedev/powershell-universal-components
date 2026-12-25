@@ -22,6 +22,7 @@ function New-UDTour {
         Where it is remembered: LocalStorage (without it), the reader's browser on this device, or None.
     .PARAMETER StorageKey
         Keeps people apart who share one browser, such as $User. It is part of the name in the browser's storage.
+        An empty one, such as $User without a sign-in, warns and keeps nobody apart.
     .PARAMETER OnStart
         Runs when the tour starts. $EventData has id, step (the step's -Name), index (from 0) and count.
     .PARAMETER OnStep
@@ -29,7 +30,8 @@ function New-UDTour {
     .PARAMETER OnFinish
         Runs when the reader reached the end. $EventData also has reason: finished.
     .PARAMETER OnClose
-        Runs when the tour ended early. reason is close, escape, overlay (a click beside it) or stopped (Stop-UDTour).
+        Runs when the tour ended early. reason is close, escape, overlay (a click beside it),
+        page (the reader went to another page) or stopped (Stop-UDTour, another tour or a highlight).
     .PARAMETER Buttons
         The buttons to show. An empty list shows none; the step then needs -AdvanceOn or Step-UDTour.
     .PARAMETER HideProgress
@@ -49,13 +51,13 @@ function New-UDTour {
     .PARAMETER Duration
         How long the light takes to the next element, in milliseconds.
     .PARAMETER Side
-        For all steps without their own: see New-UDTourStep.
+        For all steps without their own: Top, Right, Bottom (without it), Left or Over.
     .PARAMETER Align
-        For all steps without their own: see New-UDTourStep.
+        For all steps without their own: Start (without it), Center or End.
     .PARAMETER Interaction
         For all steps without their own: see New-UDTourStep.
     .PARAMETER ScrollTo
-        For all steps without their own: see New-UDTourStep.
+        For all steps without their own: Center, Start, End, Nearest or None.
     .PARAMETER Focus
         For all steps without their own: see New-UDTourStep.
     .PARAMETER WaitForElement
@@ -78,7 +80,8 @@ function New-UDTour {
     .PARAMETER Locale
         The language of the module's own texts, such as de-DE. Without it, the browser's. English and German are built in.
     .PARAMETER Labels
-        Texts to replace: next, previous, done, close, progress ('{current} of {total}'), actionNeeded, checkFailed.
+        Texts to replace: next, previous, done, close, progress ('{current} of {total}'), actionNeeded, waiting,
+        checkFailed.
     .PARAMETER ClassName
         A CSS class for the window.
     .PARAMETER Style
@@ -137,7 +140,8 @@ function New-UDTour {
         [string]$ClassName,
         [hashtable]$Style
     )
-    Assert-UDTourLabel -Command 'New-UDTour' -Labels $Labels -Known 'next', 'previous', 'done', 'close', 'progress', 'actionNeeded', 'checkFailed'
+    Assert-UDTourLabel -Command 'New-UDTour' -Labels $Labels -Known 'next', 'previous', 'done', 'close', 'progress', 'actionNeeded', 'waiting', 'checkFailed'
+    if ($NoClose -and ($OverlayClick -eq 'Close' -or 'Close' -in $Buttons)) { Stop-UDTourCommand -Id 'NoClose' -Message 'New-UDTour: -NoClose excludes -OverlayClick Close and -Buttons Close.' }
     if (-not $AutoStart) {
         foreach ($parameter in 'RepeatUntilFinished', 'AutoStartDelay') {
             if ($PSBoundParameters.ContainsKey($parameter)) { Stop-UDTourCommand -Id 'AutoStart' -Message "New-UDTour: -$parameter needs -AutoStart." }

@@ -13,9 +13,9 @@ function Show-UDHighlight {
     .PARAMETER Text
         Another text.
     .PARAMETER Side
-        Another side.
+        Another side, as in New-UDHighlight.
     .PARAMETER Align
-        Another edge.
+        Another edge, as in New-UDHighlight.
     .PARAMETER HideAfter
         Another time, in milliseconds.
     .EXAMPLE

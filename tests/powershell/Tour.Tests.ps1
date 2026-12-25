@@ -88,9 +88,20 @@ Describe 'What does not fit together' {
         @{ Case = '-Tour with -Href'; Id = 'Item'; Call = { New-UDChecklistItem a -Tour x -Href '/orders' } }
         @{ Case = 'a script as an address'; Id = 'Item'; Call = { New-UDChecklistItem a -Href 'javascript:alert(1)' } }
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
+        @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
+        @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
+        @{ Case = 'a tour with -NoClose and -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Buttons Next, Close -Steps { New-UDTourStep a } } }
         @{ Case = '-NoClose with -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDHighlight -Id x -NoClose -OverlayClick Close } }
     ) {
         $Call | Should -Throw -ErrorId "UDTour.$Id*"
+    }
+}
+
+Describe 'An empty -StorageKey' {
+    It 'warns, for $User is empty where nobody signs in, and still builds the component' {
+        $tour = New-UDTour -Id x -StorageKey '' -Steps { New-UDTourStep a } -WarningVariable warned -WarningAction SilentlyContinue
+        "$warned" | Should -BeLike '*-StorageKey is empty*'
+        $tour.id | Should -Be 'x'
     }
 }
 

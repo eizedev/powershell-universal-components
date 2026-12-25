@@ -9,8 +9,9 @@ function matcherOf(pattern) {
     try {
         return new RegExp(pattern, "i");
     } catch {
+        // no value is right then: a check that lets everything pass would hide the mistake
         console.warn(`New-UDTourStep: the browser cannot read -ExpectedPattern "${pattern}".`);
-        return null;
+        return { test: () => false };
     }
 }
 
@@ -21,6 +22,12 @@ export function valueRule({ expectedValue, expectedPattern }) {
     const pattern = expectedPattern ? matcherOf(expectedPattern) : null;
     return pattern ? (values) => values.some((value) => pattern.test(value)) : () => true;
 }
+
+// keys that move the focus or belong to others: without -Key they do not count as "a key"
+const SILENT_KEYS = new Set(["tab", "shift", "control", "alt", "meta", "escape", "capslock"]);
+
+/** Whether a key counts for -AdvanceOn KeyPress. */
+export const isKey = (pressed, wanted) => (wanted ? pressed.toLowerCase() === String(wanted).toLowerCase() : !SILENT_KEYS.has(pressed.toLowerCase()));
 
 /** The DOM events of -AdvanceOn. */
 export const eventsOf = (step) => [step.advanceOn ?? []].flat().map((name) => EVENTS[String(name).toLowerCase()]).filter(Boolean);

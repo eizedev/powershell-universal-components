@@ -32,7 +32,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         }
 
         New-UDCard -Id 'cardLook' -Title 'A look of its own' -Content {
-            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'The tokens of an app theme every tour. One tour can also set them for itself.' }
+            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Set the colours once for the whole app, or for a single tour.' }
             #region look
             New-UDTour -Id 'lookTour' -HideProgress -SmoothScroll -OverlayColor '#0b3d2e' -OverlayClick Next -Style @{ '--psu-tour-accent' = '#1b7a35'; '--psu-tour-on-accent' = '#ffffff'; '--psu-tour-radius' = '16px' } -Labels @{ next = 'Go on'; done = 'Thanks' } -Steps {
                 New-UDTourStep -Element 'cardModal' -Title 'Own colours' -Text 'The page is dimmed in green, and a click on it leads on.'
@@ -56,7 +56,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         }
 
         New-UDCard -Id 'cardReset' -Title 'Start over' -Content {
-            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Forgets what you have seen: the tour starts again on the page Machines, and the checklist is empty.' }
+            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'The tour starts again on the page Machines, and the checklist is empty.' }
             #region reset
             New-UDButton -Id 'startOver' -Text 'Start over' -Variant outlined -OnClick {
                 Reset-UDTour -Id 'welcome'

@@ -12,7 +12,8 @@ function New-UDChecklistItem {
     .PARAMETER Name
         The item's name: for Set-UDChecklist, and what the browser remembers it by. Without it, -Title.
     .PARAMETER Tour
-        The -Id of a New-UDTour the item starts. The item is done once this tour is finished, however it started.
+        The -Id of a New-UDTour the item starts. The item is done once this tour is finished, however it started,
+        also earlier or on another page. The tour needs the checklist's -Storage and -StorageKey for that.
     .PARAMETER Href
         A page of the app, such as '/orders', or a web address, which opens in a new tab.
     .PARAMETER OnClick
@@ -36,8 +37,8 @@ function New-UDChecklistItem {
     param(
         [Parameter(Mandatory, Position = 0)][string]$Title,
         [Parameter(Position = 1)][string]$Text,
-        [string]$Name,
-        [string]$Tour,
+        [ValidateNotNullOrEmpty()][string]$Name,
+        [ValidateNotNullOrEmpty()][string]$Tour,
         [string]$Href,
         [Endpoint]$OnClick,
         [switch]$Completed,

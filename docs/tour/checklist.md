@@ -17,12 +17,15 @@ Put the checklist on every page where it should show, as a [tour over several pa
 
 | The item has | A click | It is done |
 | --- | --- | --- |
-| `-Tour` | starts the tour | when the tour is finished, however it was started |
+| `-Tour` | starts the tour | when the tour is finished: from here, from a button, on another page or on an earlier visit |
 | `-Href` | opens the page, or a web address in a new tab | with the click |
 | `-OnClick` | runs the script | with the click |
 | `-NoAutoComplete` beside one of these | does the same | when a script says so |
 | `-AllowManual` | on the circle | with that click; another one takes the tick away |
 | `-Completed` | | from the start |
+
+For `-Tour`, the tour and the checklist need the same `-Storage` and `-StorageKey`. A tour finished before the
+reader's ticks were taken away with `Set-UDChecklist -Reset` or a new `-Version` does not count again.
 
 When only your script knows that the work is done, it sets the tick:
 
@@ -37,14 +40,16 @@ New-UDButton -Text 'Order' -OnClick {
 ```
 
 `Set-UDChecklist` reaches a checklist on the reader's current page. What your data already knows goes into
-`-Completed:$isDone` when the page is built.
+`-Completed:$isDone` when the page or its `New-UDDynamic` is built.
 
 ## The list and its button
 
 - `-Position` chooses the corner, `-OffsetX` and `-OffsetY` the distance to it.
 - `-Open` opens the list on the first visit. After that it is as the reader left it.
 - `-LauncherText`, `-CompleteTitle`, `-CompleteText` and `-CompleteLauncherText` set the texts.
-- `-HideWhenComplete` takes all of it away once everything is done.
+- `-HideWhenComplete` takes all of it away once everything is done. `Set-UDChecklist -Reset` brings it back.
+- The button floats over the page. Leave some space at the end of a long page, such as `padding-bottom: 96px`,
+  so it covers nothing there.
 - `-NoLauncher` leaves the button out. A button of your own opens the list with `Set-UDChecklist -Open`.
 
 The list steps aside while a tour runs.
