@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'Showcase app for PowerShellUniversal.Component.Gantt (docs: https://powershell-universal-components.eize.dev/gantt/demo/): a server migration to edit, a rollout in rings and a roadmap, all with generated data.'
+    Description       = 'Showcase app for PowerShellUniversal.Component.Gantt (docs: https://powershell-universal-components.eize.dev/gantt/demo/): a change in days, a server migration to edit, a rollout in rings and a roadmap, all with generated data.'
     PowerShellVersion = '7.4'
     RequiredModules   = @(@{ ModuleName = 'PowerShellUniversal.Component.Gantt'; ModuleVersion = '0.1.0' })
     FunctionsToExport = @('New-UDGanttShowcase')

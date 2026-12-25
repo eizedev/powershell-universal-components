@@ -50,5 +50,5 @@ New-UDGantt -Tasks $tasks -Search -TypeFilter -Export Xlsx, Json
 | [Editing and events](events.md) | moving, adding, deleting, saving, keys, security |
 | [Export](export.md) | XLSX, CSV and the JSON with its schema |
 | [Themes and layout](themes.md) | the `--psu-gantt-*` properties, height, narrow containers, texts |
-| [Showcase app](demo.md) | a migration, a rollout and a roadmap to click through |
+| [Showcase app](demo.md) | a change in days, a migration to edit, a rollout and a roadmap |
 | [Commands and parameters](reference.md) | every parameter, from the help |

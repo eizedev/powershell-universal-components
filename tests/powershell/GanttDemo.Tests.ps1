@@ -74,7 +74,7 @@ Describe 'Gantt demo module' {
         }
 
         It 'draws one chart per page, with parents, links and types that exist' {
-            $script:app.Pages.Name | Should -Be 'Migration', 'Rollout', 'Roadmap'
+            $script:app.Pages.Name | Should -Be 'Change', 'Migration', 'Rollout', 'Roadmap'
             foreach ($name in $script:charts.Keys) {
                 $chart = $script:charts[$name]
                 $chart | Should -HaveCount 1
@@ -83,6 +83,42 @@ Describe 'Gantt demo module' {
                 @($chart.tasks.parent | Where-Object { $_ -and $_ -notin $ids }) | Should -BeNullOrEmpty -Because $name
                 @($chart.links | Where-Object { $_.source -notin $ids -or $_.target -notin $ids }) | Should -BeNullOrEmpty -Because $name
                 @($chart.tasks.type | Where-Object { $_ -and $_ -notin $chart.types.name }) | Should -BeNullOrEmpty -Because $name
+            }
+        }
+        It 'plans without a broken dependency on a <day>, and nothing has progress before it began' -ForEach @(
+            0..6 | ForEach-Object { $date = [datetime]::new(2027, 3, 1).AddDays($_); @{ day = $date.DayOfWeek; date = $date } }
+        ) {
+            $now = $date.AddHours(10)
+            function global:Get-Date { $now }
+            $kept = $Session:GanttMigration
+            try {
+                $Session:GanttMigration = $null
+                $app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
+                foreach ($page in $app.Pages | Where-Object Name -In 'Change', 'Migration') {
+                    $chart = . $page.Content | Where-Object { $_ -is [hashtable] -and $_.type -eq 'ud-gantt' }
+                    $tasks = @{}
+                    foreach ($task in $chart.tasks) { $tasks[$task.id] = $task }
+                    $links = @($chart.links | Where-Object { $_ }) + @(foreach ($task in $chart.tasks) { foreach ($id in $task.dependsOn) { @{ source = $id; target = $task.id } } })
+                    $links | Should -Not -BeNullOrEmpty
+                    foreach ($link in $links) {
+                        $source = $tasks[$link.source]; $target = $tasks[$link.target]
+                        $ends = [datetime]($source.end ?? $source.start)
+                        # a milestone stands at the end of its day
+                        if ($target.kind -eq 'milestone') { [datetime]$target.start | Should -BeGreaterOrEqual $ends -Because $target.title }
+                        else { [datetime]$target.start | Should -BeGreaterThan $ends -Because $target.title }
+                    }
+                    @($chart.tasks | Where-Object { $_.progress -gt 0 -and [datetime]$_.start -gt $date }).title | Should -BeNullOrEmpty
+                    @($chart.tasks | Where-Object { $_.kind -eq 'task' -and [datetime]$_.end -lt $date -and $_.progress -lt 100 }).title | Should -BeNullOrEmpty -Because 'what has ended is done'
+                    foreach ($phase in $chart.tasks | Where-Object kind -EQ 'summary') {
+                        $below = $chart.tasks | Where-Object parent -EQ $phase.id
+                        ($below.start | Sort-Object | Select-Object -First 1) | Should -Be $phase.start -Because $phase.title
+                        (($below | ForEach-Object { $_.end ?? $_.start }) | Sort-Object | Select-Object -Last 1) | Should -Be $phase.end -Because $phase.title
+                    }
+                }
+            }
+            finally {
+                Remove-Item -Path 'function:Get-Date'
+                $Session:GanttMigration = $kept
             }
         }
         It 'is the app the module function returns' {
@@ -98,17 +134,17 @@ Describe 'Gantt demo module' {
             Invoke-Handler $chart 'detailContent' @{ id = 'ring1'; type = 'ring' } | Should -BeNullOrEmpty
         }
         It 'saves a moved task and its place' {
-            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'rack'; index = 2; changes = @(Change 'rack' @{ start = '2027-01-04'; end = '2027-01-06'; index = 2 }) }
-            $script:plan.Tasks['rack'].Start | Should -Be ([datetime]'2027-01-04')
+            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'cluster'; index = 1; changes = @(Change 'cluster' @{ start = '2027-01-04'; end = '2027-01-06'; index = 1 }) }
+            $script:plan.Tasks['cluster'].Start | Should -Be ([datetime]'2027-01-04')
             # only a change of the order gives it another place
-            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'rack', 'cluster', 'backup', 'failover'
-            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'order'; id = 'rack'; index = 2; changes = @(Change 'rack' @{ index = 2 }) }
-            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'cluster', 'backup', 'rack', 'failover'
+            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'cluster', 'backup', 'failover'
+            Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'order'; id = 'cluster'; index = 1; changes = @(Change 'cluster' @{ index = 1 }) }
+            @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'backup', 'cluster', 'failover'
         }
         It 'refuses <why> and saves nothing of the change' -ForEach @(
             @{ why = 'a date that is none'; with = @{ start = 'soon' }; text = 'That is no date.' }
             @{ why = 'an end before the start'; with = @{ start = '2027-02-05'; end = '2027-02-01' }; text = 'The end lies before the start.' }
-            @{ why = 'a task below itself'; with = @{ parent = 'rack' }; text = 'A task cannot stand there.' }
+            @{ why = 'a task below itself'; with = @{ parent = 'cluster' }; text = 'A task cannot stand there.' }
             @{ why = 'an unknown parent'; with = @{ parent = 'nowhere' }; text = 'A task cannot stand there.' }
             @{ why = 'an unknown type'; with = @{ type = 'party' }; text = 'That type is unknown.' }
             @{ why = 'a title without text'; with = @{ title = ' ' }; text = 'A title has 1 to 100 characters.' }
@@ -118,21 +154,25 @@ Describe 'Gantt demo module' {
             @{ why = 'a progress that is no number'; with = @{ progress = 'half' }; text = 'That is no number.' }
             @{ why = 'an unknown task'; with = @{ id = 'nowhere' }; text = 'That task is gone.' }
         ) {
-            $before = $script:plan.Tasks['cluster'].Title
-            { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw $text -Because 'PSU shows the text to the reader'
-            $script:plan.Tasks['cluster'].Title | Should -Be $before
+            $before = $script:plan.Tasks['backup'].Title
+            { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'backup' @{ title = 'Changed' }), (Change 'cluster' $with)) } } | Should -Throw $text -Because 'PSU shows the text to the reader'
+            $script:plan.Tasks['backup'].Title | Should -Be $before
         }
         It 'refuses a place it cannot give, and too many changes' {
             $migration = $script:charts.Migration
             { Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'nowhere'; index = 0; changes = @() } } | Should -Throw 'That task is gone.'
-            { Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'rack'; index = 'first'; changes = @() } } | Should -Throw 'That is no number.'
-            { Invoke-Handler $migration 'onChange' @{ changes = @(1..101 | ForEach-Object { Change 'rack' }) } } | Should -Throw 'Too many changes at once.'
+            { Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'cluster'; index = 'first'; changes = @() } } | Should -Throw 'That is no number.'
+            # more than a whole number can hold: the last place
+            Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'cluster'; index = '1e400'; changes = @() }
+            $script:plan.Tasks['cluster'].Order | Should -Be 2
+            Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'cluster'; index = 1; changes = @() }
+            { Invoke-Handler $migration 'onChange' @{ changes = @(1..101 | ForEach-Object { Change 'cluster' }) } } | Should -Throw 'Too many changes at once.'
         }
         It 'adds a task beside another one, copies one, and sends the plan back' {
-            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'milestone'; start = '2027-01-04'; end = $null; parent = 'build'; target = 'cluster'; place = 'after' }
-            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'Copy'; start = '2027-01-04'; end = '2027-01-05'; parent = 'build'; target = 'cluster'; place = 'before'; copyOf = 'failover' }
+            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'milestone'; start = '2027-01-04'; end = $null; parent = 'build'; target = 'backup'; place = 'after' }
+            Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'Copy'; start = '2027-01-04'; end = '2027-01-05'; parent = 'build'; target = 'backup'; place = 'before'; copyOf = 'failover' }
             $titles = @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Title
-            $titles[0..2] | Should -Be 'Copy', 'Set up the cluster', 'New'
+            $titles[0..2] | Should -Be 'Copy', 'Connect backup and monitoring', 'New'
             $new = $script:plan.Tasks.Values | Where-Object Title -EQ 'New'
             $new.Kind, $new.End | Should -Be 'milestone', $null
             ($script:plan.Tasks.Values | Where-Object Title -EQ 'Copy').Type | Should -Be 'test'
@@ -143,7 +183,7 @@ Describe 'Gantt demo module' {
             $saved = $script:plan.Tasks
             try {
                 $script:plan.Tasks = [ordered]@{}
-                foreach ($n in 1..100) { $script:plan.Tasks["$n"] = $saved['rack'] }
+                foreach ($n in 1..100) { $script:plan.Tasks["$n"] = $saved['cluster'] }
                 { Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; start = '2027-01-04' } } | Should -Throw '*at most 100*'
             } finally { $script:plan.Tasks = $saved }
         }
@@ -153,7 +193,7 @@ Describe 'Gantt demo module' {
                 { Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'task'; start = '2027-01-04'; $key = 'nowhere' } } | Should -Throw 'That task is gone.'
             }
             foreach ($id in '', ('x' * 201)) {
-                { Invoke-Handler $script:charts.Migration 'onLinkChange' @{ change = 'add'; id = $id; source = 'rack'; target = 'cluster'; type = 'FinishToStart' } } | Should -Throw 'That dependency is unknown.'
+                { Invoke-Handler $script:charts.Migration 'onLinkChange' @{ change = 'add'; id = $id; source = 'order'; target = 'cluster'; type = 'FinishToStart' } } | Should -Throw 'That dependency is unknown.'
             }
             $script:plan.Tasks.Count | Should -Be $tasks -Because 'nothing is stored'
             $script:plan.Links.Count | Should -Be $links
@@ -164,18 +204,25 @@ Describe 'Gantt demo module' {
         }
         It 'adds, refuses and deletes a dependency' {
             $chart = $script:charts.Migration
-            Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'rack'; target = 'pilot'; type = 'StartToStart' }
+            Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'order'; target = 'files'; type = 'StartToStart' }
             $script:plan.Links['n'].Type | Should -Be 'StartToStart'
-            foreach ($ends in @('rack', 'nowhere'), @('nowhere', 'rack'), @('rack', 'rack')) {
+            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'cluster'; target = 'files'; type = 'StartToStart' } } | Should -Throw 'That dependency is there already.'
+            $kept = $script:plan.Links
+            try {
+                $script:plan.Links = [ordered]@{}
+                foreach ($n in 1..300) { $script:plan.Links["$n"] = $kept['n'] }
+                { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'order'; target = 'files'; type = 'StartToStart' } } | Should -Throw 'The demo keeps no more dependencies.'
+            } finally { $script:plan.Links = $kept }
+            foreach ($ends in @('order', 'nowhere'), @('nowhere', 'order'), @('order', 'order')) {
                 { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = $ends[0]; target = $ends[1]; type = 'StartToStart' } } | Should -Throw 'That task is gone.'
             }
-            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'rack'; target = 'pilot'; type = 'Later' } } | Should -Throw 'That dependency is unknown.'
+            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'order'; target = 'files'; type = 'Later' } } | Should -Throw 'That dependency is unknown.'
             Invoke-Handler $chart 'onLinkChange' @{ change = 'delete'; id = 'n' }
             $script:plan.Links.Contains('n') | Should -BeFalse
         }
         It 'deletes a branch with its links' {
             Invoke-Handler $script:charts.Migration 'onDelete' @{ id = 'move' }
-            foreach ($id in 'move', 'pilot', 'live') { $script:plan.Tasks.Contains($id) | Should -BeFalse -Because $id }
+            foreach ($id in 'move', 'files', 'live') { $script:plan.Tasks.Contains($id) | Should -BeFalse -Because $id }
             @($script:plan.Links.Values | Where-Object { $_.Source -notin $script:plan.Tasks.Keys -or $_.Target -notin $script:plan.Tasks.Keys }) | Should -BeNullOrEmpty
         }
     }

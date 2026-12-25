@@ -108,7 +108,7 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 drag bars, draw dependencies and fill in a form, and your script saves each change. Export to XLSX, CSV, and JSON.
 
 - [Try it live](https://powershell-universal-components.eize.dev/try/#gantt) · [Docs](https://powershell-universal-components.eize.dev/gantt/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt)
-- Showcase app with a migration to edit, a rollout in rings and a roadmap: [Docs](https://powershell-universal-components.eize.dev/gantt/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo)
+- Showcase app with a change in days, a migration to edit, a rollout in rings and a roadmap: [Docs](https://powershell-universal-components.eize.dev/gantt/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo)
 
 ## Quick start
 

@@ -3,10 +3,10 @@ function New-UDGanttShowcase {
     .SYNOPSIS
         Returns the showcase app of PowerShellUniversal.Component.Gantt.
     .DESCRIPTION
-        The app has three pages: migration (a server migration with dependencies to edit, add to and
-        delete from, kept in the reader's session), rollout (an update in rings, whose sites load when a ring
+        The app has four pages: change (a short plan in days), migration (a server migration with
+        dependencies to edit, add to and delete from, kept in the reader's session), rollout (an update in rings, whose sites load when a ring
         is opened, with a table of devices in the panel) and roadmap (initiatives over the quarters with
-        their details). Data is generated, with dates counted from the current week.
+        their details). Data is generated, with dates counted from today or the current week.
         Use it as the whole content of an app:
             Import-Module PowerShellUniversal.Component.Gantt.Demo
             New-UDGanttShowcase

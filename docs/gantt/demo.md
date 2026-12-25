@@ -1,6 +1,6 @@
 ---
 title: Gantt showcase app
-description: "PowerShellUniversal.Component.Gantt.Demo - the showcase app of the Gantt module: a server migration to edit, an update in rings and a roadmap, with generated data."
+description: "PowerShellUniversal.Component.Gantt.Demo - the showcase app of the Gantt module: a change in days, a server migration to edit, an update in rings and a roadmap, with generated data."
 ---
 
 # Gantt showcase app
@@ -22,7 +22,8 @@ New-UDGanttShowcase
 
 | Page | What it shows |
 | --- | --- |
-| Migration | A plan to edit: move, resize, link, add and delete tasks. A button below it opens a form made with PSU, which sends its task to the chart. |
+| Change | A short plan in days, only to look at: one table column, no panel. The code is a good start for a first chart. |
+| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A button below it opens a form made with PSU, which sends its task to the chart. |
 | Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
 | Roadmap | The initiatives of a year over the quarters, with goal, budget and steps in the panel. |
 
@@ -32,7 +33,7 @@ New-UDGanttShowcase
 ![Roadmap page in the light theme: the initiatives of a year over the quarters, with goal, budget and steps of the selected one in the panel](../assets/gantt-roadmap-light.png#only-light)
 ![Roadmap page in the dark theme: the initiatives of a year over the quarters, with goal, budget and steps of the selected one in the panel](../assets/gantt-roadmap-dark.png#only-dark)
 
-- All data is generated, with dates counted from the current week.
+- All data is generated, with dates counted from today or the current week.
 - Changes stay in the server's memory for the reader's session (`$Session`) and end with it. The app writes
   nothing to disk and has no sign-in.
 

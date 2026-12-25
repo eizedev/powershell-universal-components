@@ -24,7 +24,7 @@ function Read-MigrationNumber([object]$Value, [int]$Most) {
     # a whole number from 0 to $Most
     $number = 0.0
     if (-not [double]::TryParse([string]$Value, 'Float', [cultureinfo]::InvariantCulture, [ref]$number) -or [double]::IsNaN($number)) { throw 'That is no number.' }
-    [int][math]::Clamp($number, 0, $Most)
+    [int][math]::Clamp($number, 0.0, [double]$Most)
 }
 
 function Get-MigrationBranch([hashtable]$Plan, [string]$Id) {
@@ -124,6 +124,7 @@ function Set-MigrationLink([hashtable]$Plan, [object]$Data) {
     $source = [string]$Data.source; $target = [string]$Data.target
     if ($source -eq $target -or -not $Plan.Tasks.Contains($source) -or -not $Plan.Tasks.Contains($target)) { throw 'That task is gone.' }
     if ($Data.type -notin 'FinishToStart', 'StartToStart', 'FinishToFinish', 'StartToFinish') { throw 'That dependency is unknown.' }
+    if ($Data.change -eq 'add' -and $Plan.Links.Contains($id)) { throw 'That dependency is there already.' }
     if (-not $Plan.Links.Contains($id) -and $Plan.Links.Count -ge 3 * $MaxTasks) { throw 'The demo keeps no more dependencies.' }
     $Plan.Links[$id] = [pscustomobject]@{ Id = $id; Source = $source; Target = $target; Type = [string]$Data.type }
 }

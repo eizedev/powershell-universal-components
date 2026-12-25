@@ -1,10 +1,11 @@
 <#
-    Showcase app for PowerShellUniversal.Component.Gantt: three pages with generated data.
-    Migration: a server migration with dependencies that a reader edits, with a form that adds a task.
+    Showcase app for PowerShellUniversal.Component.Gantt: four pages with generated data.
+    Change: a short plan in days, only to look at. Migration: a server migration over four months with
+    dependencies that a reader edits, with a form that adds a task.
     Rollout: an update in rings; the sites of a ring load when it is opened, and the panel shows a PSU table
     with the devices. Roadmap: initiatives over the quarters with their details.
 
-    Dates are counted from the current week. The plan of the Migration page lives in $Session, in the
+    Dates are counted from today or from the current week. The plan of the Migration page lives in $Session, in the
     server's memory for the reader's session: each reader edits only their own, nothing is written to disk.
 
     Use it through the module (an app's content is then: New-UDGanttShowcase), or copy this file and
@@ -15,31 +16,48 @@ $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
 $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
 # PSU leaves no space between a text and what follows it
 $introStyle = @{ marginBottom = '16px' }
+# of the pages Change and Migration
+$taskTypes = [ordered]@{ plan = 'Planning'; work = 'Work'; test = 'Test' }
+
+#region Change data
+# Day and Days: the first day from today, and the length in days; 0 is a milestone. After: what has to end before
+$changeTasks = @'
+Id,Title,Kind,Type,Parent,Day,Days,Progress,After
+before,Before the change,summary,,,-5,8,,
+plan,Write the plan,task,plan,before,-5,3,100,
+backup,Back up all servers,task,work,before,-2,4,60,plan
+approved,Change approved,milestone,plan,before,2,0,,backup
+window,Change window,summary,,,3,7,,
+firewalls,Update the firewalls,task,work,window,3,3,0,approved
+switches,Replace the switches,task,work,window,4,3,0,approved
+servers,Move the servers,task,work,window,7,3,0,firewalls switches
+after,After the change,summary,,,10,6,,
+test,Test with the departments,task,test,after,10,4,0,servers
+document,Update the documentation,task,plan,after,11,4,0,servers
+closed,Change closed,milestone,test,after,15,0,,test document
+'@ | ConvertFrom-Csv | ConvertTo-UDGanttData -DependsOn { (-split $_.After) -ne '' } -Start { $today.AddDays($_.Day) } -End {
+    if ($_.Kind -ne 'milestone') { $today.AddDays([int]$_.Day + $_.Days - 1) }
+}
+#endregion
 
 #region Migration data
 # the functions that change the plan are in a file of their own; each handler loads it
 $migrationFile = Join-Path $PSScriptRoot 'Edit-MigrationPlan.ps1'
-$migrationTypes = [ordered]@{ plan = 'Planning'; work = 'Work'; test = 'Test' }
-# Week and Days: the first week from the current one, the weekday (0 = Monday) and the length in days
+# Week and Days: the first week from the current one, and the length in days; 0 is a milestone. After: what has to end before
 $migrationSeed = @'
-Id,Title,Kind,Type,Parent,Week,Day,Days,Progress,Owner,After
-prepare,Preparation,summary,,,-3,0,19,0,Kim Vogt,
-inventory,List servers and shares,task,plan,prepare,-3,0,5,100,Kim Vogt,
-sizing,Size the new cluster,task,plan,prepare,-2,0,3,100,Alex Roth,inventory
-order,Order the hardware,task,plan,prepare,-2,3,9,80,Alex Roth,sizing
-approved,Change approved,milestone,plan,prepare,-1,4,0,0,Kim Vogt,order
-build,Build,summary,,,0,0,19,0,Sam Lind,
-rack,Mount and cable,task,work,build,0,0,3,60,Sam Lind,approved
-cluster,Set up the cluster,task,work,build,0,3,6,20,Sam Lind,rack
-backup,Connect backup and monitoring,task,work,build,1,2,3,0,Noa Berg,cluster
-failover,Failover test,task,test,build,2,0,5,0,Sam Lind,backup
-move,Migration,summary,,,3,0,19,0,Noa Berg,
-pilot,Move the pilot servers,task,work,move,3,0,5,0,Noa Berg,failover
-files,Move the file servers,task,work,move,4,0,5,0,Sam Lind,pilot
-sql,Move the databases,task,work,move,4,2,8,0,Alex Roth,pilot
-check,Check with the departments,task,test,move,5,3,2,0,Kim Vogt,files
-live,Everything runs on the new cluster,milestone,test,move,5,4,0,0,Kim Vogt,check
-retire,Retire the old servers,task,work,,6,0,10,0,Sam Lind,live
+Id,Title,Kind,Type,Parent,Week,Days,Progress,Owner,After
+prepare,Preparation,summary,,,-5,47,,Kim Vogt,
+inventory,List servers and shares,task,plan,prepare,-5,12,100,Kim Vogt,
+sizing,Size the new cluster,task,plan,prepare,-3,12,100,Alex Roth,inventory
+order,Order the hardware,task,plan,prepare,-1,19,60,Alex Roth,sizing
+build,Build,summary,,,2,40,,Sam Lind,
+cluster,Set up the cluster,task,work,build,2,19,0,Sam Lind,order
+backup,Connect backup and monitoring,task,work,build,3,19,0,Noa Berg,
+failover,Failover test,task,test,build,6,12,0,Sam Lind,cluster backup
+move,Migration,summary,,,8,36,,Noa Berg,
+files,Move the file servers,task,work,move,8,26,0,Sam Lind,failover
+sql,Move the databases,task,work,move,9,26,0,Alex Roth,failover
+live,Everything runs on the new cluster,milestone,test,move,13,0,0,Kim Vogt,files sql
 '@ | ConvertFrom-Csv
 #endregion
 
@@ -97,6 +115,10 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 #endregion
 
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
+    New-UDPage -Name 'Change' -Url '/change' -Content {
+        New-UDTypography -Variant body2 -Style $introStyle -Text 'A change on one page: what comes before it, what waits for what, and where it stands today.'
+        New-UDGantt -Id 'change' -Tasks $changeTasks -Types $taskTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
+    }
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
             'drag from the point at the end of a bar to another task for a dependency, right-click a task, or click it and choose Edit. On a phone, tap a task and use Edit. Changes are kept for your session only.')
@@ -104,18 +126,20 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
             foreach ($row in $migrationSeed) {
-                $start = $monday.AddDays(7 * [int]$row.Week + [int]$row.Day)
+                $start = $monday.AddDays(7 * [int]$row.Week)
                 $plan.Tasks[$row.Id] = [pscustomobject]@{
                     Id = $row.Id; Title = $row.Title; Kind = $row.Kind; Type = $row.Type; Parent = $row.Parent; Start = $start
                     End = $row.Kind -eq 'milestone' ? $null : $start.AddDays([int]$row.Days - 1); Progress = $row.Kind -eq 'summary' ? $null : [int]$row.Progress; Owner = $row.Owner; Order = $plan.Tasks.Count
                 }
-                if ($row.After) { $plan.Links["$($row.After)-$($row.Id)"] = [pscustomobject]@{ Id = "$($row.After)-$($row.Id)"; Source = $row.After; Target = $row.Id; Type = 'FinishToStart' } }
+                foreach ($source in (-split $row.After) -ne '') {
+                    $plan.Links["$source-$($row.Id)"] = [pscustomobject]@{ Id = "$source-$($row.Id)"; Source = $source; Target = $row.Id; Type = 'FinishToStart' }
+                }
             }
             $Session:GanttMigration = $plan
         }
         $chart = @{
             Id = 'migration'; Tasks = ConvertTo-MigrationTask -Plan $Session:GanttMigration; Links = @($Session:GanttMigration.Links.Values)
-            Types = $migrationTypes; Columns = [ordered]@{ title = @{ width = 200 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true
+            Types = $taskTypes; Columns = [ordered]@{ title = @{ width = 200 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }
@@ -146,7 +170,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                     New-UDForm -Id 'new-task' -SubmitText 'Add' -Content {
                         New-UDTextbox -Id 'new-title' -Label 'Title' -FullWidth
                         New-UDSelect -Id 'new-type' -Label 'Type' -DefaultValue 'work' -FullWidth -Option {
-                            foreach ($name in $migrationTypes.Keys) { New-UDSelectOption -Name $migrationTypes[$name] -Value $name }
+                            foreach ($name in $taskTypes.Keys) { New-UDSelectOption -Name $taskTypes[$name] -Value $name }
                         }
                         New-UDTextbox -Id 'new-start' -Label 'Start (yyyy-MM-dd)' -Value (Get-Date).ToString('yyyy-MM-dd') -FullWidth
                         New-UDTextbox -Id 'new-days' -Label 'Length in days' -Value '5' -FullWidth
@@ -155,7 +179,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                             $ErrorActionPreference = 'Stop'
                             . $migrationFile
                             $start = Read-MigrationDate $EventData.'new-start'
-                            $days = [math]::Clamp([int]$EventData.'new-days', 1, 365)
+                            $days = [math]::Max(1, (Read-MigrationNumber $EventData.'new-days' -Most 365))
                             $task = @{ kind = 'task'; title = $EventData.'new-title'; type = $EventData.'new-type'; start = $start.ToString('yyyy-MM-dd'); end = $start.AddDays($days - 1).ToString('yyyy-MM-dd') }
                             $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $task
                             Send-MigrationPlan -Plan $Session:GanttMigration
