@@ -44,7 +44,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         }
 
         New-UDCard -Id 'cardHints' -Title 'Hints that come back' -Content {
-            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'A hint stays away once its button was clicked. The second button brings it back.' }
+            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'A hint stays away after a click on Got it. The second button brings it back.' }
             #region hints
             New-UDHintGroup -Id 'moreHints' -Overlay -Hints {
                 New-UDHint -Name 'open' -Element 'openHint' -Title 'A hint' -Text 'It waits here until you have read it.'

@@ -668,6 +668,12 @@ test("Tour: an action step waits for the right value and says what is wrong", as
     await expect(window).toContainText("Please choose Lab for this first order.");
     await example.locator("select").selectOption("lab");
     await expect(window).toContainText("Type srv- and two digits.");
+    // back at a step that is done already, the reader is not held
+    await window.getByRole("button", { name: "Back" }).click();
+    await expect(window).toContainText("1 of 4");
+    await expect(window).not.toContainText("Choose Lab.");
+    await window.getByRole("button", { name: "Next" }).click();
+    await expect(window).toContainText("Type srv- and two digits.");
     await example.locator("#machine").pressSequentially("srv-0");
     await expect(window).toContainText("2 of 4");
     await example.locator("#machine").pressSequentially("7");
@@ -696,12 +702,12 @@ test("Tour: Got it takes a hint away, a script brings it back; a highlight ends 
     const look = tourExample(page, "which-field-is-it-about");
     await look.press("What is missing?");
     await expect(look.window.getByRole("link", { name: "How changes work" })).toBeVisible();
-    // beyond the light, the dimmed page would cover the line around the component
-    const line = await page.locator(".driver-active-element").evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { reach: Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth), light: Number(style.getPropertyValue("--udtour-stage-padding")) };
-    });
-    expect(line.reach).toBeLessThanOrEqual(line.light);
+    // the line that a dark page needs runs around the light, not around the window
+    const field = await page.locator(".driver-active-element").boundingBox();
+    const line = await page.locator(".udtour-ring").boundingBox();
+    expect(line.x).toBeLessThan(field.x);
+    expect(line.x + line.width).toBeGreaterThan(field.x + field.width);
+    expect(line.width).toBeLessThan(field.width + 30);
     await page.keyboard.press("Escape");
     await expect(look.window).toHaveCount(0);
 });

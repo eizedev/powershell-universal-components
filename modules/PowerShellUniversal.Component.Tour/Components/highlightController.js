@@ -4,6 +4,7 @@ import { LEFT, onEscape } from "./leave.js";
 import { library } from "./library.js";
 import { prefersStillness } from "./motion.js";
 import { classesOf, dress } from "./popover.js";
+import { drawRing } from "./ring.js";
 import { driveStep, popoverOptions, sharedOptions } from "./steps.js";
 import { stageOf } from "./tokens.js";
 
@@ -28,6 +29,7 @@ export function createHighlight({ props, element, showContent }) {
                 const host = dress(popover, { style: shown.style, hasContent: Boolean(shown.content) });
                 showContent(host && { host, content: shown.content });
             },
+            onHighlighted: drawRing,
             onDestroyed: (_element, _step, { reason }) => onHidden(reason)
         };
     }

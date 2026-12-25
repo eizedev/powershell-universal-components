@@ -3,8 +3,9 @@ import { labelsOf } from "./labels.js";
 import { LEFT, onEscape } from "./leave.js";
 import { library } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
+import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { watchSilent } from "./steps.js";
+import { isReady, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
@@ -53,7 +54,7 @@ class Tour {
     // the component on the page: its props, its element and its place for PSU components
     #place;
     #isGone = false;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, isReady, reason }
     #run = null;
     #ended = null;
 
@@ -180,6 +181,10 @@ class Tour {
         if (!run || run.busy) return;
         const { index } = run;
         const step = this.#steps[index];
+        if (run.isReady && !isReady(run.driver.getActiveElement(), step)) {
+            this.#wrong(step);
+            return;
+        }
         if (step?.onCheck) {
             const verdict = await whileBusy(run, () => askCheck(run.driver, this.#props[step.onCheck], this.#payload(index)));
             if (this.#run !== run || run.index !== index) return;
@@ -199,16 +204,20 @@ class Tour {
     /** What the tour does at each turn of driver.js. */
     #events() {
         return {
-            onHighlightStarted: (target, _step, { index }) => {
+            onHighlightStarted: (target, { popover }, { index }) => {
                 const run = this.#run;
                 const step = this.#steps[index];
                 run.step?.abort();
                 run.step = new AbortController();
                 run.index = index;
                 run.page = currentPage();
+                run.isReady = Boolean(target) && isReady(target, step);
+                // driver.js holds the reader back as long as there is an instruction
+                if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
                 if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });
                 callEndpoint(this.#props.onStep, this.#payload(index));
             },
+            onHighlighted: drawRing,
             onNextClick: () => void this.#next(),
             onPrevClick: () => this.#previous(),
             onDestroyed: (_element, _step, { reason }) => {
@@ -230,7 +239,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step) => this.#wrong(step) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, isReady: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {
@@ -276,6 +285,8 @@ class Tour {
     #commands = {
         start: ({ step }) => {
             const index = step ? this.#steps.findIndex(({ name }) => name === step) : 0;
+            // a second click while the first window is on its way
+            if (this.#run && !this.#run.driver.isActive() && this.#run.index === index) return;
             if (index < 0) console.warn(`Start-UDTour: the tour "${this.#id}" has no step "${step}".`);
             else this.#start(index);
         },

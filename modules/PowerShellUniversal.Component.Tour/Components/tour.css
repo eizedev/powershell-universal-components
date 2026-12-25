@@ -7,12 +7,11 @@
  *   2. --psu-chart-*  the properties the other modules read, so one palette themes them all;
  *   3. --psu-default-tour-* below: PSU's own look, per mode.
  * The resolved values are --udtour-*. Every window, beacon and list the module draws has the class udtour, and
- * so has the hidden element of each component, where tokens.js reads what driver.js takes as options. The lit
- * element of the page has only driver.js' class.
+ * so has the hidden element of each component, where tokens.js reads what driver.js takes as options.
  */
 
 /* ---- PSU's defaults, light --------------------------------------------------------------------- */
-:is(.udtour, .driver-active-element) {
+.udtour {
     --psu-default-tour-accent: #176bc4;
     /* text and icons on an accent fill */
     --psu-default-tour-on-accent: #ffffff;
@@ -30,7 +29,7 @@
     --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
     --psu-default-tour-overlay: #000000;
     --psu-default-tour-overlay-opacity: 0.55;
-    /* a line around the lit element, which a dark page needs */
+    /* the line around the light, which a dark page needs */
     --psu-default-tour-ring: transparent;
     /* the same in both modes */
     --psu-default-tour-ring-width: 2px;
@@ -65,6 +64,8 @@
     --psu-default-tour-focus-width: 2px;
     /* above PSU's bars and drawers, below its modals */
     --psu-default-tour-layer: 1250;
+    /* the open list covers the points of hints */
+    --psu-default-tour-checklist-layer: 1251;
     /* a beacon at something inside a modal */
     --psu-default-tour-modal-layer: 1350;
     /* a tour's window: above the dimmed page (10000) */
@@ -74,7 +75,7 @@
 }
 
 /* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
-:root[data-theme="dark"] :is(.udtour, .driver-active-element) {
+:root[data-theme="dark"] .udtour {
     --psu-default-tour-accent: #90caf9;
     --psu-default-tour-on-accent: #0b1a2b;
     --psu-default-tour-text: rgba(255, 255, 255, 0.87);
@@ -88,11 +89,11 @@
     --psu-default-tour-on-success: #0b2412;
     --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
     --psu-default-tour-overlay-opacity: 0.7;
-    --psu-default-tour-ring: #90caf9;
+    --psu-default-tour-ring: var(--udtour-accent);
 }
 
 /* ---- the resolved values ----------------------------------------------------------------------- */
-:is(.udtour, .driver-active-element) {
+.udtour {
     --udtour-accent: var(--psu-tour-accent, var(--psu-chart-accent, var(--psu-default-tour-accent)));
     --udtour-on-accent: var(--psu-tour-on-accent, var(--psu-default-tour-on-accent));
     --udtour-text: var(--psu-tour-text, var(--psu-chart-text, var(--psu-default-tour-text)));
@@ -139,6 +140,7 @@
     --udtour-bar-height: var(--psu-tour-bar-height, var(--psu-default-tour-bar-height));
     --udtour-focus-width: var(--psu-tour-focus-width, var(--psu-default-tour-focus-width));
     --udtour-layer: var(--psu-tour-layer, var(--psu-default-tour-layer));
+    --udtour-checklist-layer: var(--psu-tour-checklist-layer, var(--psu-default-tour-checklist-layer));
     --udtour-modal-layer: var(--psu-tour-modal-layer, var(--psu-default-tour-modal-layer));
     --udtour-window-layer: var(--psu-tour-window-layer, var(--psu-default-tour-window-layer));
     --udtour-dim: var(--psu-tour-dim, var(--psu-default-tour-dim));
@@ -262,12 +264,11 @@
     color: var(--udtour-text);
 }
 
-.udtour-status:empty,
 .udtour-status:not(:empty) ~ .driver-popover-progress-text {
     display: none;
 }
 
-.udtour-status::before {
+.udtour-status:not(:empty)::before {
     width: var(--udtour-space-3);
     height: var(--udtour-space-3);
     content: "";
@@ -384,10 +385,12 @@
     border-bottom-color: var(--udtour-background);
 }
 
-/* the lit element: the dimmed page alone does not set it off in the dark. The line runs in the space the light leaves
-   around the element, for beyond it the dimmed page would cover it */
-.driver-active-element:not(#driver-dummy-element) {
-    outline: var(--udtour-ring-width) solid var(--udtour-ring);
+/* the line around the light, see ring.js */
+.udtour-ring {
+    pointer-events: none;
+    fill: none;
+    stroke: var(--udtour-ring);
+    stroke-width: var(--udtour-ring-width);
 }
 
 /* ---- beacons of hints ---------------------------------------------------------------------------- */
@@ -416,7 +419,7 @@
 .udtour.driver-checklist {
     --driver-popover-font-family: var(--udtour-font-family);
     --driver-checklist-color: var(--udtour-accent);
-    z-index: var(--udtour-layer);
+    z-index: var(--udtour-checklist-layer);
     gap: var(--udtour-space-3);
     font-family: var(--udtour-font-family);
     font-size: var(--udtour-font-size);
@@ -447,11 +450,8 @@
     width: var(--udtour-checklist-width);
     /* all of the window's height but the button's */
     max-height: calc(100dvh - 2 * var(--driver-checklist-y) - var(--udtour-touch-height) - var(--udtour-space-3));
-    /* a line at the lower edge says that there is more; the end of the list covers it */
-    background:
-        linear-gradient(var(--udtour-background), var(--udtour-background)) bottom / 100% var(--udtour-space-2) no-repeat local,
-        linear-gradient(transparent, var(--udtour-muted)) bottom / 100% var(--udtour-space-2) no-repeat scroll,
-        var(--udtour-background);
+    overflow: hidden;
+    background: var(--udtour-background);
     border: 1px solid var(--udtour-border);
     border-radius: var(--udtour-radius);
     box-shadow: var(--udtour-shadow);
@@ -505,8 +505,24 @@
     color: var(--udtour-muted);
 }
 
+/* the items scroll under the title and the progress */
+.udtour .driver-checklist-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+.udtour .driver-checklist-header {
+    flex-shrink: 0;
+}
+
+/* a line at the lower edge says that there is more; the end of the list covers it */
 .udtour .driver-checklist-items {
+    min-height: 0;
     padding: 0 var(--udtour-space-2) var(--udtour-space-2);
+    overflow-y: auto;
+    background:
+        linear-gradient(var(--udtour-background), var(--udtour-background)) bottom / 100% var(--udtour-space-1) no-repeat local,
+        linear-gradient(var(--udtour-border), var(--udtour-border)) bottom / 100% 1px no-repeat scroll;
 }
 
 .udtour .driver-checklist-item {

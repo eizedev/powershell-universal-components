@@ -77,6 +77,12 @@ function advanceOf(step, onWrong) {
     };
 }
 
+/** Whether the element holds the expected value already, so the reader has nothing left to do. */
+export function isReady(element, step) {
+    const expects = step.expectedValue !== undefined || step.expectedPattern !== undefined;
+    return expects && eventsOf(step).length > 0 && valueRule(step)(valuesOf(element));
+}
+
 /**
  * Follows a list or a picker, whose choice fires no event on the page: `done` runs once its value changed
  * to a right one, `onWrong` when it changed to another.

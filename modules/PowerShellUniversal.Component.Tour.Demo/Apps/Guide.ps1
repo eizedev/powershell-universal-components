@@ -2,7 +2,7 @@
 
 #region welcome
 New-UDTour -Id 'welcome' -AutoStart -Steps {
-    New-UDTourStep -Title 'Welcome to the machine portal' -Text 'Five short steps show where everything is. Close this window at any time. After that, First steps at the bottom right starts the tour again.' -Page '/machines'
+    New-UDTourStep -Title 'Welcome to the machine portal' -Text 'Five short steps show where everything is. Close this window at any time. The list "First steps" at the bottom right starts the tour again.' -Page '/machines'
     New-UDTourStep -Element 'machineList' -Side Top -Title 'Your machines' -Text 'One row per machine. Search and sort work as in every table.' -Page '/machines'
     New-UDTourStep -Element 'state-srv-web02' -Side Left -Title 'What needs you' -Text 'This machine waits for a restart.' -Page '/machines'
     New-UDTourStep -Element 'newMachine' -Title 'Order a machine' -Text 'This button opens the order form.' -Instruction 'Click New machine.' -AdvanceOn Click -Page '/machines'

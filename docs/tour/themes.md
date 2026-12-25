@@ -45,7 +45,7 @@ To set every tour of an app, put the properties into its stylesheet:
 | `--psu-tour-warning` | the message to a wrong value |
 | `--psu-tour-success`, `--psu-tour-on-success` | what is done, and the tick on it |
 | `--psu-tour-overlay`, `--psu-tour-overlay-opacity` | the dimmed page |
-| `--psu-tour-ring`, `--psu-tour-ring-width` | the line around the lit component, in the dark theme |
+| `--psu-tour-ring`, `--psu-tour-ring-width` | the line around the light; without it, the accent colour in the dark theme and none in the light one |
 | `--psu-tour-shadow` | the windows' shadow |
 | `--psu-tour-dim` | the opacity of a button that does nothing yet |
 
@@ -67,7 +67,7 @@ To set every tour of an app, put the properties into its stylesheet:
 The properties in these two tables are the stable contract. Renaming or removing one is a breaking change
 ([Versioning](../versioning.md)).
 
-Four more place the layers over PSU's own: `--psu-tour-layer` (hint points and checklist),
+Four more place the layers over PSU's own: `--psu-tour-layer`, `--psu-tour-checklist-layer` (hint points and checklist),
 `--psu-tour-modal-layer` (a hint point in a modal), `--psu-tour-window-layer` and `--psu-tour-list-layer`
 (lists PSU opens during a tour). They follow how PSU draws, so a 0.x minor release may change them.
 

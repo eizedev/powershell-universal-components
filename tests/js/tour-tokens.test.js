@@ -8,9 +8,9 @@ import { contrast, defaultsOf, literals, over, rgba } from "./stylesheet.js";
 const component = (name) => readFileSync(new URL(`../../modules/PowerShellUniversal.Component.Tour/Components/${name}`, import.meta.url), "utf8");
 const CSS = component("tour.css");
 const PREFIX = "--psu-default-tour-";
-const LIGHT = defaultsOf(CSS, ":is(.udtour, .driver-active-element)", PREFIX);
+const LIGHT = defaultsOf(CSS, ".udtour", PREFIX);
 const LISTS = defaultsOf(CSS, ":root", PREFIX);
-const DARK = { ...LIGHT, ...defaultsOf(CSS, ':root[data-theme="dark"] :is(.udtour, .driver-active-element)', PREFIX) };
+const DARK = { ...LIGHT, ...defaultsOf(CSS, ':root[data-theme="dark"] .udtour', PREFIX) };
 
 test("the stylesheet sets every visual value from a token: literals only in the default declarations", () => {
     // 1ms turns the token's number into a time; 100vw and 100dvh are the reader's window; 1lh is one line
