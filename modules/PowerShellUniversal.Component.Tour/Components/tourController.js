@@ -1,10 +1,10 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { library } from "./library.js";
-import { isOnPage, openPage } from "./pages.js";
+import { currentPage, isOnPage, openPage } from "./pages.js";
 import { onSignal, signal } from "./signals.js";
 import { watchSilent } from "./steps.js";
-import { endJourney, firstStep, readJourney, saveJourney, storeOf } from "./storage.js";
+import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
@@ -58,7 +58,7 @@ class Tour {
     #place = null;
     #attached = false;
     #leaving = 0;
-    // the tour while it runs: { driver, index, origin, away, step, busy, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, reason }
     #run = null;
     #ended = null;
 
@@ -144,7 +144,7 @@ class Tour {
 
     /** Goes on with a tour that was on its way to this page. */
     #arrive() {
-        const index = readJourney(this.#id);
+        const index = readJourney(this.#id, currentPage());
         if (index === null || !this.#attached || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
         endJourney(this.#id);
         this.#start(index, true);
@@ -190,6 +190,7 @@ class Tour {
                 run.step?.abort();
                 run.step = new AbortController();
                 run.index = index;
+                run.page = currentPage();
                 if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });
                 callEndpoint(this.#props.onStep, this.#payload(index));
             },
@@ -212,7 +213,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ place: this.#place, props, labels: this.#labels, onWrong: (step) => this.#wrong(step) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, origin: document.activeElement, away, step: null, busy: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscapeInModal(away.signal, () => {
@@ -271,11 +272,16 @@ class Tour {
         if (!this.#arrive() && this.#props.autoStart) this.#startByItself();
     }
 
-    /** The component left. When PSU only mounts it again, it is back in the same task. */
+    /**
+     * The component left. When PSU only mounts it again, it is back in the same task. When PSU builds the
+     * page anew, such as after a late Invoke-UDRedirect to it, it is back a little later and goes on.
+     */
     detach() {
         this.#leaving = setTimeout(() => {
             this.#attached = false;
-            if (this.#run) this.#put(true);
+            if (!this.#run) return;
+            saveRebuild(this.#id, this.#run.index, this.#run.page);
+            this.#put(true);
         }, 0);
     }
 

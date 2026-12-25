@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { LABEL_KEYS, labelsOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/labels.js";
 import { addressOf, currentPage, isOnPage, linkOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/pages.js";
 import { eventsOf, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
-import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
+import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, saveRebuild, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
 import { asHtml, asPattern, fill } from "../../modules/PowerShellUniversal.Component.Tour/Components/text.js";
 import { verdictOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/verdict.js";
 import { parseCommand } from "../../modules/PowerShellUniversal.Component.Tour/Components/parseCommand.js";
@@ -123,6 +123,10 @@ test("a tour on its way to another page is found there, but not one from long ag
     saveJourney("welcome", 1);
     endJourney("welcome");
     assert.equal(readJourney("welcome"), null);
+    // a page that PSU builds again: the tour goes on there, and on no other page
+    saveRebuild("welcome", 2, "/orders");
+    assert.equal(readJourney("welcome", "/orders"), 2);
+    assert.equal(readJourney("welcome", "/machines"), null);
 });
 
 test("a command is a JSON object", () => {

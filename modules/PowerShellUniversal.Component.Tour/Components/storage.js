@@ -54,14 +54,20 @@ export function doneItems(record, { version, items = [] }) {
     return [...new Set([...kept.filter((name) => known.has(name)), ...items.filter((item) => item.completed).map((item) => item.name)])];
 }
 
-// a tour on its way to another page; older ones are left from a page that never came
+// a tour on its way to another page, or whose page PSU is building again; older ones are left from a page that never came
 const FRESH = 60000;
+const FRESH_REBUILD = 10000;
 
 export const saveJourney = (id, index) => writeJson("sessionStorage", keyOf("journey", id), { index, at: Date.now() });
+/** PSU took the page away under a running tour, which goes on only when the same page comes back. */
+export const saveRebuild = (id, index, page) => writeJson("sessionStorage", keyOf("journey", id), { index, page, at: Date.now() });
 export const endJourney = (id) => writeJson("sessionStorage", keyOf("journey", id), null);
 
 /** The step a tour is on its way to, or null. */
-export function readJourney(id) {
+export function readJourney(id, page) {
     const journey = readJson("sessionStorage", keyOf("journey", id));
-    return journey && Number.isInteger(journey.index) && Date.now() - journey.at < FRESH ? journey.index : null;
+    if (!journey || !Number.isInteger(journey.index)) return null;
+    const isRebuild = journey.page !== undefined;
+    if (isRebuild && journey.page !== page) return null;
+    return Date.now() - journey.at < (isRebuild ? FRESH_REBUILD : FRESH) ? journey.index : null;
 }
