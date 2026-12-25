@@ -19,6 +19,7 @@ Report a way to:
 - make a survey definition run script, or load from an address that is neither the PSU server nor below
   an address in `-AllowedUrl`
 - make a media component run a script address, or load a picture, a video or subtitles from outside its `-AllowedUrl`
+- make a Gantt chart show data as markup or run a script address
 
 Not a vulnerability, by design and documented on the pages of each module:
 

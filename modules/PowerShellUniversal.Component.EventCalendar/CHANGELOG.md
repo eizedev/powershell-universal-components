@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The toolbar, the detail panel, the type filter and the export menu share their code with the new Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+
 ## [0.1.1] - 2026-12-23
 
 ### Added

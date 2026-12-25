@@ -79,9 +79,11 @@ the most an Excel cell holds.
   `-AllowedUrl` limits it; an allowed server may redirect elsewhere ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
   commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
   opens only when a reader clicks it.
+- **Gantt** calls only its app's own script blocks (events, `-LoadTasks`, `-LoadChildren`, `-DetailContent`); links in
+  the detail panel open when a reader clicks them.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey and media showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media and Gantt showcases make none.
 
 ## Each module
 
@@ -91,3 +93,4 @@ the most an Excel cell holds.
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
 - [Survey: security](survey/events.md#security), [what a definition may do](survey/schema.md#what-a-definition-may-do)
 - [Media: where pictures may come from](media/pictures.md#where-pictures-may-come-from)
+- [Gantt: security](gantt/events.md#security)

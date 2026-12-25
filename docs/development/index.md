@@ -90,6 +90,7 @@ $env:PSU_PIVOT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu
 $env:PSU_EVENTCALENDAR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-eventcalendar-demo.spec   # New-UDEventCalendarShowcase
 $env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-survey-demo.spec   # New-UDSurveyShowcase
 $env:PSU_MEDIA_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-media-demo.spec   # New-UDMediaShowcase
+$env:PSU_GANTT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-gantt-demo.spec   # New-UDGanttShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 

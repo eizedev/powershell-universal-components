@@ -44,9 +44,10 @@ These are the parts a break can hit:
 - The error ids of a command, such as `PivotServerUnreachable`.
 - The `--psu-*` CSS custom properties an app's stylesheet sets
   ([themes](echarts/themes.md), [pivot themes](pivot/themes.md),
-  [event calendar themes](eventcalendar/themes.md), [survey themes](survey/themes.md), [media themes](media/themes.md)).
+  [event calendar themes](eventcalendar/themes.md), [survey themes](survey/themes.md), [media themes](media/themes.md),
+  [Gantt themes](gantt/themes.md)).
 - The data and view formats: the rows a component takes, a pivot view and the view file, with its
-  `$schema`.
+  `$schema`, and the JSON export of a Gantt chart, with its schema.
 - The keys of `-Labels`.
 - Events: when a script block such as `-OnClick` runs and the `$EventData` it gets, and the answer to
   `Get-UDElement`.

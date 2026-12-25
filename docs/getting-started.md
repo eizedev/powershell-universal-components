@@ -15,9 +15,10 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
 Install-PSResource -Name PowerShellUniversal.Component.Survey
 Install-PSResource -Name PowerShellUniversal.Component.Media
+Install-PSResource -Name PowerShellUniversal.Component.Gantt
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media), [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -112,6 +113,19 @@ New-UDNumber -Value 128 -Label 'Servers' -Change 5 -ChangeText 'since yesterday'
 
 Carousels, galleries and videos: [Media](media/index.md).
 
+### A plan
+
+```powershell
+$tasks = @(
+    [pscustomobject]@{ Id = 1; Title = 'Order the hardware'; Start = '2027-03-01'; End = '2027-03-12'; Progress = 60 }
+    [pscustomobject]@{ Id = 2; Title = 'Set up the cluster'; Start = '2027-03-15'; End = '2027-03-24'; DependsOn = 1 }
+    [pscustomobject]@{ Id = 3; Title = 'Go live'; Start = '2027-03-26'; DependsOn = 2 }
+) | ConvertTo-UDGanttData
+New-UDGantt -Tasks $tasks
+```
+
+Phases, dependencies, a roadmap and editing: [Gantt charts](gantt/index.md).
+
 ### How the modules convert data
 
 Every module that shows data converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more
@@ -132,3 +146,4 @@ Each showcase app is a module. Install it with `Install-PSResource`, and use its
 | [Event calendar](eventcalendar/demo.md): operations, team and rooms pages | [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo) | `New-UDEventCalendarShowcase` |
 | [Survey](survey/demo.md): a server request, an order of several servers, a form from a table, a form from a file | [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo) | `New-UDSurveyShowcase` |
 | [Media](media/demo.md): key figures, carousels, galleries, before and after, a video | [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo) | `New-UDMediaShowcase` |
+| [Gantt](gantt/demo.md): a migration, a rollout and a roadmap | [PowerShellUniversal.Component.Gantt.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo) | `New-UDGanttShowcase` |
