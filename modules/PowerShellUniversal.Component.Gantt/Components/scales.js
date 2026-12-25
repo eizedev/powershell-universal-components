@@ -7,6 +7,8 @@ import { isoWeek } from "./dates.js";
  */
 export const SCALES = Object.freeze(["year", "quarter", "month", "week", "day", "hour"]);
 const WIDTHS = { year: [60, 360], quarter: [36, 240], month: [44, 160], week: [36, 140], day: [24, 90], hour: [28, 90] };
+// SVAR makes every cell of the scale at once: beyond this number a browser gets slow
+const MOST_CELLS = 100000;
 // about how many days a cell covers, to fit a plan into the width
 const DAYS = { year: 365.25, quarter: 91.3, month: 30.44, week: 7, day: 1, hour: 1 / 24 };
 
@@ -30,9 +32,12 @@ function headers(name, locale, labels) {
     }[name];
 }
 
-/** SVAR's zoom levels; hours only where the plan has times of day. */
-export function zoomLevels(locale, labels, hours) {
-    return SCALES.filter((name) => hours || name !== "hour").map((name) => ({ name, minCellWidth: WIDTHS[name][0], maxCellWidth: WIDTHS[name][1], scales: headers(name, locale, labels) }));
+/** How many of SCALES a plan of this length has, from the coarsest on: a finer one would have too many cells. */
+export const usableScales = (range) => SCALES.filter((name) => !range || (range.to - range.from) / 86400000 / DAYS[name] <= MOST_CELLS).length;
+
+/** SVAR's zoom levels, the first `count` of SCALES; hours only where the plan has times of day. */
+export function zoomLevels(locale, labels, hours, count = SCALES.length) {
+    return SCALES.slice(0, count).filter((name) => hours || name !== "hour").map((name) => ({ name, minCellWidth: WIDTHS[name][0], maxCellWidth: WIDTHS[name][1], scales: headers(name, locale, labels) }));
 }
 
 /** The first start and the last end of the tasks; null without tasks. */

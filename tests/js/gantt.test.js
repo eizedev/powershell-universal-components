@@ -4,13 +4,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { datesAs, datesOf, daysOf, endAfter, isoWeek, parseDate, parseEnd, rangeText } from "../../modules/PowerShellUniversal.Component.Gantt/Components/dates.js";
 import { firstUnloaded, roadmapTasks, taskPayload, toTasks, visibleIds } from "../../modules/PowerShellUniversal.Component.Gantt/Components/tasks.js";
 import { drawnLinks, givenOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/given.js";
 import { summaryProgress } from "../../modules/PowerShellUniversal.Component.Gantt/Components/phases.js";
 import { changedIds, changeReport } from "../../modules/PowerShellUniversal.Component.Gantt/Components/changes.js";
-import { fitScale, highlightTime, holidayMap, holidayNames, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
+import { fitScale, highlightTime, holidayMap, holidayNames, usableScales, zoomLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/scales.js";
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
 import { linkedSides, positionOf, titlePlace, withLevels } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
 import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
@@ -544,4 +546,32 @@ test("both languages have the same words", () => {
     const [en, de] = [labelsOf("en"), labelsOf("de")];
     assert.deepEqual(Object.keys(de).sort(), Object.keys(en).sort());
     for (const key of Object.keys(en)) assert.deepEqual((de[key].match(/\{\w+\}/g) || []).sort(), (en[key].match(/\{\w+\}/g) || []).sort(), key);
+});
+
+test("a very long plan has only the scales a browser can draw", () => {
+    const scales = (end) => zoomLevels("en-GB", labelsOf("en-GB"), true, usableScales({ from: new Date(2027, 0, 1), to: new Date(end, 0, 1) })).map((l) => l.name);
+    assert.deepEqual(scales(2037), ["year", "quarter", "month", "week", "day", "hour"]);
+    assert.deepEqual(scales(2040), ["year", "quarter", "month", "week", "day"]);
+    assert.deepEqual(scales(9999), ["year", "quarter", "month"]);
+    assert.equal(usableScales(null), 6);
+});
+
+test("the years before 100 are no date", () => {
+    assert.equal(parseDate("0001-01-01"), null);
+    assert.equal(parseDate("0099-12-31T10:00:00"), null);
+    assert.equal(parseDate("0100-01-01").getFullYear(), 100);
+});
+
+test("the build escapes the ids in the selectors of the installed SVAR, and stops when it finds others", () => {
+    const require = createRequire(import.meta.url);
+    const escapeIds = require("../../modules/PowerShellUniversal.Component.Gantt/escapeIds.cjs");
+    for (const name of ["react-gantt", "react-grid"]) {
+        const resourcePath = fileURLToPath(new URL(`../../modules/PowerShellUniversal.Component.Gantt/node_modules/@svar-ui/${name}/dist/index.es.js`, import.meta.url));
+        assert.match(resourcePath, escapeIds.FILES);
+        const code = readFileSync(resourcePath, "utf8");
+        const escaped = escapeIds.call({ resourcePath }, code);
+        // no selector with a value of its own is left, written in whatever way
+        assert.equal(escaped.match(/\[data-[a-z-]+=["']?\$\{(?!CSS\.escape)/g), null);
+        assert.throws(() => escapeIds.call({ resourcePath }, code.replace(/\[data-/, "[other-")), /check them and escapeIds\.cjs/);
+    }
 });

@@ -19,6 +19,7 @@ const calendarModules = path.join(repoRoot, "modules", "PowerShellUniversal.Comp
 const surveyModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Survey", "node_modules");
 const mediaModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Media", "node_modules");
 const ganttModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Gantt", "node_modules");
+const escapeIds = require(path.join(ganttModules, "..", "escapeIds.cjs"));
 
 module.exports = {
     mode: "production",
@@ -50,6 +51,8 @@ module.exports = {
                 }
             },
             { test: /\.(js|jsx|mjs)$/, resolve: { fullySpecified: false } },
+            // as in the Gantt module's bundle
+            { test: escapeIds.FILES, use: path.join(ganttModules, "..", "escapeIds.cjs") },
             // Perspective: its WebAssembly inline (Components/engine.js decodes it)
             { test: /\.wasm$/, type: "asset/inline" },
             {

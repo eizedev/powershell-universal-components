@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from "react";
+import { parseDate } from "./dates.js";
 import { isWholeDays } from "./tasks.js";
-import { fitScale, namedScale, rangeOf, zoomLevels } from "./scales.js";
+import { fitScale, namedScale, rangeOf, usableScales, zoomLevels } from "./scales.js";
 
 // SVAR's own limit, in pixels
 const COMPACT = 650;
@@ -14,7 +15,8 @@ export function useScale({ props, host, view, tasks, taskRows, locale, labels, t
     const [size, setSize] = useState(null);
     const [chosen, setChosen] = useState({ view: null, zoom: null });
     const hours = useMemo(() => !isWholeDays(taskRows), [taskRows]);
-    const levels = useMemo(() => zoomLevels(locale, labels, hours), [locale, labels, hours]);
+    const count = useMemo(() => usableScales(rangeOf([...tasks, ...[props.start, props.end].map((date) => ({ start: parseDate(date) }))])), [tasks, props.start, props.end]);
+    const levels = useMemo(() => zoomLevels(locale, labels, hours, count), [locale, labels, hours, count]);
     useLayoutEffect(() => {
         const el = host.current;
         const measure = () => {

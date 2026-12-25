@@ -19,8 +19,9 @@ export function parseDate(v) {
     if (!m) return null;
     const [y, month, d, h = 0, min = 0, s = 0] = m.slice(1).map((x) => Number(x ?? 0));
     const date = new Date(y, month - 1, d, h, min, s);
-    // 2026-02-31 is no date: JavaScript would read it as 3 March
-    return date.getMonth() === month - 1 && date.getDate() === d ? date : null;
+    // 2026-02-31 is no date: JavaScript would read it as 3 March. The years before 100, such as .NET's
+    // smallest date, stand for "no date", and JavaScript would read them as 19xx
+    return y >= 100 && date.getMonth() === month - 1 && date.getDate() === d ? date : null;
 }
 
 /** @param {Date} date @param {number} days @returns {Date} the same time of day, days later */

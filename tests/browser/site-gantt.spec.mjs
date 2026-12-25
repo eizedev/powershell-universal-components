@@ -1,7 +1,7 @@
 // The Gantt chart on the documentation site, in a real browser: what a reader sees and does. How the plan is
 // held, loaded and saved is in site-gantt-plan.spec.mjs. Build the site first (see site.spec.mjs).
 import { test, expect } from "@playwright/test";
-import { TASKS, RING, row, bar, status, saving, open, openWithStore, drag, reach, openRing, shown, file } from "./gantt-store.mjs";
+import { DAY, TASKS, RING, row, bar, status, saving, open, openWithStore, drag, reach, openRing, shown, file } from "./gantt-store.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
 
 const PLAN = "what-has-to-happen-before-the-new-cluster-goes-live";
@@ -290,6 +290,25 @@ test("Gantt: a drag is saved also when press, move and release come before the c
         await expect(chart.locator(".udgt-panel")).toContainText("Delta");
     }
 });
+
+for (const id of ["O'Brien", 'say "hi"', "DOMAIN\\user", "c:\\"]) {
+    test(`Gantt: a task with the id ${id} takes the focus, moves and comes back in the export`, async ({ page }) => {
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        const { chart, app } = await openWithStore(page);
+        await app.start([{ id: "x", title: "First" }, { id, title: "Second" }, { id: "z", title: "Third" }].map((t, i) => ({ ...t, start: DAY(i + 1), end: DAY(i + 3) })), [], { export: ["json"] });
+        await bar(chart, "First").click();
+        await page.keyboard.press("ArrowDown");
+        await expect(bar(chart, "Second")).toBeFocused();
+        await drag(page, chart, "Second");
+        await expect.poll(async () => (await app.read()).tasks.find((t) => t.id === id).start).not.toBe(DAY(2));
+        await bar(chart, "Second").click({ button: "right" });
+        await expect(chart.locator(".wx-menu")).toBeVisible();
+        await page.keyboard.press("Escape");
+        expect((await file(page, chart)).tasks.map((t) => t.id)).toEqual(["x", id, "z"]);
+        expect(errors).toEqual([]);
+    });
+}
 
 test("Gantt: after a move the chart says what was there before, and how many tasks went along", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
