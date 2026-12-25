@@ -6,16 +6,16 @@ import { stageOf } from "./tokens.js";
 
 /**
  * A tour's props as driver.js' options.
- * @param {{ place: object, props: object, labels: object, onWrong: (step: object) => void }} tour
+ * @param {{ element: Element, props: object, labels: object, showContent: Function, onWrong: (step: object) => void }} tour
  * @param {object} events what the tour does at each turn, such as onNextClick
  */
-export function tourOptions({ place, props, labels: texts, onWrong }, events) {
+export function tourOptions({ element, props, labels: texts, showContent, onWrong }, events) {
     const steps = props.steps ?? [];
     const close = props.noClose ? [] : ["Close"];
     // a button for closing that does nothing would be a trap
     const usable = (names) => (names && props.noClose ? [names].flat().filter((name) => String(name).toLowerCase() !== "close") : names);
     return {
-        ...stageOf(place.element, props),
+        ...stageOf(element, props),
         ...sharedOptions({ waitForElement: 10000, ...props }),
         ...popoverOptions({ ...props, buttons: usable(props.buttons ?? ["Next", "Previous", "Close"]) }),
         nextBtnText: asHtml(texts.next),
@@ -41,7 +41,7 @@ export function tourOptions({ place, props, labels: texts, onWrong }, events) {
         onPopoverRender: (popover, { index }) => {
             const step = steps[index];
             const host = dress(popover, { style: { ...props.style, ...step?.style }, hasContent: Boolean(step?.content), waiting: texts.waiting });
-            place.showContent(host && { host, content: step.content });
+            showContent(host && { host, content: step.content });
         },
         ...events
     };

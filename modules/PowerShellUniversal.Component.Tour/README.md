@@ -1,7 +1,7 @@
 # PowerShellUniversal.Component.Tour
 
 Guided tours for PowerShell Universal apps, built on [driver.js](https://driverjs.com/). A window points at one
-component after another and says what it is for, once per reader. A step can wait until the reader has clicked the
+component after another and says what it is for. It can start by itself on a reader's first visit. A step can wait until the reader has clicked the
 button or typed the right value. A tour can lead over several pages and into a modal. Hints mark what is new, a
 highlight shows one component from a script, and a checklist keeps the first steps at hand.
 

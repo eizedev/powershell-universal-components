@@ -12,6 +12,9 @@ description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFin
 | a button or another script | `Start-UDTour -Id 'welcome'`; `-Step` starts at a step's `-Name` |
 | a hint or a checklist item | `-Tour 'welcome'` |
 
+`-AutoStart` starts the tour on the page of its first step. A reader who comes for another page, such as from a link in a mail,
+stays there and sees the tour once they open that page.
+
 One tour runs at a time. A second one with `-AutoStart` waits until the first has ended. One that a button, a
 hint or a checklist starts takes its place, and so does a highlight. The first then ends as `stopped`.
 
@@ -40,7 +43,7 @@ another value that says nothing by itself. An empty `-StorageKey` writes a warni
 | `psu-tour\|<app>\|checklist\|<id>\|<key>` | the names of the items that are done, whether it is open, and `-Version` |
 
 `<app>` is the app's base address, and `<key>` is there with `-StorageKey` only. So a new `-Id` or another
-address shows a tour to everyone again. While a tour changes the page, its step is in the tab's session storage.
+address shows a tour to everyone again. An update of the module does not. While a tour changes the page, its step is in the tab's session storage.
 
 `-Storage None` remembers nothing beyond the page.
 

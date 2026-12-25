@@ -8,7 +8,7 @@ function New-UDHintGroup {
     .PARAMETER Id
         The group's name: for Set-UDHintGroup, and what the browser remembers it by.
     .PARAMETER Hints
-        The hints from New-UDHint, or a script block that returns them.
+        The hints from New-UDHint, or a script block that returns them. There may be none, such as when nothing is new.
     .PARAMETER Hidden
         Shows them only after Set-UDHintGroup -Show.
     .PARAMETER Overlay

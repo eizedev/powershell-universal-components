@@ -113,7 +113,7 @@ New-UDNumber -Value 128 -Label 'Servers' -Change 5 -ChangeText 'since yesterday'
 
 Carousels, galleries and videos: [Media](media/index.md).
 
-A tour explains the app itself, once per reader: [Tour](tour/index.md).
+A tour explains the app itself, such as on a reader's first visit: [Tour](tour/index.md).
 
 ### How the modules convert data
 

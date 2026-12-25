@@ -25,7 +25,7 @@ Put the checklist on every page where it should show, as a [tour over several pa
 | `-Completed` | | from the start |
 
 For `-Tour`, the tour and the checklist need the same `-Storage` and `-StorageKey`. A tour finished before the
-reader's ticks were taken away with `Set-UDChecklist -Reset` or a new `-Version` does not count again.
+reader took its tick away, or before `Set-UDChecklist -Reset` or a new `-Version`, does not count again.
 
 When only your script knows that the work is done, it sets the tick:
 

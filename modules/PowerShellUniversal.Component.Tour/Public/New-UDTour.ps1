@@ -11,7 +11,8 @@ function New-UDTour {
     .PARAMETER Steps
         The steps from New-UDTourStep, or a script block that returns them.
     .PARAMETER AutoStart
-        Starts by itself for a reader who has not seen it. A tour closed early counts as seen.
+        Starts by itself for a reader who has not seen it, on the page of its first step. A tour closed early
+        counts as seen.
     .PARAMETER AutoStartDelay
         How long to wait before that, in milliseconds.
     .PARAMETER RepeatUntilFinished

@@ -89,6 +89,8 @@ Describe 'What does not fit together' {
         @{ Case = 'a script as an address'; Id = 'Item'; Call = { New-UDChecklistItem a -Href 'javascript:alert(1)' } }
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
+        @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
+        @{ Case = 'an address with a tab in it'; Id = 'Item'; Call = { New-UDChecklistItem a -Href "/`t/example.com" } }
         @{ Case = 'a tour with -NoClose and -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -OverlayClick Close -Steps { New-UDTourStep a } } }
         @{ Case = 'a tour with -NoClose and -Buttons Close'; Id = 'NoClose'; Call = { New-UDTour -Id x -NoClose -Buttons Next, Close -Steps { New-UDTourStep a } } }
         @{ Case = '-NoClose with -OverlayClick Close'; Id = 'NoClose'; Call = { New-UDHighlight -Id x -NoClose -OverlayClick Close } }

@@ -61,7 +61,7 @@ Each module wraps a library and offers what that library offers.
   - Nothing rolls, slides or starts by itself for readers who asked for reduced motion.
   - `New-UDCarouselSlide` warns about a picture without `-Alt`, and `New-UDGalleryImage` asks for it.
 - **Tour**: `New-UDTour` moves the focus into its window with each step and back at the end. The arrow
-  keys lead through it, Escape ends it, and messages are read aloud
+  keys lead through it, Escape ends it, and messages are marked up for screen readers
   ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/tour/themes/#keyboard-and-screen-readers)).
 
 ## How it is checked

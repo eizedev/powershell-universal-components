@@ -51,11 +51,12 @@ A text that everyone needs every time belongs on the page itself, and a short on
 
 ## The tour does nothing?
 
-The browser's console (F12) names a page without the tour, and a tour, step, hint or item that does not exist.
-Otherwise:
+The browser's console (F12) names a step, hint or item that does not exist, and a tour that a hint, an item or a
+step's `-Page` leads to in vain. A command with a wrong `-Id`, such as `Start-UDTour`, reaches nobody and says
+nothing. So check:
 
 - `New-UDTour` has to be on the page that is open, and `Start-UDTour` takes its `-Id`.
-- `-AutoStart` starts it once. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
+- `-AutoStart` starts it once, on the page of its first step. `Reset-UDTour` or a new `-Version` starts it [again](events.md#who-sees-it-again).
 - The window stands in the middle of the page? The page has no component with the step's `-Element`, or it is
   hidden, such as in a closed tab.
 

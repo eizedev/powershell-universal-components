@@ -10,11 +10,7 @@ import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
-
-/*
- * One tour, from its first step to its end. It lives beside the React component and not in it: PSU mounts
- * the component again while the tour runs (a modal opens, the theme changes), and the tour has to stay.
- */
+import { watchPage } from "./watchPage.js";
 
 // a click of the reader may already lead to the next page; only when it does not, the tour goes there
 const OWN_WAY = 250;
@@ -51,18 +47,24 @@ function returnFocus(origin) {
     }, 0);
 }
 
+/** One tour, from its first step to its end. */
 class Tour {
     #id;
     // the component on the page: its props, its element and its place for PSU components
-    #place = null;
-    #attached = false;
-    #leaving = 0;
+    #place;
+    #isGone = false;
     // the tour while it runs: { driver, index, page, origin, away, step, busy, reason }
     #run = null;
     #ended = null;
 
-    constructor(id) {
-        this.#id = id;
+    constructor(place) {
+        this.#place = place;
+        this.#id = place.props().id;
+    }
+
+    /** The component is on the page: the tour goes on here, or starts by itself. */
+    open() {
+        if (!this.#arrive() && this.#props.autoStart) this.#startByItself();
     }
 
     get #props() {
@@ -140,16 +142,22 @@ class Tour {
         setTimeout(() => {
             if (!isOnPage(page)) openPage(page);
             setTimeout(() => this.#arrive(), 0);
-            setTimeout(() => {
-                if (readJourney(this.#id)?.index === index) console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${page}", which has no New-UDTour with this -Id.`);
-            }, ARRIVED);
+            setTimeout(() => this.#getLost(index), ARRIVED);
         }, OWN_WAY);
+    }
+
+    /** Ends a tour whose next page has no component to go on with. */
+    #getLost(index) {
+        if (readJourney(this.#id)?.index !== index) return;
+        endJourney(this.#id);
+        console.warn(`New-UDTour: the tour "${this.#id}" went to -Page "${this.#steps[index]?.page}", which has no New-UDTour with this -Id.`);
+        callEndpoint(this.#props.onClose, { ...this.#payload(index), reason: "page" });
     }
 
     /** Goes on with a tour that was on its way to this page. */
     #arrive() {
         const { index, isNew } = readJourney(this.#id, currentPage()) ?? {};
-        if (index === undefined || !this.#attached || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
+        if (index === undefined || this.#isGone || this.#run || !this.#steps[index] || !isOnPage(this.#steps[index].page)) return false;
         endJourney(this.#id);
         this.#start(index, !isNew);
         return true;
@@ -211,14 +219,16 @@ class Tour {
 
     /** Starts at a step; a tour that goes on after a page change does not start anew for the app. */
     #start(index = 0, isGoingOn = false) {
-        if (!this.#attached || !this.#steps.length) return;
+        if (this.#isGone || !this.#steps.length) return;
         if (this.#run) this.#put(true);
+        // one tour at a time, also when the other one still waits for its first window
+        library().kept.get(`tour|${library().active}`)?.controller.run({ action: "stop" });
         if (!isOnPage(this.#steps[index].page)) {
             this.#travel(index, !isGoingOn);
             return;
         }
         const props = this.#props;
-        const driver = library().driver(tourOptions({ place: this.#place, props, labels: this.#labels, onWrong: (step) => this.#wrong(step) }, this.#events()));
+        const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step) => this.#wrong(step) }, this.#events()));
         const away = new AbortController();
         this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, reason: null };
         this.#ended = null;
@@ -236,8 +246,12 @@ class Tour {
     async #startByItself() {
         const index = firstStep(await this.#store.read(), this.#props, this.#steps.length);
         if (index < 0) return;
+        if (![0, index].some((at) => isOnPage(this.#steps[at]?.page))) {
+            this.#waitForPage();
+            return;
+        }
         await new Promise((resolve) => setTimeout(resolve, this.#props.autoStartDelay ?? 0));
-        if (!this.#attached || this.#run) return;
+        if (this.#isGone || this.#run) return;
         if (library().active === null) {
             this.#start(index);
             return;
@@ -246,6 +260,16 @@ class Tour {
         const stop = onSignal("ended", () => {
             stop();
             this.#startByItself();
+        });
+    }
+
+    /** A reader who came for another page stays there: the tour starts by itself once they open one of its own. */
+    #waitForPage() {
+        const page = currentPage();
+        const stop = watchPage(() => {
+            if (!this.#isGone && page === currentPage()) return;
+            stop();
+            if (!this.#isGone) this.#startByItself();
         });
     }
 
@@ -268,29 +292,16 @@ class Tour {
         }
     };
 
-    /** The component is on the page, for the first time or again. */
-    attach(place) {
-        this.#place = place;
-        clearTimeout(this.#leaving);
-        if (this.#attached) {
-            this.#leaveOtherPage();
-            return;
-        }
-        this.#attached = true;
-        if (!this.#arrive() && this.#props.autoStart) this.#startByItself();
+    moved() {
+        this.#leaveOtherPage();
     }
 
-    /**
-     * The component left. When PSU only mounts it again, it is back in the same task. When PSU builds the
-     * page anew, such as after a late Invoke-UDRedirect to it, it is back a little later and goes on.
-     */
-    detach() {
-        this.#leaving = setTimeout(() => {
-            this.#attached = false;
-            if (!this.#run) return;
-            saveRebuild(this.#id, this.#run.index, this.#run.page);
-            this.#put(true);
-        }, 0);
+    /** When PSU builds the page anew, such as after a late Invoke-UDRedirect to it, the tour goes on in the next component. */
+    destroy() {
+        this.#isGone = true;
+        if (!this.#run) return;
+        saveRebuild(this.#id, this.#run.index, this.#run.page);
+        this.#put(true);
     }
 
     run(command) {
@@ -305,13 +316,10 @@ class Tour {
     }
 }
 
-/** The tour of a component: the one a component before it left running, or a new one. */
-export function openTour(context) {
-    const { id } = context.props();
-    const { tours } = library();
-    if (!tours.has(id)) tours.set(id, new Tour(id));
-    const tour = tours.get(id);
-    tour.attach(context);
+export function createTour(place) {
+    const { id } = place.props();
+    const tour = new Tour(place);
+    tour.open();
     const stop = onSignal("start", (detail) => {
         if (detail.id !== id) return false;
         // whoever asked puts its own window away first
@@ -321,9 +329,10 @@ export function openTour(context) {
     return {
         run: (command) => tour.run(command),
         read: () => tour.read(),
+        moved: () => tour.moved(),
         destroy() {
             stop();
-            tour.detach();
+            tour.destroy();
         }
     };
 }

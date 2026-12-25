@@ -61,13 +61,16 @@ function translateList(root, items, labels) {
     });
 }
 
-/** The items whose tour was finished where the list was not: on another page, or before the app had it. */
-async function finishedElsewhere({ items = [], storage, storageKey }, { completed, since }) {
+/**
+ * The items whose tour was finished where the list was not: on another page, or before the app had it. A tour
+ * finished before the reader started over (`since`), or before the item lost its tick (`unticked`), no longer counts.
+ */
+async function finishedElsewhere({ items = [], storage, storageKey }, { completed, since, unticked }) {
     const names = [];
     for (const { name, tour, noAutoComplete } of items) {
         if (!tour || noAutoComplete || completed.includes(name)) continue;
         const seen = await storeOf("tour", { id: tour, storage, storageKey }).read();
-        if (seen?.state === "finished" && seen.at > since) names.push(name);
+        if (seen?.state === "finished" && seen.at > Math.max(since, unticked[name] ?? 0)) names.push(name);
     }
     return names;
 }
@@ -86,7 +89,6 @@ export function createChecklist({ props }) {
     const progress = () => list?.getProgress() ?? { completed: [], done: 0, total: items().length };
     const about = (item) => ({ id, item: item ?? null, ...progress() });
 
-    /** `since`: tours finished before it no longer count, because the reader started over. */
     function save(change) {
         record = { ...record, version: props().version, ...change };
         storeOf("checklist", props()).write(record);
@@ -125,7 +127,9 @@ export function createChecklist({ props }) {
             completed: record.completed,
             items: items().map((item) => itemOf(item, onClick)),
             onProgress() {
-                save({ completed: progress().completed });
+                const { completed } = progress();
+                const gone = record.completed.filter((name) => !completed.includes(name));
+                save({ completed, unticked: { ...record.unticked, ...Object.fromEntries(gone.map((name) => [name, Date.now()])) } });
                 // driver.js writes its own texts after this
                 queueMicrotask(translate);
             },
@@ -149,7 +153,8 @@ export function createChecklist({ props }) {
         const { version, open } = props();
         const isSame = isCurrent(kept, version);
         const since = isSame ? (Number(kept.since) || 0) : kept ? Date.now() : 0;
-        return { version, completed: doneItems(kept, props()), open: Boolean(isSame ? kept.open : open), since };
+        const unticked = (isSame && kept.unticked) || {};
+        return { version, completed: doneItems(kept, props()), open: Boolean(isSame ? kept.open : open), since, unticked };
     }
 
     async function load() {
@@ -180,7 +185,7 @@ export function createChecklist({ props }) {
     return {
         run({ action, items: names = [] }) {
             if (!list) return;
-            if (action === "reset" || action === "uncomplete") save({ since: Date.now() });
+            if (action === "reset") save({ since: Date.now(), unticked: {} });
             if (["complete", "uncomplete"].includes(action)) setTicks(action, names);
             else if (["open", "close", "reset"].includes(action)) list[action]();
             settle();
@@ -189,11 +194,11 @@ export function createChecklist({ props }) {
         // PSU loaded the part of the page again, with other items
         update() {
             if (!list) return;
-            const { open, since } = record;
+            const { open } = record;
             isGone = true;
             list.hide();
             isGone = false;
-            record = { ...recordFrom(record), open, since };
+            record = { ...recordFrom(record), open };
             draw();
         },
         destroy() {

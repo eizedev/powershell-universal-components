@@ -46,7 +46,7 @@ function New-UDChecklistItem {
         [switch]$AllowManual
     )
     if ($Tour -and $Href) { Stop-UDTourCommand -Id 'Item' -Message 'New-UDChecklistItem: give -Tour or -Href. A tour opens the pages of its steps itself.' }
-    if ($Href -and $Href -notmatch '^(/(?![/\\])|https?://)') { Stop-UDTourCommand -Id 'Item' -Message "New-UDChecklistItem: -Href takes a page such as '/orders' or an address with https://." }
+    if ($Href -and $Href -notmatch '^(/(?![/\\])|https?://)[^\x00-\x1f]*$') { Stop-UDTourCommand -Id 'Item' -Message "New-UDChecklistItem: -Href takes a page such as '/orders' or an address with https://." }
     $item = @{ part = 'checklistItem'; name = $Name ? $Name : $Title }
     Add-UDTourProp -Component $item -Bound $PSBoundParameters -Name Title, Text, Tour, Href, Completed, NoAutoComplete, AllowManual
     # New-UDChecklist registers it, since only its own props reach PSU as endpoints

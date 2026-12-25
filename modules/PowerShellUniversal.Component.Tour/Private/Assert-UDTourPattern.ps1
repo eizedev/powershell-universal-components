@@ -15,7 +15,9 @@ function Assert-UDTourPattern {
     $bare = $Pattern -replace '\\\\' -replace '\\[(\[\]]'
     $escape = [regex]::Match($bare, '\\[AZzGpP]').Value
     $group = [regex]::Match(($bare -replace '\[[^\]]*\]'), '\(\?(?!:|=|!|<=|<!|<[A-Za-z_]\w*>)[^)]?').Value
-    $foreign = $escape ? $escape : $group
+    # what .NET reads in another way: a class without some of its letters, and the bell
+    $other = [regex]::Match($bare, '-\[(?!:)|\\a').Value
+    $foreign = $escape, $group, $other | Where-Object { $_ } | Select-Object -First 1
     if ($foreign) {
         Stop-UDTourCommand -Id 'Pattern' -Message "New-UDTourStep: JavaScript, which checks -ExpectedPattern in the browser, has no '$foreign'. Upper and lower case never matter; ^ and `$ are the start and the end."
     }

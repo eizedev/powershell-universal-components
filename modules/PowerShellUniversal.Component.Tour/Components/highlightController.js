@@ -16,7 +16,7 @@ export function createHighlight({ props, element, showContent }) {
         // nothing to lose here, so a click anywhere ends it
         const closesOutside = !shown.noClose && String(shown.overlayClick).toLowerCase() !== "none";
         return {
-            ...stageOf(element, shown),
+            ...stageOf(element(), shown),
             ...sharedOptions({ waitForElement: 10000, ...shown }),
             ...popoverOptions(shown),
             animate: !shown.noAnimation && !isStill,

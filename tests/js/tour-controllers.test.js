@@ -9,7 +9,8 @@ registerHooks({
     resolve: (name, context, next) => (/^driver\.js(\/|$)/.test(name) ? { url: "data:text/javascript,export const driver = 0, hints = 0, checklist = 0;", shortCircuit: true } : next(name, context))
 });
 const components = "../../modules/PowerShellUniversal.Component.Tour/Components";
-const { openTour } = await import(`${components}/tourController.js`);
+const { createTour } = await import(`${components}/tourController.js`);
+const { keepController } = await import(`${components}/keep.js`);
 const { createChecklist } = await import(`${components}/checklistController.js`);
 const { createHighlight } = await import(`${components}/highlightController.js`);
 const { onSignal, signal, startTour } = await import(`${components}/signals.js`);
@@ -90,15 +91,20 @@ beforeEach(() => {
     globalThis.window.__psuTour = {
         driver: (options) => drivers[drivers.push(fakeDriver(options)) - 1],
         checklist: (options) => lists[lists.push(fakeList(options)) - 1],
-        tours: new Map(), active: null
+        kept: new Map(), active: null
     };
 });
 
-const place = (props) => ({ props: () => props, element: {}, showContent() {} });
+const place = (props) => ({ props: () => props, element: () => ({}), showContent() {} });
+/** A component on the page as useController puts it there; `shown` is what it draws. */
+function mount(kind, props, create) {
+    const shown = [];
+    return Object.assign(keepController(kind, { props: () => props, element: {}, showContent: (content) => shown.push(content) }, create), { shown });
+}
 /** A tour on the page, with an id of its own so tests share nothing. */
 function tourOf(props) {
     const own = { id: `tour${id++}`, steps: [{ title: "a" }, { title: "b" }, { title: "c" }], ...props };
-    return Object.assign(openTour(place(own)), { id: own.id });
+    return Object.assign(mount("tour", own, createTour).controller, { id: own.id });
 }
 const checklistOf = (props) => createChecklist(place({ id: `list${id++}`, ...props }));
 
@@ -247,12 +253,89 @@ test("-HideWhenComplete: gone once all is done, back after a reset", async () =>
 
 test("a checklist follows items PSU loaded again and keeps the ticks", async () => {
     const props = { id: `list${id++}`, items: [{ name: "a", title: "A" }, { name: "b", title: "B" }] };
-    const list = createChecklist({ props: () => props, element: {}, showContent() {} });
+    const list = createChecklist(place(props));
     await settled();
     list.run({ action: "complete", items: ["a"] });
     props.items = [{ name: "a", title: "A" }, { name: "b", title: "B", completed: true }, { name: "c", title: "C" }];
     list.update();
     assert.deepEqual({ completed: list.read().completed.sort(), total: list.read().total }, { completed: ["a", "b"], total: 3 });
+});
+
+test("a tick the reader took away stays away on the next page, until the tour is finished again", async () => {
+    const done = [];
+    const props = { id: `list${id++}`, items: [{ name: "a", title: "A", tour: "early", allowManual: true }], onItemComplete: (event) => done.push(event.item) };
+    const finish = (at) => globalThis.window.localStorage.setItem("psu-tour|tour|early", JSON.stringify({ state: "finished", step: 0, at }));
+    const nextPage = async () => {
+        const list = createChecklist(place(props));
+        await settled();
+        return list;
+    };
+    finish(Date.now() - 1000);
+    await nextPage();
+    lists[0].uncomplete("a");
+    assert.deepEqual((await nextPage()).read().completed, []);
+    assert.deepEqual(done, ["a"]);
+    finish(Date.now() + 1000);
+    assert.deepEqual((await nextPage()).read().completed, ["a"]);
+});
+
+test("PSU mounts a tour again: it runs on, and its PSU components show in the new one", async () => {
+    const props = { id: `tour${id++}`, steps: [{ title: "a", content: ["x"] }, { title: "b", content: ["y"] }] };
+    const before = mount("tour", props, createTour);
+    before.controller.run({ action: "start" });
+    await settled();
+    const content = { host: {}, content: ["x"] };
+    globalThis.window.__psuTour.kept.get(`tour|${props.id}`).content = content;
+    before.release();
+    const after = mount("tour", props, createTour);
+    await settled();
+    assert.equal(after.controller.read().active, true);
+    assert.deepEqual(after.shown, [content]);
+    after.controller.run({ action: "stop" });
+    assert.equal(after.shown.at(-1), null);
+    after.release();
+    await settled();
+    assert.equal(globalThis.window.__psuTour.kept.size, 0, "a component that left is forgotten");
+});
+
+test("a component follows new items, and only those", () => {
+    let updates = 0;
+    const kept = mount("list", { id: "a" }, () => ({ update: () => updates++ }));
+    for (const parts of ["1", "1", "2"]) kept.update(parts);
+    assert.equal(updates, 1);
+});
+
+test("the tour asked for last wins, also while the one before still waits for its first window", async () => {
+    const enter = script();
+    const ends = [];
+    const slow = tourOf({ steps: [{ title: "a", onEnter: "enter" }], enter, onClose: (event) => ends.push(event.reason) });
+    const quick = tourOf({});
+    slow.run({ action: "start" });
+    quick.run({ action: "start" });
+    enter.waiting[0].resolve();
+    await settled();
+    assert.deepEqual([slow.read().active, quick.read().active, ends], [false, true, ["stopped"]]);
+    assert.equal(globalThis.window.__psuTour.active, quick.id);
+});
+
+test("-AutoStart leaves a reader on the page they came for, and starts on the page of the first step", async () => {
+    let look;
+    globalThis.MutationObserver = class { constructor(run) { look = () => run([{ target: {} }]); } observe() {} disconnect() {} };
+    globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+    globalThis.requestAnimationFrame = (run) => setTimeout(run, 0);
+    globalThis.cancelAnimationFrame = clearTimeout;
+    globalThis.window.location.pathname = "/order";
+    const tour = tourOf({ autoStart: true, steps: [{ title: "a", page: "/machines" }] });
+    await settled();
+    look();
+    await settled();
+    assert.equal(tour.read().active, false);
+    assert.equal(globalThis.window.location.pathname, "/order");
+    globalThis.window.location.pathname = "/machines";
+    look();
+    await settled();
+    await settled();
+    assert.equal(tour.read().active, true);
 });
 
 test("a signal says whether someone took it", () => {

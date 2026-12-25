@@ -79,7 +79,7 @@ export function createHints({ props, element, showContent }) {
     function draw() {
         const group = props();
         hints?.hide();
-        const { overlayColor, overlayOpacity, popoverOffset } = stageOf(element, group);
+        const { overlayColor, overlayOpacity, popoverOffset } = stageOf(element(), group);
         hints = library().hints({
             hints: all().filter((hint) => !isDismissed(record, group, hint)).map((hint) => hintOf(hint, {
                 group, labels: labels(), marks: [mark, markOf(hint.name)], showContent,

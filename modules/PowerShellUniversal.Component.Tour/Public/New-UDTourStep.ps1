@@ -42,8 +42,8 @@ function New-UDTourStep {
         The values that are right, in any case. A checkbox or switch has 'true' or 'false', a list or a radio
         group the text it shows or its value.
     .PARAMETER ExpectedPattern
-        A regular expression the value has to match, in any case, such as '^SRV-\d+$'. The browser reads it, so it
-        takes only what JavaScript has too.
+        A regular expression the value has to match, in any case, such as '^SRV-\d+$'. The browser reads it, so
+        write it as for JavaScript.
     .PARAMETER Key
         With -AdvanceOn KeyPress, the key that counts, such as Enter. Without it, any key but Tab, Escape, Shift and
         their like.

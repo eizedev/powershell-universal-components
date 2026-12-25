@@ -56,6 +56,9 @@ test.describe("tour demo showcase on PSU", () => {
         await expect(windowOf(page).locator(".driver-popover-feedback")).toContainText("Lab");
         await choose(page, "site", "Lab");
         await expect(windowOf(page)).toContainText("2 of 4");
+        await page.locator("#name").fill("A");
+        await press(page, "Next");
+        await expect(windowOf(page).locator(".driver-popover-feedback")).toContainText("3 to 15");
         await page.locator("#name").fill("srv-web01");
         await press(page, "Next");
         // the step's own text names srv-web01 too: wait for PowerShell's answer
