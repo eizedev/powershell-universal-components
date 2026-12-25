@@ -67,7 +67,7 @@ function New-UDTour {
     .PARAMETER WhenMissing
         For all steps without their own: see New-UDTourStep.
     .PARAMETER RequireAction
-        For all steps without their own: see New-UDTourStep.
+        For all steps with -AdvanceOn: see New-UDTourStep. A step with -RequireAction:$false is left out.
     .PARAMETER AdvanceDelay
         For all steps without their own: see New-UDTourStep.
     .PARAMETER OverlayColor

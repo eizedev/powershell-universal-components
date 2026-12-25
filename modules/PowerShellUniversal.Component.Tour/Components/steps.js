@@ -57,7 +57,7 @@ export function popoverOptions(props, labels) {
     });
 }
 
-/** When the reader has done an action step, and what a wrong value answers. */
+/** When the reader has done an action step, and what a wrong value leads to. */
 function advanceOf(step, onWrong) {
     const events = eventsOf(step);
     if (!events.length) return {};
@@ -82,11 +82,17 @@ const expectsValue = (step) => (step.expectedValue !== undefined || step.expecte
 /** Whether what the element holds is still wrong for a step that asks for a value. */
 export const isWrong = (element, step) => Boolean(element) && expectsValue(step) && !valueRule(step)(valuesOf(element));
 
-/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already and -RequireAction is not set. */
-export function isReady(element, step, { wasDone, buttons, requireAction }) {
+/** Whether the element holds the value a step asks for. */
+export const isRight = (element, step) => Boolean(element) && expectsValue(step) && !isWrong(element, step);
+
+/** Whether the reader has to do a step whatever the element holds: -RequireAction of the step, or else of its tour. */
+export const mustAct = (step, tour) => Boolean(step.requireAction ?? tour.requireAction) && eventsOf(step).length > 0;
+
+/** Whether the reader has nothing left to do in a step: did it before in this tour, or the right value is there already. */
+export function isReady(element, step, { wasDone, buttons, isAsked }) {
     // without the button Next, only the action leads on
     if (!element || (buttons && !listOf(buttons).includes("next"))) return false;
-    return (wasDone || (expectsValue(step) && !requireAction)) && !isWrong(element, step);
+    return wasDone ? !isWrong(element, step) : !isAsked && isRight(element, step);
 }
 
 /**
@@ -110,17 +116,16 @@ export function watchSilent(element, step, signal, { done, onWrong }) {
 /**
  * One step for driver.js.
  * @param {object} step what New-UDTourStep returned
- * @param {{ labels: object, onWrong: (step: object) => void }} context
+ * @param {{ labels: object, onWrong: (step: object, isValue: boolean) => void }} context
  */
 export function driveStep(step, { labels, onWrong }) {
-    const wrong = () => onWrong(step);
     return {
         ...sharedOptions(step),
-        ...advanceOf(step, wrong),
+        ...advanceOf(step, () => onWrong(step, true)),
         ...(step.element ? { element: () => findTarget(step.element) } : {}),
         allowedElements: allowed(step.allowElement),
         // a click beside the element of an action step is a wrong turn
-        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && wrong()) } : {}),
+        ...(step.instruction ? { onInteraction: (_element, _step, { region, event }) => void (region === "outside" && !event.target.closest?.(OPENED_LISTS) && onWrong(step, false)) } : {}),
         data: step,
         popover: {
             ...popoverOptions(step),

@@ -41,11 +41,12 @@ that the window shows in the middle of the page. `-WhenMissing Skip` leaves the 
 - `-ExpectedValue` takes the values that are right. A list or a radio group has the text it shows or its
   value, a switch `true` or `false`. Upper and lower case do not matter. Point the step at the field: of a form,
   the first field counts.
-- A `Change` or `Input` step whose element holds the right value already asks for nothing, nor does a step the
-  reader did and went back to: its instruction is gone, and Next is free. Without the button Next, the step still waits
-  for the action.
-- `-RequireAction`, on a step or for the whole tour, asks even when the right value is there. The reader then has
-  to change it and set it again, so say so in `-Instruction`.
+- A `Change` or `Input` step whose element holds the right value already asks for nothing: its instruction is gone,
+  and Next is free. The same goes for a step the reader did and went back to on the same page. Without the
+  button Next, the step still waits for the action.
+- `-RequireAction` asks for the action once, also when the right value is there. The reader may choose the same
+  entry again. A box that is ticked already has to be unticked first, so say it: `-Instruction 'Untick the box and
+  tick it again.' -RequireAction`. On `New-UDTour` it counts for every step with `-AdvanceOn`.
 - `-ExpectedPattern` takes a regular expression that JavaScript can read too, so no `(?i)`, no `\A` and no `\1`.
   There, `\w` takes no umlauts or accents: name them, as in `[\wäöüß]`.
 - `-Feedback` is what the window says to a wrong value, or to a click somewhere else.

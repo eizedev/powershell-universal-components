@@ -5,7 +5,8 @@ import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
-import { isReady, isWrong, watchSilent } from "./steps.js";
+import { watchRedo } from "./redo.js";
+import { isReady, isRight, isWrong, mustAct, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
@@ -55,7 +56,7 @@ class Tour {
     #place;
     #isGone = false;
     #openedOn = null;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isReady, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isReady, mayLeave, reason }
     #run = null;
     #ended = null;
 
@@ -95,8 +96,10 @@ class Tour {
         this.#run?.driver.nudge(message ? asHtml(message) : undefined);
     }
 
-    #wrong(step) {
-        if (!this.#run?.busy) this.#nudge(step.feedback || this.#labels.actionNeeded);
+    #wrong(step, isValue) {
+        // whoever does a step again may have to leave the right value first
+        if (isValue && this.#run?.mayLeave) this.#run.mayLeave = false;
+        else if (!this.#run?.busy) this.#nudge(step.feedback || this.#labels.actionNeeded);
     }
 
     /** Ends the window without telling anyone: the tour goes on elsewhere, or its page is gone. */
@@ -203,6 +206,21 @@ class Tour {
         if (run && !run.busy) this.#go(run.index - 1, (driver) => driver.movePrevious());
     }
 
+    /** Tells the reader what to do in a step and follows it, unless nothing is left to do. */
+    #ask(target, step, popover) {
+        const run = this.#run;
+        const isAsked = Boolean(target) && mustAct(step, this.#props);
+        run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons: step.buttons ?? this.#props.buttons, isAsked });
+        run.mayLeave = isAsked && !run.isReady && isRight(target, step);
+        // driver.js holds the reader back as long as there is an instruction
+        const instruction = step.instruction ?? (isAsked ? this.#labels.actionNeeded : undefined);
+        if (instruction) popover.instruction = run.isReady ? undefined : asHtml(instruction);
+        if (!target) return;
+        const done = () => run.driver.advance();
+        watchSilent(target, step, run.step.signal, { done, onWrong: () => this.#wrong(step, true) });
+        if (run.mayLeave) watchRedo(target, step, run.step.signal, done);
+    }
+
     /** What the tour does at each turn of driver.js. */
     #events() {
         return {
@@ -214,10 +232,7 @@ class Tour {
                 if (index > run.index) run.done.add(run.index);
                 run.index = index;
                 run.page = currentPage();
-                run.isReady = isReady(target, step, { wasDone: run.done.has(index), buttons: step.buttons ?? this.#props.buttons, requireAction: step.requireAction ?? this.#props.requireAction });
-                // driver.js holds the reader back as long as there is an instruction
-                if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
-                if (target) watchSilent(target, step, run.step.signal, { done: () => run.driver.advance(), onWrong: () => this.#wrong(step) });
+                this.#ask(target, step, popover);
                 callEndpoint(this.#props.onStep, this.#payload(index));
             },
             onHighlighted: drawRing,
@@ -239,9 +254,9 @@ class Tour {
             return;
         }
         const props = this.#props;
-        const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step) => this.#wrong(step) }, this.#events()));
+        const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isReady: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isReady: false, mayLeave: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {

@@ -49,8 +49,8 @@ function New-UDTourStep {
         With -AdvanceOn KeyPress, the key that counts, such as Enter. Without it, any key but Tab, Escape, Shift and
         their like.
     .PARAMETER RequireAction
-        The reader has to do the step even when the element holds the right value already. Without it, such a step
-        asks for nothing.
+        The reader has to do what -AdvanceOn names once, also when the element holds the expected value already.
+        Without it, such a step asks for nothing. Without -Instruction, the window says to do the step in the page.
     .PARAMETER Strict
         Counts only an action the reader really made, not one a script on the page fired.
     .PARAMETER Feedback
