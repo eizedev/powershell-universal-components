@@ -51,6 +51,25 @@ test("a dependency in -Links and in DependsOn is one, and each source keeps it a
     assert.deepEqual(links.links(), []);
 });
 
+test("a dependency the reader draws belongs to the tasks once they name it", () => {
+    const named = [row("a"), row("b"), row("c", { dependsOn: ["b"] })];
+    const without = [row("a"), row("b"), row("c")];
+    const plan = chart(without, []);
+    plan.draw("b", "c");
+    const id = "b>c>FinishToStart";
+    plan.send({ rows: [...without] });
+    assert.deepEqual(plan.links(), [id], "no task names it yet");
+    plan.send({ rows: named });
+    assert.deepEqual(plan.links(), [id]);
+    plan.send({ rows: [...without] });
+    assert.deepEqual(plan.links(), [], "the app took it out of the column");
+    // one of -Links stays, also when the tasks named it once
+    const links = chart(named, [{ source: "b", target: "c" }]);
+    links.send({ rows: [...named] });
+    links.send({ rows: without });
+    assert.deepEqual(links.links(), [id]);
+});
+
 test("a dependency the reader deletes goes from both sources, and comes back with the one that still names it", () => {
     const plan = BOTH();
     plan.remove("a>b");

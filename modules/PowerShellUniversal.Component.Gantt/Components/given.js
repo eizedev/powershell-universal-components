@@ -5,7 +5,8 @@ import { typeOf } from "../../../shared/js/typeList.js";
  * The dependencies as they were given: `links`, the rows of -Links, and `waits`, the ids each task names in
  * -DependsOn (a Map by the task's id). What a reader changes is changed here. The lines of the chart are only
  * ever worked out from it (`drawnLinks`), never the other way round: so new tasks bring their own -DependsOn
- * and leave -Links alone, and new -Links leave the tasks' alone.
+ * and leave -Links alone, and new -Links leave the tasks' alone. A dependency the reader drew is in `links`
+ * (`own`) until tasks come that name it: then the app keeps it in their column, and it goes when they do.
  */
 const E2S = "e2s";
 
@@ -50,7 +51,7 @@ export function relinked({ links, waits }, was, now) {
         if (was.type === E2S && waits.get(was.target)?.includes(was.source)) rest.waits = new Map(waits).set(was.target, waits.get(was.target).filter((id) => id !== was.source));
     }
     // the id stays with another type: it is the one the event names and the script knows
-    return now ? { ...rest, links: [...rest.links, { id: now.id, source: now.source, target: now.target, type: now.type }] } : rest;
+    return now ? { ...rest, links: [...rest.links, { id: now.id, source: now.source, target: now.target, type: now.type, own: true }] } : rest;
 }
 
 /** Without the dependencies of tasks the reader deleted. */
@@ -61,8 +62,14 @@ export function unlinked({ links, waits }, gone) {
     };
 }
 
+/** The rows of -Links and the reader's own dependencies, without those the tasks name by now. */
+const notNamed = (links, waits) => links.filter((l) => !l.own || l.type !== E2S || !waits.get(l.target)?.includes(l.source));
+
 /** With the tasks of a branch that loaded just now. */
-export const withBranch = ({ links, waits }, rows) => ({ links, waits: new Map([...waits, ...waitsOf(rows)]) });
+export function withBranch(given, rows) {
+    const waits = new Map([...given.waits, ...waitsOf(rows)]);
+    return { links: notNamed(given.links, waits), waits };
+}
 
 /**
  * The plan after PowerShell sent something: only what is new replaces what the reader sees.
@@ -74,9 +81,7 @@ export function planAfter(sent, before, open) {
     const fresh = (key) => !before || before.sent[key] !== sent[key];
     const slot = (t) => ({ ...t, slot: typeOf(sent.types, t.category)?.slot ?? 0 });
     const tasks = fresh("rows") ? toTasks(sent.rows, sent.types, open) : fresh("types") ? before.plan.tasks.map(slot) : before.plan.tasks;
-    const given = {
-        links: fresh("links") ? linksOf(sent.links) : before.plan.given.links,
-        waits: fresh("rows") ? waitsOf(sent.rows) : before.plan.given.waits
-    };
+    const waits = fresh("rows") ? waitsOf(sent.rows) : before.plan.given.waits;
+    const given = { links: fresh("links") ? linksOf(sent.links) : notNamed(before.plan.given.links, waits), waits };
     return { tasks, given, links: drawnLinks(given, tasks) };
 }
