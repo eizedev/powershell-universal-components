@@ -1,5 +1,15 @@
 import { readTokens } from "./tokens.js";
 
+/** On the page's root while the element of the step is away, see followElement in watchPage.js. */
+export const LOST = "udtour-lost";
+const lightOf = (line) => line.slice(line.indexOf("M", 1));
+
+/** While the element is away, takes the light out of the dimmed page: driver.js would draw it in the corner. */
+export function hideLight(page = document.querySelector(".driver-overlay path")) {
+    const line = page?.getAttribute("d") ?? "";
+    if (line.lastIndexOf("M") > 0 && document.documentElement.classList.contains(LOST)) page.setAttribute("d", line.slice(0, line.indexOf("M", 1)));
+}
+
 /**
  * Draws the line around the light, which a dark page needs: black, dimmed, is still black. It is a second path in
  * driver.js' overlay, so nothing of the page clips or covers it, and it goes with the overlay. The overlay's own
@@ -21,8 +31,9 @@ function addRing(overlay, page) {
     const ring = document.createElementNS(overlay.namespaceURI, "path");
     ring.setAttribute("class", "udtour udtour-ring");
     const follow = () => {
+        hideLight(page);
         const line = page.getAttribute("d") ?? "";
-        ring.setAttribute("d", line.slice(line.indexOf("M", 1)));
+        ring.setAttribute("d", line.lastIndexOf("M") > 0 ? lightOf(line) : "");
     };
     follow();
     new MutationObserver(follow).observe(page, { attributes: true, attributeFilter: ["d"] });

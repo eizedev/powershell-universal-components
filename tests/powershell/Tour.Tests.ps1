@@ -117,7 +117,7 @@ Describe 'What does not fit together' {
 }
 
 Describe '-ExpectedPattern' {
-    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)', '(?<=x\)+)y', '(?<!\(a\)+)b' {
+    It 'takes <_>, which .NET and the browser read alike' -ForEach '^SRV-[0-9]{3}$', '^[A-Z]{3}-[0-9]+$', 'web-[ab]', '^[\w.-]+@[a-z-]+$', '\^+a\$*', '\bsrv(?=-)', '(?<=x\)+)y', '(?<!\(a\)+)b', '[^\]]+', '[^\(]+', '[\]]', '[\[\]]', '^\[[^\]]+\]$' {
         (New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern $_).expectedPattern | Should -Be $_
     }
 }

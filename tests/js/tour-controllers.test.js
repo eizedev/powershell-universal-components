@@ -87,10 +87,10 @@ beforeEach(() => {
     drivers = [];
     lists = [];
     rootClasses = new Set();
-    const classList = { toggle: (name, isOn) => void rootClasses[isOn ? "add" : "delete"](name) };
+    const classList = { toggle: (name, isOn) => void rootClasses[isOn ? "add" : "delete"](name), contains: (name) => rootClasses.has(name) };
     const page = new EventTarget();
     const style = { getPropertyValue: () => "", setProperty() {} };
-    const element = { matches: () => false, getBoundingClientRect: () => ({ width: 9, height: 9 }), querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
+    const element = { matches: () => false, contains: () => false, getBoundingClientRect: () => ({ width: 9, height: 9 }), querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
     element.parentElement = element;
     globalThis.window = Object.assign(page, { baseUrl: "", location: { pathname: "/machines" }, localStorage: area(), sessionStorage: area(), matchMedia: () => ({ matches: false }) });
     globalThis.document = { activeElement: null, body: null, documentElement: { classList }, getElementById: () => element, querySelector: () => null, querySelectorAll: () => [] };
@@ -273,13 +273,28 @@ test("a highlight shows when its element comes, or after its patience, and -Hide
     assert.deepEqual(events, ["show", "hide", "show"]);
 });
 
-test("a highlight without a word shows nothing when its element never comes", async () => {
+test("a highlight without a word shows nothing when its element never comes, and the console says so", async (t) => {
+    const warn = t.mock.method(console, "warn", () => {});
     withoutElements();
     const look = createHighlight(place({ id: "look", element: "later", waitForElement: 10 }));
     look.run({ action: "show", changes: {} });
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(drivers.length, 0);
     assert.equal(look.read().active, false);
+    assert.match(warn.mock.calls[0].arguments[0], /"later".*"look"/);
+});
+
+test("a highlight without a word takes the focus off the button behind the dimmed page", () => {
+    let blurs = 0;
+    const lightUp = (props) => {
+        globalThis.document.activeElement = { blur: () => (blurs += 1) };
+        createHighlight(place({ id: "look", element: "chip", ...props })).run({ action: "show", changes: {} });
+        drivers.at(-1).options.onHighlighted();
+        return blurs;
+    };
+    assert.equal(lightUp({ title: "Here" }), 0, "the window has the focus");
+    assert.equal(lightUp({ focus: "None" }), 0);
+    assert.equal(lightUp({}), 1);
 });
 
 test("a highlight without a word ends with a click on the page, whatever -OverlayClick says", () => {
@@ -309,6 +324,8 @@ test("the light of a tour follows its element, and goes out while the element is
     assert.deepEqual(await after({ ...box, y: 60 }), { moves: ["refresh"], isLost: false });
     assert.deepEqual(await after(away), { moves: [], isLost: false }, "PSU may only draw it again");
     assert.deepEqual(await after({ ...lit.getBoundingClientRect(), y: 60, width: 20, height: 20 }, 350), { moves: [], isLost: false });
+    assert.deepEqual(await after(away, 350), { moves: ["refresh"], isLost: true });
+    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), { moves: ["refresh"], isLost: false }, "back at the same place");
     assert.deepEqual(await after(away, 350), { moves: ["refresh"], isLost: true });
     tour.run({ action: "stop" });
     await settled();

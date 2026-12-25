@@ -1,3 +1,5 @@
+import { hideLight, LOST } from "./ring.js";
+
 /** Runs look() once per frame in which the page changed or grew; returns the function that ends it. */
 export function watchPage(look) {
     let frame = 0;
@@ -23,7 +25,6 @@ export function watchPage(look) {
 
 // how long PSU may take to draw an element again before the light goes out
 const PATIENCE = 300;
-const LOST = "udtour-lost";
 
 /**
  * Keeps the light and the window at their element while the page around it grows or shrinks. While the element is
@@ -47,8 +48,11 @@ export function followElement(driver, signal) {
         const { x, y, width, height } = element.getBoundingClientRect();
         if (!width && !height) {
             timer ||= setTimeout(() => {
-                driver.refresh();
                 setLost(true);
+                driver.refresh();
+                hideLight();
+                // back at the same place, it still has to be lit again
+                last = "";
             }, PATIENCE);
             return;
         }

@@ -21,7 +21,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
 - [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
-- [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, hints and a checklist that explain an app to its readers.
+- [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
 
 </div>
 

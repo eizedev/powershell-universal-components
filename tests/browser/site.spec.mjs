@@ -735,14 +735,16 @@ test("Tour: a highlight waits for a component that is not on the page yet, and t
     await show("none");
     await expect(page.locator("html")).toHaveClass(/udtour-lost/);
     await page.mouse.wheel(0, 40);
-    await expect(page.locator(".udtour-ring")).toBeHidden();
+    const lights = () => page.locator(".driver-overlay path").first().evaluate((path) => path.getAttribute("d").split("M").length - 2);
+    await expect.poll(lights).toBe(0);
     const { width, height } = page.viewportSize();
     await expect.poll(async () => {
         const box = await window.boundingBox();
         return Math.max(Math.abs(box.x + box.width / 2 - width / 2), Math.abs(box.y + box.height / 2 - height / 2));
     }).toBeLessThan(12);
     await show("");
-    await expect(page.locator(".udtour-ring")).toBeVisible();
+    await expect.poll(lights).toBe(1);
+    await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(2);
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
     // while it waits, Escape belongs to the app

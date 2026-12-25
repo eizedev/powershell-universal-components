@@ -52,7 +52,7 @@ New-UDButton -Text 'What needs me?' -OnClick {
 ```
 
 It ends with a click on the page, Escape, the close button or `Hide-UDHighlight`. `-HideAfter 5000` ends it
-after five seconds. A highlight and a tour also [end each other](events.md).
+after five seconds. A highlight and a tour also [end each other](events.md#start).
 
 Without a title and text, it only lights the component. It waits ten seconds for a component that loads later, or as long as `-WaitForElement` says, and the page stays usable meanwhile.
 
