@@ -16,8 +16,8 @@ description: "Who sees a tour and when: -AutoStart, -Version and -RepeatUntilFin
 stays there and sees the tour once they open that page.
 
 One tour runs at a time. A second one with `-AutoStart` waits until the first has ended. One that a button, a
-hint or a checklist starts takes its place. A highlight and a tour end each other in the same way.
-The first then ends as `stopped`.
+hint or a checklist starts takes its place, and the first ends as `stopped`. A highlight and a tour end
+each other in the same way.
 
 ## Who sees it again?
 

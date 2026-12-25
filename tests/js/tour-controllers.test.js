@@ -13,7 +13,7 @@ const { createTour } = await import(`${components}/tourController.js`);
 const { keepController } = await import(`${components}/keep.js`);
 const { createChecklist } = await import(`${components}/checklistController.js`);
 const { createHighlight } = await import(`${components}/highlightController.js`);
-const { createHints } = await import(`${components}/hintsController.js`);
+const { createHints, markOfGroup } = await import(`${components}/hintsController.js`);
 const { isReady } = await import(`${components}/steps.js`);
 const { onSignal, signal, startTour } = await import(`${components}/signals.js`);
 
@@ -515,6 +515,12 @@ test("no text of an app reaches driver.js as HTML", async () => {
     await settled();
     hints.destroy();
     count(groups[0], ["title", "text", "buttonText", "gotIt"]);
+});
+
+test("two hint groups never share a class, and it holds no space", () => {
+    const marks = ["a b", "a-b", "a_b", "a_32_b", "ab"].map(markOfGroup);
+    assert.equal(new Set(marks).size, marks.length);
+    assert.ok(marks.every((mark) => !/\s/.test(mark)));
 });
 
 test("-NoClose: no button and no key closes the tour", async () => {

@@ -94,6 +94,14 @@ test("the value of a radio group is the chosen button's, with its label", () => 
     assert.deepEqual(valuesOf(group(radio("city", "ber"), radio("city", "par"), radio("size", "l", true), radio("size", "s"))), [""], "two groups: the first");
 });
 
+test("the text of a list counts only when the list is the first field", () => {
+    const list = { textContent: " Lab " };
+    const box = (value, shown) => ({ type: "text", value, matches: () => false, parentElement: { querySelector: () => shown } });
+    const form = (...fields) => ({ matches: () => false, querySelectorAll: () => fields, querySelector: () => list });
+    assert.deepEqual(valuesOf(form(box("lab", list), box("", null))), ["lab", "Lab"]);
+    assert.deepEqual(valuesOf(form(box("", null), box("lab", list))), [""], "an empty text before it");
+});
+
 test("-OnCheck: $false or a text keeps the reader, everything else lets them go on", () => {
     for (const answer of [null, undefined, "", true, [], [null, true], { any: 1 }, [false, true]]) assert.equal(verdictOf(answer).ok, true, JSON.stringify(answer));
     assert.deepEqual(verdictOf([false]), { ok: false });

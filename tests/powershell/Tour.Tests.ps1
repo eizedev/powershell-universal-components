@@ -124,6 +124,16 @@ Describe '-ExpectedPattern' {
     }
 }
 
+Describe 'The message about -ExpectedPattern' {
+    It 'names the part of <Pattern> as the author wrote it' -ForEach @(
+        @{ Pattern = '\(\d+\) (?<=\$)+x'; Part = '(?<=\$)+' }
+        @{ Pattern = '[\w.]+ (?<a>x)\<a>'; Part = '\<a>' }
+        @{ Pattern = '\.[a-z-[aeiou]]'; Part = '[a-z-[' }
+    ) {
+        { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern $Pattern } | Should -Throw -ExpectedMessage "*does not read '$([WildcardPattern]::Escape($Part))' as*"
+    }
+}
+
 Describe 'An empty -StorageKey' {
     It 'warns, for $User is empty where nobody signs in, and still builds the component' {
         $tour = New-UDTour -Id x -StorageKey '' -Steps { New-UDTourStep a } -WarningVariable warned -WarningAction SilentlyContinue

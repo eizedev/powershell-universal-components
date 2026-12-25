@@ -42,6 +42,9 @@ function hintOf(hint, { group, labels, marks, showContent, onTour }) {
 }
 
 /** The hints of a group: beacons on the page, and what the reader did with them. */
+/** driver.js gives a beacon no id, so a class says whose it is. No two groups share one, whatever their ids. */
+export const markOfGroup = (id) => `udtour-hints-${id}`.replace(/[\s_]/g, (sign) => `_${sign.charCodeAt(0)}_`);
+
 export function createHints({ props, element, showContent }) {
     let hints = null;
     let record = null;
@@ -50,8 +53,7 @@ export function createHints({ props, element, showContent }) {
     let there = "";
 
     const { id } = props();
-    // driver.js gives a beacon no id, so a class says whose it is
-    const mark = `udtour-hints-${id}`.replace(/[\s_]/g, (sign) => `_${sign.charCodeAt(0)}_`);
+    const mark = markOfGroup(id);
     const markOf = (name) => `udtour-hint-${all().findIndex((hint) => hint.name === name)}`;
     const all = () => props().hints ?? [];
     const labels = () => labelsOf(props().locale, props().labels);
