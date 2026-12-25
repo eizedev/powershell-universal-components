@@ -32,6 +32,12 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 
 [Try it live](../try.md#survey){ .md-button }
 
+![A survey form in the light theme: an order of two servers, the second one for production with a maintenance window](../assets/survey-form-order-light.png#only-light)
+![A survey form in the dark theme: an order of two servers, the second one for production with a maintenance window](../assets/survey-form-order-dark.png#only-dark)
+
+![A survey form in the light theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-light.png#only-light)
+![A survey form in the dark theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-dark.png#only-dark)
+
 ## What does a new virtual machine need?
 
 --8<-- "examples/what-does-a-new-virtual-machine-need.md"

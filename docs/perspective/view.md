@@ -29,9 +29,13 @@ of expression columns from `-Config` count as columns.
 
 --8<-- "examples/pivot-tickets-per-team-and-priority.md"
 
-## Temperature per city
+## How warm is a sunny day?
 
---8<-- "examples/temperature-per-city.md"
+--8<-- "examples/how-warm-is-a-sunny-day.md"
+
+## Which month is sunny in which city?
+
+--8<-- "examples/which-month-is-sunny-in-which-city.md"
 
 ## Perspective chart: open tickets per team
 

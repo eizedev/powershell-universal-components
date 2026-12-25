@@ -87,6 +87,11 @@ New-UDSurvey -Review -FinishText 'Request' -Content {
 }
 ```
 
+The review of an order of two servers in the [showcase app](demo.md):
+
+![A survey form in the light theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-light.png#only-light)
+![A survey form in the dark theme: the review before the order is sent, with all answers for both servers](../assets/survey-form-review-dark.png#only-dark)
+
 ## Groups and repeating entries
 
 `New-UDSurveyGroup` puts a title over fields that belong together, and one `-VisibleIf` hides them all.
