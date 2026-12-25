@@ -59,14 +59,16 @@ for (const dark of [false, true]) {
         assert.deepEqual(failures, []);
     });
 
-    test(`${mode}: the title of a phase of every type is readable on its bar and the done part, which differ`, () => {
+    test(`${mode}: the done part of a phase of every type differs from its bar`, () => {
         const failures = [];
-        const text = over(rgba(v.text), background);
+        const [black, white] = [rgba("#000000"), rgba("#ffffff")];
         for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary"]) {
-            const bar = mix(rgba(v[name]), background, percent(v["summary-tint"]));
-            const done = mix(rgba(v[name]), text, percent(v["summary-progress-tint"]));
-            for (const [part, colour] of [["bar", bar], ["done", done]]) if (contrast(background, colour) < 4.5) failures.push(`${name} ${part} ${contrast(background, colour).toFixed(2)}`);
-            if (contrast(bar, done) < 1.5) failures.push(`${name} done beside bar ${contrast(bar, done).toFixed(2)}`);
+            const bar = rgba(v[name]);
+            // away from the title: black under a white one (site-gantt.spec.mjs checks the titles)
+            const shade = contrast(white, bar) > contrast(black, bar) ? black : white;
+            const ratio = contrast(bar, mix(bar, shade, percent(v["summary-progress-tint"])));
+            // a light colour has little room up to white
+            if (ratio < 1.35) failures.push(`${name} ${ratio.toFixed(2)}`);
         }
         assert.deepEqual(failures, []);
     });

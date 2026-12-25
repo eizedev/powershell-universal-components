@@ -40,15 +40,10 @@
     --psu-default-gantt-marker: #5b6f82;
     --psu-default-gantt-free-time: rgba(0, 0, 0, 0.035);
     --psu-default-gantt-link: #7d8590;
-    --psu-default-gantt-summary: #57606a;
-    /* a phase: filled, its title in the background's colour. Its bar takes the rest from the background's
-       colour, the done part from the text's. The colour's lightness (CIE L*, 0 to 100) stays inside a range,
-       so that the title is readable on every type colour, also on an app's own (site-gantt.spec.mjs) */
-    --psu-default-gantt-summary-lightness-min: 0;
-    --psu-default-gantt-summary-lightness-max: 44;
-    --psu-default-gantt-summary-tint: 96%;
-    --psu-default-gantt-summary-progress-tint: 55%;
-    --psu-default-gantt-on-summary: var(--udgt-background);
+    /* a phase is filled with exactly this colour or that of its type; its title: --psu-default-gantt-on-summary
+       at the bars below */
+    --psu-default-gantt-summary: #5e6670;
+    --psu-default-gantt-summary-progress-tint: 57.5%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
     --psu-default-gantt-type-1: #1769aa;
     --psu-default-gantt-type-2: #b45309;
@@ -132,11 +127,8 @@
     --psu-default-gantt-marker: #9fb3c6;
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
-    --psu-default-gantt-summary: #a0aab4;
-    --psu-default-gantt-summary-lightness-min: 64;
-    --psu-default-gantt-summary-lightness-max: 100;
-    --psu-default-gantt-summary-tint: 84%;
-    --psu-default-gantt-summary-progress-tint: 50%;
+    --psu-default-gantt-summary: #89929a;
+    --psu-default-gantt-summary-progress-tint: 45%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     --psu-default-gantt-type-1: #5aa9e6;
     --psu-default-gantt-type-2: #f0a04b;
@@ -207,11 +199,7 @@
     --udgt-free-time: var(--psu-gantt-free-time, var(--psu-default-gantt-free-time));
     --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
     --udgt-summary: var(--psu-gantt-summary, var(--psu-default-gantt-summary));
-    --udgt-summary-lightness-min: var(--psu-gantt-summary-lightness-min, var(--psu-default-gantt-summary-lightness-min));
-    --udgt-summary-lightness-max: var(--psu-gantt-summary-lightness-max, var(--psu-default-gantt-summary-lightness-max));
-    --udgt-summary-tint: var(--psu-gantt-summary-tint, var(--psu-default-gantt-summary-tint));
     --udgt-summary-progress-tint: var(--psu-gantt-summary-progress-tint, var(--psu-default-gantt-summary-progress-tint));
-    --udgt-on-summary: var(--psu-gantt-on-summary, var(--psu-default-gantt-on-summary));
     --udgt-backdrop: var(--psu-gantt-backdrop, var(--psu-default-gantt-backdrop));
     --udgt-row-height: var(--psu-gantt-row-height, var(--psu-default-gantt-row-height));
     --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
@@ -512,9 +500,18 @@
     font-size: var(--udgt-font-size-bar);
 }
 .udgt .wx-bar .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-progress-tint), var(--udgt-background)); }
-/* a phase is filled, and its title is bold, also in the table; beside a short bar it keeps the text's colour */
-.udgt .wx-bar.wx-summary { --udgt-summary-fill: lab(from var(--udgt-bar) clamp(var(--udgt-summary-lightness-min), l, var(--udgt-summary-lightness-max)) a b); background: color-mix(in srgb, var(--udgt-summary-fill) var(--udgt-summary-tint), var(--udgt-background)); }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-summary-fill) var(--udgt-summary-progress-tint), var(--udgt-text)); }
+/* a phase is filled with its colour as the app set it, and its title is bold, also in the table; beside a short bar
+   it keeps the text's colour. Without --psu-gantt-on-summary the title is black or white, whichever has the higher
+   contrast on this bar: both reach 4.58:1 where the luminance (the y of xyz-d65) is 0.179. The done part goes
+   towards the other of the two, away from the title, so it only gains contrast. contrast-color() would say the
+   first in one word, but needs Chrome 147, Firefox 146 or Safari 26; this needs 119, 128 or 18 */
+.udgt .wx-bar.wx-summary {
+    --psu-default-gantt-on-summary: color(from var(--udgt-bar) xyz-d65 clamp(0, (0.179 - y) * 1000, 0.9505) clamp(0, (0.179 - y) * 1000, 1) clamp(0, (0.179 - y) * 1000, 1.089) / 1);
+    --udgt-on-summary: var(--psu-gantt-on-summary, var(--psu-default-gantt-on-summary));
+    --psu-default-gantt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1000, 0.9505) clamp(0, (0.179 - y) * 1000, 1) clamp(0, (0.179 - y) * 1000, 1.089) / 1);
+    background: var(--udgt-bar);
+}
+.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--psu-default-gantt-summary-shade)); }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

@@ -3,6 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { DAY, TASKS, RING, row, bar, status, saving, open, openWithStore, drag, reach, openRing, shown, save, file } from "./gantt-store.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
+import { contrast } from "../js/stylesheet.js";
 
 const PLAN = "what-has-to-happen-before-the-new-cluster-goes-live";
 
@@ -452,38 +453,66 @@ test("Gantt: details whose script PSU did not run could not be loaded, an empty 
     }
 });
 
-test("Gantt: the title of a phase is readable on every type colour an app sets", async ({ page }) => {
+// what a browser paints for the phase of TASKS, half done, with these properties set by the app: the colours as [r, g, b]
+async function phaseColours(page, chart, theme, properties) {
+    return bar(chart, "Phase").evaluate((el, [mode, set]) => {
+        const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const painted = (colour) => {
+            pen.fillStyle = colour;
+            pen.fillRect(0, 0, 1, 1);
+            return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const root = document.documentElement;
+        const before = root.dataset.theme;
+        root.dataset.theme = mode;
+        for (const [name, value] of Object.entries(set)) root.style.setProperty(name, value);
+        const [title, fill, done] = [getComputedStyle(el.querySelector(".udgt-task")).color, getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector(".wx-progress-percent")).backgroundColor].map(painted);
+        for (const name of Object.keys(set)) root.style.removeProperty(name);
+        root.dataset.theme = before;
+        return { title, fill, done };
+    }, [theme, properties]);
+}
+
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+// light, dark, and those whose luminance is close to where the title changes from white to black
+const PHASE_COLOURS = ["#ffd10a", "#b6d634", "#3fbe95", "#ffff00", "#00ffff", "#ff00ff", "#ffffff", "#ff0000", "#8b0000", "#0000ff", "#1a1a5e", "#000000", "#757575", "#767676", "#d92b2b", "#2979c9"];
+
+test("Gantt: a phase has exactly the colour an app sets, and its title and done part stay readable on it", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const wrong = [];
+    for (const [type, property] of [["One", "--psu-gantt-type-1"], ["One", "--psu-chart-1"], [undefined, "--psu-gantt-summary"]]) {
+        await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type, progress: 50 } : t)), [], { types: null });
+        await expect(bar(chart, "Phase").locator(`.udgt-type-${type ? 1 : 0}`)).toBeVisible();
+        for (const theme of ["light", "dark"]) {
+            for (const colour of PHASE_COLOURS) {
+                const { title, fill, done } = await phaseColours(page, chart, theme, { [property]: colour });
+                const said = `${property} ${theme} ${colour}`;
+                if (String(fill) !== String(rgbOf(colour))) wrong.push(`${said}: filled with ${fill}`);
+                if (!["0,0,0", "255,255,255"].includes(String(title))) wrong.push(`${said}: title ${title}`);
+                for (const [part, ground] of [["fill", fill], ["done part", done]]) if (contrast(title, ground) < 4.5) wrong.push(`${said}: title on the ${part} ${contrast(title, ground).toFixed(2)}`);
+                // black stays black under a white title, white stays white under a black one
+                if (!["#000000", "#ffffff"].includes(colour) && String(done) === String(fill)) wrong.push(`${said}: no done part`);
+            }
+        }
+    }
+    expect(wrong).toEqual([]);
+});
+
+test("Gantt: a title colour an app sets counts for a phase of every colour", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type: "One", progress: 50 } : t)), [], { types: null });
     await expect(chart.locator(".wx-summary .udgt-type-1")).toBeVisible();
-    const worst = await bar(chart, "Phase").evaluate((el) => {
-        const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-        const light = (colour) => {
-            pen.fillStyle = colour;
-            pen.fillRect(0, 0, 1, 1);
-            const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-        const root = document.documentElement;
-        const before = root.dataset.theme;
-        const low = [];
-        for (const theme of ["light", "dark"]) {
-            root.dataset.theme = theme;
-            for (const colour of ["#ffd10a", "#b6d634", "#3fbe95", "#ffff00", "#00ffff", "#ff00ff", "#ffffff", "#0000ff", "#1a1a5e", "#000000"]) {
-                root.style.setProperty("--psu-chart-1", colour);
-                const title = getComputedStyle(el.querySelector(".udgt-task")).color;
-                for (const part of [el, el.querySelector(".wx-progress-percent")]) {
-                    const ratio = contrast(title, getComputedStyle(part).backgroundColor);
-                    if (ratio < 4.5) low.push(`${theme} ${colour} ${part.className} ${ratio.toFixed(2)}`);
-                }
+    for (const theme of ["light", "dark"]) {
+        for (const colour of ["#ffd10a", "#1a1a5e"]) {
+            for (const own of ["#fff4c2", "#20124d"]) {
+                const { title, fill, done } = await phaseColours(page, chart, theme, { "--psu-gantt-type-1": colour, "--psu-gantt-on-summary": own });
+                expect(title).toEqual(rgbOf(own));
+                expect(fill).toEqual(rgbOf(colour));
+                // the done part goes away from the title
+                expect(contrast(title, done)).toBeGreaterThan(contrast(title, fill));
             }
         }
-        root.style.removeProperty("--psu-chart-1");
-        root.dataset.theme = before;
-        return low;
-    });
-    expect(worst).toEqual([]);
+    }
 });
 
 for (const [where, width] of [["beside the chart", 1280], ["on a phone", 390]]) {

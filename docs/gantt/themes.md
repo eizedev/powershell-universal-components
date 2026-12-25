@@ -50,9 +50,8 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
 | `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |
 | `--psu-gantt-summary` | | the bars of phases without a type |
-| `--psu-gantt-summary-lightness-min`, `--psu-gantt-summary-lightness-max` | | how light the fill of a phase may be, from 0 (black) to 100 (white), without a percent sign: a lighter type colour is darkened, in the dark theme a darker one lightened, so that the title stays readable |
-| `--psu-gantt-summary-tint`, `--psu-gantt-summary-progress-tint` | | how much of its colour a phase's bar and its done part take (a percentage); the rest is the background's and the text's colour |
-| `--psu-gantt-on-summary` | `--psu-gantt-background` | the title on a phase's bar |
+| `--psu-gantt-summary-progress-tint` | | how much of its colour the done part of a phase takes (a percentage); the rest is black under a light title and white under a dark one |
+| `--psu-gantt-on-summary` | black or white, whichever is easier to read on that phase | the title on the bars of all phases |
 | `--psu-gantt-link` | | the lines of dependencies |
 | `--psu-gantt-today`, `--psu-gantt-marker` | | the lines of today and of `-Markers` |
 | `--psu-gantt-free-time` | | weekends and holidays |
@@ -60,6 +59,10 @@ To set every chart of an app, put the properties into its stylesheet:
 
 With more than twelve types, the colours repeat. A test checks that a title is readable on every default
 colour.
+
+A phase is filled with exactly the colour you set, in both themes. Its title turns black or white to stay
+readable, for each phase on its own. When you set `--psu-gantt-on-summary`, that colour counts for every phase:
+check it on each of your type colours.
 
 ## Sizes and fonts
 
