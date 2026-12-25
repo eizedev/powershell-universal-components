@@ -7,7 +7,7 @@ import { drawRing } from "./ring.js";
 import { onSignal, signal } from "./signals.js";
 import { isReady, isWrong, offerNext, watchSilent } from "./steps.js";
 import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
-import { isShown, valueOf } from "./target.js";
+import { isEmpty, isShown, valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
 import { verdictOf } from "./verdict.js";
@@ -188,10 +188,10 @@ class Tour {
         const step = this.#steps[index];
         // without its element, a step has no value: driver.js then has an empty stand-in, which no check could accept
         const target = run.driver.getActiveElement();
-        // an instruction holds the reader until the action is done, and an app may clear the field right after it;
+        // an instruction holds the reader until the action is done: an empty field then is one the app has cleared
+        const isCleared = Boolean(step?.instruction) && !run.isReady && isEmpty(target);
         // nobody can correct a value that is out of sight
-        const isAsked = !run.isMissing && (run.isReady || !step?.instruction);
-        if (isAsked && isWrong(target, step) && isShown(target)) {
+        if (!run.isMissing && !isCleared && isWrong(target, step) && isShown(target)) {
             this.#wrong(step, true);
             return;
         }

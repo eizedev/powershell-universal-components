@@ -69,6 +69,9 @@ export function valuesOf(element) {
     return shown ? [valueOf(element), shown.textContent.trim()] : [valueOf(element)];
 }
 
+/** Whether nothing is typed or chosen in the element. */
+export const isEmpty = (element) => valuesOf(element).every((value) => String(value ?? "").trim() === "");
+
 /** Whether the element is a date or time picker, in any language: MUI's has an icon, or on a phone a read-only field that opens it. */
 export const isDatePicker = (element) => Boolean(element.querySelector('.ant-picker-input, [data-testid="CalendarIcon"], [data-testid="ClockIcon"], .MuiInputBase-adornedEnd > input[readonly][aria-label]'));
 

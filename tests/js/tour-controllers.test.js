@@ -584,9 +584,14 @@ test("Next checks a value also without -Instruction, while a script always leads
     assert.equal(await next({}, "Paris", click), 0);
     assert.equal(await next({}, "lab", click), 1);
     assert.equal(await next({}, "Paris", click, { getBoundingClientRect: () => ({ width: 0, height: 0 }) }), 1, "its field is gone");
-    assert.equal(await next({ instruction: "Choose Lab." }, "", click), 1, "driver.js goes on after the action, and the app has cleared the field");
+    const asks = { instruction: "Choose Lab." };
+    assert.equal(await next(asks, "", click), 1, "driver.js goes on after the action, and the app has cleared the field");
+    assert.equal(await next(asks, "Laboratory", click), 0, "the reader typed on during -AdvanceDelay");
+    const changeTo = (value) => (tour, driver) => ((driver.getActiveElement = () => Object.assign(fieldOf(value), size)), click(tour, driver));
+    assert.equal(await next(asks, "Lab", changeTo("")), 0, "the right value was there, and the reader deleted it");
+    assert.equal(await next(asks, "Lab", changeTo("Paris")), 0);
     const script = (tour) => tour.run({ action: "next" });
-    assert.equal(await next({ instruction: "Choose Lab." }, "Paris", script), 1);
+    assert.equal(await next(asks, "Paris", script), 1);
     assert.equal(await next({}, "Paris", script), 1, "without -Instruction too");
     assert.equal(await next({ onCheck: "check" }, "Lab", click, size, { check: () => "taken" }), 0);
     assert.equal(await next({ onCheck: "check" }, "Lab", script, size, { check: () => "taken" }), 1, "-OnCheck is for the reader");
