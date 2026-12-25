@@ -1,15 +1,15 @@
 #Requires -Version 7.4
 # Pester tests for the files of the split modules (Public/ and Private/, one function per file): one file
 # per exported command, and the helpers that read a public command's parameters (#163, #169). And for
-# two demo apps: no script block that several readers would share.
+# the demo apps: no script block that several readers would share.
 # PSU's [Endpoint] type is a stub.
 
 BeforeDiscovery {
     # the split modules: those with a Public/ folder
     $script:splitModules = @(Get-ChildItem -Path (Join-Path $PSScriptRoot '..' '..' 'modules' '*' 'Public') -Directory | ForEach-Object { @{ Name = $_.Parent.Name } })
-    # the demo apps whose handlers check what a reader sends; in the others, a block in a variable is made
-    # while a page is drawn and called there, not from a handler
-    $script:demos = @(@{ Name = 'PowerShellUniversal.Component.EventCalendar.Demo' }, @{ Name = 'PowerShellUniversal.Component.Survey.Demo' })
+    # not ECharts.Demo and Media.Demo: they call their blocks while a page is drawn, and Media's one handler in a
+    # variable reads only $EventData
+    $script:demos = @('EventCalendar', 'Pivot', 'Survey' | ForEach-Object { @{ Name = "PowerShellUniversal.Component.$_.Demo" } })
 }
 
 BeforeAll {
@@ -48,6 +48,7 @@ Describe 'The app of <Name>' -ForEach $script:demos {
     It 'keeps no script block in a variable, which readers at the same time would share' {
         # PSU runs the handlers of several readers at once; such a block belongs to one runspace, so its
         # variables mix between them. Put the code into a function in a file that each handler loads.
+        # A calculated property (@{ n = ''; e = { } }) in an assigned pipeline is found too, although it is harmless.
         $files = Get-ChildItem -Path (Join-Path $script:repo 'modules' $Name 'Apps' '*.ps1')
         $files | Should -Not -BeNullOrEmpty
         foreach ($file in $files) {
