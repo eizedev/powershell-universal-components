@@ -3,7 +3,7 @@ function Stop-UDTour {
     .SYNOPSIS
         Ends a guided tour on the reader's page.
     .DESCRIPTION
-        The tour does not count as seen.
+        The tour does not count as seen. Does nothing while the tour does not run.
     .PARAMETER Id
         The -Id of New-UDTour.
     .EXAMPLE

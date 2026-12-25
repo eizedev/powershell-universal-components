@@ -38,7 +38,8 @@ function New-UDTour {
     .PARAMETER HideProgress
         Leaves out "2 of 5".
     .PARAMETER NoClose
-        The reader cannot leave early: no close button, no Escape. Use it with care.
+        The reader cannot leave early: no close button, no Escape. Use it with care, and without steps with
+        -Instruction or -OnCheck at an element that can go away: nothing leads on from there.
     .PARAMETER NoKeyboard
         The arrow keys and Escape do nothing. Tab and Enter still work.
     .PARAMETER OverlayClick

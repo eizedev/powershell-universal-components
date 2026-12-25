@@ -4,9 +4,9 @@ import { LEFT, onEscape } from "./leave.js";
 import { library, stopRunning } from "./library.js";
 import { currentPage, isOnPage, openPage } from "./pages.js";
 import { drawRing } from "./ring.js";
-import { onSignal, signal } from "./signals.js";
+import { onSignal, signal as tell } from "./signals.js";
 import { canCorrect, isReady, isWrong, offerNext, watchSilent } from "./steps.js";
-import { endJourney, firstStep, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
+import { endJourney, firstStep, isCurrent, readJourney, saveJourney, saveRebuild, storeOf } from "./storage.js";
 import { valueOf } from "./target.js";
 import { asHtml } from "./text.js";
 import { tourOptions } from "./tourOptions.js";
@@ -55,7 +55,7 @@ class Tour {
     #place;
     #isGone = false;
     #openedOn = null;
-    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, wasWrong, isLedOn, reason }
+    // the tour while it runs: { driver, index, page, origin, away, step, busy, done, isMissing, isReady, entered, isLedOn, reason }
     #run = null;
     #ended = null;
 
@@ -120,8 +120,11 @@ class Tour {
         this.#ended = state;
         const props = this.#props;
         const event = { ...this.#payload(index), reason: state === "closed" || reason === "page" ? reason : state };
-        if (state !== "stopped") await this.#store.write({ version: props.version, state, step: index, name: this.#steps[index]?.name, at: Date.now() });
-        signal("ended", { id: this.#id, state });
+        // a finished tour stays finished, also when the reader looks at it again and closes it
+        const before = state === "closed" ? await this.#store.read() : null;
+        const isFinished = before?.state === "finished" && isCurrent(before, props.version);
+        if (state !== "stopped" && !isFinished) await this.#store.write({ version: props.version, state, step: index, name: this.#steps[index]?.name, at: Date.now() });
+        tell("ended", { id: this.#id, state });
         callEndpoint(state === "finished" ? props.onFinish : props.onClose, event);
     }
 
@@ -190,7 +193,7 @@ class Tour {
         const target = run.driver.getActiveElement();
         // an instruction holds the reader until the action is done. The app may then change the field, such as clear
         // it: only what the reader entered counts
-        const isAsked = !run.isMissing && (run.isReady || !step?.instruction || run.wasWrong);
+        const isAsked = !run.isMissing && (run.isReady || !step?.instruction || run.entered === valueOf(target));
         if (isAsked && isWrong(target, step) && canCorrect(target, { interaction: step.interaction ?? this.#props.interaction })) {
             this.#wrong(step, true);
             return;
@@ -228,12 +231,14 @@ class Tour {
         run.isReady = isReady(target, step, { wasDone: run.done.has(run.index), buttons });
         // driver.js holds the reader back as long as there is an instruction
         if (step.instruction) popover.instruction = run.isReady ? undefined : asHtml(step.instruction);
-        run.wasWrong = false;
+        run.entered = null;
         if (!target) return;
-        // during -AdvanceDelay, driver.js no longer looks at what the reader enters
-        const look = () => (run.wasWrong = isWrong(target, step));
-        target.addEventListener("input", look, { signal: run.step.signal });
-        watchSilent(target, step, run.step.signal, { done: () => (look(), run.driver.advance()), onWrong: () => (look(), this.#wrong(step, true)) });
+        const { signal } = run.step;
+        // PSU may draw the element anew during the step
+        const current = () => (target.isConnected ? target : (run.driver.getActiveElement() ?? target));
+        const keep = () => (run.entered = valueOf(current()));
+        document.addEventListener("input", (event) => current().contains(event.target) && keep(), { signal, capture: true });
+        watchSilent(current, step, signal, { done: () => (keep(), run.driver.advance()), onWrong: () => (keep(), this.#wrong(step, true)) });
     }
 
     /** What the tour does at each turn of driver.js. */
@@ -271,7 +276,7 @@ class Tour {
         const props = this.#props;
         const driver = library().driver(tourOptions({ element: this.#place.element(), props, labels: this.#labels, showContent: this.#place.showContent, onWrong: (step, isValue) => this.#wrong(step, isValue) }, this.#events()));
         const away = new AbortController();
-        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, wasWrong: false, isLedOn: false, reason: null };
+        this.#run = { driver, index, page: currentPage(), origin: document.activeElement, away, step: null, busy: false, done: new Set(), isMissing: false, isReady: false, entered: null, isLedOn: false, reason: null };
         this.#ended = null;
         library().active = this.#id;
         onEscape(away.signal, () => {
