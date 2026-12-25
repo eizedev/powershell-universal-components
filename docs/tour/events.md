@@ -72,7 +72,7 @@ Each takes a script block, which runs in PSU with the browser's data in `$EventD
 | `New-UDTour -OnFinish` | at the end | the same, and reason: `finished` |
 | `New-UDTour -OnClose` | when it ended early | the same; reason is `close`, `escape`, `overlay`, `page` (the reader went to another page) or `stopped` (a script, another tour or a highlight) |
 | `New-UDTourStep -OnEnter` | before the step shows | id, step, index, count |
-| `New-UDTourStep -OnCheck` | before the tour goes on | the same, and value |
+| `New-UDTourStep -OnCheck` | before the tour goes on, unless the element did not come | the same, and value |
 | `New-UDHighlight -OnShow`, `-OnHide` | when it shows and ends | id, element; `-OnHide` also reason |
 | `New-UDHintGroup -OnOpen`, `-OnDismiss` | when a hint opens, and with its button | id, hint |
 | `New-UDChecklist -OnItemComplete`, `-OnComplete` | when an item or all are done | id, item, completed, done, total |

@@ -38,7 +38,8 @@ function New-UDTourStep {
         What the reader has to do now, such as 'Click New order'. "Next" then waits until it is done:
         -AdvanceOn in the browser, or Step-UDTour from a script.
     .PARAMETER AdvanceOn
-        What the reader does at the element to go on. Change also sees a choice in PSU's lists and date pickers.
+        What the reader does at the element to go on. Change also sees a choice in PSU's lists and
+        date pickers, but not in a date picker with -Variant static.
     .PARAMETER ExpectedValue
         The values that are right, in any case. A checkbox or switch has 'true' or 'false', a list or a radio
         group the text it shows or its value.

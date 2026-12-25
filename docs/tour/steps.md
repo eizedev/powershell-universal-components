@@ -33,7 +33,7 @@ that the window shows in the middle of the page with Next, asks for no action, a
 | `-AdvanceOn` | Goes on when the reader |
 | --- | --- |
 | `Click`, `DoubleClick`, `RightClick` | clicks the element |
-| `Change` | leaves a changed text box, or chooses in a list, a radio group, a date picker, a checkbox or a switch |
+| `Change` | leaves a changed text box, or chooses in a list, a radio group, a date picker (not `-Variant static`), a checkbox or a switch |
 | `Input` | types, with every key |
 | `KeyPress` | presses a key that types or moves; `-Key Enter` names one |
 | `Focus`, `Leave` | goes into the field or leaves it |
