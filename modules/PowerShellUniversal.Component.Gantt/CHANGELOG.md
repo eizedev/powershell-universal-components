@@ -5,10 +5,13 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 ### Added
 
 - `New-UDGantt`: a Gantt chart and roadmap with a detail panel, search, export and editing ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 - `ConvertTo-UDGanttData`: tasks from SQL, REST or PowerShell ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 - `Set-UDGanttData`: new tasks for a chart on the page ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/HEAD/modules/PowerShellUniversal.Component.Gantt
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Gantt-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Gantt-v0.1.0
