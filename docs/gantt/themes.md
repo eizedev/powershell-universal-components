@@ -103,6 +103,7 @@ A 0.x minor release may rename or change these. The changelog marks each such ch
 The chart takes the width of its container and the height of `-Height`.
 
 - **Enlarge** lets it fill the browser window, **Full screen** the whole screen. Escape leaves both.
+  A PSU modal that a script opens shows above an enlarged chart, but not on the full screen.
 - Below 900 px the detail panel moves below the chart.
 - At the width of a phone the chart comes first. Search, filters and the rarer tools stand behind one
   button, and the table opens in place of the chart.

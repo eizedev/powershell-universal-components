@@ -21,6 +21,20 @@ export function Command({ prefix, Icon, icon, label, className = "", ...rest }) 
     );
 }
 
+/** What stands at the row's end: Export, Enlarge and Full screen. */
+export function FrameCommands({ prefix, Icon, labels, formats, onExport, frame }) {
+    return (
+        <>
+            {formats.length > 0 && <ExportMenu prefix={prefix} Icon={Icon} labels={labels} formats={formats} onExport={onExport} />}
+            {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
+            <Command prefix={prefix} Icon={Icon} icon={frame.enlarged ? "reduce" : "enlarge"} label={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)} />
+            {frame.fullOk && (
+                <Command prefix={prefix} Icon={Icon} icon={frame.full ? "exitFullScreen" : "fullScreen"} label={frame.full ? labels.exitFullScreen : labels.fullScreen} onClick={frame.toggleFull} />
+            )}
+        </>
+    );
+}
+
 export default function DataBar({ prefix, Icon, labels, search, query, onQuery, types, hidden, onToggle, formats, onExport, frame }) {
     const row = useRowFit(prefix);
     return (
@@ -46,12 +60,7 @@ export default function DataBar({ prefix, Icon, labels, search, query, onQuery, 
                 </div>
             )}
             <div className={`${prefix}-bar-end ${prefix}-group`}>
-                {formats.length > 0 && <ExportMenu prefix={prefix} Icon={Icon} labels={labels} formats={formats} onExport={onExport} />}
-                {/* the name says what a click does: Enlarge, or Reduce while enlarged */}
-                <Command prefix={prefix} Icon={Icon} icon={frame.enlarged ? "reduce" : "enlarge"} label={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)} />
-                {frame.fullOk && (
-                    <Command prefix={prefix} Icon={Icon} icon={frame.full ? "exitFullScreen" : "fullScreen"} label={frame.full ? labels.exitFullScreen : labels.fullScreen} onClick={frame.toggleFull} />
-                )}
+                <FrameCommands {...{ prefix, Icon, labels, formats, onExport, frame }} />
             </div>
         </div>
     );

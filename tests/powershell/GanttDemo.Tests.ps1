@@ -22,16 +22,16 @@ Describe 'Gantt demo module' {
         $module = Import-PowerShellDataFile -LiteralPath (Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Gantt' 'PowerShellUniversal.Component.Gantt.psd1')
         $required = $manifest.RequiredModules | Where-Object ModuleName -EQ 'PowerShellUniversal.Component.Gantt'
         [version]$required.ModuleVersion | Should -BeLessOrEqual ([version]$module.ModuleVersion)
-        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1') {
+        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1', 'Show-DemoText.ps1') {
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:demo 'Apps' $file), [ref]$null, [ref]$errors) | Out-Null
             $errors | Should -BeNullOrEmpty -Because $file
         }
     }
-    It 'is built with both files and links that work outside the repository' {
+    It 'is built with its files and links that work outside the repository' {
         $built = & (Join-Path $script:repo 'build' 'Build-Module.ps1') -Module 'PowerShellUniversal.Component.Gantt.Demo' -OutputPath (Join-Path $TestDrive 'out')
         Get-Content -LiteralPath (Join-Path $built.FullName 'README.md') -Raw | Should -Match '\]\(https://github\.com/[^)]+/blob/HEAD/modules/PowerShellUniversal\.Component\.Gantt\.Demo/Apps/Showcase\.ps1\)'
-        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
+        foreach ($file in 'Showcase.ps1', 'Edit-MigrationPlan.ps1', 'Show-DemoText.ps1') { Join-Path $built.FullName 'Apps' $file | Should -Exist }
     }
 
     Context 'Pages' {
@@ -40,7 +40,11 @@ Describe 'Gantt demo module' {
             if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-            foreach ($name in 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDDynamic', 'Sync-UDElement') { Set-Item -Path "function:global:$name" -Value { } }
+            function global:New-UDTypography { param($Text) $Text }
+            function global:New-UDElement { param($Content) & $Content }
+            function global:Show-UDModal { param($Header, $Content) $global:GanttDemoWindow = @(& $Header) + @(& $Content) }
+            function global:Invoke-UDRedirect { param($Url) $global:GanttDemoWindow = $Url }
+            foreach ($name in 'Show-UDToast', 'Invoke-UDJavaScript', 'New-UDButton', 'New-UDTableColumn', 'New-UDDynamic', 'Sync-UDElement') { Set-Item -Path "function:global:$name" -Value { } }
             function global:New-UDTable { param($Id, $Data) @{ Table = $Id; Data = $Data } }
             & $script:gantt { function script:Set-UDElement { param($Id, $Properties) $global:GanttDemoSent = @{ Id = $Id; Properties = $Properties } } }
             $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
@@ -67,9 +71,9 @@ Describe 'Gantt demo module' {
             }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable', 'New-UDDynamic', 'Sync-UDElement') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable', 'New-UDDynamic', 'Sync-UDElement', 'Show-UDModal', 'Invoke-UDRedirect', 'Invoke-UDJavaScript') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
             & $script:gantt { Remove-Item -Path 'function:Set-UDElement' -ErrorAction Ignore }
-            Remove-Variable -Scope Global -Name GanttDemoSent, EventData -ErrorAction Ignore
+            Remove-Variable -Scope Global -Name GanttDemoSent, GanttDemoWindow, EventData -ErrorAction Ignore
             Remove-PSDrive -Name Session -ErrorAction Ignore
         }
 
@@ -141,26 +145,53 @@ Describe 'Gantt demo module' {
             (Get-MigrationIssue -Plan $script:plan -Issues $issues).Planned | Should -Not -Contain $true
             $row = Add-MigrationIssue -Plan $script:plan -Issue $issues[2]
             $task = $script:plan.Tasks.Values | Where-Object Issue -EQ $issues[2].Id
-            $task.Title, $task.Parent, $task.Owner, $task.Start, $task.End | Should -Be $issues[2].Title, 'build', 'Noa Berg', $row.Start, $row.Start.AddDays(9)
+            $task.Title, $task.Parent, $task.Owner, $task.Start, $task.End | Should -Be $issues[2].Title, 'build', 'Noa Berg', $row.Start, $row.End
             (Get-MigrationIssue -Plan $script:plan -Issues $issues | Where-Object Planned).Id | Should -Be $issues[2].Id
             { Add-MigrationIssue -Plan $script:plan -Issue $issues[2] } | Should -Throw 'That issue is in the plan already.'
             { Add-MigrationIssue -Plan $script:plan -Issue $null } | Should -Throw 'That issue is gone.'
             Invoke-Handler $script:charts.Migration 'onDelete' @{ id = $task.Id; changes = @() }
             (Get-MigrationIssue -Plan $script:plan -Issues $issues).Planned | Should -Not -Contain $true
         }
-        It 'suggests dates from next Monday or the start of the phase, and the phase grows with a longer task' {
+        It 'suggests working days from today or the start of the phase, and the phase grows with a longer task' {
             . (Join-Path $script:demo 'Apps' 'Edit-MigrationPlan.ps1')
-            Mock Get-Date { [datetime]'2027-03-03 10:00' }
+            # a Saturday
+            Mock Get-Date { [datetime]'2027-03-06 10:00' }
             $plan = @{ Links = [ordered]@{}; Tasks = [ordered]@{
                     now = [pscustomobject]@{ Id = 'now'; Title = 'Now'; Kind = 'summary'; Parent = ''; Start = [datetime]'2027-02-01'; End = [datetime]'2027-03-09'; Progress = $null; Order = 0 }
-                    later = [pscustomobject]@{ Id = 'later'; Title = 'Later'; Kind = 'summary'; Parent = 'now'; Start = [datetime]'2027-04-05'; End = [datetime]'2027-04-30'; Progress = $null; Order = 0 }
+                    later = [pscustomobject]@{ Id = 'later'; Title = 'Later'; Kind = 'summary'; Parent = 'now'; Start = [datetime]'2027-04-07'; End = [datetime]'2027-04-30'; Progress = $null; Order = 0 }
                 }
             }
             $new = foreach ($phase in 'now', 'later', 'gone') { [pscustomobject]@{ Id = "#$phase"; Title = $phase; Label = 'roadmap'; Days = '5'; Phase = $phase; Owner = 'Kim' } }
             $rows = foreach ($issue in $new) { Add-MigrationIssue -Plan $plan -Issue $issue }
-            $rows.Dates | Should -Be '8 Mar 2027 - 12 Mar 2027', '5 Apr 2027 - 9 Apr 2027', '8 Mar 2027 - 12 Mar 2027'
+            $rows.Dates | Should -Be '8 Mar 2027 - 12 Mar 2027', '7 Apr 2027 - 13 Apr 2027', '8 Mar 2027 - 12 Mar 2027'
             $rows.Phase | Should -Be 'Now', 'Later', 'None'
-            $plan.Tasks['now'].End, $plan.Tasks['later'].End | Should -Be ([datetime]'2027-04-09'), ([datetime]'2027-04-30')
+            $plan.Tasks['now'].End, $plan.Tasks['later'].End | Should -Be ([datetime]'2027-04-13'), ([datetime]'2027-04-30')
+            Mock Get-Date { [datetime]'2027-03-03 10:00' }
+            (Get-MigrationIssue -Plan $plan -Issues $new[0]).Dates | Should -Be '3 Mar 2027 - 9 Mar 2027'
+        }
+        It 'shows what an initiative is about, for its steps too, and refuses one it does not know' {
+            $roadmap = $script:charts.Roadmap
+            foreach ($task in $roadmap.tasks) {
+                Invoke-Handler $roadmap 'onAction' @{ action = 'project'; task = [pscustomobject]@{ id = $task.id; title = 'forged' } }
+                $project = $task.parent ? ($roadmap.tasks | Where-Object id -EQ $task.parent) : $task
+                $global:GanttDemoWindow[0] | Should -Be $project.title
+                $global:GanttDemoWindow | Should -Contain $projectTexts[$project.id].Why -Because $task.title
+                @($global:GanttDemoWindow | Where-Object { -not $_ }) | Should -BeNullOrEmpty -Because $task.title
+            }
+            { Invoke-Handler $roadmap 'onAction' @{ action = 'project'; task = [pscustomobject]@{ id = 'nothing' } } } | Should -Throw 'That project is gone.'
+            Invoke-Handler $roadmap 'onAction' @{ action = 'migration'; task = [pscustomobject]@{ id = 'platform' } }
+            $global:GanttDemoWindow | Should -Be '/migration'
+        }
+        It 'shows the text of an issue from its task, and refuses a task that came from none' {
+            . (Join-Path $script:demo 'Apps' 'Edit-MigrationPlan.ps1')
+            foreach ($issue in $issues) { $issueTexts[$issue.Id].Text | Should -Not -BeNullOrEmpty -Because $issue.Id }
+            $null = Add-MigrationIssue -Plan $script:plan -Issue $issues[0] -About $issueTexts[$issues[0].Id].About
+            $task = $script:plan.Tasks.Values | Where-Object Issue -EQ $issues[0].Id
+            $task.About | Should -Be $issueTexts[$issues[0].Id].About
+            Invoke-Handler $script:charts.Migration 'onAction' @{ action = 'issue'; task = [pscustomobject]@{ id = $task.Id } }
+            $global:GanttDemoWindow | Should -Contain $issueTexts[$issues[0].Id].Text
+            Remove-MigrationTask -Plan $script:plan -Id $task.Id
+            foreach ($id in $task.Id, 'order') { { Invoke-Handler $script:charts.Migration 'onAction' @{ action = 'issue'; task = [pscustomobject]@{ id = $id } } } | Should -Throw 'That issue is gone.' }
         }
         It 'saves a moved task and its place' {
             Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'cluster'; index = 1; changes = @(Change 'cluster' @{ start = '2027-01-04'; end = '2027-01-06'; index = 1 }) }

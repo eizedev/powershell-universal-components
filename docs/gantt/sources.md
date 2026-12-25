@@ -28,12 +28,13 @@ New-UDTable -Data (Get-Issue -Label 'roadmap') -Columns @(
 )
 ```
 
-A task needs a start, and an issue often has only an estimate. Let the app suggest the dates, for example from next Monday
-for as many days as the estimate says. In a chart with `-OnChange`, the reader then drags the bar or double-clicks it to
+A task needs a start, and an issue often has only an estimate. Let the app suggest the dates, for example from today
+for as many working days as the estimate says. In a chart with `-OnChange`, the reader then drags the bar or double-clicks it to
 set the real ones.
 
 The Migration page of the [showcase](demo.md) does this. It shows the suggested dates in a question before it adds, and
-offers an issue only once.
+offers an issue only once. The details of the task then open the text of the issue. A link to your tracker fits there too:
+`-Details { @{ Issue = @{ text = $_.Issue; url = $_.IssueUrl } } }`.
 
 ## From a webhook or a script
 

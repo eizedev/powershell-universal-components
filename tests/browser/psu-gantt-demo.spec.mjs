@@ -110,6 +110,14 @@ test.describe("Gantt demo showcase on PSU", () => {
             });
             expect(inside, title).toBe(true);
         }
+        await openDetails(chart);
+        await row(chart, "Check the licences").click();
+        // the text of the issue, in a window over the plan
+        await chart.getByRole("button", { name: "Show the issue" }).click();
+        await expect(question).toContainText("#214: Check the licences");
+        await expect(question).toContainText("licensed per core");
+        await question.getByRole("button", { name: "Close" }).click();
+        await expect(question).toHaveCount(0);
         await row(chart, "Check the licences").click();
         await page.keyboard.press("Delete");
         await chart.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
@@ -198,16 +206,26 @@ test.describe("Gantt demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
-    test("Roadmap: details, an action that reaches PowerShell, and the plan", async ({ page }) => {
+    test("Roadmap: details, a window with the project also from the full screen, and the plan", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/roadmap`);
         const chart = page.locator("#roadmap");
         await row(chart, "New server platform").click({ timeout: 30000 });
         await expect(chart.locator(".udgt-panel")).toContainText("The old cluster is switched off.");
-        await chart.getByRole("button", { name: "Ask the owner" }).click();
-        await expect(page.getByText("PowerShell got the action ask for New server platform.")).toBeVisible();
-        await chart.getByRole("button", { name: "Plan" }).click();
+        const project = page.getByRole("dialog");
+        for (const size of ["Full screen", "Enlarge"]) {
+            await chart.getByRole("button", { name: size }).click();
+            await chart.getByRole("button", { name: "Show project" }).click();
+            await expect(project).toContainText("The maintenance contract ends");
+            // over the chart: a click reaches the button
+            await project.getByRole("button", { name: "Close" }).click();
+            await expect(project).toHaveCount(0);
+        }
+        await chart.getByRole("button", { name: "Reduce" }).click();
+        await chart.getByRole("button", { name: "Plan", exact: true }).click();
         await expect(row(chart, "Cluster and storage")).toBeVisible();
+        await chart.getByRole("button", { name: "Open the migration plan" }).click();
+        await expect(page.locator("#migration")).toBeVisible();
         expect(errors).toEqual([]);
     });
 });

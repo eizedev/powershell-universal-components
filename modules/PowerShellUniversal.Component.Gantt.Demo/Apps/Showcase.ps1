@@ -8,14 +8,19 @@
     Dates are counted from today or from the current week. The plan of the Migration page lives in $Session, in the
     server's memory for the reader's session: each reader edits only their own, nothing is written to disk.
 
-    Use it through the module (an app's content is then: New-UDGanttShowcase), or copy this file and
-    Edit-MigrationPlan.ps1 into one folder and let an app's content run it: & '<folder>/Showcase.ps1'.
+    Use it through the module (an app's content is then: New-UDGanttShowcase), or copy the three files of
+    this folder into one folder and let an app's content run it: & '<folder>/Showcase.ps1'.
 #>
 
 $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
 $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
 # PSU leaves no space between a text and what follows it
 $introStyle = @{ marginBottom = '16px' }
+# the longer texts, and Show-DemoText, which shows them in a window; a handler that calls it loads the file again
+$textFile = Join-Path $PSScriptRoot 'Show-DemoText.ps1'
+. $textFile
+$projectTexts = Get-DemoProjectText
+$issueTexts = Get-DemoIssueText
 # of the pages Change and Migration
 $planTypes = [ordered]@{ plan = 'Planning'; work = 'Work'; test = 'Test' }
 
@@ -45,21 +50,21 @@ closed,Change closed,milestone,test,after,15,0,,test
 $migrationFile = Join-Path $PSScriptRoot 'Edit-MigrationPlan.ps1'
 # Week and Days: the first week from the current one, and the length in days; 0 is a milestone. After: what has to end before
 $migrationSeed = @'
-Id,Title,Kind,Type,Parent,Week,Days,Progress,Owner,After
-prepare,Preparation,summary,,,-5,47,,Kim Vogt,
-inventory,List servers and shares,task,plan,prepare,-5,12,100,Kim Vogt,
-sizing,Size the new cluster,task,plan,prepare,-3,12,100,Alex Roth,inventory
-order,Order the hardware,task,plan,prepare,-1,19,60,Alex Roth,sizing
-build,Build,summary,,,2,47,,Sam Lind,
-cluster,Set up the cluster,task,work,build,2,19,0,Sam Lind,order
-backup,Connect backup and monitoring,task,work,build,3,19,0,Noa Berg,
-failover,Failover test,task,test,build,6,19,0,Sam Lind,cluster backup
-move,Migration,summary,,,9,36,,Noa Berg,
-files,Move the file servers,task,work,move,9,26,0,Sam Lind,failover
-sql,Move the databases,task,work,move,10,26,0,Alex Roth,failover
-live,Everything runs on the new cluster,milestone,test,move,14,0,0,Kim Vogt,files sql
+Id,Title,Kind,Type,Parent,Week,Days,Progress,Owner,After,About
+prepare,Preparation,summary,,,-5,47,,Kim Vogt,,"Everything is known and ordered before anybody touches a server."
+inventory,List servers and shares,task,plan,prepare,-5,12,100,Kim Vogt,,"What moves, how large it is and who uses it."
+sizing,Size the new cluster,task,plan,prepare,-3,12,100,Alex Roth,inventory,"Enough cores, memory and storage for the next five years."
+order,Order the hardware,task,plan,prepare,-1,19,60,Alex Roth,sizing,"Hosts and storage come from one supplier. The cluster waits for them."
+build,Build,summary,,,2,47,,Sam Lind,,"The new cluster runs beside the old one, so nobody notices anything yet."
+cluster,Set up the cluster,task,work,build,2,19,0,Sam Lind,order,"Four hosts, shared storage and two separate networks."
+backup,Connect backup and monitoring,task,work,build,3,19,0,Noa Berg,,"No server moves before its backup and its alarms work."
+failover,Failover test,task,test,build,6,19,0,Sam Lind,cluster backup,"One host is switched off on purpose. All machines have to go on running."
+move,Migration,summary,,,9,36,,Noa Berg,,"One department follows the other, the most important ones last."
+files,Move the file servers,task,work,move,9,26,0,Sam Lind,failover,"The shares are copied in the evening. Users keep their drive letters."
+sql,Move the databases,task,work,move,10,26,0,Alex Roth,failover,"Each database stops for ten minutes, at a time its department chose."
+live,Everything runs on the new cluster,milestone,test,move,14,0,0,Kim Vogt,files sql,"The old cluster stays for two weeks as a way back."
 '@ | ConvertFrom-Csv
-# what an issue tracker would send: an estimate in days and no dates. Phase is the id of the phase the app suggests:
+# what an issue tracker would send: an estimate in working days and no dates. Phase is the id of the phase the app suggests:
 # one of the first two, so the new task is in sight without scrolling
 $issues = @'
 Id,Title,Label,Days,Phase,Owner
@@ -112,12 +117,15 @@ workplace,Workplace refresh,service,,5,7,0,Team Workplace,260000,No device is ol
 }
 $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Details {
     $id = $_.Id
+    $text = $projectTexts[$id]
     [ordered]@{
+        About  = $text ? $text.About : $null
         Goal   = $_.Goal
         Owner  = $_.Owner
         Budget = '{0:N0} EUR' -f $_.Budget
         Steps  = @($initiatives | Where-Object Parent -EQ $id | Select-Object Title, Owner, @{ n = 'Done'; e = { "$($_.Progress) %" } })
-        Links  = @{ text = 'About the module'; url = 'https://powershell-universal-components.eize.dev/gantt/' }
+        # this initiative has a plan of its own, on another page of the app
+        Plan   = $id -eq 'platform' ? @{ text = 'Open the migration plan'; action = 'migration' } : $null
     }
 }
 #endregion
@@ -137,7 +145,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                 $start = $monday.AddDays(7 * [int]$row.Week)
                 $plan.Tasks[$row.Id] = [pscustomobject]@{
                     Id = $row.Id; Title = $row.Title; Kind = $row.Kind; Type = $row.Type; Parent = $row.Parent; Start = $start
-                    End = $row.Kind -eq 'milestone' ? $null : $start.AddDays([int]$row.Days - 1); Progress = $row.Kind -eq 'summary' ? $null : [int]$row.Progress; Owner = $row.Owner; Order = $plan.Tasks.Count
+                    End = $row.Kind -eq 'milestone' ? $null : $start.AddDays([int]$row.Days - 1); Progress = $row.Kind -eq 'summary' ? $null : [int]$row.Progress; Owner = $row.Owner; About = $row.About; Order = $plan.Tasks.Count
                 }
                 foreach ($source in (-split $row.After) -ne '') {
                     $plan.Links["$source-$($row.Id)"] = [pscustomobject]@{ Id = "$source-$($row.Id)"; Source = $source; Target = $row.Id; Type = 'FinishToStart' }
@@ -172,11 +180,19 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             $ErrorActionPreference = 'Stop'
             . $migrationFile
             Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
+        } -OnAction {
+            # the button of a task that came from an issue. Only the id is taken from the browser
+            $ErrorActionPreference = 'Stop'
+            . $textFile
+            $task = $Session:GanttMigration.Tasks[[string]$EventData.task.id]
+            $issue = $issues | Where-Object { $task -and $_.Id -eq $task.Issue }
+            if (-not $issue) { throw 'That issue is gone.' }
+            Show-DemoText -Title "$($issue.Id): $($issue.Title)" -Text ([ordered]@{ Estimate = "$($issue.Days) working days"; Issue = $issueTexts[$issue.Id].Text })
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
             New-UDTypography -Variant h6 -Text 'New issues for the plan'
             New-UDTypography -Variant body2 -Style $introStyle -Text ('Issues from a tracker such as GitLab or GitHub that somebody marked with the label "roadmap". ' +
-                'They have an estimate, but no dates yet. "Add" puts one into the plan above, where you set its dates.')
+                'They have an estimate, but no dates yet. "Add" puts one into the plan above, where you can change its dates.')
             New-UDDynamic -Id 'migration-issues' -Content {
                 . $migrationFile
                 New-UDTable -Id 'issues' -Dense -Data @(Get-MigrationIssue -Plan $Session:GanttMigration -Issues $issues) -Columns @(
@@ -194,15 +210,15 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
                                 $row = Get-MigrationIssue -Plan $Session:GanttMigration -Issues ($issues | Where-Object Id -EQ $issue.Id)
                                 Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'Add to the plan?' } -Content {
                                     foreach ($name in 'Title', 'Phase', 'Owner') { New-UDTypography -Variant body2 -Text "${name}: $($row.$name)" }
-                                    New-UDTypography -Variant body2 -Style $introStyle -Text "Suggested dates: $($row.Dates) (from the estimate of $($row.Estimate))"
-                                    New-UDTypography -Variant body2 -Text 'You can change the dates in the plan: drag the bar, or double-click it.'
+                                    New-UDTypography -Variant body2 -Style $introStyle -Text "Suggested dates: $($row.Dates) ($($row.Estimate), as estimated)"
+                                    New-UDTypography -Variant body2 -Text 'The dates are only a suggestion. To change them, drag the bar in the plan or double-click it.'
                                 } -Footer {
                                     New-UDButton -Text 'Cancel' -Variant text -OnClick { Hide-UDModal }
                                     New-UDButton -Text 'Add to the plan' -OnClick {
                                         try {
                                             $ErrorActionPreference = 'Stop'
                                             . $migrationFile
-                                            $added = Add-MigrationIssue -Plan $Session:GanttMigration -Issue ($issues | Where-Object Id -EQ $issue.Id)
+                                            $added = Add-MigrationIssue -Plan $Session:GanttMigration -Issue ($issues | Where-Object Id -EQ $issue.Id) -About $issueTexts[$issue.Id].About
                                             Send-MigrationPlan -Plan $Session:GanttMigration
                                             Sync-UDElement -Id 'migration-issues'
                                             Hide-UDModal
@@ -255,10 +271,20 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         $chart = @{
             Id = 'roadmap'; Tasks = $roadmapTasks; Views = 'Roadmap', 'Plan'; Types = [ordered]@{ security = 'Security'; platform = 'Platform'; service = 'Service' }
             Columns = [ordered]@{ title = @{ width = 260 }; owner = 'Owner'; budget = @{ label = 'Budget'; align = 'end'; format = 'currency:EUR' }; progress = @{} }
-            Markers = @{ $quarter.AddMonths(3).ToString('yyyy-MM-dd') = 'Budget decided' }; Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Json'; ExportFileName = 'roadmap'; Actions = [ordered]@{ ask = 'Ask the owner' }
+            Markers = @{ $quarter.AddMonths(3).ToString('yyyy-MM-dd') = 'Budget decided' }; Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Json'; ExportFileName = 'roadmap'; Actions = [ordered]@{ project = 'Show project' }
         }
         New-UDGantt @chart -OnAction {
-            Show-UDToast -Message "PowerShell got the action $($EventData.action) for $($EventData.task.title)."
+            $ErrorActionPreference = 'Stop'
+            if ($EventData.action -eq 'migration') { Invoke-UDRedirect -Url '/migration'; return }
+            . $textFile
+            # only the id is taken from the browser; a step shows the project it belongs to
+            $step = $initiatives | Where-Object Id -EQ $EventData.task.id
+            if (-not $step) { throw 'That project is gone.' }
+            $project = $step.Parent ? ($initiatives | Where-Object Id -EQ $step.Parent) : $step
+            $text = [ordered]@{}
+            if ($step.Parent) { $text['This step'] = "$($step.Title). $($step.Goal)" }
+            foreach ($name in $projectTexts[$project.Id].Keys) { $text[$name] = $projectTexts[$project.Id][$name] }
+            Show-DemoText -Title $project.Title -Text $text
         }
     }
 )

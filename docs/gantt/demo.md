@@ -23,9 +23,9 @@ New-UDGanttShowcase
 | Page | What it shows |
 | --- | --- |
 | Change | A short plan in days, only to look at: one table column, no panel. The code is a good start for a first chart. |
-| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A table below it holds new issues with an estimate and no dates; **Add** puts one into the plan. |
+| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A table below it holds new issues with an estimate and no dates; **Add** puts one into the plan, and its details open the text of the issue. |
 | Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
-| Roadmap | The initiatives of a year over the quarters, with goal, budget and steps in the panel. |
+| Roadmap | The initiatives of a year over the quarters. The panel says what each one is about, with goal, budget and steps. **Show project** opens a PSU window with the rest. |
 
 ![Rollout page in the light theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-light.png#only-light)
 ![Rollout page in the dark theme: an update in four rings, with the devices of a site as a table in the panel](../assets/gantt-showcase-rollout-dark.png#only-dark)
@@ -43,7 +43,8 @@ for the rollout, and [The roadmap](data.md#the-roadmap).
 
 The source is
 [Apps/Showcase.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt.Demo/Apps/Showcase.ps1).
-To use it as a start, copy it with
-[Edit-MigrationPlan.ps1](https://github.com/eizedev/powershell-universal-components/blob/HEAD/modules/PowerShellUniversal.Component.Gantt.Demo/Apps/Edit-MigrationPlan.ps1),
-which checks and stores the changes, into one folder. The app's content is then
+To use it as a start, copy the three files of
+[its folder](https://github.com/eizedev/powershell-universal-components/tree/HEAD/modules/PowerShellUniversal.Component.Gantt.Demo/Apps)
+into one folder: `Edit-MigrationPlan.ps1` checks and stores the changes, `Show-DemoText.ps1` holds the longer
+texts. The app's content is then
 `& '<folder>/Showcase.ps1'`.

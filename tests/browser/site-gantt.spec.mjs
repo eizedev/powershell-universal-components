@@ -349,6 +349,62 @@ test("Gantt: a collapsed panel stays so until its button opens it, and nothing i
     await expect(chart.locator(".udgt-panel-title")).toHaveText("Echo");
 });
 
+test("Gantt: the frame's buttons share the row of the tools while nothing stands at the start of the first row", async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const { chart, app } = await openWithStore(page);
+    const rows = chart.locator(".udgt-bar");
+    const tools = chart.locator(".udgt-view-bar");
+    const buttons = ["Export", "Enlarge", "Full screen"];
+    const props = { export: ["Csv"], views: ["Plan", "Roadmap"], search: false, typeFilter: false };
+    // every button of the row whole inside the frame
+    const whole = () => tools.evaluate((el) => {
+        const frame = el.getBoundingClientRect();
+        return [...el.querySelectorAll("button")].filter((b) => {
+            const box = b.getBoundingClientRect();
+            return box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom;
+        }).length === 0;
+    });
+    const lines = () => tools.evaluate((el) => new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
+    await app.start(TASKS, [], props);
+    await expect(rows).toHaveCount(1);
+    for (const name of buttons) await expect(tools.getByRole("button", { name })).toBeVisible();
+    expect(await whole()).toBe(true);
+    expect(await lines()).toBe(1);
+    // the keyboard goes through the row from its start to its end; Safari on a Mac takes buttons only with Alt
+    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+    await tools.getByRole("button", { name: "Roadmap" }).focus();
+    for (const name of buttons) {
+        await page.keyboard.press(tab);
+        await expect(tools.getByRole("button", { name })).toBeFocused();
+    }
+    // Enlarge and Reduce are the same button, which keeps the focus
+    await tools.getByRole("button", { name: "Enlarge" }).press("Enter");
+    await expect(tools.getByRole("button", { name: "Reduce" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tools.getByRole("button", { name: "Enlarge" })).toBeVisible();
+    // the menu opens over the chart and inside the frame
+    await tools.getByRole("button", { name: "Export" }).click();
+    await expect(chart.getByRole("menuitem", { name: "CSV" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    // narrower: icons first, then a second line, and nothing is cut off, with the details beside or below the chart
+    for (const width of [1000, 920, 760, 620, 540]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(whole, { message: `at ${width}` }).toBe(true);
+        if (await lines() > 1) await expect(tools).toHaveAttribute("data-compact", "");
+        for (const name of buttons) await expect(tools.getByRole("button", { name })).toBeVisible();
+    }
+    // a search or a filter takes the first row, with the buttons at its end
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await app.start(TASKS, [], { ...props, search: true });
+    await expect(rows).toHaveCount(2);
+    await expect(tools.getByRole("button", { name: "Enlarge" })).toHaveCount(0);
+    await expect(chart.locator(".udgt-data-bar").getByRole("button", { name: "Enlarge" })).toBeVisible();
+    // without tools and with one view the buttons still have a row
+    await app.start(TASKS, [], { toolbar: false, views: ["Plan"], search: false, typeFilter: false });
+    await expect(rows).toHaveCount(1);
+    await expect(tools.getByRole("button", { name: "Enlarge" })).toBeVisible();
+});
+
 test("Gantt: a phase is filled and bold, its title measured so, and the tooltip names it", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start([...TASKS, { id: "q", title: "A phase with a long name" }, { id: "q1", title: "Epsilon", parent: "q", start: DAY(8), end: DAY(9) }]);

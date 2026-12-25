@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import DataBar from "../../../shared/js/DataBar";
+import DataBar, { FrameCommands } from "../../../shared/js/DataBar";
 import { usePsuTheme } from "../../../shared/js/psuTheme.js";
 import { useFrame } from "../../../shared/js/useFrame.js";
 import Chart from "./Chart";
@@ -90,22 +90,23 @@ export default function Gantt(props) {
     const locked = reader.saving.phase !== "";
     const withPanel = props.panel !== false;
     const range = rangeOf(current.tasks);
-    const dataBar = (
-        <DataBar prefix="udgt" Icon={Icon} labels={labels} search={props.search === true} query={reader.query} onQuery={reader.setQuery}
-            types={props.typeFilter === true ? types : []} hidden={reader.hidden} onToggle={reader.toggle} formats={reader.formats} onExport={commands.onExport} frame={frame} />
-    );
+    const atEnd = { prefix: "udgt", Icon, labels, formats: reader.formats, onExport: commands.onExport, frame };
+    const filterTypes = props.typeFilter === true ? types : [];
+    const dataBar = <DataBar {...atEnd} search={props.search === true} query={reader.query} onQuery={reader.setQuery} types={filterTypes} hidden={reader.hidden} onToggle={reader.toggle} />;
+    // with nothing at its start the first row is left out, and its end stands in the second
+    const oneRow = !narrow && props.search !== true && !filterTypes.length;
     const context = { api, svar, host, lines, config, words, labels, locale, props, can, mode: theme.mode };
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}
             style={props.style} data-narrow={narrow ? "" : undefined} data-enlarged={frame.enlarged ? "" : undefined} data-saving={locked ? "" : undefined} data-wx-portal-root="true" data-edit={HANDLERS.filter((h) => can[h]).join(" ")}>
-            {!narrow && dataBar}
+            {!narrow && !oneRow && dataBar}
             <div className="udgt-body" data-collapsed={frame.collapsed && withPanel ? "" : undefined} data-panel={withPanel ? undefined : "none"}>
                 {/* -Height sets the height of the display row and the chart; enlarged or on the full screen they fill the frame */}
                 <div className="udgt-main" style={props.height && !frame.enlarged && !frame.full ? { height: props.height } : undefined}>
                     <PlanBar api={api} labels={labels} views={reader.views} view={reader.view} onView={switchView} canAdd={can.onCreate} locked={locked} actions={commands.toolbar} tools={props.toolbar !== false} zoom={props.zoom !== false}
                         branches={current.tasks.some((t) => t.type === "summary")} today={Boolean(range && range.from <= mounted.now && range.to >= mounted.now)}
-                        narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)}>
+                        narrow={narrow} filtered={Boolean(reader.needle || reader.hidden.size)} end={oneRow && <FrameCommands {...atEnd} />}>
                         {dataBar}
                     </PlanBar>
                     <div className="udgt-chart" ref={host} role="group" aria-label={labels.chart} data-view={reader.view} {...commands.chart}>
