@@ -4,6 +4,8 @@ import { rangeOf } from "./scales.js";
 import { taskPayload } from "./tasks.js";
 import { scrollToDate } from "./timeline.js";
 
+const DOUBLE_CLICK_MS = 500;
+
 /*
  * What a click, a key and the toolbar do. Keys while the focus is in the chart or its table: the arrows
  * up and down move the selection (SVAR), right and left open and close a branch, Enter does what a click
@@ -17,11 +19,16 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
         if (frame.collapsed) frame.setCollapsed(false);
         revealPanel(root.current, host.current);
     };
+    /** A click takes the messages away; the line below the rows only after a double-click, or its height would move the last rows between the two clicks. */
+    const clear = () => {
+        reader.setNotice("");
+        const { message } = reader;
+        if (message) setTimeout(() => say((now) => (now === message ? "" : now)), DOUBLE_CLICK_MS);
+    };
     const openLink = (id) => {
         plan.deselect();
         reader.setSelected(null);
-        reader.setNotice("");
-        say("");
+        clear();
         reader.link.choose(id);
         showPanel();
     };
@@ -29,8 +36,7 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
         const task = plan.task(id);
         if (!task) return;
         reader.setSelected(task);
-        reader.setNotice("");
-        say("");
+        clear();
         showPanel();
         props.onTaskClick?.(taskPayload(task));
     };
@@ -109,7 +115,7 @@ export function useCommands({ props, api, plan, scale, shown, matches, reader, f
         },
         onExport: (format) => {
             const now = roadmap || !plan.api() ? shown : plan.read();
-            if (now.tasks.some((t) => t.lazy)) say(labels.exportPartly);
+            if (now.tasks.some((t) => t.lazy || t.notLoaded)) say(labels.exportPartly);
             exportPlan(format, matches ? now.tasks.filter((t) => matches.has(t.id)) : now.tasks, now.links, {
                 fileName: props.exportFileName, locale, labels, view: reader.view, types, columns: props.columns, markers: props.markers, holidays: props.holidays, plan: now.tasks, now: new Date()
             });
