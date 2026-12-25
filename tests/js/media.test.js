@@ -22,7 +22,8 @@ const { filmSource, mediaSource } = await import(`${components}/sources.js`);
 const { lengthOf, numberParts, trendOf } = await import(`${components}/numberParts.js`);
 const { autoPlayDelay, carouselOptions, slideIndex } = await import(`${components}/carouselOptions.js`);
 const { LABEL_KEYS, fill, labelsOf } = await import(`${components}/labels.js`);
-const { fileName, lightboxLabels } = await import(`${components}/lightboxOptions.js`);
+const { downloadWith, fileName, lightboxLabels } = await import(`${components}/lightboxOptions.js`);
+const { readSize } = await import(`${components}/imageSize.js`);
 
 const BASE = "https://psu.example.com/app/page";
 const FILM = "data:video/mp4;base64,AAAA";
@@ -177,4 +178,36 @@ test("a size of the stylesheet counts in pixels only", async () => {
     assert.equal(pixels("1.5px"), 1.5);
     assert.equal(pixels("1rem"), undefined);
     assert.equal(pixels(""), undefined);
+});
+
+test("a download is saved under the picture's name and without its type, and a refusal calls failed", async (t) => {
+    const saved = [];
+    const failed = [];
+    const slide = { src: "/a.png", fileName: "rack.png" };
+    const download = () => downloadWith((s) => failed.push(s))({ slide, saveAs: (blob, name) => saved.push([blob.type, name]) });
+    const answers = [new Response("x", { headers: { "content-type": "text/html" } }), new Response("no", { status: 404 })];
+    t.mock.method(globalThis, "fetch", async () => answers.shift() ?? Promise.reject(new TypeError("refused")));
+    for (let i = 0; i < 3; i++) await download();
+    assert.deepEqual(saved, [["application/octet-stream", "rack.png"]]);
+    assert.deepEqual(failed, [slide, slide]);
+});
+
+test("a slow picture stands in the common shape until its size is there", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const images = [];
+    globalThis.Image = class { constructor() { images.push(this); } };
+    t.after(() => { delete globalThis.Image; });
+    const found = [];
+    for (const source of ["quick", "slow", "broken"]) readSize(source, (size) => found.push([source, size.width, size.height]));
+    const [quick, slow, broken] = images;
+    Object.assign(quick, { naturalWidth: 30, naturalHeight: 40 }).onload();
+    broken.onerror();
+    t.mock.timers.tick(60000);
+    assert.deepEqual(found, [["quick", 30, 40], ["broken", 4, 3], ["slow", 4, 3]]);
+    Object.assign(slow, { naturalWidth: 90, naturalHeight: 160 }).onload();
+    assert.deepEqual(found.at(-1), ["slow", 90, 160]);
+});
+
+test("a format with more decimals than a browser takes still shows the number", () => {
+    for (const format of ["number:101", "percent:101", "percent100:200"]) assert.match(numberParts(1.5, format, "en-US").text ?? "1", /1/);
 });

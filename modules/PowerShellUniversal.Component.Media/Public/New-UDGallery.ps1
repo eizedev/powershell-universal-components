@@ -18,7 +18,7 @@ function New-UDGallery {
     .PARAMETER AllowedUrl
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
-        allows the app's own server only.
+        allows the app's own server only. A server can still redirect to another one.
     .PARAMETER NoLightbox
         A click only runs -OnClick and enlarges nothing. Not together with -Tools, -Loop and -Interval.
     .PARAMETER Tools

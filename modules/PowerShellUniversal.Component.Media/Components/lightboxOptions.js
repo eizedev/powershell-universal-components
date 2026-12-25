@@ -30,6 +30,9 @@ export function fileName({ source, title }, base) {
     return PICTURE_FILE.test(name) ? name : `${name}.png`;
 }
 
+// a server that does not answer must not leave the reader without a word
+const PATIENCE = 60000;
+
 /**
  * The lightbox's download. Its own one opens a picture of another server that does not permit reading, and that server
  * then chooses what is saved. This one reads the picture and saves it under its name, or calls `failed`.
@@ -37,7 +40,8 @@ export function fileName({ source, title }, base) {
  */
 export const downloadWith = (failed) => async ({ slide, saveAs }) => {
     try {
-        const answer = await fetch(slide.src);
+        // reload: the copy the page shows may lack the server's permission to read it
+        const answer = await fetch(slide.src, { cache: "reload", signal: AbortSignal.timeout(PATIENCE) });
         if (!answer.ok) throw new Error(String(answer.status));
         // without its type, by which a browser could change the name's ending
         saveAs(new Blob([await answer.blob()], { type: "application/octet-stream" }), slide.fileName);

@@ -46,7 +46,7 @@ function New-UDCarousel {
     .PARAMETER AllowedUrl
         The web addresses pictures may come from, each with everything below it, besides the app's own server. Without it,
         they may come from anywhere, as with New-UDImage. Give it when the addresses come from data others write. An empty list
-        allows the app's own server only.
+        allows the app's own server only. A server can still redirect to another one.
     .PARAMETER FullWidth
         Lets the carousel reach from edge to edge of the page, over its padding, and without a card. Put it directly
         on the page, not into a card, a column or a tab.

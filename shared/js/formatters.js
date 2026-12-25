@@ -98,7 +98,8 @@ export function formatter(spec, locale) {
     if (!f) {
         return null;
     }
-    const decimals = f.arg !== undefined && /^\d+$/.test(f.arg) ? Number(f.arg) : undefined;
+    // more decimals than every browser takes would throw
+    const decimals = f.arg !== undefined && /^\d+$/.test(f.arg) ? Math.min(Number(f.arg), 20) : undefined;
     const nf = (options) => {
         const fmt = numberFormat(locale, options);
         return (v) => {
