@@ -198,6 +198,7 @@ $bookingColumns = @{ Resource = 'Room'; Subtitle = 'By'; Type = 'Kind' }
 $maxBookingHours = 10
 $maxBookings = 50
 # the check of a booking is a function in a file of its own; each handler that checks one loads that file.
+# A script block in a variable would be shared by everyone who books at the same moment, and mix their values.
 # $ErrorActionPreference = 'Stop' in these handlers: when the check cannot run, nothing is booked or moved.
 $bookingCheck = Join-Path $PSScriptRoot 'Read-RoomBooking.ps1'
 #endregion
