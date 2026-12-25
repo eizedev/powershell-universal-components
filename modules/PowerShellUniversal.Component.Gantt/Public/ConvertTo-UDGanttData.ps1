@@ -14,6 +14,10 @@ function ConvertTo-UDGanttData {
         Rows without an id are left out with a warning, and so are rows whose start is neither a date nor
         ISO 8601 text (2026-12-14, 2026-12-14T22:00). A row without a start stays when other rows name it
         as their parent: it takes the dates of the tasks below it.
+
+        The tasks come back as one list, so a single task stays a list in the browser. Pipe it through
+        ForEach-Object or Where-Object after storing it in a variable. -Tasks also takes several of these
+        lists: -Tasks $servers, $clients.
     .PARAMETER InputObject
         The rows, or a script block returning them.
     .PARAMETER Id
@@ -31,7 +35,7 @@ function ConvertTo-UDGanttData {
         The id of the task this one stands below. Default: the column Parent.
     .PARAMETER Progress
         How much is done, 0 to 100. A summary without a value shows that of the tasks below it, weighted by
-        their length. Default: the column Progress.
+        their length. $null means no value. Default: the column Progress.
     .PARAMETER Type
         The app's type of the task, which gives its colour and the type filter. Default: the column Type.
     .PARAMETER Kind
@@ -102,7 +106,11 @@ function ConvertTo-UDGanttData {
             Unshown = [System.Collections.Generic.SortedSet[string]]::new(); Unlinked = [System.Collections.Generic.SortedSet[string]]::new()
         }
         # rows of a DataTable were converted above; converting them again changes nothing
-        $tasks = foreach ($row in (ConvertTo-PSUComponentData -InputObject $collected.ToArray())) {
+        $rows = ConvertTo-PSUComponentData -InputObject $collected.ToArray()
+        # only names the caller gave: a default column may be missing
+        $named = @($map.Keys | Where-Object { $PSBoundParameters.ContainsKey($_) } | ForEach-Object { $map[$_] }) + @($fieldMap.Values) | Where-Object { $_ -is [string] }
+        $problems.Missing = @($named | Where-Object { $name = $_; $rows.Count -and -not $rows.Where({ $_.PSObject.Properties[$name] }, 'First').Count } | Sort-Object -Unique)
+        $tasks = foreach ($row in $rows) {
             $task = ConvertTo-UDGanttTask -Row $row -Map $map -Fields $fieldMap -Problems $problems -ExclusiveEnd:$ExclusiveEnd
             if (-not $task) { continue }
             if ($Details) { $task.details = ConvertTo-UDGanttBlock -Details (ForEach-Object -InputObject $row -Process $Details) -Unshown $problems.Unshown -Unlinked $problems.Unlinked }

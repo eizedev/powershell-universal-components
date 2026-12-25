@@ -32,11 +32,15 @@ function ConvertTo-UDGanttTask {
     $start = [string](ConvertTo-UDGanttDate $value.Start)
     $end = ConvertTo-UDGanttEnd -Value $value.End -Start $start -Exclusive:$ExclusiveEnd
     if ([string]$value.End -and -not $end) { $Problems.End++ }
-    $progress = $value.Progress -as [double]
+    # not with -as: it reads the comma of 1,5 as a separator of thousands
+    $progress = 0.0
+    $number = [System.Convert]::ToString($value.Progress, [cultureinfo]::InvariantCulture)
+    if (-not [double]::TryParse($number, [System.Globalization.NumberStyles]::Float, [cultureinfo]::InvariantCulture, [ref]$progress)) { $progress = $null }
     # both are ISO 8601 texts; a day beside a time of day is compared by the day
     $length = [math]::Min($start.Length, "$end".Length)
     if ($start -and $end -and [string]::CompareOrdinal($end, 0, $start, 0, $length) -lt 0) { $Problems.Early++ }
-    if ([string]$value.Progress -and $null -eq $progress) { $Problems.Progress++ }
+    if ('' -eq $number) { $progress = $null }
+    elseif ($null -eq $progress) { $Problems.Progress++; $progress = 0.0 }
     elseif ($progress -lt 0 -or $progress -gt 100) { $Problems.Outside++ }
     if ([string]$value.Kind -and $value.Kind -notin 'task', 'summary', 'milestone') { $Problems.Kind++ }
     # a list keeps ids with a comma; one text may name several
@@ -52,11 +56,11 @@ function ConvertTo-UDGanttTask {
         title       = [string]$value.Title
         start       = $start ? $start : $null
         end         = $end ? $end : $null
-        parent      = [string]$value.Parent
+        parent      = [string]$value.Parent ? [string]$value.Parent : $null
         # a summary without one takes that of the tasks below it
-        progress    = '' -eq [string]$value.Progress ? $null : [double]$progress
-        type        = [string]$value.Type
-        kind        = [string]$value.Kind
+        progress    = $progress
+        type        = [string]$value.Type ? [string]$value.Type : $null
+        kind        = [string]$value.Kind ? [string]$value.Kind : $null
         dependsOn   = @($before | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
         hasChildren = $value.HasChildren -eq $true
         fields      = [pscustomobject]$further

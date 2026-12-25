@@ -16,7 +16,8 @@ function ConvertTo-UDGanttTaskList {
     [OutputType([pscustomobject[]])]
     param([AllowNull()][object]$InputObject, [string[]]$Column)
     if ($null -eq $InputObject) { return , @() }
-    $list = @($InputObject | Where-Object { $null -ne $_ })
+    # several results of ConvertTo-UDGanttData in one list, each a list of its own
+    $list = @($InputObject | ForEach-Object { $_ } | Where-Object { $null -ne $_ })
     $isTask = { $_.PSObject.TypeNames -contains 'UDGantt.Task' }
     $others = @($list | Where-Object { -not (& $isTask) })
     if (-not $others.Count) { return , $list }

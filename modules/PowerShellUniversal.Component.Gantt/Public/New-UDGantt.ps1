@@ -14,7 +14,7 @@ function New-UDGantt {
         progress, the order and the edit form, -OnCreate adding and copying, -OnDelete deleting and
         -OnLinkChange drawing dependencies. A handler only reports: saving stays with the script, which can
         send the stored state back with Set-UDGanttData. When the script fails (throw), the change is taken
-        back and a line over the chart says so. $EventData comes from the browser: check in the script what
+        back, a line under the chart says so, and PSU shows the error's text to the reader. $EventData comes from the browser: check in the script what
         the user may change.
 
         Light and dark follow the app; colours, sizes and fonts are theme tokens (--psu-gantt-*, then
@@ -70,7 +70,8 @@ function New-UDGantt {
     .PARAMETER HighlightWeekend
         Shades Saturdays and Sundays in the scales Day and Hour.
     .PARAMETER Holidays
-        Dates shaded like a weekend: dates, or @{ '2026-12-25' = 'Christmas Day' }.
+        Dates shaded like a weekend: dates, or @{ '2026-12-25' = 'Christmas Day' }. The names stand under the
+        chart in the scales Day and Hour.
     .PARAMETER Collapsed
         Starts with every branch closed.
     .PARAMETER Search
@@ -105,7 +106,8 @@ function New-UDGantt {
     .PARAMETER Locale
         Language of the controls (English and German) and formats of dates, e.g. de-DE. Default: the browser's.
     .PARAMETER Labels
-        Words of the chart's own controls: @{ add = 'New step' }. The names are on the page about texts.
+        Words of the chart's own controls: @{ add = 'New step' }. An unknown name stops the command with a list
+        of all names.
     .PARAMETER Height
         Height of the chart with its row of buttons, e.g. 680px or 70vh. Default: theme token --psu-gantt-height.
     .PARAMETER ClassName

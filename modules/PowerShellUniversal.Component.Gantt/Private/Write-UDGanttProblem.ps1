@@ -3,7 +3,7 @@ function Write-UDGanttProblem {
     .SYNOPSIS
         Warns once per kind about what ConvertTo-UDGanttData left out over all rows.
     .PARAMETER Problems
-        The counts Id, Start, End, Early, Progress, Outside, Kind and Twice, and the labels in Unshown and Unlinked.
+        The counts Id, Start, End, Early, Progress, Outside, Kind and Twice, the columns no row has in Missing, and the labels in Unshown and Unlinked.
     .EXAMPLE
         Write-UDGanttProblem -Problems $problems
     .OUTPUTS
@@ -13,6 +13,7 @@ function Write-UDGanttProblem {
     [OutputType([void])]
     param([Parameter(Mandatory)][hashtable]$Problems)
     $texts = @(
+        if ($Problems.Missing) { 'no row has the column(s): {0}.' -f ($Problems.Missing -join ', ') }
         if ($Problems.Id) { '{0} row(s) without an id left out.' -f $Problems.Id }
         if ($Problems.Start) { '{0} row(s) left out whose start is missing or neither a date nor ISO 8601 text (2026-12-14T22:00).' -f $Problems.Start }
         if ($Problems.End) { '{0} end(s) dropped that are neither a date nor ISO 8601 text; those tasks show as milestones.' -f $Problems.End }

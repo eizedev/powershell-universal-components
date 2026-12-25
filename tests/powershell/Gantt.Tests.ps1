@@ -56,6 +56,21 @@ Describe 'New-UDGantt' {
     ) {
         $call | Should -Throw $message
     }
+    It 'takes the labels of labels.js and no other' {
+        $file = Join-Path $script:repo 'modules' 'PowerShellUniversal.Component.Gantt' 'Components' 'labels.js'
+        $english = [regex]::Match((Get-Content -LiteralPath $file -Raw), '(?s)ENGLISH = Object\.freeze\(\{(.*?)\}\);').Groups[1].Value
+        $keys = [regex]::Matches($english, '(?m)^\s+(\w+):').ForEach({ $_.Groups[1].Value })
+        $keys.Count | Should -BeGreaterThan 90
+        $labels = @{}
+        foreach ($key in $keys) { $labels[$key] = 'x' }
+        (New-UDGantt -Labels $labels).labels.Count | Should -Be $keys.Count
+        $problem = { New-UDGantt -Labels @{ ad = 'x' } } | Should -Throw '-Labels has no text ad.*' -PassThru
+        foreach ($key in $keys) { $problem.Exception.Message | Should -Match "\b$key\b" }
+    }
+    It 'takes several lists of ConvertTo-UDGanttData as one' {
+        $lists = @(1, 2 | ForEach-Object { , (Row @{ Id = $_; Start = '2027-01-04' } | ConvertTo-UDGanttData) })
+        (New-UDGantt -Tasks $lists).tasks.id | Should -Be '1', '2'
+    }
     It 'takes -Tasks or -LoadTasks, not both' {
         { New-UDGantt -Tasks @() -LoadTasks ([Endpoint]::new({ })) } | Should -Throw -ErrorId 'AmbiguousParameterSet,New-UDGantt'
     }
@@ -85,11 +100,17 @@ Describe 'New-UDGantt' {
         New-UDGantt -Tasks $rows -LoadChildren ([Endpoint]::new({ })) -WarningVariable quiet -WarningAction SilentlyContinue | Out-Null
         $quiet | Should -BeNullOrEmpty
     }
+    It 'warns about a parent the chart does not have, and about parents in a circle' {
+        $rows = @((Row @{ Id = 'a'; Start = '2027-01-01'; Parent = 'gone' }), (Row @{ Id = 'b'; Start = '2027-01-02'; Parent = 'c' }), (Row @{ Id = 'c'; Start = '2027-01-02'; Parent = 'b' }), (Row @{ Id = 'd'; Start = '2027-01-02'; Parent = 'c' }))
+        New-UDGantt -Tasks $rows -WarningVariable warned -WarningAction SilentlyContinue | Out-Null
+        $warned | Should -HaveCount 2
+        "$warned" | Should -BeLike '*id of their parent: gone.*lead back to themselves: b, c.'
+    }
 }
 
 Describe 'ConvertTo-UDGanttData' {
     It 'maps the default columns without regard to case, from objects, hashtables and a script block' {
-        $expected = '[{"id":"1","title":"Copy","start":"2027-01-04","end":"2027-01-08","parent":"0","progress":40.0,"type":"work","kind":"","dependsOn":["a","b"],"hasChildren":false,"fields":{},"details":[]}]'
+        $expected = '[{"id":"1","title":"Copy","start":"2027-01-04","end":"2027-01-08","parent":"0","progress":40.0,"type":"work","kind":null,"dependsOn":["a","b"],"hasChildren":false,"fields":{},"details":[]}]'
         $row = @{ ID = 1; title = 'Copy'; START = '2027-01-04'; End = [datetime]'2027-01-08'; Parent = '0'; Progress = '40'; Type = 'work'; DependsOn = 'a, b' }
         (ToJson ((Row $row) | ConvertTo-UDGanttData)) | Should -Be $expected
         (ToJson (ConvertTo-UDGanttData -InputObject $row)) | Should -Be $expected
@@ -152,6 +173,20 @@ Describe 'ConvertTo-UDGanttData' {
         ) | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue
         $tasks.progress | Should -Be 0, 50
         "$warnings" | Should -BeLike '*1 progress value(s) read as 0*1 row(s) with an id another row has*'
+    }
+    It 'reads the progress <given> as <read>' -ForEach @(
+        @{ given = 33.5; read = 33.5 }, @{ given = '33.5'; read = 33.5 }, @{ given = '1,5'; read = 0 }, @{ given = ''; read = $null }, @{ given = $null; read = $null }, @{ given = 0; read = 0 }
+    ) {
+        $task = (Row @{ Id = 1; Start = '2027-01-04'; Progress = $given } | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue)[0]
+        $task.progress | Should -Be $read
+        @($warnings).Count | Should -Be ($given -eq '1,5' ? 1 : 0)
+    }
+    It 'warns about a column that no row has' {
+        $rows = @((Row @{ Id = 1; Start = '2027-01-04'; Owner = 'Kim' }), (Row @{ Id = 2; Start = '2027-01-04'; Team = 'x' }))
+        $null = $rows | ConvertTo-UDGanttData -Title Name -Fields ([ordered]@{ Owner = 'owner'; Team = 'Team'; Cost = 'Costs'; Sum = { 1 } }) -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings | Should -Be 'ConvertTo-UDGanttData: no row has the column(s): Costs, Name.'
+        $null = ConvertTo-UDGanttData -InputObject @() -Title Name -WarningVariable quiet
+        $quiet | Should -BeNullOrEmpty
     }
     It 'sends only the fields it was asked for, from columns and script blocks' {
         $task = (Row @{ Id = 1; Start = '2027-01-04'; AssignedTo = 'Kim'; Hours = 3; Tags = @('a', 'b') } | ConvertTo-UDGanttData -Fields ([ordered]@{ Owner = 'AssignedTo'; Cost = { $_.Hours * 80 }; Tags = 'Tags' }))[0]

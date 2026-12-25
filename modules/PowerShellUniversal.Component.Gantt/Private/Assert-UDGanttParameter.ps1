@@ -26,5 +26,6 @@ function Assert-UDGanttParameter {
     }
     if ($Bound['Views'] -and $Bound['View'] -and $Bound['View'] -notin $Bound['Views']) { throw [System.ArgumentException]::new(('-View {0} is not one of -Views.' -f $Bound['View']), 'View') }
     if ($Bound['RoadmapDepth'] -and $Bound['Views'] -and 'Roadmap' -notin $Bound['Views']) { throw [System.ArgumentException]::new('-RoadmapDepth needs Roadmap in -Views.', 'RoadmapDepth') }
+    if ($Bound['Labels']) { Assert-UDGanttLabel -Labels $Bound['Labels'] }
     if ($Bound['Start'] -and $Bound['End'] -and $Bound['End'] -lt $Bound['Start']) { throw [System.ArgumentException]::new('-End lies before -Start.', 'End') }
 }

@@ -40,9 +40,7 @@ Describe 'Gantt demo module' {
             if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-            $global:GanttDemoToasts = [System.Collections.Generic.List[string]]::new()
-            function global:Show-UDToast { param($Message) $global:GanttDemoToasts.Add($Message) }
-            foreach ($name in 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn') { Set-Item -Path "function:global:$name" -Value { } }
+            foreach ($name in 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn') { Set-Item -Path "function:global:$name" -Value { } }
             function global:New-UDTable { param($Id, $Data) @{ Table = $Id; Data = $Data } }
             & $script:gantt { function script:Set-UDElement { param($Id, $Properties) $global:GanttDemoSent = @{ Id = $Id; Properties = $Properties } } }
             $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
@@ -71,7 +69,7 @@ Describe 'Gantt demo module' {
         AfterAll {
             foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
             & $script:gantt { Remove-Item -Path 'function:Set-UDElement' -ErrorAction Ignore }
-            Remove-Variable -Scope Global -Name GanttDemoToasts, GanttDemoSent, EventData -ErrorAction Ignore
+            Remove-Variable -Scope Global -Name GanttDemoSent, EventData -ErrorAction Ignore
             Remove-PSDrive -Name Session -ErrorAction Ignore
         }
 
@@ -108,17 +106,16 @@ Describe 'Gantt demo module' {
             @($script:plan.Tasks.Values | Where-Object Parent -EQ 'build' | Sort-Object Order).Id | Should -Be 'cluster', 'backup', 'rack', 'failover'
         }
         It 'refuses <why> and saves nothing of the change' -ForEach @(
-            @{ why = 'a date that is none'; with = @{ start = 'soon' } }
-            @{ why = 'an end before the start'; with = @{ start = '2027-02-05'; end = '2027-02-01' } }
-            @{ why = 'a task below itself'; with = @{ parent = 'rack' } }
-            @{ why = 'an unknown parent'; with = @{ parent = 'nowhere' } }
-            @{ why = 'an unknown type'; with = @{ type = 'party' } }
-            @{ why = 'a title without text'; with = @{ title = ' ' } }
-            @{ why = 'an unknown task'; with = @{ id = 'nowhere' } }
+            @{ why = 'a date that is none'; with = @{ start = 'soon' }; text = 'That is no date.' }
+            @{ why = 'an end before the start'; with = @{ start = '2027-02-05'; end = '2027-02-01' }; text = 'The end lies before the start.' }
+            @{ why = 'a task below itself'; with = @{ parent = 'rack' }; text = 'A task cannot stand there.' }
+            @{ why = 'an unknown parent'; with = @{ parent = 'nowhere' }; text = 'A task cannot stand there.' }
+            @{ why = 'an unknown type'; with = @{ type = 'party' }; text = 'That type is unknown.' }
+            @{ why = 'a title without text'; with = @{ title = ' ' }; text = 'A title has 1 to 100 characters.' }
+            @{ why = 'an unknown task'; with = @{ id = 'nowhere' }; text = 'That task is gone.' }
         ) {
             $before = $script:plan.Tasks['cluster'].Title
-            { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw
-            $global:GanttDemoToasts[-1] | Should -Not -BeNullOrEmpty -Because 'the app says why'
+            { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw $text -Because 'PSU shows the text to the reader'
             $script:plan.Tasks['cluster'].Title | Should -Be $before
         }
         It 'adds a task beside another one, copies one, and sends the plan back' {
