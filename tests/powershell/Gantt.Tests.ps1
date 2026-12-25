@@ -89,13 +89,6 @@ Describe 'New-UDGantt' {
     It 'names the column whose width is no number' {
         { New-UDGantt -Columns @{ cost = @{ width = 'wide' } } } | Should -Throw '-Columns: width of the column cost is a number of pixels.*'
     }
-    It 'sends one task, one plain row and no task as a list' {
-        (ToJson (New-UDGantt -Tasks (One | ConvertTo-UDGanttData)).tasks) | Should -BeLike '`[{*}`]'
-        (ToJson (New-UDGantt -Tasks (One | ConvertTo-UDGanttData | Where-Object id -EQ '1')).tasks) | Should -BeLike '`[{*}`]'
-        (ToJson (New-UDGantt -Tasks (One)).tasks) | Should -BeLike '`[{*}`]'
-        (ToJson (New-UDGantt -Tasks (@() | ConvertTo-UDGanttData)).tasks) | Should -Be '[]'
-        (ToJson (New-UDGantt -Tasks (Row @{ Id = 1 }) -WarningAction SilentlyContinue).tasks) | Should -Be '[]'
-    }
     It 'keeps a further column of -Columns for rows it converts itself' {
         $c = New-UDGantt -Tasks (Row @{ Id = 1; Title = 'x'; Start = '2027-01-04'; Owner = 'Kim'; Secret = 'no' }) -Columns title, owner
         (ToJson $c.tasks) | Should -Match '"fields":\{"owner":"Kim"\}'
@@ -125,6 +118,8 @@ Describe 'New-UDGantt' {
     }
     It 'warns about an id that rows of <name> have, once' -ForEach @(
         @{ name = 'two lists'; tasks = { (One | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'two lists with an empty one between them'; tasks = { (One | ConvertTo-UDGanttData), (@() | ConvertTo-UDGanttData), (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
+        @{ name = 'a filtered list and another'; tasks = { @(One | ConvertTo-UDGanttData | Where-Object id -EQ '1') + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'two lists joined'; tasks = { (One | ConvertTo-UDGanttData) + (One | ConvertTo-UDGanttData) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'a list and plain rows'; tasks = { @(One | ConvertTo-UDGanttData) + (One) }; warning = '-Tasks: rows of different lists have the same id*: 1. *' }
         @{ name = 'one list'; tasks = { (One), (One) | ConvertTo-UDGanttData }; warning = 'ConvertTo-UDGanttData: 1 row(s) with an id another row has*' }
@@ -177,6 +172,24 @@ Describe 'Set-UDGanttData' {
     It 'sends a new value with each -Reload' {
         Set-UDGanttData -Id 'plan' -Reload; $first = (Sent).properties.reload
         Set-UDGanttData -Id 'plan' -Reload; (Sent).properties.reload | Should -Not -Be $first
+    }
+    It 'sends <name> as a list of <count> to the chart and to -Tasks of Set-UDGanttData' -ForEach @(
+        @{ name = 'no task'; count = 0; tasks = { @() | ConvertTo-UDGanttData } }
+        @{ name = 'one task'; count = 1; tasks = { Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData } }
+        @{ name = 'several tasks'; count = 2; tasks = { (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 2; Start = '2027-01-01' }) | ConvertTo-UDGanttData } }
+        @{ name = 'one plain row'; count = 1; tasks = { Row @{ Id = 1; Start = '2027-01-01' } } }
+        @{ name = 'no task behind a filter'; count = 0; tasks = { Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData | Where-Object id -EQ 'x' } }
+        @{ name = 'one task behind a filter'; count = 1; tasks = { (Row @{ Id = 1; Start = '2027-01-01' }), (Row @{ Id = 2; Start = '2027-01-01' }) | ConvertTo-UDGanttData | Where-Object id -EQ '2' } }
+        @{ name = 'an empty list between others'; count = 2; tasks = { (Row @{ Id = 1; Start = '2027-01-01' } | ConvertTo-UDGanttData), (@() | ConvertTo-UDGanttData), (Row @{ Id = 2; Start = '2027-01-01' } | ConvertTo-UDGanttData) } }
+    ) {
+        $given = & $tasks
+        $sent = (New-UDGantt -Tasks $given).tasks
+        , $sent | Should -BeOfType [array]
+        $sent | Should -HaveCount $count
+        Set-UDGanttData -Id 'plan' -Tasks $given
+        $new = (Sent).properties.tasks
+        , $new | Should -BeOfType [array]
+        $new | Should -HaveCount $count
     }
     It 'refuses a call without data' {
         { Set-UDGanttData -Id 'plan' } | Should -Throw 'Give -Tasks, -Links, -Markers or -Reload.'
