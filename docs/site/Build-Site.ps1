@@ -6,7 +6,7 @@
     script that draws the charts. Zensical then builds the site from docs/ (zensical build).
 .DESCRIPTION
     Runs every example in examples*.ps1 outside PSU with the real New-UDEChart, New-UDPerspective,
-    New-UDPivotReport, New-UDEventCalendar, New-UDSurvey, New-UDTour or the media module's commands. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
+    New-UDPivotReport, New-UDEventCalendar, New-UDSurvey, New-UDGantt, New-UDTour or the media module's commands. What PSU provides is replaced by stubs: its [Endpoint] type, New-UDDynamic (draws
     its -Content), the components a tour points at (TourExample.ps1), a signed-in reader ($User, $Roles) and the app's $Repository. Invoke-RestMethod
     answers from the snapshots in data/ (see data/SOURCES.md), so the build needs no network and the
     examples still show the real call. It writes, all of it generated and not committed:
@@ -17,7 +17,7 @@
     - docs/site/generated/reference/<command>.md: the parameters of every exported command, from the
       comment-based help; included by the reference pages.
     - docs/assets/charts/: charts.js (webpack, the modules' own React components), its lazy
-      Perspective, pivot, event calendar, survey, media and tour chunks and examples.json (the props of every example).
+      Perspective, pivot, event calendar, survey, Gantt, media and tour chunks and examples.json (the props of every example).
     - docs/assets/images/: the screenshots from assets/ that the pages show, the icon the site uses
       as logo and favicon, and the social preview its Open Graph tags name (overrides/main.html).
     - docs/robots.txt: allows every page and names the sitemap, from site_url in zensical.toml.
@@ -167,7 +167,7 @@ foreach ($example in (Get-ChildItem -Path $site -Filter 'examples*.ps1' | Sort-O
         # here the variables of the example still exist, which its list scripts use
         if ($component.type -eq 'ud-survey') { Get-SurveyListAnswer -Component $component }
     }
-    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-eventcalendar' { 'eventcalendar' } 'ud-survey' { 'survey' } { $_ -in $mediaTypes } { $_ } 'tour-page' { 'tour' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
+    $component = switch ($props.type) { 'ud-perspective' { 'perspective' } 'ud-eventcalendar' { 'eventcalendar' } 'ud-survey' { 'survey' } 'ud-gantt' { 'gantt' } { $_ -in $mediaTypes } { $_ } 'tour-page' { 'tour' } 'ud-pivot-report' { 'pivot' } 'ud-pivot-placeholder' { 'pivot-placeholder' } default { 'echarts' } }
     foreach ($key in 'assetId', 'isPlugin', 'type') { $props.Remove($key) }
     # a fixed id per example, so the page is the same on every build
     $props['id'] = "example-$id"
@@ -195,7 +195,7 @@ if ($twice) { throw "Examples included more than once: $($twice -join ', ')" }
 # navigation and of each page (examples/more-<module>.md); examples under one heading share its entry
 $navOrder = (Select-String -LiteralPath (Join-Path $repo 'zensical.toml') -Pattern '=\s*"([^"]+\.md)"').Matches | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
 $listed = @{}
-$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @(); survey = @(); media = @(); tour = @() }
+$moreToTry = [ordered]@{ echarts = @(); pivot = @(); eventcalendar = @(); perspective = @(); survey = @(); media = @(); gantt = @(); tour = @() }
 foreach ($page in $navOrder) {
     $heading = $null
     foreach ($line in Get-Content -LiteralPath (Join-Path $docs $page)) {
@@ -256,6 +256,9 @@ try {
         # Swiper, Video.js and the others the same way, from the media module's node_modules
         npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.Media')
         if ($LASTEXITCODE -ne 0) { throw ('npm ci (Media) failed ({0})' -f $LASTEXITCODE) }
+        # SVAR React Gantt the same way, from the Gantt module's node_modules
+        npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.Gantt')
+        if ($LASTEXITCODE -ne 0) { throw ('npm ci (Gantt) failed ({0})' -f $LASTEXITCODE) }
         # driver.js the same way, from the tour module's node_modules
         npm ci --no-audit --no-fund --ignore-scripts --prefix (Join-Path $modulesDir 'PowerShellUniversal.Component.Tour')
         if ($LASTEXITCODE -ne 0) { throw ('npm ci (Tour) failed ({0})' -f $LASTEXITCODE) }

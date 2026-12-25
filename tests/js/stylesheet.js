@@ -26,13 +26,14 @@ export function declarations(text) {
     return out;
 }
 
-const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|navy|teal)\b/i;
+const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((?!from var\(\))|\b(?:white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|navy|teal)\b/i;
 const LENGTH = /(?<![\w-])-?\d*\.?\d+(?:px|rem|em|%|vh|vw|vmin|vmax|ch|ex|pt|cm|mm|in|deg|ms|s)\b/g;
 const SHAPES = new Set(["1px", "50%", "-50%", "100%"]);
 const UNITLESS = new Set(["font-weight", "opacity", "line-height", "z-index"]);
 
 /**
- * What in a stylesheet is a literal outside the default declarations: one line per finding.
+ * What in a stylesheet is a literal outside the default declarations: one line per finding. A colour made
+ * from a token, lab(from var(...) ...), is none.
  * @param {string} prefix the default declarations, such as "--psu-default-calendar-"
  * @param {string} hidden the class of the visually hidden helper, whose sizes are no theme values
  */

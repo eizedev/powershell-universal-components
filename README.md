@@ -8,7 +8,7 @@
 <p align="center">
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
-  charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
+  charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
   fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, carousels, galleries, key figures and videos, and guided tours.
 </p>
 
@@ -100,6 +100,20 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 - [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
 - Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
 
+### Gantt
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-days-dark.png"><img src="docs/assets/gantt-days-light.png" alt="Gantt: a change as a short plan in days, with what comes before and after it" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-plan-dark.png"><img src="docs/assets/gantt-plan-light.png" alt="Gantt: a server migration over four months, with phases, dependencies, owners and progress" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-roadmap-dark.png"><img src="docs/assets/gantt-roadmap-light.png" alt="Gantt: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel" width="100%"></picture>
+
+`New-UDGantt` is a Gantt chart and roadmap on [SVAR React Gantt](https://github.com/svar-widgets/react-gantt). Readers
+drag bars, draw dependencies and fill in a form, and your script saves each change. Export to XLSX, CSV, and JSON.
+
+- [Try it live](https://powershell-universal-components.eize.dev/try/#gantt) · [Docs](https://powershell-universal-components.eize.dev/gantt/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt)
+- Showcase app with a change in days, a migration to edit, a rollout in rings and a roadmap: [Docs](https://powershell-universal-components.eize.dev/gantt/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo)
+
 ### Tour
 
 `New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
@@ -146,7 +160,7 @@ New-UDApp -Title 'Commands' -Content {
 }
 ```
 
-With your own data, each module is one call. Perspective, EventCalendar and Survey install the same way, as
+With your own data, each module is one call. Perspective, EventCalendar, Gantt and Survey install the same way, as
 `PowerShellUniversal.Component.<Name>`:
 
 ```powershell
@@ -156,6 +170,7 @@ New-UDEChart -Data $tickets -Type bar -X Team -GroupBy Priority -Aggregate Count
 New-UDPivotReport -Id 'tickets' -Data $tickets
 New-UDPerspective -Data $tickets -GroupBy Team -SplitBy Priority -Columns Id -Aggregates @{ Id = 'count' }
 New-UDEventCalendar -Events ($tickets | ConvertTo-UDEventCalendarData -Start Opened -End Due) -View DayGridMonth
+New-UDGantt -Tasks ($tickets | ConvertTo-UDGanttData -Start Opened -End Due -Type Priority)
 New-UDNumber -Value $tickets.Count -Label 'Tickets'
 
 # a form works the other way: your script gets the answers

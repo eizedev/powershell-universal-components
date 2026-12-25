@@ -26,6 +26,12 @@ export const isFailure = (answer) => partsOf(answer).some((part) => part.type ==
  */
 export const notRun = (answer) => Boolean(answer && typeof answer === "object" && !Array.isArray(answer) && !Object.keys(answer).length);
 
+/**
+ * The rows a script returned. PSU sends a script's output as one array, so the one array a
+ * ConvertTo-UD*Data command returns arrives inside another: nested arrays are joined into one list.
+ */
+export const rowsOf = (answer) => (Array.isArray(answer) ? answer.flat() : []);
+
 /** Runs an endpoint prop and parses its answer; a rejected call counts as a failed script. */
 export async function callEndpoint(endpoint, payload, parse = JSON.parse) {
     if (typeof endpoint !== "function") return null;

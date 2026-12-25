@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, and guided tours.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, and guided tours.
 ---
 
 # Components for PowerShell Universal apps
@@ -21,6 +21,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
 - [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
+- [**Gantt**](gantt/index.md)<br>`New-UDGantt`: a plan with dependencies and a roadmap that readers can edit.
 - [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
 
 </div>
@@ -183,6 +184,32 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 
 [Media overview](media/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](media/demo.md){ .md-button }
+
+## Gantt
+
+`New-UDGantt` puts [SVAR React Gantt](https://github.com/svar-widgets/react-gantt) into an app: a plan with phases,
+dependencies and milestones beside its table, and the same tasks as a roadmap. Readers can edit it, and your
+script saves each change.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Gantt
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
+
+A short plan in days, one over months, and a roadmap over the quarters:
+
+![The Gantt chart in the light theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-light.png#only-light)
+![The Gantt chart in the dark theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-dark.png#only-dark)
+
+![The Gantt chart in the light theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-light.png#only-light)
+![The Gantt chart in the dark theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-dark.png#only-dark)
+
+![The Gantt chart in the light theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-light.png#only-light)
+![The Gantt chart in the dark theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-dark.png#only-dark)
+
+[Gantt overview](gantt/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](gantt/demo.md){ .md-button }
 
 ## Tour
 

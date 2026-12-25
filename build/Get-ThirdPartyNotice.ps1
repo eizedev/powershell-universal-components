@@ -10,7 +10,8 @@
     copy. Each runtime package (not dev) contributes a header line and its LICENSE and NOTICE files.
     For a package that ships none, build/licenses/<package>.txt holds the licence of its source
     repository: a first line "Version: <version>", a line "Source: <address>" whose path names that
-    version (/<version>/ or /v<version>/), then the text. When either is not the locked version, the
+    version (/<version>/ or /v<version>/), then the text (<package>@<version>.txt for a second
+    version of a package in the lock file). When either is not the locked version, the
     build stops, so the licence is checked again after an update. Without such a file, the notice
     uses the licence its package.json names. An optional package that is not installed
     (one for another platform) is not in the bundle and is left out. Any other package that is in the
@@ -45,6 +46,9 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     '{0} {1} ({2})' -f ($entry.Key -replace '^.*node_modules/', ''), $entry.Value.version, $entry.Value.license
     '=' * 78
     $override = Join-Path $overrides "$($entry.Key -replace '^.*node_modules/', '').txt"
+    # a second version of a package in the lock file has a file of its own
+    $second = $override -replace '\.txt$', "@$($entry.Value.version).txt"
+    if (Test-Path -LiteralPath $second) { $override = $second }
     if ($files.Count -eq 0 -and (Test-Path -LiteralPath $override)) {
         $version, $licence = (Get-Content -LiteralPath $override -Raw) -split '\r?\n', 2
         $source = ($licence -split '\r?\n', 2)[0]

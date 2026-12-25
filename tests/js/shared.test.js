@@ -263,3 +263,13 @@ test("CSV with a resolver that does not know the format writes the value as text
     const line = toCsv([{ code: "A-1" }], [{ field: "code", format: "unknown" }], "en-US", () => null).split("\r\n")[1];
     assert.equal(line, "A-1");
 });
+
+test("a hand-over is taken once, by the same id, and forgotten when nobody takes it", async () => {
+    const { createHandOver } = await import("../../shared/js/handOver.js");
+    const kept = createHandOver();
+    kept.give("a", 1);
+    assert.deepEqual([kept.take("b"), kept.take("a"), kept.take("a")], [null, 1, null]);
+    kept.give("a", 2);
+    await new Promise((done) => setTimeout(done, 5));
+    assert.equal(kept.take("a"), null);
+});

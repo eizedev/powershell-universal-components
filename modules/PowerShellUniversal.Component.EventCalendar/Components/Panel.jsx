@@ -1,13 +1,13 @@
 import React from "react";
-import Blocks from "./Blocks";
+import DetailBlocks from "../../../shared/js/DetailBlocks";
+import DetailPanel, { DetailActions, DetailContent } from "../../../shared/js/DetailPanel";
+import History from "./History";
 import Icon from "./Icon";
 import { localeOf } from "./options.js";
 
 /*
- * The detail panel beside the calendar (below it in a narrow container): a head in the toolbar band
- * with the button that collapses the panel to a narrow strip, then the selected event's type, title,
- * time and blocks, what -DetailContent returned (PSU components, rendered by PSU), the buttons of
- * -Actions and Delete when -OnDelete is set.
+ * The detail panel (shared/js/DetailPanel.jsx) of the selected event: its type, title, time and blocks,
+ * what -DetailContent returned, the buttons of -Actions and Delete when -OnDelete is set.
  */
 function when(event, locale) {
     const options = event.allDay ? { dateStyle: "full" } : { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
@@ -34,34 +34,21 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
             <div className="udec-when">{when(event, locale)}</div>
             {x.subtitle && <div className="udec-when">{x.subtitle}</div>}
             {/* keyed by the event, so a block's own state (the run history's Tab stop) starts afresh */}
-            <Blocks key={event.id} blocks={x.details || []} labels={labels} onAction={onAction} />
-            {detail.failed && <p className="udec-notice" role="status">{labels.detailFailed}</p>}
-            {detail.content && <div className="udec-detail-content">{render(detail.content)}</div>}
-            {(actions.length > 0 || canDelete) && <div className="udec-actions">
-                {actions.map((a) => <button key={a.name} type="button" className="udec-button" onClick={() => onAction(a.name)}><Icon name={a.icon} />{a.text || a.name}</button>)}
+            <DetailBlocks key={event.id} prefix="udec" blocks={x.details || []} onAction={onAction}
+                history={{ title: labels.runs, render: (block) => <History block={block} labels={labels} /> }} />
+            <DetailContent prefix="udec" detail={detail} render={render} labels={labels} />
+            {(actions.length > 0 || canDelete) && <DetailActions prefix="udec" Icon={Icon} actions={actions} onAction={onAction}>
                 {canDelete && <button type="button" className="udec-button udec-button-danger" onClick={onDelete}><Icon name="trash" />{labels.delete}</button>}
-            </div>}
+            </DetailActions>}
         </>
     );
 }
 
 export default function Panel(props) {
-    const { event, notice, labels, collapsed, onCollapse, onClose } = props;
-    // one toggle in both states, at the same place in the head: React keeps the element, so the focus
-    // stays on it and its aria-expanded changes where a screen reader is
+    const { id, event, notice, labels, collapsed, onCollapse, onClose } = props;
     return (
-        <aside id={props.id} className={collapsed ? "udec-panel udec-panel-collapsed" : "udec-panel"} aria-label={labels.details}>
-            <div className="udec-panel-head">
-                {!collapsed && <span className="udec-panel-name">{labels.details}</span>}
-                {!collapsed && event && <button type="button" className="udec-close" aria-label={labels.close} title={labels.close} onClick={onClose}><Icon name="x" /></button>}
-                <button type="button" className="udec-close udec-panel-toggle" aria-expanded={!collapsed} aria-label={collapsed ? labels.expand : labels.collapse}
-                    title={collapsed ? labels.expand : labels.collapse} onClick={() => onCollapse(!collapsed)}><Icon name="panel" /></button>
-            </div>
-            {!collapsed && (
-                <div className={event ? "udec-panel-body" : "udec-panel-body udec-panel-empty"} aria-live="polite">
-                    {event ? <Details {...props} /> : <p>{notice || labels.empty}</p>}
-                </div>
-            )}
-        </aside>
+        <DetailPanel prefix="udec" Icon={Icon} id={id} labels={labels} collapsed={collapsed} onCollapse={onCollapse} onClose={onClose} empty={notice || labels.empty}>
+            {event && <Details {...props} />}
+        </DetailPanel>
     );
 }

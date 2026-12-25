@@ -2,18 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { labelsOf } from "./labels.js";
-import { typeList, typeOf } from "./types.js";
+import { typeList, typeOf } from "../../../shared/js/typeList.js";
 import { currentRows, eventPayload, passes, toCalendarEvents, toCalendarResources } from "./events.js";
 import { calendarOptions, viewList } from "./options.js";
 import { timeZoneOf } from "./dates.js";
 import { createCallbacks } from "./handlers.js";
 import { useCalendar } from "./useCalendar.js";
-import { useDetailContent } from "./useDetailContent.js";
-import { useFrame } from "./useFrame.js";
+import { useDetailContent } from "../../../shared/js/useDetailContent.js";
+import { useFrame } from "../../../shared/js/useFrame.js";
 import { useCommands } from "./useCommands.js";
 import { useDelete } from "./useDelete.js";
 import { useSelection } from "./useSelection.js";
-import { DataBar, ViewBar } from "./Toolbar";
+import DataBar from "../../../shared/js/DataBar";
+import Icon from "./Icon";
+import ViewBar from "./Toolbar";
 import { useNavigation } from "./useNavigation.js";
 import { useStatus } from "./useStatus.js";
 import Panel from "./Panel";
@@ -129,7 +131,7 @@ export default function EventCalendar(props) {
     return (
         <div id={props.id} ref={root} className={["ud-eventcalendar", "udec", props.className].filter(Boolean).join(" ")}
             style={props.style} data-enlarged={frame.enlarged ? "" : undefined}>
-            <DataBar labels={labels} search={props.search === true} query={query} onQuery={setQuery}
+            <DataBar prefix="udec" Icon={Icon} labels={labels} search={props.search === true} query={query} onQuery={setQuery}
                 types={props.typeFilter === true ? types : []} hidden={hidden} onToggle={toggle}
                 formats={formats} onExport={onExport} frame={frame} />
             <div className="udec-body" data-collapsed={frame.collapsed && props.panel !== false ? "" : undefined}

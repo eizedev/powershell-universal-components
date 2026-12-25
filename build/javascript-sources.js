@@ -6,4 +6,4 @@
 export const LANGUAGE_OPTIONS = Object.freeze({ ecmaVersion: "latest", sourceType: "module", parserOptions: Object.freeze({ ecmaFeatures: Object.freeze({ jsx: true }) }) });
 
 /** The code each module ships to the browser: its components and what the modules share. .jscpd.json names the same folders. */
-export const SOURCES = Object.freeze(["modules/*/Components/**/*.{js,jsx}", "shared/js/**/*.js"]);
+export const SOURCES = Object.freeze(["modules/*/Components/**/*.{js,jsx}", "shared/js/**/*.{js,jsx}"]);

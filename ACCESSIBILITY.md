@@ -61,6 +61,13 @@ Each module wraps a library and offers what that library offers.
   - The video player has buttons and keys for play, sound and full screen, and shows subtitles where the app gives them.
   - Nothing rolls, slides or starts by itself for readers who asked for reduced motion.
   - `New-UDCarouselSlide` warns about a picture without `-Alt`, and `New-UDGalleryImage` asks for it.
+- **Gantt** ([Gantt charts](https://powershell-universal-components.eize.dev/gantt/)):
+  - The arrow keys select a task and open or close a phase, Enter opens its details, and keys move, copy and delete it
+    ([Keys](https://powershell-universal-components.eize.dev/gantt/readers/#keys)).
+  - Dates, parent, type and dependencies can all be changed in a form, without a pointer.
+  - The form and the question before a delete are dialogs of the browser. They hold the focus and give it back.
+  - A task whose dates do not fit its dependencies has a sign with a text, not only a colour.
+  - Status lines say that a search found nothing, that a change is being saved, and that it failed.
 - **Tour**: `New-UDTour` moves the focus into its window with each step and back at the end. The arrow
   keys lead through it, Escape ends it, and messages are marked up for screen readers
   ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/tour/themes/#keyboard-and-screen-readers)).
@@ -99,6 +106,9 @@ The PowerShell Universal versions and browsers under
 - The survey form is not tested with a screen reader. The field types that only a definition offers, such as a drawn
   signature, a ranking or a matrix, are not checked with a keyboard either.
 - The media components are not tested with a screen reader.
+- The Gantt chart is not tested with a screen reader. Its right-click menu is for a pointer only; everything in it also has
+  a key, a button or a field in the form.
+- On a phone, a long title in the Gantt chart's table is cut off. The detail panel shows it in full.
 - The tour module is not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 

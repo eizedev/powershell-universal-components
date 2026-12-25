@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel and a guided tour to click, filter and fill in."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel, a Gantt chart and a guided tour to click, filter and fill in."
 hide:
   - toc
 ---
@@ -80,6 +80,17 @@ What do our sites look like? Go on with the arrows, the dots or your finger.
 [The code and how it works](media/carousel.md#what-do-our-sites-look-like) · [Media overview](media/index.md)
 
 --8<-- "examples/more-media.md"
+
+## Gantt
+
+What has to happen before the new cluster goes live? Click a step to see what it waits for, or switch to Roadmap for
+the phases.
+
+<div class="psu-example" data-example="what-has-to-happen-before-the-new-cluster-goes-live" data-select="Set up the cluster"></div>
+
+[The code and how it works](gantt/index.md#what-has-to-happen-before-the-new-cluster-goes-live) · [Gantt overview](gantt/index.md)
+
+--8<-- "examples/more-gantt.md"
 
 ## Tour
 

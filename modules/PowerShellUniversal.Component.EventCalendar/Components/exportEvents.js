@@ -1,6 +1,6 @@
 import { toCsv, toXlsxBytes, download, safeFileName } from "../../../shared/js/exporter.js";
 import { toIcs } from "./ics.js";
-import { blockSummary } from "./blockData.js";
+import { blockSummary } from "../../../shared/js/blockData.js";
 import { wallClock } from "./events.js";
 
 /*

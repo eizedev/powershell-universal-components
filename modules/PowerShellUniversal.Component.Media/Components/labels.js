@@ -1,7 +1,6 @@
-/*
- * The texts of the components' own controls in English and German; -Labels replaces any of them. Other
- * languages show the English ones.
- */
+import { createLabels } from "../../../shared/js/labels.js";
+
+// the texts of the components' own controls; -Labels replaces any of them (shared/js/labels.js)
 const ENGLISH = Object.freeze({
     carousel: "Carousel",
     previous: "Previous slide",
@@ -81,26 +80,5 @@ const GERMAN = Object.freeze({
 /** The names -Labels takes. */
 export const LABEL_KEYS = Object.freeze(Object.keys(ENGLISH));
 
-function isLocale(locale) {
-    try {
-        return Boolean(locale) && Intl.getCanonicalLocales(locale).length === 1;
-    } catch {
-        return false;
-    }
-}
-
-/** The locale of a component: -Locale, or the browser's when there is none or it is not one. */
-export const localeOf = (locale) => (isLocale(locale) ? locale : (typeof navigator !== "undefined" && navigator.language) || "en-US");
-
-/** The texts for a locale, with those of -Labels, whose keys PSU may send in any case. */
-export function labelsOf(locale, own) {
-    const labels = { ...(/^de\b/i.test(localeOf(locale)) ? GERMAN : ENGLISH) };
-    for (const [key, value] of Object.entries(own || {})) {
-        const name = LABEL_KEYS.find((k) => k.toLowerCase() === key.toLowerCase());
-        if (name && value) labels[name] = String(value);
-    }
-    return labels;
-}
-
-/** "Slide {number} of {count}" with the values filled in. */
-export const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? String(values[key]) : all));
+export const labelsOf = createLabels(ENGLISH, GERMAN);
+export { fill, localeOf } from "../../../shared/js/labels.js";

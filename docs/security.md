@@ -24,7 +24,7 @@ elsewhere.
 
 - the data (`-Data`): the components show its values as text and never run them as HTML or code
 - what comes back from the browser: a view from a link, the address bar or a save, and `$EventData`
-  (which the app checks as well)
+  (a component checks no rights: the app's script does)
 - the content of a survey definition: its HTML is shown without scripts, forms and styles, and its
   expressions are read by SurveyJS, never run as code. Still, take definitions only from people you trust: one can
   read `-Context` and send GET requests as the reader ([What a definition may do](survey/schema.md#what-a-definition-may-do))
@@ -42,8 +42,8 @@ token for any user, within the issuer's scopes
 ## CSV export
 
 A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a formula, and may split a text at a
-comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts and Event calendar
-modules writes a `'` where a text could run as a formula:
+comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts, Event calendar
+and Gantt modules writes a `'` where a text could run as a formula:
 
 - before a text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, but not before a number such as `-5` or
   `+49 30 1234567`. A list line `- Milk` and a name `@anna` get one too;
@@ -79,10 +79,12 @@ the most an Excel cell holds.
   `-AllowedUrl` limits it; an allowed server may redirect elsewhere ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
   commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
   opens only when a reader clicks it.
+- **Gantt** calls only its app's own script blocks (events, `-LoadTasks`, `-LoadChildren`, `-DetailContent`); links in
+  the detail panel open when a reader clicks them.
 - **Tour** calls only the PSU server. An app's own `-Content` can load more, such as pictures.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media and tour showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt and tour showcases make none.
 
 ## Each module
 
@@ -92,4 +94,5 @@ the most an Excel cell holds.
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
 - [Survey: security](survey/events.md#security), [what a definition may do](survey/schema.md#what-a-definition-may-do)
 - [Media: where pictures may come from](media/pictures.md#where-pictures-may-come-from)
+- [Gantt: security](gantt/events.md#security)
 - [Tour: security](tour/events.md#security)

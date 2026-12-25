@@ -87,7 +87,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
+        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Gantt", "PowerShellUniversal.Component.Gantt.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,6 +113,9 @@ jobs:
       - name: EventCalendar still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.EventCalendar'
         run: node build/test-without-skips.js tests/js/eventcalendar-upstream.test.js
+      - name: SVAR React Gantt still offers what the Gantt module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Gantt'
+        run: node build/test-without-skips.js tests/js/gantt-upstream.test.js
       - name: Survey form and the showcase's conditions on the module's survey-core, and what the module takes from it (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Survey'
         run: node build/test-without-skips.js tests/js/survey-form.test.js tests/js/survey-answers.test.js tests/js/survey-addresses.test.js tests/js/survey-upstream.test.js tests/js/survey-demo-rows.test.js
@@ -207,7 +210,7 @@ jobs:
     # version must be the one of @playwright/test in package-lock.json; tests/js/ci.test.js checks that.
     needs: site
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --user 1001
