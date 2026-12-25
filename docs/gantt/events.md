@@ -33,7 +33,7 @@ longer. `changes` holds all of them, so save that list:
 New-UDGantt -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData) -OnChange {
     $ErrorActionPreference = 'Stop'    # see When a script fails
     foreach ($id in @($EventData.changes.id) + @($EventData.changes.parent)) {
-        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }    # your own check, see Security
+        if ($null -ne $id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }    # your own check, see Security
     }
     foreach ($task in $EventData.changes) {
         $end = $task.end ? [datetime]$task.end : $null    # a milestone has none
@@ -65,7 +65,7 @@ its own. The chart shows the task once you send the tasks back:
 -OnCreate {
     $ErrorActionPreference = 'Stop'
     foreach ($id in $EventData.parent, $EventData.target, $EventData.copyOf) {
-        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
+        if ($null -ne $id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
     }
     Add-Step -Title $EventData.title -Start $EventData.start -End $EventData.end -Parent $EventData.parent -Kind $EventData.kind -Type $EventData.type
     Set-UDGanttData -Id 'plan' -Tasks (Get-Step | ConvertTo-UDGanttData)
@@ -85,8 +85,8 @@ the question off.
 -OnDelete {
     $ErrorActionPreference = 'Stop'
     $ids = Get-StepBranch -Id $EventData.id    # the task and all below it, from your store
-    foreach ($id in @($ids) + @($EventData.changes.id)) {
-        if ($id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
+    foreach ($id in @($ids) + @($EventData.changes.id) + @($EventData.changes.parent)) {
+        if ($null -ne $id -and -not (Test-StepAccess -Id $id)) { throw 'No access' }
     }
     Save-Step -Changes $EventData.changes      # such as a phase that is shorter now
     Remove-Step -Id $ids
@@ -181,10 +181,10 @@ put it where it belongs.
 
 | Event | What to check |
 | --- | --- |
-| `-OnChange` | every `id` in `changes` and its `parent` |
+| `-OnChange` | every `id` in `changes` and its `parent`; the `id` beside `index` when you save the order |
 | `-OnCreate` | `parent` and `target`; for `copyOf`, that the reader may see that task and every task you copy with it |
 | `-OnDelete` | `id` and every task below it in your store, `children` and `notLoaded` if you use them, and `changes` as above |
-| `-OnLinkChange` | for `update` and `delete`, both ends of the dependency your store has under `id`; for `add` and `update`, also `source` and `target` |
+| `-OnLinkChange` | for `update` and `delete`, both ends of the dependency your store has under `id`; for `add` and `update`, also `source` and `target`; for `add`, that your store has no dependency under `id` yet |
 | `-OnTaskClick`, `-DetailContent`, `-LoadChildren` | that the reader may see the task `id` |
 | `-OnAction` | that `action` is one you declared, and that the reader may use it on `task` |
 

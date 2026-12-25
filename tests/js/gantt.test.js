@@ -201,6 +201,12 @@ test("the schema refuses what the export does not write", () => {
     assert.ok(!validate({ ...data, extra: 1 }));
 });
 
+test("a kind and a progress that are none do not reach a class or a style", () => {
+    const [task] = toTasks([{ id: "x", title: "X", kind: '"><b>', start: "2027-01-04", end: "2027-01-05", progress: "50%;background:url(x)" }], []);
+    assert.deepEqual([task.type, task.progress], ["task", 0]);
+    assert.deepEqual([-5, 250].map((progress) => toTasks([{ id: "x", start: "2027-01-04", progress }], [])[0].progress), [0, 100]);
+});
+
 test("the CSV names the columns as the app does and guards formulas", () => {
     const rows = toTasks([{ id: "x", title: "=HYPERLINK(1)", start: "2027-01-04", end: "2027-01-05", fields: { owner: "+SUM(1)" } }], []);
     const { data, name } = file("csv", rows, { columns: [{ name: "Owner", label: "Who" }], fileName: "a/b" });
@@ -232,7 +238,7 @@ function fakeSvar(tasks, links = []) {
 function editable(tasks, links = [], context = {}) {
     const reports = [];
     const nothing = () => {};
-    const latest = { current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, ended: nothing, loading: nothing, given: { links, waits: new Map() }, ...context } };
+    const latest = { current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, known: nothing, select: nothing, reveal: nothing, began: nothing, refused: nothing, makeRoom: nothing, ended: nothing, loading: nothing, given: { links, waits: new Map() }, ...context } };
     const plan = createPlan(latest);
     const svar = fakeSvar(tasks, links.map((l) => ({ ...l })));
     plan.init(svar);
@@ -296,6 +302,39 @@ function answered(tasks, props = {}) {
 }
 const OK = "[]";
 const flat = () => toTasks(ROWS.map((r) => ({ ...r, parent: null, dependsOn: [] })), TYPES);
+
+test("nothing changes without the handler that saves it", async () => {
+    const links = [{ id: "l", source: "a", target: "b", type: "e2s" }];
+    const asked = [];
+    const context = { props: {}, ask: () => asked.push("ask"), askNew: () => asked.push("new"), edit: () => asked.push("edit") };
+    const { svar, reports, settled } = editable(flat(), links, context);
+    const seen = () => JSON.stringify([svar.serialize(), svar.getState().links]);
+    const before = seen();
+    for (const [action, data] of [
+        ["update-task", { id: "a", task: { text: "New" } }], ["move-task", { id: "a", mode: "down" }], ["indent-task", { id: "b", mode: true }], ["delete-task", { id: "a" }],
+        ["add-task", { target: "a" }], ["copy-task", { id: "a", target: "a" }], ["show-editor", { id: "a" }],
+        ["add-link", { link: { source: "b", target: "m", type: "e2s" } }], ["update-link", { id: "l", link: { type: "s2s" } }], ["delete-link", { id: "l" }]
+    ]) svar.exec(action, data);
+    await settled();
+    assert.deepEqual([seen(), asked, reports], [before, [], []]);
+});
+
+test("a dependency that closes a circle is not drawn, and the reader learns why", () => {
+    const said = [];
+    const { svar } = editable(flat(), [{ id: "l", source: "a", target: "b", type: "e2s" }], { props: { onLinkChange: () => OK }, say: (text) => said.push(text) });
+    svar.exec("add-link", { link: { source: "b", target: "a", type: "e2s" } });
+    assert.deepEqual([svar.getState().links.length, said], [1, ["linkCircle"]]);
+});
+
+test("a change is not taken for saved when PSU did not run the script", async () => {
+    const { svar, calls, tasks, outcomes, settled } = answered(flat());
+    svar.exec("update-task", { id: "a", task: { text: "First" } });
+    await settled();
+    calls[0].done("{}");
+    await settled();
+    assert.equal(outcomes[0].saved, false);
+    assert.equal(byId(tasks, "a").text, "Build");
+});
 
 test("while a change is saved no other one begins, and a failed one goes back", async () => {
     const { svar, plan: chart, calls, refused, tasks, outcomes, settled } = answered(flat());
@@ -390,7 +429,7 @@ test("the form learns whether its scripts ran, that its task is gone, and that i
     const tasks = flat();
     const answers = [FAILED, OK];
     const { plan: chart } = editable(tasks, [], { props: { onChange: () => answers.shift() } });
-    const context = { text: (key) => key, types: TYPES };
+    const context = { text: (key) => key, types: TYPES, makeRoom: () => {} };
     const form = formOf(byId(tasks, "a"), chart.read(), true);
     const save = (part) => saveForm(chart, form, { ...form, ...part }, context);
     assert.equal(await save({ title: "Other" }), "saveFailed");
@@ -574,4 +613,19 @@ test("the build escapes the ids in the selectors of the installed SVAR, and stop
         assert.equal(escaped.match(/\[data-[a-z-]+=["']?\$\{(?!CSS\.escape)/g), null);
         assert.throws(() => escapeIds.call({ resourcePath }, code.replace(/\[data-/, "[other-")), /check them and escapeIds\.cjs/);
     }
+});
+
+test("the module's own build has both loaders, and SVAR's stylesheets ask no other host", () => {
+    const require = createRequire(import.meta.url);
+    const { rules } = require("../../modules/PowerShellUniversal.Component.Gantt/webpack.config.js").module;
+    const loads = (file) => rules.filter((r) => r.test?.test?.(file)).map((r) => String(r.use?.loader ?? r.use));
+    const svar = fileURLToPath(new URL("../../modules/PowerShellUniversal.Component.Gantt/node_modules/@svar-ui/", import.meta.url));
+    assert.ok(loads(`${svar}react-gantt/dist/index.es.js`).some((use) => use.endsWith("escapeIds.cjs")));
+    const strip = require("../../modules/PowerShellUniversal.Component.Gantt/stripFontFaces.cjs");
+    for (const name of ["react-gantt", "react-core"]) {
+        const css = `${svar}${name}/dist/index.css`;
+        assert.ok(loads(css).some((use) => use.endsWith("stripFontFaces.cjs")), css);
+        assert.doesNotMatch(strip(readFileSync(css, "utf8")), /@font-face|url\(["']?https?:/);
+    }
+    assert.equal(strip('a{b:c}@font-face { src: url("https://x.test/f") }d{e:f}'), "a{b:c}d{e:f}");
 });

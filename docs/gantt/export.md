@@ -11,6 +11,8 @@ description: "Export from New-UDGantt: XLSX and CSV with one row per task, and J
 
 - An export holds the tasks the reader sees: after search and type filter, in the order of the plan. Tasks
   in closed phases are in it.
+- XLSX and CSV name the parent and the tasks a task depends on also when the search hides them. JSON leaves
+  dependencies on hidden tasks out.
 - From the roadmap, it holds the levels the roadmap shows.
 - Tasks of phases that were never opened (`-LoadChildren`) are missing. The chart says so.
 

@@ -157,6 +157,11 @@ Describe 'ConvertTo-UDGanttData' {
     It 'warns about a value the panel cannot show, and refuses details that are no dictionary' {
         $null = Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData -Details { @{ Odd = @{ name = 'x' } } } -WarningVariable warnings -WarningAction SilentlyContinue
         "$warnings" | Should -BeLike '*under: Odd.*'
+        $task = (Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData -WarningAction SilentlyContinue -Details {
+                @{ Code = { 'hidden source' }; Run = @{ text = 'Run'; action = { 'hidden source' } }; Rows = [pscustomobject]@{ Name = 'a'; Do = { 'hidden source' } } }
+            })[0]
+        ConvertTo-Json $task -Depth 9 | Should -Not -Match 'hidden source' -Because 'code never goes to the browser'
+        $task.details.label | Should -Be 'Rows'
         { Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData -Details { 'text' } } | Should -Throw '*must return a dictionary*'
     }
     It 'keeps a date far away and warns about it, and takes the years before 100 as no date' {

@@ -112,11 +112,21 @@ Describe 'Gantt demo module' {
             @{ why = 'an unknown parent'; with = @{ parent = 'nowhere' }; text = 'A task cannot stand there.' }
             @{ why = 'an unknown type'; with = @{ type = 'party' }; text = 'That type is unknown.' }
             @{ why = 'a title without text'; with = @{ title = ' ' }; text = 'A title has 1 to 100 characters.' }
+            @{ why = 'a title of more than 100 characters'; with = @{ title = 'x' * 101 }; text = 'A title has 1 to 100 characters.' }
+            @{ why = 'an unknown kind'; with = @{ kind = 'party' }; text = 'That kind is unknown.' }
+            @{ why = 'a date too far away'; with = @{ end = '9999-12-31' }; text = 'That date is too far away.' }
+            @{ why = 'a progress that is no number'; with = @{ progress = 'half' }; text = 'That is no number.' }
             @{ why = 'an unknown task'; with = @{ id = 'nowhere' }; text = 'That task is gone.' }
         ) {
             $before = $script:plan.Tasks['cluster'].Title
             { Invoke-Handler $script:charts.Migration 'onChange' @{ changes = @((Change 'cluster' @{ title = 'Changed' }), (Change 'rack' $with)) } } | Should -Throw $text -Because 'PSU shows the text to the reader'
             $script:plan.Tasks['cluster'].Title | Should -Be $before
+        }
+        It 'refuses a place it cannot give, and too many changes' {
+            $migration = $script:charts.Migration
+            { Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'nowhere'; index = 0; changes = @() } } | Should -Throw 'That task is gone.'
+            { Invoke-Handler $migration 'onChange' @{ change = 'order'; id = 'rack'; index = 'first'; changes = @() } } | Should -Throw 'That is no number.'
+            { Invoke-Handler $migration 'onChange' @{ changes = @(1..101 | ForEach-Object { Change 'rack' }) } } | Should -Throw 'Too many changes at once.'
         }
         It 'adds a task beside another one, copies one, and sends the plan back' {
             Invoke-Handler $script:charts.Migration 'onCreate' @{ title = 'New'; kind = 'milestone'; start = '2027-01-04'; end = $null; parent = 'build'; target = 'cluster'; place = 'after' }
@@ -156,7 +166,10 @@ Describe 'Gantt demo module' {
             $chart = $script:charts.Migration
             Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'n'; source = 'rack'; target = 'pilot'; type = 'StartToStart' }
             $script:plan.Links['n'].Type | Should -Be 'StartToStart'
-            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'rack'; target = 'nowhere'; type = 'StartToStart' } } | Should -Throw
+            foreach ($ends in @('rack', 'nowhere'), @('nowhere', 'rack'), @('rack', 'rack')) {
+                { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = $ends[0]; target = $ends[1]; type = 'StartToStart' } } | Should -Throw 'That task is gone.'
+            }
+            { Invoke-Handler $chart 'onLinkChange' @{ change = 'add'; id = 'm'; source = 'rack'; target = 'pilot'; type = 'Later' } } | Should -Throw 'That dependency is unknown.'
             Invoke-Handler $chart 'onLinkChange' @{ change = 'delete'; id = 'n' }
             $script:plan.Links.Contains('n') | Should -BeFalse
         }

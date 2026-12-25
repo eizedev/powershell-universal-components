@@ -6,7 +6,7 @@ function ConvertTo-UDGanttBlock {
         Each entry is one block, its key the label. The kind follows the value: a dictionary with url or
         action is a link, several of them a row of links (with texts between them), objects or a DataTable a
         table, several values a list, anything else text. Empty values are left out, and so are a
-        dictionary without a url or an action and a script block; their keys go into -Unshown. Only data
+        dictionary without a url or an action and a script block, also as a cell; their keys go into -Unshown. Only data
         goes to the browser, never markup or code.
     .PARAMETER Details
         What the -Details script block returned for one row: a dictionary ([ordered] keeps the order).
@@ -31,10 +31,11 @@ function ConvertTo-UDGanttBlock {
         throw (New-UDGanttError '-Details must return a dictionary such as [ordered]@{ Owner = ...; Steps = ... }.' 'Details')
     }
     $isRow = { $args[0] -is [System.Data.DataRow] -or $args[0] -is [System.Data.DataRowView] -or $args[0].PSObject.BaseObject -is [System.Management.Automation.PSCustomObject] }
+    $isLink = { ($args[0]['url'] -or $args[0]['action']) -and $args[0]['url'] -isnot [scriptblock] -and $args[0]['action'] -isnot [scriptblock] }
     $blocks = foreach ($key in $Details.Keys) {
         $label = [string]$key
         $given = @(foreach ($value in $Details[$key]) { if ($null -ne $value -and '' -ne $value -and $value -isnot [System.DBNull]) { $value } })
-        $values = @($given | Where-Object { $_ -isnot [scriptblock] -and ($_ -isnot [System.Collections.IDictionary] -or $_['url'] -or $_['action']) })
+        $values = @($given | Where-Object { $_ -isnot [scriptblock] -and ($_ -isnot [System.Collections.IDictionary] -or (& $isLink $_)) })
         if ($values.Count -lt $given.Count -and $null -ne $Unshown) { [void]$Unshown.Add($label) }
         if (-not $values.Count) { continue }
         if (@($values | Where-Object { $_ -is [System.Collections.IDictionary] }).Count) {
@@ -47,7 +48,7 @@ function ConvertTo-UDGanttBlock {
             $columns = @($rows[0].PSObject.Properties.Name)
             # a list, since PowerShell would unroll the cells of a single row
             $cells = [System.Collections.Generic.List[object]]::new()
-            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { ConvertTo-PSUComponentText (Get-PSUComponentField -Row $row -Map $column) })) }
+            foreach ($row in $rows) { $cells.Add(@(foreach ($column in $columns) { $cell = $row.$column; if ($cell -isnot [scriptblock]) { ConvertTo-PSUComponentText $cell } else { $null } })) }
             [pscustomobject]@{ label = $label; kind = 'table'; columns = $columns; rows = $cells.ToArray() }
         }
         elseif ($values.Count -gt 1) { [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-PSUComponentText $_ }) } }

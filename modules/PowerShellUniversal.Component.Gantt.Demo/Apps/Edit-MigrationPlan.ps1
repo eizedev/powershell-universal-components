@@ -20,6 +20,13 @@ function Read-MigrationDate([object]$Value) {
     $date
 }
 
+function Read-MigrationNumber([object]$Value, [int]$Most) {
+    # a whole number from 0 to $Most
+    $number = 0.0
+    if (-not [double]::TryParse([string]$Value, 'Float', [cultureinfo]::InvariantCulture, [ref]$number) -or [double]::IsNaN($number)) { throw 'That is no number.' }
+    [int][math]::Clamp($number, 0, $Most)
+}
+
 function Get-MigrationBranch([hashtable]$Plan, [string]$Id) {
     # the ids of a task and of all tasks below it
     $Id
@@ -42,15 +49,16 @@ function Set-MigrationTask([hashtable]$Plan, [object]$Data) {
     $task.Title = $title; $task.Type = [string]$Data.type; $task.Kind = [string]$Data.kind
     $task.Start = $start; $task.End = $end
     # a summary without a progress of its own shows that of the tasks below it
-    $task.Progress = $null -eq $Data.progress ? $null : [math]::Clamp([int]$Data.progress, 0, 100)
+    $task.Progress = $null -eq $Data.progress ? $null : (Read-MigrationNumber $Data.progress -Most 100)
     $task.Parent = $parent
 }
 
 function Set-MigrationPlace([hashtable]$Plan, [object]$Data) {
     # the place of $EventData.index among the tasks with the same parent
     $task = $Plan.Tasks[[string]$Data.id]
+    if (-not $task) { throw 'That task is gone.' }
     $siblings = @($Plan.Tasks.Values | Where-Object { $_.Parent -eq $task.Parent -and $_.Id -ne $task.Id } | Sort-Object Order)
-    $index = [math]::Clamp([int]$Data.index, 0, $siblings.Count)
+    $index = Read-MigrationNumber $Data.index -Most $siblings.Count
     $place = 0
     foreach ($sibling in $siblings) {
         if ($place -eq $index) { $place++ }
