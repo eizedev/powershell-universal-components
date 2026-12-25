@@ -40,7 +40,7 @@ Describe 'Gantt demo module' {
             if (-not (Get-PSDrive -Name Session -ErrorAction Ignore)) { New-PSDrive -Name Session -PSProvider Variable -Root '' -Scope Global | Out-Null }
             function global:New-UDApp { param($Title, $Pages) @{ Title = $Title; Pages = @($Pages) } }
             function global:New-UDPage { param($Name, $Url, $Content) @{ Name = $Name; Url = $Url; Content = $Content } }
-            foreach ($name in 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn') { Set-Item -Path "function:global:$name" -Value { } }
+            foreach ($name in 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDDynamic', 'Sync-UDElement') { Set-Item -Path "function:global:$name" -Value { } }
             function global:New-UDTable { param($Id, $Data) @{ Table = $Id; Data = $Data } }
             & $script:gantt { function script:Set-UDElement { param($Id, $Properties) $global:GanttDemoSent = @{ Id = $Id; Properties = $Properties } } }
             $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
@@ -67,7 +67,7 @@ Describe 'Gantt demo module' {
             }
         }
         AfterAll {
-            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
+            foreach ($name in 'New-UDApp', 'New-UDPage', 'Show-UDToast', 'New-UDTypography', 'New-UDElement', 'New-UDButton', 'New-UDTableColumn', 'New-UDTable', 'New-UDDynamic', 'Sync-UDElement') { Remove-Item -Path "function:$name" -ErrorAction Ignore }
             & $script:gantt { Remove-Item -Path 'function:Set-UDElement' -ErrorAction Ignore }
             Remove-Variable -Scope Global -Name GanttDemoSent, EventData -ErrorAction Ignore
             Remove-PSDrive -Name Session -ErrorAction Ignore
@@ -134,6 +134,20 @@ Describe 'Gantt demo module' {
             (Invoke-Handler $chart 'detailContent' @{ id = 'ring1-1'; type = 'site'; progress = 40 }).Data.State | Should -Be 'Updated', 'Updated', 'Waiting', 'Waiting', 'Waiting'
             Invoke-Handler $chart 'detailContent' @{ id = 'ring1'; type = 'ring' } | Should -BeNullOrEmpty
         }
+        It 'puts a request into its phase once, and again after its task was deleted' {
+            . (Join-Path $script:demo 'Apps' 'Edit-MigrationPlan.ps1')
+            $requests | Should -HaveCount 4
+            foreach ($request in $requests) { $script:plan.Tasks[$request.Phase].Kind | Should -Be 'summary' -Because $request.Id }
+            (Get-MigrationRequest -Plan $script:plan -Requests $requests).Planned | Should -Not -Contain $true
+            Add-MigrationRequest -Plan $script:plan -Request $requests[1]
+            $task = $script:plan.Tasks.Values | Where-Object Request -EQ $requests[1].Id
+            $task.Title, $task.Parent, $task.Owner, $task.Start | Should -Be $requests[1].Title, 'build', 'Noa Berg', $requests[1].Start
+            (Get-MigrationRequest -Plan $script:plan -Requests $requests | Where-Object Planned).Id | Should -Be $requests[1].Id
+            { Add-MigrationRequest -Plan $script:plan -Request $requests[1] } | Should -Throw 'That request is in the plan already.'
+            { Add-MigrationRequest -Plan $script:plan -Request $null } | Should -Throw 'That request is gone.'
+            Invoke-Handler $script:charts.Migration 'onDelete' @{ id = $task.Id; changes = @() }
+            (Get-MigrationRequest -Plan $script:plan -Requests $requests).Planned | Should -Not -Contain $true
+        }
         It 'saves a moved task and its place' {
             Invoke-Handler $script:charts.Migration 'onChange' @{ change = 'move'; id = 'cluster'; index = 1; changes = @(Change 'cluster' @{ start = '2027-01-04'; end = '2027-01-06'; index = 1 }) }
             $script:plan.Tasks['cluster'].Start | Should -Be ([datetime]'2027-01-04')
@@ -153,6 +167,7 @@ Describe 'Gantt demo module' {
             @{ why = 'an unknown kind'; with = @{ kind = 'party' }; text = 'That kind is unknown.' }
             @{ why = 'a date too far away'; with = @{ end = '9999-12-31' }; text = 'That date is too far away.' }
             @{ why = 'a progress that is no number'; with = @{ progress = 'half' }; text = 'That is no number.' }
+            @{ why = 'a progress of NaN'; with = @{ progress = 'NaN' }; text = 'That is no number.' }
             @{ why = 'an unknown task'; with = @{ id = 'nowhere' }; text = 'That task is gone.' }
         ) {
             $before = $script:plan.Tasks['backup'].Title

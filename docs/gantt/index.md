@@ -45,9 +45,11 @@ New-UDGantt -Tasks $tasks -Search -TypeFilter -Export Xlsx, Json
 
 | Page | What it covers |
 | --- | --- |
+| [Work with a plan](readers.md) | for readers: move, resize, link, add, find, keys |
 | [Data and views](data.md) | rows from SQL, REST and PowerShell, dates, phases and milestones, dependencies, columns, scales, the roadmap |
 | [Detail panel](panel.md) | the blocks of `-Details`, actions, PSU components in the panel, search |
-| [Editing and events](events.md) | moving, adding, deleting, saving, keys, security |
+| [Editing and events](events.md) | moving, adding, deleting, saving, security |
+| [Tasks from other tools](sources.md) | a table with a button per ticket, an endpoint for webhooks |
 | [Export](export.md) | XLSX, CSV and the JSON with its schema |
 | [Themes and layout](themes.md) | the `--psu-gantt-*` properties, height, narrow containers, texts |
 | [Showcase app](demo.md) | a change in days, a migration to edit, a rollout and a roadmap |

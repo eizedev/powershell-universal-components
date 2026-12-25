@@ -23,7 +23,7 @@ New-UDGanttShowcase
 | Page | What it shows |
 | --- | --- |
 | Change | A short plan in days, only to look at: one table column, no panel. The code is a good start for a first chart. |
-| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A button below it opens a form made with PSU, which sends its task to the chart. |
+| Migration | A plan over four months to edit: move, resize, link, add and delete tasks. A table below it holds requests from other tools; **Add** puts one into the plan. |
 | Rollout | An update in rings. Opening a ring loads its sites. The panel of a site shows a PSU table with its devices. |
 | Roadmap | The initiatives of a year over the quarters, with goal, budget and steps in the panel. |
 
@@ -37,6 +37,7 @@ New-UDGanttShowcase
 - Changes stay in the server's memory for the reader's session (`$Session`) and end with it. The app writes
   nothing to disk and has no sign-in.
 
+[Work with a plan](readers.md) says how to change the Migration page's plan.
 How the pages work: [Editing and events](events.md) for the migration, [Large plans](data.md#large-plans)
 for the rollout, and [The roadmap](data.md#the-roadmap).
 

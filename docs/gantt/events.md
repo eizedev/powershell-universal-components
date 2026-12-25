@@ -75,6 +75,7 @@ its own. The chart shows the task once you send the tasks back:
 The chart then selects the new task. `target` and `place` (`before`, `after` or `child`) say where the
 reader wanted it. `copyOf` holds the id of a copied task; the tasks below it, and the dependencies between them, are
 yours to copy. When the script sends no tasks back, the chart says that the task is saved but not in it yet.
+Tasks can also come from a table, a ticket system or a webhook: [Tasks from other tools](sources.md).
 
 ## Delete a task
 
@@ -148,24 +149,8 @@ of its own about the failure.
 
 ## Form, menu and keys
 
-A double-click on a task, or **Edit** in the panel, opens the form. It holds the title, dates, progress,
-type, parent, dependencies and how the task is shown (its kind). `-NoEditor` leaves it out. A right-click opens a menu
-(`-NoContextMenu` leaves it out). Without a mouse, **Add task** adds a task below the selected one, and the keys
-put it where it belongs.
-
-![The Gantt chart in the light theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-light.png#only-light)
-![The Gantt chart in the dark theme: the form of a task over the plan, with dates, progress, type and the tasks it depends on](../assets/gantt-form-dark.png#only-dark)
-
-| Key | Does |
-| --- | --- |
-| Up, Down | select the task above or below |
-| Right, Left | open or close a phase |
-| Enter | what a click does |
-| Alt + Shift + Up, Down | move the task among its siblings |
-| Alt + Shift + Right, Left | put the task a level deeper or higher |
-| Ctrl + C, X, V (Cmd on a Mac) | copy, cut, paste |
-| Delete, Backspace | ask to delete the selected tasks or the selected dependency |
-| Escape | close the form, the menu, or an enlarged chart |
+[Work with a plan](readers.md) explains the form, the menu and the keys to readers; link it from your app.
+`-NoEditor` leaves the form out, `-NoContextMenu` the menu of a right-click.
 
 ## Security
 
@@ -188,4 +173,4 @@ put it where it belongs.
 | `-OnTaskClick`, `-DetailContent`, `-LoadChildren` | that the reader may see the task `id` |
 | `-OnAction` | that `action` is one you declared, and that the reader may use it on `task` |
 
-Next: [Export](export.md).
+Next: [Tasks from other tools](sources.md).

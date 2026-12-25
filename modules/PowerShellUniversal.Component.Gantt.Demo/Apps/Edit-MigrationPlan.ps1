@@ -1,7 +1,8 @@
 <#
     What the Migration page of the showcase does with a reader's changes. Every function checks what it
     gets: $EventData comes from the browser. A plan is @{ Tasks; Links }, both dictionaries by id; a task
-    has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list).
+    has Id, Title, Kind, Type, Parent, Start, End, Progress, Owner and Order (its place in the list),
+    and Request when it came from the table of requests.
     The functions throw when a change is not allowed: the chart then takes it back, and PowerShell Universal
     shows the text of the error. So the texts are fixed and written for the reader.
 #>
@@ -107,6 +108,29 @@ function Add-MigrationTask([hashtable]$Plan, [object]$Data) {
     $id
 }
 
+function Get-MigrationRequest([hashtable]$Plan, [object[]]$Requests) {
+    # the rows of the table of requests; Planned says whether a task of the plan came from the request
+    $culture = [cultureinfo]'en-GB'
+    foreach ($request in $Requests) {
+        [pscustomobject]@{
+            Id = $request.Id; Title = $request.Title; Source = $request.Source; Owner = $request.Owner; Phase = [string]$Plan.Tasks[$request.Phase].Title
+            Dates = '{0} - {1}' -f $request.Start.ToString('d MMM yyyy', $culture), $request.End.ToString('d MMM yyyy', $culture)
+            Planned = $request.Id -in @($Plan.Tasks.Values.Request)
+        }
+    }
+}
+
+function Add-MigrationRequest([hashtable]$Plan, [object]$Request) {
+    # a request becomes a task of its phase, once; without the phase it stands at the end of the plan
+    if (-not $Request) { throw 'That request is gone.' }
+    if ($Request.Id -in @($Plan.Tasks.Values.Request)) { throw 'That request is in the plan already.' }
+    $task = @{ kind = 'task'; type = 'work'; title = $Request.Title; start = $Request.Start.ToString('yyyy-MM-dd'); end = $Request.End.ToString('yyyy-MM-dd') }
+    if ($Plan.Tasks.Contains($Request.Phase)) { $task.parent = $Request.Phase }
+    $id = Add-MigrationTask -Plan $Plan -Data $task
+    $Plan.Tasks[$id].Owner = $Request.Owner
+    $Plan.Tasks[$id] | Add-Member -NotePropertyName Request -NotePropertyValue $Request.Id
+}
+
 function Remove-MigrationTask([hashtable]$Plan, [string]$Id) {
     # the task with the tasks below it and the links to them
     if (-not $Plan.Tasks.Contains($Id)) { return }
@@ -136,6 +160,6 @@ function Send-MigrationPlan([hashtable]$Plan) {
 
 function ConvertTo-MigrationTask([hashtable]$Plan) {
     $Plan.Tasks.Values | Sort-Object Order | ConvertTo-UDGanttData -Fields Owner -Details {
-        [ordered]@{ Owner = $_.Owner; Note = $_.Progress -ge 100 ? 'Done.' : $null }
+        [ordered]@{ Owner = $_.Owner; Request = $_.Request; Note = $_.Progress -ge 100 ? 'Done.' : $null }
     }
 }

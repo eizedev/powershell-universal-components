@@ -66,7 +66,7 @@ test.describe("Gantt demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
-    test("Migration: a task is added below another one, and by the form", async ({ page }) => {
+    test("Migration: a task is added below another one", async ({ page }) => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
@@ -81,16 +81,30 @@ test.describe("Gantt demo showcase on PSU", () => {
         await expect(chart.locator(".udgt-panel-title")).toHaveText("Label the cables");
         await expect(form).toHaveCount(0);
         await expect(row(chart, "Label the cables")).toBeVisible();
-        await page.getByRole("button", { name: "Add a task with a PSU form" }).click();
-        await page.getByLabel("Title").fill("Added by the form");
-        // PSU's text field reports what was typed with a delay; until then the app asks for a title
-        await expect(async () => {
-            // a slow answer closes the dialog after the last try
-            if (await page.getByRole("dialog").count()) await page.getByRole("button", { name: "Add", exact: true }).click({ timeout: 1000 });
-            await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 1500 });
-        }).toPass();
-        await chart.getByRole("searchbox").fill("added by");
-        await expect(row(chart, "Added by the form")).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test("Migration: a request goes into the plan after a question, and can come again once its task is deleted", async ({ page }) => {
+        const errors = collectPageErrors(page, test.info());
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        const request = page.getByRole("row").filter({ hasText: "CHG-1042" });
+        await request.getByRole("button", { name: "Add" }).click();
+        const question = page.getByRole("dialog");
+        await expect(question).toContainText("Check the licences");
+        await question.getByRole("button", { name: "Cancel" }).click();
+        await expect(question).toHaveCount(0);
+        await expect(row(chart, "Check the licences")).toHaveCount(0);
+        await request.getByRole("button", { name: "Add" }).click();
+        await question.getByRole("button", { name: "Add to the plan" }).click();
+        await expect(question).toHaveCount(0);
+        await expect(row(chart, "Check the licences")).toBeVisible();
+        await expect(request).toContainText("In the plan");
+        await row(chart, "Check the licences").click();
+        await page.keyboard.press("Delete");
+        await chart.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+        await expect(row(chart, "Check the licences")).toHaveCount(0);
+        await expect(request.getByRole("button", { name: "Add" })).toBeVisible();
         expect(errors).toEqual([]);
     });
 

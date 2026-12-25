@@ -127,9 +127,11 @@ nav = [
   ] },
   { "Gantt" = [
     { "Overview" = "gantt/index.md" },
+    { "Work with a plan" = "gantt/readers.md" },
     { "Data and views" = "gantt/data.md" },
     { "Detail panel" = "gantt/panel.md" },
     { "Editing and events" = "gantt/events.md" },
+    { "Tasks from other tools" = "gantt/sources.md" },
     { "Export" = "gantt/export.md" },
     { "Themes and layout" = "gantt/themes.md" },
     { "Commands and parameters" = "gantt/reference.md" },

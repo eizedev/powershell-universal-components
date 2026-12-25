@@ -14,7 +14,7 @@ New-UDGanttShowcase
 ```
 
 Four pages: change (a short plan in days), migration (a server migration over four months with dependencies; move, resize, edit, add and delete tasks,
-also with a form), rollout (an update in rings whose sites load when you open a ring, with a table of
+and add requests from a table below it), rollout (an update in rings whose sites load when you open a ring, with a table of
 devices in the panel) and roadmap (initiatives over the quarters with their details). All data is
 generated, with dates counted from today or the current week. Changes stay in the server's memory for the
 reader's session; the app writes nothing to disk and has no sign-in.

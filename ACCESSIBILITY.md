@@ -63,7 +63,7 @@ Each module wraps a library and offers what that library offers.
   - `New-UDCarouselSlide` warns about a picture without `-Alt`, and `New-UDGalleryImage` asks for it.
 - **Gantt** ([Gantt charts](https://powershell-universal-components.eize.dev/gantt/)):
   - The arrow keys select a task and open or close a phase, Enter opens its details, and keys move, copy and delete it
-    ([Form, menu and keys](https://powershell-universal-components.eize.dev/gantt/events/#form-menu-and-keys)).
+    ([Keys](https://powershell-universal-components.eize.dev/gantt/readers/#keys)).
   - Dates, parent, type and dependencies can all be changed in a form, without a pointer.
   - The form and the question before a delete are dialogs of the browser. They hold the focus and give it back.
   - A task whose dates do not fit its dependencies has a sign with a text, not only a colour.

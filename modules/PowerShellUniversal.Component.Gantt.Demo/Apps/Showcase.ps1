@@ -1,7 +1,7 @@
 <#
     Showcase app for PowerShellUniversal.Component.Gantt: four pages with generated data.
     Change: a short plan in days, only to look at. Migration: a server migration over four months with
-    dependencies that a reader edits, with a form that adds a task.
+    dependencies that a reader edits, and a table of requests from another tool that go into the plan.
     Rollout: an update in rings; the sites of a ring load when it is opened, and the panel shows a PSU table
     with the devices. Roadmap: initiatives over the quarters with their details.
 
@@ -50,15 +50,24 @@ prepare,Preparation,summary,,,-5,47,,Kim Vogt,
 inventory,List servers and shares,task,plan,prepare,-5,12,100,Kim Vogt,
 sizing,Size the new cluster,task,plan,prepare,-3,12,100,Alex Roth,inventory
 order,Order the hardware,task,plan,prepare,-1,19,60,Alex Roth,sizing
-build,Build,summary,,,2,40,,Sam Lind,
+build,Build,summary,,,2,47,,Sam Lind,
 cluster,Set up the cluster,task,work,build,2,19,0,Sam Lind,order
 backup,Connect backup and monitoring,task,work,build,3,19,0,Noa Berg,
-failover,Failover test,task,test,build,6,12,0,Sam Lind,cluster backup
-move,Migration,summary,,,8,36,,Noa Berg,
-files,Move the file servers,task,work,move,8,26,0,Sam Lind,failover
-sql,Move the databases,task,work,move,9,26,0,Alex Roth,failover
-live,Everything runs on the new cluster,milestone,test,move,13,0,0,Kim Vogt,files sql
+failover,Failover test,task,test,build,6,19,0,Sam Lind,cluster backup
+move,Migration,summary,,,9,36,,Noa Berg,
+files,Move the file servers,task,work,move,9,26,0,Sam Lind,failover
+sql,Move the databases,task,work,move,10,26,0,Alex Roth,failover
+live,Everything runs on the new cluster,milestone,test,move,14,0,0,Kim Vogt,files sql
 '@ | ConvertFrom-Csv
+# what another tool would send; Week and Days as above, Phase is the id of a phase of the plan
+$requests = @'
+Id,Title,Source,Phase,Week,Days,Owner
+CHG-1042,Check the licences,Ticket system,prepare,0,5,Kim Vogt
+OPS-318,Open the firewall for the backup,DevOps board,build,4,12,Noa Berg
+CHG-1057,Move the print server,Ticket system,move,10,19,Sam Lind
+Row 12,Train the service desk,Excel file,move,12,12,Alex Roth
+'@ | ConvertFrom-Csv | Select-Object Id, Title, Source, Phase, Owner, @{ n = 'Start'; e = { $monday.AddDays(7 * [int]$_.Week) } },
+    @{ n = 'End'; e = { $monday.AddDays(7 * [int]$_.Week + [int]$_.Days - 1) } }
 #endregion
 
 #region Rollout data
@@ -120,9 +129,8 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         New-UDGantt -Id 'change' -Tasks $changeTasks -Types $planTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
     }
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
-        New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
-            'drag from the point at the end of a bar to another task for a dependency, right-click a task, or double-click it for its form. The details start collapsed: "Show details" in the strip beside the chart opens them, ' +
-            'below the chart on a phone. Then a click on a task shows them, with a button to edit it. Changes are kept for your session only.')
+        New-UDTypography -Variant body2 -Style $introStyle -Text ('Drag a bar to move it, or double-click a task to edit it. "Show details", beside the chart or below it on a phone, ' +
+            'opens the details of the selected task. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
@@ -140,7 +148,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         }
         $chart = @{
             Id = 'migration'; Tasks = ConvertTo-MigrationTask -Plan $Session:GanttMigration; Links = @($Session:GanttMigration.Links.Values)
-            Types = $planTypes; Columns = [ordered]@{ title = @{ width = 240 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true; PanelCollapsed = $true
+            Types = $planTypes; Columns = [ordered]@{ title = @{ width = 240 }; owner = @{ label = 'Owner'; width = 90 }; progress = @{ width = 110 } }; ColumnMenu = $true; PanelCollapsed = $true; Height = '560px'
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }
@@ -159,36 +167,50 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             # the phases above it can have got other dates
             Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData
             Remove-MigrationTask -Plan $Session:GanttMigration -Id $EventData.id
+            # a request whose task is gone can be added again
+            Sync-UDElement -Id 'migration-requests'
         } -OnLinkChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
             Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
-            New-UDTypography -Variant body2 -Style $introStyle -Text 'The chart has a form of its own behind Add task. An app can also use a form made with PSU and send the new task to the chart:'
-            New-UDButton -Text 'Add a task with a PSU form' -OnClick {
-                Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'New task' } -Content {
-                    New-UDForm -Id 'new-task' -SubmitText 'Add' -Content {
-                        New-UDTextbox -Id 'new-title' -Label 'Title' -FullWidth
-                        New-UDSelect -Id 'new-type' -Label 'Type' -DefaultValue 'work' -FullWidth -Option {
-                            foreach ($name in $planTypes.Keys) { New-UDSelectOption -Name $planTypes[$name] -Value $name }
+            New-UDTypography -Variant h6 -Text 'Requests from another tool'
+            New-UDTypography -Variant body2 -Style $introStyle -Text ('An app can fill the plan with what is already there: rows from a ticket system, ' +
+                'a DevOps board or an Excel file. "Add" puts a request into the plan above, so nobody types it again.')
+            New-UDDynamic -Id 'migration-requests' -Content {
+                . $migrationFile
+                New-UDTable -Id 'requests' -Dense -Data @(Get-MigrationRequest -Plan $Session:GanttMigration -Requests $requests) -Columns @(
+                    New-UDTableColumn -Property Id -Title 'Request'
+                    New-UDTableColumn -Property Title -Title 'Title'
+                    New-UDTableColumn -Property Source -Title 'From'
+                    New-UDTableColumn -Property Dates -Title 'Dates'
+                    New-UDTableColumn -Property Phase -Title 'Phase'
+                    New-UDTableColumn -Property Planned -Title 'Plan' -Render {
+                        $request = $EventData
+                        if ($request.Planned) { New-UDTypography -Variant body2 -Text 'In the plan' }
+                        else {
+                            New-UDButton -Id "add-$($request.Id)" -Text 'Add' -Size small -Variant outlined -OnClick {
+                                Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'Add to the plan?' } -Content {
+                                    foreach ($name in 'Title', 'Dates', 'Phase', 'Owner') { New-UDTypography -Variant body2 -Text "${name}: $($request.$name)" }
+                                } -Footer {
+                                    New-UDButton -Text 'Cancel' -Variant text -OnClick { Hide-UDModal }
+                                    New-UDButton -Text 'Add to the plan' -OnClick {
+                                        try {
+                                            $ErrorActionPreference = 'Stop'
+                                            . $migrationFile
+                                            Add-MigrationRequest -Plan $Session:GanttMigration -Request ($requests | Where-Object Id -EQ $request.Id)
+                                            Send-MigrationPlan -Plan $Session:GanttMigration
+                                            Sync-UDElement -Id 'migration-requests'
+                                            Hide-UDModal
+                                        }
+                                        catch { Show-UDToast -Message $_.Exception.Message }
+                                    }
+                                }
+                            }
                         }
-                        New-UDTextbox -Id 'new-start' -Label 'Start (yyyy-MM-dd)' -Value (Get-Date).ToString('yyyy-MM-dd') -FullWidth
-                        New-UDTextbox -Id 'new-days' -Label 'Length in days' -Value '5' -FullWidth
-                    } -OnSubmit {
-                        try {
-                            $ErrorActionPreference = 'Stop'
-                            . $migrationFile
-                            $start = Read-MigrationDate $EventData.'new-start'
-                            $days = [math]::Max(1, (Read-MigrationNumber $EventData.'new-days' -Most 365))
-                            $task = @{ kind = 'task'; title = $EventData.'new-title'; type = $EventData.'new-type'; start = $start.ToString('yyyy-MM-dd'); end = $start.AddDays($days - 1).ToString('yyyy-MM-dd') }
-                            $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $task
-                            Send-MigrationPlan -Plan $Session:GanttMigration
-                            Hide-UDModal
-                        }
-                        catch { Show-UDToast -Message $_.Exception.Message }
                     }
-                }
+                )
             }
         }
     }
