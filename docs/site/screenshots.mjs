@@ -27,6 +27,11 @@
 // app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
+//
+// The Tour showcase app's pages for docs/tour/demo.md, the README and the start page (tour-showcase-*): set
+// PSU_TOUR_DEMO_URL to the app on a PSU instance (New-UDTourShowcase). Only those are taken then:
+//
+//   PSU_TOUR_DEMO_URL=https://psu.example.com/tour node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -39,6 +44,7 @@ const rootAssets = fileURLToPath(new URL("../../assets/", import.meta.url));
 const demo = (process.env.PSU_PIVOT_DEMO_URL || "").replace(/\/$/, "");
 const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
 const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
+const tourDemo = (process.env.PSU_TOUR_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -336,13 +342,77 @@ async function surveyDemoShots(browser) {
     }
 }
 
+// ---- the tour showcase app on PSU --------------------------------------------------------------------
+// What a reader sees at three moments: a step of the welcome tour, a step of the first order whose value is
+// wrong, and the checklist beside a hint after the tour.
+const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
+const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
+const step = (page, n) => expect(tourWindow(page)).toContainText(`${n} of 5`, { timeout: 40000 });
+
+async function welcomeStep(page) {
+    await step(page, 1);
+    await press(page, "Next");
+    await step(page, 2);
+    await press(page, "Next");
+    await step(page, 3);
+}
+
+async function wrongSite(page) {
+    await page.goto(`${tourDemo}/order`);
+    await page.locator("#startOrder").click();
+    await step(page, 2);
+    await page.locator("#site").locator("xpath=..").click();
+    await page.getByRole("option", { name: "Paris" }).click();
+    await expect(tourWindow(page).locator(".driver-popover-feedback")).toBeVisible();
+}
+
+async function afterTheTour(page) {
+    await page.locator(".driver-checklist-launcher").click();
+    await page.locator(".driver-hint").first().click();
+    await expect(page.locator(".driver-hint-popover")).toBeVisible();
+}
+
+const TOUR_SHOTS = [
+    ["tour-showcase-machines", false, welcomeStep],
+    ["tour-showcase-order", true, wrongSite],
+    ["tour-showcase-checklist", true, afterTheTour],
+];
+
+async function tourDemoShots(browser) {
+    for (const mode of ["light", "dark"]) {
+        for (const [name, hasSeen, prepare] of TOUR_SHOTS) {
+            const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "en-US", reducedMotion: "reduce" });
+            try {
+                await page.goto(`${tourDemo}/machines`);
+                await step(page, 1);
+                await page.keyboard.press("Escape");
+                await setTheme(page, mode);
+                if (!hasSeen) {
+                    await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((key) => key.endsWith("|tour|welcome"))));
+                    await page.reload();
+                }
+                await prepare(page);
+                // PSU draws a select that has the focus without its padding
+                if (name.endsWith("order")) await page.evaluate(() => document.activeElement.blur());
+                await page.mouse.move(4, 700);
+                await page.waitForTimeout(1200);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            } finally {
+                await page.close();
+            }
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
     if (echartsDemo) await echartsDemoShots(browser);
     if (calendarDemo) await calendarDemoShots(browser);
     if (surveyDemo) await surveyDemoShots(browser);
-    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo) await siteShots(browser);
+    if (tourDemo) await tourDemoShots(browser);
+    if (!demo && !echartsDemo && !calendarDemo && !surveyDemo && !tourDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

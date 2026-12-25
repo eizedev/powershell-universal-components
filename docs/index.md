@@ -153,8 +153,8 @@ Install-PSResource -Name PowerShellUniversal.Component.Tour
 
 In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
 
-![A tour in the light theme: the welcome tour of a machine portal points at the search field, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
-![A tour in the dark theme: the welcome tour of a machine portal points at the search field, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
+![A tour in the light theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-light.png#only-light)
+![A tour in the dark theme: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed](assets/tour-showcase-machines-dark.png#only-dark)
 
 [Tour overview](tour/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](tour/demo.md){ .md-button }

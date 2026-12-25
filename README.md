@@ -87,7 +87,7 @@ can order several servers, lists load from PowerShell to fit the answers, and st
 
 ### Tour
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-machines-dark.png"><img src="docs/assets/tour-showcase-machines-light.png" alt="Tour: a step of a welcome tour points at the search field of a machine portal, the rest of the page is dimmed" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-machines-dark.png"><img src="docs/assets/tour-showcase-machines-light.png" alt="Tour: a step of the welcome tour of a machine portal points at the machine that needs a restart, the rest of the page is dimmed" width="100%"></picture>
 
 `New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
 it. A step can wait until the reader has done it. Hints, highlights and a checklist come with it.
