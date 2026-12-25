@@ -82,15 +82,18 @@ function script() {
 let drivers;
 let lists;
 let id = 0;
+let rootClasses;
 beforeEach(() => {
     drivers = [];
     lists = [];
+    rootClasses = new Set();
+    const classList = { toggle: (name, isOn) => void rootClasses[isOn ? "add" : "delete"](name) };
     const page = new EventTarget();
     const style = { getPropertyValue: () => "", setProperty() {} };
     const element = { matches: () => false, getBoundingClientRect: () => ({ width: 9, height: 9 }), querySelector: () => ({ setAttribute() {} }), querySelectorAll: () => [], style, parentElement: null };
     element.parentElement = element;
     globalThis.window = Object.assign(page, { baseUrl: "", location: { pathname: "/machines" }, localStorage: area(), sessionStorage: area(), matchMedia: () => ({ matches: false }) });
-    globalThis.document = { activeElement: null, body: null, getElementById: () => element, querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.document = { activeElement: null, body: null, documentElement: { classList }, getElementById: () => element, querySelector: () => null, querySelectorAll: () => [] };
     globalThis.getComputedStyle = () => style;
     globalThis.window.__psuTour = {
         driver: (options) => drivers[drivers.push(fakeDriver(options)) - 1],
@@ -279,21 +282,37 @@ test("a highlight without a word shows nothing when its element never comes", as
     assert.equal(look.read().active, false);
 });
 
-test("the light of a tour follows its element, and stays while the element is hidden", async () => {
+test("a highlight without a word ends with a click on the page, whatever -OverlayClick says", () => {
+    const behaviourOf = (props) => {
+        createHighlight(place({ id: "look", overlayClick: "None", ...props })).run({ action: "show", changes: {} });
+        return drivers.at(-1).options.overlayClickBehavior;
+    };
+    assert.equal(behaviourOf({}), "close");
+    assert.equal(behaviourOf({ title: "Here" }), "none");
+    assert.equal(behaviourOf({ noClose: true }), "none");
+});
+
+test("the light of a tour follows its element, and goes out while the element is away", async () => {
     let box = { x: 0, y: 10, width: 20, height: 20 };
     lit = { getBoundingClientRect: () => box };
-    tourOf({}).run({ action: "start" });
+    const tour = tourOf({});
+    tour.run({ action: "start" });
     await settled();
-    const after = async (next) => {
+    const after = async (next, patience = 5) => {
         box = next;
         drivers[0].moves.length = 0;
         for (const tell of [...watchers]) tell();
-        await settled();
-        return drivers[0].moves;
+        await new Promise((resolve) => setTimeout(resolve, patience));
+        return { moves: [...drivers[0].moves], isLost: rootClasses.has("udtour-lost") };
     };
-    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), ["refresh"]);
-    assert.deepEqual(await after({ x: 0, y: 0, width: 0, height: 0 }), []);
-    assert.deepEqual(await after({ x: 0, y: 60, width: 20, height: 20 }), [], "back where it was");
+    const away = { x: 0, y: 0, width: 0, height: 0 };
+    assert.deepEqual(await after({ ...box, y: 60 }), { moves: ["refresh"], isLost: false });
+    assert.deepEqual(await after(away), { moves: [], isLost: false }, "PSU may only draw it again");
+    assert.deepEqual(await after({ ...lit.getBoundingClientRect(), y: 60, width: 20, height: 20 }, 350), { moves: [], isLost: false });
+    assert.deepEqual(await after(away, 350), { moves: ["refresh"], isLost: true });
+    tour.run({ action: "stop" });
+    await settled();
+    assert.equal(rootClasses.has("udtour-lost"), false, "nothing stays behind");
     lit = undefined;
 });
 

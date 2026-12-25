@@ -41,7 +41,7 @@ To set every tour of an app, put the properties into its stylesheet:
 | `--psu-tour-muted` (falls back to `--psu-chart-muted`) | the text below a title, "2 of 5" |
 | `--psu-tour-background`, `--psu-tour-border` | windows and the checklist |
 | `--psu-tour-launcher-background`, `--psu-tour-launcher-text`, `--psu-tour-launcher-border` | the checklist's button; without them the accent colour, the text on it and no border |
-| `--psu-tour-hover` | a button or an item under the pointer |
+| `--psu-tour-hover` | a button without a fill, or an item, under the pointer |
 | `--psu-tour-instruction` | the row that says what to do |
 | `--psu-tour-warning` | the message to a wrong value |
 | `--psu-tour-success`, `--psu-tour-on-success` | what is done, and the tick on it |

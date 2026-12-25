@@ -362,6 +362,21 @@
     opacity: var(--udtour-dim);
 }
 
+/* the element went away meanwhile, see watchPage.js: no light, and the window in the middle */
+.udtour-lost .udtour.driver-popover:not(.driver-hint-popover) {
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%, -50%) !important;
+}
+
+.udtour-lost :is(.udtour.driver-popover:not(.driver-hint-popover) .driver-popover-arrow, .udtour-ring) {
+    display: none !important;
+}
+
+/* moves the hole at the page's corner out of the window; the rest still covers it */
+.udtour-lost .driver-overlay path {
+    transform: translate(-50%, -50%) scale(3);
+}
+
 /* a highlight without a word only lights its element */
 .udtour.udtour-wordless {
     display: none !important;

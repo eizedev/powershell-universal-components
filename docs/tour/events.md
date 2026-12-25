@@ -46,7 +46,7 @@ another value that says nothing by itself. An empty `-StorageKey` writes a warni
 `<app>` is the app's base address, and `<key>` is there with `-StorageKey` only. So a new `-Id` or another
 address shows a tour to everyone again. An update of the module does not. While a tour changes the page, its step is in the tab's session storage.
 
-`-Storage None` remembers nothing beyond the page.
+`-Storage None` remembers nothing but that step.
 
 ## Commands
 
@@ -109,7 +109,7 @@ New-UDTour -Id 'welcome' -AutoStart -Steps {
 - `$EventData` and the answer of `Get-UDElement` come from the browser. Treat them like user input: check the
   type too, since `-match` on a list is true when one entry fits.
 - `-OnCheck` gets what the element holds. For a form or a card that is its first field, never a password beside
-  others. So point the step at the one field you check.
+  others. A form whose only field is a password sends it. So point the step at the one field you check.
 - Do not build an `-Element` from data others write: without such an `-Id` on the page, a text with a
   space or one of `# . [ ] > :` is tried as a CSS selector.
 - The names of items and hints stay in the browser. Without `-Name`, an item has its title there: name it when the

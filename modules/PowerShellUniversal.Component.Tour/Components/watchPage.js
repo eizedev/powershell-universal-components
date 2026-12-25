@@ -21,18 +21,45 @@ export function watchPage(look) {
     };
 }
 
-/** Keeps the light and the window at their element while the page around it grows or shrinks. */
+// how long PSU may take to draw an element again before the light goes out
+const PATIENCE = 300;
+const LOST = "udtour-lost";
+
+/**
+ * Keeps the light and the window at their element while the page around it grows or shrinks. While the element is
+ * hidden or gone, driver.js would light the corner of the page at the next scroll: the class puts the window in the
+ * middle of the dimmed page instead, as for an element that never came.
+ */
 export function followElement(driver, signal) {
+    // a tour whose steps are all left out is over before it began
+    if (signal.aborted) return;
     let last = "";
-    const stop = watchPage(() => {
+    let timer = 0;
+    const setLost = (isLost) => {
+        clearTimeout(timer);
+        timer = 0;
+        document.documentElement.classList.toggle(LOST, isLost);
+    };
+    const look = () => {
         const element = driver.getActiveElement();
-        if (!element) return;
+        // driver.js' stand-in for a step without an element
+        if (!element || element.id === "driver-dummy-element") return setLost(false);
         const { x, y, width, height } = element.getBoundingClientRect();
-        // hidden, or PSU draws it again: the light stays where it was
-        if (!width && !height) return;
+        if (!width && !height) {
+            timer ||= setTimeout(() => {
+                driver.refresh();
+                setLost(true);
+            }, PATIENCE);
+            return;
+        }
+        setLost(false);
         const now = [x, y, width, height].join();
         if (now !== last && driver.isActive()) driver.refresh();
         last = now;
+    };
+    const stop = watchPage(look);
+    signal.addEventListener("abort", () => {
+        stop();
+        setLost(false);
     });
-    signal.addEventListener("abort", stop);
 }

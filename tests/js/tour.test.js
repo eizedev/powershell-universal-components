@@ -40,6 +40,8 @@ test("pages: below the app's address, with or without a slash at the end", () =>
     assert.ok(!isOnPage("/order"));
     globalThis.window.location.pathname = "/shop/%C3%BCber%20uns";
     assert.ok(isOnPage("/über uns"));
+    globalThis.window.location.pathname = "/shop/100%";
+    assert.equal(currentPage(), "/100%", "an address no browser would write");
     globalThis.window.location.pathname = "/shop/orders";
     assert.equal(addressOf("/customers"), "/shop/customers");
     globalThis.window.location.pathname = "/shop";

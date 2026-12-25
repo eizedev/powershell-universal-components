@@ -6,11 +6,18 @@ import { prefersStillness } from "./motion.js";
 import { classesOf, dress } from "./popover.js";
 import { drawRing } from "./ring.js";
 import { driveStep, popoverOptions, sharedOptions } from "./steps.js";
+import { findTarget } from "./target.js";
 import { stageOf } from "./tokens.js";
 import { followElement } from "./watchPage.js";
 import { whenThere } from "./whenThere.js";
 
 const isWordless = ({ title, text, content }) => !title && !text && !content;
+
+/** Without a window to take the focus, Enter would still press the button behind the dimmed page. */
+function leaveDimmed({ element, focus }) {
+    const focused = document.activeElement;
+    if (String(focus).toLowerCase() !== "none" && !findTarget(element)?.contains(focused)) focused?.blur();
+}
 
 /** One element of the page, lit up with a window beside it. */
 export function createHighlight({ props, element, showContent }) {
@@ -33,7 +40,10 @@ export function createHighlight({ props, element, showContent }) {
                 const host = dress(popover, { style: shown.style, hasContent: Boolean(shown.content) });
                 showContent(host && { host, content: shown.content });
             },
-            onHighlighted: drawRing,
+            onHighlighted: () => {
+                drawRing();
+                if (isWordless(shown)) leaveDimmed(shown);
+            },
             onDestroyed: (_element, _step, { reason }) => onHidden(reason)
         };
     }
@@ -69,13 +79,13 @@ export function createHighlight({ props, element, showContent }) {
         current = run;
         library().stopHighlight = hide;
         onEscape(away.signal, () => {
-            if (shown.noClose) return false;
-            // while it waits there is nothing to see, and the key belongs to the app
-            const isVisible = Boolean(run.driver);
+            // while it waits there is nothing to close, and the key belongs to the app
+            if (shown.noClose || !run.driver) return false;
             hide("escape");
-            return isVisible;
+            return true;
         });
         const stopWaiting = whenThere(shown.element, shown.waitForElement ?? 10000, (isThere) => {
+            if (!isThere) console.warn(`New-UDHighlight: this page has no "${shown.element}" for the highlight "${shown.id}".`);
             if (!isThere && isWordless(shown)) return end();
             run.driver = library().driver(optionsOf(shown, end));
             if (shown.hideAfter) run.timer = setTimeout(hide, shown.hideAfter);

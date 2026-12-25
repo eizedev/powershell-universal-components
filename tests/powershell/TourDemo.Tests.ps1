@@ -38,17 +38,22 @@ Describe 'Tour demo module' {
                     $named = @{}
                     for ($i = 0; $i -lt $args.Count; $i++) { if ("$($args[$i])" -match '^-(\w+):?$') { $named[$Matches[1]] = $args[$i + 1] } }
                     if ($named.Id) { @{ id = $named.Id } }
+                    if ($named.Id -and $named.OnClick) { $script:clicks[$named.Id] = $named.OnClick }
                     if ($named.Code) { @{ code = $named.Code } }
                     foreach ($inside in 'Content', 'Children') { if ($named[$inside] -is [scriptblock]) { & $named[$inside] } }
                 }
             }
+            $script:clicks = @{}
+            function global:Get-UDElement { @{ value = $script:value } }
+            function global:New-UDAlert { param($Severity, $Text) @{ severity = $Severity; text = $Text } }
+            function global:Set-UDElement { param($Content) & $Content }
             # dot-sourced: the pages read the variables of Showcase.ps1 when PSU runs them
             $script:app = . (Join-Path $script:demo 'Apps' 'Showcase.ps1')
             $script:shown = @{}
             foreach ($page in $script:app.Pages) { $script:shown[$page.Url] = @(. $page.Content | Where-Object { $_ -is [hashtable] }) }
         }
         AfterAll {
-            foreach ($name in $script:stubs) { Remove-Item -Path "function:global:$name" -ErrorAction Ignore }
+            foreach ($name in $script:stubs + 'Get-UDElement', 'New-UDAlert', 'Set-UDElement') { Remove-Item -Path "function:global:$name" -ErrorAction Ignore }
             Remove-Module $script:tour
         }
 
@@ -70,6 +75,14 @@ Describe 'Tour demo module' {
                 }
             }
             $found.Count | Should -BeGreaterThan 10
+        }
+        It 'orders only a name that is right, whatever the browser sends' {
+            $click = @($script:clicks.sendOrder)[-1]
+            $click | Should -Not -BeNullOrEmpty
+            foreach ($case in @{ Value = 'srv-new01'; Is = 'success' }, @{ Value = "abc`n"; Is = 'error' }, @{ Value = @('srv-new01', '<b>'); Is = 'error' }, @{ Value = $null; Is = 'error' }) {
+                $script:value = $case.Value
+                (& $click).severity | Should -Be $case.Is -Because "$($case.Value)"
+            }
         }
         It 'shows the code of every example' {
             foreach ($page in $script:shown.Keys) {

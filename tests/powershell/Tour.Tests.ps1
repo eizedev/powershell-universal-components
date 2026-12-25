@@ -59,6 +59,10 @@ Describe 'Scripts of the app' {
         $tour.steps[1].onCheck | Should -Be 'step1OnCheck'
         $tour.step1OnCheck.RegisteredId | Should -Be 'welcome-step1OnCheck'
         $tour.step1OnEnter.RegisteredId | Should -Be 'welcome-step1OnEnter'
+        # an id with a letter PSU's address cannot hold
+        $odd = New-UDTour -Id 'orders #1' -Steps (New-UDTourStep 'Name' -OnEnter { 1 }) -OnFinish { 'end' }
+        $odd.onFinish.RegisteredId | Should -Be 'orders_20__23_1-onFinish'
+        $odd.step0OnEnter.RegisteredId | Should -Be 'orders_20__23_1-step0OnEnter'
         # the step itself stays as it was, so an app can use it in two tours
         $step.onCheck | Should -BeOfType [Endpoint]
         $list = New-UDChecklist -Id first -Items { New-UDChecklistItem 'One' -OnClick { 1 } }
@@ -96,6 +100,7 @@ Describe 'What does not fit together' {
         @{ Case = 'an address without its protocol'; Id = 'Item'; Call = { New-UDChecklistItem a -Href '//example.com' } }
         @{ Case = 'a pattern only .NET reads'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?i)srv' } }
         @{ Case = 'a class without some of its letters'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^[a-z-[aeiou]]+$' } }
+        @{ Case = 'a class that begins with its end'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '[a[]x[^]a]' } }
         @{ Case = 'a start that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '^*a' } }
         @{ Case = 'a look back that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=(a))*b' } }
         @{ Case = 'a look back with groups in groups that repeats'; Id = 'Pattern'; Call = { New-UDTourStep a -Element search -AdvanceOn Input -ExpectedPattern '(?<=a(b(c)))+x' } }

@@ -21,7 +21,7 @@ New-UDPage -Name 'Building blocks' -Url '/blocks' -Content {
         }
 
         New-UDCard -Id 'cardContent' -Title 'PSU components in a window' -Content {
-            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Below the text there is room for any PSU component, such as a chip, a picture or a link.' }
+            New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'Below the text there is room for any PSU component, such as a picture or a link.' }
             #region content
             New-UDHighlight -Id 'withContent' -Element 'updateState' -Side Right -Title 'Why a restart?' -Text 'Updates wait since Monday. The restart takes two minutes.' -Content {
                 New-UDLink -Text 'Read the documentation' -Url 'https://powershell-universal-components.eize.dev/tour/' -OpenInNewWindow

@@ -646,13 +646,14 @@ test("Tour: the keyboard leads through a tour, Escape ends it, and the focus com
     const hasFocus = () => window.evaluate((el) => el.contains(document.activeElement));
     await expect(window).toContainText("1 of 4");
     await expect.poll(hasFocus).toBe(true);
-    // driver.js takes no key in the first frames after a window opened, sooner than any reader is
-    await page.waitForTimeout(200);
-    await page.keyboard.press("ArrowRight");
-    await expect(window).toContainText("Finds a machine");
+    // driver.js takes no key in the first frames after a window opened, and on a busy machine those take long
+    const go = (key, from, to) => expect(async () => {
+        if ((await window.textContent()).includes(from)) await page.keyboard.press(key);
+        await expect(window).toContainText(to, { timeout: 500 });
+    }).toPass();
+    await go("ArrowRight", "1 of 4", "Finds a machine");
     await expect.poll(hasFocus).toBe(true);
-    await page.keyboard.press("ArrowLeft");
-    await expect(window).toContainText("1 of 4");
+    await go("ArrowLeft", "2 of 4", "1 of 4");
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
     await expect(start).toBeFocused();
@@ -730,17 +731,28 @@ test("Tour: a highlight waits for a component that is not on the page yet, and t
     const before = await gap();
     await example.evaluate((el) => el.style.setProperty("padding-top", "60px"));
     await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(2);
+    // gone, the window stands in the middle and nothing is lit, also after a scroll
+    await show("none");
+    await expect(page.locator("html")).toHaveClass(/udtour-lost/);
+    await page.mouse.wheel(0, 40);
+    await expect(page.locator(".udtour-ring")).toBeHidden();
+    const { width, height } = page.viewportSize();
+    await expect.poll(async () => {
+        const box = await window.boundingBox();
+        return Math.max(Math.abs(box.x + box.width / 2 - width / 2), Math.abs(box.y + box.height / 2 - height / 2));
+    }).toBeLessThan(12);
+    await show("");
+    await expect(page.locator(".udtour-ring")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
-    // ended while it still waits, it stays away
+    // while it waits, Escape belongs to the app
     await show("none");
     await press("What is missing?");
     await page.evaluate(() => document.addEventListener("keydown", ({ key }) => (document.body.dataset.heard = key), { once: true }));
     await page.keyboard.press("Escape");
     await expect(page.locator("body")).toHaveAttribute("data-heard", "Escape");
     await show("");
-    await page.waitForTimeout(500);
-    await expect(window).toHaveCount(0);
+    await expect(window).toBeVisible();
 });
 
 test("Tour: a checklist item starts its tour and gets its tick at the end of it", async ({ page }) => {
