@@ -60,7 +60,7 @@ test.describe("Gantt demo showcase on PSU", () => {
         await expect(chart.locator(".udgt-panel-title")).toHaveText("Label the cables");
         await expect(form).toHaveCount(0);
         await expect(row(chart, "Label the cables")).toBeVisible();
-        await page.getByRole("button", { name: "Add a task with a form" }).click();
+        await page.getByRole("button", { name: "Add a task with a PSU form" }).click();
         await page.getByLabel("Title").fill("Added by the form");
         // PSU's text field reports what was typed with a delay; until then the app asks for a title
         await expect(async () => {
@@ -104,6 +104,40 @@ test.describe("Gantt demo showcase on PSU", () => {
         await page.keyboard.press("Backspace");
         await question.getByRole("button", { name: "Delete" }).click();
         await expect(chart.locator(".wx-table .wx-row", { hasText: "Size the new cluster" })).toHaveCount(0);
+    });
+
+    test("Migration: a changed form asks before it closes, an unchanged one closes at once", async ({ page }) => {
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        await row(chart, "Mount and cable").click({ timeout: 30000 });
+        const edit = chart.locator(".udgt-panel").getByRole("button", { name: "Edit", exact: true });
+        const form = chart.getByRole("dialog", { name: "Edit task" });
+        await edit.click();
+        await page.keyboard.press("Escape");
+        await expect(form).toHaveCount(0);
+        await edit.click();
+        await form.getByLabel("Title").fill("Something else");
+        await page.keyboard.press("Escape");
+        await form.getByRole("button", { name: "Keep editing" }).click();
+        await expect(form.getByLabel("Title")).toHaveValue("Something else");
+        await form.getByRole("button", { name: "Cancel" }).click();
+        await form.getByRole("button", { name: "Discard" }).click();
+        await expect(form).toHaveCount(0);
+        await expect(row(chart, "Mount and cable")).toBeVisible();
+    });
+
+    test("Migration on a phone: the chart comes first, the tools are behind one button", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto(`${base}/migration`);
+        const chart = page.locator("#migration");
+        await bar(chart, "Failover test").waitFor({ state: "attached", timeout: 30000 });
+        await expect(chart.getByRole("searchbox")).toHaveCount(0);
+        await chart.getByRole("button", { name: "Search and tools" }).click();
+        await chart.getByRole("searchbox").fill("failover");
+        await expect(bar(chart, "Mount and cable")).toHaveCount(0);
+        await chart.getByRole("button", { name: "Search and tools (a search or filter is on)" }).click();
+        await expect(chart.getByRole("searchbox")).toHaveCount(0);
+        await expect(bar(chart, "Failover test")).toBeVisible();
     });
 
     test("Rollout: a ring loads its sites, and a site shows a PSU table", async ({ page }) => {

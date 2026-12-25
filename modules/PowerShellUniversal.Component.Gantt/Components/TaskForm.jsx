@@ -4,21 +4,25 @@ import Icon from "./Icon";
 import { isDay } from "./dates.js";
 import { LINK_NAMES } from "./labels.js";
 import { KINDS } from "./tasks.js";
+import { useLatest } from "../../../shared/js/useLatest.js";
 
 /*
  * The form of a task, for a new one and for one the reader edits. SVAR's own form cannot be used with
  * the keyboard (its dates open with a pointer only) and does not hold the focus; this one is the
  * browser's dialog with the browser's fields.
- * @param {{form: object, types: object[], labels: Record<string, string>, onSave: (values: object) => Promise<boolean> | void, onClose: () => void}} props
+ * @param {{form: object, types: object[], labels: Record<string, string>, format: (date: string) => string, draftRef: {current: object}, onSave: (values: object) => Promise<string>, onClose: (saving?: Promise<string>) => void}} props
  *   form: the values to start with, `isNew`, `summed` for a task with tasks below it (its dates come from
- *   them); a new one `parents` to choose from; with -OnLinkChange `links` and the `others` a dependency may name
+ *   them); a new one `parents` to choose from; with -OnLinkChange `links` and the `others` a dependency may name;
+ *   `draft` from a chart PSU mounted again: what was typed and the save that runs. `format` writes a date
+ *   out: the browser's date fields follow its own language, not -Locale. onSave resolves to what went wrong
  */
-function Field({ label, error, children }) {
+function Field({ label, error, hint, children }) {
     const id = useId();
     return (
         <div className="udgt-field">
             <label htmlFor={id}>{label}</label>
-            {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined })}
+            {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined })}
+            {hint && <span id={`${id}-hint`} className="udgt-muted udgt-hint">{hint}</span>}
             {error && <p id={`${id}-error`} className="udgt-field-error" role="alert">{error}</p>}
         </div>
     );
@@ -60,17 +64,34 @@ function Leave({ labels, onStay, onLeave }) {
     );
 }
 
-export default function TaskForm({ form, types, labels, onSave, onClose }) {
+/** What is missing or wrong in the form, by field. */
+function problemsOf(form, values, labels) {
+    const milestone = values.kind === "milestone";
+    const end = milestone ? null : values.end;
+    const progress = String(values.progress ?? "").trim();
+    // a summary without one takes that of the tasks below it
+    const percent = form.isNew || milestone || (progress === "" ? values.kind === "summary" : Number(progress) >= 0 && Number(progress) <= 100);
+    return {
+        ...(values.title.trim() ? {} : { title: labels.required }),
+        ...(form.summed || values.start ? {} : { start: labels.required }),
+        ...(form.summed || milestone || end ? {} : { end: labels.required }),
+        ...(!form.summed && end && values.start && end < values.start ? { end: labels.endBeforeStart } : {}),
+        ...(percent ? {} : { progress: labels.progressRange })
+    };
+}
+
+export default function TaskForm({ form: { draft: before, ...form }, types, labels, format, draftRef, onSave, onClose }) {
     const id = useId();
-    const [values, setValues] = useState(form);
+    const [values, setValues] = useState(before?.values ?? form);
     const [problem, setProblem] = useState({});
-    const [saving, setSaving] = useState(false);
+    // the save that runs
+    const [saving, setSaving] = useState(before?.saving ?? null);
     const [leaving, setLeaving] = useState(false);
     const back = useRef(null);
     // Cancel and Escape: at once without a change, else after a question; Escape there goes on editing
     const leave = () => {
-        if (JSON.stringify(values) === JSON.stringify(form)) {
-            onClose();
+        if (saving || JSON.stringify(values) === JSON.stringify(form)) {
+            onClose(saving);
             return;
         }
         if (!leaving) back.current = document.activeElement;
@@ -86,34 +107,30 @@ export default function TaskForm({ form, types, labels, onSave, onClose }) {
     // a task of whole days keeps them, one with a time of day keeps its times
     const dateType = isDay(form.start) ? "date" : "datetime-local";
     const date = (name, label) => (
-        <Field label={label} error={problem[name]}>
+        <Field label={label} error={problem[name]} hint={format(values[name])}>
             {(field) => <input {...field} className="udgt-input" type={dateType} value={values[name] ?? ""} onChange={(e) => set({ [name]: e.target.value })} />}
         </Field>
     );
-    const check = () => {
-        const end = milestone ? null : values.end;
-        return {
-            ...(values.title.trim() ? {} : { title: labels.required }),
-            ...(form.summed || values.start ? {} : { start: labels.required }),
-            ...(form.summed || milestone || end ? {} : { end: labels.required }),
-            ...(!form.summed && end && values.start && end < values.start ? { end: labels.endBeforeStart } : {})
-        };
-    };
+    useEffect(() => { draftRef.current = { values, saving }; }, [draftRef, values, saving]);
+    // the form stays until the scripts ran, so a failure loses no input
+    const close = useLatest(onClose);
+    useEffect(() => {
+        if (!saving) return undefined;
+        let here = true;
+        saving.then((text) => {
+            if (!here) return;
+            if (!text) close.current();
+            setSaving(null);
+            setProblem(text ? { form: text } : {});
+        });
+        return () => { here = false; };
+    }, [saving, close]);
     const submit = (e) => {
         e.preventDefault();
-        const found = check();
+        if (saving) return;
+        const found = problemsOf(form, values, labels);
         setProblem(found);
-        if (Object.keys(found).length || saving) return;
-        setSaving(true);
-        // a new task keeps the form until its script has run, so a failure loses no input
-        Promise.resolve(onSave({ ...values, title: values.title.trim(), end: milestone ? null : values.end })).then((saved) => {
-            if (saved !== false) {
-                onClose();
-                return;
-            }
-            setSaving(false);
-            setProblem({ form: labels.createFailed });
-        });
+        if (!Object.keys(found).length) setSaving(onSave({ ...values, title: values.title.trim(), end: milestone ? null : values.end }));
     };
     return (
         <Dialog className="udgt-form" aria-labelledby={id} onClose={leave}>
@@ -137,14 +154,14 @@ export default function TaskForm({ form, types, labels, onSave, onClose }) {
                 {form.parents?.length > 0 && <Field label={labels.parent}>
                     {(field) => <Select {...field} value={values.below} options={[["", labels.noParent], ...form.parents.map((o) => [o.id, o.text])]} onChange={(e) => set({ below: e.target.value })} />}
                 </Field>}
-                {!form.isNew && !milestone && <Field label={`${labels.progress} (%)`}>
+                {!form.isNew && !milestone && <Field label={`${labels.progress} (%)`} error={problem.progress}>
                     {(field) => <input {...field} className="udgt-input" type="number" min="0" max="100" placeholder={values.kind === "summary" ? labels.calculated : undefined} value={values.progress} onChange={(e) => set({ progress: e.target.value })} />}
                 </Field>}
                 {form.links && <Links links={values.links} others={form.others} labels={labels} onLinks={(links) => set({ links })} />}
                 {problem.form && <p className="udgt-field-error" role="alert">{problem.form}</p>}
-                {leaving ? <Leave labels={labels} onStay={() => setLeaving(false)} onLeave={onClose} /> : <div className="udgt-actions">
+                {leaving ? <Leave labels={labels} onStay={() => setLeaving(false)} onLeave={() => onClose()} /> : <div className="udgt-actions">
                     <button type="button" id={`${id}-cancel`} className="udgt-button" onClick={leave}>{labels.cancel}</button>
-                    <button type="submit" className="udgt-button udgt-button-primary" aria-disabled={saving || undefined}>{form.isNew ? labels.add : labels.save}</button>
+                    <button type="submit" className="udgt-button udgt-button-primary" aria-disabled={saving || undefined}>{saving ? labels.saving : form.isNew ? labels.add : labels.save}</button>
                 </div>}
             </form>
         </Dialog>

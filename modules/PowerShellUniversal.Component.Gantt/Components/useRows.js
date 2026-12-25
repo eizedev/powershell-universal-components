@@ -45,12 +45,16 @@ export function useRows(props) {
     }, [props.reload]);
     return {
         types, taskRows, data, load,
+        /** What PowerShell sent last: another object with every new set of rows or links. */
+        source: { tasks: loaded && loaded.sent === props.tasks ? loaded : props.tasks, links: props.links },
         /** loading, loadFailed or nothing */
         state,
         commit: ({ tasks, links }) => setOwn({ tasks, links, from: props.tasks, fromLinks: props.links }),
         /** What a remount keeps: PSU passes the props of the command again, so the plan holds while they are the same. */
-        keep: (mounted, plan) => ({ ...plan, from: mounted.tasks, fromLinks: mounted.links, loaded: loaded && { ...loaded, sent: mounted.tasks } }),
-        resume: ({ loaded: rowsBefore, ...plan }) => {
+        keep: (mounted, plan) => ({ ...plan, loading: state === "loading", from: mounted.tasks, fromLinks: mounted.links, loaded: taskRows === mounted.tasks ? null : { rows: taskRows, sent: mounted.tasks } }),
+        resume: ({ loaded: rowsBefore, loading, ...plan }) => {
+            // the answer to the chart before went nowhere
+            if (loading) load();
             setLoaded(rowsBefore);
             setOwn(plan);
         }

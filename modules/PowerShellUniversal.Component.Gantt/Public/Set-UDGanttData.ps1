@@ -11,7 +11,8 @@ function Set-UDGanttData {
     .PARAMETER Id
         The chart's -Id.
     .PARAMETER Tasks
-        The new tasks.
+        The new tasks. Name further columns of the chart's -Columns with ConvertTo-UDGanttData -Fields: other
+        rows keep only the default ones.
     .PARAMETER Links
         The new dependencies, as New-UDGantt -Links takes them.
     .PARAMETER Markers

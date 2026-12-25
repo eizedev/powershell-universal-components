@@ -95,7 +95,7 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('A server migration. Drag a bar to move it and its ends to resize it, ' +
-            'click the point at the end of a bar and then the one of another task for a dependency, or right-click a task. Changes are kept for your session only.')
+            'click the point at the end of a bar and then the one of another task for a dependency, right-click a task, or click it and choose Edit. Changes are kept for your session only.')
         . $migrationFile
         if ($null -eq $Session:GanttMigration) {
             $plan = @{ Tasks = [ordered]@{}; Links = [ordered]@{} }
@@ -122,7 +122,12 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
         } -OnCreate {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
-            $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData
+            try { $null = Add-MigrationTask -Plan $Session:GanttMigration -Data $EventData }
+            catch {
+                # the chart says that it failed; the app says why
+                Show-UDToast -Message $_.Exception.Message
+                throw
+            }
             Send-MigrationPlan -Plan $Session:GanttMigration
         } -OnDelete {
             $ErrorActionPreference = 'Stop'
@@ -134,7 +139,8 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             Set-MigrationLink -Plan $Session:GanttMigration -Data $EventData
         }
         New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '16px' } } -Content {
-            New-UDButton -Text 'Add a task with a form' -OnClick {
+            New-UDTypography -Variant body2 -Style $introStyle -Text 'The chart has a form of its own behind Add task. An app can also use a form made with PSU and send the new task to the chart:'
+            New-UDButton -Text 'Add a task with a PSU form' -OnClick {
                 Show-UDModal -Header { New-UDTypography -Variant h6 -Text 'New task' } -Content {
                     New-UDForm -Id 'new-task' -SubmitText 'Add' -Content {
                         New-UDTextbox -Id 'new-title' -Label 'Title' -FullWidth

@@ -16,7 +16,7 @@ function Assert-UDGanttParameter {
     [OutputType([void])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Bound)
     $needs = [ordered]@{
-        ExportFileName = @('Export'); Actions = @('OnAction'); NoEditor = @('OnChange'); NoDeleteQuestion = 'OnDelete', 'OnLinkChange'
+        ExportFileName = @('Export'); Actions = @('OnAction'); NoEditor = 'OnChange', 'OnCreate'; NoDeleteQuestion = 'OnDelete', 'OnLinkChange'
     }
     foreach ($name in $needs.Keys) {
         if ($Bound[$name] -and -not @($needs[$name] | Where-Object { $Bound[$_] }).Count) { throw [System.ArgumentException]::new(('-{0} needs -{1}.' -f $name, ($needs[$name] -join ' or -')), $name) }

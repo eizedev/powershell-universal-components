@@ -33,7 +33,12 @@ function ConvertTo-UDGanttTask {
     $end = ConvertTo-UDGanttEnd -Value $value.End -Start $start -Exclusive:$ExclusiveEnd
     if ([string]$value.End -and -not $end) { $Problems.End++ }
     $progress = $value.Progress -as [double]
+    # both are ISO 8601 texts; a day beside a time of day is compared by the day
+    $length = [math]::Min($start.Length, "$end".Length)
+    if ($start -and $end -and [string]::CompareOrdinal($end, 0, $start, 0, $length) -lt 0) { $Problems.Early++ }
     if ([string]$value.Progress -and $null -eq $progress) { $Problems.Progress++ }
+    elseif ($progress -lt 0 -or $progress -gt 100) { $Problems.Outside++ }
+    if ([string]$value.Kind -and $value.Kind -notin 'task', 'summary', 'milestone') { $Problems.Kind++ }
     # a list keeps ids with a comma; one text may name several
     $before = if ($value.DependsOn -is [string]) { $value.DependsOn -split ',' } else { $value.DependsOn }
     $further = [ordered]@{}

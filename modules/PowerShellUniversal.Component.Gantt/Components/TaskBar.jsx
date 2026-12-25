@@ -1,11 +1,14 @@
-import React from "react";
+import React, { useContext } from "react";
 import Icon from "./Icon";
+import { dateFormat, datesOf, rangeText } from "./dates.js";
 import { titlePlace } from "./timeline.js";
+import { TableShown } from "./useTable.js";
 
 /*
  * What a bar shows, inside SVAR's bar element: the title, inside the bar where it fits and beside it
  * where it does not, so a short task keeps its name: after the bar, or before it at the chart's end. gantt.css colours the bar by the type class here.
- * The table beside the chart says the same to a screen reader, so the bars are hidden from it.
+ * The table beside the chart says the same to a screen reader, so the bars are hidden from it while it is
+ * shown; without it, as on a phone, they say the title and the dates.
  */
 let canvas;
 
@@ -17,14 +20,22 @@ function textWidth(text, font) {
     return canvas.measureText(text).width;
 }
 
-/** @param {() => {font: string, sign: number, room: number, gap: number, width: number}} measure the bars' font, the width of the sign of broken dates, and the sizes titlePlace takes */
-export function createTaskBar(measure) {
+/** What a bar says after its title. */
+function spoken(task, { labels, locale }) {
+    return `, ${rangeText(datesOf(task), dateFormat(locale))}${task.broken ? `, ${labels.brokenTask}` : ""}`;
+}
+
+/** @param {() => {font: string, sign: number, room: number, gap: number, width: number}} measure the bars' font, the width of the sign of broken dates, and the sizes titlePlace takes
+ * @param {() => {labels: Record<string, string>, locale: string}} words */
+export function createTaskBar(measure, words) {
     return function TaskBar({ data }) {
+        const table = useContext(TableShown);
         const { font, sign, ...size } = measure();
         const text = textWidth(data.text, font) + (data.broken ? sign : 0);
         return (
-            <span className={`udgt-task udgt-type-${data.slot || 0} ${titlePlace(data, text, size)}`} aria-hidden="true">
+            <span className={`udgt-task udgt-type-${data.slot || 0} ${titlePlace(data, text, size)}`} aria-hidden={table || undefined}>
                 <span className="udgt-task-title">{data.broken && <span className="udgt-sign"><Icon name="warning" /></span>}{data.text}</span>
+                {!table && <span className="udgt-sr">{spoken(data, words())}</span>}
             </span>
         );
     };

@@ -1,9 +1,10 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { ContextMenu, Gantt as Svar, HeaderMenu, Tooltip } from "@svar-ui/react-gantt";
 import { context, Locale } from "@svar-ui/react-core";
 import { menuOptions } from "./menu.js";
 import { dateFormat, datesOf, rangeText } from "./dates.js";
 import TimeLines from "./TimeLines";
+import { TableShown, useTable } from "./useTable.js";
 
 /*
  * SVAR's chart with its table, context menu and tooltips, each where the app's parameters
@@ -23,8 +24,27 @@ function TaskTip({ data, format, labels }) {
     );
 }
 
+/** Escape closes SVAR's menus, which listen for a click beside them only, and leaves an enlarged chart as it is. */
+function useMenuEscape(host) {
+    useEffect(() => {
+        const doc = host.current?.ownerDocument;
+        const onKey = (e) => {
+            if (e.key !== "Escape" || !host.current?.closest(".udgt").querySelector(".wx-menu")) return;
+            e.stopPropagation();
+            for (const name of ["mousedown", "click"]) host.current.dispatchEvent(new MouseEvent(name, { bubbles: true }));
+        };
+        doc?.addEventListener("keydown", onKey, true);
+        return () => doc?.removeEventListener("keydown", onKey, true);
+    }, [host]);
+}
+
 export default function Chart({ api, svar, host, mode, words, labels, locale, props, can, lines, config }) {
     const { onChange, onCreate, onDelete, onLinkChange } = can;
+    const table = useTable(api);
+    useEffect(() => {
+        host.current?.setAttribute("data-table", table ? "shown" : "none");
+    }, [host, table]);
+    useMenuEscape(host);
     const readonly = !(onChange || onCreate || onDelete || onLinkChange);
     const menu = useMemo(() => menuOptions(labels, (need) => ({ onChange, onCreate, onDelete, form: onChange && props.editor !== false, paste: onCreate || onChange })[need] === true), [labels, onChange, onCreate, onDelete, props.editor]);
     const Tip = useMemo(() => {
@@ -40,7 +60,7 @@ export default function Chart({ api, svar, host, mode, words, labels, locale, pr
     return (
         <context.theme.Provider value={mode === "dark" ? "willow-dark" : "willow"}>
             <Locale words={words}>
-                {chart}
+                <div className="udgt-canvas"><TableShown.Provider value={table}>{chart}</TableShown.Provider></div>
                 {api && <TimeLines api={api} host={host} lines={lines} />}
             </Locale>
         </context.theme.Provider>

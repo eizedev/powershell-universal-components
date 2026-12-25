@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
 import { fill } from "./labels.js";
 import { createPlan } from "./plan.js";
 import { createTaskBar } from "./TaskBar";
-import { changesOf, formOf, linkChanges } from "./formValues.js";
-import { taskPayload, toLinks, toTasks } from "./tasks.js";
+import { formOf, newForm } from "./formValues.js";
+import { taskPayload, toLinks, toTasks, visibleIds } from "./tasks.js";
+import { saveForm } from "./saveForm.js";
 import { revealBar } from "./timeline.js";
 import { useRemount } from "./useRemount.js";
 
@@ -13,13 +14,15 @@ import { useRemount } from "./useRemount.js";
  * Creates the plan (plan.js) once per mount and gives it this render's values. `svar` is what SVAR's
  * chart is created with, `api` its API once it is there; `resumed` the state a remount brought.
  */
-export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, host, questionId, mounted }) {
+export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted }) {
     const [api, setApi] = useState(null);
     const [resumed, setResumed] = useState(null);
+    // what the reader typed into the form so far
+    const draftRef = useRef(null);
     const { types, data } = rows;
     // `plan` is there once a handler runs
     const latest = useLatest({
-        props, roadmap, rows: data, reader, frame, selectedId: reader.selected?.id ?? null,
+        props, roadmap, rows: data, source: rows.source, types, labels, locale, reader, frame, selectedId: reader.selected?.id ?? null,
         say: reader.setMessage,
         text: (key, values = {}) => fill(labels[key], values),
         commit: rows.commit,
@@ -33,26 +36,16 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
             reader.setNotice(labels.deleted);
         },
         reveal: (task) => plan.api() && revealBar(plan.api(), task, host.current),
-        // the form: with `create` for a new task, else for one the reader edits
-        edit: (task, create) => {
-            if (create) {
-                const parents = plan.read().tasks.filter((t) => t.type !== "milestone").map((t) => ({ id: t.id, text: t.text }));
-                reader.setForm({ ...task, isNew: true, below: task.parent ?? "", parents, save: ({ title, start, end, kind, type, below }) => create({
-                    ...task, title, start, end, kind, type,
-                    // another parent than that of the task it was asked for: below it, as its child
-                    ...(below === (task.parent ?? "") ? {} : below ? { parent: below, target: below, place: "child" } : { parent: null, target: null, place: null })
-                }) });
-                return;
-            }
-            const form = formOf(task, plan.read(), typeof props.onLinkChange === "function");
-            reader.setForm({ ...form, save: (values) => {
-                // the dependencies first: a task's edit is reported once the reader's action is over
-                linkChanges(form, values).forEach(([action, data]) => plan.api().exec(action, data));
-                const changes = changesOf(form, values, types);
-                if (changes) plan.api().exec("update-task", { id: form.id, task: changes });
-            } });
+        // the task form, for a task of the plan and for a new one
+        edit: (task) => reader.setForm(formOf(task, plan.read(), typeof props.onLinkChange === "function")),
+        askNew: (wish) => reader.setForm(newForm(wish, plan.read())),
+        /** A new task is there: selected, and in sight or named as hidden. */
+        created: (task) => {
+            const ids = visibleIds(plan.read().tasks, reader.needle, reader.hidden);
+            if (ids && !ids.has(task.id)) reader.setMessage(fill(labels.createdHidden, { title: task.text }));
+            else if (plan.api()) revealBar(plan.api(), task, host.current);
         },
-        ask: (question) => reader.setQuestion({ ...question, id: questionId }),
+        ask: reader.setQuestion,
         convert: (children) => toTasks(children, types, () => props.collapsed !== true),
         convertLinks: (children, tasks) => toLinks([], children, tasks)
     });
@@ -62,15 +55,17 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
             plan.init(a);
             setApi(a);
         },
-        taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity }))
+        taskBar: createTaskBar(() => ({ ...barSizes(host.current), width: plan.api()?.getState()._scales?.width ?? Infinity }), () => latest.current)
     }));
 
     useRemount(props.id, () => {
         const state = plan.api()?.getState();
+        const kept = rows.keep(mounted, roadmap || !state ? data : plan.read());
         return {
             view: reader.view, query: reader.query, hidden: [...reader.hidden], selected: reader.selected?.id ?? null, message: reader.message,
             enlarged: frame.enlarged, collapsed: frame.collapsed, open: [...plan.open], sorting: plan.sorting(),
-            rows: rows.keep(mounted, roadmap || !state ? data : plan.read()),
+            rows: kept, saves: plan.handOver({ tasks: kept.loaded ?? kept.from, links: kept.fromLinks }), awaiting: plan.awaiting(),
+            form: reader.form && { ...reader.form, draft: draftRef.current }, question: reader.question,
             scroll: state ? { left: state.scrollLeft, top: state.scrollTop } : null,
             zoom: state?.zoom ? { level: state.zoom.level, cellWidth: state.cellWidth } : null
         };
@@ -87,6 +82,10 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
         frame.setCollapsed(before.collapsed);
         before.open.forEach(([id, mode]) => plan.open.set(id, mode));
         rows.resume(before.rows);
+        plan.adopt(before.saves);
+        plan.awaiting(before.awaiting);
+        reader.setForm(before.form);
+        reader.setQuestion(before.question);
         if (before.zoom) scale.choose(before.zoom, before.view);
         setResumed(before);
     });
@@ -101,7 +100,8 @@ export function usePlan({ props, roadmap, rows, reader, frame, scale, labels, ho
     }), [props.id, latest, plan]);
 
     return {
-        plan, api, svar, latest, resumed,
+        plan, api, svar, latest, resumed, draftRef,
+        save: (form, values) => saveForm(plan, form, values, latest.current),
         /** Another view gets a chart of its own; the plan with the reader's edits comes back with its view. */
         switchView: (next) => {
             if (next === reader.view) return;

@@ -84,6 +84,15 @@ export function dateFormat(locale) {
     };
 }
 
+/** A formatter that writes a date out with its weekday; nothing for a text that is no date. */
+export function longDate(locale) {
+    const format = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    return (text) => {
+        const date = parseDate(text);
+        return date ? format.format(date) : "";
+    };
+}
+
 /** "02/03/2026 – 06/03/2026", one date for a milestone or a single day. */
 export function rangeText({ start, end }, format) {
     return start === end || !end ? format(start) : `${format(start)} – ${format(end)}`;

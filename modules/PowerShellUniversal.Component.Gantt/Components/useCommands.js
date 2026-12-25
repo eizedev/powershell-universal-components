@@ -7,7 +7,8 @@ import { scrollToDate } from "./timeline.js";
 /*
  * What a click, a key and the toolbar do. Keys while the focus is in the chart or its table: the arrows
  * up and down move the selection (SVAR), right and left open and close a branch, Enter does what a click
- * does, Delete and Backspace ask to delete, and Alt+Shift with an arrow moves the task.
+ * does, Delete and Backspace ask to delete and Alt+Shift with an arrow moves the task. SVAR's context menu has no
+ * keys: everything in it has a key, a button or a field in the form too.
  */
 export function useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say }) {
     const { selected } = reader;
@@ -33,7 +34,7 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
             onClick: (e) => {
                 // the second click of a double-click, which opens the form
                 if (e.detail > 1) return;
-                const id = e.target.closest?.("[data-id]")?.getAttribute("data-id")?.replace(/^:/, "");
+                const id = idOf(e.target.closest?.("[data-id]"));
                 // a drag ends with a click too, which is none
                 const dragged = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > 4;
                 if (id && !dragged && !e.target.closest("[data-action], [data-link-id]")) open(id);
@@ -76,6 +77,9 @@ export function useCommands({ props, api, plan, scale, shown, reader, frame, can
         }
     };
 }
+
+/** The task's id on one of SVAR's rows and bars, which it writes with a colon before a text. */
+const idOf = (element) => element?.getAttribute("data-id")?.replace(/^:/, "");
 
 /** Alt+Shift and an arrow, as in Microsoft Project: moves a task among its siblings, or a level down or up. */
 function rearrange(api, plan, id, key) {

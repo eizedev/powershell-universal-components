@@ -41,7 +41,7 @@ Describe 'New-UDGantt' {
         $c.onChange | Should -Not -BeNullOrEmpty
     }
     It 'refuses <why>' -ForEach @(
-        @{ why = '-NoEditor without -OnChange'; call = { New-UDGantt -NoEditor }; message = '-NoEditor needs -OnChange.*' }
+        @{ why = '-NoEditor without -OnChange or -OnCreate'; call = { New-UDGantt -NoEditor }; message = '-NoEditor needs -OnChange or -OnCreate.*' }
         @{ why = '-NoDeleteQuestion without -OnDelete'; call = { New-UDGantt -NoDeleteQuestion }; message = '-NoDeleteQuestion needs -OnDelete or -OnLinkChange.*' }
         @{ why = '-Actions without -OnAction'; call = { New-UDGantt -Actions open }; message = '-Actions needs -OnAction.*' }
         @{ why = '-ExportFileName without -Export'; call = { New-UDGantt -ExportFileName x }; message = '-ExportFileName needs -Export.*' }
@@ -133,6 +133,17 @@ Describe 'ConvertTo-UDGanttData' {
         $tasks.id | Should -Be '4'
         $warnings | Should -HaveCount 3
         "$warnings" | Should -BeLike '*1 row(s) without an id*2 row(s) left out whose start*1 end(s) dropped*'
+    }
+    It 'warns about an end before the start, a progress outside 0 to 100 and an unknown kind' {
+        $null = @(
+            Row @{ Id = 1; Start = '2027-01-08'; End = '2027-01-04' }
+            Row @{ Id = 2; Start = '2027-01-08T10:00'; End = '2027-01-08T09:00' }
+            Row @{ Id = 3; Start = '2027-01-08T10:00'; End = '2027-01-08'; Progress = 150 }
+            Row @{ Id = 4; Start = '2027-01-08'; End = '2027-01-08'; Progress = -5; Kind = 'phase' }
+            Row @{ Id = 5; Start = '2027-01-08'; End = '2027-01-09'; Progress = 100; Kind = 'Task' }
+        ) | ConvertTo-UDGanttData -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings | Should -HaveCount 3
+        "$warnings" | Should -BeLike '*2 row(s) whose end*2 progress value(s) outside*1 row(s) with another -Kind*'
     }
     It 'warns about a progress that is no number, and about an id that comes twice' {
         $tasks = @(

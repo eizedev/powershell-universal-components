@@ -66,7 +66,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
     };
     /** Asks for a new task: with the form where there is one, a copy and -NoEditor without. */
     const add = ({ target = latest.current.selectedId, place = "after", copyOf } = {}) => {
-        const { props, text, say, edit } = latest.current;
+        const { props, text, say, askNew: edit } = latest.current;
         const source = task(copyOf);
         const at = task(target);
         const today = datesOf({ start: new Date(new Date().setHours(0, 0, 0, 0)), type: "task" }).start;
@@ -78,7 +78,7 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
             parent: (place === "child" ? target : at?.parent) || null, target: at ? at.id : null, place: at ? place : null, copyOf: copyOf ?? null
         };
         say("");
-        if (!source && props.editor !== false) edit({ ...wish, title: "" }, create);
+        if (!source && props.editor !== false) edit(wish);
         else create(wish).then((created) => { if (!created) latest.current.say(text("createFailed")); });
     };
     /** The task a script added after `create`; null while none is there. */
@@ -131,5 +131,10 @@ export function edits({ latest, api, task, read, remember, quiet, can, call, sav
         });
         for (const [action, change] of Object.entries(LINK_CHANGE)) svar.on(action, (e) => { if (!quiet()) reportLink(change, e.id); });
     };
-    return { add, arrived, listen };
+    /** The tasks before one was added, which a chart mounted again still waits for. */
+    const awaiting = (ids) => {
+        if (ids) awaited = ids;
+        return awaited;
+    };
+    return { add, create, awaiting, arrived, listen };
 }

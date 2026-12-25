@@ -46,7 +46,7 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
     };
 
     const askTasks = collected((asked) => {
-        const { tasks } = read();
+        const { tasks, links: all } = read();
         const inside = new Set(asked.flatMap((a) => below(tasks, a)));
         const ids = asked.filter((a) => !inside.has(a) && tasks.some((t) => t.id === a));
         if (!ids.length) return;
@@ -56,9 +56,11 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
         }
         const { ask, text } = latest.current;
         const children = ids.reduce((n, i) => n + below(tasks, i).length, 0);
+        const gone = new Set(ids.flatMap((i) => [i, ...below(tasks, i)]));
+        const links = all.filter((l) => gone.has(l.source) || gone.has(l.target)).length;
         ask({
             title: ids.length > 1 ? text("deleteMany", { count: ids.length }) : text("deleteTitle", { title: titleOf(tasks, ids[0]) }),
-            text: children ? text("deleteChildren", { count: children }) : "", yes: () => remove(ids)
+            text: [children && text("deleteChildren", { count: children }), links && text("deleteWithLinks", { count: links })].filter(Boolean).join("\n"), tasks: ids
         });
     });
     const askLinks = collected((ids) => {
@@ -68,7 +70,7 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
         const { ask, text } = latest.current;
         ask({
             title: ids.length > 1 ? text("deleteLinks", { count: ids.length }) : text("deleteLink", { source: titleOf(tasks, link.source), target: titleOf(tasks, link.target) }),
-            yes: () => ids.forEach((id) => api()?.exec("delete-link", { id, sure: true }))
+            links: ids
         });
     });
 
@@ -83,5 +85,11 @@ export function deletion({ latest, api, quiet, read, remember, quietly, can, sav
             return false;
         });
     };
-    return { remove, listen };
+    /** The reader said yes: the question names the tasks or the dependencies. */
+    const confirmed = ({ tasks, links = [] }) => {
+        if (!api()) return;
+        if (tasks) remove(tasks);
+        links.forEach((id) => api().exec("delete-link", { id, sure: true }));
+    };
+    return { confirmed, listen };
 }

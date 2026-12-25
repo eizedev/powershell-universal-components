@@ -12,15 +12,31 @@ export function formOf(task, { tasks, links }, withLinks) {
     const { title, kind, type, progress } = taskPayload(task);
     const inside = new Set([task.id, ...below(tasks, task.id)]);
     const byId = new Map(tasks.map((t) => [t.id, t]));
+    const names = namesOf(tasks);
     const above = new Set();
     for (let up = task.parent; up; up = byId.get(up)?.parent) above.add(up);
     return {
         id: task.id, title, kind, type, ...datesOf(task), progress: progress ?? "", summed: inside.size > 1,
         ...(withLinks ? {
-            links: dependencies(task.id, links, (id) => byId.get(id)).before.map((l) => ({ id: l.link, source: l.id, text: l.text, type: l.type })),
-            others: tasks.filter((t) => !inside.has(t.id) && !above.has(t.id) && !closesCircle(links, t.id, task.id)).map((t) => ({ id: t.id, text: t.text }))
+            links: dependencies(task.id, links, (id) => byId.get(id)).before.map((l) => ({ id: l.link, source: l.id, text: names.get(l.id), type: l.type })),
+            others: tasks.filter((t) => !inside.has(t.id) && !above.has(t.id) && !closesCircle(links, t.id, task.id)).map((t) => ({ id: t.id, text: names.get(t.id) }))
         } : {})
     };
+}
+
+/** The form's values of a new task: what the reader asked for, and the tasks it can stand below. */
+export function newForm(wish, { tasks }) {
+    const names = namesOf(tasks);
+    return { ...wish, isNew: true, title: "", below: wish.parent ?? "", parents: tasks.filter((t) => t.type !== "milestone").map((t) => ({ id: t.id, text: names.get(t.id) })) };
+}
+
+/** The tasks' titles by id for a list of them: a title that comes more than once with those above it. */
+export function namesOf(tasks) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const count = new Map();
+    for (const t of tasks) count.set(t.text, (count.get(t.text) ?? 0) + 1);
+    const path = (t) => (byId.has(t.parent) ? `${path(byId.get(t.parent))} / ${t.text}` : t.text);
+    return new Map(tasks.map((t) => [t.id, count.get(t.text) > 1 ? path(t) : t.text]));
 }
 
 /** The values the reader changed, as SVAR's update-task takes them; null without a change. */
@@ -43,13 +59,19 @@ export function changesOf(form, values, types) {
     return Object.keys(task).length ? task : null;
 }
 
-/** SVAR's actions for the dependencies the reader changed in the form. */
-export function linkChanges(form, values) {
+/**
+ * SVAR's actions for the dependencies the reader changed in the form.
+ * @param {object[]} now the plan's links: what is done already, as after a save that failed in part, is left out
+ */
+export function linkChanges(form, values, now) {
     if (!form.links) return [];
     const kept = new Map(values.links.filter((l) => l.id).map((l) => [l.id, l]));
+    const there = new Map(now.map((l) => [l.id, l]));
+    const isThere = (l) => now.some((n) => n.source === l.source && n.target === form.id && n.type === l.type);
+    const old = form.links.filter((l) => there.has(l.id));
     return [
-        ...form.links.filter((l) => !kept.has(l.id)).map((l) => ["delete-link", { id: l.id, sure: true }]),
-        ...form.links.filter((l) => kept.has(l.id) && kept.get(l.id).type !== l.type).map((l) => ["update-link", { id: l.id, link: { type: kept.get(l.id).type } }]),
-        ...values.links.filter((l) => !l.id).map((l) => ["add-link", { link: { source: l.source, target: form.id, type: l.type } }])
+        ...old.filter((l) => !kept.has(l.id)).map((l) => ["delete-link", { id: l.id, sure: true }]),
+        ...old.filter((l) => kept.has(l.id) && kept.get(l.id).type !== there.get(l.id).type && kept.get(l.id).type !== l.type).map((l) => ["update-link", { id: l.id, link: { type: kept.get(l.id).type } }]),
+        ...values.links.filter((l) => !l.id && !isThere(l)).map((l) => ["add-link", { link: { source: l.source, target: form.id, type: l.type } }])
     ];
 }

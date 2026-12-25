@@ -91,7 +91,8 @@ function New-UDGantt {
     .PARAMETER NoPanel
         No detail panel; for a chart that only reports clicks with -OnTaskClick.
     .PARAMETER NoToolbar
-        No buttons over the chart for branches, table, zoom and today. The switch of the views stays.
+        No buttons over the chart for a new task, branches, table, zoom and today. The switch of the views
+        stays, and so do the menu on a right-click and the keys.
     .PARAMETER NoTooltip
         No tooltip on the bars.
     .PARAMETER NoContextMenu

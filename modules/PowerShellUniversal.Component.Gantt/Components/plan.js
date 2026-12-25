@@ -1,14 +1,14 @@
-import { isError, notRun, parseAnswer } from "../../../shared/js/answer.js";
 import { deletion } from "./planDelete.js";
 import { brokenTasks } from "./links.js";
 import { edits } from "./planEdits.js";
 import { loading } from "./planLoad.js";
+import { saving } from "./planSave.js";
 import { plainTasks, summaryProgress } from "./tasks.js";
 
 /*
  * The plan as SVAR holds it, for the component and for what changes it: the reader's edits
- * (planEdits.js), deleting (planDelete.js) and branches loaded on demand (planLoad.js). Created once per
- * mount; it reads the latest props and state through `latest` (a ref).
+ * (planEdits.js), deleting (planDelete.js), saving both (planSave.js) and branches loaded on demand
+ * (planLoad.js). Created once per mount; it reads the latest props and state through `latest` (a ref).
  */
 export function createPlan(latest) {
     let api = null;
@@ -36,23 +36,6 @@ export function createPlan(latest) {
             quiet = false;
         }
     };
-    /** Calls a handler. @returns {Promise<boolean>} whether its script ran without an error */
-    const call = (handler, payload) => Promise.resolve(latest.current.props[handler](payload)).then((answer) => {
-        const parsed = parseAnswer(answer);
-        return !isError(parsed) && !notRun(parsed);
-    }, () => false);
-    /** Calls a handler for an edit the chart shows already; when it fails, `undo` gives the plan without it. */
-    const save = (handler, payload, message, undo) => {
-        const { rows, say } = latest.current;
-        say("");
-        const failed = () => {
-            if (!api) return;
-            latest.current.say(message);
-            // rows the script sent before it failed show what is stored: they stay
-            if (latest.current.rows === rows) latest.current.commit(undo(read()));
-        };
-        call(handler, payload).then((saved) => { if (!saved) failed(); });
-    };
     /** A task as the module keeps it; null when the plan has none under the id. */
     const task = (id) => {
         const found = id && api?.getTask(id);
@@ -68,14 +51,15 @@ export function createPlan(latest) {
         changed.forEach((t) => quietly("update-task", { id: t.id, task: now(t) }));
         if (changed.length) remember();
     };
+    const saves = saving({ latest, api: () => api, read });
     const context = {
-        latest, task, read, remember, quietly, call, save, derive,
+        latest, task, read, remember, quietly, derive, call: saves.call, save: saves.save,
         api: () => api,
         quiet: () => quiet,
         can: (name) => !latest.current.roadmap && typeof latest.current.props[name] === "function"
     };
-    const { add, arrived, listen: listenEdits } = edits(context);
-    const { remove, listen: listenDelete } = deletion(context);
+    const { add, create, awaiting, arrived, listen: listenEdits } = edits(context);
+    const { confirmed, listen: listenDelete } = deletion(context);
 
     /** SVAR forgets the branches a reader opened and closed with new rows, and a filter opens them. */
     const applyOpen = () => {
@@ -86,7 +70,7 @@ export function createPlan(latest) {
     };
 
     return {
-        read, remove, open, add,
+        read, open, add, create, awaiting, confirmed, run: saves.run, handOver: saves.handOver, adopt: saves.adopt,
         api: () => api,
         init: (svar) => {
             api = svar;
@@ -120,9 +104,9 @@ export function createPlan(latest) {
             const created = arrived();
             const id = created ?? selected;
             if (id && api.getTask(id)) quietly("select-task", { id, ...(created ? { show: true } : {}) });
-            if (created) latest.current.reveal(task(created));
             remember();
             derive();
+            if (created) latest.current.created(task(created));
             latest.current.changed(task);
         },
         sorting: () => sort,

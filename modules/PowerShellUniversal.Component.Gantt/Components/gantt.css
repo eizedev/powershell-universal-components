@@ -547,10 +547,12 @@
 .udgt .udgt-tip { display: flex; flex-direction: column; max-width: var(--udgt-tip-width); font-size: var(--udgt-font-size-small); white-space: normal; }
 
 /* ---- the lines of today and of -Markers (TimeLines.jsx) ---------------------------------------------- */
-.udgt .udgt-line { position: absolute; inset-block: 0; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
+.udgt .udgt-line { position: absolute; inset-block: 0; z-index: 1; width: 0; border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); pointer-events: none; }
 .udgt .udgt-line.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
-/* at the chart's bottom, where plans seldom reach; a label that would cover its neighbour stands higher. */
-.udgt .udgt-line-text { position: sticky; bottom: calc(1lh * var(--udgt-line-level, 0)); padding: 0 var(--udgt-space-1); background: var(--udgt-background); color: var(--udgt-text); font-size: var(--udgt-font-size-small); white-space: nowrap; }
+/* their names under the chart, clear of the tasks; one that would cover its neighbour stands lower */
+.udgt .udgt-line-names { position: relative; flex: none; height: calc(1lh * var(--udgt-line-levels)); overflow: clip; font-size: var(--udgt-font-size-small); }
+.udgt .udgt-line-name { position: absolute; top: calc(1lh * var(--udgt-line-level)); padding-inline: var(--udgt-space-1); border-inline-start: var(--udgt-today-width) dashed var(--udgt-marker); white-space: nowrap; }
+.udgt .udgt-line-name.udgt-today { border-inline-start: var(--udgt-today-width) solid var(--udgt-today); }
 
 /* ---- the question before a delete and the task form (Dialog.jsx) -------------------------------------- */
 .udgt .udgt-dialog { width: min(var(--udgt-dialog-width), 100%); padding: var(--udgt-space-4); border: var(--udgt-line-width) solid var(--udgt-border); border-radius: var(--udgt-radius); background: var(--udgt-background); color: var(--udgt-text); box-shadow: var(--udgt-shadow); }
@@ -574,9 +576,14 @@
 .udgt .udgt-input[aria-invalid] { border-color: var(--udgt-danger); }
 .udgt :is(.udgt-input, .udgt-text-button):focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: var(--udgt-line-width); }
 .udgt .udgt-field-error { margin: 0; color: var(--udgt-danger); font-size: var(--udgt-font-size-small); }
-.udgt .udgt-link-row { display: flex; align-items: center; gap: var(--udgt-space-2); }
-.udgt .udgt-link-row > :is(span, .udgt-input) { flex: 1; overflow-wrap: anywhere; }
+.udgt .udgt-hint { font-size: var(--udgt-font-size-small); }
+/* the name over its kind: names can be long */
+.udgt .udgt-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--udgt-space-2); }
+.udgt .udgt-link-row > span { flex: 1 0 100%; overflow-wrap: anywhere; }
+.udgt .udgt-link-row > .udgt-input { flex: 1; }
 .udgt .udgt-button-primary, .udgt .udgt-button-primary:not(:disabled):hover { border-color: var(--udgt-accent); background: var(--udgt-accent); color: var(--udgt-on-accent); }
+/* while it saves */
+.udgt .udgt-button-primary[aria-disabled], .udgt .udgt-button-primary[aria-disabled]:not(:disabled):hover { border-color: var(--udgt-border-strong); background: var(--udgt-surface); color: var(--udgt-muted); cursor: progress; }
 /* the panel's dependencies: each goes to its task */
 .udgt .udgt-dependencies { margin: 0; padding: 0; list-style: none; }
 .udgt .udgt-text-button { margin: 0; padding: 0; border: 0; background: none; color: var(--udgt-accent); font-size: inherit; text-align: start; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
@@ -592,7 +599,10 @@
 .udgt .udgt-body[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--udgt-panel-collapsed-width); }
 .udgt .udgt-body[data-panel="none"] { grid-template-columns: minmax(0, 1fr); }
 /* the display row and the chart; -Height sets their height (Gantt.jsx) */
-.udgt .udgt-chart { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.udgt .udgt-chart { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.udgt .udgt-canvas { flex: 1; min-height: 0; }
+/* SVAR squeezes a closed table to no width, where a screen reader would find empty cells */
+.udgt .udgt-chart[data-table="none"] .wx-table { visibility: hidden; }
 .udgt .udgt-main { display: flex; flex-direction: column; height: var(--udgt-height); min-width: 0; }
 
 

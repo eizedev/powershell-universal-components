@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import DataBar from "../../../shared/js/DataBar";
 import { usePsuTheme } from "../../../shared/js/psuTheme.js";
 import { typeOf } from "../../../shared/js/typeList.js";
@@ -6,14 +6,13 @@ import { useDetailContent } from "../../../shared/js/useDetailContent.js";
 import { useFrame } from "../../../shared/js/useFrame.js";
 import Chart from "./Chart";
 import { tableColumns } from "./columns";
-import DeleteQuestion from "./DeleteQuestion";
 import Icon from "./Icon";
 import { fill, labelsOf, localeOf } from "./labels.js";
 import { dependencies } from "./links.js";
 import Panel from "./Panel";
 import PlanBar from "./PlanBar";
 import { rangeOf } from "./scales.js";
-import TaskForm from "./TaskForm";
+import TaskDialogs from "./TaskDialogs";
 import { roadmapTasks, taskPayload } from "./tasks.js";
 import { useChartConfig, useLines, useSync } from "./useChart.js";
 import { useCommands } from "./useCommands.js";
@@ -55,7 +54,6 @@ export default function Gantt(props) {
     const frame = useFrame(root);
     const narrow = useNarrow(root);
     const theme = usePsuTheme();
-    const questionId = useId();
     const [mounted] = useState(() => ({ tasks: props.tasks, links: props.links, now: new Date() }));
     const reader = useReader(props);
     const roadmap = reader.view === "roadmap";
@@ -69,14 +67,14 @@ export default function Gantt(props) {
     const columns = useMemo(() => tableColumns(roadmap ? [{ name: "title" }] : props.columns, { types, labels, locale }), [roadmap, props.columns, types, labels, locale]);
     const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
     const scale = useScale({ props, host, view: reader.view, tasks: shown.tasks, taskRows: rows.taskRows, locale, labels, tableWidth });
-    const { plan, api, svar, latest, resumed, switchView } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, host, questionId, mounted });
+    const { plan, api, svar, latest, resumed, switchView, draftRef, save } = usePlan({ props, roadmap, rows, reader, frame, scale, labels, locale, host, mounted });
     const can = useAbilities(props, roadmap);
     const matches = useSync({ props, api, plan, shown, reader, latest, resumed, now: mounted.now, host });
     const lines = useLines(props, mounted.now, labels);
     const config = useChartConfig({ props, scale, shown, columns, roadmap, taskBar: svar.taskBar });
     const commands = useCommands({ props, api, plan, scale, shown, reader, frame, can, roadmap, root, host, locale, labels, types, say: reader.setMessage });
 
-    const { selected, question, form } = reader;
+    const { selected } = reader;
     const detail = useDetailContent(props.detailContent, selected ? taskPayload(selected) : null);
     const needs = useMemo(() => dependencies(selected?.id, api?.getState().links.map((l) => l) ?? [], (id) => api.getTask(id)), [api, selected]);
     const withPanel = props.panel !== false;
@@ -115,8 +113,7 @@ export default function Gantt(props) {
                         onClose={() => { reader.setSelected(null); reader.setNotice(""); }} />
                 )}
             </div>
-            {form && <TaskForm form={form} types={types} labels={labels} onSave={form.save} onClose={() => reader.setForm(null)} />}
-            {question && <DeleteQuestion question={question} labels={labels} onAnswer={(yes) => { reader.setQuestion(null); if (yes) question.yes(); }} />}
+            <TaskDialogs {...{ reader, types, labels, locale, plan, draftRef, save, host }} />
         </div>
     );
 }

@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useId, useState } from "react";
 import Icon from "./Icon";
 import { Command } from "../../../shared/js/DataBar";
 import { useRowFit } from "../../../shared/js/useRowFit.js";
+import { useTable } from "./useTable.js";
 
 /*
  * The toolbar's second row, over the chart beside the panel's head: Add (with -OnCreate), open and close
@@ -17,13 +18,6 @@ function IconButton({ icon, label, ...rest }) {
             <Icon name={icon} />
         </button>
     );
-}
-
-/** Whether the table is shown: SVAR hides it when a reader closes it, and in a narrow container. */
-function useTable(api) {
-    const [shown, setShown] = useState(true);
-    useEffect(() => api?.getReactiveState()._displayPanels.subscribe((panels) => setShown(!panels || panels.includes("grid"))), [api]);
-    return shown;
 }
 
 /** The tools for the chart itself; in a narrow frame behind the button, else in the row. */

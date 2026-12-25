@@ -12,7 +12,8 @@ import { fitScale, highlightTime, holidayMap, zoomLevels } from "../../modules/P
 import { exportFile, SCHEMA } from "../../modules/PowerShellUniversal.Component.Gantt/Components/exportPlan.js";
 import { positionOf, titlePlace } from "../../modules/PowerShellUniversal.Component.Gantt/Components/timeline.js";
 import { brokenTasks, closesCircle, dependencies, isBroken } from "../../modules/PowerShellUniversal.Component.Gantt/Components/links.js";
-import { changesOf, formOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
+import { changesOf, formOf, namesOf, linkChanges } from "../../modules/PowerShellUniversal.Component.Gantt/Components/formValues.js";
+import { saveForm } from "../../modules/PowerShellUniversal.Component.Gantt/Components/saveForm.js";
 import { createPlan } from "../../modules/PowerShellUniversal.Component.Gantt/Components/plan.js";
 import { labelsOf } from "../../modules/PowerShellUniversal.Component.Gantt/Components/labels.js";
 
@@ -202,14 +203,15 @@ function fakeSvar(tasks, links = []) {
     return api;
 }
 /** A plan on it, with the reports -OnChange got. */
-function editable(tasks, links = []) {
+function editable(tasks, links = [], context = {}) {
     const reports = [];
     const nothing = () => {};
-    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, commit: nothing } });
+    const plan = createPlan({ current: { props: { onChange: (report) => { reports.push(report); return "[]"; } }, text: (key) => key, say: nothing, changed: nothing, select: nothing, reveal: nothing, commit: nothing, ...context } });
     const svar = fakeSvar(tasks, links);
     plan.init(svar);
-    return { svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
+    return { plan, svar, reports, settled: () => new Promise((done) => setTimeout(done, 5)) };
 }
+const FAILED = JSON.stringify([{ type: "error", errorRecords: [{}] }]);
 
 test("a task that widens its summary is reported, not the summary", async () => {
     const tasks = plan();
@@ -242,6 +244,42 @@ test("a task with tasks below it stays a summary", async () => {
     await settled();
     assert.equal(byId(tasks, "b").type === "milestone", false);
     assert.deepEqual(reports, []);
+});
+
+test("a failed save after PSU mounted the chart again is taken back by the new chart", async () => {
+    let answer;
+    const said = { old: [], now: [] };
+    const committed = [];
+    const context = (name, source) => ({ source, say: (text) => { if (text) said[name].push(text); }, commit: ({ tasks }) => committed.push([name, byId(tasks, "a").text]) });
+    const props = { onChange: () => new Promise((done) => { answer = done; }) };
+    const before = editable(plan(), [], { props, ...context("old", { tasks: ROWS, links: null }) });
+    before.svar.exec("update-task", { id: "a", task: { text: "Not saved" } });
+    await before.settled();
+    const source = { tasks: { rows: ROWS }, links: null };
+    const after = editable(before.plan.read().tasks, [], { props, ...context("now", source) });
+    after.plan.adopt(before.plan.handOver(source));
+    answer(FAILED);
+    await after.settled();
+    assert.deepEqual([said, committed], [{ old: [], now: ["saveFailed"] }, [["now", "Build"]]]);
+});
+
+test("the form learns whether its scripts ran, and that its task is gone", async () => {
+    const tasks = plan();
+    const answers = [FAILED, "[]"];
+    const { plan: chart } = editable(tasks, [], { props: { onChange: () => answers.shift() }, source: { tasks: ROWS, links: null } });
+    const context = { text: (key) => key, types: TYPES };
+    const form = formOf(byId(tasks, "a"), chart.read(), true);
+    const save = (part) => saveForm(chart, form, { ...form, ...part }, context);
+    assert.equal(await save({ title: "Other" }), "saveFailed");
+    assert.equal(await save({ title: "Another" }), "");
+    assert.equal(await save({ links: [{ source: "gone", type: "e2s" }] }), "taskGone");
+    tasks.splice(tasks.findIndex((t) => t.id === "a"), 1);
+    assert.equal(await save({ title: "Other" }), "taskGone");
+});
+
+test("a title that comes more than once is listed with those above it", () => {
+    const names = namesOf([{ id: "1", text: "North" }, { id: "2", text: "Order", parent: "1" }, { id: "3", text: "Order", parent: 0 }, { id: "4", text: "Test", parent: "1" }]);
+    assert.deepEqual([...names.values()], ["North", "North / Order", "Order", "Test"]);
 });
 
 test("a dependency that would close a circle is found, over any number of tasks", () => {
@@ -288,14 +326,17 @@ test("the form gives SVAR what the reader changed, and nothing else", () => {
     const links = toLinks([], ROWS, tasks);
     const form = formOf(byId(tasks, "b"), { tasks, links }, true);
     assert.equal(changesOf(form, { ...form }, TYPES), null);
-    assert.deepEqual(linkChanges(form, { ...form }), []);
+    assert.deepEqual(linkChanges(form, { ...form }, links), []);
     // the task itself, its summary, and what already depends on it would close a circle
     assert.deepEqual(form.others.map((t) => t.id), ["a"]);
     const changed = changesOf(form, { ...form, title: "Test", type: "work", end: "2027-01-23", progress: "120" }, TYPES);
     assert.deepEqual(changed, { text: "Test", category: "work", slot: 1, start: new Date(2027, 0, 18), end: new Date(2027, 0, 24), progress: 100, derived: false });
     assert.deepEqual(changesOf(form, { ...form, kind: "milestone" }, TYPES), { type: "milestone", start: new Date(2027, 0, 19) });
-    assert.deepEqual(linkChanges(form, { ...form, links: [{ source: "p", type: "s2s" }] }).map(([action, data]) => [action, data.link ?? data.id]),
+    const other = { ...form, links: [{ source: "p", type: "s2s" }] };
+    assert.deepEqual(linkChanges(form, other, links).map(([action, data]) => [action, data.link ?? data.id]),
         [["delete-link", links[0].id], ["add-link", { source: "p", target: "b", type: "s2s" }]]);
+    // after a save that failed in part, only what is still missing
+    assert.deepEqual(linkChanges(form, other, [{ id: "new", source: "p", target: "b", type: "s2s" }]), []);
 });
 
 test("a summary's form has no dates, and an emptied progress is that of its tasks again", () => {
