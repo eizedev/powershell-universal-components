@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, and carousels, galleries, key figures and videos.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, and guided tours.
 ---
 
 # Components for PowerShell Universal apps
@@ -21,6 +21,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
 - [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
+- [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
 
 </div>
 
@@ -183,12 +184,46 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 [Media overview](media/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](media/demo.md){ .md-button }
 
+## Tour
+
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. Highlights, hints and a checklist come with it.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Tour
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
+
+A tour leads through the app, step by step and from page to page:
+
+![A tour in the light theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-light.png#only-light)
+![A tour in the dark theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-dark.png#only-dark)
+
+A step can wait until the reader has done it, and PowerShell checks what they entered:
+
+![A tour in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-light.png#only-light)
+![A tour in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-dark.png#only-dark)
+
+A script can light up a single component, and the window takes any PSU component, here a link:
+
+![The app in the light theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](assets/tour-showcase-highlight-light.png#only-light)
+![The app in the dark theme: a highlight at the state of a machine says why it needs a restart, with a link to the documentation below the text](assets/tour-showcase-highlight-dark.png#only-dark)
+
+After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
+
+![The app in the light theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-light.png#only-light)
+![The app in the dark theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-dark.png#only-dark)
+
+[Tour overview](tour/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](tour/demo.md){ .md-button }
+
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
 ## Requirements
 
-PowerShell Universal 2026.2 or 2026.3 with PowerShell 7.6 or later for Pivot and 7.4 or later for the
-other modules, and a desktop browser. Which browsers, and what was tested: [Compatibility](compatibility.md).
+PowerShell Universal 2026.2 or 2026.3 (Tour: 2026.2 or 2027.1) with PowerShell 7.6 or later for
+Pivot and 7.4 or later for the other modules, and a desktop browser. What was tested: [Compatibility](compatibility.md).
 
 ## Questions and stability
 

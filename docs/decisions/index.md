@@ -36,3 +36,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0012](0012-module-tokens-fall-back-to-chart-tokens.md) | A module's own tokens fall back to the shared chart tokens | accepted | 2026-12-13 |
 | [0013](0013-a-form-module-next-to-psus-own-form.md) | A form module next to PSU's own form | accepted | 2026-12-23 |
 | [0014](0014-a-survey-definition-runs-no-code.md) | A survey definition runs no code | accepted | 2026-12-23 |
+| [0015](0015-tours-are-remembered-in-the-browser.md) | Tours are remembered in the browser | proposed | 2026-12-25 |
