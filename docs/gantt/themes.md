@@ -45,7 +45,7 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-accent` | `--psu-chart-accent` | the active view, focus, tasks without a type |
 | `--psu-gantt-on-accent` | | text and icon on the active view |
 | `--psu-gantt-highlight` | | the row of the selected task |
-| `--psu-gantt-selected` | `--psu-gantt-text` | the ring around the selected bar |
+| `--psu-gantt-selected` | `--psu-gantt-accent` | the ring around the selected bar |
 | `--psu-gantt-danger` | | Delete, errors, the sign of dates that do not fit |
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
 | `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour a bar and its done part take (a percentage) |

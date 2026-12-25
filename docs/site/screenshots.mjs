@@ -541,6 +541,14 @@ async function mediaDemoShots(browser) {
 // ---- the Gantt showcase app on PSU -----------------------------------------------------------------
 const ganttRow = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
 
+// no row cut in half at the lower edge: the chart gives up what the last whole row leaves over
+const wholeRows = (chart) => chart.evaluate((el) => {
+    const top = (selector) => el.querySelector(selector).getBoundingClientRect().top;
+    const rest = (top(".udgt-line-names") - top(".wx-area")) % el.querySelector(".wx-table .wx-row").offsetHeight;
+    const main = el.querySelector(".udgt-main");
+    main.style.height = `${main.offsetHeight - rest}px`;
+});
+
 // page, file name (without -light/-dark), what a reader has opened, and the window
 const GANTT_SHOTS = [
     ["migration", "gantt-plan", (chart) => ganttRow(chart, "Set up the cluster").click()],
@@ -566,6 +574,7 @@ async function ganttShots(browser) {
                 await setTheme(page, mode);
                 await chart.locator(".wx-bar").first().waitFor();
                 await open(chart);
+                await wholeRows(chart);
                 await page.mouse.move(4, 80);
                 await page.waitForTimeout(1000);
                 await shotAlone(page, chart, `${name}-${mode}`, 8);
@@ -578,7 +587,7 @@ async function ganttShots(browser) {
 
 // the page with the rings: a site is opened, and the panel shows its devices in a table of PSU
 async function ganttDemoShots(browser) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: "en-GB" });
+    const page = await browser.newPage({ viewport: { width: 1360, height: 860 }, locale: "en-GB" });
     try {
         for (const mode of ["light", "dark"]) {
             await page.goto(`${ganttDemo}/rollout`);
@@ -587,6 +596,8 @@ async function ganttDemoShots(browser) {
             await setTheme(page, mode);
             await ganttRow(chart, "Ring 1").locator(".wx-toggle-icon").click();
             await ganttRow(chart, "Harbour office").click();
+            // every ring is in sight
+            await chart.getByRole("button", { name: "Fit to width" }).click();
             await expect(chart.locator(".udgt-panel table")).toBeVisible();
             await page.mouse.move(4, 80);
             await page.waitForTimeout(1000);
