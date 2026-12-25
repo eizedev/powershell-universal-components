@@ -5,7 +5,10 @@ description: "New-UDChecklist: first steps in a corner of a PSU app that tick th
 # Checklist
 
 A checklist keeps a reader's first steps at hand. It opens from a button in a corner of the page and
-remembers what is done.
+remembers what is done. In the [showcase app](demo.md), the first of three steps is done:
+
+![The page Machines in the light theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-light.png#only-light)
+![The page Machines in the dark theme: a hint at the button Export says what is new, the checklist shows the first of three steps as done](../assets/tour-showcase-checklist-dark.png#only-dark)
 
 ## What does a new colleague do first?
 
