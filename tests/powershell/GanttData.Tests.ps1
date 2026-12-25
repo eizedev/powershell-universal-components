@@ -35,11 +35,12 @@ Describe 'ConvertTo-UDGanttData' {
     It 'keeps the day of a date with an offset the way docs/gantt/sources.md shows, and every other date' {
         $page = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../docs/gantt/sources.md') -Raw
         $page -match '(?m)^(\$inZone = .+)\n(\$tasks = .+)$' | Should -BeTrue
-        $json = '[{"Id":1,"Kind":"summary"},{"Id":2,"Parent":1,"Start":"2026-12-14T00:00:00+01:00","End":"2026-12-16T00:00:00+01:00"},{"Id":3,"Start":"2026-12-14","End":"2026-12-15"},{"Id":4,"Start":"2026-12-14T09:00:00","End":null}]'
-        $code = ($Matches[1], $Matches[2] -join "`n").Replace('Invoke-RestMethod $uri', "'$json' | ConvertFrom-Json")
+        # a zone nobody's machine is in, with +10:30 in winter and +11:00 in summer
+        $json = '[{"Id":1,"Kind":"summary"},{"Id":2,"Parent":1,"Start":"2026-07-14T00:00:00+10:30","End":"2026-12-16T00:00:00+11:00"},{"Id":3,"Start":"2026-12-14","End":"2026-12-15"},{"Id":4,"Start":"2026-12-14T09:00:00","End":null},{"Id":5,"Start":"2026-12-13T13:00:00Z","End":null}]'
+        $code = ($Matches[1], $Matches[2] -join "`n").Replace('Invoke-RestMethod $uri', "'$json' | ConvertFrom-Json").Replace('Europe/Berlin', 'Australia/Lord_Howe')
         $ErrorActionPreference = 'Stop'
         . ([scriptblock]::Create($code))
-        $tasks | ForEach-Object { "$($_.start) $($_.end)" } | Should -Be ' ', '2026-12-14 2026-12-16', '2026-12-14 2026-12-15', '2026-12-14T09:00:00 '
+        $tasks | ForEach-Object { "$($_.start) $($_.end)" } | Should -Be ' ', '2026-07-14 2026-12-16', '2026-12-14 2026-12-15', '2026-12-14T09:00:00 ', '2026-12-14 '
     }
     It 'makes tasks of a class: PowerShell Universal empties PSCustomObjects a script returns one by one' {
         $task = Row @{ Id = 1; Start = '2027-01-04' } | ConvertTo-UDGanttData

@@ -9,8 +9,8 @@ function ConvertTo-UDGanttData {
         row is ISO 8601 text in $_: write [datetime]$_.Due to compare or format it.
 
         Dates are shown as written: an offset in a text is dropped, not applied. Invoke-RestMethod and
-        ConvertFrom-Json turn such a text into the server's time before this command sees it; ConvertFrom-Json
-        -DateKind String (PowerShell 7.5) keeps the text. Midnight means a whole day, and the
+        ConvertFrom-Json turn such a text into the server's time before this command sees it. The page Tasks from
+        other tools of the documentation shows how to keep the day. Midnight means a whole day, and the
         end is the last day of the task, as in a date column of SQL; next to a start with a time of day,
         midnight is the moment. -ExclusiveEnd takes ends that name the first moment after the task.
 
