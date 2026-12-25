@@ -18,6 +18,8 @@ I check every change against these three roles.
 | App author or PSU admin | to put data into an app, or to ask for it, and run it on their PSU server | one command with the data as it comes, or with the fields of a form, no JavaScript |
 | Developer | to build on the modules: themes, template stores, reports from scripts, a change to a module | stable commands and formats, clear errors, docs that describe how it works now |
 
+App authors decide how long a component waits for their server: such a time is a parameter with a default.
+
 ## What they are not
 
 | Not | Instead |

@@ -29,6 +29,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - **A setting keeps its job.** Before a parameter, a limit or an option takes a second job, read its
   docs and who sets it. An app that set it for the first job must not get the second without a word:
   give the second job a parameter of its own.
+- **Waiting times belong to the app author.** A waiting time or limit that depends on someone's server,
+  network or data is a parameter with a sensible default, not a fixed number. A version may leave the
+  parameter for later when that is decided on purpose: an issue on a milestone names it.
 
 ## Layout
 
