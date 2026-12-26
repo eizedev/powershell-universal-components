@@ -1,10 +1,12 @@
 // build/check-readme-links.js: which links of a README it reads and how it checks them against a built
-// site. The docs workflow runs it on the real site (.github/workflows/docs.yml).
+// site. The docs workflow runs it on the real site (.github/workflows/docs.yml). And: every screenshot of
+// the root README links to its copy on that site.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { root } from "../../build/docs-files.js";
 import { linkProblem, siteLinks, siteUrl } from "../../build/check-readme-links.js";
 
 const SITE = "https://docs.example.org";
@@ -33,4 +35,32 @@ test("linkProblem finds a missing page and a missing anchor in a built site", (t
 
 test("siteUrl is the site_url of zensical.toml without its trailing slash", () => {
     assert.match(siteUrl(), /^https:\/\/[^/]+$/);
+});
+
+// GitHub links a plain image to its file, but not a <picture>: without a link of its own nobody can enlarge
+// it on a phone. The link leads to the documentation site and not to the file on github.com, which the
+// GitHub app opens in its own viewer. The site has docs/assets/ as assets/ and assets/ as assets/images/.
+function pictureLinks(text) {
+    const pictures = text.matchAll(/(?:<a\s[^>]*href="([^"]*)"[^>]*>\s*)?<picture>([\s\S]*?)<\/picture>/g);
+    return [...pictures]
+        .map(([, href = "", picture]) => ({ href, src: /<img\s[^>]*?\bsrc="([^"]+)"/.exec(picture)?.[1] ?? "" }))
+        .filter(({ src }) => src.endsWith(".png"));
+}
+
+const siteCopy = (src) => `${siteUrl()}/${src.startsWith("docs/") ? src.slice("docs/".length) : src.replace("assets/", "assets/images/")}`;
+
+test("pictureLinks finds a screenshot with or without a link, wherever src stands in the <img>", () => {
+    const picture = '<picture><source srcset="d.png"><img width="100%" alt="a" src="assets/a.png"></picture>';
+    assert.deepEqual(pictureLinks(`${picture}\n<a href="x">${picture}</a>\n<picture><img src="logo.svg"></picture>`), [
+        { href: "", src: "assets/a.png" },
+        { href: "x", src: "assets/a.png" },
+    ]);
+});
+
+test("every screenshot in the README links to its copy on the site", () => {
+    const found = pictureLinks(readFileSync(join(root, "README.md"), "utf8"));
+    assert.ok(found.length > 0, "no screenshot found in README.md");
+    for (const { href, src } of found) {
+        assert.equal(href, siteCopy(src), `README.md: put <a href="${siteCopy(src)}"> around the <picture> of ${src}`);
+    }
 });
