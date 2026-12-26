@@ -239,6 +239,8 @@ async function mount(el) {
         return;
     }
     roots.set(el, null);
+    // the site's picture view (image-zoom.js) would take the clicks on the component's own pictures
+    el.classList.add("no-zoom");
     labelLive(el);
     noteAppLinks(el);
     const id = el.getAttribute("data-example");

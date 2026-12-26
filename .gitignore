@@ -4,6 +4,7 @@ output/
 /site/
 # the documentation site: the shared design (eizedev/brand) and what docs/site/Build-Site.ps1 generates
 docs/assets/site.css
+docs/assets/image-zoom.js
 docs/assets/charts/
 docs/assets/images/
 docs/robots.txt

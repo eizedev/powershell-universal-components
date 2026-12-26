@@ -840,12 +840,12 @@ test("Event calendar, Perspective and Survey keep their styles when the site swi
 test("a content image opens alone in a dialog; the button, Escape, a click beside it and back close it, also after an in-site switch", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/eventcalendar/");
-    // the theme hides one image of each light and dark pair, and its link with it
-    const links = page.locator("article a.image-zoom");
-    const shown = page.locator("article a.image-zoom:visible");
-    expect(await links.count()).toBe(4);
+    // the theme hides one image of each light and dark pair
+    const images = page.locator("article img.image-zoom");
+    const shown = page.locator("article img.image-zoom:visible");
+    await expect(images).toHaveCount(4);
     await expect(shown).toHaveCount(2);
-    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-light$/);
+    await expect(shown.first()).toHaveAttribute("src", /#only-light$/);
     const dialog = page.locator("dialog.image-zoom");
     const big = dialog.locator("img");
     await page.evaluate(() => (document.querySelector("article h1").dataset.kept = "yes"));
@@ -853,7 +853,7 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     await shown.first().focus();
     await page.keyboard.press("Enter");
     await expect(dialog).toBeVisible();
-    await expect(big).toHaveAttribute("alt", await shown.first().locator("img").getAttribute("alt"));
+    await expect(big).toHaveAttribute("alt", await shown.first().getAttribute("alt"));
     await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
     const box = await big.boundingBox();
     expect(box.width).toBeGreaterThan(1300);
@@ -874,7 +874,7 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     expect(await page.evaluate(() => document.querySelector("article h1").dataset.kept)).toBe("yes");
     // the dark theme shows the dark image; after an in-site switch away and back the images open again
     await page.locator("[data-md-component=palette] label:visible").first().click();
-    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-dark$/);
+    await expect(shown.first()).toHaveAttribute("src", /#only-dark$/);
     await switchPage(page, "eventcalendar/data/");
     await switchPage(page, "eventcalendar/");
     await expect(shown).toHaveCount(2);
@@ -883,6 +883,17 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     await expect(big).toHaveAttribute("src", /eventcalendar-month-dark\.png$/);
     await page.keyboard.press("Escape");
     expect(errors).toEqual([]);
+});
+
+test("a picture of a live example keeps its click: the site's picture view leaves it alone", async ({ page }) => {
+    for (const path of ["/try/", "/media/carousel/", "/media/pictures/"]) {
+        await openPage(page, path);
+        const pictures = page.locator(".psu-example img[alt]:not([alt=''])");
+        await expect(pictures.first()).toBeAttached();
+        // image-zoom.js marks new pictures in the next frame
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await expect(page.locator(".psu-example img.image-zoom"), path).toHaveCount(0);
+    }
 });
 
 test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {

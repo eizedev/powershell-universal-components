@@ -50,8 +50,8 @@ npx playwright install chromium firefox webkit; npm run test:browser
 
 The survey form has browser tests of its own, `tests/browser/survey.spec.mjs`. Build its module first, or they are skipped.
 
-The design's stylesheet and the footer come from eizedev/brand (`docs/assets/site.css` and
-`overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
+The design's stylesheet, its script and the footer come from eizedev/brand (`docs/assets/site.css`,
+`docs/assets/image-zoom.js` and `overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
 A new example goes into one of these files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
@@ -74,7 +74,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The lists of a survey form | No server runs `-LoadOptions` here: the build runs each list script once for every answer it can get (`Get-SurveyListAnswer.ps1`), and the page picks the list of the reader's answer. The answers a list depends on must come from fields with options. |
 | The drawings and the film of the media examples | Files in `docs/assets/media/`, made for this repository, so they need no licence note. `Build.psd1` of the media showcase app copies them into it. |
 | The page a tour explains | An example of the tour module returns several components. `TourExample.ps1` has stand-ins for the PSU ones, `src/tour.jsx` draws them. The build runs a button's `-OnClick` once, and a click on the page sends the commands it gave. |
-| Images on a page | `docs/assets/image-zoom.js` (no dependency, its styles inside) makes each content image a link to its file that opens the image alone in a `<dialog>`: Escape, the close button, a click beside it and back close it. |
+| Images on a page | The shared design's `image-zoom.js` (eizedev/brand) opens a content image alone in a `<dialog>` after a click: Escape, the close button, a click beside it and back close it. `charts.jsx` gives the examples the class `no-zoom`, so a click on their images stays theirs. |
 | The screenshots of the README and the start page (`pivot-weather-*`, `pivot-rows-*`, `perspective-weather-*`, `perspective-editor-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, 1440 for the pivot report, density 2), light and dark, into `docs/assets/`. |
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`, `screenshot-operations-*`, `screenshot-finance-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
 | The charts of the README and the start page (`screenshot-highlights-*`, `screenshot-job-details-*`) | `PSU_ECHARTS_HIGHLIGHTS_URL=<app url> node docs/site/screenshots.mjs` against an app with the ECharts module's `examples/highlights.ps1` on a PSU instance, light and dark, into `assets/`. |

@@ -88,7 +88,7 @@ npx playwright install chromium firefox webkit && npm run test:browser   # after
 # browser tests against showcase apps on a PSU instance: docs/development/index.md#browser-tests-on-psu
 pwsh ./build/Build-Module.ps1 -Module PowerShellUniversal.Component.ECharts   # output/<Module>/<Version>
 pwsh ./docs/site/Build-Site.ps1                      # examples, reference, charts script for the site
-uv run --with-requirements <eizedev/brand>/docs-site/requirements.txt zensical build   # site/ (copy site.css into docs/assets/ and partials/copyright.html into overrides/partials/ from there first)
+uv run --with-requirements <eizedev/brand>/docs-site/requirements.txt zensical build   # site/ (copy site.css and image-zoom.js into docs/assets/ and partials/copyright.html into overrides/partials/ from there first)
 pwsh ./build/Publish-Module.ps1 -Module <Module> -Version x.y.z   # release check and zip (CI publishes)
 pwsh -c 'Invoke-Pester -Path tests/powershell'       # Pester 5 or 6
 pwsh ./build/Invoke-ScriptAnalysis.ps1              # PSScriptAnalyzer as CI runs it
