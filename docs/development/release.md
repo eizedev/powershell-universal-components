@@ -16,7 +16,7 @@ followed by a pivot module release that pins the new pivotkit versions.
 
 A maintainer collects the changes of a release on a local branch `release/<Module>-x.y.z`, one commit
 per change, and has the finished branch reviewed as a whole. It can hold a component module and its
-showcase app. After the walk of step 2 it goes up as one draft pull request. A contributor's pull
+showcase app. After the walk of step 2 it goes up as one draft pull request; a later fix is a commit of its own. A contributor's pull
 request is merged by itself and does not wait for a release.
 
 The branch also prepares the version:
