@@ -212,9 +212,8 @@ pivot module before pivotkit merges it:
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended
   ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
-- Another review round is due when a finding of medium severity or worse was fixed since the last
-  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
-  go on, or, while none is available, the agent that leads the work.
+- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
+  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
 - A larger feature gets reviews as reader, app author and developer, run with the built module on a
   PSU instance.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
