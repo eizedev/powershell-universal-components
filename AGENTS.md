@@ -121,15 +121,6 @@ rendering. A release with several changes is checked there once more as a whole.
 of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the pivot module, together:
 [A pivotkit change on PSU](docs/development/pivotkit-changes.md).
 
-**A change to the looks is judged in every view.** What helps one view can make another one useless. When
-a font, a spacing, a size or a colour changes:
-
-- Compare every view of the module with `main`: the same data, the default size, a narrow and a wide
-  window, light and dark. Use the fullest realistic data. A release does this once, for all its changes.
-- The pull request shows the pictures and says for each view what got better and what got worse. For an
-  outside contributor's change, a maintainer can take them, and a side effect nobody asked for stands in our reply.
-- A maintainer decides on every difference before the merge. A general permission to merge is not that decision.
-
 ## Rules that matter here
 
 - PSU provides React 18.3.1, ReactDOM and `UniversalDashboard` at runtime: they are webpack externals.
@@ -213,6 +204,16 @@ a font, a spacing, a size or a colour changes:
   other demo apps. Where PSU's default looks broken or is hard to use, such as no space between a heading, its
   text and the component, fix it there with a parameter or a small `-Style`. Build no design that only the
   demo app needs.
+
+### A change to the looks
+
+What helps one view can make another one useless. When a font, a spacing, a size or a colour changes:
+
+- Compare every view of the module with `main`: the same data, the default size, a narrow and a wide
+  window, light and dark. Use the fullest realistic data. A release does this once, for all its changes.
+- The pull request shows the pictures and says for each view what got better and what got worse. For an
+  outside contributor's change, a maintainer can take them, and a side effect nobody asked for stands in our reply.
+- A maintainer decides on every difference before the merge. A general permission to merge is not that decision.
 
 ## Reviews and merging
 

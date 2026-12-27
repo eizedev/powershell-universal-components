@@ -14,17 +14,12 @@ followed by a pivot module release that pins the new pivotkit versions.
 
 ### 1. The release pull request
 
-The maintainers' changes for a release come in one pull request, together with the version and the
-changelog. It can hold a component module and its showcase app. A contributor's pull request is merged
-by itself and does not wait for a release. An urgent fix takes the same way with one change.
+A maintainer collects the changes of a release on a local branch `release/<Module>-x.y.z`, one commit
+per change, and has the finished branch reviewed as a whole. It can hold a component module and its
+showcase app. After the walk of step 2 it goes up as one draft pull request. A contributor's pull
+request is merged by itself and does not wait for a release.
 
-- Fix the list of changes before the work starts. What comes up later goes into the next release.
-- Collect the changes on a local branch `release/<Module>-x.y.z`, one commit per change. Check each
-  change to a component on PSU by itself.
-- Have the finished branch reviewed as a whole, and the fixes once more, before you upload it.
-- Upload it once, as a draft. An earlier upload is only for what nothing but CI can test.
-
-It also prepares the version:
+The branch also prepares the version:
 
 - In the module's `CHANGELOG.md`, move the entries from `[Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
   Pick the version by [Versioning](../versioning.md). A prerelease (`x.y.z-rc1`) also sets
@@ -47,15 +42,15 @@ It also prepares the version:
 
 ### 2. Walk through the docs with the built module
 
-Do this before the merge. Build the module from the pull request's branch (`./build/Build-Module.ps1`)
-and install it on a PSU instance. Follow
-[Getting started](../getting-started.md) and the module's overview page as written. Have someone who
-did not write them review the docs and the built module against the release. For the pivot module,
+Do this before the upload. Build the module from the finished branch (`./build/Build-Module.ps1`) and
+install it on a PSU instance. Follow
+[Getting started](../getting-started.md) and the module's overview page as written. The review of
+the branch covers these pages and the built module too. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
 before the merge: a published version cannot be changed. Then set, in "Tested with" of the
 module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
-2026.2, to that PSU version, in the same pull request.
+2026.2, to that PSU version, on the same branch.
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
 
@@ -68,7 +63,7 @@ module's PowerShell Universal row in [Compatibility](../compatibility.md), the v
 
 How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the merge.
 
-Then merge the pull request with "Rebase and merge", so `main` keeps one commit per change. That merge
+A maintainer merges the pull request with "Rebase and merge", which keeps the commits. That merge
 decides on the release.
 
 ### 3. Tag
