@@ -223,11 +223,13 @@ What helps one view can make another one useless. When a font, a spacing, a size
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended
   ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
-- The changes of a release are reviewed together, once, on the finished branch
+- The changes of a release are reviewed together on the finished branch
   ([Releases](docs/development/release.md#1-the-release-pull-request)). That review also judges it as
   reader, app author and developer, with the built module on a PSU instance.
-- The fixes for a review's findings get one more review, of the fixes. A part in which a serious
-  finding is still open after it stays out of the merge, and a maintainer decides. The rest goes on.
+- A finding is fixed when the change does not do what was agreed, breaks something that worked, or
+  loses or exposes data. Such fixes are checked until they work; a part that cannot be made to work
+  stays out of the merge. Other findings become issues, a vulnerability never a public one.
+- Looking for new problems ends after two rounds of review on one change.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
   head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
