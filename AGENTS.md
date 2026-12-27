@@ -112,13 +112,23 @@ cut words only to pass a number. A pull request may raise the docs total in
 `build/growth-baseline.json` (with `node build/growth.js --update --accept-growth`) by up to 2 % over
 its value on main itself, after measuring, and names the raise with its measurement in its
 Summary. `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
-Any other raised entry, or a larger raise, waits for a maintainer's decision.
+Any other raised entry, or a larger raise, needs a maintainer's decision before the merge. The Summary
+names it, and the work goes on until then.
 
 A change to a component is checked on a PSU test instance in a browser (light and dark theme, a
 narrow and a wide window, the events it fires) before it is called done; unit tests do not cover
-rendering. A far-reaching change in [pivotkit](https://github.com/eizedev/pivotkit) is checked in the
-pivot module before pivotkit merges it:
+rendering. A release with several changes is checked there once more as a whole. Far-reaching changes
+of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the pivot module, together:
 [A pivotkit change on PSU](docs/development/pivotkit-changes.md).
+
+**A change to the looks is judged in every view.** What helps one view can make another one useless. When
+a font, a spacing, a size or a colour changes:
+
+- Compare every view of the module with `main`: the same data, the default size, a narrow and a wide
+  window, light and dark. Use the fullest realistic data. A release does this once, for all its changes.
+- The pull request shows the pictures and says for each view what got better and what got worse. For an
+  outside contributor's change, a maintainer can take them, and a side effect nobody asked for stands in our reply.
+- A maintainer decides on every difference before the merge. A general permission to merge is not that decision.
 
 ## Rules that matter here
 
@@ -155,7 +165,7 @@ pivot module before pivotkit merges it:
   history belongs in `CHANGELOG.md`, commits and pull requests.
 - An entry from a contributor's pull request ends with the pull request and the name, after any issue link:
   `([#787](<issue link>), [#801](<pull request link>), thanks @login)`.
-- Conventional Commits; one change per pull request; every module keeps its own `CHANGELOG.md` and
+- Conventional Commits; one change per pull request, except a release's; every module keeps its own `CHANGELOG.md` and
   SemVer `ModuleVersion`. A break of its public interface (`docs/versioning.md`) is marked `**Breaking:**`
   there, with "Who is affected" and "What to do".
 - A change in `shared/` reaches every module that uses it only with that module's next release: give
@@ -212,10 +222,11 @@ pivot module before pivotkit merges it:
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended
   ([CONTRIBUTING.md](CONTRIBUTING.md#make-a-change)). Findings come back as change requests.
-- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
-  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
-- A larger feature gets reviews as reader, app author and developer, run with the built module on a
-  PSU instance.
+- The changes of a release are reviewed together, once, on the finished branch
+  ([Releases](docs/development/release.md#1-the-release-pull-request)). That review also judges it as
+  reader, app author and developer, with the built module on a PSU instance.
+- The fixes for a review's findings get one more review, of the fixes. A part in which a serious
+  finding is still open after it stays out of the merge, and a maintainer decides. The rest goes on.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
   head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a

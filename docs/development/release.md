@@ -14,6 +14,18 @@ followed by a pivot module release that pins the new pivotkit versions.
 
 ### 1. The release pull request
 
+The maintainers' changes for a release come in one pull request, together with the version and the
+changelog. It can hold a component module and its showcase app. A contributor's pull request is merged
+by itself and does not wait for a release. An urgent fix takes the same way with one change.
+
+- Fix the list of changes before the work starts. What comes up later goes into the next release.
+- Collect the changes on a local branch `release/<Module>-x.y.z`, one commit per change. Check each
+  change to a component on PSU by itself.
+- Have the finished branch reviewed as a whole, and the fixes once more, before you upload it.
+- Upload it once, as a draft. An earlier upload is only for what nothing but CI can test.
+
+It also prepares the version:
+
 - In the module's `CHANGELOG.md`, move the entries from `[Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
   Pick the version by [Versioning](../versioning.md). A prerelease (`x.y.z-rc1`) also sets
   `Prerelease` in the manifest's `PSData`.
@@ -32,19 +44,18 @@ followed by a pivot module release that pins the new pivotkit versions.
       section of their own for that version, in place of the module's section for the minor before.
     - A new minor version without breaks: remove the module's section for the minor before.
     - A patch release: nothing moves.
-- Merge the pull request.
 
 ### 2. Walk through the docs with the built module
 
-Build the module from the merge commit (`./build/Build-Module.ps1`, or the zip of a
-[trial run](#trial-run)) and install it on a PSU instance. Follow
+Do this before the merge. Build the module from the pull request's branch (`./build/Build-Module.ps1`)
+and install it on a PSU instance. Follow
 [Getting started](../getting-started.md) and the module's overview page as written. Have someone who
 did not write them review the docs and the built module against the release. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
-before you tag: a published version cannot be changed. Then set, in "Tested with" of the
+before the merge: a published version cannot be changed. Then set, in "Tested with" of the
 module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
-2026.2, to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
+2026.2, to that PSU version, in the same pull request.
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
 
@@ -55,12 +66,15 @@ module's PowerShell Universal row in [Compatibility](../compatibility.md), the v
 - The pictures of the README, the start page and the module's overview show no code and nothing of the
   documentation site. A picture of an app shows its whole window.
 
-How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the tag.
+How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the merge.
+
+Then merge the pull request with "Rebase and merge", so `main` keeps one commit per change. That merge
+decides on the release.
 
 ### 3. Tag
 
-Wait until CI has passed for the merge commit on `main`. The release needs that green CI run and
-fails otherwise; re-run it once CI is green. Then tag the merge commit:
+Wait until CI has passed on `main` for the newest commit the pull request brought there, the release commit. The release needs that green CI run and
+fails otherwise; re-run it once CI is green. Then tag the release commit:
 
 ```bash
 git tag <Module>-vx.y.z && git push origin <Module>-vx.y.z
