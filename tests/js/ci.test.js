@@ -172,7 +172,7 @@ test("the release needs the tagged commit on main and a green CI run of it, befo
         query,
         'test "$runs" -gt 0 || { echo "::error::no successful CI run for $GITHUB_SHA on main; wait for it, then re-run this workflow."; exit 1; }',
     ]);
-    assert.deepEqual(commandsOf(steps[onMain]), ['git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main; tag the merge commit on main."; exit 1; }']);
+    assert.deepEqual(commandsOf(steps[onMain]), ['git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main; tag the release commit on main."; exit 1; }']);
     // nothing makes either check optional: no if, continue-on-error or working-directory
     assert.deepEqual(Object.keys(steps[gate]).sort(), ["env", "name", "run"]);
     assert.deepEqual(Object.keys(steps[onMain]).sort(), ["name", "run"]);
