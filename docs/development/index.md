@@ -17,6 +17,8 @@ layout and the rules that keep modules working inside PSU.
 Requires Node.js 22.18 or newer 22.x, or 24.11 or newer (Babel 8), and PowerShell 7.4+. CI builds
 and runs the unit and browser tests with the latest 22.x. Its Pester job runs all Pester tests with the
 latest 24.x, which the pinned pivotkit-server needs ([below](#report-command-against-the-real-pivotkit)).
+A pull request that changes only Markdown outside this site, such as `AGENTS.md` or a module's README,
+skips the browser tests.
 
 ```powershell
 npm ci; npm test                                   # JavaScript unit tests

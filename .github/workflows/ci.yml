@@ -33,6 +33,35 @@ jobs:
     steps:
       - run: echo "CI runs for this event."
 
+  changes:
+    # Decides whether the browser tests run. A pull request skips them when it changes only Markdown that
+    # the site does not show (NOT_ON_SITE). Every other file runs them, a page in docs/ too, and a renamed
+    # file counts with both names. They also run when the files cannot be read, or are more than the 3000
+    # GitHub lists, and on every push to main: a release needs the full run of its commit
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      browser: ${{ steps.files.outputs.browser }}
+    steps:
+      - name: Changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+          NOT_ON_SITE: '^([^/]+|\.github/.+|modules/[^/]+/(README|CHANGELOG|AGENTS))\.md$'
+        run: |
+          browser=true
+          if [ -n "$PR" ] && [ "$CHANGED" -le 3000 ] &&
+            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') &&
+            [ "$(printf '%s\n' "$files" | grep -cvE "$NOT_ON_SITE")" = 0 ]; then
+            browser=false
+          fi
+          echo "browser=$browser" | tee -a "$GITHUB_OUTPUT"
+
   javascript:
     needs: gate
     runs-on: ubuntu-latest
@@ -183,8 +212,10 @@ jobs:
 
   site:
     # the documentation site the browser tests open (Build-Site.ps1 needs pwsh, which the Playwright
-    # image lacks; Zensical with the shared design of eizedev/brand)
-    needs: gate
+    # image lacks; Zensical with the shared design of eizedev/brand). docs.yml builds it on every pull
+    # request, so nothing goes unbuilt when this job is skipped
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -235,20 +266,33 @@ jobs:
 
   done:
     # one check for the whole run, so a new job never has to be named elsewhere: it joins "needs" here.
-    # always(): a skipped job would count as passed
+    # always(): a skipped job would count as passed. Only site and browser may be skipped, and only when
+    # the job changes found that nothing they test changed
     if: always()
-    needs: [gate, javascript, build, powershell, site, browser]
+    needs: [gate, changes, javascript, build, powershell, site, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Check that every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          TEXT_ONLY: ${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}
         run: |
+          skipped=0
           for result in $RESULTS; do
-            if [ "$result" != success ]; then
-              echo "::error::Not every job passed: $RESULTS. A failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
+            if [ "$result" = skipped ]; then
+              skipped=$((skipped + 1))
+            elif [ "$result" != success ]; then
+              echo "::error::Not every job passed: $RESULTS. A failed job says why."
               exit 1
             fi
           done
-          echo "Every job passed."
+          # site and browser are the two; a third skipped job is another one
+          if [ "$TEXT_ONLY" = true ] && [ "$skipped" = 2 ]; then
+            echo "Every other job passed. The browser tests were not needed: only Markdown outside the site changed."
+          elif [ "$skipped" = 0 ]; then
+            echo "Every job passed."
+          else
+            echo "::error::A job was skipped: $RESULTS. On a Dependabot pull request it needs the label run-ci."
+            exit 1
+          fi
