@@ -20,6 +20,8 @@ Report a way to:
   an address in `-AllowedUrl`
 - make a media component run a script address, or load a picture, a video or subtitles from outside its `-AllowedUrl`
 - make a Gantt chart show data as markup or run a script address
+- slow down or stop the PSU server, or freeze a reader's browser, with untrusted input, far beyond what
+  the amount of data explains
 
 Not a vulnerability, by design and documented on the pages of each module:
 
