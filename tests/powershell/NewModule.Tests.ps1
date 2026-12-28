@@ -13,7 +13,7 @@ BeforeAll {
         Copy-Item -LiteralPath (Join-Path $script:repo $file) -Destination $to -Recurse
     }
     function global:npm { $global:LASTEXITCODE = 0 }
-    $script:create = { & (Join-Path $script:copy 'build' 'New-Module.ps1') -Name 'Gauge' -Description 'Gauges for apps.' -InformationAction Ignore 6> $null }
+    $script:create = { & (Join-Path $script:copy 'build' 'New-Module.ps1') -Name 'Gauge' -Description 'Gauges with a sample value.' -InformationAction Ignore 6> $null }
     $script:created = & $script:create
     $script:folder = Join-Path $script:copy 'modules' 'PowerShellUniversal.Component.Gauge'
 }
@@ -24,8 +24,19 @@ Describe 'New-Module.ps1' {
     It 'creates the module and its demo, with no word of the template left' {
         $script:created.Name | Should -Be 'PowerShellUniversal.Component.Gauge', 'PowerShellUniversal.Component.Gauge.Demo'
         $files = Get-ChildItem -LiteralPath $script:created.FullName -Recurse -File
-        $files | Select-String -Pattern 'sample|DESCRIPTION''|00000000-|"0\.0\.0"' | Should -BeNullOrEmpty
+        $files | Select-String -Pattern 'sample(?! value)|ONE_SENTENCE|00000000-|"0\.0\.0"' | Should -BeNullOrEmpty
         $files.Name -match 'sample' | Should -BeNullOrEmpty
+    }
+
+    It 'puts the description into the manifest and the help as it was given' {
+        (Import-PowerShellDataFile (Join-Path $script:folder 'PowerShellUniversal.Component.Gauge.psd1')).Description | Should -BeLike '*(docs: https://*/gauge/): Gauges with a sample value.'
+        $help = Get-Content -LiteralPath (Join-Path $script:folder 'Public' 'New-UDGauge.ps1')
+        $help[3].Trim() | Should -Be 'Gauges with a sample value.'
+        $help[4].Trim() | Should -Be '.DESCRIPTION'
+    }
+
+    It 'refuses a description that would break the files: <_>' -ForEach "a signal$([char]0x2019)s rate", 'a "b"', 'ends #> here' {
+        { & (Join-Path $script:copy 'build' 'New-Module.ps1') -Name 'Other' -Description $_ } | Should -Throw '*in ASCII*'
     }
 
     It 'the module loads and describes its component' {

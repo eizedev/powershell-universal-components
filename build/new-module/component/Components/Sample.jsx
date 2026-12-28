@@ -23,7 +23,7 @@ function Toolbar({ frame, labels, noEnlarge, noFullscreen }) {
     );
 }
 
-/** The starting point: a list of the entries. Put the library in its place. */
+/** The starting point: a list of the entries. Put the library in its place, and hand it props.options (-Options) unchanged. */
 function Entries({ data, labels, onClick, onSelect }) {
     if (data.length === 0) return <p className="udsample-empty">{labels.empty}</p>;
     const select = (row, index) => {

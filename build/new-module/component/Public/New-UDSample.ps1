@@ -1,7 +1,7 @@
 function New-UDSample {
     <#
     .SYNOPSIS
-        DESCRIPTION
+        ONE_SENTENCE
     .DESCRIPTION
         Data goes in as it comes from SQL (DataTable), REST (Invoke-RestMethod) or PowerShell.
         Get-UDElement returns id and selected, the index of the entry the reader clicked last.

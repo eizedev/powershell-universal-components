@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'DESCRIPTION'
+    Description       = 'Sample component for PowerShell Universal (docs: https://powershell-universal-components.eize.dev/sample/): ONE_SENTENCE'
     # PSU 2026 runs apps in PowerShell 7 (integrated SDK or an external pwsh environment)
     PowerShellVersion = '7.4'
     FunctionsToExport = @('New-UDSample', 'Set-UDSampleData')

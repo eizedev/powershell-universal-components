@@ -30,8 +30,8 @@
 [OutputType([System.IO.DirectoryInfo])]
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Z][A-Za-z0-9]+$', Options = 'None')][ValidateScript({ $_ -ne 'Sample' }, ErrorMessage = 'Sample is the name inside the template.')][string]$Name,
-    # no "#>": it would end the help; no quotes: it goes into a manifest and a README as it is
-    [Parameter(Mandatory)][ValidatePattern('^(?!.*#>)[^''"\r\n]+$')][string]$Description
+    # it goes into a manifest, a script's help and a README as it is, so "#>" would end the help
+    [Parameter(Mandatory)][ValidatePattern('^(?!.*#>)[\x20!\x23-\x26\x28-\x5B\x5D-\x7E]+\z', ErrorMessage = 'Write the description in ASCII, without quotes, backslashes and "#>".')][string]$Description
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +49,8 @@ function Write-Text {
 # "Sample" and "sample" stand for the name in the template, in its texts and its file names
 function Convert-Template {
     param([string]$Text, [string]$Description)
-    $Text.Replace('DESCRIPTION', $Description).Replace('Sample', $Name).Replace('sample', $Name.ToLowerInvariant())
+    # the description last, since it may hold the word "sample" itself
+    $Text.Replace('Sample', $Name).Replace('sample', $Name.ToLowerInvariant()).Replace('ONE_SENTENCE', $Description)
 }
 
 # the newest version of each package among the other modules
@@ -117,8 +118,9 @@ Created modules/$module and modules/$module.Demo. Next:
 1. Write modules/$module/library.json: what the library can do and what becomes a parameter. A maintainer picks from it.
 2. Add the library to package.json with an exact version, and put it in the place of the list in Components/$Name.jsx.
 3. Work through docs/development/module-standard.md and keep modules/$module/standard.json up to date.
-4. Add the tests, the pages in docs/ with their entries in zensical.toml, and the links on the start page and in the README.
+4. Write docs/$($Name.ToLowerInvariant())/index.md and docs/$($Name.ToLowerInvariant())/demo.md, which the manifests link, with their entries in zensical.toml. Add the links on the start page and in the README, and the tests.
 5. Ask a maintainer for the label "$($Name.ToLowerInvariant())".
 Check with: npm run standard -- $Name; npm test; ./build/Build-Module.ps1 -Module $module
+and Invoke-Pester -Path tests/powershell/ModuleManifests.Tests.ps1, which fails until the pages exist.
 "@
 foreach ($target in $targets.Values) { Get-Item -LiteralPath (Join-Path $modules $target) }

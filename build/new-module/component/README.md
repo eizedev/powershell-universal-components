@@ -1,6 +1,6 @@
 # PowerShellUniversal.Component.Sample
 
-DESCRIPTION
+ONE_SENTENCE
 
 ```powershell
 New-UDSample -Data (Get-Process | Select-Object -First 5 Name, CPU)

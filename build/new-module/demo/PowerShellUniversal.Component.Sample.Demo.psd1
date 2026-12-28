@@ -5,7 +5,7 @@
     Author            = 'eizedev'
     CompanyName       = 'eizedev'
     Copyright         = '(c) 2026 eizedev. MIT License.'
-    Description       = 'Showcase app for PowerShellUniversal.Component.Sample.'
+    Description       = 'Showcase app for the Sample component (docs: https://powershell-universal-components.eize.dev/sample/demo/): what PowerShellUniversal.Component.Sample can do, page by page.'
     PowerShellVersion = '7.4'
     RequiredModules   = @(@{ ModuleName = 'PowerShellUniversal.Component.Sample'; ModuleVersion = '0.1.0' })
     FunctionsToExport = @('New-UDSampleShowcase')
