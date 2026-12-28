@@ -194,6 +194,9 @@ jobs:
       # version docs/compatibility.md names; no install scripts, as in the javascript job
       - name: Install pivotkit-server
         run: npm ci --no-audit --no-fund --ignore-scripts --prefix tests/pivotkit-server
+      # the check of the module standard reads a new module with ESLint (NewModule.Tests.ps1)
+      - name: Install the repository's packages
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Pester and PSScriptAnalyzer
         shell: pwsh
         env:
