@@ -1,29 +1,17 @@
-# Holds every module against the module standard (docs/development/module-standard.md). A workflow of its
-# own, so a change to it is seen at once: a maintainer merges it, like a change to build/standard/
+# Holds every module against the module standard (docs/development/module-standard.md). A job of ci.yml, so
+# its check "done" needs it. In a file of its own, so a change to it is seen at once: a maintainer merges it,
+# like a change to build/standard/
 name: Module standard
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
-    # labeled: for the label run-ci, as in ci.yml (gate)
-    types: [opened, synchronize, reopened, labeled]
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: module-standard-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: true
-
 jobs:
   standard:
     name: Module standard
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.user.login != 'dependabot[bot]' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

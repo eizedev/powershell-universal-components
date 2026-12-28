@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { compare, count, lowered, main, measure } from "../../build/standard/check.js";
+import { workflow } from "./workflow.js";
 
 const A = "modules/PowerShellUniversal.Component.A";
 
@@ -99,6 +100,15 @@ test("the list of a change does not excuse it when main's list is used, and --up
     assert.match(lines.join("\n"), /View\.jsx:1 {2}fixed-value: borderRadius: 12/);
     assert.equal(await run("--update", "--list", join(dir, "main.json")), 1);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, "main.json"), "utf8")), { gaps: {}, exceptions: {} });
+});
+
+test("CI holds every change against the standard, with the check and the list on main too", () => {
+    const job = workflow("ci.yml").jobs.standard;
+    assert.deepEqual(job, { needs: "gate", uses: "./.github/workflows/module-standard.yml" });
+    assert.ok(workflow("ci.yml").jobs.done.needs.includes("standard"));
+    const runs = workflow("module-standard.yml").jobs.standard.steps.map((step) => step.run ?? "").join("\n");
+    assert.match(runs, /^node build\/standard\/check\.js --new$/m);
+    assert.match(runs, /node \.standard-main\/build\/standard\/check\.js .*--list \.standard-main\/build\/standard\/list\.json/);
 });
 
 test("every exception in the list has a reason", () => {
