@@ -1,0 +1,159 @@
+---
+title: Module standard
+description: "What every component module offers and brings with it: nine rules, the shared parameter names, and the check that holds a change against them."
+---
+
+# Module standard
+
+This page says what every component module offers its readers and app authors. It applies to new
+modules at once. Existing modules follow with their normal releases.
+
+A rule applies where it makes sense. [A script](#check-a-module) checks the part of the rules that code
+can show. Whether a result is good, a person decides from pictures and on a PSU instance.
+
+## The rules
+
+### 1. The whole library shapes the module
+
+A first version may be small. Its structure is made for everything the library can do.
+
+- Before the first build, write an overview: what the library can do, its add-ons, what PSU already
+  offers, and what we would add. Use pictures. A maintainer picks from it what the first version contains.
+- The overview says for each part of the library whether it gets a parameter, is reached through
+  `-Options`, comes later or stays out. In a very large library, list the groups, not every option.
+- Commands and code follow the library's own structure, so a new type or view is an addition and not a rebuild.
+- What the library already does is used, not built again. A larger part of our own starts as a proposal.
+- Leave the library's code unchanged. A test checks the parts of it we use.
+- The module works offline, sends no telemetry and needs no paid part.
+- Nothing in it belongs to one company or one use case.
+- Licence and maintenance: [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#dependencies).
+
+### 2. Share before you build
+
+- Search `shared/` and the other modules first.
+- When a second module needs something, move it to `shared/` and switch the first module in the same change.
+
+### 3. The same job has the same name
+
+A module has three kinds of settings, so names cannot collide:
+
+- **Shared parameters** are ours. Their names are in [Parameters](#parameters), are reserved, and mean
+  the same in every module. When the library later brings the same function, our parameter keeps its
+  name and meaning and may use the library's function inside.
+- **Parameters of the module** cover what app authors often need from the library. They have PowerShell
+  names. When the library's own name is reserved, choose a more exact one.
+- **`-Options`** takes a hashtable in the library's own names and hands it on unchanged. It reaches
+  what has no parameter yet. Values the module needs for its own work are refused with an error.
+
+A new shared parameter goes into the table first. Check its name against PSU's commands and the
+libraries in use. A renamed parameter keeps its old name as an alias.
+
+### 4. Good defaults, and a parameter to change them
+
+- The component works and looks good with only its data.
+- An app author can change what it does with a parameter.
+- Wrong input fails when the app is built, not in the browser. Use parameter sets and validation.
+
+### 5. It fits the app
+
+- Every visible value comes from a CSS token, in light and dark: colours, fonts, sizes, corners, spacing,
+  lines, opacity and motion, in stylesheets and in code. This also holds for a value that is used once.
+  The tokens' defaults are the one place for fixed values. Shapes and computed steps are no such values
+  ([AGENTS.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/AGENTS.md#rules-that-matter-here)).
+- The app's stylesheet sets the tokens once for all components.
+- One component can look different. The same tokens work on its own element, by a class from
+  `-ClassName` or, for a single exception, with `-Style`. Code reads tokens from the component's
+  element, not from the page.
+- `-Id`, `-ClassName` and `-Style` belong to the outermost element.
+- An app needs no `!important` and no selector for the inside of a component. Where it does, a token
+  or a parameter is missing: open an issue.
+- What changes the layout or leaves a part out is a parameter, not CSS.
+- The component can stand alone or inside something else. Its surface is a layer of its own, PSU's
+  Paper and not a card with a title. `-NoCard` leaves out surface, frame and outer spacing.
+- A colour the app sets is never changed. The module picks a readable text colour only where the app sets none.
+- Things that differ look different, and a label or tooltip says what they are.
+- After a change to a size or a font, check every view on a phone, a laptop and a very wide screen.
+
+### 6. Room to work
+
+- The component fills the width it gets and follows when that changes. Height and width can be set.
+- A calendar, a plan, a table or a report has Enlarge (fills the window) and Full screen.
+  A single chart, picture or video has Full screen only.
+- A side panel collapses and its width can be dragged. A panel the reader closed stays closed.
+- When space is short, buttons wrap or show only their icon with a tooltip. Then they move into a menu.
+
+### 7. Actions and details in the component
+
+- A click on an entry shows its details. The app decides what they contain and can open its own dialog.
+- Actions such as Add sit in the component's own toolbar. The form to add is as good as the form to edit.
+- Loading, saving and errors are visible to the reader.
+- Everything works with the keyboard, and controls have a name for screen readers.
+
+### 8. Content from others is safe
+
+- Text from data never runs as script or HTML.
+- Readers see a short message when a script fails. The details go to the log.
+- The docs say how much data the component is made for.
+
+### 9. Complete when it ships
+
+- A demo module with plain PSU around the component, showing it together with other PSU components.
+- Live examples on this site and under "Try it live". The first one is simple.
+- A themes page that shows both ways: all components of an app, and one component by its class.
+- A quick start, and a page that shows how to work with the component, not only its parameters.
+- Pictures in the README, on the start page and on the module's pages.
+- Tests check what the module must do, not how the code happens to work. A new test fails when the
+  behaviour it guards is broken on purpose.
+- Before the first release: a test on the newest PSU version, and independent reviews of security and usability.
+
+## Parameters
+
+These are the names to use. Where a module still has another one, the check lists it.
+
+| Job | Name | Old names kept as alias |
+| --- | --- | --- |
+| Data | `-Data`, or the name of the entries: `-Events`, `-Tasks` | |
+| Load data from a script | `-Load<Entries>`, such as `-LoadTasks` | |
+| Change data from outside | `Set-UD<Name>Data`, or `Set-UD<Name>` when there is no data | |
+| Click on an entry | `-On<Entry>Click`, with the alias `-OnClick`. `-OnClick` when only one thing can be clicked | |
+| Choose the export formats | `-Export Csv, Xlsx, Json` and the formats of the subject, such as `Ics` | |
+| Switch the export off | `-NoExport` | |
+| Name of the exported file | `-ExportFileName` | `-FileName` (Pivot) |
+| Switch a part off | `-No<Part>`: `-NoToolbar`, `-NoPanel`, `-NoEnlarge`, `-NoFullscreen`, `-NoProgress` | `-NoToolbox` (ECharts), `-HideProgress` (Tour) |
+| No surface, frame or outer spacing | `-NoCard` | |
+| Start with the panel closed | `-PanelCollapsed` | |
+| Texts | `-Labels`. English and German are built in | |
+| Language and formats | `-Locale` for all, `-Language`, `-DateLocale` and `-NumberLocale` for one | |
+| Web addresses it may load | `-AllowedUrl` | |
+| Options in the library's own names | `-Options` | `-Config` (Perspective) |
+| Frame | `-Id`, `-Height`, `-Width`, `-ClassName`, `-Style` | |
+
+## Check a module
+
+`npm run standard` reads the code of every module and prints each gap with its file and line.
+`npm run standard -- Gantt` shows one module. It finds:
+
+- fixed design values in code and stylesheets, outside the tokens' defaults
+- tokens read from the page instead of the component
+- a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
+
+It reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
+passes. A green result also says nothing about how a component looks or feels.
+
+**Known gaps.** `build/standard/list.json` holds what the modules lack today. Each gap counts over all modules, so code
+can move to another file or to `shared/`. CI fails when a change adds a gap. When a change closes one, `node build/standard/check.js --update`
+lowers the list. A new module starts without gaps.
+
+**Exceptions.** CI also checks a pull request with the script and the list on `main`, so a change cannot add its
+own gap to the list. A value that must stay fixed is an exception with a reason in the list. It goes first, in
+a pull request of its own. Only a maintainer merges a longer list or a change to the check and its workflow.
+
+**While you work on a module**, run the check before and after. Close the gaps in the code you touch.
+The others get an issue.
+
+## When the standard grows
+
+- A new rule is a change to this page. When building a module shows that one is missing, propose it here.
+- A rule a script can check gets a check, not more text.
+- A check counts only after it was seen to fail: break a module on purpose, run it, and undo the change.
+- A new rule is tried on a real module before it counts, by someone who did not write it.

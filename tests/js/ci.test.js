@@ -97,11 +97,12 @@ test("CI cancels outdated runs of a pull request, never a run of main", () => {
 test("a Dependabot pull request runs CI only when the label run-ci is added", () => {
     const rule = "github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]' || (github.event.action == 'labeled' && github.event.label.name == 'run-ci')";
     const files = workflowFiles().filter((file) => "pull_request" in (workflow(file).on ?? {}));
-    assert.deepEqual([...files].sort(), ["ci.yml", "docs.yml"], "a workflow that runs on pull requests needs the condition, and a check here");
+    assert.deepEqual([...files].sort(), ["ci.yml", "docs.yml", "module-standard.yml"], "a workflow that runs on pull requests needs the condition, and a check here");
     for (const file of files)
         assert.deepEqual(workflow(file).on.pull_request.types, ["opened", "synchronize", "reopened", "labeled"], `${file}: GitHub's default events and the label`);
     assert.equal(jobOf("ci.yml", "gate").if, rule);
     assert.equal(jobOf("docs.yml", "build").if, rule);
+    assert.equal(jobOf("module-standard.yml", "standard").if, rule);
     const { jobs } = workflow("ci.yml");
     const waits = (name) => name === "gate" || [jobs[name].needs ?? []].flat().some(waits);
     assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), [], "a job of ci.yml does not wait for gate");

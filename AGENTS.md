@@ -34,6 +34,10 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   parameter for later when that is decided on purpose: an issue on a milestone names it.
   A limit that only protects against oversized or hostile input may stay fixed.
 
+- **The module standard.** Every module follows [the module standard](docs/development/module-standard.md).
+  `npm run standard` checks what a script can see. The check, its list of known gaps and what decides
+  about them are in `build/standard/`.
+
 ## Layout
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
@@ -83,6 +87,7 @@ runs the rest. All commands, for reference:
 ```bash
 npm ci && npm test                                   # JavaScript unit tests (repository root)
 npm run growth                                       # the growth guards, below
+npm run standard                                     # the module standard: docs/development/module-standard.md
 npm run lint                                         # ESLint, as CI runs it
 npx playwright install chromium firefox webkit && npm run test:browser   # after building the site
 # browser tests against showcase apps on a PSU instance: docs/development/index.md#browser-tests-on-psu
@@ -235,7 +240,9 @@ What helps one view can make another one useless. When a font, a spacing, a size
   head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
   maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
-  `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
+  `RELEASING.md`, the pages in `docs/development/`, the module standard's check (`build/standard/`
+  and its workflow, but not a list that only gets shorter),
+  the pull request template and the decision records.
 - CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
   reading the update. Check that the head commit is the one you read, and add `run-ci` after any
   other label: a later label starts a run without it. Each new commit on it, your own included,

@@ -1,0 +1,51 @@
+# Holds every module against the module standard (docs/development/module-standard.md). A workflow of its
+# own, so a change to it is seen at once: a maintainer merges it, like a change to build/standard/
+name: Module standard
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+    # labeled: for the label run-ci, as in ci.yml (gate)
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: module-standard-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  standard:
+    name: Module standard
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: With the check and the list of this change
+        run: node build/standard/check.js --new
+      # so a change cannot excuse its own gaps
+      - name: With the check and the list on main
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          # inside the repository, so it finds the packages installed above
+          mkdir .standard-main && git archive FETCH_HEAD build | tar x -C .standard-main
+          if [ -f .standard-main/build/standard/check.js ]; then
+            node .standard-main/build/standard/check.js --new --known-stale --dir . --list .standard-main/build/standard/list.json
+          else
+            echo "main has no module standard yet."
+          fi
