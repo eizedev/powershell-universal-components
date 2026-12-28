@@ -17,10 +17,13 @@ can show. Whether a result is good, a person decides from pictures and on a PSU 
 
 A first version may be small. Its structure is made for everything the library can do.
 
+- A library with a job of its own gets a module of its own. A part goes into an existing module only when it does
+  the same job there and adds little to its bundle. Name the choice and its reason in the pull request.
 - Before the first build, write an overview: what the library can do, its add-ons, what PSU already
   offers, and what we would add. Use pictures. A maintainer picks from it what the first version contains.
 - The overview says for each part of the library whether it gets a parameter, is reached through
-  `-Options`, comes later or stays out. In a very large library, list the groups, not every option.
+  `-Options`, comes later or stays out. In a very large library, list the groups, not every option. It stands in
+  the module's `library.json`, so the next person sees it too.
 - Commands and code follow the library's own structure, so a new type or view is an addition and not a rebuild.
 - What the library already does is used, not built again. A larger part of our own starts as a proposal.
 - Leave the library's code unchanged. A test checks the parts of it we use.
@@ -127,6 +130,16 @@ These are the names to use. Where a module still has another one, the check list
 | Web addresses it may load | `-AllowedUrl` | |
 | Options in the library's own names | `-Options` | `-Config` (Perspective) |
 | Frame | `-Id`, `-Height`, `-Width`, `-ClassName`, `-Style` | |
+
+## Start a new module
+
+`./build/New-Module.ps1 -Name Gauge -Description 'Gauges for PowerShell Universal apps.'` creates the module and its
+demo module: a small working component that keeps the rules code can check. Then put the library in the place of
+its list. The script prints the next steps.
+
+Each component module has a `standard.json` with the state of every rule: `done`, `open`, `unchecked` (nobody
+compared it yet) or `not needed` with the reason. Once a version is out, `open` and `unchecked` name an issue.
+Set a rule to `done` only after you looked at the built component.
 
 ## Check a module
 

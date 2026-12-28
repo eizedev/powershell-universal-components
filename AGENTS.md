@@ -42,6 +42,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
+  `standard.json` says how far a component module follows the module standard, `library.json` what its library can do.
   A split module (ECharts, Pivot, EventCalendar, Survey, Media, Gantt and Tour) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
@@ -59,7 +60,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's
   `Private/` and writes `Private/SHARED.txt`: the content hashes of `shared/` the module was built from.
-- `build/` - `Build-Module.ps1`, the shared webpack configuration, the growth guards in `growth.js`,
+- `build/` - `New-Module.ps1` with its template in `new-module/` (creates a module and its demo),
+  `standard/` (the check of the [module standard](docs/development/module-standard.md)), `Build-Module.ps1`, the shared webpack configuration, the growth guards in `growth.js`,
   `Test-BuiltModule.ps1` (loads a built module in a new process and checks its commands) and the one
   `Endpoint` stub for tests and the site build (`Endpoint.cs`, added by `Add-EndpointType.ps1`).
   Webpack writes a module's bundle to `modules/<Module>/dist/`; `Build-Module.ps1` copies it into `output/`.

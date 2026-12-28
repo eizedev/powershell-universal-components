@@ -89,7 +89,8 @@ Maintainers give each new issue the label of the module its form names, and a mi
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse
 `shared/` instead of copying code. What it offers app authors and readers:
-[Module standard](docs/development/module-standard.md). A new module needs:
+[Module standard](docs/development/module-standard.md). `./build/New-Module.ps1` creates it with its demo module, and
+enters both in the build matrix and the forms. A new module needs:
 
 - a README, a CHANGELOG, an example app and tests
 - an entry in the build matrix of `.github/workflows/ci.yml` (`tests/js/ci.test.js` checks it)
