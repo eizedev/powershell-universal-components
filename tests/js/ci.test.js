@@ -4,7 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { GUARD_NAMES } from "../../build/growth.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
 
@@ -107,17 +109,76 @@ test("a Dependabot pull request runs CI only when the label run-ci is added", ()
     assert.deepEqual(always, ["done"], "a job of ci.yml runs although gate was skipped");
 });
 
-// GitHub counts a skipped job as passed, so one job looks at all the others and fails unless each passed
-test("done passes only when every other job passed", () => {
+const FILES_CALL = ["api", "repos/o/r/pulls/1/files", "--paginate", "--jq", ".[] | .filename, (.previous_filename // empty)"];
+
+/**
+ * What the step of the job changes answers. A stand-in for gh prints `files`, or fails without them. It
+ * also fails unless it is asked for every page of the pull request's files, with a renamed file's old name.
+ */
+function browserNeeded(files, { pr = "1", changed = "5" } = {}) {
+    const dir = mkdtempSync(join(tmpdir(), "ci-changes-"));
+    try {
+        writeFileSync(join(dir, "args"), FILES_CALL.join("\n") + "\n");
+        writeFileSync(join(dir, "files"), (files ?? []).join("\n"));
+        writeFileSync(join(dir, "gh"), `#!/bin/sh\nprintf '%s\\n' "$@" | cmp -s - "${dir}/args" || exit 1\n${files ? `cat "${dir}/files"` : "exit 1"}\n`, { mode: 0o755 });
+        const [step] = jobOf("ci.yml", "changes").steps;
+        const output = join(dir, "output");
+        const env = { PATH: `${dir}:${process.env.PATH}`, PR: pr, CHANGED: changed, NOT_ON_SITE: step.env.NOT_ON_SITE, GITHUB_REPOSITORY: "o/r", GITHUB_OUTPUT: output };
+        assert.equal(spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env }).status, 0);
+        return readFileSync(output, "utf8").trim();
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+test("a pull request skips the browser tests only when it changes nothing but Markdown outside the site", () => {
+    const text = ["AGENTS.md", "SECURITY.md", ".github/PULL_REQUEST_TEMPLATE.md", "modules/PowerShellUniversal.Component.Gantt/README.md", "modules/PowerShellUniversal.Component.Gantt/CHANGELOG.md"];
+    assert.equal(browserNeeded(text), "browser=false");
+    for (const file of ["docs/index.md", "docs/gantt/index.md", "docs/site/src/charts.jsx", "shared/js/address.js", "modules/PowerShellUniversal.Component.Gantt/Components/gantt.jsx", "modules/PowerShellUniversal.Component.Gantt/examples/notes.md", ".github/workflows/ci.yml", "package-lock.json", "zensical.toml", "LICENSE"])
+        assert.equal(browserNeeded([...text, file]), "browser=true", file);
+    assert.equal(browserNeeded([]), "browser=true", "no file named");
+    assert.equal(browserNeeded(undefined), "browser=true", "the list of files cannot be read");
+    assert.equal(browserNeeded(text, { pr: "", changed: "" }), "browser=true", "a push to main, which a release needs in full");
+    assert.equal(browserNeeded(text, { changed: "3001" }), "browser=true", "more files than GitHub lists");
+    const changes = jobOf("ci.yml", "changes");
+    assert.equal(changes.steps[0].env.PR, "${{ github.event.pull_request.number }}");
+    assert.equal(changes.steps[0].env.CHANGED, "${{ github.event.pull_request.changed_files }}");
+    assert.deepEqual(changes.outputs, { browser: `\${{ steps.${changes.steps[0].id}.outputs.browser }}` });
+    assert.deepEqual(changes.permissions, { "pull-requests": "read" });
+    const { jobs } = workflow("ci.yml");
+    const conditional = Object.keys(jobs).filter((name) => /needs\.changes/.test(jobs[name].if ?? ""));
+    assert.deepEqual(conditional, ["site"], "another job than site, and browser that needs it, can be skipped");
+    assert.equal(jobs.site.if, "needs.changes.outputs.browser == 'true'");
+    assert.deepEqual([jobs.browser.needs].flat(), ["site"]);
+});
+
+// GitHub counts a skipped job as passed, so one job looks at all the others and fails unless each
+// passed; site and browser may be skipped when the job changes said so
+test("done passes only when every other job passed, or the browser tests were not needed", () => {
     const done = jobOf("ci.yml", "done");
+    const names = Object.keys(workflow("ci.yml").jobs).filter((name) => name !== "done");
     assert.equal(done.if, "always()");
-    assert.deepEqual([...done.needs].sort(), Object.keys(workflow("ci.yml").jobs).filter((name) => name !== "done").sort(), "done does not need every job of ci.yml");
+    assert.deepEqual([...done.needs].sort(), [...names].sort(), "done does not need every job of ci.yml");
     const [step] = done.steps;
-    assert.deepEqual(step.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
-    const passes = (...results) =>
-        spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env: { PATH: process.env.PATH, RESULTS: results.join(" ") } }).status === 0;
-    assert.ok(passes("success", "success"));
-    for (const result of ["failure", "cancelled", "skipped"]) assert.ok(!passes("success", result, "success"), `a job that ended with ${result}`);
+    assert.deepEqual(step.env, {
+        RESULTS: "${{ join(needs.*.result, ' ') }}",
+        TEXT_ONLY: "${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}",
+    });
+    const passes = (browser, results = {}) => {
+        const result = (name) => results[name] ?? "success";
+        const textOnly = browser === "false" && result("site") === "skipped" && result("browser") === "skipped";
+        const env = { PATH: process.env.PATH, RESULTS: names.map(result).join(" "), TEXT_ONLY: String(textOnly) };
+        return spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env }).status === 0;
+    };
+    assert.ok(passes("true"));
+    for (const name of names)
+        for (const result of ["failure", "cancelled", "skipped"]) assert.ok(!passes("true", { [name]: result }), `${name} ended with ${result}`);
+    const skipped = { site: "skipped", browser: "skipped" };
+    assert.ok(passes("false", skipped), "only text changed");
+    assert.ok(!passes("true", skipped), "the browser tests were needed");
+    assert.ok(!passes(undefined, { ...skipped, changes: "failure" }), "the job changes failed");
+    assert.ok(!passes("false", { ...skipped, javascript: "skipped" }), "another job was skipped");
+    assert.ok(!passes("false", { site: "failure", browser: "skipped" }), "the site failed");
 });
 
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing
