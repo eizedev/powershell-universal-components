@@ -228,7 +228,8 @@ What helps one view can make another one useless. When a font, a spacing, a size
   reader, app author and developer, with the built module on a PSU instance.
 - A finding is fixed when the change does not do what was agreed, breaks something that worked, or
   loses or exposes data. Such fixes are checked until they work; a part that cannot be made to work
-  stays out of the merge. Other findings become issues, a vulnerability never a public one.
+  stays out of the merge. Other findings become issues. A vulnerability, also one that only slows or
+  stops the server, is never a public one: [SECURITY.md](SECURITY.md) says how to report it.
 - Looking for new problems ends after two rounds of review on one change.
 - Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact
   head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
