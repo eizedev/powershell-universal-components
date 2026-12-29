@@ -1,5 +1,5 @@
 ---
-description: "Work with New-UDBarcode: save and print codes, change the content from a script, react to a click, check what readers type, and pass options to bwip-js."
+description: "Work with New-UDBarcode: save and print codes, choose the language of the buttons, change the content from a script, react to a click, check what readers type, and pass options to bwip-js."
 ---
 
 # Work with codes
@@ -20,6 +20,18 @@ which stays sharp at every size. The second shows it on the full screen.
 
 The file has the colours and the logo of the code. A logo from another server gets into it only when that server allows it
 (CORS). Else the reader sees that the picture could not be saved.
+
+## Language of the buttons
+
+The buttons and messages below a code are in English or German, after the reader's browser; every other language shows
+English. `-Locale` sets one language for all readers, and `-Labels` replaces single texts, and so adds any other language:
+
+```powershell
+New-UDBarcode 'https://example.com' -Locale de-DE
+New-UDBarcode 'https://example.com' -Labels @{ export = 'Enregistrer'; fullScreen = 'Agrandir' }
+```
+
+The names of the texts are in the [reference](reference.md), under `-Labels`.
 
 ## Change the content
 
