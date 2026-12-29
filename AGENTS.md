@@ -34,10 +34,15 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   parameter for later when that is decided on purpose: an issue on a milestone names it.
   A limit that only protects against oversized or hostile input may stay fixed.
 
+- **The module standard.** Every module follows [the module standard](docs/development/module-standard.md).
+  `npm run standard` checks what a script can see. The check, its list of known gaps and what decides
+  about them are in `build/standard/`.
+
 ## Layout
 
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
+  `standard.json` says how far a component module follows the module standard, `library.json` what its library can do.
   A split module (ECharts, Pivot, EventCalendar, Survey, Media, Gantt and Tour) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
@@ -55,7 +60,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's
   `Private/` and writes `Private/SHARED.txt`: the content hashes of `shared/` the module was built from.
-- `build/` - `Build-Module.ps1`, the shared webpack configuration, the growth guards in `growth.js`,
+- `build/` - `New-Module.ps1` with its template in `new-module/` (creates a module and its demo),
+  `standard/` (the check of the [module standard](docs/development/module-standard.md)), `Build-Module.ps1`, the shared webpack configuration, the growth guards in `growth.js`,
   `Test-BuiltModule.ps1` (loads a built module in a new process and checks its commands) and the one
   `Endpoint` stub for tests and the site build (`Endpoint.cs`, added by `Add-EndpointType.ps1`).
   Webpack writes a module's bundle to `modules/<Module>/dist/`; `Build-Module.ps1` copies it into `output/`.
@@ -83,6 +89,7 @@ runs the rest. All commands, for reference:
 ```bash
 npm ci && npm test                                   # JavaScript unit tests (repository root)
 npm run growth                                       # the growth guards, below
+npm run standard                                     # the module standard: docs/development/module-standard.md
 npm run lint                                         # ESLint, as CI runs it
 npx playwright install chromium firefox webkit && npm run test:browser   # after building the site
 # browser tests against showcase apps on a PSU instance: docs/development/index.md#browser-tests-on-psu
@@ -235,7 +242,9 @@ What helps one view can make another one useless. When a font, a spacing, a size
   head and an independent review before the merge. A maintainer merges, or an AI agent a maintainer
   has explicitly allowed to merge for that work. Releases and changes to rule files wait for a
   maintainer's own merge. Rule files are `AGENTS.md`, `PRODUCT.md`, `CONTRIBUTING.md`,
-  `RELEASING.md`, the pages in `docs/development/`, the pull request template and the decision records.
+  `RELEASING.md`, the pages in `docs/development/`, the module standard's check (`build/standard/`
+  and its workflow, but not a list that only gets shorter),
+  the pull request template and the decision records.
 - CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
   reading the update. Check that the head commit is the one you read, and add `run-ci` after any
   other label: a later label starts a run without it. Each new commit on it, your own included,

@@ -109,6 +109,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node build/growth.js docs
 
+  standard:
+    needs: gate
+    uses: ./.github/workflows/module-standard.yml
+
   build:
     needs: gate
     runs-on: ubuntu-latest
@@ -133,9 +137,9 @@ jobs:
           $built = ./build/Build-Module.ps1 -Module '${{ matrix.module }}'
           if (-not '${{ matrix.module }}'.EndsWith('.Demo')) { ./build/Test-BuiltModule.ps1 -Path $built.FullName }
       # the unit tests that need a module's packages (skipped in the javascript job); here a skip fails
-      - name: ECharts rendering and view handover against the module's echarts package
+      - name: ECharts rendering, view handover and overview against the module's echarts package
         if: matrix.module == 'PowerShellUniversal.Component.ECharts'
-        run: node build/test-without-skips.js tests/js/echarts.test.js tests/js/echarts-view.test.js
+        run: node build/test-without-skips.js tests/js/echarts.test.js tests/js/echarts-view.test.js tests/js/module-state.test.js
       - name: Pivot links, theme and docs labels against the installed pivotkit packages
         if: matrix.module == 'PowerShellUniversal.Component.Pivot'
         run: node build/test-without-skips.js tests/js/pivot-links.test.js tests/js/pivot.test.js tests/js/pivot-docs-labels.test.js
@@ -190,6 +194,9 @@ jobs:
       # version docs/compatibility.md names; no install scripts, as in the javascript job
       - name: Install pivotkit-server
         run: npm ci --no-audit --no-fund --ignore-scripts --prefix tests/pivotkit-server
+      # the check of the module standard reads a new module with ESLint (NewModule.Tests.ps1)
+      - name: Install the repository's packages
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Pester and PSScriptAnalyzer
         shell: pwsh
         env:
@@ -269,7 +276,7 @@ jobs:
     # always(): a skipped job would count as passed. Only site and browser may be skipped, and only when
     # the job changes found that nothing they test changed
     if: always()
-    needs: [gate, changes, javascript, build, powershell, site, browser]
+    needs: [gate, changes, javascript, standard, build, powershell, site, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

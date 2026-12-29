@@ -39,13 +39,15 @@ npm ci
 npm run lint
 npm test
 npm run growth
+npm run standard
 pwsh ./build/Invoke-ScriptAnalysis.ps1
 pwsh -c 'Invoke-Pester -Path tests/powershell'
 ```
 
 When `npm run growth` reports that something shrank, lower the baseline in the same pull request with
 `node build/growth.js --update`. When it reports growth, [AGENTS.md](AGENTS.md#commands) says what
-you may raise yourself and what a maintainer decides.
+you may raise yourself and what a maintainer decides. `npm run standard` holds the modules against the
+[module standard](docs/development/module-standard.md#check-a-module), which says what to do with a gap.
 
 Then, depending on what you changed:
 
@@ -86,7 +88,9 @@ Maintainers give each new issue the label of the module its form names, and a mi
 ## Adding a module
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse
-`shared/` instead of copying code. A new module needs:
+`shared/` instead of copying code. What it offers app authors and readers:
+[Module standard](docs/development/module-standard.md). `./build/New-Module.ps1` creates it with its demo module, and
+enters both in the build matrix and the forms. A new module needs:
 
 - a README, a CHANGELOG, an example app and tests
 - an entry in the build matrix of `.github/workflows/ci.yml` (`tests/js/ci.test.js` checks it)

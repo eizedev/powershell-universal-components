@@ -1,0 +1,11 @@
+{
+  "The whole library shapes the module": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Share before you build": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "The same job has the same name": { "state": "open", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Good defaults, and a parameter to change them": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "It fits the app": { "state": "open", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Room to work": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Actions and details in the component": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Content from others is safe": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" },
+  "Complete when it ships": { "state": "unchecked", "issue": "https://github.com/eizedev/powershell-universal-components/issues/723" }
+}

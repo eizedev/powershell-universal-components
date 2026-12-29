@@ -143,8 +143,7 @@ Invoke-Pester -Path tests/powershell/PivotUserToken.Tests.ps1
 
 ## Adding a module
 
-Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`; reuse
-`shared/` instead of copying code; add a README, a CHANGELOG, an example app, tests and its pages here.
-Check the license of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
+What a module offers and brings with it: [Module standard](module-standard.md). What the repository needs
+for a new one: [Adding a module](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#adding-a-module).
 
 How to contribute: [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md).

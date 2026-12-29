@@ -1,0 +1,273 @@
+// The module standard, as far as a script can check it (docs/development/module-standard.md). It reads the
+// code of every module and compares what it finds with list.json beside it, so older modules stay green
+// and a new gap fails. CI also runs the copy on main, with main's list, on a pull request's code
+// (.github/workflows/module-standard.yml). What counts as a gap is decided in this folder.
+//
+//   npm run standard                        every gap, with file and line
+//   npm run standard -- Gantt               one module
+//   node build/standard/check.js --new      only gaps that are not in the list
+//   node build/standard/check.js --update   lower the list to what is left; it never adds a gap
+//   --dir <folder>  --list <file>           other code, another list
+//   --known-stale                           a list with closed gaps is fine (main's list on a pull request)
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { LANGUAGE_OPTIONS } from "../javascript-sources.js";
+import { literals } from "./stylesheet-literals.js";
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const PREFIX = "PowerShellUniversal.Component.";
+
+/** The code to check. Not SOURCES of javascript-sources.js: a change there must not take a module out of this check. */
+const CODE = ["modules/*/Components/**/*.{js,jsx,mjs}", "shared/js/**/*.{js,jsx,mjs}"];
+
+/** Files that hold the defaults of the tokens, the one place for fixed values in code. */
+const TOKEN_DEFAULTS = /ECharts\/Components\/(themes|fillText)\.js$/;
+
+/** The names under which code sets a design value. */
+const DESIGN = new RegExp(`^(${[
+    "color|fill|stroke|background|bgcolor|(background|border|textBorder|shadow|textShadow|outline|text|label)Color",
+    "fontSize|fontWeight|fontFamily|lineHeight|letterSpacing",
+    "border|borderWidth|borderRadius|r|rx|ry|outline|outlineWidth|boxShadow|shadowBlur|strokeWidth|lineWidth|opacity",
+    "gap|rowGap|columnGap|itemGap|nameGap|distance|(margin|padding)(Top|Right|Bottom|Left|Inline|Block)?",
+    "symbolSize|itemWidth|itemHeight|itemSize|barWidth|barMaxWidth",
+].join("|")})$`);
+
+/** The names of constants and of a function's defaults that hold one, such as LABEL_SIZE or borderRadius. */
+const DESIGN_CONSTANT = /((font|label|text|title|icon|symbol)Size|colou?r|radius|padding|margin|.gap|opacity|fontWeight|lineHeight|(line|stroke|border|bar|item)Width|itemHeight|shadowBlur)$/i;
+
+/** Words and shapes that are no design value: 0 and 1 switch something off and on. */
+const SHAPE = /^(-?[01]|0px|1px|50%|100%|none|auto|normal|inherit|initial|unset|transparent|currentColor|source|self)$/i;
+/** A colour or a size inside any string, such as "1px solid #ccc", "var(--x, 12px)" or a style text. */
+const IN_TEXT = /(?<![\w&/-])#(?:[\da-f]{8}|[\da-f]{6}|(?=\d*[a-f])[\da-f]{3,4}|(?<=(?:solid|dashed|dotted|:|,)\s*#)\d{3,4})(?![\w-])|\b(?:rgba?|hsla?)\([\d.][^)]*\)|(?<![\w.-])-?\d*\.?\d+(?:px|rem|em|pt)\b/gi;
+/** Words a property such as `color` or `fill` also takes, which are no colour; MUI's names for its theme's colours too. */
+const NO_COLOUR = /^(category|gradient|forwards|backwards|both|value|series|data|status|color|primary|secondary|error|warning|info|success|default)$/;
+
+/** A parameter's standard name for each name a module may keep only as an alias. */
+const RENAMED = Object.freeze({ FileName: "ExportFileName", NoToolbox: "NoToolbar", HideProgress: "NoProgress", Config: "Options" });
+
+const ADVICE = Object.freeze({
+    "fixed-value": "Take the value from a CSS token: its default stands in the module's --psu-default-* block (or ECharts' themes.js), and the themes page lists it. A constant in code is still a fixed value.",
+    "page-tokens": "Read tokens from the component's own element, so a class or -Style on one component works.",
+    parameters: "Use the shared name (docs/development/module-standard.md, Parameters) and keep the old one as [Alias()].",
+});
+
+/** The colours and sizes in a string; a condition on the window's width is none. */
+const inText = (text) => (/\((min|max)-(width|height)/.test(text) ? [] : (text.match(IN_TEXT) ?? []).filter((found) => !SHAPE.test(found)));
+
+/** "border-radius" and BORDER_RADIUS as borderRadius. */
+const camel = (name) => (/^[A-Z\d_]+$/.test(name) ? name.toLowerCase() : name).replace(/[-_](\w)/g, (_, letter) => letter.toUpperCase());
+
+/** The fixed values an expression can give: "#fff", 12, and both sides of `wide ? 12 : 10`. */
+function fixed(node) {
+    switch (node?.type) {
+        case "Literal": {
+            if (typeof node.value === "string" && /^--|var\(/.test(node.value)) return inText(node.value);
+            return ["number", "string"].includes(typeof node.value) && node.value !== "" && !SHAPE.test(node.value) && !NO_COLOUR.test(node.value) ? [String(node.value)] : [];
+        }
+        case "TemplateLiteral": return node.expressions.length === 0 ? fixed({ type: "Literal", value: node.quasis[0].value.cooked }) : [];
+        case "UnaryExpression": return fixed(node.argument);
+        case "ConditionalExpression": return [...fixed(node.consequent), ...fixed(node.alternate)];
+        case "LogicalExpression": return [...fixed(node.left), ...fixed(node.right)];
+        case "ArrayExpression": return node.elements.flatMap(fixed);
+        case "JSXExpressionContainer": return fixed(node.expression);
+        case "CallExpression": return node.callee.object?.name === "Math" ? node.arguments.flatMap(fixed) : [];
+        default: return [];
+    }
+}
+
+/** The ESLint rule that reports a gap as "<check>: <what>". */
+const rule = {
+    create(context) {
+        const defaults = TOKEN_DEFAULTS.test(context.filename.replaceAll("\\", "/"));
+        const reported = [];
+        const report = (node, name, value, names = DESIGN) => {
+            const values = !defaults && names.test(camel(String(name ?? ""))) ? fixed(value) : [];
+            if (values.length === 0) return;
+            reported.push(value.range);
+            context.report({ node, message: `fixed-value: ${name}: ${values.join(", ")}` });
+        };
+        /** Any other string with a colour or a size in it, wherever it stands. */
+        const text = (node, value) => {
+            const values = defaults || node.parent.type === "ImportDeclaration" || reported.some(([from, to]) => from <= node.range[0] && node.range[1] <= to) ? [] : inText(value);
+            if (values.length > 0) context.report({ node, message: `fixed-value: text: ${values.join(", ")}` });
+        };
+        const nameOf = (key) => key?.name ?? key?.value;
+        return {
+            Property: (n) => report(n, nameOf(n.key), n.value),
+            JSXAttribute: (n) => report(n, nameOf(n.name), n.value),
+            VariableDeclarator: (n) => report(n, n.id.name, n.init, DESIGN_CONSTANT),
+            AssignmentPattern: (n) => report(n, n.left.name, n.right, DESIGN_CONSTANT),
+            Literal: (n) => { if (typeof n.value === "string") text(n, n.value); },
+            TemplateElement: (n) => text(n, n.value.cooked ?? ""),
+            AssignmentExpression: (n) => report(n, nameOf(n.left.property) ?? n.left.name, n.right),
+            // s.label.fontSize || 12
+            LogicalExpression: (n) => { if (n.left.type === "MemberExpression" && !["Property", "VariableDeclarator"].includes(n.parent.type)) report(n, nameOf(n.left.property), n.right); },
+            CallExpression(n) {
+                const text = n.arguments[0] && context.sourceCode.getText(n.arguments[0]);
+                const page = text === "document.documentElement" || (n.arguments[0]?.type === "Identifier" && /(const|let) \w+ = document\.documentElement\b/.test(context.sourceCode.text) && new RegExp(`(const|let) ${text} = document\\.documentElement\\b`).test(context.sourceCode.text));
+                if ((n.callee.name ?? n.callee.property?.name) === "getComputedStyle" && page) context.report({ node: n, message: "page-tokens: getComputedStyle(<html>)" });
+            },
+        };
+    },
+};
+
+const posix = (dir, file) => relative(dir, file).replaceAll("\\", "/");
+/** "Gantt" for a file of modules/PowerShellUniversal.Component.Gantt/, "shared" for shared/. */
+const moduleOf = (path) => (path.startsWith("modules/") ? path.split("/")[1].replace(PREFIX, "") : "shared");
+
+async function scriptGaps(dir) {
+    const { ESLint } = await import("eslint");
+    const eslint = new ESLint({ cwd: dir, overrideConfigFile: true, allowInlineConfig: false, errorOnUnmatchedPattern: false, overrideConfig: { files: ["**/*.{js,jsx,mjs}"], languageOptions: LANGUAGE_OPTIONS, plugins: { standard: { rules: { gaps: rule } } }, rules: { "standard/gaps": "error" } } });
+    const results = await eslint.lintFiles(CODE);
+    return results.flatMap(({ filePath, messages }) => messages.map((m) => {
+        if (m.fatal) throw new Error(`standard: ${posix(dir, filePath)}: ${m.message}`);
+        return { file: posix(dir, filePath), line: m.line, gap: m.message };
+    }));
+}
+
+function stylesheetGaps(dir, modules) {
+    return [...modules.map((module) => join(dir, "modules", module, "Components")), join(dir, "shared")].flatMap((folder) => {
+        if (!existsSync(folder)) return [];
+        return readdirSync(folder, { recursive: true }).filter((name) => name.endsWith(".css")).flatMap((name) => {
+            const file = posix(dir, join(folder, name));
+            // an icon drawn in a url() has no value an app sets; a fallback in a fallback becomes one var()
+            let text = readFileSync(join(folder, name), "utf8").replace(/url\("[^"]*"\)/g, "url()");
+            for (let before = ""; before !== text;) [before, text] = [text, text.replace(/var\((--[\w-]+),\s*var\([^()]*\)\)/g, "var($1)")];
+            return literals(text, "--psu-default-", "-sr").map((found) => {
+                const [, line, prop, bad] = /^line (\d+): .*\{ ([\w-]+): .*\((.*)\)$/s.exec(found);
+                return { file, line: Number(line), gap: `fixed-value: ${prop}: ${bad}` };
+            });
+        });
+    });
+}
+
+/** The parameters of a function's param block, by the line they stand on. */
+function parametersOf(source, start) {
+    const open = source.indexOf("(", source.slice(start).search(/\bparam\s*\(/i) + start);
+    const found = [];
+    for (let i = open + 1, depth = 1; i < source.length && depth > 0; i++) {
+        const ch = source[i];
+        if (ch === "'" || ch === '"') i = source.indexOf(ch, i + 1);
+        else if (ch === "#") i = source.indexOf("\n", i);
+        else if ("([{".includes(ch)) depth++;
+        else if (")]}".includes(ch)) depth--;
+        else if (ch === "$" && depth === 1) {
+            const name = /^\$(\w+)/.exec(source.slice(i))[1];
+            if (/[\](,\s]/.test(source[i - 1]) && !/=\s*$/.test(source.slice(open, i))) found.push({ name, line: source.slice(0, i).split("\n").length });
+        }
+    }
+    return found;
+}
+
+function parameterGaps(dir, modules) {
+    return modules.filter((module) => !module.endsWith(".Demo")).flatMap((module) => {
+        const folder = join(dir, "modules", module);
+        const shared = existsSync(join(folder, "Public")) ? readdirSync(join(folder, "Public")).map((name) => join(folder, "Public", name)) : [];
+        return [...shared, join(folder, `${module}.psm1`)].filter((file) => /\.psm?1$/.test(file) && existsSync(file)).flatMap((file) => {
+            const source = readFileSync(file, "utf8").replace(/<#[\s\S]*?#>/g, (c) => c.replace(/[^\n]/g, " "));
+            return [...source.matchAll(/^\s*function (New-UD\w+)/gim)].flatMap((match) => {
+                const parameters = parametersOf(source, match.index);
+                const has = (name) => parameters.some((p) => p.name.toLowerCase() === name.toLowerCase());
+                const at = (line, gap) => ({ file: posix(dir, file), line, gap: `parameters: ${match[1]} ${gap}` });
+                const line = source.slice(0, match.index).split("\n").length;
+                // a command with -Id draws something of its own
+                const missing = has("Id") ? ["ClassName", "Style"].filter((name) => !has(name)).map((name) => at(line, `without -${name}`)) : [];
+                return [...missing, ...Object.keys(RENAMED).flatMap((old) => parameters.filter((p) => p.name.toLowerCase() === old.toLowerCase()).map((p) => at(p.line, `-${old} instead of -${RENAMED[old]}`)))];
+            });
+        });
+    });
+}
+
+/** Every gap of the code in a folder: { module, file, line, gap }. */
+export async function measure(dir = root) {
+    const modules = readdirSync(join(dir, "modules")).filter((name) => name.startsWith(PREFIX));
+    const gaps = [...await scriptGaps(dir), ...stylesheetGaps(dir, modules), ...parameterGaps(dir, modules)];
+    return gaps.map((gap) => ({ module: moduleOf(gap.file), ...gap }));
+}
+
+/** How often each gap is there, per module. */
+export function count(gaps) {
+    const counts = {};
+    for (const { module, gap } of gaps) (counts[module] ??= {})[gap] = (counts[module][gap] ?? 0) + 1;
+    return counts;
+}
+
+/** How often each gap is there over all modules. */
+function totals(modules, amount = (n) => n) {
+    const sums = Object.create(null);
+    for (const gaps of Object.values(modules ?? {})) for (const [gap, n] of Object.entries(gaps)) sums[gap] = (sums[gap] ?? 0) + amount(n);
+    return sums;
+}
+
+/**
+ * Compares the gaps with the list. `gaps` in the list may only shrink, counted over all modules, so code can
+ * move to another file, to shared/ or to another module. `exceptions` are values that stay, each with its
+ * reason; they come on top of the listed gaps and may be more than there are.
+ * @returns {{ added: string[], stale: string[] }} "Gantt: fixed-value: fontSize: 11 (2, listed 1)"
+ */
+export function compare(list, counts) {
+    const added = [];
+    const stale = [];
+    const now = totals(counts);
+    const listed = totals(list.gaps);
+    const allowed = totals(list.exceptions, (exception) => exception.count);
+    for (const module of new Set([...Object.keys(counts), ...Object.keys(list.gaps ?? {})])) {
+        for (const gap of new Set([...Object.keys(counts[module] ?? {}), ...Object.keys(list.gaps?.[module] ?? {})])) {
+            const here = counts[module]?.[gap] ?? 0;
+            const was = list.gaps?.[module]?.[gap] ?? 0;
+            const line = `${module}: ${gap} (${here}, listed ${was})`;
+            if (here > was + (list.exceptions?.[module]?.[gap]?.count ?? 0) && now[gap] > (listed[gap] ?? 0) + (allowed[gap] ?? 0)) added.push(line);
+            if (here < was && (now[gap] ?? 0) < listed[gap]) stale.push(line);
+        }
+    }
+    return { added, stale };
+}
+
+const sorted = (o) => (o && typeof o === "object" ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sorted(o[k])])) : o);
+
+/** The list with each gap lowered to what is left, under the module it is in now; one that grew stays as it was. */
+export function lowered(list, counts) {
+    const gaps = {};
+    const now = totals(counts);
+    for (const [gap, was] of Object.entries(totals(list.gaps))) {
+        const source = (now[gap] ?? 0) <= was ? counts : list.gaps;
+        for (const [module, found] of Object.entries(source)) if (found[gap] > 0) (gaps[module] ??= {})[gap] = found[gap];
+    }
+    return sorted({ gaps, exceptions: list.exceptions ?? {} });
+}
+
+const option = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+
+/** Runs the check and returns the exit code: 1 for a new gap, or a list that is not lowered yet. */
+export async function main(argv, log = console.log) {
+    const dir = resolve(option(argv, "--dir") ?? root);
+    const listFile = resolve(option(argv, "--list") ?? join(dir, "build", "standard", "list.json"));
+    const only = argv.find((a, i) => !a.startsWith("--") && !["--dir", "--list"].includes(argv[i - 1]));
+    const list = JSON.parse(readFileSync(listFile, "utf8"));
+    const gaps = await measure(dir);
+    if (only && !gaps.some((g) => g.module === only) && !existsSync(join(dir, "modules", PREFIX + only))) throw new Error(`standard: no module "${only}"`);
+    const { added, stale } = compare(list, count(gaps));
+    const mine = (line) => !only || line.startsWith(`${only}: `);
+    const isNew = ({ module, gap }) => added.some((line) => line.startsWith(`${module}: ${gap} (`));
+    const shown = gaps.filter((g) => (!only || g.module === only) && (!argv.includes("--new") || isNew(g)));
+    for (const g of shown) log(`${isNew(g) ? "NEW   " : "listed"} ${g.module}  ${g.file}:${g.line}  ${g.gap}`);
+    if (argv.includes("--update")) {
+        writeFileSync(listFile, `${JSON.stringify(lowered(list, count(gaps)), null, 4)}\n`);
+        log(`\nLowered ${posix(dir, listFile)}.`);
+    }
+    if (added.some(mine)) {
+        log(`\nNew gaps against the module standard:\n  ${added.filter(mine).join("\n  ")}`);
+        for (const [check, advice] of Object.entries(ADVICE)) if (added.filter(mine).some((line) => line.includes(`: ${check}: `))) log(`${check}: ${advice}`);
+        log("A value that has to stay fixed is an exception with a reason in build/standard/list.json. It goes first, in a pull request of its own, which a maintainer merges.");
+        return 1;
+    }
+    if (stale.some(mine) && !argv.includes("--update") && !argv.includes("--known-stale")) {
+        log(`\nClosed gaps are still in the list:\n  ${stale.filter(mine).join("\n  ")}\nLower it in this change: node build/standard/check.js --update`);
+        return 1;
+    }
+    log(`\nNo new gap. ${gaps.filter((g) => !only || g.module === only).length} known ones are listed.`);
+    return 0;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) process.exitCode = await main(process.argv.slice(2));
