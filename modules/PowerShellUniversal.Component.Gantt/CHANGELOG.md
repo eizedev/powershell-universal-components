@@ -11,6 +11,11 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 - The default colours, sizes and spacing it has in common with other modules now come from one shared file.
 - In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
 
+### Fixed
+
+- In a `-Fields` column, the XLSX export makes a date only of a date value or a text such as `2026-11-03`. `Phase 2` and `03.11.2026` stay text ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
+- Blank text, `0x1F`, numbers with more than 15 digits and `007` stay text in the exports of a `-Fields` column of numbers ([#586](https://github.com/eizedev/powershell-universal-components/issues/586)).
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

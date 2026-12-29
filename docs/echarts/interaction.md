@@ -17,7 +17,7 @@ iPhone Safari).
 | `-Brush` | select a range with the mouse (toolbox button) |
 | `-Group <name>` | charts with the same group share tooltip, zoom and legend |
 | `-NoToolbox`, `-NoExport`, `-NoFullscreen` | hide the toolbox, its CSV/Excel buttons or the full screen button |
-| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format` |
+| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format`. Without a type, the first value of the column decides, and what does not fit stays text |
 | `-ExportFileName` | the file name of CSV, Excel and PNG exports |
 
 ## Events

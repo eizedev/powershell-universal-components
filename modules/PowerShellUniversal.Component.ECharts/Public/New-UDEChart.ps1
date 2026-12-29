@@ -341,7 +341,8 @@ function New-UDEChart {
         Columns of the CSV/Excel export, in order: names, or hashtables
         @{ field = 'leadTime'; title = 'Lead time (h)'; type = 'number'; format = 'number:1' }
         with type text, number, integer, currency, percent, date, datetime or boolean. Default: all
-        columns of -Data with their types guessed.
+        columns of -Data. Without a type, the first value of the column decides, and a value that does
+        not fit stays text. A date is a date value or a text such as 2026-11-03.
     .PARAMETER EventColumns
         Columns of the data row that events send back to the server ($EventData.row of a click, the rows
         of a parallel selection). Default: the whole row. Keeps messages small with wide rows; it does

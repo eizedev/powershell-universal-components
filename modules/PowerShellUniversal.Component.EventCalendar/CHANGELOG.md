@@ -14,6 +14,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ### Fixed
 
+- In the XLSX export, the times of an event before March 1900 are text, as Excel has no such dates ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
 - The panel says that the details could not be loaded when PSU did not run `-DetailContent`, such as after the sign-in ended ([#623](https://github.com/eizedev/powershell-universal-components/issues/623)).
 
 ## [0.1.1] - 2026-12-23

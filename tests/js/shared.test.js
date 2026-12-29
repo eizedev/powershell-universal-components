@@ -1,6 +1,7 @@
 // Tests for shared/js: column matching, the answer to Get-UDElement and the CSV and XLSX export. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { strFromU8, unzipSync } from "fflate";
 import { camelCase, resolveColumn, columnsOf } from "../../shared/js/columns.js";
 import { toCsv, csvSeparator, exportColumns, toXlsxBytes, excelDate } from "../../shared/js/exporter.js";
@@ -245,6 +246,72 @@ test("excelDate: a date without time is that calendar day in every time zone", (
     // 2026-11-03 is Excel serial 46329, whatever TZ the test runs in
     assert.equal(excelDate("2026-11-03"), 46329);
     assert.equal(excelDate("not a date"), null);
+});
+
+test("excelDate: a text that is no ISO date is no date", () => {
+    for (const text of ["Phase 2", "Build 5", "Server 2019", "03.11.2026", "12/29/2026", "2026-11-03T10:00 or later"]) assert.equal(excelDate(text), null, text);
+    assert.equal(excelDate("2026-11-03T12:00:00.0000000"), 46329.5);
+    assert.equal(excelDate("2026-11-03 12:00"), 46329.5);
+});
+
+// each data row's cells of the workbook: a number for a number or date cell, a text for a text cell
+const cellsOf = (rows, definition) => [...sheetFiles(rows, definition)["xl/worksheets/sheet1.xml"].matchAll(/<row r="(\d+)">(.*?)<\/row>/g)].slice(1)
+    .map(([, , row]) => [...row.matchAll(/<c [^>]*?(?:t="(\w+)")?>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)<\/c>/g)].map(([, , v, t]) => (t === undefined ? Number(v) : t))[0]);
+const csvLines = (rows, definition) => toCsv(rows, definition, "en-US").slice(1).split("\r\n").slice(1, -1);
+const column = (values) => values.map((v) => ({ v }));
+
+test("XLSX: in a column that starts with a date, a boolean or a number, another value stays text", () => {
+    assert.deepEqual(cellsOf(column(["2026-11-03", "Phase 2", "Build 5", "Server 2019"])), [46329, "Phase 2", "Build 5", "Server 2019"]);
+    assert.deepEqual(cellsOf(column(["2026-11-03T12:00:00", "Phase 2", 2019])), [46329.5, "Phase 2", "2019"]);
+    assert.deepEqual(cellsOf(column([true, "no", false])), [1, "no", 0]);
+    assert.deepEqual(cellsOf(column([1, true])), [1, "true"]);
+});
+
+test("export: in a column of numbers, only a text that writes the number exactly becomes one", () => {
+    const texts = ["  ", "0x1F", "9007199254740993", "007", "1e5", "+49", "12", "-5", "1.50"];
+    assert.deepEqual(cellsOf(column([1, ...texts])), [1, "  ", "0x1F", "9007199254740993", "007", "1e5", "+49", 12, -5, 1.5]);
+    assert.deepEqual(csvLines(column([1, ...texts])), ["1", "  ", "0x1F", "9007199254740993", "007", "1e5", "+49", "12", "-5", "1.5"]);
+});
+
+test("export: a type the app names reads more, but no blank, no hex and no digits a number would change", () => {
+    const number = [{ field: "v", type: "number" }];
+    const texts = ["007", "1e5", "0.12345678901234567", "  ", "0x1F", "9007199254740993"];
+    assert.deepEqual(cellsOf(column(texts), number), [7, 100000, Number("0.12345678901234567"), "  ", "0x1F", "9007199254740993"]);
+    assert.deepEqual(csvLines(column(texts), number), ["7", "100000", "0.123456789012346", "  ", "0x1F", "9007199254740993"]);
+    assert.deepEqual(cellsOf(column(["03.11.2026", "2026-11-03"]), [{ field: "v", type: "date" }]), ["03.11.2026", 46329]);
+});
+
+test("CSV: a column's format reads no number and no date into another value", () => {
+    const format = (name) => (v) => `${name} ${Number(v) || new Date(v).getFullYear()}`;
+    const lines = (values, definition) => toCsv(column(values), [{ field: "v", ...definition }], "en-US", format).slice(1).split("\r\n").slice(1, -1);
+    assert.deepEqual(lines([1, "0x1F", "  ", "9007199254740993"], { format: "f" }), ["1", "0x1F", "  ", "9007199254740993"]);
+    assert.deepEqual(lines(["2026-11-03", "Phase 2", "03.11.2026", 2019], { format: "f" }), ["f 2026", "Phase 2", "03.11.2026", "2019"]);
+    assert.deepEqual(lines(["2026-11-03", "Phase 2"], { type: "date", format: "f" }), ["f 2026", "Phase 2"]);
+});
+
+test("excelDate: a day the calendar does not have, true and a list are no dates", () => {
+    for (const value of ["2026-02-30", "2026-13-45", "0000-00-00", "2026-02-30T10:00:00", true, ["5"], {}]) assert.equal(excelDate(value), null, String(value));
+});
+
+test("export: a very long text in a column of numbers is refused at once", () => {
+    const start = performance.now();
+    const text = `${"1".repeat(300_000)}x`;
+    assert.deepEqual(cellsOf(column([`${"1".repeat(30_000)}x`]), [{ field: "v", type: "number" }]).length, 1);
+    toCsv(column([text]), [{ field: "v", type: "number" }], "en-US");
+    assert.ok(performance.now() - start < 2000, "the time grows with the length, not with its square");
+});
+
+test("a date without a time is that day in every time zone, on the page and in the workbook", () => {
+    const script = `
+        import { formatter } from "./shared/js/formatters.js";
+        import { excelDate } from "./shared/js/exporter.js";
+        const f = (name, value) => formatter(name, "en-GB")(value);
+        console.log(JSON.stringify([f("date", "2026-12-29"), f("datetime", "2026-12-29"), f("datetime", "2026-12-29T10:30:00"), excelDate("2026-12-29")]));`;
+    for (const TZ of ["America/New_York", "Europe/Berlin", "Pacific/Auckland"]) {
+        const run = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, TZ }, encoding: "utf8", cwd: new URL("../../", import.meta.url) });
+        const [day, midnight, time, serial] = JSON.parse(run.stdout || "[]");
+        assert.deepEqual([day, midnight, time, serial], ["29 Dec 2026", "29 Dec 2026, 00:00", "29 Dec 2026, 10:30", 46385], TZ + run.stderr);
+    }
 });
 
 test("csv: empty numbers stay empty, formula triggers incl. CR are prefixed", () => {

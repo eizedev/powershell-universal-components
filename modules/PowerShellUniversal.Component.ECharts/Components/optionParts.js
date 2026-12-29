@@ -1,4 +1,5 @@
 import { formatter, labelFormatSpec } from "../../../shared/js/formatters.js";
+import { dateMs } from "../../../shared/js/isoDate.js";
 import { textsFor } from "./texts.js";
 
 /*
@@ -360,7 +361,7 @@ export function markAreaOf(props, xType, horizontal, shade) {
     if (items.length === 0) {
         return undefined;
     }
-    const value = (v, axis) => (axis === "x" && xType === "time" && typeof v === "string" ? Date.parse(v) : v);
+    const value = (v, axis) => (axis === "x" && xType === "time" && typeof v === "string" ? dateMs(v) : v);
     return {
         // the range belongs to no data series: hovering it highlights none, and it stays when a series
         // is hovered (ECharts needs a series to draw it on)
@@ -576,7 +577,7 @@ export function axisBreaks(list_, axisType) {
     if (items.length === 0 || axisType === "category") {
         return undefined;
     }
-    const toValue = (v) => (axisType === "time" && typeof v === "string" ? Date.parse(v) : num(v));
+    const toValue = (v) => (axisType === "time" && typeof v === "string" ? dateMs(v) : num(v));
     const out = items
         .filter(isPlainObject)
         .map((b) => ({ start: toValue(b.start), end: toValue(b.end), gap: b.gap ?? "1%" }))
@@ -640,7 +641,7 @@ export function groupRows(rows, keyOf, valueOf, filter = () => true) {
 
 export function toTime(v) {
     if (typeof v === "number") return v;
-    const t = Date.parse(v);
+    const t = dateMs(v);
     return Number.isNaN(t) ? null : t;
 }
 
@@ -712,7 +713,7 @@ export const naturalOrder = (a, b) => String(a).localeCompare(String(b), undefin
 
 /*
  * A point in time as ms since 1970: numbers as they are, digits only as a number ("1700000000000"),
- * PowerShell 5.1's "/Date(1700000000000)/", anything else through Date.parse (ISO 8601). NaN when
+ * PowerShell 5.1's "/Date(1700000000000)/", anything else through dateMs (ISO 8601). NaN when
  * none of them reads it.
  */
 export function toMs(v) {
@@ -721,5 +722,5 @@ export function toMs(v) {
     const wrapped = /^\/Date\((-?\d+)[^)]*\)\/$/.exec(s);
     if (wrapped) return Number(wrapped[1]);
     if (/^-?\d+$/.test(s)) return Number(s);
-    return s ? Date.parse(s) : NaN;
+    return s ? dateMs(s) : NaN;
 }
