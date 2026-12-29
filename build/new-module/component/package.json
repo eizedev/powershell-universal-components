@@ -10,7 +10,7 @@
     "universal-dashboard": "0.0.0"
   },
   "devDependencies": {
-    "@babel/core": "0.0.0",
+    "@babel/core": "7.29.6",
     "@babel/preset-env": "0.0.0",
     "@babel/preset-react": "0.0.0",
     "babel-loader": "0.0.0",
