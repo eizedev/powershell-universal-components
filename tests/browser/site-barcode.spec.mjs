@@ -174,7 +174,7 @@ test("a code that can no longer be drawn gives the browser window back to the pa
 
 test("the buttons have room for a finger on a touch screen", async ({ browser, browserName }) => {
     test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
-    for (const [hasTouch, size] of [[true, 44], [false, 32]]) {
+    for (const [hasTouch, size] of [[true, 44], [false, 36]]) {
         const page = await browser.newPage({ hasTouch, isMobile: hasTouch });
         await page.goto("/barcode/");
         const { width, height } = await device(page).getByRole("button", { name: "Save as picture" }).boundingBox();
