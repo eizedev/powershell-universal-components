@@ -11,6 +11,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Changed
 
+- `-NoToolbox` is now called `-NoToolbar`, as in the other modules. The old name keeps working.
 - `--psu-chart-*` values set on a part of the page, not on `:root`, now reach the charts in it. They had no effect before ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 
 ### Fixed
@@ -20,6 +21,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - A date without a time, such as `2026-12-29`, no longer shows one day early west of Greenwich, also in `-MarkArea` and `-Breaks` ([#731](https://github.com/eizedev/powershell-universal-components/issues/731), [#746](https://github.com/eizedev/powershell-universal-components/issues/746)).
 - The XLSX export makes a date only of a date value or a text such as `2026-11-03`. `Phase 2` and `03.11.2026` stay text ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
 - In an exported column of numbers, blanks, `0x1F` and more than 15 digits stay text. `007` does unless the column has a number type ([#586](https://github.com/eizedev/powershell-universal-components/issues/586)).
+- `-TooltipMode` works in a command of another module that copies the parameters of `New-UDEChart` ([#519](https://github.com/eizedev/powershell-universal-components/issues/519)).
 - A `candlestick` chart shows `[datetime]` values in `-X` as dates instead of `2026-08-10T00:00:00.0000000`, and follows `-XFormat` ([#423](https://github.com/eizedev/powershell-universal-components/issues/423)).
 - A `candlestick` chart with `-Zoom Inside` has no slider, and one with `-Zoom Slider` no wheel zoom ([#560](https://github.com/eizedev/powershell-universal-components/issues/560)).
 - The slider of a `candlestick` chart without `-Volume` no longer covers the dates.

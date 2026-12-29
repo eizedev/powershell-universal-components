@@ -52,7 +52,7 @@
         { "name": "LegendScrollComponent", "state": "parameter", "parameter": "-LegendType Scroll" },
         { "name": "TooltipComponent", "state": "parameter", "parameter": "-TooltipMode, -TooltipColumns, -TooltipTemplate" },
         { "name": "AxisPointerComponent", "state": "options" },
-        { "name": "ToolboxComponent", "state": "parameter", "parameter": "-NoToolbox" },
+        { "name": "ToolboxComponent", "state": "parameter", "parameter": "-NoToolbar" },
         { "name": "DataZoomComponent", "state": "parameter", "parameter": "-Zoom" },
         { "name": "DataZoomInsideComponent", "state": "parameter", "parameter": "-Zoom Inside" },
         { "name": "DataZoomSliderComponent", "state": "parameter", "parameter": "-Zoom Slider" },

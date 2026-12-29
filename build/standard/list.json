@@ -86,8 +86,7 @@
             "fixed-value: symbolSize: 8": 2,
             "fixed-value: symbolSize: 9": 1,
             "fixed-value: text: 400px": 1,
-            "page-tokens: getComputedStyle(<html>)": 1,
-            "parameters: New-UDEChart -NoToolbox instead of -NoToolbar": 1
+            "page-tokens: getComputedStyle(<html>)": 1
         },
         "Gantt": {
             "fixed-value: text: 13px": 2

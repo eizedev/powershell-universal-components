@@ -332,8 +332,8 @@ function New-UDEChart {
         or Both. With Both the mouse wheel zooms X, Shift + wheel zooms Y.
     .PARAMETER Brush
         Select a range with the mouse (toolbox button); fires -OnSelect.
-    .PARAMETER NoToolbox
-        Hide the toolbox.
+    .PARAMETER NoToolbar
+        Hide the toolbox, the buttons at the top right of the chart. The older name -NoToolbox works too.
     .PARAMETER NoExport
         Hide the CSV and Excel buttons.
     .PARAMETER NoFullscreen
@@ -463,7 +463,8 @@ function New-UDEChart {
         [string]$TooltipTemplate,
         # tab completion for the mode names; the third argument is the word typed so far
         [ArgumentCompleter({ $word = $args[2]; 'Auto', 'Item', 'Axis', 'None' | Where-Object { $_ -like "$word*" } })]
-        [ValidateScript({ Test-UDEChartTooltipMode -TooltipMode $_ })][object]$TooltipMode,
+        # checked in the body: a command of another module that copies the attributes cannot call a private function
+        [object]$TooltipMode,
         [ValidateSet('Linear', 'MovingAverage')][string]$Trend,
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
@@ -519,7 +520,7 @@ function New-UDEChart {
         [ValidateSet('Auto', 'Inside', 'Slider', 'Both', 'None')][string]$Zoom = 'Auto',
         [ValidateSet('X', 'Y', 'Both')][string]$ZoomAxis = 'X',
         [switch]$Brush,
-        [switch]$NoToolbox,
+        [Alias('NoToolbox')][switch]$NoToolbar,
         [switch]$NoExport,
         [switch]$NoFullscreen,
         [object[]]$ExportColumns,
@@ -540,14 +541,13 @@ function New-UDEChart {
     if (-not $Script:AssetId) {
         throw 'PowerShellUniversal.Component.ECharts: the JavaScript bundle (index.<hash>.bundle.js) was not found next to the module, or the module was imported outside PowerShell Universal.'
     }
-    # The steps: register the event handlers; the props every chart has, then those of the parameters
-    # given; a warning for each parameter the chart type or -Trend ignores; the handlers' props last.
-    $events = Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
+    # The steps: the props every chart has, then those of the parameters given; a warning for each parameter
+    # the chart type or -Trend ignores; the event handlers last, so a wrong value registers none.
     # the parameters with a default go on their own: $PSBoundParameters holds only those the caller gave
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
-    $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
+    $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data'] -Cmdlet $PSCmdlet
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
     Write-UDEChartTrendWarning -Bound $PSBoundParameters -Type $Type
-    $props += $events
+    $props += Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
     $props
 }
