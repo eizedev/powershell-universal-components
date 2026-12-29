@@ -39,7 +39,7 @@ modules.
     - A module moves to the two current lines with its next minor release, after the test on both. Until then the
       table above says what it supports. A patch release can add the newest line, but drops none.
     - A defect that shows only on a line no longer supported is not fixed.
-    - Run the newest line where you can. the [security advisories](https://devolutions.net/security/advisories/)
+    - Run the newest line where you can. The [security advisories](https://devolutions.net/security/advisories/)
       of Devolutions name the version that has the fix, which can be a newer line than yours.
 
 Raising one is a breaking change ([Versioning](versioning.md#what-is-public-interface)). What a pivot feature
