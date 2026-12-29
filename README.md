@@ -9,7 +9,7 @@
   Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
   each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
   charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, carousels, galleries, key figures and videos, and guided tours.
+  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, carousels, galleries, key figures and videos, guided tours, and QR codes and barcodes.
 </p>
 
 <p align="center">
@@ -138,6 +138,24 @@ After the tour, hints point at what is new, and a checklist keeps the first step
 - [Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)
 - Showcase app, a machine portal that explains itself: [Docs](https://powershell-universal-components.eize.dev/tour/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo)
 
+### Barcode
+
+`New-UDBarcode` shows QR codes and barcodes, on [bwip-js](https://github.com/metafloor/bwip-js): a link a phone opens,
+a serial number for a hand scanner, a label for a parcel. With your logo and colours, to save as PNG or SVG.
+
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-assets-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-assets-dark.png"><img src="docs/assets/barcode-showcase-assets-light.png" alt="Barcode: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode" width="100%"></picture></a>
+
+From a tiny DataMatrix to a GS1 code for trade, there are 16 types:
+
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-types-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-types-dark.png"><img src="docs/assets/barcode-showcase-types-light.png" alt="Barcode: all 16 types of codes, each with a sentence on what it is for" width="100%"></picture></a>
+
+A content the type cannot hold, such as an umlaut in Code 128, is refused before a wrong label is printed:
+
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-refused-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-refused-dark.png"><img src="docs/assets/barcode-showcase-refused-light.png" alt="Barcode: Code 128 refuses a text with an umlaut, and the message says which types take it" width="100%"></picture></a>
+
+- [Try it live](https://powershell-universal-components.eize.dev/try/#barcode) · [Docs](https://powershell-universal-components.eize.dev/barcode/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode)
+- Showcase app with device labels, a delivery, all types and a page for your own content: [Docs](https://powershell-universal-components.eize.dev/barcode/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo)
+
 ## Quick start
 
 Each module installs on its own. For the app below:
@@ -160,7 +178,7 @@ New-UDApp -Title 'Commands' -Content {
 }
 ```
 
-With your own data, each module is one call. Perspective, EventCalendar, Gantt and Survey install the same way, as
+With your own data, each module is one call. The other modules install the same way, as
 `PowerShellUniversal.Component.<Name>`:
 
 ```powershell

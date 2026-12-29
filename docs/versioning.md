@@ -46,7 +46,7 @@ These are the parts a break can hit:
   ([themes](echarts/themes.md), [pivot themes](pivot/themes.md),
   [event calendar themes](eventcalendar/themes.md), [survey themes](survey/themes.md), [media themes](media/themes.md),
   [Gantt themes](gantt/themes.md),
-  [tour themes](tour/themes.md)).
+  [tour themes](tour/themes.md), [barcode themes](barcode/themes.md)).
 - The data and view formats: the rows a component takes, a pivot view and the view file, with its
   `$schema`, and the JSON export of a Gantt chart, with its schema.
 - The keys of `-Labels`.

@@ -13,7 +13,8 @@
     version (/<version>/ or /v<version>/), then the text (<package>@<version>.txt for a second
     version of a package in the lock file). When either is not the locked version, the
     build stops, so the licence is checked again after an update. Without such a file, the notice
-    uses the licence its package.json names. An optional package that is not installed
+    uses the licence its package.json names. A library inside a package that the package's own files leave out has
+    its licence in build/licenses/<package>+<library>.txt, in the same form. An optional package that is not installed
     (one for another platform) is not in the bundle and is left out. Any other package that is in the
     lock file but not installed stops the build: run npm ci first.
 
@@ -32,6 +33,16 @@ param([Parameter(Mandatory)][string]$Path)
 $ErrorActionPreference = 'Stop'
 
 $overrides = Join-Path $PSScriptRoot 'licenses'
+
+function Get-CheckedLicence([string]$File, [string]$Locked) {
+    $version, $licence = (Get-Content -LiteralPath $File -Raw) -split '\r?\n', 2
+    $source = ($licence -split '\r?\n', 2)[0]
+    if ($version -ne "Version: $Locked" -or $source -notmatch "^Source: \S*[/@]v?$([regex]::Escape($Locked))/") {
+        throw ('{0} is for "{1}" ({2}), the lock file has {3}: check the licence of that version and update the file.' -f $File, $version, $source, $Locked)
+    }
+    $licence
+}
+
 $lock = Get-Content -LiteralPath (Join-Path $Path 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
 foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     if (-not $entry.Key -or $entry.Value.dev) { continue }
@@ -50,12 +61,7 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
     $second = $override -replace '\.txt$', "@$($entry.Value.version).txt"
     if (Test-Path -LiteralPath $second) { $override = $second }
     if ($files.Count -eq 0 -and (Test-Path -LiteralPath $override)) {
-        $version, $licence = (Get-Content -LiteralPath $override -Raw) -split '\r?\n', 2
-        $source = ($licence -split '\r?\n', 2)[0]
-        $locked = [regex]::Escape($entry.Value.version)
-        if ($version -ne "Version: $($entry.Value.version)" -or $source -notmatch "^Source: \S*[/@]v?$locked/") {
-            throw ('{0} is for "{1}" ({2}), the lock file has {3}: check the licence of that version and update the file.' -f $override, $version, $source, $entry.Value.version)
-        }
+        $licence = Get-CheckedLicence -File $override -Locked $entry.Value.version
         'The package ships no licence file. The licence of its source repository:'
         $licence
     }
@@ -65,4 +71,8 @@ foreach ($entry in $lock.packages.GetEnumerator() | Sort-Object Key) {
         'The package ships no licence file. License: {0}; author: {1}.' -f $pkg.license, $(if ($pkg.author -is [string]) { $pkg.author } elseif ($pkg.author) { $pkg.author.name } else { 'not stated' })
     }
     foreach ($file in $files) { Get-Content -LiteralPath $file.FullName -Raw }
+    $folder, $name = (Split-Path $override), (Split-Path $override -LeafBase)
+    if (Test-Path -LiteralPath $folder) {
+        foreach ($file in Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Name -like "$name+*.txt" }) { Get-CheckedLicence -File $file.FullName -Locked $entry.Value.version }
+    }
 }
