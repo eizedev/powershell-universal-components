@@ -213,7 +213,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Search = $true; TypeFilter = $true; Export = 'Json', 'Csv', 'Xlsx', 'Ics'; ExportFileName = 'operations'
             Actions = [ordered]@{ open = @{ text = 'Open in a modal'; icon = 'open' } }
         }
-        New-UDEventCalendar @calendar -OnChange {
+        New-UDEventCalendar -Locale en-GB @calendar -OnChange {
             Show-UDToast -Message "$($EventData.title) would move from $($EventData.oldStart) to $($EventData.start). This demo does not save it."
         } -OnAction {
             $name = $EventData.action -replace '^[a-z]+:'
@@ -246,7 +246,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             Types = [ordered]@{ vacation = 'Vacation'; oncall = 'On call'; holiday = 'Public holiday' }
             Search = $true; TypeFilter = $true; Export = 'Csv', 'Ics'; ExportFileName = 'team'
         }
-        New-UDEventCalendar @calendar
+        New-UDEventCalendar -Locale en-GB @calendar
     }
     New-UDPage -Name 'Rooms' -Url '/rooms' -Content {
         New-UDTypography -Variant body2 -Text 'Select a free range in a room to book it, drag a booking to move it. Bookings are kept for your session only.'
@@ -274,7 +274,7 @@ New-UDApp -Title 'Event calendar for PowerShell Universal' -Pages @(
             ScrollTime = '07:00'; SlotDuration = '00:30'; Types = [ordered]@{ booking = 'Booking' }
             Events = $Session:EventCalendarRooms.Values | ConvertTo-UDEventCalendarData @bookingColumns
         }
-        New-UDEventCalendar @calendar -OnCreate {
+        New-UDEventCalendar -Locale en-GB @calendar -OnCreate {
             $ErrorActionPreference = 'Stop'
             . $bookingCheck
             $new = Read-RoomBooking -Data $EventData -Room $EventData.resourceId -Rooms $rooms.Id -MaxHours $maxBookingHours

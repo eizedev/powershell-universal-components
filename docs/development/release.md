@@ -53,15 +53,8 @@ before the merge: a published version cannot be changed. Then set, in "Tested wi
 module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
 2026.2, to that PSU version, on the same branch.
 
-**Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
-
-- The first picture shows at first sight what the module is good for: something PSU does not do out of the box.
-- Each view that opens after a click and belongs to what the module adds has a picture, such as a gallery in
-  full size, a playing video or a panel with details. Rather one picture too many than one missing.
-- What works only in motion, such as a number that rolls, is never the first picture.
-- The pictures of the README, the start page and the module's overview show no code and nothing of the
-  documentation site. A picture of an app shows its whole window.
-
+**Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark.
+Hold the pictures against [the module standard](module-standard.md#9-complete-when-it-ships).
 How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the merge.
 
 A maintainer merges the pull request with "Rebase and merge", which keeps the commits. That merge

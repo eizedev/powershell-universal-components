@@ -71,42 +71,42 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     # in an app usually set once: $PSDefaultParameterValues['New-UDEChart:LightTheme'] = '<path>/corporate-light.json'
                     $corporateLight = @{ color = @('#003b6f', '#f28c28', '#6c8ebf', '#9bbb59', '#7f7f7f'); title = @{ textStyle = @{ color = '#003b6f' } } }
                     $corporateDark = @{ color = @('#6fa8dc', '#f6b26b', '#9fc5e8', '#b6d7a8', '#cccccc'); title = @{ textStyle = @{ color = '#9fc5e8' } } }
-                    New-UDEChart -Data $sales -Type bar -X Month -Y Online, Store, Partner -Stacked -Height 300px -LightTheme $corporateLight -DarkTheme $corporateDark
+                    New-UDEChart -Locale en-GB -Data $sales -Type bar -X Month -Y Online, Store, Partner -Stacked -Height 300px -LightTheme $corporateLight -DarkTheme $corporateDark
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
-                New-UDCard -Title 'Bar' -Content { New-UDEChart -Data $sales -Type bar -X Month -Y Online, Store, Partner -Height 320px }
+                New-UDCard -Title 'Bar' -Content { New-UDEChart -Locale en-GB -Data $sales -Type bar -X Month -Y Online, Store, Partner -Height 320px }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
-                New-UDCard -Title 'Stacked bar with labels' -Content { New-UDEChart -Data $sales -Type bar -X Month -Y Online, Store, Partner -Stacked -DataLabels -Height 320px }
+                New-UDCard -Title 'Stacked bar with labels' -Content { New-UDEChart -Locale en-GB -Data $sales -Type bar -X Month -Y Online, Store, Partner -Stacked -DataLabels -Height 320px }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
-                New-UDCard -Title 'Smooth area, stacked' -Content { New-UDEChart -Data $sales -Type area -X Month -Y Online, Store, Partner -Stacked -Smooth -Height 320px }
+                New-UDCard -Title 'Smooth area, stacked' -Content { New-UDEChart -Locale en-GB -Data $sales -Type area -X Month -Y Online, Store, Partner -Stacked -Smooth -Height 320px }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Horizontal bar, sorted' -Content {
-                    New-UDEChart -Data ($sales | Sort-Object Online -Descending) -Type bar -Horizontal -X Month -Y Online -DataLabels -Height 320px
+                    New-UDEChart -Locale en-GB -Data ($sales | Sort-Object Online -Descending) -Type bar -Horizontal -X Month -Y Online -DataLabels -Height 320px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'Pie' -Content {
-                    New-UDEChart -Type pie -X Channel -Y Count -Height 300px -Data ($Cache:EChartsTickets | Group-Object Channel | Select-Object @{ n = 'Channel'; e = { $_.Name } }, Count)
+                    New-UDEChart -Locale en-GB -Type pie -X Channel -Y Count -Height 300px -Data ($Cache:EChartsTickets | Group-Object Channel | Select-Object @{ n = 'Channel'; e = { $_.Name } }, Count)
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'Donut, click shows a toast' -Content {
-                    New-UDEChart -Type donut -X Status -Y Count -Height 300px -Data ($Cache:EChartsTickets | Group-Object Status | Select-Object @{ n = 'Status'; e = { $_.Name } }, Count) `
+                    New-UDEChart -Locale en-GB -Type donut -X Status -Y Count -Height 300px -Data ($Cache:EChartsTickets | Group-Object Status | Select-Object @{ n = 'Status'; e = { $_.Name } }, Count) `
                         -OnClick { Show-UDToast -Message ('{0}: {1} tickets' -f $EventData.name, $EventData.value) }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'Scatter: response vs lead time' -Content {
-                    New-UDEChart -Type scatter -X ResponseMinutes -Y LeadHours -GroupBy Priority -XAxisType Value -Height 300px -Data ($Cache:EChartsTickets | Select-Object -First 600)
+                    New-UDEChart -Locale en-GB -Type scatter -X ResponseMinutes -Y LeadHours -GroupBy Priority -XAxisType Value -Height 300px -Data ($Cache:EChartsTickets | Select-Object -First 600)
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
                 New-UDCard -Title 'Read the last click and zoom on the server (Get-UDElement): click a bar, zoom with the mouse wheel' -Content {
-                    New-UDEChart -Id 'state-chart' -Data $sales -Type bar -X Month -Y Online -Zoom Inside -Height 300px
+                    New-UDEChart -Locale en-GB -Id 'state-chart' -Data $sales -Type bar -X Month -Y Online -Zoom Inside -Height 300px
                     New-UDButton -Id 'read-state' -Text 'Read the state (Get-UDElement)' -Style @{ marginTop = '12px' } -OnClick {
                         $state = Get-UDElement -Id 'state-chart'
                         $text = [ordered]@{ selected = $state.selected; zoom = $state.zoom } | ConvertTo-Json -Depth 5 -Compress
@@ -133,15 +133,15 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         }
         New-UDTypography -Variant h5 -Text 'Bar charts in every variant'
         New-UDGrid -Container -Content {
-            Add-ChartCard 'Columns with values' 4 { New-UDEChart -Data $statusRows -Type bar -X Team -Y Closed -DataLabels -Height 300px }
-            Add-ChartCard 'Grouped' 4 { New-UDEChart -Data $statusRows -Type bar -X Team -Y Open, Waiting, Closed -Height 300px }
-            Add-ChartCard 'Stacked' 4 { New-UDEChart -Data $statusRows -Type bar -X Team -Y Open, Waiting, Closed -Stacked -Height 300px }
-            Add-ChartCard 'Stacked horizontal' 6 { New-UDEChart -Data $statusRows -Type bar -Horizontal -X Team -Y Open, Waiting, Closed -Stacked -DataLabels -Height 340px }
-            Add-ChartCard 'Stacked to 100 % (share per team; tooltip shows the counts)' 6 { New-UDEChart -Data $statusRows -Type bar -Horizontal -X Team -Y Open, Waiting, Closed -Normalize -DataLabels -LabelFormat 'percent100:0' -Height 340px }
+            Add-ChartCard 'Columns with values' 4 { New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Closed -DataLabels -Height 300px }
+            Add-ChartCard 'Grouped' 4 { New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Open, Waiting, Closed -Height 300px }
+            Add-ChartCard 'Stacked' 4 { New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Open, Waiting, Closed -Stacked -Height 300px }
+            Add-ChartCard 'Stacked horizontal' 6 { New-UDEChart -Locale en-GB -Data $statusRows -Type bar -Horizontal -X Team -Y Open, Waiting, Closed -Stacked -DataLabels -Height 340px }
+            Add-ChartCard 'Stacked to 100 % (share per team; tooltip shows the counts)' 6 { New-UDEChart -Locale en-GB -Data $statusRows -Type bar -Horizontal -X Team -Y Open, Waiting, Closed -Normalize -DataLabels -LabelFormat 'percent100:0' -Height 340px }
             # -TooltipMode: with ten series per stack the tooltip names the hovered segment and the total
             $ticketsPerMonth = foreach ($t in $teams) { foreach ($m in $months) { [pscustomobject]@{ Team = $t; Month = $m; Tickets = $rng.Next(10, 90) } } }
-            Add-ChartCard 'Stacked, ten series: point at a segment (its value and the total) or between the bars (the total)' 6 { New-UDEChart -Data $ticketsPerMonth -Type bar -X Team -Y Tickets -GroupBy Month -Stacked -Height 340px }
-            Add-ChartCard 'The same with -TooltipMode Axis: every series at the position' 6 { New-UDEChart -Data $ticketsPerMonth -Type bar -X Team -Y Tickets -GroupBy Month -Stacked -TooltipMode Axis -Height 340px }
+            Add-ChartCard 'Stacked, ten series: point at a segment (its value and the total) or between the bars (the total)' 6 { New-UDEChart -Locale en-GB -Data $ticketsPerMonth -Type bar -X Team -Y Tickets -GroupBy Month -Stacked -Height 340px }
+            Add-ChartCard 'The same with -TooltipMode Axis: every series at the position' 6 { New-UDEChart -Locale en-GB -Data $ticketsPerMonth -Type bar -X Team -Y Tickets -GroupBy Month -Stacked -TooltipMode Axis -Height 340px }
             Add-ChartCard 'Negative values, horizontal: budget variance per department' 6 {
                 $variance = foreach ($d in 'IT', 'HR', 'Sales', 'Marketing', 'Logistics', 'Production', 'Finance', 'Legal') { [pscustomobject]@{ Department = $d; Variance = $rng.Next(-180000, 140000) } }
                 New-UDEChart -Data ($variance | Sort-Object Variance) -Type bar -Horizontal -X Department -Y Variance -Format 'currency:EUR' -Locale de-DE -NegativeColor '#e53935' -DataLabels -Height 340px
@@ -151,41 +151,41 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $neg = $rng.Next(5, 35)
                     [pscustomobject]@{ Question = $q; 'Disagree' = - $neg; 'Rather disagree' = - $rng.Next(5, 20); 'Rather agree' = $rng.Next(15, 35); 'Agree' = $rng.Next(20, 50) }
                 }
-                New-UDEChart -Data $survey -Type bar -Horizontal -X Question -Y 'Disagree', 'Rather disagree', 'Rather agree', 'Agree' -Stacked -Height 340px -Palette '#c62828', '#ef9a9a', '#a5d6a7', '#2e7d32'
+                New-UDEChart -Locale en-GB -Data $survey -Type bar -Horizontal -X Question -Y 'Disagree', 'Rather disagree', 'Rather agree', 'Agree' -Stacked -Height 340px -Palette '#c62828', '#ef9a9a', '#a5d6a7', '#2e7d32'
             }
             Add-ChartCard 'Select columns with the brush (toolbox), the range comes back as a toast' 6 {
                 $daily = foreach ($d in 0..29) { [pscustomobject]@{ Day = (Get-Date).Date.AddDays(-29 + $d); Changes = $rng.Next(3, 40) } }
-                New-UDEChart -Data $daily -Type bar -X Day -Y Changes -Brush -Height 320px -OnSelect { Show-UDToast -Message ('Selected {0} to {1}' -f $EventData.from, $EventData.to) }
+                New-UDEChart -Locale en-GB -Data $daily -Type bar -X Day -Y Changes -Brush -Height 320px -OnSelect { Show-UDToast -Message ('Selected {0} to {1}' -f $EventData.from, $EventData.to) }
             }
             Add-ChartCard 'Zoom on the value axis: one outlier, small values still readable (slider on the right)' 6 {
                 $disk = foreach ($s in 1..14) { [pscustomobject]@{ Server = 'srv{0:00}' -f $s; 'Disk GB' = if ($s -eq 7) { 9800 } else { $rng.Next(40, 420) } } }
-                New-UDEChart -Data $disk -Type bar -X Server -Y 'Disk GB' -Zoom Both -ZoomAxis Y -DataLabels -Height 320px
+                New-UDEChart -Locale en-GB -Data $disk -Type bar -X Server -Y 'Disk GB' -Zoom Both -ZoomAxis Y -DataLabels -Height 320px
             }
             Add-ChartCard 'Bars and a line on a second axis: tickets and SLA %' 6 {
                 $mixed = foreach ($m in $months) { [pscustomobject]@{ Month = $m; Tickets = $rng.Next(600, 1100); 'SLA %' = [math]::Round(92 + 7 * $rng.NextDouble(), 1) } }
-                New-UDEChart -Data $mixed -Type bar -X Month -Y Tickets, 'SLA %' -SecondaryY 'SLA %' -SecondaryTitle 'SLA %' -Height 320px -Options @{ series = @(@{}, @{ type = 'line'; smooth = $true; symbolSize = 8 }); yAxis = @(@{}, @{ min = 90; max = 100 }) }
+                New-UDEChart -Locale en-GB -Data $mixed -Type bar -X Month -Y Tickets, 'SLA %' -SecondaryY 'SLA %' -SecondaryTitle 'SLA %' -Height 320px -Options @{ series = @(@{}, @{ type = 'line'; smooth = $true; symbolSize = 8 }); yAxis = @(@{}, @{ min = 90; max = 100 }) }
             }
             Add-ChartCard 'Sorted, with the average' 6 {
                 $apps = foreach ($a in 'SAP', 'Exchange', 'SharePoint', 'Teams', 'Jira', 'Confluence', 'GitLab', 'ServiceNow', 'Salesforce', 'Workday') { [pscustomobject]@{ App = $a; Incidents = $rng.Next(2, 60) } }
-                New-UDEChart -Data ($apps | Sort-Object Incidents -Descending) -Type bar -X App -Y Incidents -MarkLine average -DataLabels -Height 320px
+                New-UDEChart -Locale en-GB -Data ($apps | Sort-Object Incidents -Descending) -Type bar -X App -Y Incidents -MarkLine average -DataLabels -Height 320px
             }
             Add-ChartCard 'Many categories: 80 servers, zoom with the slider' 12 {
                 $many = foreach ($s in 1..80) { [pscustomobject]@{ Server = 'vm-{0:000}' -f $s; CPU = $rng.Next(2, 95); RAM = $rng.Next(10, 98) } }
-                New-UDEChart -Data $many -Type bar -X Server -Y CPU, RAM -Format percent100 -Zoom Both -Height 340px -MarkLine @{ value = 85; name = 'Threshold'; color = '#e53935' }
+                New-UDEChart -Locale en-GB -Data $many -Type bar -X Server -Y CPU, RAM -Format percent100 -Zoom Both -Height 340px -MarkLine @{ value = 85; name = 'Threshold'; color = '#e53935' }
             }
             Add-ChartCard 'Rounded corners and a target line through -Options' 6 {
-                New-UDEChart -Data $statusRows -Type bar -X Team -Y Closed -Height 300px -MarkLine @{ value = 250; name = 'Target'; color = '#43a047' } -Options @{ series = @(@{ itemStyle = @{ borderRadius = @(6, 6, 0, 0) }; barWidth = '45%' }) }
+                New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Closed -Height 300px -MarkLine @{ value = 250; name = 'Target'; color = '#43a047' } -Options @{ series = @(@{ itemStyle = @{ borderRadius = @(6, 6, 0, 0) }; barWidth = '45%' }) }
             }
             Add-ChartCard 'Monthly trend as stacked bars, close together' 6 {
                 $trend = foreach ($m in $months) { [pscustomobject]@{ Month = $m; IaaS = $rng.Next(200, 400); PaaS = $rng.Next(80, 200); SaaS = $rng.Next(120, 260) } }
-                New-UDEChart -Data $trend -Type bar -X Month -Y IaaS, PaaS, SaaS -Stacked -Format compact -Height 300px -Options @{ series = @(@{ barCategoryGap = '10%' }) }
+                New-UDEChart -Locale en-GB -Data $trend -Type bar -X Month -Y IaaS, PaaS, SaaS -Stacked -Format compact -Height 300px -Options @{ series = @(@{ barCategoryGap = '10%' }) }
             }
             Add-ChartCard 'Pareto: the few causes behind most tickets, stacked per team (the causes beyond the 80 % mark are dimmed)' 12 {
                 # its own seed, so the cards above keep their numbers
                 $causeRng = [System.Random]::new(8)
                 $causeCounts = [ordered]@{ Connectivity = 48; Password = 35; Printer = 22; Licence = 12; Disk = 9; VPN = 6; Other = 4 }
                 $causes = foreach ($cause in $causeCounts.Keys) { foreach ($n in 1..$causeCounts[$cause]) { [pscustomobject]@{ Cause = $cause; Team = $teams[$causeRng.Next(0, $teams.Count)] } } }
-                New-UDEChart -Data $causes -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80 -Height 360px
+                New-UDEChart -Locale en-GB -Data $causes -Type pareto -X Cause -Aggregate Count -GroupBy Team -ParetoThreshold 80 -Height 360px
             }
         }
     }
@@ -206,7 +206,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDGrid -Container -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'SLA compliance' -Content {
-                    New-UDEChart -Type gauge -Data @([pscustomobject]@{ Name = 'within SLA'; Value = [math]::Round($within * 100, 1) }) -X Name -Y Value -Format percent100 -Height 260px
+                    New-UDEChart -Locale en-GB -Type gauge -Data @([pscustomobject]@{ Name = 'within SLA'; Value = [math]::Round($within * 100, 1) }) -X Name -Y Value -Format percent100 -Height 260px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 8 -Content {
@@ -224,24 +224,24 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             Previous = @($tickets | Where-Object { $_.Created.Date -eq $before }).Count
                         }
                     }
-                    New-UDEChart -Data $perDay -Type line -X Day -Y Current, Previous -Smooth -Height 260px -MarkLine average `
+                    New-UDEChart -Locale en-GB -Data $perDay -Type line -X Day -Y Current, Previous -Smooth -Height 260px -MarkLine average `
                         -Options @{ series = @(@{ name = 'This period' }, @{ name = 'Previous period'; lineStyle = @{ type = 'dashed' }; itemStyle = @{ opacity = 0.6 } }) }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Lead time distribution with median and SLA' -Content {
-                    New-UDEChart -Data $closed -Type histogram -Y LeadHours -Format 'duration:h' -Bins 30 -Height 320px `
+                    New-UDEChart -Locale en-GB -Data $closed -Type histogram -Y LeadHours -Format 'duration:h' -Bins 30 -Height 320px `
                         -MarkLine 'median', @{ value = $sla; name = 'SLA'; color = '#e53935' } -XTitle 'Lead time'
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Lead time by team (boxplot: quartiles, whiskers, outliers)' -Content {
-                    New-UDEChart -Data $closed -Type boxplot -X Team -Y LeadHours -Format 'duration:h' -Height 320px
+                    New-UDEChart -Locale en-GB -Data $closed -Type boxplot -X Team -Y LeadHours -Format 'duration:h' -Height 320px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
                 New-UDCard -Title 'The same tickets one by one (strip, colour = priority): P1 low, P4 the long tail' -Content {
-                    New-UDEChart -Data $closed -Type strip -X Team -Y LeadHours -GroupBy Priority -Format 'duration:h' -Height 380px
+                    New-UDEChart -Locale en-GB -Data $closed -Type strip -X Team -Y LeadHours -GroupBy Priority -Format 'duration:h' -Height 380px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -249,7 +249,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $byTeam = $tickets | Group-Object Team, Priority | ForEach-Object {
                         [pscustomobject]@{ Team = $_.Group[0].Team; Priority = $_.Group[0].Priority; Tickets = $_.Count }
                     } | Sort-Object Team, Priority
-                    New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stacked -Height 320px -OnClick {
+                    New-UDEChart -Locale en-GB -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stacked -Height 320px -OnClick {
                         $Session:TicketFilter = @{ Team = $EventData.name; Priority = $EventData.seriesName }
                         Sync-UDElement -Id 'ticket-table'
                         # the table is further down the page: say what happened
@@ -268,7 +268,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             Response = [math]::Round(($_.Group | Measure-Object ResponseMinutes -Average).Average / 60, 2)
                         }
                     }
-                    New-UDEChart -Data $avg -Type bar -X Team -Y Lead, Hold, Waiting, Response -Format 'number:1' -DataLabels -Height 320px
+                    New-UDEChart -Locale en-GB -Data $avg -Type bar -X Team -Y Lead, Hold, Waiting, Response -Format 'number:1' -DataLabels -Height 320px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
@@ -276,7 +276,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $daily = $tickets | Group-Object { $_.Created.Date } | ForEach-Object {
                         [pscustomobject]@{ Day = $_.Group[0].Created.Date; Opened = $_.Count; P1 = @($_.Group | Where-Object Priority -EQ 'P1').Count }
                     } | Sort-Object Day
-                    New-UDEChart -Data $daily -Type bar -X Day -Y Opened, P1 -SecondaryY P1 -SecondaryTitle 'P1' -Zoom Both -Brush -Height 320px `
+                    New-UDEChart -Locale en-GB -Data $daily -Type bar -X Day -Y Opened, P1 -SecondaryY P1 -SecondaryTitle 'P1' -Zoom Both -Brush -Height 320px `
                         -Options @{ series = @(@{}, @{ type = 'line'; smooth = $true }) } -OnSelect {
                         $Session:TicketFilter = @{ From = $EventData.from; To = $EventData.to }
                         Sync-UDElement -Id 'ticket-table'
@@ -287,13 +287,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Tickets per day (calendar)' -Content {
                     $perDate = $tickets | Group-Object { $_.Created.ToString('yyyy-MM-dd') } | Select-Object @{ n = 'Date'; e = { $_.Name } }, Count
-                    New-UDEChart -Data $perDate -Type calendar -X Date -Y Count -Height 220px
+                    New-UDEChart -Locale en-GB -Data $perDate -Type calendar -X Date -Y Count -Height 220px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Created per hour of the day (polar; counted from the raw tickets with -Aggregate Count)' -Content {
                     $perHour = $tickets | Sort-Object { $_.Created.Hour } | Select-Object Id, @{ n = 'Hour'; e = { '{0:00}' -f $_.Created.Hour } }
-                    New-UDEChart -Data $perHour -Type polar -X Hour -Y Id -Aggregate Count -Height 340px -Legend None
+                    New-UDEChart -Locale en-GB -Data $perHour -Type polar -X Hour -Y Id -Aggregate Count -Height 340px -Legend None
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -304,7 +304,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $grid = foreach ($h in 0..23) {
                         foreach ($d in $days) { [pscustomobject]@{ Hour = '{0:00}' -f $h; Weekday = $d; Tickets = @($counts["$d|$h"]).Where({ $_ }).Count } }
                     }
-                    New-UDEChart -Data $grid -Type heatmap -X Hour -Y Weekday -Value Tickets -Height 300px -Options @{ yAxis = @{ inverse = $true } }
+                    New-UDEChart -Locale en-GB -Data $grid -Type heatmap -X Hour -Y Weekday -Value Tickets -Height 300px -Options @{ yAxis = @{ inverse = $true } }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -313,14 +313,14 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $tickets | Group-Object Channel, Team | ForEach-Object { [pscustomobject]@{ Source = $_.Group[0].Channel; Target = $_.Group[0].Team; Value = $_.Count } }
                         $tickets | Group-Object Team, Status | ForEach-Object { [pscustomobject]@{ Source = $_.Group[0].Team; Target = $_.Group[0].Status; Value = $_.Count } }
                     )
-                    New-UDEChart -Data $flows -Type sankey -Height 360px
+                    New-UDEChart -Locale en-GB -Data $flows -Type sankey -Height 360px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Status funnel' -Content {
                     $all = $tickets.Count
                     $responded = @($tickets | Where-Object ResponseMinutes -LE 60).Count
-                    New-UDEChart -Type funnel -X Stage -Y Tickets -Height 360px -Data @(
+                    New-UDEChart -Locale en-GB -Type funnel -X Stage -Y Tickets -Height 360px -Data @(
                         [pscustomobject]@{ Stage = 'Created'; Tickets = $all }
                         [pscustomobject]@{ Stage = 'Answered within 1 h'; Tickets = $responded }
                         [pscustomobject]@{ Stage = 'Closed'; Tickets = $closed.Count }
@@ -462,7 +462,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Department scores (radar)' -Content {
-                    New-UDEChart -Type radar -X Department -Y Budget, Quality, Speed, Satisfaction, Innovation -Max 100 -Height 320px -Data @(
+                    New-UDEChart -Locale en-GB -Type radar -X Department -Y Budget, Quality, Speed, Satisfaction, Innovation -Max 100 -Height 320px -Data @(
                         [pscustomobject]@{ Department = 'Logistics'; Budget = 82; Quality = 74; Speed = 91; Satisfaction = 68; Innovation = 55 }
                         [pscustomobject]@{ Department = 'IT'; Budget = 64; Quality = 88; Speed = 72; Satisfaction = 79; Innovation = 93 }
                         [pscustomobject]@{ Department = 'Sales'; Budget = 91; Quality = 69; Speed = 84; Satisfaction = 86; Innovation = 61 }
@@ -493,7 +493,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             }
                         }
                     }
-                    New-UDEChart -Data $review -Type matrix -Y Customer -GroupBy Kpi -X Week -Value Value -CellType Area -Height 420px
+                    New-UDEChart -Locale en-GB -Data $review -Type matrix -Y Customer -GroupBy Kpi -X Week -Value Value -CellType Area -Height 420px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -503,7 +503,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $month = (Get-Date -Day 1).AddMonths($m).ToString('yyyy-MM')
                         foreach ($c in 'Customer A', 'Customer B', 'Customer C', 'Customer D', 'Customer E') { [pscustomobject]@{ Month = $month; Customer = $c; Tickets = $brng.Next(40, 160) } }
                     }
-                    New-UDEChart -Data $ranking -Type bump -X Month -GroupBy Customer -Y Tickets -Height 340px
+                    New-UDEChart -Locale en-GB -Data $ranking -Type bump -X Month -GroupBy Customer -Y Tickets -Height 340px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -511,7 +511,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $clusters = foreach ($c in 'CL-PROD-01', 'CL-PROD-02', 'CL-PROD-03', 'CL-DMZ-01', 'CL-VDI-01', 'CL-TEST-01') {
                         [pscustomobject]@{ Cluster = $c; 'CPU %' = [math]::Round(35 + 50 * $rng.NextDouble(), 1); 'RAM %' = [math]::Round(50 + 45 * $rng.NextDouble(), 1); 'vCPU:pCPU' = [math]::Round(1.5 + 4 * $rng.NextDouble(), 1) }
                     }
-                    New-UDEChart -Data $clusters -Type bar -X Cluster -Y 'CPU %', 'RAM %', 'vCPU:pCPU' -SecondaryY 'vCPU:pCPU' -SecondaryTitle 'vCPU:pCPU' -YMax 100 -Height 340px `
+                    New-UDEChart -Locale en-GB -Data $clusters -Type bar -X Cluster -Y 'CPU %', 'RAM %', 'vCPU:pCPU' -SecondaryY 'vCPU:pCPU' -SecondaryTitle 'vCPU:pCPU' -YMax 100 -Height 340px `
                         -MarkLine @{ value = 85; name = 'RAM threshold'; color = '#e53935' } -Options @{ series = @(@{}, @{}, @{ type = 'line'; symbolSize = 10 }) }
                 }
             }
@@ -522,7 +522,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         @('Windows Server 2025', 'Supported', 310), @('RHEL 8', 'Supported', 520), @('RHEL 9', 'Supported', 690), @('Ubuntu 22.04', 'Supported', 840),
                         @('Ubuntu 24.04', 'Supported', 460), @('Debian 12', 'Supported', 280), @('SLES 15', 'Supported', 150), @('CentOS 7', 'End of life', 96), @('Windows Server 2012 R2', 'End of life', 64)
                     ) | ForEach-Object { [pscustomobject]@{ OS = $_[0]; Support = $_[1]; VMs = $_[2] } } | Sort-Object VMs
-                    New-UDEChart -Data $os -Type bar -Horizontal -X OS -Y VMs -GroupBy Support -Stacked -Height 380px `
+                    New-UDEChart -Locale en-GB -Data $os -Type bar -Horizontal -X OS -Y VMs -GroupBy Support -Stacked -Height 380px `
                         -ColorMap $supportColors -OnClick { Show-UDToast -Message ('{0}: {1} VMs ({2})' -f $EventData.name, $EventData.value, $EventData.seriesName) }
                 }
             }
@@ -533,7 +533,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $used = $a[1] * (0.45 + 0.5 * $rng.NextDouble())
                         [pscustomobject]@{ System = $a[0]; Used = [math]::Round($used * $tb); Free = [math]::Round(($a[1] - $used) * $tb) }
                     }
-                    New-UDEChart -Data $storage -Type bar -Horizontal -X System -Y Used, Free -Stacked -Format bytes -Height 360px -Palette '#5470c6', '#91cc7533'
+                    New-UDEChart -Locale en-GB -Data $storage -Type bar -Horizontal -X System -Y Used, Free -Stacked -Format bytes -Height 360px -Palette '#5470c6', '#91cc7533'
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -544,7 +544,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         if ($m -le 0) { $used += 14 + 8 * $rng.NextDouble(); [pscustomobject]@{ Month = $month; 'Used TB' = [math]::Round($used, 1); 'Forecast TB' = $null } }
                         else { [pscustomobject]@{ Month = $month; 'Used TB' = $null; 'Forecast TB' = [math]::Round($used + 18 * $m, 1) } }
                     }
-                    New-UDEChart -Data $growth -Type line -X Month -Y 'Used TB', 'Forecast TB' -Height 360px -MarkLine @{ value = 820; name = 'Installed capacity'; color = '#e53935' } `
+                    New-UDEChart -Locale en-GB -Data $growth -Type line -X Month -Y 'Used TB', 'Forecast TB' -Height 360px -MarkLine @{ value = 820; name = 'Installed capacity'; color = '#e53935' } `
                         -Options @{ series = @(@{ areaStyle = @{ opacity = 0.2 } }, @{ lineStyle = @{ type = 'dashed' } }) }
                 }
             }
@@ -555,7 +555,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $base = @{ 'Gold (NVMe)' = 0.4; 'Silver (SSD)' = 1.2; 'Bronze (hybrid)' = 4.5 }[$tier]
                         [pscustomobject]@{ Datastore = 'DS-{0:000}' -f $i; Tier = $tier; IOPS = $rng.Next(500, 60000); 'Latency ms' = [math]::Round($base * (0.5 + 1.5 * $rng.NextDouble()), 2) }
                     }
-                    New-UDEChart -Data $ds -Type scatter -X IOPS -Y 'Latency ms' -GroupBy Tier -XAxisType Value -Height 340px -MarkLine @{ value = 5; name = 'Latency SLA' } `
+                    New-UDEChart -Locale en-GB -Data $ds -Type scatter -X IOPS -Y 'Latency ms' -GroupBy Tier -XAxisType Value -Height 340px -MarkLine @{ value = 5; name = 'Latency SLA' } `
                         -OnClick { Show-UDToast -Message ('{0}: {1} IOPS at {2} ms' -f $EventData.row.datastore, $EventData.row.iops, $EventData.row.'latency ms') }
                 }
             }
@@ -568,7 +568,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Hour = '{0:00}:00' -f $h; Link = $l; Utilisation = [math]::Round(8 + 70 * $day * (0.6 + 0.4 * $rng.NextDouble()) + $(if ($h -eq 2) { 55 } else { 0 }), 0) }  # 02:00 backup traffic
                         }
                     }
-                    New-UDEChart -Data $util -Type heatmap -X Hour -Y Link -Value Utilisation -Min 0 -Max 100 -Format percent100 -Height 340px `
+                    New-UDEChart -Locale en-GB -Data $util -Type heatmap -X Hour -Y Link -Value Utilisation -Min 0 -Max 100 -Format percent100 -Height 340px `
                         -Options @{ visualMap = @{ inRange = @{ color = @('#1b5e20', '#fdd835', '#e53935') } } }
                 }
             }
@@ -579,13 +579,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $failed = $rng.Next(0, 18); $warn = $rng.Next(10, 60)
                         [pscustomobject]@{ Night = (Get-Date).Date.AddDays($d); Success = $total - $failed - $warn; Warning = $warn; Failed = $failed }
                     }
-                    New-UDEChart -Data $nights -Type bar -X Night -Y Success, Warning, Failed -Stacked -Height 340px -ColorMap $stateColors -YMin 1500
+                    New-UDEChart -Locale en-GB -Data $nights -Type bar -X Night -Y Success, Warning, Failed -Stacked -Height 340px -ColorMap $stateColors -YMin 1500
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Backup job duration against the 6-hour backup window' -Content {
                     $jobs = foreach ($i in 1..1500) { [pscustomobject]@{ Minutes = [math]::Round([math]::Exp(3.6 + 0.8 * ($rng.NextDouble() + $rng.NextDouble() - 1)), 0) } }
-                    New-UDEChart -Data $jobs -Type histogram -Y Minutes -Format 'duration:min' -Bins 25 -Height 340px -MarkLine 'median', @{ value = 360; name = 'Backup window'; color = '#e53935' }
+                    New-UDEChart -Locale en-GB -Data $jobs -Type histogram -Y Minutes -Format 'duration:min' -Bins 25 -Height 340px -MarkLine 'median', @{ value = 360; name = 'Backup window'; color = '#e53935' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -593,7 +593,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $services = foreach ($svc in 'vCenter', 'IaaS compute', 'Object storage', 'Managed SQL', 'Managed Kubernetes', 'Firewall as a service', 'VDI', 'Exchange hybrid', 'Backup portal') {
                         [pscustomobject]@{ Service = $svc; Availability = [math]::Round(99.8 + 0.2 * $rng.NextDouble(), 3) }
                     }
-                    New-UDEChart -Data $services -Type bar -X Service -Y Availability -YMin 99.7 -YMax 100 -Format 'number:2' -DataLabels -Height 340px `
+                    New-UDEChart -Locale en-GB -Data $services -Type bar -X Service -Y Availability -YMin 99.7 -YMax 100 -Format 'number:2' -DataLabels -Height 340px `
                         -MarkLine @{ value = 99.9; name = 'SLA 99.9 %'; color = '#e53935' }
                 }
             }
@@ -604,7 +604,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $f = @{ P1 = 1.5; P2 = 4; P3 = 12; P4 = 30 }[$p]
                         [pscustomobject]@{ Priority = $p; Hours = [math]::Round($f * [math]::Exp(0.6 * ($rng.NextDouble() + $rng.NextDouble() - 1)), 1) }
                     }
-                    New-UDEChart -Data $inc -Type boxplot -X Priority -Y Hours -Format 'duration:h' -Height 340px -LogScale
+                    New-UDEChart -Locale en-GB -Data $inc -Type boxplot -X Priority -Y Hours -Format 'duration:h' -Height 340px -LogScale
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
@@ -639,7 +639,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             $t = $t.AddMinutes($dur + $rng.Next(2, 20))
                         }
                     }
-                    New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -Height 460px -ColorMap $stateColors `
+                    New-UDEChart -Locale en-GB -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -Height 460px -ColorMap $stateColors `
                         -MarkArea @{ from = $night.AddHours(1).ToString('o'); to = $night.AddHours(1.5).ToString('o'); name = 'Storage maintenance' } `
                         -OnClick { Show-UDToast -Message ('{0} {1}: {2}' -f $EventData.row.server, $EventData.row.job, $EventData.row.result) }
                 }
@@ -656,7 +656,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             if ($day.DayOfWeek -eq 'Thursday') { [pscustomobject]@{ Lane = 'Network'; Start = $day.AddHours(22); End = $day.AddHours(24); Kind = 'Maintenance'; Who = 'Firmware' } }
                         }
                     )
-                    New-UDEChart -Data $plan -Type gantt -X Lane -Start Start -End End -GroupBy Kind -Value Who -Height 300px -Zoom Slider
+                    New-UDEChart -Locale en-GB -Data $plan -Type gantt -X Lane -Start Start -End End -GroupBy Kind -Value Who -Height 300px -Zoom Slider
                 }
             }
             # changes, incidents and alerts of the seven days up to now, today included; fixed seed
@@ -676,18 +676,18 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Changes and incidents per service, last 7 days (size = users affected)' -Content {
-                    New-UDEChart -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
+                    New-UDEChart -Locale en-GB -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
                         -ColorMap @{ Deployment = '#1565c0', '#64b5f6'; Change = '#9a5b00', '#ffb74d'; Incident = '#d32f2f', '#ef5350' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Alerts on 24 servers, last 7 days (too many for a line each: one time axis)' -Content {
-                    New-UDEChart -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap $stateColors
+                    New-UDEChart -Locale en-GB -Data $alerts -Type events -X Host -Start Time -GroupBy Severity -Height 420px -ColorMap $stateColors
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 5 -Content {
                 New-UDCard -Title 'Availability per service (rings)' -Content {
-                    New-UDEChart -Type gauge -GaugeStyle Ring -X Service -Y Availability -Min 99 -Max 100 -Format 'percent100:2' -Height 300px -Data @(
+                    New-UDEChart -Locale en-GB -Type gauge -GaugeStyle Ring -X Service -Y Availability -Min 99 -Max 100 -Format 'percent100:2' -Height 300px -Data @(
                         [pscustomobject]@{ Service = 'IaaS'; Availability = 99.97 }
                         [pscustomobject]@{ Service = 'Managed SQL'; Availability = 99.91 }
                         [pscustomobject]@{ Service = 'Kubernetes'; Availability = 99.85 }
@@ -697,7 +697,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'SLA this month (grade gauge)' -Content {
-                    New-UDEChart -Type gauge -GaugeStyle Grade -Data @([pscustomobject]@{ Name = 'SLA'; Value = 98.7 }) -X Name -Y Value -Min 90 -Max 100 -Format 'percent100:1' -Height 280px `
+                    New-UDEChart -Locale en-GB -Type gauge -GaugeStyle Grade -Data @([pscustomobject]@{ Name = 'SLA'; Value = 98.7 }) -X Name -Y Value -Min 90 -Max 100 -Format 'percent100:1' -Height 280px `
                         -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' }
                 }
             }
@@ -706,7 +706,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $customers = foreach ($c in 'Contoso', 'Fabrikam', 'Northwind', 'Tailspin', 'Adatum', 'Woodgrove', 'Litware', 'Proseware', 'Alpine Ski', 'Coho Winery', 'Lucerne', 'Margie Travel') {
                         [pscustomobject]@{ Customer = $c; 'Revenue per month' = $rng.Next(8000, 120000); 'Tickets per month' = $rng.Next(10, 400); VMs = $rng.Next(5, 600); Tier = @('Gold', 'Silver', 'Bronze')[$rng.Next(0, 3)] }
                     }
-                    New-UDEChart -Data $customers -Type scatter -X 'Revenue per month' -Y 'Tickets per month' -Size VMs -GroupBy Tier -XAxisType Value -Height 300px -XTitle 'Revenue per month' `
+                    New-UDEChart -Locale en-GB -Data $customers -Type scatter -X 'Revenue per month' -Y 'Tickets per month' -Size VMs -GroupBy Tier -XAxisType Value -Height 300px -XTitle 'Revenue per month' `
                         -OnClick { Show-UDToast -Message ('{0}: {1} VMs' -f $EventData.row.customer, $EventData.row.vms) }
                 }
             }
@@ -718,7 +718,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         if ($m -le 0) { $used += 9 + 6 * $rng.NextDouble(); [pscustomobject]@{ Month = $month; Used = [math]::Round($used); Forecast = $null; Low = $null; High = $null } }
                         else { $f = $used + 12 * $m; [pscustomobject]@{ Month = $month; Used = $null; Forecast = [math]::Round($f); Low = [math]::Round($f - 4 * $m); High = [math]::Round($f + 6 * $m) } }
                     }
-                    New-UDEChart -Data $forecast -Type line -X Month -Y Used, Forecast -Band Low, High -BandName 'Forecast range' -Height 320px -YTitle 'TB' `
+                    New-UDEChart -Locale en-GB -Data $forecast -Type line -X Month -Y Used, Forecast -Band Low, High -BandName 'Forecast range' -Height 320px -YTitle 'TB' `
                         -MarkLine @{ value = 720; name = 'Installed'; color = '#e53935' } -Options @{ series = @(@{}, @{}, @{}, @{ lineStyle = @{ type = 'dashed' } }) }
                 }
             }
@@ -727,7 +727,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $t0 = (Get-Date).Date
                     $lat = foreach ($i in 0..287) { $t = $t0.AddMinutes(5 * $i); [pscustomobject]@{ Time = $t; 'Latency ms' = [math]::Round(80 + 30 * [math]::Sin($i / 20) + $rng.Next(0, 15) + $(if ($i -ge 130 -and $i -le 150) { 400 } else { 0 })) } }
                     # the line turns red where it is above the SLA
-                    New-UDEChart -Data $lat -Type area -X Time -Y 'Latency ms' -Height 320px -MarkLine @{ value = 250; name = 'SLA'; color = '#e53935' } `
+                    New-UDEChart -Locale en-GB -Data $lat -Type area -X Time -Y 'Latency ms' -Height 320px -MarkLine @{ value = 250; name = 'SLA'; color = '#e53935' } `
                         -Thresholds @{ value = 250; color = '#43a047' }, @{ value = 100000; color = '#e53935' } `
                         -MarkArea @{ from = $t0.AddMinutes(650).ToString('o'); to = $t0.AddMinutes(755).ToString('o'); name = 'Incident INC-4711'; color = 'rgba(229,57,53,0.15)' }
                 }
@@ -741,12 +741,12 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Customer = 'Customer D'; Compliance = 61 }
                         [pscustomobject]@{ Customer = 'Customer E'; Compliance = 92 }
                     )
-                    New-UDEChart -Data $patchCompliance -Type radialbar -X Customer -Y Compliance -Min 0 -Max 100 -Format 'percent100:0' -Height 340px -Legend None
+                    New-UDEChart -Locale en-GB -Data $patchCompliance -Type radialbar -X Customer -Y Compliance -Min 0 -Max 100 -Format 'percent100:0' -Height 340px -Legend None
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Ticket categories (rose / Nightingale)' -Content {
-                    New-UDEChart -Type pie -Rose -X Category -Y Tickets -Height 340px -Data @(
+                    New-UDEChart -Locale en-GB -Type pie -Rose -X Category -Y Tickets -Height 340px -Data @(
                         foreach ($c in 'Password reset', 'Hardware', 'Network', 'Access request', 'Software install', 'E-mail', 'VPN', 'Printer') { [pscustomobject]@{ Category = $c; Tickets = $rng.Next(20, 300) } }
                     )
                 }
@@ -763,13 +763,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         }
                     }
                     foreach ($h in 1..6) { $links.Add([pscustomobject]@{ From = 'esx-{0:00}' -f $h; To = @('DS-Gold', 'DS-Silver', 'DS-Bronze')[$h % 3]; FromKind = 'ESXi host'; ToKind = 'Datastore' }) }
-                    New-UDEChart -Data $links -Type graph -Source From -Target To -GroupBy FromKind -TargetGroup ToKind -Height 520px `
+                    New-UDEChart -Locale en-GB -Data $links -Type graph -Source From -Target To -GroupBy FromKind -TargetGroup ToKind -Height 520px `
                         -OnClick { if ($EventData.name) { Show-UDToast -Message ('Selected {0}' -f $EventData.name) } }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Half donut via -Options: licence usage' -Content {
-                    New-UDEChart -Type donut -X State -Y Licences -Height 340px -Data @(
+                    New-UDEChart -Locale en-GB -Type donut -X State -Y Licences -Height 340px -Data @(
                         [pscustomobject]@{ State = 'Assigned'; Licences = 1840 }
                         [pscustomobject]@{ State = 'Free'; Licences = 260 }
                     ) -Options @{ series = @(@{ startAngle = 180; endAngle = 360; center = @('50%', '70%'); radius = @('55%', '95%') }) }
@@ -792,13 +792,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $base = if ($day.DayOfWeek -in 'Saturday', 'Sunday') { 1 } else { 9 }
                         [pscustomobject]@{ Date = $day.ToString('yyyy-MM-dd'); Changes = [math]::Max(0, $base + $rng.Next(-3, 12)) }
                     }
-                    New-UDEChart -Data $changes -Type calendar -X Date -Y Changes -Height 420px
+                    New-UDEChart -Locale en-GB -Data $changes -Type calendar -X Date -Y Changes -Height 420px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Backup success rate per day (red below 95 %, orange below 99 %)' -Content {
                     $rate = foreach ($d in -179..0) { [pscustomobject]@{ Date = $today.AddDays($d).ToString('yyyy-MM-dd'); Success = [math]::Round(100 - [math]::Pow($rng.NextDouble(), 6) * 9, 2) } }
-                    New-UDEChart -Data $rate -Type calendar -X Date -Y Success -Format 'percent100:2' -Height 260px -Options @{
+                    New-UDEChart -Locale en-GB -Data $rate -Type calendar -X Date -Y Success -Format 'percent100:2' -Height 260px -Options @{
                         visualMap = @{ type = 'piecewise'; pieces = @(@{ lt = 95; color = '#e53935'; label = '< 95 %' }, @{ gte = 95; lt = 99; color = '#fb8c00'; label = '95 - 99 %' }, @{ gte = 99; color = '#43a047'; label = '>= 99 %' }) }
                     }
                 }
@@ -806,7 +806,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'On-call: alerts outside business hours per day' -Content {
                     $alerts = foreach ($d in -179..0) { [pscustomobject]@{ Date = $today.AddDays($d).ToString('yyyy-MM-dd'); Alerts = [math]::Max(0, [int]([math]::Pow($rng.NextDouble(), 3) * 14)) } }
-                    New-UDEChart -Data $alerts -Type calendar -X Date -Y Alerts -Height 260px -Options @{ visualMap = @{ inRange = @{ color = @('#e8f5e9', '#ffb74d', '#c62828') } } } `
+                    New-UDEChart -Locale en-GB -Data $alerts -Type calendar -X Date -Y Alerts -Height 260px -Options @{ visualMap = @{ inRange = @{ color = @('#e8f5e9', '#ffb74d', '#c62828') } } } `
                         -OnClick { Show-UDToast -Message ('{0}: {1} alerts' -f $EventData.value[0], $EventData.value[1]) }
                 }
             }
@@ -817,7 +817,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $kind = if ($day.Month -eq 12 -and $day.Day -ge 15) { 3 } elseif ($day.DayOfWeek -eq 'Tuesday' -and $day.Day -ge 8 -and $day.Day -le 14) { 2 } elseif ($day.DayOfWeek -eq 'Saturday') { 1 } else { 0 }
                         [pscustomobject]@{ Date = $day.ToString('yyyy-MM-dd'); Kind = $kind }
                     }
-                    New-UDEChart -Data $plan -Type calendar -X Date -Y Kind -Height 240px -Options @{
+                    New-UDEChart -Locale en-GB -Data $plan -Type calendar -X Date -Y Kind -Height 240px -Options @{
                         visualMap = @{ type = 'piecewise'; pieces = @(@{ value = 0; color = 'rgba(128,128,128,0.15)'; label = 'normal' }, @{ value = 1; color = '#42a5f5'; label = 'maintenance window' }, @{ value = 2; color = '#ab47bc'; label = 'patch day' }, @{ value = 3; color = '#e53935'; label = 'change freeze' }) }
                         tooltip   = @{ show = $false }
                     }
@@ -842,7 +842,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Time = $t; 'Response ms' = [math]::Round(180 + 220 * $load + $rng.Next(0, 90) + $(if ($rng.NextDouble() -lt 0.01) { 900 } else { 0 })) }
                     }
                     $breaks = New-UDEChartTimeBreak -From $from -To $to -DayStart '07:00' -DayEnd '19:00' -Weekends
-                    New-UDEChart -Data $samples -Type line -X Time -Y 'Response ms' -Breaks $breaks -Zoom Both -Height 360px -MarkLine @{ value = 600; name = 'SLA 600 ms'; color = '#e53935' } `
+                    New-UDEChart -Locale en-GB -Data $samples -Type line -X Time -Y 'Response ms' -Breaks $breaks -Zoom Both -Height 360px -MarkLine @{ value = 600; name = 'SLA 600 ms'; color = '#e53935' } `
                         -Options @{ series = @(@{ lineStyle = @{ width = 1 } }) }
                 }
             }
@@ -854,13 +854,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Hour = $t; Finished = $rng.Next(40, 260); Failed = $rng.Next(0, 6) }
                     }
                     $daytime = for ($d = $start; $d -lt (Get-Date).Date.AddDays(1); $d = $d.AddDays(1)) { @{ start = $d.AddHours(6).ToString('o'); end = $d.AddHours(22).ToString('o'); gap = '2%' } }
-                    New-UDEChart -Data $jobs -Type bar -X Hour -Y Finished, Failed -Stacked -Breaks $daytime -Height 340px -ColorMap $stateColors
+                    New-UDEChart -Locale en-GB -Data $jobs -Type bar -X Hour -Y Finished, Failed -Stacked -Breaks $daytime -Height 340px -ColorMap $stateColors
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Storage per customer: a break in the value axis keeps the small ones readable' -Content {
                     $customers = @(('Contoso', 48), ('Fabrikam', 62), ('Northwind', 35), ('Tailspin', 1840), ('Adatum', 71), ('Litware', 29)) | ForEach-Object { [pscustomobject]@{ Customer = $_[0]; TB = $_[1] } }
-                    New-UDEChart -Data $customers -Type bar -X Customer -Y TB -DataLabels -YBreaks @{ start = 120; end = 1750; gap = '8%' } -Height 340px
+                    New-UDEChart -Locale en-GB -Data $customers -Type bar -X Customer -Y TB -DataLabels -YBreaks @{ start = 120; end = 1750; gap = '8%' } -Height 340px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
@@ -873,7 +873,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Weekday = $d; Hour = '{0:00}' -f $h; Tickets = [math]::Round($curve * $(if ($weekend) { 6 } else { 28 }) + $rng.Next(0, 4)); Calls = [math]::Round($curve * $(if ($weekend) { 3 } else { 14 }) + $rng.Next(0, 3)) }
                         }
                     }
-                    New-UDEChart -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 'max(360px, 60vh)'
+                    New-UDEChart -Locale en-GB -Data $perHour -Type area -X Hour -Y Tickets, Calls -Facet Weekday -FacetColumns 4 -Smooth -Height 'max(360px, 60vh)'
                 }
             }
             foreach ($kpi in @(@('CPU, last 24 h', '%', 'percent100'), @('Open tickets', '', 'integer'), @('Backup volume', 'TB', 'number:1'), @('Portal latency', 'ms', 'integer'))) {
@@ -882,7 +882,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     New-UDCard -Content {
                         New-UDTypography -Variant caption -Text $kpi[0]
                         New-UDTypography -Variant h4 -Text ('{0} {1}' -f $points[-1].V, $kpi[1])
-                        New-UDEChart -Data $points -Type area -X T -Y V -Sparkline -Format $kpi[2] -Height 60px
+                        New-UDEChart -Locale en-GB -Data $points -Type area -X T -Y V -Sparkline -Format $kpi[2] -Height 60px
                     }
                 }
             }
@@ -958,7 +958,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             }
                         }
                     }
-                    New-UDEChart -Data $coverage -Type heatmap -X Source -Y Class -Value Coverage -Format 'percent100:0' -DataLabels -Min 60 -Max 100 -Height 360px `
+                    New-UDEChart -Locale en-GB -Data $coverage -Type heatmap -X Source -Y Class -Value Coverage -Format 'percent100:0' -DataLabels -Min 60 -Max 100 -Height 360px `
                         -Options @{ visualMap = @{ inRange = @{ color = '#e53935', '#fb8c00', '#fdd835', '#43a047' } } } -OnClick {
                         $Session:GapFilter = @{ Class = $EventData.row.class; Source = $EventData.row.source }
                         Sync-UDElement -Id 'gap-table'
@@ -968,7 +968,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -LargeSize 5 -Content {
                 New-UDCard -Title 'In how many sources is an asset found? (1 = orphan; click: filters the rows on the server)' -Content {
                     $byCount = $assets | Group-Object SourceCount | ForEach-Object { [pscustomobject]@{ Sources = [int]$_.Name; Assets = $_.Count } } | Sort-Object Sources
-                    New-UDEChart -Data $byCount -Type bar -X Sources -Y Assets -XAxisType Category -DataLabels -Height 360px -XTitle 'sources' `
+                    New-UDEChart -Locale en-GB -Data $byCount -Type bar -X Sources -Y Assets -XAxisType Category -DataLabels -Height 360px -XTitle 'sources' `
                         -OnClick { $Session:GapFilter = @{ Count = [int]$EventData.name }; Sync-UDElement -Id 'gap-table' }
                 }
             }
@@ -1040,7 +1040,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $step | Group-Object Customer, Backup | ForEach-Object { [pscustomobject]@{ Source = $_.Group[0].Customer; Target = $_.Group[0].Backup; Value = $_.Count } }
                         $step | Group-Object Backup, Edr | ForEach-Object { [pscustomobject]@{ Source = $_.Group[0].Backup; Target = $_.Group[0].Edr; Value = $_.Count } }
                     )
-                    New-UDEChart -Data $flows -Type sankey -Height 380px
+                    New-UDEChart -Locale en-GB -Data $flows -Type sankey -Height 380px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -1053,13 +1053,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         }
                     }
                     $links = foreach ($k in $pairs.Keys | Sort-Object) { $p = $k -split '\|'; [pscustomobject]@{ Source = $p[0]; Target = $p[1]; Assets = $pairs[$k] } }
-                    New-UDEChart -Data $links -Type chord -Source Source -Target Target -Value Assets -Format integer -Legend None -Height 380px
+                    New-UDEChart -Locale en-GB -Data $links -Type chord -Source Source -Target Target -Value Assets -Format integer -Legend None -Height 380px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Freshness: hours since the last successful import per source' -Content {
                     $fresh = foreach ($src in $sourceNames) { [pscustomobject]@{ Source = $src; Hours = [math]::Round(0.5 + 30 * [math]::Pow($rng.NextDouble(), 3), 1) } }
-                    New-UDEChart -Data ($fresh | Sort-Object Hours -Descending) -Type bar -Horizontal -X Source -Y Hours -Format 'duration:h' -DataLabels -Height 360px `
+                    New-UDEChart -Locale en-GB -Data ($fresh | Sort-Object Hours -Descending) -Type bar -Horizontal -X Source -Y Hours -Format 'duration:h' -DataLabels -Height 360px `
                         -MarkLine @{ value = 24; name = 'Stale'; color = '#e53935'; axis = 'x' } -Options @{ series = @(@{ itemStyle = @{ borderRadius = 3 } }) }
                 }
             }
@@ -1075,13 +1075,13 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Week = $wk.ToString('yyyy-MM-dd'); Type = $t; Findings = [math]::Max(2, [math]::Round($base + $trend * $idx + $rng.Next(-6, 7))) }
                         }
                     }
-                    New-UDEChart -Data $findings -Type themeriver -X Week -GroupBy Type -Y Findings -Height 360px
+                    New-UDEChart -Locale en-GB -Data $findings -Type themeriver -X Week -GroupBy Type -Y Findings -Height 360px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
                 New-UDCard -Title 'Servers across all measures (parallel; drag along an axis to filter, e.g. patch age > 30)' -Content {
                     $servers = $assets | Where-Object Class -Like '*server' | Select-Object Name, Class, Customer, Cpu, RamGB, DiskUsedPct, PatchAgeDays, BackupAgeHours, OpenTickets, SourceCount
-                    New-UDEChart -Data $servers -Type parallel -X Name -GroupBy Class -Y Customer, Cpu, RamGB, DiskUsedPct, PatchAgeDays, BackupAgeHours, OpenTickets, SourceCount -Height 420px `
+                    New-UDEChart -Locale en-GB -Data $servers -Type parallel -X Name -GroupBy Class -Y Customer, Cpu, RamGB, DiskUsedPct, PatchAgeDays, BackupAgeHours, OpenTickets, SourceCount -Height 420px `
                         -EventColumns Name, Class, Customer, PatchAgeDays, BackupAgeHours, DiskUsedPct -OnSelect {
                         $Session:ParallelRows = if ($EventData.filtered) { @($EventData.rows) } else { $null }
                         Sync-UDElement -Id 'parallel-rows'
@@ -1104,7 +1104,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Virtualisation: vCenter > cluster > host > VM (tree; click to open)' -Content {
                     $tree = $assets | Where-Object vCenter | Select-Object vCenter, Cluster, HostName, Name
-                    New-UDEChart -Data $tree -Type tree -Path vCenter, Cluster, HostName, Name -RootName 'Virtualisation' -Depth 2 -Height 520px
+                    New-UDEChart -Locale en-GB -Data $tree -Type tree -Path vCenter, Cluster, HostName, Name -RootName 'Virtualisation' -Depth 2 -Height 520px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -1122,7 +1122,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             PowerState = if ($frng.NextDouble() -lt 0.08) { 'Off' } else { 'On' }
                         }
                     }
-                    New-UDEChart -Data $vmFolders -Type tree -Path Folder -RootName 'vCenter' -Depth 3 -Height 640px `
+                    New-UDEChart -Locale en-GB -Data $vmFolders -Type tree -Path Folder -RootName 'vCenter' -Depth 3 -Height 640px `
                         -LabelTemplate '{Name} ({Cpu} vCPU)' -TooltipColumns 'vCPU=Cpu', 'Memory (GB)=RamGB:integer', 'Disk (GB)=DiskGB:integer', 'Power=PowerState' `
                         -OnClick { if ($EventData.row) { Show-UDToast -Message ('{0}: {1} vCPU, {2} GB RAM' -f $EventData.row.name, $EventData.row.cpu, $EventData.row.ramGB) } }
                 }
@@ -1144,7 +1144,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             }
                         }
                     }
-                    New-UDEChart -Data $members -Type tree -Path Repository, Job, VM -RootName 'Backup' -Orient TB -Depth 3 -Height 640px `
+                    New-UDEChart -Locale en-GB -Data $members -Type tree -Path Repository, Job, VM -RootName 'Backup' -Orient TB -Depth 3 -Height 640px `
                         -LabelTemplate '{VM}' -TooltipTemplate "Job: {Job}`nResult: {Result}`nSize: {SizeGB:integer} GB`nDuration: {Minutes:duration:min}"
                 }
             }
@@ -1167,7 +1167,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ From = 'Proxy 02'; To = 'Weekly full'; Kind = 'Proxy'; ToKind = 'Backup job' }
                         [pscustomobject]@{ From = 'Proxy 02'; To = 'SQL log backup'; Kind = 'Proxy'; ToKind = 'Backup job' }
                     )
-                    New-UDEChart -Data $chain -Type graph -Source From -Target To -GroupBy Kind -TargetGroup ToKind -Height 460px
+                    New-UDEChart -Locale en-GB -Data $chain -Type graph -Source From -Target To -GroupBy Kind -TargetGroup ToKind -Height 460px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
@@ -1196,7 +1196,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             & $link $pg ('vm-{0:00}' -f $vm) 'Port group' 'VM' '' ($pg -replace '\D', '') '10 Gbit/s (vmxnet3)'
                         }
                     )
-                    New-UDEChart -Data $net -Type graph -Layout Layered -Source From -Target To -GroupBy Kind -TargetGroup ToKind -EdgeLabel Ports -Undirected `
+                    New-UDEChart -Locale en-GB -Data $net -Type graph -Layout Layered -Source From -Target To -GroupBy Kind -TargetGroup ToKind -EdgeLabel Ports -Undirected `
                         -TooltipTemplate "{From} > {To}`nPorts: {Ports}`nVLAN: {Vlan}`nSpeed: {Speed}`nLoad: {LoadPct:percent100:0}" -Height 620px
                 }
             }
@@ -1220,21 +1220,21 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ From = $vm.Name; To = 'INC-20417 Disk almost full'; Kind = 'Asset'; ToKind = 'Tickets' }
                         [pscustomobject]@{ From = $vm.Name; To = 'CHG-3310 Kernel update'; Kind = 'Asset'; ToKind = 'Tickets' }
                     )
-                    New-UDEChart -Data $edges -Type graph -Source From -Target To -GroupBy Kind -TargetGroup ToKind -Height 520px
+                    New-UDEChart -Locale en-GB -Data $edges -Type graph -Source From -Target To -GroupBy Kind -TargetGroup ToKind -Height 520px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Datastore fill level with a linear trend to 100 % (when is it full?)' -Content {
                     $fill = 61.0
                     $ds = foreach ($d in -59..0) { $fill += 0.35 + 0.4 * ($rng.NextDouble() - 0.4); [pscustomobject]@{ Day = (Get-Date).Date.AddDays($d); 'DS-Gold-02' = [math]::Round($fill, 1) } }
-                    New-UDEChart -Data $ds -Type line -X Day -Y 'DS-Gold-02' -Format 'percent100:0' -Trend Linear -TrendTarget 100 -YMax 105 -Height 340px `
+                    New-UDEChart -Locale en-GB -Data $ds -Type line -X Day -Y 'DS-Gold-02' -Format 'percent100:0' -Trend Linear -TrendTarget 100 -YMax 105 -Height 340px `
                         -MarkLine @{ value = 100; name = 'Full'; color = '#e53935' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Unpatched servers per week with pins on best and worst week' -Content {
                     $unpatched = foreach ($w in -11..0) { [pscustomobject]@{ Week = 'W{0:00}' -f (52 + $w - 40); Windows = $rng.Next(8, 40); Linux = $rng.Next(4, 25) } }
-                    New-UDEChart -Data $unpatched -Type line -X Week -Y Windows, Linux -MarkPoint max, min -Height 340px
+                    New-UDEChart -Locale en-GB -Data $unpatched -Type line -X Week -Y Windows, Linux -MarkPoint max, min -Height 340px
                 }
             }
         }
@@ -1263,7 +1263,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $hours = for ($i = 0; $i -lt $w.hourly.time.Count; $i++) {
                             [pscustomobject]@{ Time = $w.hourly.time[$i]; Temperature = $w.hourly.temperature_2m[$i]; Rain = $w.hourly.precipitation[$i] }
                         }
-                        New-UDEChart -Data $hours -Type line -X Time -Y Temperature, Rain -SecondaryY Rain -YTitle 'deg C' -SecondaryTitle 'mm' -Zoom Both -Height 340px `
+                        New-UDEChart -Locale en-GB -Data $hours -Type line -X Time -Y Temperature, Rain -SecondaryY Rain -YTitle 'deg C' -SecondaryTitle 'mm' -Zoom Both -Height 340px `
                             -Options @{ series = @(@{ smooth = $true }, @{ type = 'bar'; itemStyle = @{ opacity = 0.6 } }) }
                     }
                     catch { New-UDAlert -Severity warning -Text ('Open-Meteo: {0}' -f $_.Exception.Message) }
@@ -1277,7 +1277,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $rates = foreach ($p in $fx.rates.PSObject.Properties) {
                             [pscustomobject]@{ Date = $p.Name; USD = $p.Value.USD; GBP = $p.Value.GBP; CHF = $p.Value.CHF }
                         }
-                        New-UDEChart -Data $rates -Type line -X Date -Y USD, GBP, CHF -Format 'number:4' -Zoom Both -Height 340px -Options @{ yAxis = @{ scale = $true } }
+                        New-UDEChart -Locale en-GB -Data $rates -Type line -X Date -Y USD, GBP, CHF -Format 'number:4' -Zoom Both -Height 340px -Options @{ yAxis = @{ scale = $true } }
                     }
                     catch { New-UDAlert -Severity warning -Text ('Frankfurter: {0}' -f $_.Exception.Message) }
                 }
@@ -1289,7 +1289,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $quakes = $q.features | ForEach-Object {
                             [pscustomobject]@{ Magnitude = $_.properties.mag; Depth = $_.geometry.coordinates[2]; Type = if ($_.properties.tsunami) { 'Tsunami alert' } else { 'Earthquake' }; Place = $_.properties.place }
                         }
-                        New-UDEChart -Data $quakes -Type scatter -X Magnitude -Y Depth -GroupBy Type -XAxisType Value -YTitle 'km' -Height 340px `
+                        New-UDEChart -Locale en-GB -Data $quakes -Type scatter -X Magnitude -Y Depth -GroupBy Type -XAxisType Value -YTitle 'km' -Height 340px `
                             -OnClick { Show-UDToast -Message ('M{0} at {1} km: {2}' -f $EventData.row.magnitude, $EventData.row.depth, $EventData.row.place) } `
                             -Options @{ yAxis = @{ inverse = $true } }
                     }
@@ -1304,7 +1304,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         $countries = Invoke-ShowcaseApi 'https://api.worldbank.org/v2/country?format=json&per_page=400'
                         $real = @($countries[1] | Where-Object { $_.region.id -ne 'NA' } | ForEach-Object id)
                         $top = $wb[1] | Where-Object { $_.countryiso3code -in $real -and $_.value } | Sort-Object value -Descending | Select-Object -First 15 @{ n = 'Country'; e = { $_.country.value } }, @{ n = 'Population'; e = { $_.value } }
-                        New-UDEChart -Data $top -Type bar -Horizontal -X Country -Y Population -Format compact -DataLabels -Height 420px
+                        New-UDEChart -Locale en-GB -Data $top -Type bar -Horizontal -X Country -Y Population -Format compact -DataLabels -Height 420px
                     }
                     catch { New-UDAlert -Severity warning -Text ('World Bank: {0}' -f $_.Exception.Message) }
                 }
@@ -1319,7 +1319,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             }
                         }
                         $byTag = $ops | Group-Object Tag, Method | ForEach-Object { [pscustomobject]@{ Tag = $_.Group[0].Tag; Method = $_.Group[0].Method; Operations = $_.Count } }
-                        New-UDEChart -Data $byTag -Type bar -X Tag -Y Operations -GroupBy Method -Stacked -DataLabels -Height 420px
+                        New-UDEChart -Locale en-GB -Data $byTag -Type bar -X Tag -Y Operations -GroupBy Method -Stacked -DataLabels -Height 420px
                     }
                     catch { New-UDAlert -Severity warning -Text ('OpenAPI: {0}' -f $_.Exception.Message) }
                 }
@@ -1337,48 +1337,48 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDTypography -Variant h5 -Text 'Layouts: charts in stacks, tabs, panels, modals and grids'
         New-UDTypography -Variant h6 -Text 'New-UDStack (row, three charts side by side)'
         New-UDStack -Direction row -Spacing 2 -FullWidth -Children {
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Data $month -Type line -X Month -Y Tickets -Height 220px -NoToolbox }
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Data $month -Type bar -X Month -Y Closed -Height 220px -NoToolbox }
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Data $share -Type donut -X Channel -Y Tickets -Height 220px -NoToolbox }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets -Height 220px -NoToolbox }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Closed -Height 220px -NoToolbox }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 220px -NoToolbox }
         }
         New-UDTypography -Variant h6 -Text 'New-UDStack (column)'
         New-UDStack -Direction column -Spacing 1 -Children {
-            New-UDEChart -Data $month -Type area -X Month -Y Tickets, Closed -Height 200px
+            New-UDEChart -Locale en-GB -Data $month -Type area -X Month -Y Tickets, Closed -Height 200px
         }
         New-UDTypography -Variant h6 -Text 'New-UDTabs: second tab hidden at first (default) and rendered on open (-RenderOnActive)'
         New-UDTabs -Tabs {
-            New-UDTab -Text 'Line' -Content { New-UDEChart -Data $month -Type line -X Month -Y Tickets, Closed -Height 260px }
-            New-UDTab -Text 'Bar (hidden at first)' -Content { New-UDEChart -Data $month -Type bar -X Month -Y Tickets, Closed -Height 260px }
+            New-UDTab -Text 'Line' -Content { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets, Closed -Height 260px }
+            New-UDTab -Text 'Bar (hidden at first)' -Content { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Tickets, Closed -Height 260px }
         }
         New-UDTabs -RenderOnActive -Tabs {
-            New-UDTab -Text 'Pie' -Content { New-UDEChart -Data $share -Type pie -X Channel -Y Tickets -Height 260px }
-            New-UDTab -Text 'Funnel (render on open)' -Content { New-UDEChart -Data $share -Type funnel -X Channel -Y Tickets -Height 260px }
+            New-UDTab -Text 'Pie' -Content { New-UDEChart -Locale en-GB -Data $share -Type pie -X Channel -Y Tickets -Height 260px }
+            New-UDTab -Text 'Funnel (render on open)' -Content { New-UDEChart -Locale en-GB -Data $share -Type funnel -X Channel -Y Tickets -Height 260px }
         }
         New-UDTypography -Variant h6 -Text 'New-UDExpansionPanel (closed at first)'
         New-UDExpansionPanelGroup -Children {
-            New-UDExpansionPanel -Title 'Open me: tickets per month' -Content { New-UDEChart -Data $month -Type bar -X Month -Y Tickets -Height 240px }
+            New-UDExpansionPanel -Title 'Open me: tickets per month' -Content { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Tickets -Height 240px }
         }
         New-UDTypography -Variant h6 -Text 'New-UDModal'
         New-UDButton -Text 'Open a chart in a modal' -OnClick {
-            Show-UDModal -FullWidth -MaxWidth lg -Content { New-UDEChart -Data $month -Type line -X Month -Y Tickets, Closed -Height 360px }
+            Show-UDModal -FullWidth -MaxWidth lg -Content { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets, Closed -Height 360px }
         }
         New-UDTypography -Variant h6 -Text 'Nested New-UDGrid and a fixed-height New-UDPaper (-Height 100%)'
         New-UDGrid -Container -Spacing 2 -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDGrid -Container -Content {
-                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Data $share -Type donut -X Channel -Y Tickets -Height 180px -NoToolbox -Legend None }
-                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Data $month -Type bar -X Month -Y Tickets -Height 180px -NoToolbox -Sparkline }
+                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 180px -NoToolbox -Legend None }
+                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Tickets -Height 180px -NoToolbox -Sparkline }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 8 -Content {
-                New-UDPaper -Style @{ height = '260px'; padding = '8px' } -Children { New-UDEChart -Data $month -Type line -X Month -Y Tickets -Height '100%' -ClassName 'chart-in-paper' -Style @{ minHeight = '200px' } }
+                New-UDPaper -Style @{ height = '260px'; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets -Height '100%' -ClassName 'chart-in-paper' -Style @{ minHeight = '200px' } }
             }
         }
         New-UDTypography -Variant h6 -Text 'New-UDDynamic with -AutoRefresh (rebuilt every 10 s)'
         New-UDDynamic -AutoRefresh -AutoRefreshInterval 10 -Content {
             $now = Get-Date
             $live = 0..29 | ForEach-Object { [pscustomobject]@{ Time = $now.AddSeconds(-10 * (29 - $_)); Load = [math]::Round(40 + 20 * [math]::Sin(($now.Second + $_) / 4), 1) } }
-            New-UDEChart -Data $live -Type area -X Time -Y Load -Height 200px -Zoom None
+            New-UDEChart -Locale en-GB -Data $live -Type area -X Time -Y Load -Height 200px -Zoom None
         }
     }
     #endregion
@@ -1390,7 +1390,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Processes by memory (Get-Process)' -Content {
                     $procs = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 12 @{ n = 'Process'; e = { '{0} ({1})' -f $_.ProcessName, $_.Id } }, @{ n = 'Memory'; e = { $_.WorkingSet64 } }
-                    New-UDEChart -Data $procs -Type bar -Horizontal -X Process -Y Memory -Format bytes -DataLabels -Height 380px
+                    New-UDEChart -Locale en-GB -Data $procs -Type bar -Horizontal -X Process -Y Memory -Format bytes -DataLabels -Height 380px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -1401,7 +1401,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Folder = if ($rel -eq '.') { '(root)' } else { ($rel -split '/' | Select-Object -First 2) -join '/' }; Bytes = $_.Length }
                     }
                     $sizes = $files | Group-Object Folder | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; Bytes = ($_.Group | Measure-Object Bytes -Sum).Sum } }
-                    New-UDEChart -Data $sizes -Type treemap -Path Folder -Y Bytes -Format bytes -Height 380px
+                    New-UDEChart -Locale en-GB -Data $sizes -Type treemap -Path Folder -Y Bytes -Format bytes -Height 380px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -1413,7 +1413,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     foreach ($r in @(('db01', 71.5, 82.1), ('db02', 34.2, [DBNull]::Value), ('app01', 55.0, 61.3), ('app02', [DBNull]::Value, 44.8), ('web01', 18.9, 37.0))) {
                         [void]$table.Rows.Add($r[0], $r[1], $r[2])
                     }
-                    New-UDEChart -Data $table -Type bar -X Server -Y CpuPercent, MemoryPercent -Format percent100 -DataLabels -Height 320px `
+                    New-UDEChart -Locale en-GB -Data $table -Type bar -X Server -Y CpuPercent, MemoryPercent -Format percent100 -DataLabels -Height 320px `
                         -ExportColumns @{ field = 'Server'; title = 'Server' }, @{ field = 'CpuPercent'; title = 'CPU %'; type = 'number' }, @{ field = 'MemoryPercent'; title = 'Memory %'; type = 'number' }
                 }
             }
@@ -1421,8 +1421,8 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 New-UDCard -Title 'Linked charts: zoom or hover one, the other follows' -Content {
                     $t0 = (Get-Date).Date
                     $series = foreach ($i in 0..287) { [pscustomobject]@{ Time = $t0.AddMinutes(5 * $i); Requests = [math]::Round(400 + 300 * [math]::Sin($i / 30) + ($i * 13) % 50); Errors = [math]::Round(5 + 4 * [math]::Cos($i / 17) + ($i * 7) % 3) } }
-                    New-UDEChart -Data $series -Type area -X Time -Y Requests -Group 'linked' -Height 180px -Legend None
-                    New-UDEChart -Data $series -Type bar -X Time -Y Errors -Group 'linked' -Height 180px -Legend None -Palette '#ee6666'
+                    New-UDEChart -Locale en-GB -Data $series -Type area -X Time -Y Requests -Group 'linked' -Height 180px -Legend None
+                    New-UDEChart -Locale en-GB -Data $series -Type bar -X Time -Y Errors -Group 'linked' -Height 180px -Legend None -Palette '#ee6666'
                 }
             }
         }
@@ -1436,7 +1436,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         # before the sampler's first run $Cache:EChartsLive is unset: .Where drops that empty row
         $rows = @($Cache:EChartsLive).Where({ $_ })
         $Page:LiveSent = if ($rows) { $rows[-1].Time }
-        New-UDEChart -Id 'live-chart' -Data $rows -Type line -X Time -Y Load, Queue -Smooth -Height 360px -Zoom Slider
+        New-UDEChart -Locale en-GB -Id 'live-chart' -Data $rows -Type line -X Time -Y Load, Queue -Smooth -Height 360px -Zoom Slider
         New-UDElement -Tag 'div' -AutoRefresh -RefreshInterval $liveSeconds -Endpoint {
             $all = @($Cache:EChartsLive).Where({ $_ })
             $Page:LiveTicks = [int]$Page:LiveTicks + 1
@@ -1478,7 +1478,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 $points.Add([pscustomobject]@{ Time = $t0.AddSeconds(30 * $i); Value = [math]::Round($v, 2) })
             }
             New-UDTypography -Variant body2 -Text ('{0:N0} points generated in {1:N0} ms on the server' -f $n, $watch.ElapsedMilliseconds)
-            New-UDEChart -Data $points -Type line -X Time -Y Value -Zoom Both -Height 420px -NoExport
+            New-UDEChart -Locale en-GB -Data $points -Type line -X Time -Y Value -Zoom Both -Height 420px -NoExport
         }
     }
     #endregion

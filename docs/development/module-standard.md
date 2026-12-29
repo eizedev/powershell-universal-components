@@ -104,7 +104,15 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - Live examples on this site and under "Try it live". The first one is simple.
 - A themes page that shows both ways: all components of an app, and one component by its class.
 - A quick start, and a page that shows how to work with the component, not only its parameters.
-- Pictures in the README, on the start page and on the module's pages.
+- Everything around the component is in English, so the component is too, in every browser. The site sets it for the
+  live examples, a demo app sets `-Locale en-GB` on each component.
+- Pictures in the README, on the start page and on the module's pages, light and dark:
+    - The first one shows at first sight what the module is good for: something PSU does not do out of the box.
+    - Each view that opens after a click and belongs to what the module adds has one, such as a gallery in full size,
+      a playing video or a panel with details. Rather one picture too many than one missing.
+    - What works only in motion, such as a number that rolls, is never the first one.
+    - In the README, on the start page and on the module's overview they show no code and nothing of this site.
+      A picture of an app shows its whole window.
 - Tests check what the module must do, not how the code happens to work. A new test fails when the
   behaviour it guards is broken on purpose.
 - Before the first release: a test on the newest PSU version, and independent reviews of security and usability.
@@ -126,10 +134,21 @@ These are the names to use. Where a module still has another one, the check list
 | No surface, frame or outer spacing | `-NoCard` | |
 | Start with the panel closed | `-PanelCollapsed` | |
 | Texts | `-Labels`. English and German are built in | |
-| Language and formats | `-Locale` for all, `-Language`, `-DateLocale` and `-NumberLocale` for one | |
+| [Language and formats](#language-and-formats) | `-Locale` for all, `-DateLocale` and `-NumberLocale` where the module shows dates or numbers | |
 | Web addresses it may load | `-AllowedUrl` | |
 | Options in the library's own names | `-Options` | `-Config` (Perspective) |
 | Frame | `-Id`, `-Height`, `-Width`, `-ClassName`, `-Style` | |
+
+### Language and formats
+
+- Without `-Locale`, a component follows the reader's browser, as PSU's own components for dates do. A result that
+  readers share or export and that must be the same for all, such as a pivot report, has a fixed default.
+- `-Locale` sets the language of the texts and the formats. English and German are built in, other languages show English.
+- `-DateLocale` and `-NumberLocale` win over it, for an English page with German numbers. A tag such as `en-DE` is
+  not enough: browsers write its numbers as in English. A module takes only the one it has a use for.
+- What the app hands over as text stays as it is. A time without a time zone is shown as given.
+- An app sets a value once for all its components of a kind, in the first lines of its script:
+  `$PSDefaultParameterValues['New-UDGantt:Locale'] = 'de-DE'`. A parameter on one component wins.
 
 ## Start a new module
 
@@ -150,7 +169,10 @@ Set a rule to `done` only after you looked at the built component.
 - tokens read from the page instead of the component
 - a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
 
-It reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
+Two tests look at the rest: `tests/js/module-complete.test.js` finds a module without its pages, live examples, pictures,
+README section or demo, and `tests/powershell/DemoLanguage.Tests.ps1` a component in a demo app without `-Locale`.
+
+The script reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
 passes. A green result also says nothing about how a component looks or feels.
 
 **Known gaps.** `build/standard/list.json` holds what the modules lack today. Each gap counts over all modules, so code

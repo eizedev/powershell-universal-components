@@ -150,6 +150,34 @@ test("Try it live: one live example per module, in module order, the calendar wi
     expect(hidden).toBeLessThanOrEqual(0);
 });
 
+test("Try it live: the examples show the same English texts in a German browser", async ({ browser }) => {
+    // every text and name of the components' own controls, inside their shadow roots too
+    const texts = async (locale) => {
+        const context = await browser.newContext({ locale });
+        const page = await context.newPage();
+        await page.goto("/try/");
+        const found = [];
+        for (const example of await page.locator(".psu-example[data-example]").all()) {
+            await example.scrollIntoViewIfNeeded();
+            await expect(example.locator("button, canvas, svg").filter({ visible: true }).first()).toBeVisible({ timeout: 30000 });
+            found.push(await example.evaluate((el) => {
+                const names = (node) => [...node.querySelectorAll("*")].flatMap((e) => [
+                    e.getAttribute("aria-label"), e.getAttribute("title"), e.getAttribute("placeholder"),
+                    e.tagName === "BUTTON" ? e.textContent.trim() : null, ...(e.shadowRoot ? names(e.shadowRoot) : []),
+                ]).filter(Boolean);
+                return `${el.dataset.example}: ${[...new Set(names(el))].sort().join(" | ")}`;
+            }));
+        }
+        // the buttons of a tour's window show once it runs, on the page's body
+        await page.getByRole("button", { name: "Show me around" }).click();
+        await expect(page.locator(".driver-popover button").first()).toBeVisible();
+        found.push(...await page.locator(".driver-popover button").allInnerTexts());
+        await context.close();
+        return found;
+    };
+    expect(await texts("de-DE")).toEqual(await texts("en-GB"));
+});
+
 test("Try it live: More to try leads to every example of the site, each heading once", async ({ page }) => {
     await page.goto("/try/");
     const links = await page.locator(".md-content h2 ~ ul a").evaluateAll((as) => as.map((a) => new URL(a.href)));

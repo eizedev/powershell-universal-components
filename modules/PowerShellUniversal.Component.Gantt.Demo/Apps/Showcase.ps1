@@ -133,7 +133,7 @@ $roadmapTasks = $initiatives | ConvertTo-UDGanttData -Fields Owner, Budget -Deta
 New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
     New-UDPage -Name 'Change' -Url '/change' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text 'A change on one page: what comes before it, what waits for what, and where it stands today.'
-        New-UDGantt -Id 'change' -Tasks $changeTasks -Types $planTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
+        New-UDGantt -Locale en-GB -Id 'change' -Tasks $changeTasks -Types $planTypes -Columns @{ title = @{ width = 250 } } -Views Plan -Scale Day -NoPanel
     }
     New-UDPage -Name 'Migration' -Url '/migration' -Content {
         New-UDTypography -Variant body2 -Style $introStyle -Text ('Drag a bar to move it, or double-click a task to edit it. "Show details", beside the chart or below it on a phone, ' +
@@ -159,7 +159,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             Markers = @{ $monday.AddDays(18).ToString('yyyy-MM-dd') = 'Change freeze' }
             Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Csv', 'Json'; ExportFileName = 'migration'
         }
-        New-UDGantt @chart -OnChange {
+        New-UDGantt -Locale en-GB @chart -OnChange {
             $ErrorActionPreference = 'Stop'
             . $migrationFile
             Set-MigrationChange -Plan $Session:GanttMigration -Data $EventData
@@ -242,7 +242,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             Columns = [ordered]@{ title = @{ width = 200 }; devices = @{ label = 'Devices'; align = 'end'; format = 'integer'; width = 90 }; progress = @{} }
             HighlightWeekend = $true; Holidays = @{ $monday.AddDays(8).ToString('yyyy-MM-dd') = 'Works meeting' }; Search = $true; Export = 'Xlsx', 'Csv'; ExportFileName = 'rollout'
         }
-        New-UDGantt @chart -LoadChildren {
+        New-UDGantt -Locale en-GB @chart -LoadChildren {
             $ErrorActionPreference = 'Stop'
             $ring = $rings | Where-Object Id -EQ $EventData.id
             if (-not $ring) { return }
@@ -276,7 +276,7 @@ New-UDApp -Title 'Gantt charts for PowerShell Universal' -Pages @(
             Columns = [ordered]@{ title = @{ width = 260 }; owner = 'Owner'; budget = @{ label = 'Budget'; align = 'end'; format = 'currency:EUR' }; progress = @{} }
             Markers = @{ $quarter.AddMonths(3).ToString('yyyy-MM-dd') = 'Budget decided' }; Search = $true; TypeFilter = $true; Export = 'Xlsx', 'Json'; ExportFileName = 'roadmap'; Actions = [ordered]@{ project = 'Show project' }
         }
-        New-UDGantt @chart -OnAction {
+        New-UDGantt -Locale en-GB @chart -OnAction {
             $ErrorActionPreference = 'Stop'
             if ($EventData.action -eq 'migration') { Invoke-UDRedirect -Url '/migration'; return }
             . $textFile

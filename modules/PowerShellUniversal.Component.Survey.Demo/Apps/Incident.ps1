@@ -13,7 +13,7 @@ New-UDPage -Name 'Incident review' -Url '/incident' -Content {
             New-UDElement -Tag strong -Content { 'Can a form come from a JSON file?' }
             ' The file is a SurveyJS definition, see Code of this example below the form. It can use question types that have no command, such as a rating, a table and a ranking. The list of services comes from PowerShell.'
         }
-        New-UDSurvey -Id 'incident' -FinishText 'Save review' -Definition $incidentForm -LoadOptions @{ service = { $services } } -OnFinish {
+        New-UDSurvey -Locale en-GB -Id 'incident' -FinishText 'Save review' -Definition $incidentForm -LoadOptions @{ service = { $services } } -OnFinish {
             $ErrorActionPreference = 'Stop'
             . $incidentData
             $wrong = @(Get-ReviewKindError $EventData.Context)

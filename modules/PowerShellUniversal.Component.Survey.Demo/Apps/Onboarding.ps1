@@ -18,7 +18,7 @@ New-UDPage -Name 'Onboarding' -Url '/onboarding' -Content {
             New-UDElement -Tag strong -Content { 'Can a form come from a table?' }
             ' Each field is a row with its step, its type and its condition: choose External, and the two rows with that condition show. The rows are in a CSV file, see Code of this example below the form, and ConvertTo-FormField in Onboarding.Data.ps1 makes fields of them. The rows of a SQL query work the same way.'
         }
-        New-UDSurvey -Id 'onboarding' -FinishText 'Announce' -Content {
+        New-UDSurvey -Locale en-GB -Id 'onboarding' -FinishText 'Announce' -Content {
             # not Group-Object, which sorts the steps by name
             foreach ($step in $fields.Step | Select-Object -Unique -CaseInsensitive) {
                 New-UDSurveyStep -Label $step -Content {

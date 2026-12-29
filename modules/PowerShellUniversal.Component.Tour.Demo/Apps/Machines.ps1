@@ -19,7 +19,7 @@ New-UDPage -Name 'Machines' -Url '/machines' -DefaultHomePage -Content {
             New-UDButton -Id 'attention' -Text 'What needs me?' -Variant outlined -OnClick {
                 Show-UDHighlight -Id 'look' -Element 'state-srv-web02' -Text 'srv-web02 has updates that need a restart.'
             }
-            New-UDHighlight -Id 'look' -Title 'Why a restart?' -Side Left -Content {
+            New-UDHighlight -Locale en-GB -Id 'look' -Title 'Why a restart?' -Side Left -Content {
                 New-UDLink -Text 'Read the documentation' -Url 'https://powershell-universal-components.eize.dev/tour/' -OpenInNewWindow
             }
             #endregion
@@ -34,7 +34,7 @@ New-UDPage -Name 'Machines' -Url '/machines' -DefaultHomePage -Content {
             )
         }
         #region hints
-        New-UDHintGroup -Id 'news' -Hints {
+        New-UDHintGroup -Locale en-GB -Id 'news' -Hints {
             New-UDHint -Element 'export' -Title 'New: export' -Text 'Saves the list with the filters you have set.'
             New-UDHint -Element 'attention' -Title 'Too many rows?' -Text 'This button shows the machine that needs you.'
         }

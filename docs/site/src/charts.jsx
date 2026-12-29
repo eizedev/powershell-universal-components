@@ -96,8 +96,11 @@ function noteAppLinks(el) {
     });
 }
 
+// the site is in English, so its examples are too, whatever the reader's browser speaks; -Locale wins
+const SITE_LOCALE = "en-GB";
+
 function withEvents(source, el) {
-    const props = { ...source };
+    const props = { ...source, locale: source.locale || SITE_LOCALE };
     for (const [key, name] of Object.entries(EVENTS)) {
         if (props[key] === "__event__") {
             props[key] = (data) => showEvent(el, name, data);
