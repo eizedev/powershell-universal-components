@@ -144,7 +144,8 @@ These are the names to use. Where a module still has another one, the check list
 - Without `-Locale`, a component follows the reader's browser. A result that
   readers share or export and that must be the same for all, such as a pivot report, has a fixed default.
 - `-Locale` sets the language of the texts and the formats. English and German are there, a language the module lacks shows English.
-- `-Locale en-DE` gives an English page British dates and German numbers. Only currencies stay English in most browsers.
+- `-Locale en-DE` gives an English page British dates and German numbers. Currencies in most browsers and short
+  forms such as 1,2M stay English.
 - `-DateLocale` and `-NumberLocale` win over `-Locale`. A module takes one only when that is not enough for its app
   authors. A new module decides that when it is built, an existing one when it is changed anyway.
 - What the app hands over as text stays as it is. A date, or a time without a time zone, shows as given in every time zone.

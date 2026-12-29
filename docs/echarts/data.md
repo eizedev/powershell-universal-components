@@ -50,7 +50,7 @@ The chart's own texts follow the same language:
 They exist in English and in the 17 languages the module loads for ECharts, among them German, French, Spanish, and
 Japanese. Another language shows English. A series name is also the name `-ColorMap` and a click event
 use. An app that colours "Outliers" or "Volume" names the series in the chart's language and sets
-`-Locale`: without it, each reader's browser picks the language.
+`-Locale`: without it, each reader's browser picks the language. Set it too when your own texts are in one language.
 
 ## How much data
 
