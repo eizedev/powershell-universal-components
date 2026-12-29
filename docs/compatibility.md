@@ -5,8 +5,8 @@ description: Which versions of PowerShell Universal and PowerShell and which bro
 
 # Compatibility
 
-What the modules work with, and how that was tested. A version not named here may work, but nobody
-has checked it.
+What the modules work with, and how that was tested. A version not named here may work: no module
+refuses to load on another version of PowerShell Universal (PSU). But nobody has checked it.
 
 | Works with | Supported | Tested with | How |
 | --- | --- | --- | --- |
@@ -34,8 +34,13 @@ modules.
   ([support dates](https://learn.microsoft.com/powershell/scripting/install/powershell-support-lifecycle)).
   When its support ends, the next minor release of each module needs the next LTS version. The manifest
   names it without a patch version, because PSU brings its own PowerShell.
-- **PowerShell Universal:** the modules follow the versions that Devolutions supports. The table above
-  says which ones: only those are tested.
+- **PowerShell Universal:** a module supports two release lines, the newest one and the one before it.
+  A line is the first two numbers of a version, such as 2026.3.
+    - A module moves to the two current lines with its next minor release, after the test on both. Until then the
+      table above says what it supports. A patch release can add the newest line, but drops none.
+    - A defect that shows only on a line no longer supported is not fixed.
+    - Run the newest line where you can. the [security advisories](https://devolutions.net/security/advisories/)
+      of Devolutions name the version that has the fix, which can be a newer line than yours.
 
 Raising one is a breaking change ([Versioning](versioning.md#what-is-public-interface)). What a pivot feature
 needs from a pivotkit-server is on its page, such as [Rows from a server](pivot/server-rows.md).

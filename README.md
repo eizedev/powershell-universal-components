@@ -164,7 +164,7 @@ Each module installs on its own. For the app below:
 Install-PSResource -Name PowerShellUniversal.Component.ECharts, PowerShellUniversal.Component.Pivot, PowerShellUniversal.Component.Media
 ```
 
-It needs PSU 2026.2 or 2026.3 with PowerShell 7.6 or later and no data of your own: a number that rolls, a chart that answers
+It needs [a supported version of PSU](https://powershell-universal-components.eize.dev/compatibility/) with PowerShell 7.6 or later and no data of your own: a number that rolls, a chart that answers
 a click, and a report your readers rearrange.
 
 ```powershell

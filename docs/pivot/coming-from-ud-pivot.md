@@ -12,9 +12,8 @@ which wraps react-pivottable.
 
 - PowerShell 7.6 or later, in the PSU environment the app runs in. UniversalDashboard.Pivot also ran
   on Windows PowerShell 5.1; this module does not load there.
-- PowerShell Universal 2026.2 or 2026.3.
-
-[Compatibility](../compatibility.md) has the details and how each version is tested.
+- A version of PowerShell Universal that [Compatibility](../compatibility.md) names. That page also says how each
+  version is tested.
 
 ## One report before and after
 

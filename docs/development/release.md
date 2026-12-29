@@ -49,9 +49,12 @@ install it on a PSU instance. Follow
 the branch covers these pages and the built module too. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
-before the merge: a published version cannot be changed. Then set, in "Tested with" of the
-module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
-2026.2, to that PSU version, on the same branch.
+before the merge: a published version cannot be changed.
+
+The walk runs on the newest line of PSU. On the line before it, a short check is enough: the showcase app loads and draws,
+and a click reaches its script block. Then set the module's PowerShell Universal row in
+[Compatibility](../compatibility.md) to both lines and the exact versions, on the same branch. A line that is dropped is a
+breaking change ([When the lowest versions rise](../compatibility.md#lowest-versions)).
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark.
 Hold the pictures against [the module standard](module-standard.md#9-complete-when-it-ships).
