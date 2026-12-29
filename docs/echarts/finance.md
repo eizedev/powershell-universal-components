@@ -8,8 +8,10 @@ description: "Finance charts with New-UDEChart: a waterfall from revenue to resu
 total. Rising steps take `-PositiveColor`, falling ones `-NegativeColor` and totals `-TotalColor`
 (defaults: `--psu-chart-rise`, `--psu-chart-fall` and the first palette colour,
 [Themes](themes.md)). `-Type candlestick` takes `-Open`, `-Close`, `-Low`, `-High` per date and
-`-Volume` in its own panel. Its x axis is a category axis that shows each value as sent, so pass
-dates as text in the format readers should see, for example `.ToString('yyyy-MM-dd')`.
+`-Volume` in its own panel. The candles stand side by side, so days without trading leave no gap.
+A `[datetime]` in `-X` shows as a date in the chart's language, with the time when the values have
+one; `-XFormat` sets another [format](formats.md). A text shows as sent. Without `-Zoom`, the chart
+has a slider and zooms with the mouse wheel.
 
 ## Waterfall: from revenue to result
 

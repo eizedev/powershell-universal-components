@@ -1,5 +1,6 @@
 import { getter, resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
+import { ISO_DATE_TIME } from "../../../shared/js/isoDate.js";
 import { html } from "./html.js";
 import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 
@@ -7,7 +8,33 @@ import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, 
 
 // ---- finance and others --------------------------------------------------------------------------
 
-export function candlestick(props, rows, keys, ctx) {
+/*
+ * How a candlestick's category axis writes its values: -XFormat, else a date value as a date, with its time when
+ * one of them has a time of day. A text shows as sent. The axis keeps the values themselves: events send them back.
+ * Without a time of day, a value is the day it names, for every reader: midnight in the server's time zone
+ * would be the evening before west of it.
+ */
+function categoryText(values, format, locale) {
+    const dates = values.filter((v) => ISO_DATE_TIME.test(v));
+    const days = dates.every((v) => /^.{11}00:00(:00(\.0+)?)?(?![:.\d])/.test(v));
+    const write = formatter(format || (days ? "date" : "datetime"), locale);
+    return (v) => {
+        if (ISO_DATE_TIME.test(v)) return write(days ? v.slice(0, 10) : v);
+        return format && v !== null && v !== undefined && v !== "" ? write(v) : String(v ?? "");
+    };
+}
+
+// -Zoom for both panels; Auto shows the wheel and the slider here, whatever the number of candles
+function candlestickZoom(props, axes, text) {
+    const { inside, slider } = zoomMode(props);
+    return [
+        inside && { type: "inside", xAxisIndex: axes },
+        slider && { type: "slider", xAxisIndex: axes, bottom: 8, height: 20, labelFormatter: (index, value) => text(value) }
+    ].filter(Boolean);
+}
+
+export function candlestick(props_, rows, keys, ctx) {
+    const props = { ...props_, zoomAuto: true };
     const xKey = resolveColumn(props.x, keys) ?? keys[0];
     const g = (name, fallback) => getter(props[name] ?? fallback, keys);
     const open = g("open", "open");
@@ -16,13 +43,16 @@ export function candlestick(props, rows, keys, ctx) {
     const high = g("high", "high");
     const volumeKey = resolveColumn(props.volume ?? "volume", keys);
     const xs = rows.map((r) => scalar(r[xKey]));
+    const xText = categoryText(xs, props.xFormat, ctx.locale);
     const fmt = valueFormatter(props, ctx.locale);
     const legend = legendOf({ ...props, legend: props.legend || "top" }, Boolean(volumeKey));
     const compact = formatter("compact", ctx.locale);
+    // without a slider the volume takes its room
+    const volumePlace = zoomMode(props).slider ? { top: "74%", height: "12%" } : { top: "78%", bottom: legend.show && legend.bottom !== undefined ? 30 : 8 };
     const grids = volumeKey
-        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, top: "74%", height: "12%", containLabel: true }]
+        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, ...volumePlace, containLabel: true }]
         : [gridOf(props, legend)];
-    const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true }, boundaryGap: true }));
+    const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true, formatter: xText }, axisPointer: { label: { formatter: ({ value }) => xText(value) } }, boundaryGap: true }));
     const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
     const series = [{
         type: "candlestick",
@@ -41,7 +71,7 @@ export function candlestick(props, rows, keys, ctx) {
         grid: grids,
         xAxis,
         yAxis,
-        dataZoom: zoomMode(props).inside || zoomMode(props).slider ? [{ type: "inside", xAxisIndex: grids.map((_, i) => i) }, { type: "slider", xAxisIndex: grids.map((_, i) => i), bottom: 8, height: 20 }] : [],
+        dataZoom: candlestickZoom(props, grids.map((_, i) => i), xText),
         toolbox: toolboxOf(props, false, ctx),
         series
     };

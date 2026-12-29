@@ -324,7 +324,7 @@ function New-UDEChart {
         Use with -Height, e.g. 60px.
     .PARAMETER Zoom
         Auto (default: mouse wheel and drag; plus a slider with a preview of the data on time axes and
-        with more than 60 categories), Inside (wheel and drag only), Slider, Both or None.
+        candlestick charts, and with more than 60 categories), Inside (wheel and drag only), Slider, Both or None.
     .PARAMETER ZoomAxis
         X (default: along the data), Y (the value axis, to look into small values next to large ones)
         or Both. With Both the mouse wheel zooms X, Shift + wheel zooms Y.

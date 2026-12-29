@@ -261,7 +261,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $rng = [System.Random]::new(11); $price = 100
             $days = 0..59 | ForEach-Object {
                 $open = $price; $price = [math]::Round($price + $rng.NextDouble() * 6 - 3, 2)
-                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_).ToString('yyyy-MM-dd'); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
+                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
             }
             New-UDEChart -Data $days -Type candlestick -X Date -Open Open -Close Close -Low Low -High High -Volume Volume -Height 380px
         }
