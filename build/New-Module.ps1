@@ -74,12 +74,14 @@ foreach ($part in $targets.Keys) {
     $template = Join-Path $PSScriptRoot 'new-module' $part
     $guid = [guid]::NewGuid().ToString()
     foreach ($file in Get-ChildItem -LiteralPath $template -Recurse -File) {
-        $path = Join-Path $modules $targets[$part] (Convert-Template -Text ([System.IO.Path]::GetRelativePath($template, $file.FullName)))
+        # a package.json with the versions 0.0.0 would get security updates from Dependabot, so it has another name here
+        $relative = [System.IO.Path]::GetRelativePath($template, $file.FullName).Replace('package.template.json', 'package.json')
+        $path = Join-Path $modules $targets[$part] (Convert-Template -Text $relative)
         $text = Convert-Template -Text ([System.IO.File]::ReadAllText($file.FullName)) -Description $Description
         if ($file.Extension -eq '.psd1') {
             $text = [regex]::Replace($text, '00000000-0000-0000-0000-00000000000\d', $guid).Replace('(c) 2026', ('(c) {0:yyyy}' -f (Get-Date)))
         }
-        if ($file.Name -eq 'package.json') {
+        if ($file.Name -eq 'package.template.json') {
             $text = [regex]::Replace($text, '"([^"]+)": "0\.0\.0"', { param($match) '"{0}": "{1}"' -f $match.Groups[1].Value, (Get-UsedVersion $match.Groups[1].Value) })
         }
         Write-Text -Path $path -Text $text

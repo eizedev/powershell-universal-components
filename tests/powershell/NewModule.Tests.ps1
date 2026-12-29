@@ -25,7 +25,12 @@ Describe 'New-Module.ps1' {
         $script:created.Name | Should -Be 'PowerShellUniversal.Component.Gauge', 'PowerShellUniversal.Component.Gauge.Demo'
         $files = Get-ChildItem -LiteralPath $script:created.FullName -Recurse -File
         $files | Select-String -Pattern 'sample(?! value)|ONE_SENTENCE|00000000-|"0\.0\.0"' | Should -BeNullOrEmpty
-        $files.Name -match 'sample' | Should -BeNullOrEmpty
+        $files.Name -match 'sample|template' | Should -BeNullOrEmpty
+        (Get-Content -LiteralPath (Join-Path $script:folder 'package.json') -Raw | ConvertFrom-Json).devDependencies.webpack | Should -Match '^[1-9]'
+    }
+
+    It 'the template has no package.json with placeholder versions, which Dependabot would update' {
+        Get-ChildItem -LiteralPath (Join-Path $script:repo 'build' 'new-module') -Recurse -Filter 'package.json' | Select-String -SimpleMatch '"0.0.0"' | Should -BeNullOrEmpty
     }
 
     It 'puts the description into the manifest and the help as it was given' {
