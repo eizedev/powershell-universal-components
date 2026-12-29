@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { strFromU8, unzipSync } from "fflate";
 import { camelCase, resolveColumn, columnsOf } from "../../shared/js/columns.js";
 import { toCsv, csvSeparator, exportColumns, toXlsxBytes, excelDate } from "../../shared/js/exporter.js";
+import { formatter } from "../../shared/js/formatters.js";
 
 test("camelCase follows Newtonsoft's rules", () => {
     assert.equal(camelCase("Team"), "team");
@@ -129,6 +130,23 @@ test("themeMayChange: style elements and stylesheet links count, other DOM chang
     assert.equal(themeMayChange([{ type: "characterData", target: { nodeName: "#text", parentNode: el("DIV") } }]), false);
     assert.equal(themeMayChange([added(el("LINK", { rel: "icon" }))]), false);
     assert.equal(themeMayChange([added(el("DIV"), { nodeName: "#text", nodeType: 3 })]), false);
+});
+
+test("createThemeWatch: onCheck hears every change of the page, also one that leaves the theme, and before the theme's listeners", async () => {
+    const { createThemeWatch } = await import("../../shared/js/themeWatch.js");
+    const got = [];
+    let mode = "light";
+    let onChange = null;
+    const watch = createThemeWatch({ read: () => ({ mode }), start: (callback) => { onChange = callback; return () => {}; } });
+    watch.subscribe((t) => got.push(t.mode), watch.current());
+    const stop = watch.onCheck(() => got.push("check"));
+    onChange();
+    mode = "dark";
+    onChange();
+    assert.deepEqual(got, ["check", "check", "dark"]);
+    stop();
+    onChange();
+    assert.equal(got.length, 3);
 });
 
 test("createThemeWatch: one watch while mounted, current values on every mount (#257)", async () => {
@@ -282,15 +300,26 @@ test("export: a type the app names reads more, but no blank, no hex and no digit
 });
 
 test("CSV: a column's format reads no number and no date into another value", () => {
-    const format = (name) => (v) => `${name} ${Number(v) || new Date(v).getFullYear()}`;
-    const lines = (values, definition) => toCsv(column(values), [{ field: "v", ...definition }], "en-US", format).slice(1).split("\r\n").slice(1, -1);
-    assert.deepEqual(lines([1, "0x1F", "  ", "9007199254740993"], { format: "f" }), ["1", "0x1F", "  ", "9007199254740993"]);
-    assert.deepEqual(lines(["2026-11-03", "Phase 2", "03.11.2026", 2019], { format: "f" }), ["f 2026", "Phase 2", "03.11.2026", "2019"]);
-    assert.deepEqual(lines(["2026-11-03", "Phase 2"], { type: "date", format: "f" }), ["f 2026", "Phase 2"]);
+    const lines = (values, definition) => toCsv(column(values), [{ field: "v", ...definition }], "de-DE", formatter).slice(1).split("\r\n").slice(1, -1);
+    assert.deepEqual(lines([1, "0x1F", "  ", "2026-11-03"], { format: "date" }), ["1", "0x1F", "  ", "2026-11-03"]);
+    assert.deepEqual(lines(["2026-11-03", "Phase 2", "03.12.2026", 2019, "2019"], { format: "date" }), ["03.11.2026", "Phase 2", "03.12.2026", "2019", "2019"]);
+    assert.deepEqual(lines(["03.12.2026", "2026-11-03"], { type: "date", format: "date" }), ["03.12.2026", "03.11.2026"]);
+    // the first value makes it a column of texts: a date format takes dates, any other one numbers
+    assert.deepEqual(lines(["Phase 2", "12", "-1", 7, true, "1850-05-01"], { format: "date" }), ["Phase 2", "12", "-1", "7", "true", "01.05.1850"]);
+    assert.deepEqual(lines(["Phase 2", "0x1F", "  ", "007", "2026-11-03", "0.30000000000000004", ".5", "1e3", 7], { format: "number:2" }),
+        ["Phase 2", "0x1F", "  ", "007", "2026-11-03", '"0,30"', '"0,50"', '"1.000,00"', '"7,00"']);
+    assert.deepEqual(lines(["Phase 2", "2026-11-03", "2048"], { format: "bytes" }), ["Phase 2", "2026-11-03", "2 KB"]);
 });
 
 test("excelDate: a day the calendar does not have, true and a list are no dates", () => {
-    for (const value of ["2026-02-30", "2026-13-45", "0000-00-00", "2026-02-30T10:00:00", true, ["5"], {}]) assert.equal(excelDate(value), null, String(value));
+    for (const value of ["2026-02-30", "2026-13-45", "0000-00-00", "2026-02-30T10:00:00", "2026-11-03 10:00 PM", true, ["5"], {}]) assert.equal(excelDate(value), null, String(value));
+});
+
+test("XLSX: a date Excel does not have stays text", () => {
+    const early = ["0001-01-01T00:00:00.0000000", "0001-01-01", "1900-02-28"];
+    assert.deepEqual(cellsOf(column([...early, "1900-03-01"])), [...early, 61]);
+    assert.deepEqual(["9999-12-31", 1.8e15, 8.64e15].map(excelDate), [2958465, null, null]);
+    assert.deepEqual(csvLines(column(["1e400"]), [{ field: "v", type: "number" }]), ["1e400"]);
 });
 
 test("export: a very long text in a column of numbers is refused at once", () => {

@@ -151,9 +151,11 @@ function New-UDEChart {
     .PARAMETER Width
         CSS width. Default: 100%.
     .PARAMETER ClassName
-        CSS class of the chart's outer element, as on PSU's own components.
+        CSS class of the chart's outer element, as on PSU's own components. A class that sets
+        --psu-chart-* properties styles this chart only.
     .PARAMETER Style
-        CSS styles of the chart's outer element, e.g. @{ marginTop = '8px'; border = '1px solid #ccc' }.
+        CSS styles of the chart's outer element, e.g. @{ marginTop = '8px'; border = '1px solid #ccc' },
+        or --psu-chart-* properties for this chart only, e.g. @{ '--psu-chart-1' = '#7b1fa2' }.
     .PARAMETER Theme
         Auto (follows the app's light/dark switch), Light or Dark.
     .PARAMETER LightTheme

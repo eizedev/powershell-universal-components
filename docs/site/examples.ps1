@@ -443,6 +443,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $quarters -Type bar -X Quarter -Y Managed, Projects, Licences -Stacked -LightTheme $light -DarkTheme $dark -Height 300px
         }
     }
+    @{ Section = 'Interaction'; Title = 'One chart in its own colours'; Text = 'The properties set with -Style reach this chart only; every other chart keeps the app''s values.'; Code = {
+            $weeks = 1..12 | ForEach-Object { [pscustomobject]@{ Week = "W$_"; Tickets = 40 + 3 * $_ + 9 * ($_ % 3) } }
+            $look = @{ '--psu-chart-1' = '#26a69a'; '--psu-chart-trend-color' = '#ef6c00'; '--psu-chart-trend-width' = '3' }
+            New-UDEChart -Data $weeks -Type bar -X Week -Y Tickets -Trend Linear -Style $look -Height 300px
+        }
+    }
     @{ Section = 'Interaction'; Title = 'Fixed colours per category'; Text = '-ColorMap: Failed is always red and Success always green, whichever states the data has and in every chart type; two colours give one per mode.'; Code = {
             $states = @{ Failed = '#E3000F', '#FF6B6B'; Warning = '#FB8C00'; Success = '#287233', '#4CAF50' }
             $nights = 1..7 | ForEach-Object { [pscustomobject]@{ Night = "Day $_"; Success = 180 + 3 * $_; Warning = 12 + $_ % 4; Failed = $_ % 3 } }

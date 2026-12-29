@@ -1219,14 +1219,14 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
     assert.equal(readCssTokens((n) => ({ "--psu-chart-font-size": "1rem", "font-size": "15px" })[n] || "").fontSize, 15);
     assert.equal(readCssTokens(() => "").fontSize, undefined);
     // the size tokens: px, rem/em against the root's font size, 0 included; their default without one
-    const { pageSizes, SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const { chartSizes, SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     assert.equal(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0.5rem", "font-size": "16px" })[n] || "").facetTitleGap, 8);
-    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
-    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
+    assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
+    assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
     // the x axis name's share: a percentage of the chart's width, 0 to 100 %
     assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": "45%" })[n] || "").endNameShare, 0.45);
     assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": ".5%" })[n] || "").endNameShare, 0.005);
-    for (const bad of ["120%", "40px", "0.4"]) assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
+    for (const bad of ["120%", "40px", "0.4"]) assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };
     const o = buildOption(props, {});

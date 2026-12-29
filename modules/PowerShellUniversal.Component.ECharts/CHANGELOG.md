@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- One chart can take its own `--psu-chart-*` values, by `-ClassName` or `-Style`, also a trend colour per mode ([#716](https://github.com/eizedev/powershell-universal-components/issues/716), [#520](https://github.com/eizedev/powershell-universal-components/issues/520)).
+
+### Changed
+
+- `--psu-chart-*` values set on a part of the page, not on `:root`, now reach the charts in it. They had no effect before ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
+
 ### Fixed
 
 - The formats `date`, `datetime` and `time` show a number that is no date, such as .NET ticks, as it is. It kept the whole chart from showing.

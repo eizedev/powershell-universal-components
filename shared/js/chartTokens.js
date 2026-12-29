@@ -1,5 +1,5 @@
 /*
- * The --psu-chart-* custom properties an app stylesheet sets on <html> to theme the charts: the
+ * The --psu-chart-* custom properties an app stylesheet sets, on <html> for all charts, to theme them: the
  * contract between the modules and an app's stylesheet (docs/decisions/0007). docs/echarts/themes.md
  * documents them; a new token goes there and here together.
  */
@@ -61,7 +61,10 @@ export const SIZE_TOKENS = Object.freeze({
 // --psu-chart-1 ... --psu-chart-12: the series colours
 export const SERIES_TOKENS = Object.freeze(Array.from({ length: 12 }, (_, i) => `--psu-chart-${i + 1}`));
 
+// the name of every token
+export const TOKEN_NAMES = Object.freeze([...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...Object.values(SIZE_TOKENS), ...Object.values(STYLE_TOKENS).flatMap((group) => Object.values(group)), ...SERIES_TOKENS]);
+
 // every token's value on the page, as one string: changes when a stylesheet changes any of them
 export function chartTokenValues(read) {
-    return [...Object.values(CHART_TOKENS), FONT_SIZE_TOKEN, ...Object.values(SIZE_TOKENS), ...Object.values(STYLE_TOKENS).flatMap((group) => Object.values(group)), ...SERIES_TOKENS].map((name) => read(name)).join("|");
+    return TOKEN_NAMES.map((name) => read(name)).join("|");
 }

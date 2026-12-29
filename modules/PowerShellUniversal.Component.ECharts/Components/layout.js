@@ -365,7 +365,7 @@ export function needsFit(option) {
 /*
  * The option with the plot of a non-grid chart moved out of the bands of title, toolbox and legend.
  * size: { width, height } of the chart in px; user: the -Options of the chart; sizes: the lengths
- * of the page's --psu-chart-* size tokens (themes.js pageSizes).
+ * of the page's --psu-chart-* size tokens (themes.js chartSizes).
  */
 export function fitPlot(option, size, user, sizes = SIZES) {
     const width = size && size.width;
