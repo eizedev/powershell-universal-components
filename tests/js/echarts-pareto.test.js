@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { buildOption, rowOf, dataRows, responsive } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { paretoOrder, cumulativeShares, thresholdIndex, stylePareto, PARETO_ID } from "../../modules/PowerShellUniversal.Component.ECharts/Components/pareto.js";
 import { isHelperSeries, NAME_ROW } from "../../modules/PowerShellUniversal.Component.ECharts/Components/optionParts.js";
-import { themeObject, readCssTokens, paretoStyle, styleValues, pageTheme, STYLE_PARSERS, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { themeObject, readCssTokens, paretoStyle, styleValues, drawnTheme, STYLE_PARSERS, PARETO_STYLE } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { blend, textOn } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
@@ -168,9 +168,9 @@ test("pareto -Horizontal with all three titles: each name beyond its axis' label
 
 test("labels on translucent fills are read on the card, on the page in full screen", () => {
     const psu = { background: "#000000", surface: "#1e1e1e" };
-    assert.equal(pageTheme("dark", psu, undefined).background, "#1e1e1e");
-    assert.equal(pageTheme("dark", psu, undefined, true).background, "#000000");
-    assert.equal(pageTheme("light", {}, undefined).background, "#fff");
+    assert.equal(drawnTheme("dark", psu, undefined).background, "#1e1e1e");
+    assert.equal(drawnTheme("dark", psu, undefined, {}, true).background, "#000000");
+    assert.equal(drawnTheme("light", {}, undefined).background, "#fff");
 });
 
 test("pareto -XTitle: centred below the category labels, clear of the share axis' 0 %", () => {

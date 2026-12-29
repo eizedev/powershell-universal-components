@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
-import { chartColors, pageTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { chartColors, drawnTheme, readCssTokens, tokenText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { fitPlot, insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 
 const shares = [{ Team: "Ops", Tickets: 40 }, { Team: "Dev", Tickets: 25 }, { Team: "Sec", Tickets: 10 }];
@@ -154,6 +154,18 @@ const TOKENS = {
     shadeBorder: "rgba(0,0,255,0.4)", fullscreenBackground: "#222222", error: "#ff00ff", muted: "#777777"
 };
 
+test("tokenText: the values of the chart's own element, never those of <html>; only rem and em count against <html> (#716)", (t) => {
+    const html = { fontSize: "20px", "--psu-chart-1": "#111111", "--psu-chart-text": "#222222" };
+    const chart = { fontSize: "40px", "--psu-chart-1": " #7b1fa2 ", "--psu-chart-font-size": "0.8rem" };
+    const before = [globalThis.document, globalThis.getComputedStyle];
+    t.after(() => { [globalThis.document, globalThis.getComputedStyle] = before; });
+    globalThis.document = { documentElement: html };
+    globalThis.getComputedStyle = (element) => ({ ...element, getPropertyValue: (name) => element[name] ?? "" });
+    const values = JSON.parse(tokenText(chart));
+    assert.deepEqual(readCssTokens((name) => values[name]), { palette: ["#7b1fa2"], fontSize: 16 });
+    assert.equal(tokenText(chart), tokenText({ ...chart }));
+});
+
 test("chartColors: each new token has a default in light and dark, and the page's value wins in both", () => {
     const page = { "--psu-chart-fill-text-dark": "#101010", "--psu-chart-fill-text-light": "#fafafa", "--psu-chart-rise": "#00aa00", "--psu-chart-fall": "#aa0000", "--psu-chart-shade": "rgba(0,0,255,0.1)", "--psu-chart-shade-border": "rgba(0,0,255,0.4)", "--psu-chart-fullscreen-background": "#222222", "--psu-chart-error": "#ff00ff" };
     const tokens = readCssTokens((name) => page[name] || "");
@@ -174,9 +186,9 @@ test("chartColors: each new token has a default in light and dark, and the page'
     assert.equal(chartColors("light", undefined, undefined, styled).trend, undefined);
 });
 
-test("pageTheme: the colours of one draw, from the same page tokens, -DarkTheme's palette winning", () => {
+test("drawnTheme: the colours of one draw, from the same page tokens, -DarkTheme's palette winning", () => {
     const psu = { background: "#000000", surface: "#1e1e1e" };
-    const page = pageTheme("dark", psu, { color: ["#abcdef"] }, true);
+    const page = drawnTheme("dark", psu, { color: ["#abcdef"] }, {}, true);
     assert.equal(page.colors.palette[0], "#abcdef");
     assert.equal(page.colors.shade, chartColors("dark", psu, undefined, {}).shade);
     // in full screen, translucent fills are read on the full-screen background

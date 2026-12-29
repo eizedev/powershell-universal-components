@@ -13,6 +13,7 @@ All notable changes to PowerShellUniversal.Component.Perspective. Format:
 
 ### Changed
 
+- No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 - Perspective 5.13.1, with a fix for touch screens and iOS ([#562](https://github.com/eizedev/powershell-universal-components/issues/562)).
 - **Close** on the only view starts it again from the parameters, so a reader is never left with an empty viewer ([#562](https://github.com/eizedev/powershell-universal-components/issues/562)).
 - The shared light and dark detection watches the new ECharts theme properties ([#362](https://github.com/eizedev/powershell-universal-components/issues/362), [#397](https://github.com/eizedev/powershell-universal-components/issues/397), [#367](https://github.com/eizedev/powershell-universal-components/issues/367), [#368](https://github.com/eizedev/powershell-universal-components/issues/368), [#381](https://github.com/eizedev/powershell-universal-components/issues/381)).

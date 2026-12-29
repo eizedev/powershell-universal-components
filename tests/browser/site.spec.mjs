@@ -2135,6 +2135,40 @@ test("charts take --psu-chart-* from a stylesheet added, rewritten or removed af
     await expect.poll(first).toBe("#fb8c00");
 });
 
+test("a chart takes the --psu-chart-* values of its own class, style or part of the page, and no other chart does (#716)", async ({ page }) => {
+    await openPage(page, "/echarts/lines-and-time/");
+    // two charts with a trend line, as drawn: the first series' colour, the text's and the trend line's
+    const looks = () => page.evaluate(() => ["weekly-rhythm-smoothed-a-7-point-average", "moving-averages-in-a-style-of-their-own"].map((id) => {
+        const chart = [...document.querySelector(`[data-example="${id}"]`).querySelectorAll("div")].find((n) => n.echarts)?.echarts;
+        if (!chart) return null;
+        const series = chart.getModel().getSeries();
+        const trend = chart.getOption().series.findIndex((s) => s.trendOf);
+        return [series[0].getData().getVisual("style").stroke ?? series[0].getData().getVisual("style").fill, chart.getModel().get("textStyle.color"), series[trend].get("lineStyle.color") ?? "none"].map((c) => String(c).toLowerCase());
+    }));
+    await expect.poll(async () => (await looks()).every(Boolean)).toBe(true);
+    const [, other] = await looks();
+    const chart = page.locator('[data-example="weekly-rhythm-smoothed-a-7-point-average"]');
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = `.own-look { --psu-chart-1: #7b1fa2; --psu-chart-text: #455a64; --psu-chart-trend-color: #e3000f; }
+            [data-theme=dark] .own-look { --psu-chart-1: #ce93d8; --psu-chart-text: #cfd8dc; --psu-chart-trend-color: #ff6b6b; }`;
+        document.head.appendChild(style);
+        document.documentElement.setAttribute("data-theme", "light");
+    });
+    const own = chart.locator("> div").first();
+    await own.evaluate((el) => el.classList.add("own-look"));
+    await expect.poll(async () => (await looks())[0]).toEqual(["#7b1fa2", "#455a64", "#e3000f"]);
+    expect((await looks())[1]).toEqual(other);
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await expect.poll(async () => (await looks())[0]).toEqual(["#ce93d8", "#cfd8dc", "#ff6b6b"]);
+    // the element's own style wins over the class, and a part of the page reaches the chart in it
+    await own.evaluate((el) => el.style.setProperty("--psu-chart-1", "#00897b"));
+    await expect.poll(async () => (await looks())[0][0]).toBe("#00897b");
+    await own.evaluate((el) => { el.classList.remove("own-look"); el.style.removeProperty("--psu-chart-1"); });
+    await chart.evaluate((el) => el.style.setProperty("--psu-chart-1", "#fb8c00"));
+    await expect.poll(async () => (await looks())[0][0]).toBe("#fb8c00");
+});
+
 test("pages opened without a reload get their charts", async ({ page }) => {
     await openPage(page, "/echarts/");
     await page.evaluate(() => {

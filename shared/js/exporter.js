@@ -1,6 +1,8 @@
 import { zipSync, strToU8 } from "fflate";
 import { columnsOf, resolveColumn } from "./columns.js";
 import { guardedFirstLine, guardedLine } from "./csvLine.js";
+import { isDateFormat } from "./formatters.js";
+import { ISO_DATE_TIME, ISO_DAY } from "./isoDate.js";
 
 export { download, safeFileName } from "./download.js";
 
@@ -11,6 +13,7 @@ export { download, safeFileName } from "./download.js";
  * Columns come from an export definition (PowerShell -ExportColumns) or, without one, from the data:
  *   [{ field: "leadTime", title: "Lead time (h)", type: "number", format: "number:1" }, ...]
  * type: text | number | integer | currency | percent | date | datetime | boolean
+ * Without a type, the first value of the column decides. A value that does not fit the type stays text.
  * Excel gets real typed cells (numbers stay numbers, dates are dates with a date format), so sorting,
  * filtering and formulas work. CSV uses the locale's separator (";" where "," is the decimal comma),
  * quotes a field where it has to, guards text a spreadsheet would run as a formula (csvLine.js),
@@ -33,13 +36,13 @@ const PLAIN_NUMBER = new Intl.NumberFormat("en-US", { useGrouping: false, maximu
 export function exportColumns(rows, definition) {
     const keys = columnsOf(rows);
     if (!Array.isArray(definition) || definition.length === 0) {
-        return keys.map((k) => ({ key: k, title: k, type: guessType(rows, k) }));
+        return keys.map((k) => ({ key: k, title: k, type: guessType(rows, k), guessed: true }));
     }
     return definition
         .map((d) => (typeof d === "string" ? { field: d } : d))
         .map((d) => {
             const key = resolveColumn(d.field, keys);
-            return key === undefined ? null : { key, title: d.title || d.field, type: (d.type || guessType(rows, key)).toLowerCase(), format: d.format };
+            return key === undefined ? null : { key, title: d.title || d.field, type: (d.type || guessType(rows, key)).toLowerCase(), guessed: !d.type, format: d.format };
         })
         .filter(Boolean);
 }
@@ -56,15 +59,38 @@ function guessType(rows, key) {
         if (typeof v === "boolean") {
             return "boolean";
         }
-        if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
+        if (typeof v === "string" && v[10] === "T" && ISO_DATE_TIME.test(v)) {
             return "datetime";
         }
-        if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+        if (typeof v === "string" && ISO_DAY.test(v)) {
             return "date";
         }
         return "text";
     }
     return "text";
+}
+
+const NUMBER_TYPES = ["number", "integer", "currency", "percent"];
+const DATE_TYPES = ["date", "datetime"];
+// 12, -5, 1.50, but not 007: in a column whose type is guessed, that is a name and no number
+const PLAIN_DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+// no two parts of the pattern can take the same digits: a very long text is refused as fast as it is read
+const ANY_DECIMAL = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
+// JavaScript and Excel keep 15 digits of every number
+const EXACT_DIGITS = 15;
+const digitsOf = (text) => text.replace(/\D/g, "").replace(/^0+/, "").length;
+
+/**
+ * The value as a number for a column of numbers, or null when it stays text: blanks, 0x1F, and digits a number
+ * would change. A type the app names takes more: 007 is 7 there, and a long fraction is rounded.
+ */
+function numberOf(value, column) {
+    if (typeof value === "number") return Number.isNaN(value) ? null : value;
+    const text = typeof value === "string" ? value.trim() : "";
+    if (!(column.guessed ? PLAIN_DECIMAL : ANY_DECIMAL).test(text)) return null;
+    if (digitsOf(column.guessed ? text : text.split(/[.e]/i)[0]) > EXACT_DIGITS) return null;
+    const n = Number(text);
+    return Number.isFinite(n) ? n : null;
 }
 
 /** The decimal mark a locale writes with Latin digits, the only ones a CSV's numbers have. */
@@ -80,19 +106,28 @@ export function csvSeparator(locale) {
     return separatorFor(decimalMark(locale));
 }
 
+/**
+ * Whether a column's format may write the value, by what the format reads: a date format dates, any other one
+ * numbers. It would make a number or a date of every other text. 007 is a name here too (PLAIN_DECIMAL).
+ */
+function isFormattable(value, column) {
+    if (isDateFormat(column.format)) return typeof value === "number" ? !column.guessed : wallClock(value) !== null;
+    return !/^\s*[+-]?0\d/.test(value) && numberOf(value, { guessed: false }) !== null;
+}
+
 function csvText(value, column, locale, mark, formatResolver) {
     if (value === null || value === undefined || value === "") {
         return "";
     }
-    if (column.type === "number" || column.type === "integer" || column.type === "currency" || column.type === "percent") {
-        const n = typeof value === "number" ? value : Number(value);
-        if (!isNaN(n)) {
-            // a browser that does not know roundingPriority keeps 15 digits only
-            return Number.isSafeInteger(n) ? String(n) : PLAIN_NUMBER.format(n).replace(".", mark);
-        }
+    const plain = String(value).replace(BIDI_CONTROLS, "");
+    if (NUMBER_TYPES.includes(column.type)) {
+        const n = numberOf(value, column);
+        if (n === null) return plain;
+        // a browser that does not know roundingPriority keeps 15 digits only
+        return Number.isSafeInteger(n) ? String(n) : PLAIN_NUMBER.format(n).replace(".", mark);
     }
-    const format = column.format && formatResolver ? formatResolver(column.format, locale) : null;
-    return String(format ? format(value) : value).replace(BIDI_CONTROLS, "");
+    const format = column.format && formatResolver && isFormattable(value, column) ? formatResolver(column.format, locale) : null;
+    return format ? String(format(value)).replace(BIDI_CONTROLS, "") : plain;
 }
 
 /**
@@ -150,20 +185,38 @@ function cellRef(col, row) {
     return `${s}${row + 1}`;
 }
 
-// Excel serial date: days since 1899-12-30, local wall-clock time kept as written
-export function excelDate(value) {
-    // a date without a time ("2026-11-03") is a calendar day: JavaScript would read it as UTC midnight,
-    // which is the evening before west of UTC
-    const day = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
-    if (day) {
-        return Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) / 86400000 + 25569;
+// the value's date and time as written, as ms since 1970 in UTC; null for a text that is no ISO date, also
+// 03.11.2026, where JavaScript would swap day and month
+function wallClock(value) {
+    if (typeof value === "string") {
+        const day = ISO_DAY.exec(value.slice(0, 10));
+        const midnight = day ? new Date(`${day[0]}T00:00:00Z`) : null;
+        // 2026-02-30 is no day, and JavaScript would make it 2 March
+        if (!midnight || isNaN(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day[0]) return null;
+        // a date without a time is a calendar day, whatever the time zone
+        if (value.length === 10) return midnight.getTime();
+        if (!ISO_DATE_TIME.test(value)) return null;
+    } else if (typeof value !== "number" && !(value instanceof Date)) {
+        return null;
     }
     const d = value instanceof Date ? value : new Date(value);
     if (isNaN(d.getTime())) {
         return null;
     }
-    const wall = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
-    return wall / 86400000 + 25569;
+    // Date.UTC would read the years 0 to 99 as 1900 to 1999
+    const wall = new Date(0);
+    wall.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+    return wall.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+}
+
+// before it, Excel counts a day that never was (29 February 1900), and it has no dates before 1900
+const EXCEL_FIRST_DAY = Date.UTC(1900, 2, 1);
+const EXCEL_END = Date.UTC(10000, 0, 1);
+
+// Excel serial date: days since 1899-12-30; null for what Excel has no date for, such as [datetime]::MinValue
+export function excelDate(value) {
+    const wall = wallClock(value);
+    return wall !== null && wall >= EXCEL_FIRST_DAY && wall < EXCEL_END ? wall / 86400000 + 25569 : null;
 }
 
 // Fixed style ids in styles.xml below; currencies get their own ids from CURRENCY_BASE on.
@@ -186,23 +239,24 @@ function stylesXml(currencies) {
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="${fmts.length}">${fmts.join("")}</numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs></styleSheet>`;
 }
 
-function cellXml(ref, value, type, style) {
+function cellXml(ref, value, column) {
+    const { type, style, guessed } = column;
     if (value === null || value === undefined || value === "") {
         return "";
     }
-    if (type === "boolean") {
+    if (type === "boolean" && (!guessed || typeof value === "boolean")) {
         return `<c r="${ref}" t="b"><v>${value ? 1 : 0}</v></c>`;
     }
-    if (type === "date" || type === "datetime") {
-        const serial = excelDate(value);
+    if (DATE_TYPES.includes(type)) {
+        const serial = guessed && typeof value === "number" ? null : excelDate(value);
         if (serial !== null) {
             return `<c r="${ref}" s="${style}"><v>${serial}</v></c>`;
         }
     }
-    if (["number", "integer", "currency", "percent"].includes(type)) {
-        const n = typeof value === "number" ? value : Number(value);
+    if (NUMBER_TYPES.includes(type)) {
+        const n = numberOf(value, column);
         // Excel has no number for Infinity: it stays text
-        if (Number.isFinite(n)) {
+        if (n !== null && Number.isFinite(n)) {
             return `<c r="${ref}" s="${style}"><v>${n}</v></c>`;
         }
     }
@@ -224,7 +278,7 @@ export function toXlsxBytes(rows, definition, sheetName = "Data") {
     });
     const header = `<row r="1">${columns.map((c, i) => `<c r="${cellRef(i, 0)}" t="inlineStr" s="${STYLE.header}"><is><t>${xmlEscape(c.title)}</t></is></c>`).join("")}</row>`;
     const body = rows
-        .map((row, r) => `<row r="${r + 2}">${columns.map((c, i) => cellXml(cellRef(i, r + 1), row ? row[c.key] : null, c.type, c.style)).join("")}</row>`)
+        .map((row, r) => `<row r="${r + 2}">${columns.map((c, i) => cellXml(cellRef(i, r + 1), row ? row[c.key] : null, c)).join("")}</row>`)
         .join("");
     const widths = columns
         .map((c, i) => {

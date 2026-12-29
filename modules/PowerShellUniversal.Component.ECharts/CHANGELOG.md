@@ -5,10 +5,32 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- One chart can take its own `--psu-chart-*` values, by `-ClassName` or `-Style`, also a trend colour per mode ([#716](https://github.com/eizedev/powershell-universal-components/issues/716), [#520](https://github.com/eizedev/powershell-universal-components/issues/520)).
+
+### Changed
+
+- **Breaking:** the module supports PowerShell Universal 2026.3 and 2027.1, no longer 2026.2 ([compatibility](https://powershell-universal-components.eize.dev/compatibility/#psu)).
+  - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
+  - What to do: update PowerShell Universal to 2026.3 or later, or stay on version 0.5.1 of this module, which gets no more fixes.
+- `-NoToolbox` is now called `-NoToolbar`, as in the other modules. The old name keeps working.
+- `--psu-chart-*` values set on a part of the page, not on `:root`, now reach the charts in it. They had no effect before ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
+
 ### Fixed
 
 - The formats `date`, `datetime` and `time` show a number that is no date, such as .NET ticks, as it is. It kept the whole chart from showing.
 - A format with more than 20 decimals, such as `number:101`, shows 20. It kept the whole chart from showing.
+- A date without a time, such as `2026-12-29`, no longer shows one day early west of Greenwich, also in `-MarkArea` and `-Breaks` ([#731](https://github.com/eizedev/powershell-universal-components/issues/731), [#746](https://github.com/eizedev/powershell-universal-components/issues/746)).
+- The XLSX export makes a date only of a date value or a text such as `2026-11-03`. `Phase 2`, `03.11.2026` and dates before March 1900 stay text ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
+- In an exported column of numbers, blanks, `0x1F` and more than 15 digits stay text. `007` does unless the column has a number type ([#586](https://github.com/eizedev/powershell-universal-components/issues/586)).
+- In the CSV export, a `format` of `-ExportColumns` leaves a value it cannot read as it is. `0x1F` became 31 and `Phase 2` a date.
+- `-TooltipMode` works in a command of another module that copies the parameters of `New-UDEChart` ([#519](https://github.com/eizedev/powershell-universal-components/issues/519)).
+- A `candlestick` chart shows `[datetime]` values in `-X` as dates instead of `2026-08-10T00:00:00.0000000`, and follows `-XFormat` ([#423](https://github.com/eizedev/powershell-universal-components/issues/423)).
+- A `candlestick` chart with `-Zoom Inside` has no slider, and one with `-Zoom Slider` no wheel zoom ([#560](https://github.com/eizedev/powershell-universal-components/issues/560)).
+- The slider of a `candlestick` chart without `-Volume` no longer covers the dates.
 
 ## [0.5.1] - 2026-12-23
 
@@ -40,8 +62,11 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Changed
 
-- **Breaking:** the legend name of a `-Trend Linear` line follows `-Locale` or the browser's language; see
-  [Upgrading](https://powershell-universal-components.eize.dev/upgrading/#echarts) ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+- **Breaking:** the legend name of a `-Trend Linear` line follows `-Locale` or the browser's language
+  ([#367](https://github.com/eizedev/powershell-universal-components/issues/367)).
+  - Who is affected: an app with a `-ColorMap` entry or an `-OnLegendChange` handler that names a trend line, in a
+    language whose text is not "trend", such as "Sales (tendance)" in French instead of "Sales (trend)".
+  - What to do: name the trend line in that language, set `-TrendName`, or set `-Locale en-US` to keep the English name.
 - `-Options` wins over the narrow layout at every width ([#381](https://github.com/eizedev/powershell-universal-components/issues/381)).
 - A series id set with `-Options` becomes the start of the series' id ([#385](https://github.com/eizedev/powershell-universal-components/issues/385)).
 - Waterfall totals, gauge arcs without `-Thresholds`, "no data" text, funnel label lines, axis breaks and gantt bar text take
@@ -271,7 +296,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Labels inside funnel stages, pie slices, treemap tiles and sunburst rings take dark or white text,
   whichever contrasts more with the fill, so they stay readable on palettes with dark and light colours.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.0...HEAD
+[0.6.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.1...PowerShellUniversal.Component.ECharts-v0.6.0
 [0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.0...PowerShellUniversal.Component.ECharts-v0.5.1
 [0.5.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.4.0...PowerShellUniversal.Component.ECharts-v0.5.0
 [0.4.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.3.1...PowerShellUniversal.Component.ECharts-v0.4.0

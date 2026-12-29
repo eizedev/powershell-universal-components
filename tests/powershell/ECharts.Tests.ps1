@@ -30,7 +30,7 @@ Describe 'New-UDEChart' {
     It 'sends each parameter given under its camelCase name: a choice in lower case, anything else as it is' {
         # every parameter, read from the command: a value it accepts (a ValidateSet's first choice, a
         # number in a ValidateRange, a format name), and the prop it must arrive as
-        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbox', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange', 'TrendStyle', 'ParetoStyle'
+        $converted = 'Id', 'Data', 'Type', 'ColorMap', 'LightTheme', 'DarkTheme', 'TooltipMode', 'Undirected', 'NoToolbar', 'NoExport', 'NoFullscreen', 'OnClick', 'OnSelect', 'OnZoom', 'OnLegendChange', 'TrendStyle', 'ParetoStyle'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters
         foreach ($p in (Get-Command New-UDEChart).Parameters.Values | Where-Object { $_.Name -notin $converted -and $_.Name -notin $common }) {
             $set = $p.Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
@@ -71,6 +71,11 @@ Describe 'New-UDEChart' {
         $c.onSelect.RegisteredId | Should -Be 'clicky-onSelect'
         $c.onLegendChange.RegisteredId | Should -Be 'clicky-onLegendChange'
         $c.ContainsKey('onZoom') | Should -BeFalse
+    }
+    It 'registers no endpoint when a value is wrong' {
+        $click = [Endpoint]::new({ 'x' })
+        { New-UDEChart -Id 'wrong' -Data @() -OnClick $click -TooltipMode Hover } | Should -Throw '*TooltipMode*'
+        $click.RegisteredId | Should -BeNullOrEmpty
     }
     It 'rejects formats that are not a known name' {
         { New-UDEChart -Data @() -Format 'number;alert(1)' } | Should -Throw
@@ -238,6 +243,49 @@ Describe '-TooltipMode' {
         { New-UDEChart -Data @() -TooltipMode @{ lines = 'Axis' } } | Should -Throw '*not a chart type*'
         { New-UDEChart -Data @() -TooltipMode @{ line = 'All' } } | Should -Throw '*Auto, Item, Axis, None*'
     }
+    It 'works in a command of another module that copies the parameter with its attributes' {
+        $wrapper = New-Module -Name Wrapper -ScriptBlock {
+            function Get-WrappedChart {
+                [CmdletBinding()] param()
+                dynamicparam {
+                    $copied = [System.Management.Automation.RuntimeDefinedParameterDictionary]::new()
+                    foreach ($name in 'Type', 'TooltipMode') {
+                        $p = (Get-Command New-UDEChart).Parameters[$name]
+                        $copied[$name] = [System.Management.Automation.RuntimeDefinedParameter]::new($name, $p.ParameterType, $p.Attributes)
+                    }
+                    $copied
+                }
+                end { New-UDEChart -Data @() @PSBoundParameters }
+            }
+        }
+        try {
+            (Get-WrappedChart -Type bar -TooltipMode Axis).tooltipMode | Should -Be 'axis'
+            (Get-WrappedChart -Type bar -TooltipMode @{ bar = 'Item' }).tooltipMode['bar'] | Should -Be 'item'
+            { Get-WrappedChart -Type bar -TooltipMode Hover } | Should -Throw "*TooltipMode*use Auto, Item, Axis, None*" -ErrorId 'ParameterArgumentValidationError*'
+        }
+        finally { Remove-Module -ModuleInfo $wrapper }
+    }
+    It 'works with a prefix and inside another module, and a wrong value does not end the script' {
+        # a process of its own: the module is imported in another way than for the other tests
+        $script = Join-Path $TestDrive 'outer.ps1'
+        Set-Content -LiteralPath $script -Value {
+            param($Repo, $Module)
+            . (Join-Path $Repo 'build' 'Add-EndpointType.ps1')
+            $null = New-Module -Name Outer -ArgumentList $Module -ScriptBlock {
+                param($Path)
+                $charts = Import-Module $Path -Prefix My -PassThru
+                & $charts { $Script:AssetId = 'asset-under-test' }
+                function Get-OuterMode {
+                    New-MyUDEChart -Data @() -TooltipMode Hover
+                    (New-MyUDEChart -Data @() -TooltipMode @{ bar = 'Item' }).tooltipMode['bar']
+                }
+            } | Import-Module
+            Get-OuterMode
+        }
+        $answer = pwsh -NoProfile -File $script $script:repo.Path $script:module.Path 2>$null | Select-Object -Last 1
+        $answer | Should -Be 'item'
+        { New-UDEChart -Data @() -TooltipMode @('Item', 'Axis') } | Should -Throw '*is a mode name*'
+    }
     It 'takes the central default from $PSDefaultParameterValues, and the chart''s own value wins' {
         $PSDefaultParameterValues['New-UDEChart:TooltipMode'] = @{ bar = 'Axis' }
         try {
@@ -245,5 +293,18 @@ Describe '-TooltipMode' {
             (New-UDEChart -Data @() -Type bar -TooltipMode Item).tooltipMode | Should -Be 'item'
         }
         finally { $PSDefaultParameterValues.Remove('New-UDEChart:TooltipMode') }
+    }
+}
+
+Describe '-NoToolbar' {
+    It 'hides the toolbox, also by its older name and as a default for every chart' {
+        (New-UDEChart -Data @()).toolbox | Should -BeTrue
+        (New-UDEChart -Data @() -NoToolbar).toolbox | Should -BeFalse
+        (New-UDEChart -Data @() -NoToolbox).toolbox | Should -BeFalse
+        foreach ($name in 'NoToolbar', 'NoToolbox') {
+            $PSDefaultParameterValues["New-UDEChart:$name"] = $true
+            try { (New-UDEChart -Data @()).toolbox | Should -BeFalse -Because $name }
+            finally { $PSDefaultParameterValues.Remove("New-UDEChart:$name") }
+        }
     }
 }

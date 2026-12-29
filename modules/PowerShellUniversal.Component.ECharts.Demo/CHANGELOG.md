@@ -5,6 +5,16 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- Two charts on the Technical page: one in the colours of the app, one in its own ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
+
+### Changed
+
+- Requires PowerShellUniversal.Component.ECharts 0.6.0, which supports PowerShell Universal 2026.3 and 2027.1.
+
 ### Fixed
 
 - The components show English texts and formats in every browser, like the rest of the app ([#614](https://github.com/eizedev/powershell-universal-components/issues/614)).
@@ -96,7 +106,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 - `New-UDEChartShowcase`: the showcase app of PowerShellUniversal.Component.ECharts as a module.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.5.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.6.0...HEAD
+[0.6.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.5.1...PowerShellUniversal.Component.ECharts.Demo-v0.6.0
 [0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.5.0...PowerShellUniversal.Component.ECharts.Demo-v0.5.1
 [0.5.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.4.0...PowerShellUniversal.Component.ECharts.Demo-v0.5.0
 [0.4.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.3.0...PowerShellUniversal.Component.ECharts.Demo-v0.4.0

@@ -1,3 +1,5 @@
+import { dateMs } from "./isoDate.js";
+
 /*
  * Named value formats. PowerShell cannot send functions, so labels, axes, tooltips and exports refer
  * to a format by name and this registry turns the name into a function. A name never runs as code.
@@ -25,6 +27,11 @@ export function parseFormat(spec) {
     return { name: name.trim().toLowerCase(), arg: arg === undefined ? undefined : arg.trim() };
 }
 
+/** Whether a format name reads dates; every other one reads numbers, or leaves the text as it is. */
+export function isDateFormat(spec) {
+    return ["date", "datetime", "time"].includes(parseFormat(spec)?.name);
+}
+
 function toNumber(value) {
     if (value === null || value === undefined || value === "") {
         return NaN;
@@ -33,7 +40,7 @@ function toNumber(value) {
 }
 
 function toDate(value) {
-    const d = value instanceof Date ? value : new Date(value);
+    const d = value instanceof Date ? value : new Date(typeof value === "string" ? dateMs(value) : value);
     return isNaN(d.getTime()) ? null : d;
 }
 

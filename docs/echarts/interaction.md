@@ -12,12 +12,12 @@ iPhone Safari).
 
 | Parameter | Effect |
 | --- | --- |
-| `-Zoom Auto \| Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none; `Auto` (default): wheel/drag, plus a slider where there is much to scroll, such as a time axis or more than 60 categories. Not every chart type zooms |
+| `-Zoom Auto \| Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none; `Auto` (default): wheel/drag, plus a slider where there is much to scroll, such as a time axis, more than 60 categories or a candlestick chart. Not every chart type zooms |
 | `-ZoomAxis X \| Y \| Both` | zoom along the data (X) or the value axis (Y); with Both, Shift + wheel zooms Y |
 | `-Brush` | select a range with the mouse (toolbox button) |
 | `-Group <name>` | charts with the same group share tooltip, zoom and legend |
-| `-NoToolbox`, `-NoExport`, `-NoFullscreen` | hide the toolbox, its CSV/Excel buttons or the full screen button |
-| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format` |
+| `-NoToolbar` (also `-NoToolbox`), `-NoExport`, `-NoFullscreen` | hide the toolbox, its CSV/Excel buttons or the full screen button |
+| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format`. Without a type, the first value of the column decides, and what does not fit stays text |
 | `-ExportFileName` | the file name of CSV, Excel and PNG exports |
 
 ## Events
@@ -70,7 +70,9 @@ A click on a job of a gantt chart that opens a window with its last runs:
 
 ```powershell
 New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -OnClick {
-    $job = $EventData.row
+    # the click comes from the browser: take the job from the server's own list
+    $job = $jobs | Where-Object { $_.Server -eq $EventData.row.Server -and $_.Job -eq $EventData.row.Job } | Select-Object -First 1
+    if (-not $job) { return }
     $runs = Get-BackupRun -Server $job.Server -Job $job.Job   # your own command, one row per night
     Show-UDModal -FullWidth -MaxWidth md -Header { New-UDTypography -Text "$($job.Server): $($job.Job)" } -Content {
         New-UDEChart -Data $runs -Type bar -X Night -Y Minutes -MarkLine average -MarkPoint max, min -Trend Linear

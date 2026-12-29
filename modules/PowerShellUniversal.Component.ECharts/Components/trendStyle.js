@@ -31,7 +31,7 @@ const asLineStyle = (style) => ({ ...(style.dash !== undefined ? { type: style.d
  * The option with its trend lines styled.
  *   option   the option buildOption made (option.color is -Palette, over the theme's palette)
  *   palette  the theme's colours; tokens trendStyle() of themes.js; props the chart's props
- *   rootPx   the page's root font size for rem and em (themes.js pageTheme reads it once per draw)
+ *   rootPx   the page's root font size for rem and em (themes.js drawnTheme reads it once per draw)
  */
 export function styleTrends(option, palette, tokens, props = {}, rootPx = rootFontSize()) {
     const series = Array.isArray(option && option.series) ? option.series : [];

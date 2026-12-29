@@ -72,6 +72,13 @@ function watchPage(onChange) {
 // one watch per module bundle, shared by all its components (themeWatch.js)
 const watch = createThemeWatch({ read: readPsuTheme, start: watchPage });
 
+/**
+ * Calls the listener after every change of the page's stylesheets or mode, also one that sets a class of one
+ * component only. It hears them while a component of the bundle uses usePsuTheme.
+ * @returns {() => void} stops it
+ */
+export const onPageStyles = watch.onCheck;
+
 /*
  * Re-renders the caller whenever PSU switches between light and dark, and when a stylesheet that
  * loads, is removed or is rewritten after the first render changes the theme's colours or the

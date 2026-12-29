@@ -151,9 +151,11 @@ function New-UDEChart {
     .PARAMETER Width
         CSS width. Default: 100%.
     .PARAMETER ClassName
-        CSS class of the chart's outer element, as on PSU's own components.
+        CSS class of the chart's outer element, as on PSU's own components. A class that sets
+        --psu-chart-* properties styles this chart only.
     .PARAMETER Style
-        CSS styles of the chart's outer element, e.g. @{ marginTop = '8px'; border = '1px solid #ccc' }.
+        CSS styles of the chart's outer element, e.g. @{ marginTop = '8px'; border = '1px solid #ccc' },
+        or --psu-chart-* properties for this chart only, e.g. @{ '--psu-chart-1' = '#7b1fa2' }.
     .PARAMETER Theme
         Auto (follows the app's light/dark switch), Light or Dark.
     .PARAMETER LightTheme
@@ -324,14 +326,14 @@ function New-UDEChart {
         Use with -Height, e.g. 60px.
     .PARAMETER Zoom
         Auto (default: mouse wheel and drag; plus a slider with a preview of the data on time axes and
-        with more than 60 categories), Inside (wheel and drag only), Slider, Both or None.
+        candlestick charts, and with more than 60 categories), Inside (wheel and drag only), Slider, Both or None.
     .PARAMETER ZoomAxis
         X (default: along the data), Y (the value axis, to look into small values next to large ones)
         or Both. With Both the mouse wheel zooms X, Shift + wheel zooms Y.
     .PARAMETER Brush
         Select a range with the mouse (toolbox button); fires -OnSelect.
-    .PARAMETER NoToolbox
-        Hide the toolbox.
+    .PARAMETER NoToolbar
+        Hide the toolbox, the buttons at the top right of the chart. The older name -NoToolbox works too.
     .PARAMETER NoExport
         Hide the CSV and Excel buttons.
     .PARAMETER NoFullscreen
@@ -341,7 +343,8 @@ function New-UDEChart {
         Columns of the CSV/Excel export, in order: names, or hashtables
         @{ field = 'leadTime'; title = 'Lead time (h)'; type = 'number'; format = 'number:1' }
         with type text, number, integer, currency, percent, date, datetime or boolean. Default: all
-        columns of -Data with their types guessed.
+        columns of -Data. Without a type, the first value of the column decides, and a value that does
+        not fit stays text. A date is a date value or a text such as 2026-11-03.
     .PARAMETER EventColumns
         Columns of the data row that events send back to the server ($EventData.row of a click, the rows
         of a parallel selection). Default: the whole row. Keeps messages small with wide rows; it does
@@ -460,7 +463,8 @@ function New-UDEChart {
         [string]$TooltipTemplate,
         # tab completion for the mode names; the third argument is the word typed so far
         [ArgumentCompleter({ $word = $args[2]; 'Auto', 'Item', 'Axis', 'None' | Where-Object { $_ -like "$word*" } })]
-        [ValidateScript({ Test-UDEChartTooltipMode -TooltipMode $_ })][object]$TooltipMode,
+        # checked in the body: a command of another module that copies the attributes cannot call a private function
+        [object]$TooltipMode,
         [ValidateSet('Linear', 'MovingAverage')][string]$Trend,
         [ValidateRange(1, 10000)][int]$Forecast,
         [Nullable[double]]$TrendTarget,
@@ -516,7 +520,7 @@ function New-UDEChart {
         [ValidateSet('Auto', 'Inside', 'Slider', 'Both', 'None')][string]$Zoom = 'Auto',
         [ValidateSet('X', 'Y', 'Both')][string]$ZoomAxis = 'X',
         [switch]$Brush,
-        [switch]$NoToolbox,
+        [Alias('NoToolbox')][switch]$NoToolbar,
         [switch]$NoExport,
         [switch]$NoFullscreen,
         [object[]]$ExportColumns,
@@ -537,14 +541,13 @@ function New-UDEChart {
     if (-not $Script:AssetId) {
         throw 'PowerShellUniversal.Component.ECharts: the JavaScript bundle (index.<hash>.bundle.js) was not found next to the module, or the module was imported outside PowerShell Universal.'
     }
-    # The steps: register the event handlers; the props every chart has, then those of the parameters
-    # given; a warning for each parameter the chart type or -Trend ignores; the handlers' props last.
-    $events = Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
+    # The steps: the props every chart has, then those of the parameters given; a warning for each parameter
+    # the chart type or -Trend ignores; the event handlers last, so a wrong value registers none.
     # the parameters with a default go on their own: $PSBoundParameters holds only those the caller gave
     $props = New-UDEChartProp -Bound $PSBoundParameters -Data $Data -Id $Id -Type $Type -Height $Height -Theme $Theme -Zoom $Zoom -ZoomAxis $ZoomAxis -Renderer $Renderer -GaugeStyle $GaugeStyle -XAxisType $XAxisType
-    $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
+    $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data'] -Cmdlet $PSCmdlet
     Write-UDEChartTypeWarning -Bound $PSBoundParameters -Type $Type
     Write-UDEChartTrendWarning -Bound $PSBoundParameters -Type $Type
-    $props += $events
+    $props += Register-UDEChartEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
     $props
 }

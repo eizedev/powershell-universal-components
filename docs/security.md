@@ -56,7 +56,7 @@ and Gantt modules writes a `'` where a text could run as a formula:
 A text with the file's own separator stands in double quotes. A spreadsheet that is told to ignore them, or to
 split at another character such as a blank, can still find a formula.
 
-Number columns stay numbers. Both exports leave out invisible characters that change the text direction. The
+Number columns stay numbers; a text there that is no number, such as `0x1F`, or an integer with more than 15 digits stays text. Both exports leave out invisible characters that change the text direction. The
 XLSX export keeps the texts above as they are. It leaves out characters the format does not allow and cuts a text at 32,767 characters,
 the most an Excel cell holds.
 

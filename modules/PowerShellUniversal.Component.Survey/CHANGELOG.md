@@ -7,6 +7,7 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ### Changed
 
+- No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 - In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
 - Body text grows with an app that sets a larger font.
 - The code that calls the app's scripts and waits for their answer is now shared with the tour module; forms behave as before.

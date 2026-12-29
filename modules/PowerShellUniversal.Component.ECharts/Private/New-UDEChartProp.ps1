@@ -43,7 +43,7 @@ function New-UDEChartProp {
         theme      = $Theme.ToLowerInvariant()
         zoom       = $Zoom.ToLowerInvariant()
         renderer   = $Renderer.ToLowerInvariant()
-        toolbox    = -not $Bound['NoToolbox']
+        toolbox    = -not $Bound['NoToolbar']
         export     = -not $Bound['NoExport']
         fullscreen = -not $Bound['NoFullscreen']
         stacked    = [bool]$Bound['Stacked']
