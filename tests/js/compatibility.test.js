@@ -29,14 +29,21 @@ test("the PowerShell versions on the compatibility page are the manifests' Power
     assert.deepEqual(versions, Object.fromEntries(modules.map((name) => [name, named[name] ?? others])), "raise the version in docs/compatibility.md and the manifest together");
 });
 
-test("the start page's Requirements name the versions of the compatibility page", () => {
+test("the compatibility page has a row with PSU lines and tested versions for every component module", () => {
     const page = readFileSync(new URL("docs/compatibility.md", root), "utf8");
-    const psu = /^\| PowerShell Universal \| (\S+) and (\S+) \|/m.exec(page);
+    const rows = [...page.matchAll(/^\| (\w+) \| (\d{4}\.\d.*?) \| (\d{4}\.\d+\.\d+.*?) \|$/gm)];
+    const modules = readdirSync(new URL("modules/", root)).map((name) => /^PowerShellUniversal\.Component\.(\w+)$/.exec(name)?.[1]).filter(Boolean);
+    assert.ok(modules.length > 0, "no modules found");
+    assert.deepEqual(rows.map(([, name]) => name).sort(), modules.sort(), "docs/compatibility.md, PowerShell Universal: one row per component module");
+    for (const [, name, lines, tested] of rows) {
+        assert.deepEqual(tested.match(/\d{4}\.\d+(?=\.\d)/g), lines.match(/\d{4}\.\d+/g), `docs/compatibility.md, ${name}: a tested version for each supported line`);
+    }
+});
+
+test("the start page's Requirements name the PowerShell versions of the compatibility page", () => {
     const { words } = powershellRow();
-    assert.ok(psu, "docs/compatibility.md: the PowerShell Universal row is not found");
     const start = readFileSync(new URL("docs/index.md", root), "utf8");
     const requirements = start.slice(start.indexOf("\n## Requirements\n"), start.indexOf("\n## ", start.indexOf("\n## Requirements\n") + 1));
-    assert.ok(requirements.includes(`PowerShell Universal ${psu[1]} or ${psu[2]}`), `docs/index.md, Requirements: name PowerShell Universal ${psu[1]} or ${psu[2]}`);
     assert.ok(requirements.replace(/\s+/g, " ").includes(`PowerShell ${words}`), `docs/index.md, Requirements: name PowerShell ${words}`);
 });
 
