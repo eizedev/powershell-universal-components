@@ -34,14 +34,20 @@ jobs:
       - run: echo "CI runs for this event."
 
   changes:
-    # Decides whether the browser tests run. A pull request skips them when it changes only Markdown that
-    # the site does not show (NOT_ON_SITE). Every other file runs them, a page in docs/ too, and a renamed
-    # file counts with both names. They also run when the files cannot be read, or are more than the 3000
-    # GitHub lists, and on every push to main: a release needs the full run of its commit
+    # Decides whether the browser tests run. They are skipped when only Markdown changed that the site
+    # does not show (NOT_ON_SITE). Every other file runs them, a page in docs/ too, and a renamed file
+    # counts with both names. They also run when the files cannot be read, or are as many as GitHub lists.
+    # - A pull request: its own files, at most 3000.
+    # - A push to main: every file since the newest green push run, not since the commit before. That
+    #   one can be untested: its run failed, was cancelled or still runs. So a green run, which a release
+    #   needs for its commit, always means that this code passed the browser tests, here or in the run
+    #   it was compared with. GitHub lists at most 300 files of a comparison
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
+      contents: read
       pull-requests: read
     outputs:
       browser: ${{ steps.files.outputs.browser }}
@@ -54,9 +60,18 @@ jobs:
           CHANGED: ${{ github.event.pull_request.changed_files }}
           NOT_ON_SITE: '^([^/]+|\.github/.+|modules/[^/]+/(README|CHANGELOG|AGENTS))\.md$'
         run: |
+          changed_files() {
+            if [ -n "$PR" ]; then
+              [ "$CHANGED" -le 3000 ] &&
+                gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)'
+            else
+              tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') &&
+                [ -n "$tested" ] &&
+                gh api "repos/$GITHUB_REPOSITORY/compare/$tested...$GITHUB_SHA" --jq 'if .status == "ahead" and (.files | length) < 300 then .files[] | .filename, (.previous_filename // empty) else error("no complete list of files since the last green run") end'
+            fi
+          }
           browser=true
-          if [ -n "$PR" ] && [ "$CHANGED" -le 3000 ] &&
-            files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') &&
+          if files=$(changed_files) &&
             [ "$(printf '%s\n' "$files" | grep -cvE "$NOT_ON_SITE")" = 0 ]; then
             browser=false
           fi
