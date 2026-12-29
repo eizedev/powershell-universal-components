@@ -38,8 +38,8 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
 [eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
 `docs/site/examples.ps1`, for the event calendar in `docs/site/examples-eventcalendar.ps1`, whose dates
-follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, for the media module in `docs/site/examples-media.ps1`, for the Gantt chart in `docs/site/examples-gantt.ps1`, and for the tour in `docs/site/examples-tour.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey`, `New-UDGantt`, `New-UDTour` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, for the media module in `docs/site/examples-media.ps1`, for the Gantt chart in `docs/site/examples-gantt.ps1`, for the tour in `docs/site/examples-tour.ps1`, and for the barcode in `docs/site/examples-barcode.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey`, `New-UDGantt`, `New-UDTour`, `New-UDBarcode` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -86,6 +86,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The media showcase screenshots (`media-showcase-*`; the README and the start page use `media-showcase-start-*`), its coverflow carousel alone for the README and the start page (`media-carousel-*`), and what a reader sees after a click (`media-video-*`, `media-full-size-*`, `media-compare-*`) | `PSU_MEDIA_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDMediaShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The Gantt chart alone for the README, the start page and its own pages (`gantt-*`), and a page of its showcase app (`gantt-showcase-*`) | `PSU_GANTT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDGanttShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The tour showcase screenshots (`tour-showcase-*`), also in the README and on the start page | `PSU_TOUR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDTourShowcase` on a PSU instance, without the panels with its code, light and dark, into `docs/assets/`. |
+| The barcode showcase screenshots (`barcode-showcase-*`), also in the README and on the start page, and a code with its menu open (`barcode-save-*`) | `PSU_BARCODE_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDBarcodeShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -98,6 +99,7 @@ $env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/ps
 $env:PSU_MEDIA_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-media-demo.spec   # New-UDMediaShowcase
 $env:PSU_GANTT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-gantt-demo.spec   # New-UDGanttShowcase
 $env:PSU_TOUR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-tour-demo.spec   # New-UDTourShowcase
+$env:PSU_BARCODE_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-barcode-demo.spec   # New-UDBarcodeShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 

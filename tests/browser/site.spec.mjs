@@ -50,6 +50,11 @@ function examplesState(page) {
         if (el.querySelector(".udmd")) return { id, media: true };
         // the Gantt chart: drawn once its first bar is there
         if (el.querySelector(".udgt")) return el.querySelector(".udgt .wx-bar") ? { id, gantt: true } : { id, pending: true };
+        // a barcode: drawn at once
+        if (el.querySelector(".udbarcode")) {
+            const picture = el.querySelector(".udbarcode-picture");
+            return { id, barcode: true, drawn: Boolean(picture?.querySelector("path") && picture.getBoundingClientRect().height) };
+        }
         // the small page an example of the tour module explains
         if (el.querySelector(".psu-parts")) {
             return { id, tour: true, parts: el.querySelectorAll(".psu-parts > *").length };
@@ -120,7 +125,7 @@ async function saveView(report, name) {
 }
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"], ["/gantt/", "gantt"], ["/tour/", "tour"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"], ["/gantt/", "gantt"], ["/tour/", "tour"], ["/barcode/", "barcode"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -137,9 +142,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(8);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media", "gantt", "tour"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(8);
+    expect(count).toBe(9);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media", "gantt", "tour", "barcode"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(9);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -565,6 +570,10 @@ test("every example on every page renders and draws values, without errors", asy
         for (const e of await examplesState(page)) {
             shown.add(e.id);
             if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour) continue;
+            if (e.barcode) {
+                expect(e.drawn, `${path} ${e.id} draws a code`).toBe(true);
+                continue;
+            }
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);

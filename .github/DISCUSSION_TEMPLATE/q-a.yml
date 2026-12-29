@@ -22,6 +22,7 @@ body:
       label: Module
       description: A showcase app belongs to its module.
       options:
+        - Barcode
         - ECharts
         - Pivot
         - EventCalendar

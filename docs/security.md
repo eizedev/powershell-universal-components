@@ -82,9 +82,11 @@ the most an Excel cell holds.
 - **Gantt** calls only its app's own script blocks (events, `-LoadTasks`, `-LoadChildren`, `-DetailContent`); links in
   the detail panel open when a reader clicks them.
 - **Tour** calls only the PSU server. An app's own `-Content` can load more, such as pictures.
+- **Barcode** draws in the browser, and no content of a code leaves it. The browser loads a `-Logo` from the PSU server and from the
+  addresses in `-AllowedUrl` only; an allowed server may redirect elsewhere.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt and tour showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt, tour and barcode showcases make none.
 
 ## Each module
 
@@ -96,3 +98,4 @@ the most an Excel cell holds.
 - [Media: where pictures may come from](media/pictures.md#where-pictures-may-come-from)
 - [Gantt: security](gantt/events.md#security)
 - [Tour: security](tour/events.md#security)
+- [Barcode: security](barcode/use.md#security)

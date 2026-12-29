@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, and guided tours.
+description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, guided tours, and QR codes and barcodes.
 ---
 
 # Components for PowerShell Universal apps
@@ -23,6 +23,7 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
 - [**Gantt**](gantt/index.md)<br>`New-UDGantt`: a plan with dependencies and a roadmap that readers can edit.
 - [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
+- [**Barcode**](barcode/index.md)<br>`New-UDBarcode`: QR codes and barcodes for links, labels and parcels, with your logo.
 
 </div>
 
@@ -244,6 +245,33 @@ After the tour, hints point at what is new, and a checklist keeps the first step
 
 [Tour overview](tour/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](tour/demo.md){ .md-button }
+
+## Barcode
+
+`New-UDBarcode` shows QR codes and barcodes, on [bwip-js](https://github.com/metafloor/bwip-js): a link a phone opens,
+a serial number for a hand scanner, a label for a parcel. With your logo and colours, to save as PNG or SVG.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Barcode
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode).
+
+![The app in the light theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-light.png#only-light)
+![The app in the dark theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-dark.png#only-dark)
+
+From a tiny DataMatrix to a GS1 code for trade, there are 16 types:
+
+![The app in the light theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-light.png#only-light)
+![The app in the dark theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-dark.png#only-dark)
+
+A content the type cannot hold, such as an umlaut in Code 128, is refused before a wrong label is printed:
+
+![The app in the light theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-light.png#only-light)
+![The app in the dark theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-dark.png#only-dark)
+
+[Barcode overview](barcode/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](barcode/demo.md){ .md-button }
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

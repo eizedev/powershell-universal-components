@@ -2,6 +2,8 @@ import { zipSync, strToU8 } from "fflate";
 import { columnsOf, resolveColumn } from "./columns.js";
 import { guardedFirstLine, guardedLine } from "./csvLine.js";
 
+export { download, safeFileName } from "./download.js";
+
 /*
  * Export of the data behind a component as CSV or Excel (.xlsx), built in the browser. Shared by the
  * modules that offer an export; each compiles it into its own bundle.
@@ -251,23 +253,4 @@ export function toXlsxBytes(rows, definition, sheetName = "Data") {
         zipped[name] = strToU8(text);
     }
     return zipSync(zipped, { level: 6 });
-}
-
-// Offers a file to the browser for download.
-export function download(fileName, data, mime) {
-    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function safeFileName(name, fallback = "export") {
-    // eslint-disable-next-line no-control-regex -- matches control characters on purpose, to remove them
-    const clean = String(name || fallback).replace(/[\\/:*?"<>|\u0000-\u001F]+/g, "_").trim();
-    return clean || fallback;
 }

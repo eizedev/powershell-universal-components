@@ -51,6 +51,12 @@
 // PSU_TOUR_DEMO_URL to the app on a PSU instance (New-UDTourShowcase). Only those are taken then:
 //
 //   PSU_TOUR_DEMO_URL=https://psu.example.com/tour node docs/site/screenshots.mjs
+//
+// The Barcode showcase app's pages for docs/barcode/, the README and the start page (barcode-showcase-*), and one code
+// with its open menu (barcode-save-*): set PSU_BARCODE_DEMO_URL to the app on a PSU instance (New-UDBarcodeShowcase).
+// Only those are taken then:
+//
+//   PSU_BARCODE_DEMO_URL=https://psu.example.com/barcode node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -67,6 +73,7 @@ const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const mediaDemo = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
 const ganttDemo = (process.env.PSU_GANTT_DEMO_URL || "").replace(/\/$/, "");
 const tourDemo = (process.env.PSU_TOUR_DEMO_URL || "").replace(/\/$/, "");
+const barcodeDemo = (process.env.PSU_BARCODE_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -761,6 +768,53 @@ async function tourDemoShots(browser) {
     }
 }
 
+// ---- the barcode showcase app on PSU -----------------------------------------------------------------
+// page, file name (without -light/-dark), height of the window, and what the reader did
+const BARCODE_SHOTS = [
+    ["devices", "barcode-showcase-assets", 800, async (page) => {
+        await page.getByRole("row", { name: /srv-db02/ }).getByRole("button", { name: "Label" }).click();
+        await expect(page.locator("#deviceName")).toHaveText("srv-db02");
+    }],
+    ["warehouse", "barcode-showcase-warehouse", 720, async () => {}],
+    ["types", "barcode-showcase-types", 1340, async () => {}],
+    ["try", "barcode-showcase-refused", 460, async (page) => {
+        await page.locator("#tryValue").fill("Müller");
+        await page.locator("#tryShow").click();
+        await expect(page.getByRole("alert")).toContainText("ASCII", { timeout: 15000 });
+    }],
+];
+
+async function barcodeShots(browser) {
+    for (const mode of ["light", "dark"]) {
+        for (const [path, name, height, prepare] of BARCODE_SHOTS) {
+            const page = await browser.newPage({ viewport: { width: 1280, height }, deviceScaleFactor: 2, locale: "en-US", reducedMotion: "reduce" });
+            try {
+                await page.goto(`${barcodeDemo}/${path}`);
+                await expect(page.locator(".udbarcode svg.udbarcode-picture").first()).toBeVisible({ timeout: 40000 });
+                await setTheme(page, mode);
+                await prepare(page);
+                await page.evaluate(() => document.activeElement.blur());
+                await page.mouse.move(4, height - 4);
+                await page.waitForTimeout(800);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+                if (path === "devices") {
+                    const code = page.locator(".udbarcode").first();
+                    await code.getByRole("button", { name: "Save as picture" }).click();
+                    const [picture, menu] = [await code.locator("svg.udbarcode-picture").boundingBox(), await code.getByRole("menu").boundingBox()];
+                    // without the name above the code and the barcode below it, over which the menu lies
+                    await page.evaluate(() => { for (const other of [document.querySelectorAll(".udbarcode")[1], document.getElementById("deviceName")]) other.style.visibility = "hidden"; });
+                    const clip = { x: picture.x - 24, y: picture.y - 24, width: picture.width + 48, height: menu.y + menu.height + 48 - picture.y };
+                    await page.screenshot({ path: `${out}barcode-save-${mode}.png`, clip, animations: "disabled" });
+                    console.log(`barcode-save-${mode}.png`);
+                }
+            } finally {
+                await page.close();
+            }
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
@@ -781,7 +835,8 @@ try {
         await ganttDemoShots(browser);
     }
     if (tourDemo) await tourDemoShots(browser);
-    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo && !tourDemo) await siteShots(browser);
+    if (barcodeDemo) await barcodeShots(browser);
+    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo && !tourDemo && !barcodeDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

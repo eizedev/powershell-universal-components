@@ -8,6 +8,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 ### Changed
 
 - The toolbar, the detail panel, the type filter and the export menu share their code with the new Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+- The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
 
 ### Fixed
 

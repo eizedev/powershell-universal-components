@@ -90,6 +90,15 @@ Describe 'Get-ThirdPartyNotice.ps1: the licences of the bundled packages' {
         (& $notice -Path $folder) -join "`n" | Should -Match 'blob/v2\.0\.0/LICENSE'
     }
 
+    It 'adds the licence of a library inside a package that has a licence of its own' {
+        $folder = & $script:packageFolder @{ '@bwip-js/browser' = @{ version = '4.11.4'; license = 'MIT' } }
+        $dir = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' '@bwip-js/browser') -Force
+        Set-Content -LiteralPath (Join-Path $dir 'LICENSE') -Value 'the licence of the package'
+        $text = (& $script:notice -Path $folder) -join "`n"
+        $text | Should -Match 'the licence of the package'
+        $text | Should -Match 'Copyright \(c\) 2004-2024 Terry Burton'
+    }
+
     It 'takes the file of a second version of a package' {
         $folder = & $script:packageFolder @{ '@svar-ui/lib-dom' = @{ version = '0.12.2'; license = 'MIT' } }
         $null = New-Item -ItemType Directory -Path (Join-Path $folder 'node_modules' '@svar-ui/lib-dom') -Force
