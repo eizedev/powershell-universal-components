@@ -8,6 +8,7 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 ### Changed
 
 - The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
+- The default colours, sizes and spacing it has in common with other modules now come from one shared file; nothing changes for apps.
 
 ## [0.1.0] - 2026-12-26
 

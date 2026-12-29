@@ -8,8 +8,8 @@
  *   1. --psu-calendar-*  set on :root by the app's stylesheet, for the calendar only;
  *   2. --psu-chart-*     the properties the ECharts and pivot modules read (text, muted, grid, accent,
  *                        font size, series colours 1-12), so one corporate palette themes them all;
- *   3. --psu-default-calendar-* below: PSU's own look, per mode, the values of the pivot module's
- *                        psu.css where both have one.
+ *   3. --psu-default-calendar-* below: PSU's own look, per mode: the base values the modules share
+ *                        (shared/css/base-values.css), then the calendar's own.
  * The resolved values are --udec-* on the component's root; the rules use only those. EventCalendar
  * itself is styled through its documented --ec-* properties and the udec-ec-* and udec-view-* classes
  * the module adds through its `theme` option (theme.js). Two exceptions, each marked below: the scroll
@@ -21,7 +21,7 @@
  * --psu-chart-n, then a calm default. An event is a tint of its colour with a bar in the full colour.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+/* base values for .udec as --psu-default-calendar-*: written by `node build/base-values.js`, change nothing here */
 .udec {
     --psu-default-calendar-background: #ffffff;
     --psu-default-calendar-surface: #f5f6f8;
@@ -31,15 +31,8 @@
     --psu-default-calendar-border: #e0e0e0;
     --psu-default-calendar-border-strong: #c4c4c4;
     --psu-default-calendar-accent: #1976d2;
-    /* text and icons on an accent fill: the active view */
     --psu-default-calendar-on-accent: #ffffff;
-    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 6%, var(--udec-background));
-    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
-    --psu-default-calendar-now: #d84315;
     --psu-default-calendar-danger: #c62828;
-    --psu-default-calendar-event-tint: 14%;
-    --psu-default-calendar-history-slow: #b7791f;
-    --psu-default-calendar-history-failed: #c62828;
     --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     --psu-default-calendar-type-1: #1769aa;
     --psu-default-calendar-type-2: #b45309;
@@ -53,50 +46,31 @@
     --psu-default-calendar-type-10: #8a5a2b;
     --psu-default-calendar-type-11: #5b6f82;
     --psu-default-calendar-type-12: #9b4d96;
-    /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
-       font (the documentation site's grows on wide windows) while the panel and slots stay */
     --psu-default-calendar-font-size: max(14px, 1em);
     --psu-default-calendar-font-size-small: 13px;
     --psu-default-calendar-font-size-title: 18px;
     --psu-default-calendar-weight-strong: 600;
     --psu-default-calendar-radius: 8px;
     --psu-default-calendar-radius-small: 4px;
+    --psu-default-calendar-filter-radius: 999px;
     --psu-default-calendar-space-1: 4px;
     --psu-default-calendar-space-2: 8px;
     --psu-default-calendar-space-3: 12px;
     --psu-default-calendar-space-4: 16px;
     --psu-default-calendar-control-height: 36px;
-    --psu-default-calendar-height: 680px;
-    --psu-default-calendar-panel-width: 340px;
-    --psu-default-calendar-panel-collapsed-width: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
-    /* the search field: its width where the row has room, and how far it shrinks and grows */
-    --psu-default-calendar-search-width: 22em;
-    --psu-default-calendar-search-min-width: 10em;
-    --psu-default-calendar-search-max-width: 28em;
-    /* the type filter's toggles: chips, lighter than the buttons */
-    --psu-default-calendar-filter-radius: 999px;
-    --psu-default-calendar-label-width: 6em;
-    /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
-    --psu-default-calendar-slot-width: 120px;
-    --psu-default-calendar-event-min-width: 56px;
-    --psu-default-calendar-divider-width: 8px;
-    --psu-default-calendar-swatch-size: 0.75em;
     --psu-default-calendar-icon-size: 16px;
-    --psu-default-calendar-history-height: 72px;
+    --psu-default-calendar-swatch-size: 0.75em;
     --psu-default-calendar-line-width: 1px;
     --psu-default-calendar-focus-width: 2px;
     --psu-default-calendar-selected-width: 2px;
     --psu-default-calendar-scrollbar-size: 8px;
-    /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
+    --psu-default-calendar-panel-width: 340px;
+    --psu-default-calendar-label-width: 6em;
+    --psu-default-calendar-search-width: 22em;
+    --psu-default-calendar-search-min-width: 10em;
+    --psu-default-calendar-search-max-width: 28em;
     --psu-default-calendar-enlarged-layer: 1250;
-    /* the Export menu over the calendar's own layers (its events, the now line) */
-    --psu-default-calendar-menu-layer: 10;
-    /* a focused control over its neighbours: EventCalendar raises its hovered and active buttons to 1 */
-    --psu-default-calendar-focus-layer: 2;
-    color-scheme: light;
 }
-
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
 :root[data-theme="dark"] .udec {
     --psu-default-calendar-background: #121212;
     --psu-default-calendar-surface: #1a1a1a;
@@ -107,13 +81,7 @@
     --psu-default-calendar-border-strong: #474747;
     --psu-default-calendar-accent: #90caf9;
     --psu-default-calendar-on-accent: #0b1a2b;
-    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 9%, var(--udec-background));
-    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
-    --psu-default-calendar-now: #ff8a65;
     --psu-default-calendar-danger: #ef9a9a;
-    --psu-default-calendar-event-tint: 28%;
-    --psu-default-calendar-history-slow: #f6c35b;
-    --psu-default-calendar-history-failed: #ef9a9a;
     --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     --psu-default-calendar-type-1: #5aa9e6;
     --psu-default-calendar-type-2: #f0a04b;
@@ -127,6 +95,41 @@
     --psu-default-calendar-type-10: #d4a373;
     --psu-default-calendar-type-11: #9fb3c6;
     --psu-default-calendar-type-12: #da99d4;
+}
+/* end of the base values */
+
+/* ---- the module's own defaults, light --------------------------------------------------------- */
+.udec {
+    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 6%, var(--udec-background));
+    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
+    --psu-default-calendar-now: #d84315;
+    --psu-default-calendar-event-tint: 14%;
+    --psu-default-calendar-history-slow: #b7791f;
+    --psu-default-calendar-history-failed: #c62828;
+    /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
+       font (the documentation site's grows on wide windows) while the panel and slots stay */
+    --psu-default-calendar-height: 680px;
+    --psu-default-calendar-panel-collapsed-width: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
+    /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
+    --psu-default-calendar-slot-width: 120px;
+    --psu-default-calendar-event-min-width: 56px;
+    --psu-default-calendar-divider-width: 8px;
+    --psu-default-calendar-history-height: 72px;
+    /* the Export menu over the calendar's own layers (its events, the now line) */
+    --psu-default-calendar-menu-layer: 10;
+    /* a focused control over its neighbours: EventCalendar raises its hovered and active buttons to 1 */
+    --psu-default-calendar-focus-layer: 2;
+    color-scheme: light;
+}
+
+/* ---- the module's own defaults, dark ---------------------------------------------------------- */
+:root[data-theme="dark"] .udec {
+    --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 9%, var(--udec-background));
+    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
+    --psu-default-calendar-now: #ff8a65;
+    --psu-default-calendar-event-tint: 28%;
+    --psu-default-calendar-history-slow: #f6c35b;
+    --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
 }
 

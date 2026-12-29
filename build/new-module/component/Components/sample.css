@@ -1,44 +1,44 @@
 /*
  * The component's look. Every visual value is a token: literals live only in the --psu-default-sample-*
- * declarations below (light, then dark). Three layers, the first one set wins:
+ * declarations: the base values the modules share, and the module's own, which go below them (light, then
+ * dark). A value of its own in the place of a base value needs its reason: build/base-values.js.
+ * Three layers, the first one set wins:
  *   1. --psu-sample-*  set by the app's stylesheet: on :root for all components, on a class for one;
  *   2. --psu-chart-*   the properties the other modules read, so one palette themes them all;
  *   3. --psu-default-sample-* below: PSU's own look, per mode.
  * The rules use only the resolved values, --udsample-*.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+/* base values for .udsample as --psu-default-sample-*: written by `node build/base-values.js`, change nothing here */
 .udsample {
     --psu-default-sample-background: #ffffff;
+    --psu-default-sample-hover: #f3f5f8;
     --psu-default-sample-text: rgba(0, 0, 0, 0.87);
     --psu-default-sample-muted: rgba(0, 0, 0, 0.62);
     --psu-default-sample-border: #e0e0e0;
-    --psu-default-sample-hover: #f3f5f8;
     --psu-default-sample-accent: #1976d2;
-    /* the same in both modes */
-    --psu-default-sample-font-size: 14px;
+    --psu-default-sample-font-size: max(14px, 1em);
     --psu-default-sample-line-height: 1.5;
     --psu-default-sample-radius: 8px;
     --psu-default-sample-radius-small: 4px;
     --psu-default-sample-space-1: 4px;
     --psu-default-sample-space-2: 8px;
     --psu-default-sample-space-4: 16px;
-    --psu-default-sample-line-width: 1px;
-    --psu-default-sample-focus-width: 2px;
     --psu-default-sample-control-height: 36px;
     --psu-default-sample-icon-size: 16px;
-    --psu-default-sample-layer: 1250;
+    --psu-default-sample-line-width: 1px;
+    --psu-default-sample-focus-width: 2px;
+    --psu-default-sample-enlarged-layer: 1250;
 }
-
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
 :root[data-theme="dark"] .udsample {
-    --psu-default-sample-background: #1e1e1e;
+    --psu-default-sample-background: #121212;
+    --psu-default-sample-hover: #303030;
     --psu-default-sample-text: rgba(255, 255, 255, 0.87);
     --psu-default-sample-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-sample-border: #444444;
-    --psu-default-sample-hover: #303030;
+    --psu-default-sample-border: #2e2e2e;
     --psu-default-sample-accent: #90caf9;
 }
+/* end of the base values */
 
 /* ---- the resolved values ----------------------------------------------------------------------- */
 .udsample {
@@ -59,7 +59,7 @@
     --udsample-focus-width: var(--psu-sample-focus-width, var(--psu-default-sample-focus-width));
     --udsample-control-height: var(--psu-sample-control-height, var(--psu-default-sample-control-height));
     --udsample-icon-size: var(--psu-sample-icon-size, var(--psu-default-sample-icon-size));
-    --udsample-layer: var(--psu-sample-layer, var(--psu-default-sample-layer));
+    --udsample-enlarged-layer: var(--psu-sample-enlarged-layer, var(--psu-default-sample-enlarged-layer));
     --udsample-font-family: var(--psu-sample-font-family, inherit);
 }
 
@@ -89,7 +89,7 @@
 .udsample-enlarged {
     position: fixed;
     inset: 0;
-    z-index: var(--udsample-layer);
+    z-index: var(--udsample-enlarged-layer);
     width: 100% !important;
     height: 100% !important;
 }
