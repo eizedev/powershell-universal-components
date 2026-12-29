@@ -1,4 +1,159 @@
 {
-  "library": "",
-  "groups": []
+  "library": "@bwip-js/browser",
+  "groups": [
+    {
+      "name": "In -Type",
+      "parts": [
+        { "name": "azteccode", "state": "parameter", "parameter": "-Type Aztec" },
+        { "name": "code128", "state": "parameter", "parameter": "-Type Code128" },
+        { "name": "code39", "state": "parameter", "parameter": "-Type Code39" },
+        { "name": "datamatrix", "state": "parameter", "parameter": "-Type DataMatrix" },
+        { "name": "ean13", "state": "parameter", "parameter": "-Type Ean13" },
+        { "name": "ean8", "state": "parameter", "parameter": "-Type Ean8" },
+        { "name": "gs1_128", "state": "parameter", "parameter": "-Type Gs1Code128" },
+        { "name": "gs1datamatrix", "state": "parameter", "parameter": "-Type Gs1DataMatrix" },
+        { "name": "gs1qrcode", "state": "parameter", "parameter": "-Type Gs1QRCode" },
+        { "name": "interleaved2of5", "state": "parameter", "parameter": "-Type Interleaved2of5" },
+        { "name": "itf14", "state": "parameter", "parameter": "-Type Itf14" },
+        { "name": "microqrcode", "state": "parameter", "parameter": "-Type MicroQRCode" },
+        { "name": "pdf417", "state": "parameter", "parameter": "-Type Pdf417" },
+        { "name": "qrcode", "state": "parameter", "parameter": "-Type QRCode" },
+        { "name": "rationalizedCodabar", "state": "parameter", "parameter": "-Type Codabar" },
+        { "name": "upca", "state": "parameter", "parameter": "-Type UpcA" }
+      ]
+    },
+    {
+      "name": "More barcodes",
+      "parts": [
+        { "name": "bc412", "state": "later" },
+        { "name": "channelcode", "state": "later" },
+        { "name": "code11", "state": "later" },
+        { "name": "code2of5", "state": "later" },
+        { "name": "code39ext", "state": "later" },
+        { "name": "code93", "state": "later" },
+        { "name": "code93ext", "state": "later" },
+        { "name": "coop2of5", "state": "later" },
+        { "name": "datalogic2of5", "state": "later" },
+        { "name": "ean2", "state": "later" },
+        { "name": "ean5", "state": "later" },
+        { "name": "iata2of5", "state": "later" },
+        { "name": "industrial2of5", "state": "later" },
+        { "name": "matrix2of5", "state": "later" },
+        { "name": "msi", "state": "later" },
+        { "name": "plessey", "state": "later" },
+        { "name": "telepen", "state": "later" },
+        { "name": "telepennumeric", "state": "later" },
+        { "name": "upce", "state": "later" }
+      ]
+    },
+    {
+      "name": "More square and stacked codes",
+      "parts": [
+        { "name": "azteccodecompact", "state": "later" },
+        { "name": "aztecrune", "state": "later" },
+        { "name": "codablockf", "state": "later" },
+        { "name": "code16k", "state": "later" },
+        { "name": "code49", "state": "later" },
+        { "name": "codeone", "state": "later" },
+        { "name": "datamatrixrectangular", "state": "later" },
+        { "name": "datamatrixrectangularextension", "state": "later" },
+        { "name": "dotcode", "state": "later" },
+        { "name": "hanxin", "state": "later" },
+        { "name": "micropdf417", "state": "later" },
+        { "name": "pdf417compact", "state": "later" },
+        { "name": "posicode", "state": "later" },
+        { "name": "rectangularmicroqrcode", "state": "later" },
+        { "name": "ultracode", "state": "later" }
+      ]
+    },
+    {
+      "name": "Trade, health and other industries",
+      "parts": [
+        { "name": "code32", "state": "later" },
+        { "name": "d3aqr", "state": "later" },
+        { "name": "databarexpanded", "state": "later" },
+        { "name": "databarexpandedcomposite", "state": "later" },
+        { "name": "databarexpandedstacked", "state": "later" },
+        { "name": "databarexpandedstackedcomposite", "state": "later" },
+        { "name": "databarlimited", "state": "later" },
+        { "name": "databarlimitedcomposite", "state": "later" },
+        { "name": "databaromni", "state": "later" },
+        { "name": "databaromnicomposite", "state": "later" },
+        { "name": "databarstacked", "state": "later" },
+        { "name": "databarstackedcomposite", "state": "later" },
+        { "name": "databarstackedomni", "state": "later" },
+        { "name": "databarstackedomnicomposite", "state": "later" },
+        { "name": "databartruncated", "state": "later" },
+        { "name": "databartruncatedcomposite", "state": "later" },
+        { "name": "ean13composite", "state": "later" },
+        { "name": "ean14", "state": "later" },
+        { "name": "ean8composite", "state": "later" },
+        { "name": "gs1_128composite", "state": "later" },
+        { "name": "gs1datamatrixrectangular", "state": "later" },
+        { "name": "gs1dldatamatrix", "state": "later" },
+        { "name": "gs1dlqrcode", "state": "later" },
+        { "name": "gs1dotcode", "state": "later" },
+        { "name": "gs1northamericancoupon", "state": "later" },
+        { "name": "hibcazteccode", "state": "later" },
+        { "name": "hibccodablockf", "state": "later" },
+        { "name": "hibccode128", "state": "later" },
+        { "name": "hibccode39", "state": "later" },
+        { "name": "hibcdatamatrix", "state": "later" },
+        { "name": "hibcdatamatrixrectangular", "state": "later" },
+        { "name": "hibcmicropdf417", "state": "later" },
+        { "name": "hibcpdf417", "state": "later" },
+        { "name": "hibcqrcode", "state": "later" },
+        { "name": "isbn", "state": "later" },
+        { "name": "ismn", "state": "later" },
+        { "name": "issn", "state": "later" },
+        { "name": "mands", "state": "later" },
+        { "name": "pharmacode", "state": "later" },
+        { "name": "pharmacode2", "state": "later" },
+        { "name": "pzn", "state": "later" },
+        { "name": "sscc18", "state": "later" },
+        { "name": "swissqrcode", "state": "later" },
+        { "name": "upcacomposite", "state": "later" },
+        { "name": "upcecomposite", "state": "later" }
+      ]
+    },
+    {
+      "name": "Post",
+      "parts": [
+        { "name": "auspost", "state": "later" },
+        { "name": "daft", "state": "later" },
+        { "name": "identcode", "state": "later" },
+        { "name": "japanpost", "state": "later" },
+        { "name": "kix", "state": "later" },
+        { "name": "leitcode", "state": "later" },
+        { "name": "mailmark", "state": "later" },
+        { "name": "maxicode", "state": "later" },
+        { "name": "onecode", "state": "later" },
+        { "name": "planet", "state": "later" },
+        { "name": "postnet", "state": "later" },
+        { "name": "royalmail", "state": "later" }
+      ]
+    },
+    {
+      "name": "No codes of their own",
+      "parts": [
+        { "name": "raw", "state": "out", "why": "draws bars given as numbers, no content" },
+        { "name": "symbol", "state": "out", "why": "draws single marks, no code" },
+        { "name": "flattermarken", "state": "out", "why": "marks for bookbinding, no content" },
+        { "name": "gs1_cc", "state": "out", "why": "a part of the composite codes" }
+      ]
+    },
+    {
+      "name": "Settings",
+      "parts": [
+        { "name": "eclevel", "state": "parameter", "parameter": "-ErrorCorrection" },
+        { "name": "includetext", "state": "parameter", "parameter": "-NoText" },
+        { "name": "barcolor", "state": "parameter", "parameter": "-Color" },
+        { "name": "backgroundcolor", "state": "parameter", "parameter": "-BackgroundColor" },
+        { "name": "height, textsize, textfont, version, columns, rotate and the other options of a type", "state": "options" },
+        { "name": "scale", "state": "out", "why": "the tokens and -Width set the size" },
+        { "name": "parse, parsefnc, raw, binarytext, dontlint", "state": "out", "why": "they change how the content is read, so the check in PowerShell would no longer hold" },
+        { "name": "FontLib, loadFont", "state": "out", "why": "a font would have to come from the app" }
+      ]
+    }
+  ]
 }

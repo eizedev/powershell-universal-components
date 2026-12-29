@@ -1,0 +1,27 @@
+function Get-UDBarcodeErrorCorrection {
+    <#
+    .SYNOPSIS
+        The error correction a QR code gets, and an error for a combination that is not possible.
+    .PARAMETER Type
+        The type of the code.
+    .PARAMETER ErrorCorrection
+        What the app author asked for, or nothing.
+    .PARAMETER Logo
+        The code has a logo, which covers a part of it.
+    .EXAMPLE
+        Get-UDBarcodeErrorCorrection -Type 'QRCode' -Logo
+    .OUTPUTS
+        System.String: Low, Medium, Quartile or High, or nothing for a type without a choice.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Type, [string]$ErrorCorrection, [switch]$Logo)
+
+    $problem = if ($Type -notlike '*QRCode' -and $ErrorCorrection) { '-ErrorCorrection is only for QR codes. For {0}, use -Options with the names of bwip-js' -f $Type }
+    elseif ($Type -eq 'MicroQRCode' -and $ErrorCorrection -eq 'High') { 'a Micro QR code has no error correction High. Use Quartile, or the type QRCode' }
+    elseif ($Logo -and $Type -notin 'QRCode', 'Gs1QRCode') { '-Logo is only for the types QRCode and Gs1QRCode. Others cannot be read with a covered middle' }
+    elseif ($Logo -and $ErrorCorrection -and $ErrorCorrection -ne 'High') { '-Logo needs the error correction High, because it covers a part of the code' }
+    if ($problem) { throw [System.ArgumentException]::new("New-UDBarcode: $problem.", 'ErrorCorrection') }
+
+    if ($ErrorCorrection) { $ErrorCorrection } elseif ($Logo) { 'High' } elseif ($Type -eq 'MicroQRCode') { 'Low' } elseif ($Type -like '*QRCode') { 'Medium' }
+}

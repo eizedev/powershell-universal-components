@@ -1,0 +1,108 @@
+import {
+    azteccode, code128, code39, datamatrix, drawingSVG, ean13, ean8, gs1_128, gs1datamatrix, gs1qrcode, interleaved2of5, itf14,
+    microqrcode, pdf417, qrcode, rationalizedCodabar, upca
+} from "@bwip-js/browser";
+
+/*
+ * Draws a code with bwip-js and returns its shapes, so the component can show them in the app's colours
+ * and the export can write them into a file. Without React, for the unit tests.
+ *
+ * Import each type by name: webpack leaves the other ones out of the bundle.
+ */
+
+// what bwip-js draws per module at the scale 2: a bar's width, or a square's side
+const BAR = 2;
+const SQUARE = 4;
+
+/** A type of New-UDBarcode: the function that draws it, and the empty margin its standard asks for, in modules. */
+const line = (encode) => ({ encode, unit: BAR, quiet: [10, 2], text: true });
+const matrix = (encode, quiet, more) => ({ encode, unit: SQUARE, quiet: [quiet, quiet], ...more });
+
+export const TYPES = Object.freeze({
+    QRCode: matrix(qrcode, 4, { level: true, logo: true, marks: true }),
+    MicroQRCode: matrix(microqrcode, 2, { level: true, refuses: /[^\0-\x7f]/ }),
+    DataMatrix: matrix(datamatrix, 2, { marks: true }),
+    Aztec: matrix(azteccode, 2, { marks: true }),
+    // rows of bars, so it is measured in them
+    Pdf417: { encode: pdf417, unit: BAR, quiet: [4, 4], marks: true },
+    Code128: { ...line(code128), refuses: /[^\0-\x7f]/ },
+    Code39: { ...line(code39), refuses: /[$%/+][A-Z]/ },
+    Codabar: line(rationalizedCodabar),
+    Ean13: line(ean13),
+    Ean8: line(ean8),
+    UpcA: line(upca),
+    Interleaved2of5: { ...line(interleaved2of5), refuses: /^(..)*.$/ },
+    Itf14: line(itf14),
+    Gs1Code128: line(gs1_128),
+    Gs1DataMatrix: matrix(gs1datamatrix, 2),
+    Gs1QRCode: matrix(gs1qrcode, 4, { level: true, logo: true, refuses: /%/ })
+});
+
+const LEVELS = Object.freeze({ Low: "L", Medium: "M", Quartile: "Q", High: "H" });
+
+/** The logo's place takes at most this part of a QR code's side: the error correction High makes up for it. */
+const LOGO_PART = 0.25;
+
+/**
+ * The content as bwip-js takes it. It writes text as UTF-8; beyond ASCII a mark in the code says so (ECI 26),
+ * or a scanner that does not guess reads other characters.
+ */
+function contentOf(type, value) {
+    if (!type.marks || !/[^\0-\x7f]/.test(value)) return { text: value };
+    return { text: `^ECI000026${value.replaceAll("^", "^^")}`, parsefnc: true };
+}
+
+const attributes = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]));
+
+/** bwip-js draws in black where -Options names no colour; that is the code's own colour. */
+const colour = (value) => (value === undefined || /^#0+$/.test(value) ? "currentColor" : value);
+
+/** The paths of bwip-js's picture, as the props of React's <path>. */
+function pathsOf(svg) {
+    if (/<(clipPath|g)\b/.test(svg)) throw new Error("bwip-js drew a shape this module does not show.");
+    return [...svg.matchAll(/<path\b[^>]*>/g)].map(([tag]) => {
+        const path = attributes(tag);
+        const shape = { d: path.d, transform: path.transform };
+        return path.stroke
+            ? { ...shape, stroke: colour(path.stroke), strokeWidth: path["stroke-width"], fill: "none" }
+            : { ...shape, fill: colour(path.fill), fillRule: path["fill-rule"] };
+    });
+}
+
+/** The middle of a QR code that is left out for the logo: whole modules, an odd number as the code's side has. */
+function logoPlace(width, height) {
+    const modules = Math.floor((width / SQUARE) * LOGO_PART);
+    const side = (modules % 2 ? modules : modules - 1) * SQUARE;
+    return { x: (width - side) / 2, y: (height - side) / 2, side, margin: SQUARE / 2 };
+}
+
+/**
+ * @param {{ type: string, value: string, errorCorrection?: string, noText?: boolean, logo?: boolean, options?: object }} code
+ * @returns {{ box: number[], modules: number, matrix: boolean, paths: object[], logo: object | null }}
+ *   box: x, y, width and height of the picture with its empty margin; modules: its width in bars or squares
+ * @throws when the type cannot hold the value: PowerShell refuses it before, but Set-UDElement gets past that
+ */
+export function draw({ type: name, value, errorCorrection, noText, logo, options }) {
+    const type = Object.hasOwn(TYPES, name) ? TYPES[name] : null;
+    if (!type) throw new Error(`Unknown type ${name}.`);
+    if (typeof value !== "string" || type.refuses?.test(value)) throw new Error(`${name} cannot hold this value.`);
+    const svg = type.encode(
+        {
+            ...options,
+            ...contentOf(type, value),
+            scale: 2,
+            ...(type.text && { includetext: !noText }),
+            ...(type.level && LEVELS[errorCorrection] && { eclevel: LEVELS[errorCorrection] })
+        },
+        drawingSVG()
+    );
+    const [width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
+    const [across, down] = type.quiet.map((modules) => modules * type.unit);
+    return {
+        box: [-across, -down, width + 2 * across, height + 2 * down],
+        modules: (width + 2 * across) / type.unit,
+        matrix: type.unit === SQUARE,
+        paths: pathsOf(svg),
+        logo: logo && type.logo ? logoPlace(width, height) : null
+    };
+}

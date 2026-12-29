@@ -1,62 +1,99 @@
-import React, { useEffect, useRef } from "react";
-import { answerStateRequests } from "../../../shared/js/elementState.js";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import ExportMenu from "../../../shared/js/ExportMenu.jsx";
 import { createIcon } from "../../../shared/js/Icon.jsx";
+import { addressRule, isPicture } from "../../../shared/js/address.js";
+import { answerStateRequests } from "../../../shared/js/elementState.js";
 import { ICONS } from "../../../shared/js/icons.js";
 import { useFrame } from "../../../shared/js/useFrame.js";
-import { barcodeLabels } from "./labels.js";
+import { useLatest } from "../../../shared/js/useLatest.js";
+import Picture from "./Picture.jsx";
+import { draw } from "./draw.js";
+import { barcodeLabels, TYPE_NAMES } from "./labels.js";
+import { savePicture } from "./pictureFile.js";
 
 const Icon = createIcon(ICONS, "udbarcode");
 
-function FrameButton({ icon, label, onClick }) {
-    return <button type="button" className="udbarcode-button" aria-label={label} title={label} onClick={onClick}><Icon name={icon} /></button>;
+/** A long content is no name: its beginning tells the codes of a page apart. */
+const NAME_LENGTH = 100;
+
+function nameOf(type, value) {
+    const text = String(value ?? "");
+    return `${TYPE_NAMES[type] ?? type}: ${text.length > NAME_LENGTH ? `${text.slice(0, NAME_LENGTH)}…` : text}`;
 }
 
-/** Enlarge fills the window, Full screen the display. */
-function Toolbar({ frame, labels, noEnlarge, noFullscreen }) {
+/** The drawing, or null when bwip-js refuses the value or an option. The reason goes to the console. */
+function useDrawing({ codeType, value, errorCorrection, noText, options }, logo) {
+    const settings = JSON.stringify(options ?? {});
+    return useMemo(() => {
+        try {
+            return draw({ type: codeType, value, errorCorrection, noText, logo: Boolean(logo), options: JSON.parse(settings) });
+        } catch (error) {
+            console.error("New-UDBarcode:", error);
+            return null;
+        }
+    }, [codeType, value, errorCorrection, noText, logo, settings]);
+}
+
+/** The logo's address when the component may load it: a picture in the text, the app's server or -AllowedUrl. */
+function logoOf(logo, allowedUrl) {
+    if (!logo) return null;
+    if (isPicture(logo) || addressRule(allowedUrl ?? [], window.location.href)(logo)) return logo;
+    console.warn(`New-UDBarcode: the logo's address is not in -AllowedUrl: ${logo}`);
+    return null;
+}
+
+/** The quiet row under the code: Export and Full screen, as icons. */
+function Tools({ frame, labels, formats, noFullscreen, onExport }) {
     const full = !noFullscreen && frame.fullOk;
-    if (noEnlarge && !full) return null;
+    if (!full && formats.length === 0) return null;
+    const text = frame.full ? labels.exitFullScreen : labels.fullScreen;
     return (
-        <div className="udbarcode-toolbar">
-            {!noEnlarge && !frame.full && <FrameButton icon={frame.enlarged ? "reduce" : "enlarge"} label={frame.enlarged ? labels.reduce : labels.enlarge} onClick={() => frame.setEnlarged(!frame.enlarged)} />}
-            {full && <FrameButton icon={frame.full ? "exitFullScreen" : "fullScreen"} label={frame.full ? labels.exitFullScreen : labels.fullScreen} onClick={frame.toggleFull} />}
+        <div className="udbarcode-tools">
+            {formats.length > 0 && <ExportMenu prefix="udbarcode" Icon={Icon} labels={labels} formats={formats} onExport={onExport} />}
+            {full && (
+                <button type="button" className="udbarcode-button udbarcode-command" aria-label={text} data-tip={text} onClick={frame.toggleFull}>
+                    <Icon name={frame.full ? "exitFullScreen" : "fullScreen"} />
+                </button>
+            )}
         </div>
-    );
-}
-
-/** The starting point: a list of the entries. Put the library in its place, and hand it props.options (-Options) unchanged. */
-function Entries({ data, labels, onClick, onSelect }) {
-    if (data.length === 0) return <p className="udbarcode-empty">{labels.empty}</p>;
-    const select = (row, index) => {
-        onSelect(index);
-        // small and serializable: it arrives as $EventData in PowerShell
-        if (onClick) onClick({ index, row });
-    };
-    return (
-        <ul className="udbarcode-list">
-            {data.map((row, index) => {
-                const text = Object.values(row).filter((value) => value !== null).join(" · ");
-                return <li key={index}>{onClick ? <button type="button" className="udbarcode-entry" onClick={() => select(row, index)}>{text}</button> : text}</li>;
-            })}
-        </ul>
     );
 }
 
 /** New-UDBarcode. Props are the keys of the hashtable it returns. */
 export default function Barcode(props) {
-    const { id, data = [], onClick, className, style, height, width, noCard } = props;
+    const { id, codeType, value, onClick, className, style, height, width, noCard, color, backgroundColor, export: formats = [] } = props;
     const root = useRef(null);
-    const selected = useRef(null);
+    const picture = useRef(null);
+    const [problem, setProblem] = useState(null);
     const frame = useFrame(root);
     const labels = barcodeLabels(props.locale, props.labels);
+    const logo = logoOf(props.logo, props.allowedUrl);
+    const drawing = useDrawing(props, logo);
+    const label = props.label || nameOf(codeType, value);
 
-    // PSU takes only an answer given in the same call, so the value stands in a ref (elementState.js)
-    useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => ({ id, selected: selected.current })), [id]);
+    // PSU takes only an answer given in the same call (elementState.js)
+    const shown = useLatest({ id, type: codeType, value });
+    useEffect(() => answerStateRequests(window.UniversalDashboard, id, () => shown.current), [id, shown]);
 
-    const classes = ["udbarcode", noCard && "udbarcode-no-card", frame.enlarged && "udbarcode-enlarged", className].filter(Boolean).join(" ");
+    const save = async (format) => {
+        setProblem(null);
+        try {
+            await savePicture(picture.current, format, props.exportFileName);
+        } catch (error) {
+            console.error("New-UDBarcode:", error);
+            setProblem(labels.exportFailed);
+        }
+    };
+    const code = drawing && <Picture ref={picture} drawing={drawing} logo={logo} label={label} hidden={Boolean(onClick)} />;
+    const classes = ["udbarcode", noCard && "udbarcode-no-card", (height || width) && "udbarcode-sized", className].filter(Boolean).join(" ");
+    // the same tokens a stylesheet sets, for this one code
+    const own = { height, width, ...(color && { "--psu-barcode-ink": color }), ...(backgroundColor && { "--psu-barcode-field": backgroundColor }), ...style };
     return (
-        <section id={id} ref={root} className={classes} style={{ height, width, ...style }} aria-label={labels.name}>
-            <Toolbar frame={frame} labels={labels} noEnlarge={props.noEnlarge} noFullscreen={props.noFullscreen} />
-            <Entries data={data} labels={labels} onClick={onClick} onSelect={(index) => { selected.current = index; }} />
-        </section>
+        <div id={id} ref={root} className={classes} style={own}>
+            {!drawing && <p className="udbarcode-problem" role="alert">{labels.failed}</p>}
+            {onClick && code ? <button type="button" className="udbarcode-code" aria-label={label} onClick={() => onClick({ type: codeType, value })}>{code}</button> : code}
+            {drawing && <Tools frame={frame} labels={labels} formats={formats} noFullscreen={props.noFullscreen} onExport={save} />}
+            {problem && <p className="udbarcode-problem" role="alert">{problem}</p>}
+        </div>
     );
 }

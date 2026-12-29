@@ -16,7 +16,16 @@
     --psu-default-barcode-hover: #f3f5f8;
     --psu-default-barcode-accent: #1976d2;
     /* the same in both modes */
+    /* the code itself: scanners read dark on light best, so it does not follow the mode */
+    --psu-default-barcode-ink: #000000;
+    --psu-default-barcode-field: #ffffff;
+    /* a bar's narrowest width, and the side of a square, before the code is scaled to its frame */
+    --psu-default-barcode-bar: 2px;
+    --psu-default-barcode-square: 6px;
     --psu-default-barcode-font-size: 14px;
+    --psu-default-barcode-font-size-small: 12px;
+    --psu-default-barcode-weight-strong: 600;
+    --psu-default-barcode-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
     --psu-default-barcode-line-height: 1.5;
     --psu-default-barcode-radius: 8px;
     --psu-default-barcode-radius-small: 4px;
@@ -25,9 +34,10 @@
     --psu-default-barcode-space-4: 16px;
     --psu-default-barcode-line-width: 1px;
     --psu-default-barcode-focus-width: 2px;
-    --psu-default-barcode-control-height: 36px;
+    --psu-default-barcode-control-height: 32px;
     --psu-default-barcode-icon-size: 16px;
-    --psu-default-barcode-layer: 1250;
+    /* of the menu and the tips, above the page's content */
+    --psu-default-barcode-layer: 10;
 }
 
 /* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
@@ -48,6 +58,13 @@
     --udbarcode-border: var(--psu-barcode-border, var(--psu-default-barcode-border));
     --udbarcode-hover: var(--psu-barcode-hover, var(--psu-default-barcode-hover));
     --udbarcode-accent: var(--psu-barcode-accent, var(--psu-chart-accent, var(--psu-default-barcode-accent)));
+    --udbarcode-ink: var(--psu-barcode-ink, var(--psu-default-barcode-ink));
+    --udbarcode-field: var(--psu-barcode-field, var(--psu-default-barcode-field));
+    --udbarcode-bar: var(--psu-barcode-bar, var(--psu-default-barcode-bar));
+    --udbarcode-square: var(--psu-barcode-square, var(--psu-default-barcode-square));
+    --udbarcode-font-size-small: var(--psu-barcode-font-size-small, var(--psu-default-barcode-font-size-small));
+    --udbarcode-weight-strong: var(--psu-barcode-weight-strong, var(--psu-default-barcode-weight-strong));
+    --udbarcode-shadow: var(--psu-barcode-shadow, var(--psu-default-barcode-shadow));
     --udbarcode-font-size: var(--psu-barcode-font-size, var(--psu-chart-font-size, var(--psu-default-barcode-font-size)));
     --udbarcode-line-height: var(--psu-barcode-line-height, var(--psu-default-barcode-line-height));
     --udbarcode-radius: var(--psu-barcode-radius, var(--psu-default-barcode-radius));
@@ -66,9 +83,12 @@
 /* ---- the frame --------------------------------------------------------------------------------- */
 .udbarcode {
     box-sizing: border-box;
-    width: 100%;
-    overflow: auto;
-    padding: var(--udbarcode-space-4);
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--udbarcode-space-1);
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--udbarcode-space-2);
     color: var(--udbarcode-text);
     background: var(--udbarcode-background);
     border: var(--udbarcode-line-width) solid var(--udbarcode-border);
@@ -85,39 +105,72 @@
     border-radius: 0;
 }
 
-/* over -Height, -Width and -Style */
-.udbarcode-enlarged {
-    position: fixed;
-    inset: 0;
-    z-index: var(--udbarcode-layer);
+.udbarcode:fullscreen {
     width: 100% !important;
     height: 100% !important;
-}
-
-.udbarcode-enlarged,
-.udbarcode:fullscreen {
     padding: var(--udbarcode-space-4);
     background: var(--udbarcode-background);
 }
 
-/* ---- the parts --------------------------------------------------------------------------------- */
-.udbarcode-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--udbarcode-space-1);
+/* ---- the code ---------------------------------------------------------------------------------- */
+/* its own width is a whole number of pixels per bar or square, which keeps the edges sharp */
+.udbarcode-picture {
+    display: block;
+    width: calc(var(--udbarcode-modules) * var(--udbarcode-unit));
+    max-width: 100%;
+    height: auto;
+    color: var(--udbarcode-ink);
+}
+.udbarcode-bars { --udbarcode-unit: var(--udbarcode-bar); }
+.udbarcode-squares { --udbarcode-unit: var(--udbarcode-square); }
+.udbarcode-field { fill: var(--udbarcode-field); }
+
+.udbarcode-code {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
 }
 
+/* with -Height or -Width and on the full screen the code fills its frame */
+.udbarcode-sized > .udbarcode-picture,
+.udbarcode-sized > .udbarcode-code,
+.udbarcode:fullscreen > .udbarcode-picture,
+.udbarcode:fullscreen > .udbarcode-code {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+}
+.udbarcode-sized > .udbarcode-code > .udbarcode-picture,
+.udbarcode:fullscreen > .udbarcode-code > .udbarcode-picture {
+    width: 100%;
+    height: 100%;
+}
+
+/* ---- the buttons ------------------------------------------------------------------------------- */
+.udbarcode-tools {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+}
+
+.udbarcode-export { position: relative; }
+
 .udbarcode-button {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: var(--udbarcode-control-height);
+    width: var(--udbarcode-control-height);
     height: var(--udbarcode-control-height);
+    padding: 0;
     color: var(--udbarcode-muted);
     background: transparent;
     border: 0;
     border-radius: var(--udbarcode-radius-small);
+    font: inherit;
     cursor: pointer;
 }
 
@@ -126,16 +179,55 @@
     height: var(--udbarcode-icon-size);
 }
 
-.udbarcode-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* the button shows its icon; its text is the name for screen readers and the tip */
+.udbarcode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.udbarcode-caret { display: none; }
+
+/* the tip's alternative text is empty: the button's name already says it */
+.udbarcode-command::after {
+    content: attr(data-tip) / "";
+    position: absolute;
+    bottom: calc(100% + var(--udbarcode-space-1));
+    inset-inline-end: 0;
+    z-index: var(--udbarcode-layer);
+    display: none;
+    padding: var(--udbarcode-space-1) var(--udbarcode-space-2);
+    color: var(--udbarcode-background);
+    background: var(--udbarcode-text);
+    border-radius: var(--udbarcode-radius-small);
+    font-size: var(--udbarcode-font-size-small);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.udbarcode-command:is(:hover, :focus-visible):not([aria-expanded="true"])::after { display: block; }
+
+.udbarcode-menu {
+    position: absolute;
+    top: 100%;
+    z-index: var(--udbarcode-layer);
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    padding: var(--udbarcode-space-1);
+    background: var(--udbarcode-background);
+    border: var(--udbarcode-line-width) solid var(--udbarcode-border);
+    border-radius: var(--udbarcode-radius);
+    box-shadow: var(--udbarcode-shadow);
 }
 
-.udbarcode-entry {
-    width: 100%;
+.udbarcode-menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     padding: var(--udbarcode-space-2);
-    color: inherit;
+    color: var(--udbarcode-text);
     background: transparent;
     border: 0;
     border-radius: var(--udbarcode-radius-small);
@@ -143,17 +235,19 @@
     text-align: start;
     cursor: pointer;
 }
+.udbarcode-menu-name { font-weight: var(--udbarcode-weight-strong); }
+.udbarcode-menu-hint { color: var(--udbarcode-muted); font-size: var(--udbarcode-font-size-small); }
 
 .udbarcode-button:hover,
-.udbarcode-entry:hover {
+.udbarcode-menu-item:is(:hover, :focus) {
+    color: var(--udbarcode-text);
     background: var(--udbarcode-hover);
 }
 
 .udbarcode-button:focus-visible,
-.udbarcode-entry:focus-visible {
+.udbarcode-code:focus-visible,
+.udbarcode-menu-item:focus-visible {
     outline: var(--udbarcode-focus-width) solid var(--udbarcode-accent);
 }
 
-.udbarcode-empty {
-    color: var(--udbarcode-muted);
-}
+.udbarcode-problem { margin: 0; }
