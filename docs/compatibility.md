@@ -13,7 +13,7 @@ refuses to load on another version of PowerShell Universal (PSU). But nobody has
 | Module | Supported lines | Tested with |
 | --- | --- | --- |
 | Barcode | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
-| ECharts | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
+| ECharts | 2026.3 and 2027.1 | 2026.3.5 and 2027.1.2 |
 | EventCalendar | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
 | Gantt | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 | Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |

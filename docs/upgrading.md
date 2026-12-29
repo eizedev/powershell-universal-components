@@ -61,15 +61,11 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
     - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
       `-TemplatePath` are still in `templates`; read stored views from your storage.
 
-### ECharts 0.5 { #echarts }
+### ECharts 0.6 { #echarts }
 
-- **The legend name of a `-Trend Linear` line follows `-Locale`**, or the browser's language without
-  it: "Sales (tendance)" in French instead of "Sales (trend)".
-    - Who is affected: an app with a `-ColorMap` entry or an `-OnLegendChange` handler that names a
-      trend line, in a language whose text is not "trend" (French, Spanish, Italian, Portuguese,
-      Finnish, Russian, Ukrainian, Japanese, Chinese, Korean).
-    - What to do: name the trend line in that language, set `-TrendName`, or set `-Locale en-US` to
-      keep the English name.
+- **ECharts supports PowerShell Universal 2026.3 and 2027.1**, no longer 2026.2 ([Compatibility](compatibility.md#psu)).
+    - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
+    - What to do: update PowerShell Universal to 2026.3 or later, or stay on version 0.5.1 of the module, which gets no more fixes.
 
 ### Older releases { #older }
 
