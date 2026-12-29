@@ -1337,9 +1337,9 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDTypography -Variant h5 -Text 'Layouts: charts in stacks, tabs, panels, modals and grids'
         New-UDTypography -Variant h6 -Text 'New-UDStack (row, three charts side by side)'
         New-UDStack -Direction row -Spacing 2 -FullWidth -Children {
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets -Height 220px -NoToolbox }
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Closed -Height 220px -NoToolbox }
-            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 220px -NoToolbox }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type line -X Month -Y Tickets -Height 220px -NoToolbar }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Closed -Height 220px -NoToolbar }
+            New-UDPaper -Style @{ flex = '1 1 0'; minWidth = 0; padding = '8px' } -Children { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 220px -NoToolbar }
         }
         New-UDTypography -Variant h6 -Text 'New-UDStack (column)'
         New-UDStack -Direction column -Spacing 1 -Children {
@@ -1366,8 +1366,8 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDGrid -Container -Spacing 2 -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDGrid -Container -Content {
-                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 180px -NoToolbox -Legend None }
-                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Tickets -Height 180px -NoToolbox -Sparkline }
+                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $share -Type donut -X Channel -Y Tickets -Height 180px -NoToolbar -Legend None }
+                    New-UDGrid -Item -ExtraSmallSize 6 -Content { New-UDEChart -Locale en-GB -Data $month -Type bar -X Month -Y Tickets -Height 180px -NoToolbar -Sparkline }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 8 -Content {
@@ -1423,6 +1423,23 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $series = foreach ($i in 0..287) { [pscustomobject]@{ Time = $t0.AddMinutes(5 * $i); Requests = [math]::Round(400 + 300 * [math]::Sin($i / 30) + ($i * 13) % 50); Errors = [math]::Round(5 + 4 * [math]::Cos($i / 17) + ($i * 7) % 3) } }
                     New-UDEChart -Locale en-GB -Data $series -Type area -X Time -Y Requests -Group 'linked' -Height 180px -Legend None
                     New-UDEChart -Locale en-GB -Data $series -Type bar -X Time -Y Errors -Group 'linked' -Height 180px -Legend None -Palette '#ee6666'
+                }
+            }
+            # both cards draw these rows
+            $weeks = 1..12 | ForEach-Object { [pscustomobject]@{ Week = "W$_"; Tickets = 40 + 3 * $_ + 9 * ($_ % 3) } }
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
+                New-UDCard -Title 'A chart in the colours of the app' -Content {
+                    New-UDEChart -Locale en-GB -Data $weeks -Type bar -X Week -Y Tickets -Trend Linear -Height 300px
+                }
+            }
+            New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
+                New-UDCard -Title 'The same chart in its own colours' -Content {
+                    # an app keeps these rules in its stylesheet
+                    New-UDHtml -Markup '<style>
+                        .own-colours { --psu-chart-1: #00796b; --psu-chart-trend-color: #c2410c; --psu-chart-trend-width: 3; }
+                        [data-theme="dark"] .own-colours { --psu-chart-1: #4db6ac; --psu-chart-trend-color: #ffb74d; }
+                    </style>'
+                    New-UDEChart -Locale en-GB -Data $weeks -Type bar -X Week -Y Tickets -Trend Linear -Height 300px -ClassName 'own-colours'
                 }
             }
         }

@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+### Added
+
+- Two charts on the Technical page: one in the colours of the app, one in its own ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
+
+### Changed
+
+- Requires PowerShellUniversal.Component.ECharts 0.6.0.
+
 ### Fixed
 
 - The components show English texts and formats in every browser, like the rest of the app ([#614](https://github.com/eizedev/powershell-universal-components/issues/614)).
