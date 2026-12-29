@@ -119,7 +119,7 @@ libraries in use. A renamed parameter keeps its old name as an alias.
       A picture of an app shows its whole window.
 - Tests check what the module must do, not how the code happens to work. A new test fails when the
   behaviour it guards is broken on purpose.
-- Before the first release: a test on the newest PSU version, and independent reviews of security and usability.
+- Before the first release: a test on both [supported lines of PSU](../compatibility.md#psu), and independent reviews of security and usability.
 
 ## Parameters
 

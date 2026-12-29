@@ -49,9 +49,14 @@ install it on a PSU instance. Follow
 the branch covers these pages and the built module too. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
-before the merge: a published version cannot be changed. Then set, in "Tested with" of the
-module's PowerShell Universal row in [Compatibility](../compatibility.md), the version of the line the walk ran on, such as
-2026.2, to that PSU version, on the same branch.
+before the merge: a published version cannot be changed.
+
+For a minor or first release, the walk runs on the newest line of PSU, and the line before it gets the short check. For a
+patch release, it runs on the newest line in the module's row. Then set the lines and the tested versions of that row in [Compatibility](../compatibility.md#psu), on the same branch:
+
+- **Minor or first release:** the two newest lines. A line that goes is a breaking change, with its entries in the changelog
+  and in [Upgrading](../upgrading.md) (step 1).
+- **Patch release:** the lines stay. To add the newest line, do the walk on it too.
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark.
 Hold the pictures against [the module standard](module-standard.md#9-complete-when-it-ships).

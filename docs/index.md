@@ -277,8 +277,8 @@ A content the type cannot hold, such as an umlaut in Code 128, is refused before
 
 ## Requirements
 
-PowerShell Universal 2026.2 or 2026.3 (Tour: 2026.2 or 2027.1) with PowerShell 7.6 or later for
-Pivot and 7.4 or later for the other modules, and a desktop browser. What was tested: [Compatibility](compatibility.md).
+PowerShell Universal in [a version the module supports](compatibility.md#psu), with PowerShell 7.6 or later for Pivot and
+7.4 or later for the other modules, and a desktop browser. What was tested: [Compatibility](compatibility.md).
 
 ## Questions and stability
 
