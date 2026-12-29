@@ -31,7 +31,7 @@ New-UDButton -Text 'Next' -OnClick { Set-UDBarcode -Id 'label' -Type Code128 -Va
 ```
 
 Name the type again: the new content is checked for it, and another type changes the code. A QR code keeps its error
-correction, and the content has to fit the highest one, 1050 bytes. For a longer content, give the
+correction, and the content has to fit the highest one: about 1050 characters, more for digits only. For a longer content, give the
 `-ErrorCorrection` of `New-UDBarcode` again. A code with a logo always keeps the highest.
 `Get-UDElement` returns `id`, `type` and `value`.
 

@@ -31,8 +31,8 @@ function Get-UDBarcodeGs1ValueProblem {
         if (-not $text -and $item.optional) { continue }
         if ($text.Length -lt $item.min) { return 'it is too short' }
         if ($text -cnotmatch ('^[{0}]+\z' -f $sets[$item.set])) { return $(if ($item.set -eq 'N') { 'it takes only digits' } else { 'it has a character GS1 does not allow there' }) }
-        # Base64 for addresses: "=" only fills the last group of four
-        if ($item.set -eq 'Z' -and $text -cnotmatch '^([^=]+|([^=]{3})*([^=]{2}=|[^=]==))\z') { return 'its "=" are not at the end, or not as many as Base64 needs' }
+        # Base64 for addresses: bwip-js takes "=" only at the end, and where it makes the length a multiple of three
+        if ($item.set -eq 'Z' -and $text -cnotmatch '^([^=]+|([^=]{3})*([^=]{2}=|[^=]==))\z') { return 'it takes "=" only at the end and up to a multiple of 3 characters. Leave it out' }
         foreach ($check in @($item.checks)) {
             if ($check -eq 'csum' -and -not (Test-UDBarcodeCheckDigit $text)) { return 'the check digit is wrong' }
             # 999 stands for more than one country

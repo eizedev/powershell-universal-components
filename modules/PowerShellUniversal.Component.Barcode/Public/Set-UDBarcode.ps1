@@ -12,7 +12,8 @@ function Set-UDBarcode {
         The new content.
     .PARAMETER ErrorCorrection
         The error correction of a QR code. Without it, the code keeps the one it has, and the content has to fit the
-        highest: the page does not tell PowerShell which it is. Name the one of New-UDBarcode for a longer content. A code with a logo always has High.
+        highest: the page does not tell PowerShell which it is. Name the one of New-UDBarcode for a longer content. A code with a logo
+        always has High: leave the parameter out there, or a content can pass that the code cannot hold.
     .EXAMPLE
         Set-UDBarcode -Id 'label' -Type Code128 -Value 'INV-0043'
     .OUTPUTS
