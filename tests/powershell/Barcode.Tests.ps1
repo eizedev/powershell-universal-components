@@ -94,6 +94,11 @@ Describe 'New-UDBarcode' {
         { New-UDBarcode 'a' -Logo '/logo.png' -ErrorCorrection Low } | Should -Throw '*needs the error correction High*'
         { New-UDBarcode 'a' -Logo '/logo.png' -Type DataMatrix } | Should -Throw '*only for the types QRCode and Gs1QRCode*'
     }
+    It 'hands the error correction on in the spelling the browser looks up' {
+        (New-UDBarcode 'a' -ErrorCorrection high).errorCorrection | Should -BeExactly 'High'
+        Set-UDBarcode -Id x -Type QRCode -Value 'a' -ErrorCorrection low
+        $script:sent.Properties.errorCorrection | Should -BeExactly 'Low'
+    }
     It 'refuses an error correction the type does not have' {
         { New-UDBarcode 'a' -Type Code128 -ErrorCorrection Low } | Should -Throw '*only for QR codes*'
         { New-UDBarcode 'a' -Type MicroQRCode -ErrorCorrection High } | Should -Throw '*no error correction High*'
@@ -115,6 +120,10 @@ Describe 'New-UDBarcode' {
     It 'refuses an option that makes the code hold more than -Value' {
         { New-UDBarcode 'A' -Type Code39 -Options @{ includecheck = $true } } | Should -Throw '*check character*'
         { New-UDBarcode '25' -Type Aztec -Options @{ format = 'rune' } } | Should -Throw '*rune*'
+        # Set-UDBarcode can change the type, and the options stay
+        { New-UDBarcode '25' -Type DataMatrix -Options @{ format = 'rune' } } | Should -Throw '*rune*'
+        { New-UDBarcode 'a' -Type Aztec -Options @{ readerinit = $true } } | Should -Throw '*their own settings*'
+        { New-UDBarcode 'a' -Type Pdf417 -Options @{ ccc = $true } } | Should -Throw '*not possible*'
         (New-UDBarcode '25' -Type Aztec -Options @{ format = 'full' }).options.format | Should -Be 'full'
         { New-UDBarcode 'a' -Options @{ raw = $true } } | Should -Throw '*not possible*'
         { New-UDBarcode 'a' -Options @{ dontlint = $true } } | Should -Throw '*not possible*'

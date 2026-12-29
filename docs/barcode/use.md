@@ -31,7 +31,7 @@ New-UDButton -Text 'Next' -OnClick { Set-UDBarcode -Id 'label' -Type Code128 -Va
 ```
 
 Name the type again: the new content is checked for it, and another type changes the code. A QR code keeps its error
-correction, and the content has to fit the highest one, 1050 characters. For a longer content, give the
+correction, and the content has to fit the highest one, 1050 bytes. For a longer content, give the
 `-ErrorCorrection` of `New-UDBarcode` again. A code with a logo always keeps the highest.
 `Get-UDElement` returns `id`, `type` and `value`.
 
@@ -55,6 +55,7 @@ New-UDButton -Text 'Show the label' -OnClick {
 
 - Whoever sees a code can read it. Put no password, key or personal data into a code that others must not have.
 - A code can lead anywhere. Before you show one from a reader's text to others, check the address in your script.
+- In a GS1 content, a reader's text such as `A(21)X` adds a value of its own: refuse brackets in it.
 - `$EventData` comes from the browser: treat it like user input.
 - The logo loads only from the app's own server, and from what `-AllowedUrl` names.
 

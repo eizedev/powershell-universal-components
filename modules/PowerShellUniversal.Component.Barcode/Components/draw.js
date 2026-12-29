@@ -14,6 +14,19 @@ import {
 const BAR = 2;
 const SQUARE = 4;
 
+/**
+ * A text as bytes in the codewords of a DataMatrix (ISO/IEC 16022, Base 256), for bwip-js's option raw.
+ * bwip-js 4.11.4 writes some texts beyond ASCII wrong, such as "Artikel 4711 €", when it changes between its modes.
+ */
+function dataMatrixBytes(value) {
+    const bytes = [...new TextEncoder().encode(value)];
+    const length = bytes.length < 250 ? [bytes.length] : [Math.floor(bytes.length / 250) + 249, bytes.length % 250];
+    // 241 and 27: the text is UTF-8 (ECI 26); 231: bytes follow, each shifted by its place
+    const start = [241, 27, 231];
+    const shifted = [...length, ...bytes].map((byte, i) => (byte + ((149 * (start.length + i + 1)) % 255) + 1) % 256);
+    return [...start, ...shifted].map((codeword) => `^${String(codeword).padStart(3, "0")}`).join("");
+}
+
 /** A type of New-UDBarcode: the function that draws it, and the empty margin its standard asks for, in modules. */
 const line = (encode) => ({ encode, unit: BAR, quiet: [10, 2], text: true });
 const matrix = (encode, quiet, more) => ({ encode, unit: SQUARE, quiet: [quiet, quiet], ...more });
@@ -21,7 +34,7 @@ const matrix = (encode, quiet, more) => ({ encode, unit: SQUARE, quiet: [quiet, 
 export const TYPES = Object.freeze({
     QRCode: matrix(qrcode, 4, { level: true, logo: true, marks: true }),
     MicroQRCode: matrix(microqrcode, 2, { level: true, refuses: /[^\0-\x7f]/ }),
-    DataMatrix: matrix(datamatrix, 2, { marks: true }),
+    DataMatrix: matrix(datamatrix, 2, { marks: true, codewords: dataMatrixBytes }),
     Aztec: matrix(azteccode, 2, { marks: true }),
     // rows of bars, so it is measured in them
     Pdf417: { encode: pdf417, unit: BAR, quiet: [4, 4], marks: true },
@@ -56,6 +69,7 @@ const LOGO_PART = 0.25;
  */
 function contentOf(type, value) {
     if (!type.marks || !/[^\0-\x7f]/.test(value)) return { text: value };
+    if (type.codewords) return { text: type.codewords(value), raw: true };
     return { text: `^ECI000026${value.replaceAll("^", "^^")}`, parsefnc: true };
 }
 
@@ -106,7 +120,7 @@ export function draw({ type: name, value, errorCorrection, noText, logo, options
     const [width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
     const quiet = type.quiet.map((modules) => modules * type.unit);
     // turned by a quarter, the ends of the bars are above and below
-    const [across, down] = /^[LR]$/i.test(options?.rotate ?? "") ? quiet.toReversed() : quiet;
+    const [across, down] = /^[LR]$/.test(options?.rotate ?? "") ? quiet.toReversed() : quiet;
     return {
         box: [-across, -down, width + 2 * across, height + 2 * down],
         modules: (width + 2 * across) / type.unit,

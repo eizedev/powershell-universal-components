@@ -12,7 +12,7 @@ function Set-UDBarcode {
         The new content.
     .PARAMETER ErrorCorrection
         The error correction of a QR code. Without it, the code keeps the one it has, and the content has to fit the
-        highest: the page does not tell PowerShell which it is. Name the one of New-UDBarcode for a longer content.
+        highest: the page does not tell PowerShell which it is. Name the one of New-UDBarcode for a longer content. A code with a logo always has High.
     .EXAMPLE
         Set-UDBarcode -Id 'label' -Type Code128 -Value 'INV-0043'
     .OUTPUTS
@@ -27,12 +27,12 @@ function Set-UDBarcode {
         [ValidateSet('Low', 'Medium', 'Quartile', 'High')][string]$ErrorCorrection
     )
     $Type = Get-UDBarcodeType -Command 'Set-UDBarcode' -Type $Type
-    $null = Get-UDBarcodeErrorCorrection -Command 'Set-UDBarcode' -Type $Type -ErrorCorrection $ErrorCorrection
-    $level = if ($ErrorCorrection) { $ErrorCorrection } elseif ($Type -eq 'MicroQRCode') { 'Quartile' } elseif ($Type -like '*QRCode') { 'High' }
+    $named = Get-UDBarcodeErrorCorrection -Command 'Set-UDBarcode' -Type $Type -ErrorCorrection $ErrorCorrection
+    $level = if ($ErrorCorrection) { $named } elseif ($Type -eq 'MicroQRCode') { 'Quartile' } elseif ($Type -like '*QRCode') { 'High' }
     Assert-UDBarcodeValue -Command 'Set-UDBarcode' -Type $Type -Value $Value -ErrorCorrection $level
     if ($PSCmdlet.ShouldProcess($Id, 'Set the content')) {
         $properties = @{ value = $Value; codeType = $Type }
-        if ($ErrorCorrection) { $properties.errorCorrection = $ErrorCorrection }
+        if ($ErrorCorrection) { $properties.errorCorrection = $named }
         Set-UDElement -Id $Id -Properties $properties
     }
 }

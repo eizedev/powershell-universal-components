@@ -25,5 +25,6 @@ function Get-UDBarcodeErrorCorrection {
     elseif ($Logo -and $ErrorCorrection -and $ErrorCorrection -ne 'High') { '-Logo needs the error correction High, because it covers a part of the code' }
     if ($problem) { throw [System.ArgumentException]::new("${Command}: $problem.") }
 
-    if ($ErrorCorrection) { $ErrorCorrection } elseif ($Logo) { 'High' } elseif ($Type -eq 'MicroQRCode') { 'Low' } elseif ($Type -like '*QRCode') { 'Medium' }
+    # as the browser looks it up, however the app wrote it
+    if ($ErrorCorrection) { 'Low', 'Medium', 'Quartile', 'High' | Where-Object { $_ -eq $ErrorCorrection } } elseif ($Logo) { 'High' } elseif ($Type -eq 'MicroQRCode') { 'Low' } elseif ($Type -like '*QRCode') { 'Medium' }
 }

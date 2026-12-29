@@ -31,6 +31,8 @@ function Get-UDBarcodeGs1ValueProblem {
         if (-not $text -and $item.optional) { continue }
         if ($text.Length -lt $item.min) { return 'it is too short' }
         if ($text -cnotmatch ('^[{0}]+\z' -f $sets[$item.set])) { return $(if ($item.set -eq 'N') { 'it takes only digits' } else { 'it has a character GS1 does not allow there' }) }
+        # Base64 for addresses: "=" only fills the last group of four
+        if ($item.set -eq 'Z' -and $text -cnotmatch '^([^=]+|([^=]{3})*([^=]{2}=|[^=]==))\z') { return 'its "=" are not at the end, or not as many as Base64 needs' }
         foreach ($check in @($item.checks)) {
             if ($check -eq 'csum' -and -not (Test-UDBarcodeCheckDigit $text)) { return 'the check digit is wrong' }
             # 999 stands for more than one country
@@ -41,7 +43,8 @@ function Get-UDBarcodeGs1ValueProblem {
             $format = if ($check -eq 'yymmd0') { 'yyMMdd' } elseif ($check) { $forms[$check] }
             $parsed = [datetime]::MinValue
             if ($format -and -not [datetime]::TryParseExact($date, $format, [cultureinfo]::InvariantCulture, 'None', [ref]$parsed)) { return '{0} is no date or time' -f $text }
-            if ($check -eq 'iban' -and -not (Test-UDBarcodeIban $text)) { return 'it is no valid IBAN' }
+            if ($check -eq 'iban' -and -not ((Test-UDBarcodeIban $text) -and $text.Substring(0, 2) -cin $List.iso3166alpha2)) { return 'it is no valid IBAN' }
+            if ($check -eq 'csumalpha' -and -not (Test-UDBarcodeCheckPair $text)) { return 'the two check characters at the end are wrong' }
             # piece 2 of 3, written as 0203 or 2/3
             if ($check -in 'pieceoftotal', 'posinseqslash') {
                 $half = [int][math]::Floor($text.Length / 2)

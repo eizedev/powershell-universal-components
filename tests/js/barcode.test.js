@@ -111,6 +111,7 @@ test("the text, the error correction and bwip-js's options reach the drawing", {
     assert.throws(() => draw({ type: "QRCode", value: "a", options: { version: "99" } }));
     assert.equal(draw({ type: "QRCode", value: "a".repeat(100), errorCorrection: "Low", logo: true }).modules, side("High"), "a logo needs High");
     assert.ok(draw({ type: "MicroQRCode", value: "a", errorCorrection: "High" }), "a Micro QR code has no High");
+    assert.deepEqual(draw({ type: "Code128", value: "1", noText: true, options: { rotate: "r" } }).box, draw({ type: "Code128", value: "1", noText: true }).box, "bwip-js knows only R");
     const [upright, turned] = [undefined, "R"].map((rotate) => draw({ type: "Code128", value: "1", noText: true, options: rotate && { rotate } }).box);
     assert.deepEqual([turned[1], turned[0], turned[3], turned[2]], upright, "the margin turns with the bars");
 });
