@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { declarations } from "./standard/stylesheet-literals.js";
 
 const ROOT = new URL("../", import.meta.url);
-const BLOCK = /(\/\* base values for (\.[\w-]+) as (--psu-default-[a-z0-9]+-)\*: [^\n]*\n)[\s\S]*?(\/\* end of the base values \*\/)/;
+const BLOCK = /(\/\* base values for (\S.*?) as (--psu-default-[a-z0-9]+-)\*: [^\n]*\n)[\s\S]*?(\/\* end of the base values \*\/)/;
 
 const base = declarations(readFileSync(new URL("shared/css/base-values.css", ROOT), "utf8"))
     .map(({ selector, prop, value }) => ({ dark: selector.includes("dark"), name: prop.replace("--psu-default-", ""), value }));

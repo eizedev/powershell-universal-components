@@ -72,13 +72,13 @@
     --psu-default-calendar-enlarged-layer: 1250;
 }
 :root[data-theme="dark"] .udec {
-    --psu-default-calendar-background: #121212;
-    --psu-default-calendar-surface: #1a1a1a;
-    --psu-default-calendar-surface-hover: #262626;
+    --psu-default-calendar-background: #1f1f1f;
+    --psu-default-calendar-surface: #262626;
+    --psu-default-calendar-surface-hover: #333333;
     --psu-default-calendar-text: rgba(255, 255, 255, 0.87);
     --psu-default-calendar-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-calendar-border: #2e2e2e;
-    --psu-default-calendar-border-strong: #474747;
+    --psu-default-calendar-border: #3a3a3a;
+    --psu-default-calendar-border-strong: #535353;
     --psu-default-calendar-accent: #90caf9;
     --psu-default-calendar-on-accent: #0b1a2b;
     --psu-default-calendar-danger: #ef9a9a;

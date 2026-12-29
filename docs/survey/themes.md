@@ -67,7 +67,7 @@ Write `0px` with its unit, not `0`: the form calculates with it.
 | Property | Default | Used for |
 | --- | --- | --- |
 | `--psu-survey-font-family` | the app's | text |
-| `--psu-survey-font-size` (falls back to `--psu-chart-font-size`) | `14px` | text; headings follow it |
+| `--psu-survey-font-size` (falls back to `--psu-chart-font-size`) | `max(14px, 1em)` | text; headings follow it |
 | `--psu-survey-control-height` | `36px` | the height of fields and buttons |
 | `--psu-survey-card-padding` | `16px` | the space inside a card |
 | `--psu-survey-radius`, `--psu-survey-radius-small` | `8px`, `4px` | the corners of cards, and of small buttons |

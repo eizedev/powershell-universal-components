@@ -6,10 +6,14 @@
 
 /* ---- light, and what is the same in both themes ------------------------------------------------ */
 :root {
+    /* the ground a component stands on: in dark the grey of PSU's cards */
     --psu-default-background: #ffffff;
+    /* a toolbar's band on it */
     --psu-default-surface: #f5f6f8;
     --psu-default-surface-hover: #eaecef;
     --psu-default-hover: #f3f5f8;
+    /* what the reader fills in, and the place of a picture that loads */
+    --psu-default-field: #f5f6f8;
     --psu-default-text: rgba(0, 0, 0, 0.87);
     --psu-default-muted: rgba(0, 0, 0, 0.62);
     --psu-default-border: #e0e0e0;
@@ -66,14 +70,15 @@
 
 /* ---- dark --------------------------------------------------------------------------------------- */
 :root[data-theme="dark"] {
-    --psu-default-background: #121212;
-    --psu-default-surface: #1a1a1a;
-    --psu-default-surface-hover: #262626;
+    --psu-default-background: #1f1f1f;
+    --psu-default-surface: #262626;
+    --psu-default-surface-hover: #333333;
     --psu-default-hover: #303030;
+    --psu-default-field: #2a2a2a;
     --psu-default-text: rgba(255, 255, 255, 0.87);
     --psu-default-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-border: #2e2e2e;
-    --psu-default-border-strong: #474747;
+    --psu-default-border: #3a3a3a;
+    --psu-default-border-strong: #535353;
     --psu-default-accent: #90caf9;
     --psu-default-on-accent: #0b1a2b;
     --psu-default-danger: #ef9a9a;

@@ -11,30 +11,17 @@
  * outside the form.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
-.udsv,
-.sd-theme-root {
-    --psu-default-survey-accent: #1976d2;
-    /* text and icons on an accent fill */
-    --psu-default-survey-on-accent: #ffffff;
+/* base values for :is(.udsv, .sd-theme-root) as --psu-default-survey-*: written by `node build/base-values.js`, change nothing here */
+:is(.udsv, .sd-theme-root) {
+    --psu-default-survey-background: #ffffff;
+    --psu-default-survey-surface: #f5f6f8;
+    --psu-default-survey-field: #f5f6f8;
     --psu-default-survey-text: rgba(0, 0, 0, 0.87);
     --psu-default-survey-muted: rgba(0, 0, 0, 0.62);
-    --psu-default-survey-border: #c4c4c4;
-    --psu-default-survey-background: #ffffff;
-    /* buttons and lists */
-    --psu-default-survey-surface: #ffffff;
-    /*
-     * Each question and group stands on a card. An app that wants none sets --psu-survey-card and
-     * --psu-survey-card-border to transparent and --psu-survey-card-padding to 0px.
-     */
-    --psu-default-survey-card: #ffffff;
-    --psu-default-survey-card-border: #dcdfe4;
-    /* what the reader fills in */
-    --psu-default-survey-field: #f5f6f8;
-    --psu-default-survey-error: #c62828;
-    /* the same in both modes */
-    --psu-default-survey-card-padding: 16px;
-    --psu-default-survey-font-size: 14px;
+    --psu-default-survey-border: #e0e0e0;
+    --psu-default-survey-accent: #1976d2;
+    --psu-default-survey-on-accent: #ffffff;
+    --psu-default-survey-font-size: max(14px, 1em);
     --psu-default-survey-radius: 8px;
     --psu-default-survey-radius-small: 4px;
     --psu-default-survey-space-1: 4px;
@@ -42,23 +29,45 @@
     --psu-default-survey-space-3: 12px;
     --psu-default-survey-space-4: 16px;
     --psu-default-survey-control-height: 36px;
+}
+:root[data-theme="dark"] :is(.udsv, .sd-theme-root) {
+    --psu-default-survey-background: #1f1f1f;
+    --psu-default-survey-surface: #262626;
+    --psu-default-survey-field: #2a2a2a;
+    --psu-default-survey-text: rgba(255, 255, 255, 0.87);
+    --psu-default-survey-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-survey-border: #3a3a3a;
+    --psu-default-survey-accent: #90caf9;
+    --psu-default-survey-on-accent: #0b1a2b;
+}
+/* end of the base values */
+
+/* ---- the module's own defaults, light --------------------------------------------------------- */
+:is(.udsv, .sd-theme-root) {
+    --psu-default-survey-border: #c4c4c4; /* own: the edge of a field or a button, stronger than a frame */
+    --psu-default-survey-surface: #ffffff; /* own: buttons and lists on a card, no toolbar */
+    /*
+     * Each question and group stands on a card. An app that wants none sets --psu-survey-card and
+     * --psu-survey-card-border to transparent and --psu-survey-card-padding to 0px.
+     */
+    --psu-default-survey-card: #ffffff;
+    --psu-default-survey-card-border: #e0e0e0;
+    --psu-default-survey-error: #c62828;
+    /* the same in both modes */
+    --psu-default-survey-card-padding: 16px;
+    /* the size of the text around, for SurveyJS's calculation below; an app sets --psu-survey-font-size */
+    --psu-default-survey-text-size: 1em;
     /* where the place has no width of its own, such as a modal */
     --psu-default-survey-width: 480px;
     color-scheme: light;
 }
 
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+/* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] :is(.udsv, .sd-theme-root) {
-    --psu-default-survey-accent: #90caf9;
-    --psu-default-survey-on-accent: #0b1a2b;
-    --psu-default-survey-text: rgba(255, 255, 255, 0.87);
-    --psu-default-survey-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-survey-border: #5c5c5c;
-    --psu-default-survey-background: #121212;
-    --psu-default-survey-surface: #1a1a1a;
-    --psu-default-survey-card: #1a1a1a;
+    --psu-default-survey-border: #5c5c5c; /* own: the edge of a field or a button, stronger than a frame */
+    --psu-default-survey-surface: #1f1f1f; /* own: buttons and lists on a card, no toolbar */
+    --psu-default-survey-card: #1f1f1f;
     --psu-default-survey-card-border: #3a3a3a;
-    --psu-default-survey-field: #262626;
     --psu-default-survey-error: #ef9a9a;
     color-scheme: dark;
 }
@@ -90,13 +99,28 @@
     --udsv-width: var(--psu-survey-width, var(--psu-default-survey-width));
 }
 
+/*
+ * SurveyJS calculates its sizes from the text size in nested parts, where an em would multiply. As a registered
+ * length the size is worked out once, at the form or at an open list, and handed down as pixels.
+ */
+@property --udsurvey-text-size {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+.udsv,
+.sd-theme-root {
+    --udsurvey-text-size: var(--psu-default-survey-text-size);
+    font-size: var(--udsv-font-size);
+}
+
 /* ---- the component ------------------------------------------------------------------------------ */
 .udsv {
     box-sizing: border-box;
     min-width: 0;
     color: var(--udsv-text);
     font-family: var(--psu-survey-font-family, inherit);
-    font-size: var(--udsv-font-size);
 }
 
 /*

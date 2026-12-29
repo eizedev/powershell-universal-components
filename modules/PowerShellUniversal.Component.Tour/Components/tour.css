@@ -10,23 +10,49 @@
  * so has the hidden element of each component, where tokens.js reads what driver.js takes as options.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+/* base values for .udtour as --psu-default-tour-*: written by `node build/base-values.js`, change nothing here */
 .udtour {
-    --psu-default-tour-accent: #176bc4;
-    /* text and icons on an accent fill */
-    --psu-default-tour-on-accent: #ffffff;
+    --psu-default-tour-background: #ffffff;
+    --psu-default-tour-hover: #f3f5f8;
     --psu-default-tour-text: rgba(0, 0, 0, 0.87);
     --psu-default-tour-muted: rgba(0, 0, 0, 0.62);
-    --psu-default-tour-border: #dcdfe4;
-    --psu-default-tour-background: #ffffff;
-    /* a row under the pointer */
-    --psu-default-tour-hover: #f3f5f8;
+    --psu-default-tour-border: #e0e0e0;
+    --psu-default-tour-accent: #1976d2;
+    --psu-default-tour-on-accent: #ffffff;
+    --psu-default-tour-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-tour-font-size: max(14px, 1em);
+    --psu-default-tour-line-height: 1.5;
+    --psu-default-tour-radius: 8px;
+    --psu-default-tour-radius-small: 4px;
+    --psu-default-tour-space-1: 4px;
+    --psu-default-tour-space-2: 8px;
+    --psu-default-tour-space-3: 12px;
+    --psu-default-tour-space-4: 16px;
+    --psu-default-tour-control-height: 36px;
+    --psu-default-tour-focus-width: 2px;
+}
+:root[data-theme="dark"] .udtour {
+    --psu-default-tour-background: #1f1f1f;
+    --psu-default-tour-hover: #303030;
+    --psu-default-tour-text: rgba(255, 255, 255, 0.87);
+    --psu-default-tour-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-tour-border: #3a3a3a;
+    --psu-default-tour-accent: #90caf9;
+    --psu-default-tour-on-accent: #0b1a2b;
+    --psu-default-tour-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+/* end of the base values */
+
+/* ---- the module's own defaults, light --------------------------------------------------------- */
+.udtour {
+    --psu-default-tour-accent: #176bc4; /* own: readable as text on a hovered row */
+    --psu-default-tour-background: #ffffff; /* own: the window floats over the app */
     /* what the reader has to do now */
     --psu-default-tour-instruction: #e8f1fb;
     --psu-default-tour-warning: #a34700;
     --psu-default-tour-success: #1b7a35;
     --psu-default-tour-on-success: #ffffff;
-    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); /* own: the window floats over the app */
     --psu-default-tour-overlay: #000000;
     --psu-default-tour-overlay-opacity: 0.55;
     /* the line around the light, which a dark page needs */
@@ -42,30 +68,20 @@
     /* PSU components in a step scroll beyond it */
     --psu-default-tour-content-height: 50vh;
     --psu-default-tour-checklist-width: 340px;
-    --psu-default-tour-font-size: 14px;
     --psu-default-tour-title-size: 17px;
     --psu-default-tour-small-size: 13px;
     --psu-default-tour-title-weight: 600;
     --psu-default-tour-button-weight: 500;
-    --psu-default-tour-line-height: 1.5;
-    --psu-default-tour-radius: 8px;
-    --psu-default-tour-radius-small: 4px;
     --psu-default-tour-launcher-radius: 24px;
     /* the checklist's button stands out like Next */
     --psu-default-tour-launcher-background: var(--udtour-accent);
     --psu-default-tour-launcher-text: var(--udtour-on-accent);
     --psu-default-tour-launcher-border: transparent;
-    --psu-default-tour-space-1: 4px;
-    --psu-default-tour-space-2: 8px;
-    --psu-default-tour-space-3: 12px;
-    --psu-default-tour-space-4: 16px;
-    --psu-default-tour-control-height: 36px;
     --psu-default-tour-touch-height: 44px;
     --psu-default-tour-arrow: 7px;
     --psu-default-tour-beacon-size: 24px;
     --psu-default-tour-check-size: 18px;
     --psu-default-tour-bar-height: 6px;
-    --psu-default-tour-focus-width: 2px;
     /* above PSU's bars and drawers, below its modals */
     --psu-default-tour-layer: 1250;
     /* the open list covers the points of hints */
@@ -78,20 +94,14 @@
     --psu-default-tour-dim: 0.55;
 }
 
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+/* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udtour {
-    --psu-default-tour-accent: #90caf9;
-    --psu-default-tour-on-accent: #0b1a2b;
-    --psu-default-tour-text: rgba(255, 255, 255, 0.87);
-    --psu-default-tour-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-tour-border: #444444;
-    --psu-default-tour-background: #242424;
-    --psu-default-tour-hover: #303030;
+    --psu-default-tour-background: #242424; /* own: the window floats over the app */
     --psu-default-tour-instruction: #22303c;
     --psu-default-tour-warning: #fbbf24;
     --psu-default-tour-success: #81c995;
     --psu-default-tour-on-success: #0b2412;
-    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+    --psu-default-tour-shadow: 0 8px 28px rgba(0, 0, 0, 0.7); /* own: the window floats over the app */
     --psu-default-tour-overlay-opacity: 0.7;
     --psu-default-tour-ring: var(--udtour-accent);
 }

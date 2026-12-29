@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.Tour. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- Text grows with an app that sets a larger font; the lines of windows and lists match the other modules.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

@@ -9,7 +9,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 - The toolbar, the detail panel, the type filter and the export menu share their code with the new Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 - The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
-- The default colours, sizes and spacing it has in common with other modules now come from one shared file; nothing changes for apps.
+- The default colours, sizes and spacing it has in common with other modules now come from one shared file.
+- In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
 
 ### Fixed
 

@@ -72,13 +72,13 @@
     --psu-default-gantt-enlarged-layer: 1250;
 }
 :root[data-theme="dark"] .udgt {
-    --psu-default-gantt-background: #121212;
-    --psu-default-gantt-surface: #1a1a1a;
-    --psu-default-gantt-surface-hover: #262626;
+    --psu-default-gantt-background: #1f1f1f;
+    --psu-default-gantt-surface: #262626;
+    --psu-default-gantt-surface-hover: #333333;
     --psu-default-gantt-text: rgba(255, 255, 255, 0.87);
     --psu-default-gantt-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-gantt-border: #2e2e2e;
-    --psu-default-gantt-border-strong: #474747;
+    --psu-default-gantt-border: #3a3a3a;
+    --psu-default-gantt-border-strong: #535353;
     --psu-default-gantt-accent: #90caf9;
     --psu-default-gantt-on-accent: #0b1a2b;
     --psu-default-gantt-danger: #ef9a9a;
@@ -137,7 +137,7 @@
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udgt {
     --psu-default-gantt-tint: 28%;
-    --psu-default-gantt-progress-tint: 48%;
+    --psu-default-gantt-progress-tint: 45%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-today: #ff8a65;
     --psu-default-gantt-marker: #9fb3c6;
