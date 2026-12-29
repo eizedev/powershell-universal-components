@@ -1301,7 +1301,7 @@ test.describe("pivot showcase on PSU", () => {
                 return { card: style.backgroundColor, frame: style.borderTopColor, ring: getComputedStyle(marked).getPropertyValue("--pk-guide-ring").trim(), dim: getComputedStyle(marked).getPropertyValue("--pk-guide-dim").trim() };
             });
             // psu.css's dark values: PSU's raised surface, pivotkit's orange of the dark theme, PSU's black dim
-            expect(colours).toEqual({ card: "rgb(31, 31, 31)", frame: "rgb(255, 166, 92)", ring: "#ffa65c", dim: "rgba(0, 0, 0, 0.5)" });
+            expect(colours).toEqual({ card: "rgb(38, 38, 38)", frame: "rgb(255, 166, 92)", ring: "#ffa65c", dim: "rgba(0, 0, 0, 0.5)" });
             await page.locator("[data-pk-guided]").click();
             await expect(page.locator("[data-testid=help-card-count]")).toHaveText(/Schritt 2 von \d/);
             await page.keyboard.press("Escape");

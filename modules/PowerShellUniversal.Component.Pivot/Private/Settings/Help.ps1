@@ -2,7 +2,7 @@
 # the built-in questions of pivotkit-react (its HELP_TOPICS, in its spelling), in its order.
 # tests/powershell/PivotHelp.Tests.ps1 compares this list with the installed pivotkit-react.
 $Script:HelpTopicIds = @(
-    'add-field',
+    'add-field', 'find-field', 'move-field', 'remove-field',
     'filter', 'date-range', 'top-n', 'sort-value', 'group-dates', 'filter-rule', 'number-ranges',
     'drill-down', 'subtotals', 'grand-totals', 'expand-collapse', 'swap',
     'chart', 'chart-type', 'value-labels', 'legend', 'chart-title', 'reference-line', 'chart-image',
