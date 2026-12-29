@@ -1,7 +1,7 @@
 function Assert-UDBarcodeValue {
     <#
     .SYNOPSIS
-        Refuses a content the type cannot hold, or would show as another text.
+        Refuses a content the type cannot hold, and what Get-UDBarcodeRule names as read as another text.
     .PARAMETER Command
         The public command, for the message.
     .PARAMETER Type

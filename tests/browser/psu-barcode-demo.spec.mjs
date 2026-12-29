@@ -81,5 +81,10 @@ test.describe("barcode demo showcase on PSU", () => {
         await page.locator("#tryShow").click();
         await expect(codes(page).getByRole("img")).toBeVisible({ timeout: 15000 });
         expect(await read(codes(page))).toEqual(["INV-0099"]);
+        await page.getByRole("combobox").click();
+        await page.getByRole("option", { name: "DataMatrix", exact: true }).click();
+        await page.locator("#tryShow").click();
+        await expect(codes(page).getByRole("img")).toHaveAttribute("aria-label", /DataMatrix/, { timeout: 15000 });
+        expect(await read(codes(page))).toEqual(["INV-0099"]);
     });
 });

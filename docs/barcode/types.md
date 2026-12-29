@@ -42,9 +42,9 @@ barcode shrinks: on a monitor its thin bars then run together. Give it room, or 
 ### Why does a scanner read another character in Code 39?
 
 Code 39 has two ways of reading. In the extended one (full ASCII), one of the signs `$ % / +` and the letter behind it
-stand for one other character: `+V` is a small `v`. Many scanners and apps read this way. `New-UDBarcode` draws `+V` as it
-stands there, without a warning. Use `Code39` with such a content only when your scanners have this setting switched off.
-Else use `Code128`, which has one way of reading.
+stand for one other character: `+V` is a small `v`, and `$M` is the Enter key. Many scanners and apps read this way.
+`New-UDBarcode` draws `+V` as it stands there, without a warning. Use `Code39` with such a content only when your
+scanners have this setting switched off. Else use `Code128`, which has one way of reading.
 
 ### Which article is it?
 

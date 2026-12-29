@@ -2,7 +2,7 @@
 New-UDPage -Name 'Try it' -Url '/try' -Content {
     New-UDTypography -Text 'Does my content fit?' -Variant 'h5'
     New-UDTypography @intro -Text 'Type a content and choose Show. Try an umlaut with Code128, or an EAN-13 with a wrong last digit.'
-    # PSU 2027.1 sets the chosen text at the very edge of the box: the space of its text boxes, the same on PSU 2026.2
+    # PSU 2027.1 puts the chosen text at the edge of the box. This gives it the space of a text box, also on PSU 2026.2
     $selectSpace = @{
         '& .MuiSelect-select.MuiSelect-select' = @{ display = 'flex'; alignItems = 'center'; paddingLeft = '11px' }
         '& .MuiSelect-select .MuiListItemText-root' = @{ margin = 0 }

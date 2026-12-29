@@ -6,7 +6,10 @@ function New-UDBarcode {
         Without -Type it is a QR code. The code is drawn in the reader's browser, and the content goes to no
         other server.
 
-        A content the type cannot hold, or that a scanner would read as another text, is refused with an error.
+        A content the type cannot hold, such as an umlaut in Code 128, is refused with an error. Code 39 takes
+        $, %, / or + before a letter, such as +V, but many scanners read the two as one other character. Use Code128
+        then, or switch that setting of the scanner off.
+
         Get-UDElement returns id, type and value.
     .PARAMETER Value
         The content, such as a web address or an article number. A GS1 type takes the application identifiers in
