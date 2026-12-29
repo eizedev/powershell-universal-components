@@ -11,8 +11,8 @@ New-UDPage -Name 'Devices' -Url '/devices' -DefaultHomePage -Content {
                 New-UDTableColumn -Property 'Serial' -Title 'Label' -Render {
                     New-UDButton -Text 'Label' -Size small -Variant outlined -OnClick {
                         Set-UDElement -Id 'deviceName' -Properties @{ text = $EventData.Name }
-                        Set-UDBarcode -Id 'devicePage' -Type QRCode -Value "https://example.com/devices/$($EventData.Name)"
-                        Set-UDBarcode -Id 'deviceSerial' -Type Code128 -Value $EventData.Serial
+                        Set-UDBarcode -Id 'devicePage' -Type QRCode -Value "https://example.com/devices/$($EventData.Name)" -Label "Opens the page of $($EventData.Name)" -ExportFileName "$($EventData.Name)-page"
+                        Set-UDBarcode -Id 'deviceSerial' -Type Code128 -Value $EventData.Serial -ExportFileName "$($EventData.Name)-serial"
                         # on a phone the label is below the table, out of sight
                         Invoke-UDJavaScript -JavaScript "document.getElementById('deviceLabel').scrollIntoView({ block: 'nearest', behavior: 'smooth' })"
                     }
@@ -23,8 +23,8 @@ New-UDPage -Name 'Devices' -Url '/devices' -DefaultHomePage -Content {
             New-UDPaper -Id 'deviceLabel' -Elevation 2 -Style @{ display = 'block' } -Content {
                 New-UDStack -Direction 'column' -Spacing 2 -AlignItems 'center' -Content {
                     New-UDTypography -Id 'deviceName' -Text $devices[0].Name -Variant 'h6'
-                    New-UDBarcode "https://example.com/devices/$($devices[0].Name)" -Id 'devicePage' -Logo $logo -Label 'Opens the page of the device' -ExportFileName 'device-page' -NoCard -Locale en-GB
-                    New-UDBarcode $devices[0].Serial -Type Code128 -Id 'deviceSerial' -ExportFileName 'device-serial' -NoFullscreen -NoCard -Locale en-GB
+                    New-UDBarcode "https://example.com/devices/$($devices[0].Name)" -Id 'devicePage' -Logo $logo -Label "Opens the page of $($devices[0].Name)" -ExportFileName "$($devices[0].Name)-page" -NoCard -Locale en-GB
+                    New-UDBarcode $devices[0].Serial -Type Code128 -Id 'deviceSerial' -ExportFileName "$($devices[0].Name)-serial" -NoCard -Locale en-GB
                 }
             }
         }

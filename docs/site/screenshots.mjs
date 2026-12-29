@@ -776,7 +776,7 @@ const BARCODE_SHOTS = [
         await expect(page.locator("#deviceName")).toHaveText("srv-db02");
     }],
     ["warehouse", "barcode-showcase-warehouse", 720, async () => {}],
-    ["types", "barcode-showcase-types", 1340, async () => {}],
+    ["types", "barcode-showcase-types", 1450, async () => {}],
     ["try", "barcode-showcase-refused", 460, async (page) => {
         await page.locator("#tryValue").fill("Müller");
         await page.locator("#tryShow").click();

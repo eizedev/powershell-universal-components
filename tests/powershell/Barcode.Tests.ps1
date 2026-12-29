@@ -162,6 +162,14 @@ Describe 'Set-UDBarcode' {
         Set-UDBarcode -Id x -Type QRCode -Value ('a' * 1951) -ErrorCorrection Low
         $script:sent.Properties.errorCorrection | Should -Be 'Low'
     }
+    It 'sends the label and the file name only when they are named, also an empty one' {
+        Set-UDBarcode -Id x -Type QRCode -Value 'a'
+        $script:sent.Properties.Keys | Should -Not -Contain 'label'
+        $script:sent.Properties.Keys | Should -Not -Contain 'exportFileName'
+        Set-UDBarcode -Id x -Type QRCode -Value 'a' -Label '' -ExportFileName 'asset-4712'
+        $script:sent.Properties.label | Should -BeExactly ''
+        $script:sent.Properties.exportFileName | Should -Be 'asset-4712'
+    }
     It 'checks the content and sends nothing when it does not fit' {
         $script:sent.Clear()
         { Set-UDBarcode -Id x -Type Code128 -Value "M$([char]0xFC)ller" } | Should -Throw 'Set-UDBarcode: *'

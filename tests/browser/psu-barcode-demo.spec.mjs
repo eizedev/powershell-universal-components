@@ -31,7 +31,7 @@ test.describe("barcode demo showcase on PSU", () => {
         const file = page.waitForEvent("download");
         await codes(page).first().getByRole("button", { name: "Save as picture" }).click();
         await page.getByRole("menuitem", { name: "PNG" }).click();
-        expect((await file).suggestedFilename()).toBe("device-page.png");
+        expect((await file).suggestedFilename()).toBe("prn-hall-page.png");
         expect(await readCodes(readFileSync(await (await file).path()))).toEqual(["https://example.com/devices/prn-hall"]);
         expect(errors).toEqual([]);
     });
@@ -40,7 +40,11 @@ test.describe("barcode demo showcase on PSU", () => {
         const page = await browser.newPage({ locale: "de-DE" });
         await open(page, "devices", 2);
         await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(2);
-        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(1);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(2);
+        await open(page, "warehouse", 4);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(4);
+        await open(page, "types", 16);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(16);
         await open(page, "warehouse", 4);
         await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(4);
         await open(page, "try", 1);

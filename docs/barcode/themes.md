@@ -56,7 +56,8 @@ To set every code of an app, put the properties on `:root`. For each value, the 
 | `--psu-barcode-radius`, `--psu-barcode-radius-small`, `--psu-barcode-line-width` | corners and lines |
 | `--psu-barcode-space-1`, `--psu-barcode-space-2`, `--psu-barcode-space-4` | the spacing scale (4, 8 and 16 px) |
 | `--psu-barcode-control-height`, `--psu-barcode-icon-size` | the buttons |
-| `--psu-barcode-layer` | the layer of the menu |
+| `--psu-barcode-touch-size` | the least size of the buttons on a touch screen |
+| `--psu-barcode-layer`, `--psu-barcode-enlarged-layer` | the layer of the menu, and of a code that fills the browser window |
 
 These properties are the stable contract ([Versioning](../versioning.md)).
 

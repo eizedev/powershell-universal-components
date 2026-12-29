@@ -46,7 +46,7 @@ function New-UDBarcode {
     .PARAMETER ExportFileName
         The name of the saved file, without extension. Default: barcode.
     .PARAMETER NoFullscreen
-        Leaves out the button for the full screen.
+        Leaves out the button for the full screen. Where the browser has none, as Safari on an iPhone, the code fills the browser window.
     .PARAMETER NoCard
         Shows the code without surface, frame and outer spacing.
     .PARAMETER Labels

@@ -44,15 +44,17 @@ function logoOf(logo, allowedUrl) {
 
 /** The quiet row under the code: Export and Full screen, as icons. */
 function Tools({ frame, labels, formats, noFullscreen, onExport }) {
-    const full = !noFullscreen && frame.fullOk;
-    if (!full && formats.length === 0) return null;
-    const text = frame.full ? labels.exitFullScreen : labels.fullScreen;
+    if (noFullscreen && formats.length === 0) return null;
+    const big = frame.full || frame.enlarged;
+    // Safari on an iPhone puts no element on the full screen: there the code fills the browser window
+    const toggle = frame.fullOk ? frame.toggleFull : () => frame.setEnlarged(!big);
+    const text = big ? labels.exitFullScreen : labels.fullScreen;
     return (
         <div className="udbarcode-tools">
             {formats.length > 0 && <ExportMenu prefix="udbarcode" Icon={Icon} labels={labels} formats={formats} onExport={onExport} />}
-            {full && (
-                <button type="button" className="udbarcode-button udbarcode-command" aria-label={text} data-tip={text} onClick={frame.toggleFull}>
-                    <Icon name={frame.full ? "exitFullScreen" : "fullScreen"} />
+            {!noFullscreen && (
+                <button type="button" className="udbarcode-button udbarcode-command" aria-label={text} data-tip={text} onClick={toggle}>
+                    <Icon name={big ? "exitFullScreen" : "fullScreen"} />
                 </button>
             )}
         </div>
@@ -89,7 +91,7 @@ export default function Barcode(props) {
     // the same tokens a stylesheet sets, for this one code
     const own = { height, width, ...(color && { "--psu-barcode-ink": color }), ...(backgroundColor && { "--psu-barcode-field": backgroundColor }), ...style };
     return (
-        <div id={id} ref={root} className={classes} style={own}>
+        <div id={id} ref={root} className={classes} style={own} data-enlarged={frame.enlarged ? "" : undefined}>
             {!drawing && <p className="udbarcode-problem" role="alert">{labels.failed}</p>}
             {onClick && code ? <button type="button" className="udbarcode-code" aria-label={label} onClick={() => onClick({ type: codeType, value })}>{code}</button> : code}
             {drawing && <Tools frame={frame} labels={labels} formats={formats} noFullscreen={props.noFullscreen} onExport={save} />}

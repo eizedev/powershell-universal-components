@@ -7,8 +7,8 @@ description: "Work with New-UDBarcode: save and print codes, choose the language
 ## Save
 
 Below each code stand two quiet buttons. The first saves the code as PNG, at least 1200 pixels wide, or as SVG,
-which stays sharp at every size. The second shows it on the full screen, where the browser
-can: Safari on an iPhone cannot, and has no such button.
+which stays sharp at every size. The second shows it on the full screen, large enough for
+a scanner across the room. Safari on an iPhone has no full screen for a part of a page: there the code fills the browser window.
 
 ![A QR code in the light theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-light.png#only-light)
 ![A QR code in the dark theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-dark.png#only-dark)
@@ -47,6 +47,13 @@ New-UDButton -Text 'Next' -OnClick { Set-UDBarcode -Id 'label' -Type Code128 -Va
 Name the type again: the new content is checked for it, and another type changes the code. A QR code keeps its error
 correction, and the content has to fit the highest one: about 1050 characters, more for digits only. For a longer content, give the
 `-ErrorCorrection` of `New-UDBarcode` again. A code with a logo always keeps the highest.
+
+A code with its own `-ExportFileName` or `-Label` keeps them, so name them again when they belong to the content:
+
+```powershell
+Set-UDBarcode -Id 'asset' -Type QRCode -Value 'https://example.com/assets/4712' -ExportFileName 'asset-4712'
+```
+
 `Get-UDElement` returns `id`, `type` and `value`.
 
 ## What happens on a click?

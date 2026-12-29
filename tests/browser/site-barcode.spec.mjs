@@ -134,3 +134,31 @@ test("a logo whose address answers with something else is not written into the f
     await saveSvg();
     expect(readFileSync(await (await file).path(), "utf8")).toContain("data:image/svg+xml;base64,");
 });
+
+test("without a full screen, as in Safari on an iPhone, the code fills the browser window", async ({ page }) => {
+    await page.addInitScript(() => { delete HTMLElement.prototype.requestFullscreen; delete Element.prototype.requestFullscreen; });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/barcode/");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    // the site keeps room for its scrollbar
+    const box = await device(page).boundingBox();
+    expect(box).toMatchObject({ x: 0, y: 0, height: 844 });
+    expect(box.width).toBeGreaterThanOrEqual(375);
+    expect((await device(page).getByRole("img").boundingBox()).width).toBeGreaterThan(340);
+    await page.keyboard.press("Escape");
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await device(page).getByRole("button", { name: "Exit full screen" }).click();
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+});
+
+test("the buttons have room for a finger on a touch screen", async ({ browser, browserName }) => {
+    test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
+    for (const [hasTouch, size] of [[true, 44], [false, 32]]) {
+        const page = await browser.newPage({ hasTouch, isMobile: hasTouch });
+        await page.goto("/barcode/");
+        const { width, height } = await device(page).getByRole("button", { name: "Save as picture" }).boundingBox();
+        expect([width, height]).toEqual([size, size]);
+        await page.close();
+    }
+});
