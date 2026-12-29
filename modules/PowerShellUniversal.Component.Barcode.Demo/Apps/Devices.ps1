@@ -1,0 +1,30 @@
+# A list of devices and the label of the chosen one: a QR code that opens its page, and its serial number as a barcode.
+New-UDPage -Name 'Devices' -Url '/devices' -DefaultHomePage -Content {
+    New-UDTypography -Text 'Which label belongs to this device?' -Variant 'h5'
+    New-UDTypography @intro -Text 'Choose Label in a row. A phone opens the page of the device, a hand scanner reads its serial number.'
+    New-UDGrid -Container -Spacing 3 -Content {
+        New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 7 -Content {
+            New-UDTable -Id 'devices' -Data $devices -Columns @(
+                New-UDTableColumn -Property 'Name' -Title 'Name'
+                New-UDTableColumn -Property 'Kind' -Title 'Kind'
+                New-UDTableColumn -Property 'Site' -Title 'Site'
+                New-UDTableColumn -Property 'Serial' -Title 'Label' -Render {
+                    New-UDButton -Text 'Label' -Size small -Variant outlined -OnClick {
+                        Set-UDElement -Id 'deviceName' -Properties @{ text = $EventData.Name }
+                        Set-UDBarcode -Id 'devicePage' -Value "https://example.com/devices/$($EventData.Name)" -ErrorCorrection High
+                        Set-UDBarcode -Id 'deviceSerial' -Type Code128 -Value $EventData.Serial
+                    }
+                }
+            )
+        }
+        New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 5 -Content {
+            New-UDPaper -Elevation 2 -Content {
+                New-UDStack -Direction 'column' -Spacing 2 -AlignItems 'center' -Content {
+                    New-UDTypography -Id 'deviceName' -Text $devices[0].Name -Variant 'h6'
+                    New-UDBarcode "https://example.com/devices/$($devices[0].Name)" -Id 'devicePage' -Logo $logo -Label 'Opens the page of the device' -ExportFileName 'device-page' -NoCard
+                    New-UDBarcode $devices[0].Serial -Type Code128 -Id 'deviceSerial' -ExportFileName 'device-serial' -NoFullscreen -NoCard
+                }
+            }
+        }
+    }
+}
