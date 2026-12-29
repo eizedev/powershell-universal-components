@@ -63,6 +63,9 @@ libraries in use. A renamed parameter keeps its old name as an alias.
   lines, opacity and motion, in stylesheets and in code. This also holds for a value that is used once.
   The tokens' defaults are the one place for fixed values. Shapes and computed steps are no such values
   ([AGENTS.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/AGENTS.md#rules-that-matter-here)).
+- Defaults that mean the same in several modules stand once in `shared/css/base-values.css`. `node build/base-values.js`
+  writes them into every stylesheet that has the block for them; the older modules follow. A module that needs another
+  value declares it below the block with its reason, as the script's header shows.
 - The app's stylesheet sets the tokens once for all components.
 - One component can look different. The same tokens work on its own element, by a class from
   `-ClassName` or, for a single exception, with `-Style`. Code reads tokens from the component's
@@ -81,7 +84,8 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 
 - The component fills the width it gets and follows when that changes. Height and width can be set.
 - A calendar, a plan, a table or a report has Enlarge (fills the window) and Full screen.
-  A single chart, picture or video has Full screen only.
+  A single chart, picture or video has Full screen only. Where the browser has no full screen for a part of a page,
+  as on an iPhone, the same button may let it fill the window.
 - A side panel collapses and its width can be dragged. A panel the reader closed stays closed.
 - When space is short, buttons wrap or show only their icon with a tooltip. Then they move into a menu.
 

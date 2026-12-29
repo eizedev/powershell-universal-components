@@ -56,6 +56,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   may load or open in `address.js`, offering a file for download (`download.js`), the CSV/XLSX export (`exporter.js`, which takes a module's
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
   Text contrast on fills serves only the ECharts module and lives in its `Components/`.
+- `shared/css/base-values.css` - the default look the modules share, light and dark. `node build/base-values.js` writes it into the
+  stylesheets that have the block for it; run it after a change ([module standard](docs/development/module-standard.md#5-it-fits-the-app)).
 - `shared/powershell/` - PowerShell used by several modules (data conversion with its C# converter in
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's
@@ -177,7 +179,7 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
   `--psu-calendar-*`, `--psu-survey-*`, `--psu-media-*`, `--psu-gantt-*`, `--psu-tour-*`, `--psu-barcode-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
   - Every visual value a reader sees and an app's design may change comes from a token, also when it
     is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
-    line styles. Literals live only in the tokens' defaults: the `LIGHT`/`DARK` values in the ECharts
+    line styles. Literals live only in the tokens' defaults: `shared/css/base-values.css`, the `LIGHT`/`DARK` values in the ECharts
     module's `Components/themes.js`, the `--psu-default-*` blocks of the pivot module's `psu.css`
     (its AGENTS.md) and of the calendar's, the survey's, the media module's, the Gantt chart's, the tour's and the barcode's stylesheet. Shapes such as `50%` circles and `0`, and layout steps computed from the data,
     are not theme values.
