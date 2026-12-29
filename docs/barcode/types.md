@@ -35,7 +35,8 @@ far more easily than a full one: put a link into the code, not the document.
 | `Interleaved2of5` | cartons and warehouses | an even number of digits |
 | `Itf14` | cartons of articles | 14 digits |
 
-The longer a barcode gets, the harder it is to read. About 20 characters fit a label.
+The longer a barcode gets, the harder it is to read. About 20 characters fit a label. In a place that is too narrow the
+barcode shrinks: on a monitor its thin bars then run together. Give it room, or let readers use the full screen.
 
 ### Which article is it?
 

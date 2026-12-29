@@ -40,6 +40,7 @@ function Assert-UDBarcodeValue {
     }
     if ($problem) {
         $shown = if ($Value.Length -gt 40) { $Value.Substring(0, 40) + '...' } else { $Value }
-        throw [System.ArgumentException]::new(('{0}: {1} {2}. -Value: "{3}"' -f $Command, $rule.Name, $problem, $shown), 'Value')
+        # apps show the message to readers, some as HTML, and the value can come from another reader: no angle brackets
+        throw [System.ArgumentException]::new(('{0}: {1} {2}. -Value: "{3}"' -f $Command, $rule.Name, $problem, $shown) -replace '[<>]')
     }
 }

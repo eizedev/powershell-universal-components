@@ -1,0 +1,130 @@
+#Requires -Version 7.4
+# Pester tests for PowerShellUniversal.Component.Barcode outside PSU: PSU's [Endpoint] type and Set-UDElement are
+# replaced by stubs. What the browser draws from the same contents: tests/js/barcode.test.js.
+
+BeforeDiscovery {
+    $values = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' 'js' 'barcode-values.json') -Raw | ConvertFrom-Json -AsHashtable
+    $contentOf = { param($Entry) if ($Entry -is [string]) { $Entry } elseif ($Entry.content) { $Entry.content } else { $Entry.repeat * $Entry.times } }
+    $script:types = foreach ($type in $values.Keys | Where-Object { $_ -ne 'why' }) {
+        @{ Type = $type; Accept = @($values[$type].accept | ForEach-Object { & $contentOf $_ }); Refuse = @($values[$type].refuse | ForEach-Object { & $contentOf $_ }) }
+    }
+}
+
+BeforeAll {
+    . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
+    $script:folder = Join-Path $PSScriptRoot '..' '..' 'modules' 'PowerShellUniversal.Component.Barcode'
+    $script:module = Import-Module (Join-Path $script:folder 'PowerShellUniversal.Component.Barcode.psm1') -Force -PassThru
+    & $script:module { $Script:AssetId = 'asset-under-test' }
+    $script:sent = $sent = @{}
+    Set-Item -Path 'function:global:Set-UDElement' -Value { param($Id, $Properties) $sent.Id = $Id; $sent.Properties = $Properties }.GetNewClosure()
+}
+
+AfterAll {
+    Remove-Item -Path 'function:global:Set-UDElement'
+}
+
+Describe 'The content' {
+    It '<Type>: takes what it can hold' -ForEach $script:types {
+        foreach ($value in $Accept) { (New-UDBarcode -Type $Type -Value $value).value | Should -BeExactly $value }
+    }
+    It '<Type>: refuses what it cannot hold or would show as another text' -ForEach $script:types {
+        foreach ($value in $Refuse) { { New-UDBarcode -Type $Type -Value $value } | Should -Throw 'New-UDBarcode: *-Value: "*' -Because $value.Substring(0, [math]::Min(40, $value.Length)) }
+    }
+    It 'says what is wrong and what to do' -ForEach @(
+        @{ Type = 'Code128'; Value = "M$([char]0xFC)ller"; Message = '*only ASCII characters*Use QRCode or DataMatrix*' }
+        @{ Type = 'Ean13'; Value = '4006381333932'; Message = '*wrong check digit*Leave the last digit out*' }
+        @{ Type = 'Interleaved2of5'; Value = '123'; Message = '*even number*' }
+        @{ Type = 'Gs1DataMatrix'; Value = '(10)LOT42'; Message = '*needs (01) or (02)*beside (10)*' }
+        @{ Type = 'Gs1Code128'; Value = '(17)271301'; Message = '*(17)*no date*' }
+        @{ Type = 'QRCode'; Value = 'x' * 3000; Message = '*at most 2331 bytes with the error correction Medium, and this has 3000*' }
+    ) {
+        { New-UDBarcode -Type $Type -Value $Value } | Should -Throw $Message
+    }
+    It 'refuses half of a character and an empty content' {
+        { New-UDBarcode -Value ('a' + [char]0xD83D) } | Should -Throw '*half of a character*'
+        { New-UDBarcode -Value '' } | Should -Throw
+    }
+    It 'holds less with more error correction' {
+        New-UDBarcode ('a' * 2953) -ErrorCorrection Low | Should -Not -BeNullOrEmpty
+        { New-UDBarcode ('a' * 1274) -ErrorCorrection High } | Should -Throw '*1273*'
+        { New-UDBarcode ('a' * 1274) -Logo '/logo.png' } | Should -Throw '*1273*'
+    }
+    It 'has no angle brackets in the error, which an app may show as HTML' {
+        { New-UDBarcode -Type Ean13 -Value '<img src=x>' } | Should -Throw '*-Value: "img src=x"'
+    }
+    It 'shows only the beginning of a long content in the error' {
+        $message = try { New-UDBarcode ('a' * 3000) } catch { $_.Exception.Message }
+        $message.Length | Should -BeLessThan 250
+    }
+}
+
+Describe 'New-UDBarcode' {
+    It 'is a QR code that readers can save, without any other parameter' {
+        $code = New-UDBarcode 'https://example.com' -Id x
+        $code.type | Should -Be 'ud-barcode'
+        $code.assetId | Should -Be 'asset-under-test'
+        $code.codeType | Should -Be 'QRCode'
+        $code.errorCorrection | Should -Be 'Medium'
+        $code.export | Should -Be 'png', 'svg'
+        $code.Keys | Sort-Object | Should -Be ('assetId', 'codeType', 'errorCorrection', 'export', 'id', 'isPlugin', 'noCard', 'noFullscreen', 'noText', 'type', 'value')
+    }
+    It 'takes the type in any case, and names all types when it does not know one' {
+        (New-UDBarcode -Type code128 -Value 'a').codeType | Should -BeExactly 'Code128'
+        { New-UDBarcode -Type MaxiCode -Value 'a' } | Should -Throw 'New-UDBarcode: this module does not draw the type "MaxiCode". Choose one of these: QRCode, *Gs1QRCode.*'
+    }
+    It 'suggests the types it knows' {
+        $suggested = (Get-Command New-UDBarcode).Parameters['Type'].Attributes.Where({ $_ -is [ArgumentCompletions] })[0]
+        $offered = ([System.Management.Automation.CommandCompletion]::CompleteInput('New-UDBarcode -Type ', 20, $null)).CompletionMatches.CompletionText
+        $suggested | Should -Not -BeNullOrEmpty
+        foreach ($type in $offered) { & $script:module { param($Type) Get-UDBarcodeType -Command c -Type $Type } $type | Should -BeExactly $type }
+        $offered | Should -HaveCount 16
+    }
+    It 'exports what -Export names, and nothing with -NoExport' {
+        (New-UDBarcode 'a' -Export Svg).export | Should -Be 'svg'
+        , (New-UDBarcode 'a' -NoExport).export | Should -BeOfType [array]
+        (New-UDBarcode 'a' -NoExport).export | Should -BeNullOrEmpty
+        { New-UDBarcode 'a' -Export Png -NoExport } | Should -Throw
+    }
+    It 'raises the error correction for a logo, and refuses a logo that could not be read' {
+        (New-UDBarcode 'a' -Logo '/logo.png').errorCorrection | Should -Be 'High'
+        { New-UDBarcode 'a' -Logo '/logo.png' -ErrorCorrection Low } | Should -Throw '*needs the error correction High*'
+        { New-UDBarcode 'a' -Logo '/logo.png' -Type DataMatrix } | Should -Throw '*only for the types QRCode and Gs1QRCode*'
+    }
+    It 'refuses an error correction the type does not have' {
+        { New-UDBarcode 'a' -Type Code128 -ErrorCorrection Low } | Should -Throw '*only for QR codes*'
+        { New-UDBarcode 'a' -Type MicroQRCode -ErrorCorrection High } | Should -Throw '*no error correction High*'
+        (New-UDBarcode 'a' -Type MicroQRCode).errorCorrection | Should -Be 'Low'
+        (New-UDBarcode 'a' -Type DataMatrix).ContainsKey('errorCorrection') | Should -BeFalse
+    }
+    It 'hands -Options on unchanged' {
+        $options = @{ height = 8; textxalign = 'left' }
+        (New-UDBarcode 'A' -Type Code39 -Options $options).options | Should -Be $options
+        (New-UDBarcode 'A' -Type DataMatrix -Options @{ eclevel = 'x' }).options.eclevel | Should -Be 'x'
+    }
+    It 'refuses <Name> in -Options and names <Use>' -ForEach @(
+        @{ Name = 'bcid'; Use = '-Type' }, @{ Name = 'Text'; Use = '-Value' }, @{ Name = 'includetext'; Use = '-NoText' }, @{ Name = 'barcolor'; Use = '-Color' }
+        @{ Name = 'backgroundcolor'; Use = '-BackgroundColor' }, @{ Name = 'scale'; Use = '-Width' }, @{ Name = 'eclevel'; Use = '-ErrorCorrection' }
+        @{ Name = 'parse'; Use = 'not possible' }, @{ Name = 'parsefnc'; Use = 'not possible' }, @{ Name = 'binarytext'; Use = 'not possible' }
+    ) {
+        { New-UDBarcode 'a' -Options @{ $Name = 1 } } | Should -Throw "*$Use*"
+    }
+    It 'registers -OnClick under an id of its own' {
+        (New-UDBarcode 'a' -Id x -OnClick { 'clicked' }).onClick | Should -Not -BeNullOrEmpty
+    }
+}
+
+Describe 'Set-UDBarcode' {
+    It 'sends the new content' {
+        Set-UDBarcode -Id x -Type code128 -Value 'INV-0043'
+        $script:sent.Id | Should -Be 'x'
+        $script:sent.Properties.value | Should -Be 'INV-0043'
+        $script:sent.Properties.codeType | Should -BeExactly 'Code128'
+        $script:sent.Properties.ContainsKey('errorCorrection') | Should -BeFalse
+    }
+    It 'checks the content and sends nothing when it does not fit' {
+        $script:sent.Clear()
+        { Set-UDBarcode -Id x -Type Code128 -Value "M$([char]0xFC)ller" } | Should -Throw 'Set-UDBarcode: *'
+        { Set-UDBarcode -Id x -Type MicroQRCode -Value 'a' -ErrorCorrection High } | Should -Throw
+        $script:sent.Count | Should -Be 0
+    }
+}

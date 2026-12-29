@@ -17,6 +17,6 @@ function Get-UDBarcodeType {
 
     $known = 'QRCode', 'MicroQRCode', 'DataMatrix', 'Aztec', 'Pdf417', 'Code128', 'Code39', 'Codabar', 'Ean13', 'Ean8', 'UpcA', 'Interleaved2of5', 'Itf14', 'Gs1Code128', 'Gs1DataMatrix', 'Gs1QRCode'
     $found = $known | Where-Object { $_ -eq $Type }
-    if (-not $found) { throw [System.ArgumentException]::new(('{0}: this module does not draw the type "{1}". Choose one of these: {2}.' -f $Command, $Type, ($known -join ', ')), 'Type') }
+    if (-not $found) { throw [System.ArgumentException]::new(('{0}: this module does not draw the type "{1}". Choose one of these: {2}.' -f $Command, $Type, ($known -join ', '))) }
     $found
 }

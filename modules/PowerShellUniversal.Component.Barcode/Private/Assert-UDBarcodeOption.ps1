@@ -22,7 +22,7 @@ function Assert-UDBarcodeOption {
     # they change how -Value is read, so its check would no longer hold
     $reading = 'parse', 'parsefnc', 'raw', 'binarytext', 'dontlint'
     foreach ($name in @($Options.Keys)) {
-        if ($own.ContainsKey([string]$name)) { throw [System.ArgumentException]::new(('New-UDBarcode: use {0} instead of "{1}" in -Options.' -f $own[[string]$name], $name), 'Options') }
-        if ($name -in $reading) { throw [System.ArgumentException]::new(('New-UDBarcode: "{0}" in -Options is not possible. It changes how -Value is read, and the code could hold another text.' -f $name), 'Options') }
+        if ($own.ContainsKey([string]$name)) { throw [System.ArgumentException]::new(('New-UDBarcode: use {0} instead of "{1}" in -Options.' -f $own[[string]$name], $name)) }
+        if ($name -in $reading) { throw [System.ArgumentException]::new(('New-UDBarcode: "{0}" in -Options is not possible. It changes how -Value is read, and the code could hold another text.' -f $name)) }
     }
 }

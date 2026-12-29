@@ -1,0 +1,19 @@
+{
+  "why": "Contents the barcode types take or refuse. tests/powershell/Barcode.Tests.ps1 holds New-UDBarcode against it, tests/js/barcode.test.js draws each accepted one with bwip-js and reads it back.",
+  "QRCode": { "accept": ["https://example.com/assets/4711", "Müller €", "東京 🚀 ^a", { "repeat": "0", "times": 5596 }, { "repeat": "a", "times": 2331 }, { "repeat": "ü", "times": 1163 }], "refuse": [{ "repeat": "0", "times": 5597 }, { "repeat": "a", "times": 2332 }, { "repeat": "ü", "times": 1164 }] },
+  "MicroQRCode": { "accept": ["RACK-07", "abc", { "repeat": "0", "times": 35 }, { "repeat": "A", "times": 21 }, { "repeat": "a", "times": 15 }], "refuse": ["ü", { "repeat": "0", "times": 36 }, { "repeat": "A", "times": 22 }, { "repeat": "a", "times": 16 }] },
+  "DataMatrix": { "accept": ["PN 8841-B / SN 000127", "Müller € ^a", { "repeat": "0", "times": 3116 }, { "repeat": "aA1!", "times": 375 }, { "repeat": "ü", "times": 748 }], "refuse": [{ "repeat": "0", "times": 3117 }, { "repeat": "ü", "times": 749 }] },
+  "Aztec": { "accept": ["TICKET 7F3A", "Müller € ^a", { "repeat": "0", "times": 3800 }, { "repeat": "ü", "times": 923 }], "refuse": [{ "repeat": "0", "times": 3801 }, { "repeat": "ü", "times": 924 }] },
+  "Pdf417": { "accept": ["Shipment 88, Oslo", "Müller € ^a", { "repeat": "0", "times": 2000 }, { "repeat": "ü", "times": 498 }], "refuse": [{ "repeat": "0", "times": 2001 }, { "repeat": "ü", "times": 499 }] },
+  "Code128": { "accept": ["INV-0042", "a^b~|{}", "00123", "tab\there"], "refuse": ["Müller", "5 €", "a\u00a0b", { "repeat": "a", "times": 501 }] },
+  "Code39": { "accept": ["SHELF-12", "A+1", "5 % $"], "refuse": ["shelf", "A_1", "9+VJ", "Y%K", "E/D", "$U"] },
+  "Codabar": { "accept": ["A40156B", "B12-$C"], "refuse": ["40156", "a40156b", "E1234A", "A1B", "AB"] },
+  "Ean13": { "accept": ["4006381333931", { "content": "400638133393", "reads": "4006381333931" }], "refuse": ["4006381333932", "40063813339", "400638133393X", "4006381333931 12"] },
+  "Ean8": { "accept": ["96385074", { "content": "9638507", "reads": "96385074" }], "refuse": ["96385075", "963850"] },
+  "UpcA": { "accept": [{ "content": "036000291452", "reads": "0036000291452" }, { "content": "03600029145", "reads": "0036000291452" }], "refuse": ["036000291453", "0360002914"] },
+  "Interleaved2of5": { "accept": ["00123456", "123456"], "refuse": ["12345", "12A4"] },
+  "Itf14": { "accept": ["15400141288763", { "content": "1540014128876", "reads": "15400141288763" }], "refuse": ["15400141288764", "154001412887"] },
+  "Gs1Code128": { "accept": ["(01)09521234543213(10)LOT42", "(10)A/1", "(00)095212340000000013", "(3103)001250", "(17)270200", "(421)276AB1"], "refuse": ["0109521234543213", "(01)09521234543210", "(01)0952123454321", "(9999)1", "(17)271301", "(10)Ü", "(10)A(10)B", "(421)999AB1", "(3912)0001", "(4309)1800000001000000000", "(01)09521234543213(02)09521234543213", "(10)"] },
+  "Gs1DataMatrix": { "accept": ["(01)09521234543213(17)271231(10)LOT42", "(01)09521234543213(10)5%"], "refuse": ["(10)LOT42", "(17)271231"] },
+  "Gs1QRCode": { "accept": ["(01)09521234543213(21)SN000127"], "refuse": ["(21)SN000127", "(01)09521234543213(10)5%"] }
+}

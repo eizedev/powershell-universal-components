@@ -170,6 +170,12 @@ jobs:
       - name: driver.js still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Tour'
         run: node build/test-without-skips.js tests/js/tour-upstream.test.js
+      # zxing-wasm, which reads the codes back, is a package of the repository's root
+      - name: Every barcode reads back as what the app wrote, and bwip-js still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Barcode'
+        run: |
+          npm ci --ignore-scripts
+          node build/test-without-skips.js tests/js/barcode.test.js tests/js/barcode-upstream.test.js
       # needs the module's packages, which only this job installs; selects the Describe "Build-Module.ps1
       # with the pivot module" of tests/powershell/Build-Module.Tests.ps1 by name: pivotkit-core's schema
       # files of the bundle's version, pivotkit-react's tip ids
