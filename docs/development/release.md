@@ -51,12 +51,12 @@ test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp beh
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
 before the merge: a published version cannot be changed.
 
-The walk runs on the newest line of PSU. A minor or first release also gets the short check on the line before it. Then set
-the module's row in [Compatibility](../compatibility.md#psu), on the same branch:
+For a minor or first release, the walk runs on the newest line of PSU, and the line before it gets the short check. For a
+patch release, it runs on the newest line in the module's row. Then set the lines and the tested versions of that row in [Compatibility](../compatibility.md#psu), on the same branch:
 
 - **Minor or first release:** the two newest lines. A line that goes is a breaking change, with its entries in the changelog
   and in [Upgrading](../upgrading.md) (step 1).
-- **Patch release:** the lines stay. The newest one is added when the walk ran on it.
+- **Patch release:** the lines stay. To add the newest line, do the walk on it too.
 
 **Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark.
 Hold the pictures against [the module standard](module-standard.md#9-complete-when-it-ships).

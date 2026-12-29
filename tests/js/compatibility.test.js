@@ -1,7 +1,7 @@
-// docs/compatibility.md names the versions the modules support; each module's manifest enforces the
-// lowest PowerShell as PowerShellVersion, and the start page's Requirements sum them up in one line.
-// All must say the same. A module raises its version with its next minor release, so the page may name
-// one module with a version of its own: "7.6 or later for Pivot and 7.4 or later for the other modules".
+// docs/compatibility.md names the versions the modules support. Each component module has a row with its lines of
+// PowerShell Universal. Each module's manifest enforces the lowest PowerShell as PowerShellVersion, and the start
+// page's Requirements name it too: all must say the same. A module raises its version with its next minor release, so
+// the page may name one module with a version of its own: "7.6 or later for Pivot and 7.4 or later for the other modules".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

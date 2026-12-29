@@ -33,7 +33,9 @@ From its next minor release on, a module supports the two lines that are newest 
   add the newest line, but drops none.
 - A defect that shows only on a line no longer supported is not fixed.
 
-Run the newest line where you can. The [security advisories](https://devolutions.net/security/advisories/)
+A demo module supports what its component module supports.
+
+Run the newest line that your modules support. The [security advisories](https://devolutions.net/security/advisories/)
 of Devolutions name the version that has the fix, which can be a newer line than yours.
 
 ## Everything else
