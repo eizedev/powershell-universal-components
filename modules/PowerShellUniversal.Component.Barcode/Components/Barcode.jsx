@@ -71,6 +71,9 @@ export default function Barcode(props) {
     const labels = barcodeLabels(props.locale, props.labels);
     const logo = logoOf(props.logo, props.allowedUrl);
     const drawing = useDrawing(props, logo);
+    // the message that stands in for the code has no button to go back
+    const { setEnlarged } = frame;
+    useEffect(() => { if (!drawing) setEnlarged(false); }, [drawing, setEnlarged]);
     const label = props.label || nameOf(codeType, value);
 
     // PSU takes only an answer given in the same call (elementState.js)

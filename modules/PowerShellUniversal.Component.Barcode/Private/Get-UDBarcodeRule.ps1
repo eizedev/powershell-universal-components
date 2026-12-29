@@ -37,13 +37,13 @@ function Get-UDBarcodeRule {
         # a sign before a letter, such as "+V", is allowed: scanners with the full ASCII set switched on read a small v,
         # the others what stands there. docs/barcode/types.md says so
         'Code39' { @{ Name = 'Code 39'; Pattern = '^[0-9A-Z $%+./-]+\z'; Hint = 'only capital letters A-Z, 0-9, space and - . $ / + %'; Ascii = 'Code128'; Max = 500 } }
-        'Codabar' { @{ Name = 'Codabar'; Pattern = '^[A-D][0-9$:/.+-]{2,}[A-D]\z'; Hint = 'at least two digits or signs - $ : / . +, between a start and a stop letter from A to D, such as A1234B'; Max = 500 } }
+        'Codabar' { @{ Name = 'Codabar'; Pattern = '^[A-D][0-9$:/.+-]{2,}[A-D]\z'; Hint = 'at least two digits or signs - $ : / . +, between a start and a stop letter from A to D, such as A1234B'; Ascii = 'Code128'; Max = 500 } }
         # an odd number of digits would get a leading zero, and the scanner would read it too
-        'Interleaved2of5' { @{ Name = 'Interleaved 2 of 5'; Pattern = '^([0-9]{2})+\z'; Hint = 'only digits, and an even number of them. Put a 0 in front yourself when the scanner may read it'; Max = 500 } }
-        'Ean13' { @{ Name = 'EAN-13'; Digits = 12, 13 } }
-        'Ean8' { @{ Name = 'EAN-8'; Digits = 7, 8 } }
-        'UpcA' { @{ Name = 'UPC-A'; Digits = 11, 12 } }
-        'Itf14' { @{ Name = 'ITF-14'; Digits = 13, 14 } }
+        'Interleaved2of5' { @{ Name = 'Interleaved 2 of 5'; Pattern = '^([0-9]{2})+\z'; Hint = 'only digits, and an even number of them. Put a 0 in front yourself when the scanner may read it'; Ascii = 'Code128'; Max = 500 } }
+        'Ean13' { @{ Name = 'EAN-13'; Digits = 12, 13; Ascii = 'Code128' } }
+        'Ean8' { @{ Name = 'EAN-8'; Digits = 7, 8; Ascii = 'Code128' } }
+        'UpcA' { @{ Name = 'UPC-A'; Digits = 11, 12; Ascii = 'Code128' } }
+        'Itf14' { @{ Name = 'ITF-14'; Digits = 13, 14; Ascii = 'Code128' } }
         'Gs1Code128' { @{ Name = 'GS1-128'; Gs1 = $true; Max = 500 } }
         'Gs1DataMatrix' { @{ Name = 'GS1 DataMatrix'; Gs1 = $true; Complete = $true; Limits = @{ '' = 900, 900, 900 } } }
         # bwip-js doubles the sign for the QR alphabet, also where the code does not use it

@@ -103,8 +103,9 @@ The PowerShell Universal versions and browsers under
   for example a `-OnAction` that opens a modal. The calendar is not tested with a screen reader.
 - In Firefox, an event calendar's scrolling box is a Tab stop of its own, and its focus ring is cut
   off at the left and right ([#464](https://github.com/eizedev/powershell-universal-components/issues/464)).
-- While an event calendar is enlarged, Tab can move to the page's controls behind it; Escape or the
-  button leaves the enlarged view ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
+- While an event calendar is enlarged, or a barcode fills the window of a browser without a full
+  screen, Tab can move to the page's controls behind it; Escape or the button leaves the large view
+  ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
 - The survey form is not tested with a screen reader. The field types that only a definition offers, such as a drawn
   signature, a ranking or a matrix, are not checked with a keyboard either.
 - The media components are not tested with a screen reader.

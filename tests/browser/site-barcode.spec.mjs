@@ -152,6 +152,22 @@ test("without a full screen, as in Safari on an iPhone, the code fills the brows
     await expect(device(page)).not.toHaveAttribute("data-enlarged");
 });
 
+test("a code that can no longer be drawn gives the browser window back to the page", async ({ page }) => {
+    await page.addInitScript(() => { delete HTMLElement.prototype.requestFullscreen; delete Element.prototype.requestFullscreen; });
+    await withProps(page, { options: { version: "10" } });
+    await page.goto("/barcode/");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await expect(device(page)).toHaveAttribute("data-enlarged");
+    // as Set-UDBarcode does it on PSU: through the component's own setState
+    await device(page).evaluate((element) => {
+        let fiber = element[Object.keys(element).find((key) => key.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        fiber.memoizedProps.setState({ value: "a".repeat(500) });
+    });
+    await expect(device(page).getByRole("alert")).toBeVisible();
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+});
+
 test("the buttons have room for a finger on a touch screen", async ({ browser, browserName }) => {
     test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
     for (const [hasTouch, size] of [[true, 44], [false, 32]]) {

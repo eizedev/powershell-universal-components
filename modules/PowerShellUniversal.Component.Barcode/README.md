@@ -12,7 +12,7 @@ New-UDBarcode -Type Code128 -Value 'INV-0042'
   Interleaved 2 of 5, ITF-14, and GS1 as Code 128, DataMatrix and QR code
 - a content the type cannot hold is refused with an error, before a wrong code is printed
 - your colours, and a logo in a QR code
-- readers can save the code as PNG or SVG
+- readers can save the code as PNG or SVG, or make it as large as the screen
 
 `Set-UDBarcode` gives a code on the page another content, such as after a click in a table.
 

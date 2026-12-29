@@ -7,8 +7,8 @@ description: "Work with New-UDBarcode: save and print codes, choose the language
 ## Save
 
 Below each code stand two quiet buttons. The first saves the code as PNG, at least 1200 pixels wide, or as SVG,
-which stays sharp at every size. The second shows it on the full screen, large enough for
-a scanner across the room. Safari on an iPhone has no full screen for a part of a page: there the code fills the browser window.
+which stays sharp at every size. The second shows it on the full screen,
+as large as the screen allows. Safari on an iPhone has no full screen for a part of a page: there the code fills the browser window.
 
 ![A QR code in the light theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-light.png#only-light)
 ![A QR code in the dark theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-dark.png#only-dark)
@@ -76,8 +76,9 @@ New-UDButton -Text 'Show the label' -OnClick {
 
 - Whoever sees a code can read it. Put no password, key or personal data into a code that others must not have.
 - A code can lead anywhere. Before you show one from a reader's text to others, check the address in your script.
-- Most hand scanners type what they read. A reader's text with control characters, or `$M` in a Code 39, can press Enter on
-  the computer of whoever scans it: refuse them, such as with `if ($text -match '\p{Cc}') { ... }`.
+- Most hand scanners type what they read. A control character in a reader's text can press Enter on the computer of whoever
+  scans it: refuse it, such as with `if ($text -match '\p{Cc}') { ... }`. In a Code 39 a sign and a letter can stand for one,
+  such as `$M`: refuse it with `if ($text -match '[$%/+][A-Z]') { ... }`.
 - The error for a content that does not fit quotes its beginning, and so can end up in PSU's log.
 - In a GS1 content, a reader's text such as `A(21)X` adds a value of its own: refuse brackets in it.
 - `$EventData` comes from the browser: treat it like user input.

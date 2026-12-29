@@ -32,10 +32,16 @@ Describe 'The content' {
     }
     It 'says what is wrong and what to do' -ForEach @(
         @{ Type = 'Code128'; Value = "M$([char]0xFC)ller"; Message = '*only ASCII characters*Use QRCode or DataMatrix*' }
-        @{ Type = 'Code39'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for others*' }
-        @{ Type = 'Code39'; Value = 'ab'; Message = '*Use Code128 for others*' }
-        @{ Type = 'Ean13'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for others*' }
-        @{ Type = 'MicroQRCode'; Value = "M$([char]0xFC)"; Message = '*Use QRCode for others*' }
+        @{ Type = 'Code39'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for other characters*' }
+        @{ Type = 'Code39'; Value = 'ab'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Ean13'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for other characters*' }
+        @{ Type = 'Ean13'; Value = 'INV-0042'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Ean13'; Value = '4006'; Message = '*13 with the check digit. -Value*' }
+        @{ Type = 'Ean13'; Value = '400638133393 1'; Message = '*13 with the check digit. -Value*' }
+        @{ Type = 'Codabar'; Value = 'A12345'; Message = '*such as A1234B. -Value*' }
+        @{ Type = 'Codabar'; Value = 'INV1'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Interleaved2of5'; Value = 'XY'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'MicroQRCode'; Value = "M$([char]0xFC)"; Message = '*Use QRCode for other characters*' }
         @{ Type = 'Ean13'; Value = '4006381333932'; Message = '*wrong check digit*Leave the last digit out*' }
         @{ Type = 'Interleaved2of5'; Value = '123'; Message = '*even number*' }
         @{ Type = 'Gs1DataMatrix'; Value = '(10)LOT42'; Message = '*needs (01) or (02)*beside (10)*' }

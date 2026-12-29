@@ -20,9 +20,9 @@ function Assert-UDBarcodeValue {
     param([Parameter(Mandatory)][string]$Command, [Parameter(Mandatory)][string]$Type, [Parameter(Mandatory)][AllowEmptyString()][string]$Value, [string]$ErrorCorrection)
 
     $rule = Get-UDBarcodeRule -Type $Type
-    # a type that takes the content, not one that refuses it too
-    $other = if ($Value -cmatch '[^\x00-\x7F]') { $rule.Others ? $rule.Others : 'QRCode or DataMatrix' } else { $rule.Ascii }
-    $other = $other ? ". Use $other for others" : ''
+    # a type that takes the content, not one that refuses it too; none for a slip such as a space or a missing digit
+    $other = if ($Value -cmatch '[^\x00-\x7F]') { $rule.Others ? $rule.Others : 'QRCode or DataMatrix' } elseif ($Value -cmatch '[^A-D0-9\s$/.+-]') { $rule.Ascii }
+    $other = $other ? ". Use $other for other characters" : ''
     # said here and not by PowerShell, whose message comes in the server's language and does not name the command
     $problem = if (-not $Value) { 'cannot be empty' }
     elseif ($Value -match '[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]') { 'cannot hold half of a character (an unpaired surrogate)' }
