@@ -9,7 +9,7 @@ import { contrast, defaultsOf, literals, over, rgba } from "./stylesheet.js";
 const component = (name) => readFileSync(new URL(`../../modules/PowerShellUniversal.Component.Survey/Components/${name}`, import.meta.url), "utf8");
 const CSS = component("survey.css");
 const PREFIX = "--psu-default-survey-";
-const LIGHT = defaultsOf(CSS, ".udsv, .sd-theme-root", PREFIX);
+const LIGHT = defaultsOf(CSS, ":is(.udsv, .sd-theme-root)", PREFIX);
 const DARK = { ...LIGHT, ...defaultsOf(CSS, ':root[data-theme="dark"] :is(.udsv, .sd-theme-root)', PREFIX) };
 
 test("the stylesheet sets every visual value from a token: literals only in the default declarations", () => {

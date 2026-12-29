@@ -7,6 +7,8 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ### Changed
 
+- In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
+- Body text grows with an app that sets a larger font.
 - The code that calls the app's scripts and waits for their answer is now shared with the tour module; forms behave as before.
 
 ## [0.1.0] - 2026-12-23

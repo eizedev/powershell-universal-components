@@ -30,14 +30,14 @@ const TOKENS = {
     "--sjs2-border-effect-component-panel-dynamic-default": CARD_BORDER,
     "--sjs2-radius-component-panel": "var(--udsv-radius)",
     "--sjs2-typography-font-family-text": "var(--udsv-font-family)",
-    "--sjs2-base-unit-font-size": "calc(var(--udsv-font-size) / 2)",
-    "--sjs2-base-unit-line-height": "calc(var(--udsv-font-size) / 2)",
+    "--sjs2-base-unit-font-size": "calc(var(--udsurvey-text-size) / 2)",
+    "--sjs2-base-unit-line-height": "calc(var(--udsurvey-text-size) / 2)",
     "--sjs2-base-unit-spacing": "var(--udsv-space-2)"
 };
 
 const FORM_GAP = "var(--udsv-space-4)";
 // what a control's text leaves of its height; SurveyJS sets text on 1.5 lines
-const CONTROL_REST = "(var(--udsv-control-height) - 1.5 * var(--udsv-font-size))";
+const CONTROL_REST = "(var(--udsv-control-height) - 1.5 * var(--udsurvey-text-size))";
 
 /** The form fills its place in the app without a margin of its own, and controls have the app's height. */
 const LAYOUT = {

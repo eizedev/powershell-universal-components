@@ -31,11 +31,11 @@
     --psu-default-sample-enlarged-layer: 1250;
 }
 :root[data-theme="dark"] .udsample {
-    --psu-default-sample-background: #121212;
+    --psu-default-sample-background: #1f1f1f;
     --psu-default-sample-hover: #303030;
     --psu-default-sample-text: rgba(255, 255, 255, 0.87);
     --psu-default-sample-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-sample-border: #2e2e2e;
+    --psu-default-sample-border: #3a3a3a;
     --psu-default-sample-accent: #90caf9;
 }
 /* end of the base values */

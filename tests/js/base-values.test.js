@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { ownValues, stylesheets, withBaseValues } from "../../build/base-values.js";
 
 // modules from before the base values; each leaves the list when it takes them over
-const LATER = ["Barcode", "Media", "Pivot", "Survey", "Tour"];
+const LATER = ["Pivot"];
 const files = stylesheets();
 const using = files.filter(({ text }) => withBaseValues(text) !== null);
 

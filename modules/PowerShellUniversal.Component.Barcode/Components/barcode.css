@@ -7,50 +7,59 @@
  * The rules use only the resolved values, --udbarcode-*.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+/* base values for .udbarcode as --psu-default-barcode-*: written by `node build/base-values.js`, change nothing here */
 .udbarcode {
     --psu-default-barcode-background: #ffffff;
+    --psu-default-barcode-hover: #f3f5f8;
+    --psu-default-barcode-field: #f5f6f8;
     --psu-default-barcode-text: rgba(0, 0, 0, 0.87);
     --psu-default-barcode-muted: rgba(0, 0, 0, 0.62);
     --psu-default-barcode-border: #e0e0e0;
-    --psu-default-barcode-hover: #f3f5f8;
     --psu-default-barcode-accent: #1976d2;
-    /* the same in both modes */
-    /* the code itself: scanners read dark on light best, so it does not follow the mode */
-    --psu-default-barcode-ink: #000000;
-    --psu-default-barcode-field: #ffffff;
-    /* a bar's narrowest width, and the side of a square, before the code is scaled to its frame */
-    --psu-default-barcode-bar: 2px;
-    --psu-default-barcode-square: 6px;
-    --psu-default-barcode-font-size: 14px;
-    --psu-default-barcode-font-size-small: 12px;
-    --psu-default-barcode-weight-strong: 600;
-    --psu-default-barcode-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+    --psu-default-barcode-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-barcode-font-size: max(14px, 1em);
+    --psu-default-barcode-font-size-small: 13px;
     --psu-default-barcode-line-height: 1.5;
+    --psu-default-barcode-weight-strong: 600;
     --psu-default-barcode-radius: 8px;
     --psu-default-barcode-radius-small: 4px;
     --psu-default-barcode-space-1: 4px;
     --psu-default-barcode-space-2: 8px;
     --psu-default-barcode-space-4: 16px;
-    --psu-default-barcode-line-width: 1px;
-    --psu-default-barcode-focus-width: 2px;
-    --psu-default-barcode-control-height: 32px;
+    --psu-default-barcode-control-height: 36px;
     --psu-default-barcode-touch-size: 44px;
     --psu-default-barcode-icon-size: 16px;
-    /* of the menu and the tips, above the page's content */
-    --psu-default-barcode-layer: 10;
-    /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
+    --psu-default-barcode-line-width: 1px;
+    --psu-default-barcode-focus-width: 2px;
     --psu-default-barcode-enlarged-layer: 1250;
 }
-
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
 :root[data-theme="dark"] .udbarcode {
-    --psu-default-barcode-background: #1e1e1e;
+    --psu-default-barcode-background: #1f1f1f;
+    --psu-default-barcode-hover: #303030;
+    --psu-default-barcode-field: #2a2a2a;
     --psu-default-barcode-text: rgba(255, 255, 255, 0.87);
     --psu-default-barcode-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-barcode-border: #444444;
-    --psu-default-barcode-hover: #303030;
+    --psu-default-barcode-border: #3a3a3a;
     --psu-default-barcode-accent: #90caf9;
+    --psu-default-barcode-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+/* end of the base values */
+
+/* ---- the module's own defaults, light --------------------------------------------------------- */
+.udbarcode {
+    /* the code itself: scanners read dark on light best, so it does not follow the mode */
+    --psu-default-barcode-ink: #000000;
+    --psu-default-barcode-field: #ffffff; /* own: scanners need a white ground */
+    /* a bar's narrowest width, and the side of a square, before the code is scaled to its frame */
+    --psu-default-barcode-bar: 2px;
+    --psu-default-barcode-square: 6px;
+    /* of the menu and the tips, above the page's content */
+    --psu-default-barcode-layer: 10;
+}
+
+/* ---- the module's own defaults, dark ---------------------------------------------------------- */
+:root[data-theme="dark"] .udbarcode {
+    --psu-default-barcode-field: #ffffff; /* own: scanners need a white ground */
 }
 
 /* ---- the resolved values ----------------------------------------------------------------------- */

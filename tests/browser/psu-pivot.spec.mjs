@@ -842,7 +842,7 @@ test.describe("pivot showcase on PSU", () => {
         const report = page.locator(REPORT);
         await setTheme(page, "dark");
         await expect(report).toHaveAttribute("data-pk-theme", "dark");
-        await expect(report).toHaveCSS("background-color", "rgb(18, 18, 18)");
+        await expect(report).toHaveCSS("background-color", "rgb(31, 31, 31)");
         await setTheme(page, "light");
         await expect(report).toHaveAttribute("data-pk-theme", "light");
         await expect(report).toHaveCSS("background-color", "rgb(255, 255, 255)");
@@ -1229,7 +1229,7 @@ test.describe("pivot showcase on PSU", () => {
         if (srgb) return srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
         return value.match(/[\d.]+/g).slice(0, 3).map(Number);
     };
-    for (const [mode, ring, surface, share] of [["light", [181, 74, 0], [255, 255, 255], 0.8], ["dark", [255, 166, 92], [18, 18, 18], 0.6]]) {
+    for (const [mode, ring, surface, share] of [["light", [181, 74, 0], [255, 255, 255], 0.8], ["dark", [255, 166, 92], [31, 31, 31], 0.6]]) {
         test(`Show me: the ring of the control a menu opened from is pale and dashed, the marked control's strong (${mode}) (#485)`, async ({ page }) => {
             const errors = await open(page, "help");
             await setTheme(page, mode);
