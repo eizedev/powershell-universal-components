@@ -18,7 +18,7 @@ refuses to load on another version of PowerShell Universal (PSU). But nobody has
 | Gantt | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 | Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
 | Perspective | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
-| Pivot | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
+| Pivot | 2026.3 and 2027.1 | 2026.3.5 and 2027.1.2 |
 | Survey | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
 | Tour | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 
@@ -44,9 +44,9 @@ of Devolutions name the version that has the fix, which can be a newer line than
 | --- | --- | --- | --- |
 | PowerShell | 7.6 or later for Pivot and 7.4 or later for the other modules, in the PSU environment the app runs in | the PowerShell 7 of GitHub's runner, not pinned; 7.4 itself is not tested | Pester tests on every pull request, and each built component module loaded in a new process |
 | Browsers | desktop browsers built on Chromium, Firefox and WebKit | Chromium, Firefox and WebKit, the engine of Safari | Playwright: the components on this site on every pull request, the showcase apps on PSU by hand |
-| pivotkit's command line, for `Invoke-UDPivotReport -Engine Node` | what [Two engines](pivot/reports.md#two-engines) names | pivotkit-cli 0.5.0, 0.6.0, 0.7.0, 0.8.1, 0.9.0, 0.11.0, 0.11.1, 0.11.2 and 0.12.0 | the pivot module's opt-in tests against the real command line ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
+| pivotkit's command line, for `Invoke-UDPivotReport -Engine Node` | what [Two engines](pivot/reports.md#two-engines) names | pivotkit-cli 0.5.0, 0.6.0, 0.7.0, 0.8.1, 0.9.0, 0.11.0, 0.11.1, 0.11.2, 0.12.0 and 0.14.0 | the pivot module's opt-in tests against the real command line ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 | pivotkit-server, for the tokens of `New-UDPivotUserToken` | what [the Sign-in page](pivot/server-sign-in.md#a-token-for-the-signed-in-user) names | pivotkit-server 0.10.0 | Pester against the real server on every pull request ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
-| pivotkit-server, for `Invoke-UDPivotReport -Engine Rest` | what [Reports from a pivotkit-server](pivot/reports-server.md) names | pivotkit-server 0.10.0, 0.11.0, 0.11.1 and 0.13.0 | Pester against the real server: 0.10.0 on every pull request with the token tests, the others by hand with every opt-in test ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
+| pivotkit-server, for `Invoke-UDPivotReport -Engine Rest` | what [Reports from a pivotkit-server](pivot/reports-server.md) names | pivotkit-server 0.10.0, 0.11.0, 0.11.1, 0.13.0 and 0.15.0 | Pester against the real server: 0.10.0 on every pull request with the token tests, the others by hand with every opt-in test ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 
 The enlarged event calendar sits between PSU's app bar and its modals by stacking level, as PSU
 2026.2 and 2026.3 draw them (`--psu-calendar-enlarged-layer`, [Themes and layout](eventcalendar/themes.md));
