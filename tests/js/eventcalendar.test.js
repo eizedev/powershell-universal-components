@@ -306,6 +306,8 @@ test("full screen is offered only where the browser has the API", async () => {
     const { fullScreenSupported } = await import("../../shared/js/fullScreen.js");
     assert.equal(fullScreenSupported(undefined), false);
     assert.equal(fullScreenSupported({ fullscreenEnabled: false }), false);
+    // Node has no HTMLElement, so no requestFullscreen either
+    assert.equal(fullScreenSupported({ fullscreenEnabled: true }), false);
 });
 
 test("the run history is one Tab stop: the arrows move to a neighbour, Home and End to the ends", async () => {

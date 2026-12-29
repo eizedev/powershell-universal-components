@@ -19,6 +19,9 @@ async function withProps(page, props) {
     });
 }
 
+/** Safari on an iPhone has no full screen for an element. In WebKit, requestFullscreen is back after a script deletes it. */
+const withoutFullScreen = (page) => page.addInitScript(() => Object.defineProperty(document, "fullscreenEnabled", { value: false }));
+
 for (const [name, width, mode] of [["a wide window", 1280, "light"], ["a phone in the dark theme", 375, "dark"]]) {
     test(`a scanner reads the codes on the page: ${name}`, async ({ browser }) => {
         // a phone has at least two pixels per CSS pixel: without them its thin bars run together
@@ -136,10 +139,11 @@ test("a logo whose address answers with something else is not written into the f
 });
 
 test("without a full screen, as in Safari on an iPhone, the code fills the browser window", async ({ page }) => {
-    await page.addInitScript(() => { delete HTMLElement.prototype.requestFullscreen; delete Element.prototype.requestFullscreen; });
+    await withoutFullScreen(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/barcode/");
     await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await expect(device(page)).toHaveAttribute("data-enlarged");
     // the site keeps room for its scrollbar
     const box = await device(page).boundingBox();
     expect(box).toMatchObject({ x: 0, y: 0, height: 844 });
@@ -153,7 +157,7 @@ test("without a full screen, as in Safari on an iPhone, the code fills the brows
 });
 
 test("a code that can no longer be drawn gives the browser window back to the page", async ({ page }) => {
-    await page.addInitScript(() => { delete HTMLElement.prototype.requestFullscreen; delete Element.prototype.requestFullscreen; });
+    await withoutFullScreen(page);
     await withProps(page, { options: { version: "10" } });
     await page.goto("/barcode/");
     await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
