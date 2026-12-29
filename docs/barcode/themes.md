@@ -8,7 +8,8 @@ description: "The look of New-UDBarcode: logo, colours, size, the --psu-barcode-
 
 --8<-- "examples/how-does-the-code-fit-our-brand.md"
 
-- **Logo:** `-Logo` takes an address of the app's own server or a `data:` address. It covers at most a quarter of the code's
+- **Logo:** `-Logo` takes an address of the app's own server, a `data:` address, or one that `-AllowedUrl` names. From elsewhere
+  the code shows no logo, and the browser's console says why. It covers at most a quarter of the code's
   side. Only `QRCode` and `Gs1QRCode` have one.
 - **Colours:** keep the code dark and the field light. Many scanners do not read a light code on a dark field, or
   colours that are close to each other. Red bars are invisible to a scanner with red light.
@@ -47,7 +48,7 @@ To set every code of an app, put the properties on `:root`. For each value, the 
 | --- | --- |
 | `--psu-barcode-ink`, `--psu-barcode-field` | the code, and the field behind it (`-Color`, `-BackgroundColor`) |
 | `--psu-barcode-bar`, `--psu-barcode-square` | the width of the narrowest bar, and of a square |
-| `--psu-barcode-background`, `--psu-barcode-border` | the frame |
+| `--psu-barcode-background`, `--psu-barcode-border` | the frame; its line falls back to `--psu-chart-grid` |
 | `--psu-barcode-text` (falls back to `--psu-chart-text`), `--psu-barcode-muted` (`--psu-chart-muted`) | messages and the menu; the buttons |
 | `--psu-barcode-accent` (falls back to `--psu-chart-accent`), `--psu-barcode-focus-width` | the ring around what has the focus |
 | `--psu-barcode-hover`, `--psu-barcode-shadow` | a button under the pointer; the menu's shadow |

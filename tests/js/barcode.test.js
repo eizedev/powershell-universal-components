@@ -55,7 +55,7 @@ function picture({ box: [left, top, width, height], paths, logo }) {
 /** Reads like a scanner that does not guess: Latin-1, unless the code says otherwise. */
 async function scan(drawing) {
     const [code] = await readBarcodes(picture(drawing), { tryHarder: true, textMode: "Plain", returnCodabarStartEnd: true, characterSet: "ISO8859_1" });
-    return code?.text.replaceAll("\x1d", "");
+    return code?.text;
 }
 
 for (const [type, { accept }] of Object.entries(VALUES)) {
@@ -64,10 +64,19 @@ for (const [type, { accept }] of Object.entries(VALUES)) {
         for (const entry of accept) {
             const value = contentOf(entry);
             const expected = entry.reads ?? (type.startsWith("Gs1") ? value.replace(/\((\d+)\)/g, "$1") : value);
-            assert.equal(await scan(draw({ type, value, noText: true })), expected, shown(value));
+            const text = await scan(draw({ type, value, noText: true }));
+            // a separator ends a GS1 value of open length: "where a GS1 value ends" checks its place
+            assert.equal(type.startsWith("Gs1") ? text?.replaceAll("\x1d", "") : text, expected, shown(value));
         }
     });
 }
+
+test("a scanner sees where a GS1 value ends", { skip }, async () => {
+    const { draw } = await load();
+    for (const type of ["Gs1Code128", "Gs1DataMatrix", "Gs1QRCode"]) {
+        assert.equal(await scan(draw({ type, value: "(01)09521234543213(10)A5(17)271231", noText: true })), "010952123454321310A5\x1d17271231", type);
+    }
+});
 
 test("the list has every type the module draws", { skip }, async () => {
     const { TYPES } = await load();
@@ -100,4 +109,8 @@ test("the text, the error correction and bwip-js's options reach the drawing", {
     const height = (options) => draw({ type: "Code128", value: "1", options }).box[3];
     assert.ok(height({ height: 30 }) > height({ height: 10 }));
     assert.throws(() => draw({ type: "QRCode", value: "a", options: { version: "99" } }));
+    assert.equal(draw({ type: "QRCode", value: "a".repeat(100), errorCorrection: "Low", logo: true }).modules, side("High"), "a logo needs High");
+    assert.ok(draw({ type: "MicroQRCode", value: "a", errorCorrection: "High" }), "a Micro QR code has no High");
+    const [upright, turned] = [undefined, "R"].map((rotate) => draw({ type: "Code128", value: "1", noText: true, options: rotate && { rotate } }).box);
+    assert.deepEqual([turned[1], turned[0], turned[3], turned[2]], upright, "the margin turns with the bars");
 });

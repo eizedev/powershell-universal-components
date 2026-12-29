@@ -6,13 +6,13 @@ function Set-UDBarcode {
         The new content is checked like that of New-UDBarcode. Colours, logo and the other settings stay.
     .PARAMETER Id
         The component's -Id.
+    .PARAMETER Type
+        The type of the code, as New-UDBarcode has it. The content is checked for it, and another type changes the code.
     .PARAMETER Value
         The new content.
-    .PARAMETER Type
-        The type of the code, as New-UDBarcode has it. The content is checked for it, so it has to be right.
-        Default: QRCode.
     .PARAMETER ErrorCorrection
-        The error correction, when New-UDBarcode was given one, or High when the code has a logo.
+        The error correction of a QR code. Without it, the code keeps the one it has, and the content has to fit the
+        highest: the page does not tell PowerShell which it is. Name the one of New-UDBarcode for a longer content.
     .EXAMPLE
         Set-UDBarcode -Id 'label' -Type Code128 -Value 'INV-0043'
     .OUTPUTS
@@ -22,12 +22,14 @@ function Set-UDBarcode {
     [OutputType([void])]
     param(
         [Parameter(Mandatory)][string]$Id,
+        [Parameter(Mandatory)][string]$Type,
         [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Value,
-        [string]$Type = 'QRCode',
         [ValidateSet('Low', 'Medium', 'Quartile', 'High')][string]$ErrorCorrection
     )
     $Type = Get-UDBarcodeType -Command 'Set-UDBarcode' -Type $Type
-    Assert-UDBarcodeValue -Command 'Set-UDBarcode' -Type $Type -Value $Value -ErrorCorrection $ErrorCorrection
+    $null = Get-UDBarcodeErrorCorrection -Command 'Set-UDBarcode' -Type $Type -ErrorCorrection $ErrorCorrection
+    $level = if ($ErrorCorrection) { $ErrorCorrection } elseif ($Type -eq 'MicroQRCode') { 'Quartile' } elseif ($Type -like '*QRCode') { 'High' }
+    Assert-UDBarcodeValue -Command 'Set-UDBarcode' -Type $Type -Value $Value -ErrorCorrection $level
     if ($PSCmdlet.ShouldProcess($Id, 'Set the content')) {
         $properties = @{ value = $Value; codeType = $Type }
         if ($ErrorCorrection) { $properties.errorCorrection = $ErrorCorrection }

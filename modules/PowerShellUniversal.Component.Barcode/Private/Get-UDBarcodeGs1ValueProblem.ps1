@@ -41,6 +41,13 @@ function Get-UDBarcodeGs1ValueProblem {
             $format = if ($check -eq 'yymmd0') { 'yyMMdd' } elseif ($check) { $forms[$check] }
             $parsed = [datetime]::MinValue
             if ($format -and -not [datetime]::TryParseExact($date, $format, [cultureinfo]::InvariantCulture, 'None', [ref]$parsed)) { return '{0} is no date or time' -f $text }
+            if ($check -eq 'iban' -and -not (Test-UDBarcodeIban $text)) { return 'it is no valid IBAN' }
+            # piece 2 of 3, written as 0203 or 2/3
+            if ($check -in 'pieceoftotal', 'posinseqslash') {
+                $half = [int][math]::Floor($text.Length / 2)
+                $piece, $total = if ($check -eq 'posinseqslash') { $text -split '/' } else { $text.Substring(0, $half), $text.Substring($half) }
+                if ("$piece$total" -notmatch '^[0-9]+\z' -or -not $total -or [int]$piece -lt 1 -or [int]$piece -gt [int]$total) { return '{0} is no number of a piece and their total' -f $text }
+            }
             if ($check -and $patterns[$check] -and $text -cnotmatch $patterns[$check]) { return '{0} is not allowed there' -f $text }
         }
     }

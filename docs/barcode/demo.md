@@ -25,7 +25,7 @@ All data is invented. The app needs no files and no network.
 ## Which label belongs to this device?
 
 **Devices** has a table of devices. **Label** in a row shows its QR code with a logo, and its serial number as a barcode
-([picture](index.md)).
+(see the [overview](index.md)).
 
 ## What does a parcel carry?
 
@@ -36,7 +36,7 @@ All data is invented. The app needs no files and no network.
 
 ## Which types are there?
 
-**All types** shows each of the 16 types with what it is for ([picture](types.md)).
+**All types** shows each of the 16 types with what it is for (see [Types](types.md)).
 
 ## Does my content fit?
 

@@ -40,6 +40,13 @@ export const TYPES = Object.freeze({
 
 const LEVELS = Object.freeze({ Low: "L", Medium: "M", Quartile: "Q", High: "H" });
 
+/** Set-UDBarcode can meet a code with a logo, whose covered part only High makes up for, or go to a Micro QR code, which has no High. */
+function levelOf(type, errorCorrection, logo) {
+    const level = logo && type.logo ? "High" : errorCorrection;
+    if (!LEVELS[level]) return null;
+    return { eclevel: level === "High" && !type.logo ? LEVELS.Quartile : LEVELS[level] };
+}
+
 /** The logo's place takes at most this part of a QR code's side: the error correction High makes up for it. */
 const LOGO_PART = 0.25;
 
@@ -92,12 +99,14 @@ export function draw({ type: name, value, errorCorrection, noText, logo, options
             ...contentOf(type, value),
             scale: 2,
             ...(type.text && { includetext: !noText }),
-            ...(type.level && LEVELS[errorCorrection] && { eclevel: LEVELS[errorCorrection] })
+            ...(type.level && levelOf(type, errorCorrection, logo))
         },
         drawingSVG()
     );
     const [width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
-    const [across, down] = type.quiet.map((modules) => modules * type.unit);
+    const quiet = type.quiet.map((modules) => modules * type.unit);
+    // turned by a quarter, the ends of the bars are above and below
+    const [across, down] = /^[LR]$/i.test(options?.rotate ?? "") ? quiet.toReversed() : quiet;
     return {
         box: [-across, -down, width + 2 * across, height + 2 * down],
         modules: (width + 2 * across) / type.unit,

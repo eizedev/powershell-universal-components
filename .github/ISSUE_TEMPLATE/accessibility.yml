@@ -8,6 +8,7 @@ body:
       label: Module
       description: A showcase app belongs to its module.
       options:
+        - Barcode
         - ECharts
         - Pivot
         - EventCalendar
@@ -16,7 +17,6 @@ body:
         - Perspective
         - Survey
         - Tour
-        - Barcode
         - Several or the site
     validations:
       required: true

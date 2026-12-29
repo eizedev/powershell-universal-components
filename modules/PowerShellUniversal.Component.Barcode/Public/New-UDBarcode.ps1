@@ -19,7 +19,8 @@ function New-UDBarcode {
         Default: Medium, with -Logo High. A Micro QR code starts with Low and has no High.
     .PARAMETER Logo
         The address of a picture for the middle of a QR code, or the picture itself as data:image/...
-        Only for QRCode and Gs1QRCode, with the error correction High.
+        Only for QRCode and Gs1QRCode, with the error correction High. From a server that is neither the app's own
+        nor in -AllowedUrl it does not load: the code shows without it.
     .PARAMETER AllowedUrl
         The web addresses the logo may come from, each with everything below it, besides the app's own server.
     .PARAMETER Color
@@ -84,13 +85,13 @@ function New-UDBarcode {
         [switch]$NoText,
         [string]$Label,
         [Endpoint]$OnClick,
-        [System.Collections.IDictionary]$Options,
+        [hashtable]$Options,
         [Parameter(ParameterSetName = 'Export')][ValidateSet('Png', 'Svg')][string[]]$Export = @('Png', 'Svg'),
         [Parameter(Mandatory, ParameterSetName = 'NoExport')][switch]$NoExport,
         [Parameter(ParameterSetName = 'Export')][string]$ExportFileName,
         [switch]$NoFullscreen,
         [switch]$NoCard,
-        [System.Collections.IDictionary]$Labels,
+        [hashtable]$Labels,
         [string]$Locale,
         [ValidateNotNullOrEmpty()][string]$Id = [guid]::NewGuid().ToString(),
         [string]$Height,
@@ -101,7 +102,7 @@ function New-UDBarcode {
 
     if (-not $Script:AssetId) { throw 'PowerShellUniversal.Component.Barcode: the JavaScript bundle (index.<hash>.bundle.js) was not found next to the module.' }
     $Type = Get-UDBarcodeType -Command 'New-UDBarcode' -Type $Type
-    $level = Get-UDBarcodeErrorCorrection -Type $Type -ErrorCorrection $ErrorCorrection -Logo:([bool]$Logo)
+    $level = Get-UDBarcodeErrorCorrection -Command 'New-UDBarcode' -Type $Type -ErrorCorrection $ErrorCorrection -Logo:([bool]$Logo)
     Assert-UDBarcodeOption -Options $Options -Type $Type
     Assert-UDBarcodeValue -Command 'New-UDBarcode' -Type $Type -Value $Value -ErrorCorrection $level
 

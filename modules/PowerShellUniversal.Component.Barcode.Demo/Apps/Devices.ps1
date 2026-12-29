@@ -11,7 +11,7 @@ New-UDPage -Name 'Devices' -Url '/devices' -DefaultHomePage -Content {
                 New-UDTableColumn -Property 'Serial' -Title 'Label' -Render {
                     New-UDButton -Text 'Label' -Size small -Variant outlined -OnClick {
                         Set-UDElement -Id 'deviceName' -Properties @{ text = $EventData.Name }
-                        Set-UDBarcode -Id 'devicePage' -Value "https://example.com/devices/$($EventData.Name)" -ErrorCorrection High
+                        Set-UDBarcode -Id 'devicePage' -Type QRCode -Value "https://example.com/devices/$($EventData.Name)"
                         Set-UDBarcode -Id 'deviceSerial' -Type Code128 -Value $EventData.Serial
                     }
                 }

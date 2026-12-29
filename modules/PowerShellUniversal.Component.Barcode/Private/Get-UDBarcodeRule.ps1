@@ -5,7 +5,8 @@ function Get-UDBarcodeRule {
     .DESCRIPTION
         bwip-js draws some contents as a code that reads back as another text (Code 128 with an umlaut), so
         the contents are checked here, before the browser draws. The limits are what bwip-js 4.11.4 draws in
-        its own defaults; for contents that mix kinds of characters they are the smallest ones measured.
+        its own defaults. Changing between kinds of characters takes room of its own, so the limits for bytes
+        are below what the worst mix found by trying still held.
     .PARAMETER Type
         A type of New-UDBarcode.
     .EXAMPLE
@@ -21,16 +22,16 @@ function Get-UDBarcodeRule {
     [OutputType([hashtable])]
     param([Parameter(Mandatory)][string]$Type)
 
-    $qr = @{ Low = 7089, 4296, 2953; Medium = 5596, 3391, 2331; Quartile = 3993, 2420, 1663; High = 3057, 1852, 1273 }
+    $qr = @{ Low = 7089, 4296, 2500; Medium = 5596, 3391, 1950; Quartile = 3993, 2420, 1400; High = 3057, 1852, 1050 }
     switch ($Type) {
         'QRCode' { @{ Name = 'A QR code'; Limits = $qr } }
         'MicroQRCode' {
             # its standard has no way to name a character set, so a scanner would guess
-            @{ Name = 'A Micro QR code'; Pattern = '^[\x00-\x7F]+\z'; Hint = 'only ASCII characters, such as A-Z, 0-9 and punctuation. Use QRCode for others'; Limits = @{ Low = 35, 21, 15; Medium = 30, 18, 13; Quartile = 21, 13, 9 } }
+            @{ Name = 'A Micro QR code'; Pattern = '^[\x00-\x7F]+\z'; Hint = 'only ASCII characters, such as A-Z, 0-9 and punctuation. Use QRCode for others'; Limits = @{ Low = 35, 21, 14; Medium = 30, 18, 12; Quartile = 21, 13, 8 } }
         }
-        'DataMatrix' { @{ Name = 'A DataMatrix code'; Limits = @{ '' = 3116, 1500, 1500 } } }
-        'Aztec' { @{ Name = 'An Aztec code'; Limits = @{ '' = 3800, 1850, 1850 } } }
-        'Pdf417' { @{ Name = 'A PDF417 code'; Limits = @{ '' = 2000, 1000, 1000 } } }
+        'DataMatrix' { @{ Name = 'A DataMatrix code'; Limits = @{ '' = 3116, 1500, 900 } } }
+        'Aztec' { @{ Name = 'An Aztec code'; Limits = @{ '' = 3800, 1850, 1700 } } }
+        'Pdf417' { @{ Name = 'A PDF417 code'; Limits = @{ '' = 2000, 800, 650 } } }
         'Code128' { @{ Name = 'Code 128'; Pattern = '^[\x00-\x7F]+\z'; Hint = 'only ASCII characters, such as letters without accents, 0-9 and punctuation. Use QRCode or DataMatrix for others'; Max = 500 } }
         # with the full ASCII set, which many scanners have switched on, "+V" is a small v
         'Code39' { @{ Name = 'Code 39'; Refused = '[$%/+][A-Z]'; Reason = 'many scanners read a sign and a letter as one other character. Use Code128'; Pattern = '^[0-9A-Z $%+./-]+\z'; Hint = 'only capital letters A-Z, 0-9, space and - . $ / + %. Use Code128 for others'; Max = 500 } }
@@ -42,7 +43,7 @@ function Get-UDBarcodeRule {
         'UpcA' { @{ Name = 'UPC-A'; Digits = 11, 12 } }
         'Itf14' { @{ Name = 'ITF-14'; Digits = 13, 14 } }
         'Gs1Code128' { @{ Name = 'GS1-128'; Gs1 = $true; Max = 500 } }
-        'Gs1DataMatrix' { @{ Name = 'GS1 DataMatrix'; Gs1 = $true; Complete = $true; Limits = @{ '' = 1500, 1500, 1500 } } }
+        'Gs1DataMatrix' { @{ Name = 'GS1 DataMatrix'; Gs1 = $true; Complete = $true; Limits = @{ '' = 900, 900, 900 } } }
         # bwip-js doubles the sign for the QR alphabet, also where the code does not use it
         'Gs1QRCode' { @{ Name = 'A GS1 QR code'; Gs1 = $true; Complete = $true; Refused = '%'; Reason = 'scanners would read it twice. Use Gs1DataMatrix'; Limits = $qr } }
     }

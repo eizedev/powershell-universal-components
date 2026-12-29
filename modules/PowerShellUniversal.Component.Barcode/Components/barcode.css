@@ -55,7 +55,7 @@
     --udbarcode-background: var(--psu-barcode-background, var(--psu-default-barcode-background));
     --udbarcode-text: var(--psu-barcode-text, var(--psu-chart-text, var(--psu-default-barcode-text)));
     --udbarcode-muted: var(--psu-barcode-muted, var(--psu-chart-muted, var(--psu-default-barcode-muted)));
-    --udbarcode-border: var(--psu-barcode-border, var(--psu-default-barcode-border));
+    --udbarcode-border: var(--psu-barcode-border, var(--psu-chart-grid, var(--psu-default-barcode-border)));
     --udbarcode-hover: var(--psu-barcode-hover, var(--psu-default-barcode-hover));
     --udbarcode-accent: var(--psu-barcode-accent, var(--psu-chart-accent, var(--psu-default-barcode-accent)));
     --udbarcode-ink: var(--psu-barcode-ink, var(--psu-default-barcode-ink));

@@ -3,8 +3,8 @@ function Get-UDBarcodeGs1Problem {
     .SYNOPSIS
         Says what is wrong with a GS1 content, such as (01)09521234543213(10)ABC.
     .DESCRIPTION
-        Checks the application identifiers and their values against gs1.json. A few rare checks, such as those of
-        coupon codes and bank accounts, are left to bwip-js: it refuses a wrong one in the browser and draws no code.
+        Checks the application identifiers and their values against gs1.json. The rules of coupon codes
+        (8110) and (8112) are left to bwip-js: it refuses a wrong one in the browser and draws no code.
     .PARAMETER Value
         The content.
     .PARAMETER Complete
@@ -19,7 +19,8 @@ function Get-UDBarcodeGs1Problem {
     param([Parameter(Mandatory)][string]$Value, [switch]$Complete)
 
     $form = 'needs application identifiers in brackets, such as (01)09521234543213(10)ABC'
-    # "(" also occurs in a value; it starts an identifier only where digits and ")" follow
+    # bwip-js takes every "(" as the start of an identifier
+    if ($Value -match '^\([0-9]{2,4}\)' -and $Value -match '\((?![0-9]{2,4}\))') { return 'cannot hold "(" in a value' }
     if ($Value -notmatch '^(\([0-9]{2,4}\)[^(]+)+\z') { return $form }
     if (-not $Script:Gs1) {
         $Script:Gs1 = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..' 'gs1.json') -Raw | ConvertFrom-Json -AsHashtable

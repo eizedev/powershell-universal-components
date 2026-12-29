@@ -36,7 +36,7 @@ Describe 'The content' {
         @{ Type = 'Interleaved2of5'; Value = '123'; Message = '*even number*' }
         @{ Type = 'Gs1DataMatrix'; Value = '(10)LOT42'; Message = '*needs (01) or (02)*beside (10)*' }
         @{ Type = 'Gs1Code128'; Value = '(17)271301'; Message = '*(17)*no date*' }
-        @{ Type = 'QRCode'; Value = 'x' * 3000; Message = '*at most 2331 bytes with the error correction Medium, and this has 3000*' }
+        @{ Type = 'QRCode'; Value = 'x' * 3000; Message = '*at most 1950 bytes with the error correction Medium, and this has 3000*' }
     ) {
         { New-UDBarcode -Type $Type -Value $Value } | Should -Throw $Message
     }
@@ -45,12 +45,16 @@ Describe 'The content' {
         { New-UDBarcode -Value '' } | Should -Throw
     }
     It 'holds less with more error correction' {
-        New-UDBarcode ('a' * 2953) -ErrorCorrection Low | Should -Not -BeNullOrEmpty
-        { New-UDBarcode ('a' * 1274) -ErrorCorrection High } | Should -Throw '*1273*'
-        { New-UDBarcode ('a' * 1274) -Logo '/logo.png' } | Should -Throw '*1273*'
+        New-UDBarcode ('a' * 2500) -ErrorCorrection Low | Should -Not -BeNullOrEmpty
+        { New-UDBarcode ('a' * 1051) -ErrorCorrection High } | Should -Throw '*1050*'
+        { New-UDBarcode ('a' * 1051) -Logo '/logo.png' } | Should -Throw '*1050*'
     }
     It 'has no angle brackets in the error, which an app may show as HTML' {
         { New-UDBarcode -Type Ean13 -Value '<img src=x>' } | Should -Throw '*-Value: "img src=x"'
+        { New-UDBarcode -Type ('<b>' * 40) -Value 'a' } | Should -Throw 'New-UDBarcode: *the type "bbbbbbbbbbbbb..."*'
+    }
+    It 'refuses a very long GS1 content without looking at its parts' {
+        (Measure-Command { { New-UDBarcode -Type Gs1Code128 -Value ('(10)A' * 200000) } | Should -Throw '*cannot hold 1000000 characters*' }).TotalSeconds | Should -BeLessThan 1
     }
     It 'shows only the beginning of a long content in the error' {
         $message = try { New-UDBarcode ('a' * 3000) } catch { $_.Exception.Message }
@@ -108,6 +112,17 @@ Describe 'New-UDBarcode' {
     ) {
         { New-UDBarcode 'a' -Options @{ $Name = 1 } } | Should -Throw "*$Use*"
     }
+    It 'refuses an option that makes the code hold more than -Value' {
+        { New-UDBarcode 'A' -Type Code39 -Options @{ includecheck = $true } } | Should -Throw '*check character*'
+        { New-UDBarcode '25' -Type Aztec -Options @{ format = 'rune' } } | Should -Throw '*rune*'
+        (New-UDBarcode '25' -Type Aztec -Options @{ format = 'full' }).options.format | Should -Be 'full'
+        { New-UDBarcode 'a' -Options @{ raw = $true } } | Should -Throw '*not possible*'
+        { New-UDBarcode 'a' -Options @{ dontlint = $true } } | Should -Throw '*not possible*'
+    }
+    It 'takes only web addresses in -AllowedUrl' {
+        { New-UDBarcode 'a' -AllowedUrl 'javascript:alert(1)' } | Should -Throw
+        (New-UDBarcode 'a' -AllowedUrl 'https://cdn.example.com/').allowedUrl | Should -Be 'https://cdn.example.com/'
+    }
     It 'registers -OnClick under an id of its own' {
         (New-UDBarcode 'a' -Id x -OnClick { 'clicked' }).onClick | Should -Not -BeNullOrEmpty
     }
@@ -121,10 +136,21 @@ Describe 'Set-UDBarcode' {
         $script:sent.Properties.codeType | Should -BeExactly 'Code128'
         $script:sent.Properties.ContainsKey('errorCorrection') | Should -BeFalse
     }
+    It 'needs the type, so a barcode does not turn into a QR code unnoticed' {
+        (Get-Command Set-UDBarcode).Parameters['Type'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -BeTrue
+    }
+    It 'takes a longer content with the error correction the code has' {
+        Set-UDBarcode -Id x -Type QRCode -Value ('a' * 1951) -ErrorCorrection Low
+        $script:sent.Properties.errorCorrection | Should -Be 'Low'
+    }
     It 'checks the content and sends nothing when it does not fit' {
         $script:sent.Clear()
         { Set-UDBarcode -Id x -Type Code128 -Value "M$([char]0xFC)ller" } | Should -Throw 'Set-UDBarcode: *'
-        { Set-UDBarcode -Id x -Type MicroQRCode -Value 'a' -ErrorCorrection High } | Should -Throw
+        { Set-UDBarcode -Id x -Type MicroQRCode -Value 'a' -ErrorCorrection High } | Should -Throw 'Set-UDBarcode: *no error correction High*'
+        { Set-UDBarcode -Id x -Type Code128 -Value 'a' -ErrorCorrection High } | Should -Throw 'Set-UDBarcode: *only for QR codes*'
+        # which error correction the code has is not known here, so the highest has to hold it
+        { Set-UDBarcode -Id x -Type QRCode -Value ('a' * 1051) } | Should -Throw '*1050*'
+        { Set-UDBarcode -Id x -Type MicroQRCode -Value ('a' * 9) } | Should -Throw '*Quartile*'
         $script:sent.Count | Should -Be 0
     }
 }

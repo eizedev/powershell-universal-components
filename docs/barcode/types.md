@@ -13,13 +13,14 @@ They need a camera or a 2D scanner. All but Micro QR hold any text, also `ü`, `
 
 | `-Type` | For | Holds at most |
 | --- | --- | --- |
-| `QRCode` | links, and everything a phone reads | 5596 digits or 2331 characters, more with `-ErrorCorrection Low` |
-| `MicroQRCode` | very little text on very little room; few phones read it | 35 digits or 15 characters, only ASCII |
-| `DataMatrix` | small parts, electronics | 3116 digits or 1500 characters |
-| `Aztec` | tickets | 3800 digits or 1850 characters |
-| `Pdf417` | shipping papers and identity cards | 2000 digits or 1000 characters |
+| `QRCode` | links, and everything a phone reads | 5596 digits or 1950 characters, more with `-ErrorCorrection Low` |
+| `MicroQRCode` | very little text on very little room; few phones read it | 35 digits or 14 characters, only ASCII |
+| `DataMatrix` | small parts, electronics | 3116 digits or 900 characters |
+| `Aztec` | tickets | 3800 digits or 1700 characters |
+| `Pdf417` | shipping papers and identity cards | 2000 digits or 650 characters |
 
-A character beyond ASCII counts as two to four, plus four once for the code. A phone reads a short content
+A character beyond ASCII counts as two to four, plus four once for the code. Some contents would fit a little
+longer; the limits are those that hold for every mix of letters, digits and signs. A phone reads a short content
 far more easily than a full one: put a link into the code, not the document.
 
 --8<-- "examples/what-goes-on-a-small-part.md"
@@ -56,8 +57,8 @@ out, and it is worked out.
 
 The module checks the identifiers, the form of each value, dates, check digits, and what may not stand together.
 In `Gs1DataMatrix` and `Gs1QRCode` it also asks for what an identifier needs beside it: a batch `(10)` needs an
-article such as `(01)`. A few rare rules, such as those of coupons `(8110)` and bank accounts `(8007)`, are checked
-in the browser only. Then the reader sees "This code cannot be shown." and the browser's console the reason.
+article such as `(01)`. A value cannot hold an opening bracket. The rules of coupons, `(8110)` and `(8112)`, are
+checked in the browser only. Then the reader sees "This code cannot be shown." and the browser's console the reason.
 
 ## Why is my content refused?
 
