@@ -16,6 +16,7 @@ body:
         - Perspective
         - Survey
         - Tour
+        - Barcode
         - Several or the site
     validations:
       required: true

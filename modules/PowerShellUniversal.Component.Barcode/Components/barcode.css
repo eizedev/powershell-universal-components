@@ -1,0 +1,159 @@
+/*
+ * The component's look. Every visual value is a token: literals live only in the --psu-default-barcode-*
+ * declarations below (light, then dark). Three layers, the first one set wins:
+ *   1. --psu-barcode-*  set by the app's stylesheet: on :root for all components, on a class for one;
+ *   2. --psu-chart-*   the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-barcode-* below: PSU's own look, per mode.
+ * The rules use only the resolved values, --udbarcode-*.
+ */
+
+/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+.udbarcode {
+    --psu-default-barcode-background: #ffffff;
+    --psu-default-barcode-text: rgba(0, 0, 0, 0.87);
+    --psu-default-barcode-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-barcode-border: #e0e0e0;
+    --psu-default-barcode-hover: #f3f5f8;
+    --psu-default-barcode-accent: #1976d2;
+    /* the same in both modes */
+    --psu-default-barcode-font-size: 14px;
+    --psu-default-barcode-line-height: 1.5;
+    --psu-default-barcode-radius: 8px;
+    --psu-default-barcode-radius-small: 4px;
+    --psu-default-barcode-space-1: 4px;
+    --psu-default-barcode-space-2: 8px;
+    --psu-default-barcode-space-4: 16px;
+    --psu-default-barcode-line-width: 1px;
+    --psu-default-barcode-focus-width: 2px;
+    --psu-default-barcode-control-height: 36px;
+    --psu-default-barcode-icon-size: 16px;
+    --psu-default-barcode-layer: 1250;
+}
+
+/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+:root[data-theme="dark"] .udbarcode {
+    --psu-default-barcode-background: #1e1e1e;
+    --psu-default-barcode-text: rgba(255, 255, 255, 0.87);
+    --psu-default-barcode-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-barcode-border: #444444;
+    --psu-default-barcode-hover: #303030;
+    --psu-default-barcode-accent: #90caf9;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udbarcode {
+    --udbarcode-background: var(--psu-barcode-background, var(--psu-default-barcode-background));
+    --udbarcode-text: var(--psu-barcode-text, var(--psu-chart-text, var(--psu-default-barcode-text)));
+    --udbarcode-muted: var(--psu-barcode-muted, var(--psu-chart-muted, var(--psu-default-barcode-muted)));
+    --udbarcode-border: var(--psu-barcode-border, var(--psu-default-barcode-border));
+    --udbarcode-hover: var(--psu-barcode-hover, var(--psu-default-barcode-hover));
+    --udbarcode-accent: var(--psu-barcode-accent, var(--psu-chart-accent, var(--psu-default-barcode-accent)));
+    --udbarcode-font-size: var(--psu-barcode-font-size, var(--psu-chart-font-size, var(--psu-default-barcode-font-size)));
+    --udbarcode-line-height: var(--psu-barcode-line-height, var(--psu-default-barcode-line-height));
+    --udbarcode-radius: var(--psu-barcode-radius, var(--psu-default-barcode-radius));
+    --udbarcode-radius-small: var(--psu-barcode-radius-small, var(--psu-default-barcode-radius-small));
+    --udbarcode-space-1: var(--psu-barcode-space-1, var(--psu-default-barcode-space-1));
+    --udbarcode-space-2: var(--psu-barcode-space-2, var(--psu-default-barcode-space-2));
+    --udbarcode-space-4: var(--psu-barcode-space-4, var(--psu-default-barcode-space-4));
+    --udbarcode-line-width: var(--psu-barcode-line-width, var(--psu-default-barcode-line-width));
+    --udbarcode-focus-width: var(--psu-barcode-focus-width, var(--psu-default-barcode-focus-width));
+    --udbarcode-control-height: var(--psu-barcode-control-height, var(--psu-default-barcode-control-height));
+    --udbarcode-icon-size: var(--psu-barcode-icon-size, var(--psu-default-barcode-icon-size));
+    --udbarcode-layer: var(--psu-barcode-layer, var(--psu-default-barcode-layer));
+    --udbarcode-font-family: var(--psu-barcode-font-family, inherit);
+}
+
+/* ---- the frame --------------------------------------------------------------------------------- */
+.udbarcode {
+    box-sizing: border-box;
+    width: 100%;
+    overflow: auto;
+    padding: var(--udbarcode-space-4);
+    color: var(--udbarcode-text);
+    background: var(--udbarcode-background);
+    border: var(--udbarcode-line-width) solid var(--udbarcode-border);
+    border-radius: var(--udbarcode-radius);
+    font-family: var(--udbarcode-font-family);
+    font-size: var(--udbarcode-font-size);
+    line-height: var(--udbarcode-line-height);
+}
+
+.udbarcode-no-card {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+/* over -Height, -Width and -Style */
+.udbarcode-enlarged {
+    position: fixed;
+    inset: 0;
+    z-index: var(--udbarcode-layer);
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.udbarcode-enlarged,
+.udbarcode:fullscreen {
+    padding: var(--udbarcode-space-4);
+    background: var(--udbarcode-background);
+}
+
+/* ---- the parts --------------------------------------------------------------------------------- */
+.udbarcode-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--udbarcode-space-1);
+}
+
+.udbarcode-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--udbarcode-control-height);
+    height: var(--udbarcode-control-height);
+    color: var(--udbarcode-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--udbarcode-radius-small);
+    cursor: pointer;
+}
+
+.udbarcode-icon {
+    width: var(--udbarcode-icon-size);
+    height: var(--udbarcode-icon-size);
+}
+
+.udbarcode-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.udbarcode-entry {
+    width: 100%;
+    padding: var(--udbarcode-space-2);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--udbarcode-radius-small);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.udbarcode-button:hover,
+.udbarcode-entry:hover {
+    background: var(--udbarcode-hover);
+}
+
+.udbarcode-button:focus-visible,
+.udbarcode-entry:focus-visible {
+    outline: var(--udbarcode-focus-width) solid var(--udbarcode-accent);
+}
+
+.udbarcode-empty {
+    color: var(--udbarcode-muted);
+}

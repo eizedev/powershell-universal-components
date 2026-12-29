@@ -20,6 +20,7 @@ body:
         - Survey
         - Tour
         - A new module
+        - Barcode
         - Several or the site
     validations:
       required: true

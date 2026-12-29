@@ -1,0 +1,45 @@
+function Assert-UDBarcodeValue {
+    <#
+    .SYNOPSIS
+        Refuses a content the type cannot hold, or would show as another text.
+    .PARAMETER Command
+        The public command, for the message.
+    .PARAMETER Type
+        The type of the code.
+    .PARAMETER Value
+        The content.
+    .PARAMETER ErrorCorrection
+        The error correction of a QR code. Without one: Low for a Micro QR code, else Medium.
+    .EXAMPLE
+        Assert-UDBarcodeValue -Command 'New-UDBarcode' -Type 'Code128' -Value 'INV-0042'
+    .OUTPUTS
+        None.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param([Parameter(Mandatory)][string]$Command, [Parameter(Mandatory)][string]$Type, [Parameter(Mandatory)][string]$Value, [string]$ErrorCorrection)
+
+    $rule = Get-UDBarcodeRule -Type $Type
+    $problem = if ($Value -match '[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]') { 'cannot hold half of a character (an unpaired surrogate)' }
+    elseif ($rule.Gs1) { Get-UDBarcodeGs1Problem -Value $Value -Complete:$rule.Complete }
+    elseif ($rule.Digits) {
+        if ($Value -notmatch '^[0-9]+\z' -or $Value.Length -notin $rule.Digits) { 'takes {0} digits, or {1} with the check digit' -f $rule.Digits }
+        elseif ($Value.Length -eq $rule.Digits[1] -and -not (Test-UDBarcodeCheckDigit $Value)) { 'has a wrong check digit. Leave the last digit out, and it is worked out' }
+    }
+    elseif ($rule.Pattern -and $Value -cnotmatch $rule.Pattern) { 'takes {0}' -f $rule.Hint }
+
+    if (-not $problem -and $rule.Refused -and $Value -cmatch $rule.Refused) { $problem = 'cannot hold "{0}": {1}' -f $Matches[0], $rule.Reason }
+    if (-not $problem -and $rule.Max -and $Value.Length -gt $rule.Max) { $problem = 'holds at most {0} characters, and this has {1}' -f $rule.Max, $Value.Length }
+    if (-not $problem -and $rule.Limits) {
+        $level = if ($rule.Limits.ContainsKey('')) { '' } elseif ($ErrorCorrection) { $ErrorCorrection } elseif ($Type -eq 'MicroQRCode') { 'Low' } else { 'Medium' }
+        $kind = if ($Value -match '^[0-9]+\z') { 0 } elseif ($Value -cmatch '^[0-9A-Z $%*+./:-]+\z') { 1 } else { 2 }
+        # beyond ASCII a mark names the character set (Components/draw.js); it takes the room of a few bytes
+        $size = if ($Value -match '[^\x00-\x7F]') { [System.Text.Encoding]::UTF8.GetByteCount($Value) + 4 } else { $Value.Length }
+        $most = $rule.Limits[$level][$kind]
+        if ($size -gt $most) { $problem = 'holds at most {0} {1}{2}, and this has {3}' -f $most, ('digits', 'characters', 'bytes')[$kind], $(if ($level) { " with the error correction $level" }), $size }
+    }
+    if ($problem) {
+        $shown = if ($Value.Length -gt 40) { $Value.Substring(0, 40) + '...' } else { $Value }
+        throw [System.ArgumentException]::new(('{0}: {1} {2}. -Value: "{3}"' -f $Command, $rule.Name, $problem, $shown), 'Value')
+    }
+}
