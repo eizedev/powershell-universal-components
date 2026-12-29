@@ -7,7 +7,7 @@ New-UDPage -Name 'All types' -Url '/types' -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -SmallSize 6 -LargeSize 3 -Content {
                 New-UDTypography -Text $entry.Type -Variant 'subtitle1'
                 New-UDTypography -Text $entry.For -Variant 'body2' -Style @{ marginBottom = '8px' }
-                New-UDBarcode -Type $entry.Type -Value $entry.Value -NoExport -NoFullscreen -Locale en-GB
+                New-UDBarcode -Type $entry.Type -Value $entry.Value -NoExport -Locale en-GB
             }
         }
     }

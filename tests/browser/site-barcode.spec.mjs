@@ -19,6 +19,9 @@ async function withProps(page, props) {
     });
 }
 
+/** Safari on an iPhone has no full screen for an element. In WebKit, requestFullscreen is back after a script deletes it. */
+const withoutFullScreen = (page) => page.addInitScript(() => Object.defineProperty(document, "fullscreenEnabled", { value: false }));
+
 for (const [name, width, mode] of [["a wide window", 1280, "light"], ["a phone in the dark theme", 375, "dark"]]) {
     test(`a scanner reads the codes on the page: ${name}`, async ({ browser }) => {
         // a phone has at least two pixels per CSS pixel: without them its thin bars run together
@@ -116,4 +119,66 @@ test("a logo from another server is not loaded without -AllowedUrl", async ({ pa
     await withProps(page, { logo, errorCorrection: "High", allowedUrl: ["https://pictures.example/"] });
     await page.reload();
     await expect(device(page).locator("image")).toHaveAttribute("href", logo);
+});
+
+test("a logo whose address answers with something else is not written into the file", async ({ page }) => {
+    let contentType = "application/json";
+    await page.route("**/logo-check", (route) => route.fulfill({ contentType, body: contentType === "application/json" ? '{"secret":1}' : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>' }));
+    await withProps(page, { logo: "/logo-check", errorCorrection: "High" });
+    await page.goto("/barcode/");
+    const saveSvg = async () => {
+        await device(page).getByRole("button", { name: "Save as picture" }).click();
+        await page.getByRole("menuitem", { name: "SVG" }).click();
+    };
+    await saveSvg();
+    await expect(device(page).getByRole("alert")).toHaveText("The picture could not be saved.");
+    contentType = "image/svg+xml";
+    const file = page.waitForEvent("download");
+    await saveSvg();
+    expect(readFileSync(await (await file).path(), "utf8")).toContain("data:image/svg+xml;base64,");
+});
+
+test("without a full screen, as in Safari on an iPhone, the code fills the browser window", async ({ page }) => {
+    await withoutFullScreen(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/barcode/");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await expect(device(page)).toHaveAttribute("data-enlarged");
+    // the site keeps room for its scrollbar
+    const box = await device(page).boundingBox();
+    expect(box).toMatchObject({ x: 0, y: 0, height: 844 });
+    expect(box.width).toBeGreaterThanOrEqual(375);
+    expect((await device(page).getByRole("img").boundingBox()).width).toBeGreaterThan(340);
+    await page.keyboard.press("Escape");
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await device(page).getByRole("button", { name: "Exit full screen" }).click();
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+});
+
+test("a code that can no longer be drawn gives the browser window back to the page", async ({ page }) => {
+    await withoutFullScreen(page);
+    await withProps(page, { options: { version: "10" } });
+    await page.goto("/barcode/");
+    await device(page).getByRole("button", { name: "Full screen", exact: true }).click();
+    await expect(device(page)).toHaveAttribute("data-enlarged");
+    // as Set-UDBarcode does it on PSU: through the component's own setState
+    await device(page).evaluate((element) => {
+        let fiber = element[Object.keys(element).find((key) => key.startsWith("__reactFiber$"))];
+        while (!fiber.memoizedProps?.setState) fiber = fiber.return;
+        fiber.memoizedProps.setState({ value: "a".repeat(500) });
+    });
+    await expect(device(page).getByRole("alert")).toBeVisible();
+    await expect(device(page)).not.toHaveAttribute("data-enlarged");
+});
+
+test("the buttons have room for a finger on a touch screen", async ({ browser, browserName }) => {
+    test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
+    for (const [hasTouch, size] of [[true, 44], [false, 32]]) {
+        const page = await browser.newPage({ hasTouch, isMobile: hasTouch });
+        await page.goto("/barcode/");
+        const { width, height } = await device(page).getByRole("button", { name: "Save as picture" }).boundingBox();
+        expect([width, height]).toEqual([size, size]);
+        await page.close();
+    }
 });

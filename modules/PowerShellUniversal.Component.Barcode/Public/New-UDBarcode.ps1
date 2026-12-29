@@ -46,7 +46,7 @@ function New-UDBarcode {
     .PARAMETER ExportFileName
         The name of the saved file, without extension. Default: barcode.
     .PARAMETER NoFullscreen
-        Leaves out the button for the full screen.
+        Leaves out the button for the full screen. Where the browser has none, as Safari on an iPhone, the code fills the browser window.
     .PARAMETER NoCard
         Shows the code without surface, frame and outer spacing.
     .PARAMETER Labels
@@ -77,7 +77,7 @@ function New-UDBarcode {
     [CmdletBinding(DefaultParameterSetName = 'Export')]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Value,
+        [Parameter(Mandatory, Position = 0)][AllowEmptyString()][string]$Value,
         [ArgumentCompletions('QRCode', 'MicroQRCode', 'DataMatrix', 'Aztec', 'Pdf417', 'Code128', 'Code39', 'Codabar', 'Ean13', 'Ean8', 'UpcA', 'Interleaved2of5', 'Itf14', 'Gs1Code128', 'Gs1DataMatrix', 'Gs1QRCode')]
         [string]$Type = 'QRCode',
         [ValidateSet('Low', 'Medium', 'Quartile', 'High')][string]$ErrorCorrection,

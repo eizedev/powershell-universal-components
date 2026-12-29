@@ -74,7 +74,7 @@ throws an error that says what the type takes:
 
 ```text
 New-UDBarcode: Code 128 takes only ASCII characters, such as letters without accents, 0-9 and punctuation.
-Use QRCode or DataMatrix for others. -Value: "Müller"
+Use QRCode or DataMatrix for other characters. -Value: "Müller"
 ```
 
 These would be drawn without an error, but read as another text:

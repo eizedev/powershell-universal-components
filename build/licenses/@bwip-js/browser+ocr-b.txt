@@ -1,0 +1,11 @@
+Version: 4.11.4
+Source: https://github.com/metafloor/bwip-js/blob/v4.11.4/fonts/OCRB7.ttf
+
+The package contains the font OCR-B by Matthew Skala (2011), based on code by Norbert Schwarz (1986, 2011).
+
+Matthew Skala (https://tsukurimashou.org/ocr.php.en): "They are available for free use, including in commercial
+applications; my own contributions are public domain, and others have licensed their copyright claims."
+
+Norbert Schwarz (https://mirrors.ctan.org/fonts/ocr-b/README): "As far as the digitization in METAFONT input which I
+have developed, you may freely use, modify, and/or distribute any of these files or the resulting fonts, without
+limitation."

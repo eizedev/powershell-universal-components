@@ -22,6 +22,7 @@ const ganttModules = path.join(repoRoot, "modules", "PowerShellUniversal.Compone
 const escapeIds = require(path.join(ganttModules, "..", "escapeIds.cjs"));
 const tourModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Tour", "node_modules");
 const barcodeModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Barcode", "node_modules");
+const freeFonts = require(path.join(barcodeModules, "..", "freeFonts.cjs"));
 
 module.exports = {
     mode: "production",
@@ -55,6 +56,8 @@ module.exports = {
             { test: /\.(js|jsx|mjs)$/, resolve: { fullySpecified: false } },
             // as in the Gantt module's bundle
             { test: escapeIds.FILES, use: path.join(ganttModules, "..", "escapeIds.cjs") },
+            // as in the Barcode module's bundle
+            { test: freeFonts.FILES, use: path.join(barcodeModules, "..", "freeFonts.cjs") },
             // Perspective: its WebAssembly inline (Components/engine.js decodes it)
             { test: /\.wasm$/, type: "asset/inline" },
             {

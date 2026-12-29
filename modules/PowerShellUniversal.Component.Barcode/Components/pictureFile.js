@@ -15,13 +15,19 @@ const asDataUrl = (blob) => new Promise((resolve, reject) => {
     reader.readAsDataURL(blob);
 });
 
+/** A picture, or a file whose type the server does not know. */
+export const isPictureType = (type) => !type || /^(image\/|application\/octet-stream)/i.test(type);
+
 /** A file does not reach the app's server later, so it carries the logo itself. */
 async function embed(image) {
     const address = image.getAttribute("href");
     if (address.startsWith("data:")) return;
     const answer = await fetch(address);
     if (!answer.ok) throw new Error(`The logo could not be loaded (${answer.status}).`);
-    image.setAttribute("href", await asDataUrl(await answer.blob()));
+    const picture = await answer.blob();
+    // a sign-in page or data at that address would go into the file, and with it to whoever gets the file
+    if (!isPictureType(picture.type)) throw new Error(`The logo's address does not answer with a picture (${picture.type}).`);
+    image.setAttribute("href", await asDataUrl(picture));
 }
 
 /** @param {SVGSVGElement} svg the picture on the page */

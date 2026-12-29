@@ -31,7 +31,7 @@ test.describe("barcode demo showcase on PSU", () => {
         const file = page.waitForEvent("download");
         await codes(page).first().getByRole("button", { name: "Save as picture" }).click();
         await page.getByRole("menuitem", { name: "PNG" }).click();
-        expect((await file).suggestedFilename()).toBe("device-page.png");
+        expect((await file).suggestedFilename()).toBe("prn-hall-page.png");
         expect(await readCodes(readFileSync(await (await file).path()))).toEqual(["https://example.com/devices/prn-hall"]);
         expect(errors).toEqual([]);
     });
@@ -40,7 +40,11 @@ test.describe("barcode demo showcase on PSU", () => {
         const page = await browser.newPage({ locale: "de-DE" });
         await open(page, "devices", 2);
         await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(2);
-        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(1);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(2);
+        await open(page, "warehouse", 4);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(4);
+        await open(page, "types", 16);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(16);
         await open(page, "warehouse", 4);
         await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(4);
         await open(page, "try", 1);
@@ -70,6 +74,16 @@ test.describe("barcode demo showcase on PSU", () => {
             await page.close();
         });
     }
+
+    test("on a phone, the page moves to the label of the chosen device", async ({ browser }) => {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await open(page, "devices", 2);
+        await expect(codes(page).last()).not.toBeInViewport();
+        await page.getByRole("button", { name: "Label" }).nth(1).click();
+        await expect(codes(page).last()).toBeInViewport({ ratio: 1, timeout: 15000 });
+        await expect.poll(() => read(codes(page).first())).toEqual(["https://example.com/devices/srv-db02"]);
+        await page.close();
+    });
 
     test("a content that does not fit gets a message, one that fits a code", async ({ page }) => {
         await open(page, "try", 1);

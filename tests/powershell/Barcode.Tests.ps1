@@ -32,6 +32,16 @@ Describe 'The content' {
     }
     It 'says what is wrong and what to do' -ForEach @(
         @{ Type = 'Code128'; Value = "M$([char]0xFC)ller"; Message = '*only ASCII characters*Use QRCode or DataMatrix*' }
+        @{ Type = 'Code39'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for other characters*' }
+        @{ Type = 'Code39'; Value = 'ab'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Ean13'; Value = "M$([char]0xFC)"; Message = '*Use QRCode or DataMatrix for other characters*' }
+        @{ Type = 'Ean13'; Value = 'INV-0042'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Ean13'; Value = '4006'; Message = '*13 with the check digit. -Value*' }
+        @{ Type = 'Ean13'; Value = '400638133393 1'; Message = '*13 with the check digit. -Value*' }
+        @{ Type = 'Codabar'; Value = 'A12345'; Message = '*such as A1234B. -Value*' }
+        @{ Type = 'Codabar'; Value = 'INV1'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'Interleaved2of5'; Value = 'XY'; Message = '*Use Code128 for other characters*' }
+        @{ Type = 'MicroQRCode'; Value = "M$([char]0xFC)"; Message = '*Use QRCode for other characters*' }
         @{ Type = 'Ean13'; Value = '4006381333932'; Message = '*wrong check digit*Leave the last digit out*' }
         @{ Type = 'Interleaved2of5'; Value = '123'; Message = '*even number*' }
         @{ Type = 'Gs1DataMatrix'; Value = '(10)LOT42'; Message = '*needs (01) or (02)*beside (10)*' }
@@ -42,7 +52,9 @@ Describe 'The content' {
     }
     It 'refuses half of a character and an empty content' {
         { New-UDBarcode -Value ('a' + [char]0xD83D) } | Should -Throw '*half of a character*'
-        { New-UDBarcode -Value '' } | Should -Throw
+        { New-UDBarcode -Value '' } | Should -Throw 'New-UDBarcode: A QR code cannot be empty*'
+        { New-UDBarcode -Type Ean13 -Value $null } | Should -Throw 'New-UDBarcode: EAN-13 cannot be empty*'
+        { Set-UDBarcode -Id 'a' -Type Code128 -Value '' } | Should -Throw 'Set-UDBarcode: Code 128 cannot be empty*'
     }
     It 'holds less with more error correction' {
         New-UDBarcode ('a' * 2500) -ErrorCorrection Low | Should -Not -BeNullOrEmpty
@@ -51,6 +63,10 @@ Describe 'The content' {
     }
     It 'has no angle brackets in the error, which an app may show as HTML' {
         { New-UDBarcode -Type Ean13 -Value '<img src=x>' } | Should -Throw '*-Value: "img src=x"'
+        # the reason quotes a part of a GS1 content
+        $message = try { New-UDBarcode -Type Gs1Code128 -Value '(4300)<b>%' } catch { $_.Exception.Message }
+        $message | Should -Match 'b%'
+        $message | Should -Not -Match '[<>]'
         { New-UDBarcode -Type ('<b>' * 40) -Value 'a' } | Should -Throw 'New-UDBarcode: *the type "bbbbbbbbbbbbb..."*'
     }
     It 'refuses a very long GS1 content without looking at its parts' {
@@ -151,6 +167,14 @@ Describe 'Set-UDBarcode' {
     It 'takes a longer content with the error correction the code has' {
         Set-UDBarcode -Id x -Type QRCode -Value ('a' * 1951) -ErrorCorrection Low
         $script:sent.Properties.errorCorrection | Should -Be 'Low'
+    }
+    It 'sends the label and the file name only when they are named, also an empty one' {
+        Set-UDBarcode -Id x -Type QRCode -Value 'a'
+        $script:sent.Properties.Keys | Should -Not -Contain 'label'
+        $script:sent.Properties.Keys | Should -Not -Contain 'exportFileName'
+        Set-UDBarcode -Id x -Type QRCode -Value 'a' -Label '' -ExportFileName 'asset-4712'
+        $script:sent.Properties.label | Should -BeExactly ''
+        $script:sent.Properties.exportFileName | Should -Be 'asset-4712'
     }
     It 'checks the content and sends nothing when it does not fit' {
         $script:sent.Clear()

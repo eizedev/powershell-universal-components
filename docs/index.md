@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, carousels, galleries, key figures and videos, guided tours, and QR codes and barcodes.
+description: "Custom components for PowerShell Universal apps: charts, pivot reports, calendars, Gantt charts, datagrids, forms, media, guided tours, QR codes and barcodes."
 ---
 
 # Components for PowerShell Universal apps
