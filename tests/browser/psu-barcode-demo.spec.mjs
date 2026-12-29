@@ -36,6 +36,20 @@ test.describe("barcode demo showcase on PSU", () => {
         expect(errors).toEqual([]);
     });
 
+    test("the buttons are English in a German browser too", async ({ browser }) => {
+        const page = await browser.newPage({ locale: "de-DE" });
+        await open(page, "devices", 2);
+        await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(2);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(1);
+        await open(page, "warehouse", 4);
+        await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(4);
+        await open(page, "try", 1);
+        await page.locator("#tryShow").click();
+        await expect(codes(page).getByRole("button", { name: "Save as picture" })).toHaveCount(1);
+        await expect(codes(page).getByRole("button", { name: "Full screen", exact: true })).toHaveCount(1);
+        await page.close();
+    });
+
     test("the code fills the full screen and still reads right", async ({ page }) => {
         await open(page, "devices", 2);
         await codes(page).first().getByRole("button", { name: "Full screen", exact: true }).click();

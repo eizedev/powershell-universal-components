@@ -39,6 +39,13 @@ far more easily than a full one: put a link into the code, not the document.
 The longer a barcode gets, the harder it is to read. About 20 characters fit a label. In a place that is too narrow the
 barcode shrinks: on a monitor its thin bars then run together. Give it room, or let readers use the full screen.
 
+### Why does a scanner read another character in Code 39?
+
+Code 39 has two ways of reading. In the extended one (full ASCII), one of the signs `$ % / +` and the letter behind it
+stand for one other character: `+V` is a small `v`. Many scanners and apps read this way. `New-UDBarcode` draws `+V` as it
+stands there, without a warning. Use `Code39` with such a content only when your scanners have this setting switched off.
+Else use `Code128`, which has one way of reading.
+
 ### Which article is it?
 
 --8<-- "examples/which-article-is-it.md"
@@ -73,7 +80,6 @@ Use QRCode or DataMatrix for others. -Value: "Müller"
 These would be drawn without an error, but read as another text:
 
 - `Code128` and `MicroQRCode` with a character beyond ASCII, such as `ü` or `€`
-- `Code39` with a sign before a letter, such as `+V`: many scanners make one other character of the two
 - `Interleaved2of5` with an odd number of digits: it would get a leading `0`
 - `Gs1QRCode` with a `%`
 

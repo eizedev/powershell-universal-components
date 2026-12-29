@@ -53,8 +53,8 @@ function picture({ box: [left, top, width, height], paths, logo }) {
 }
 
 /** Reads like a scanner that does not guess: Latin-1, unless the code says otherwise. */
-async function scan(drawing) {
-    const [code] = await readBarcodes(picture(drawing), { tryHarder: true, textMode: "Plain", returnCodabarStartEnd: true, characterSet: "ISO8859_1" });
+async function scan(drawing, more) {
+    const [code] = await readBarcodes(picture(drawing), { tryHarder: true, textMode: "Plain", returnCodabarStartEnd: true, characterSet: "ISO8859_1", ...more });
     return code?.text;
 }
 
@@ -64,7 +64,8 @@ for (const [type, { accept }] of Object.entries(VALUES)) {
         for (const entry of accept) {
             const value = contentOf(entry);
             const expected = entry.reads ?? (type.startsWith("Gs1") ? value.replace(/\((\d+)\)/g, "$1") : value);
-            const text = await scan(draw({ type, value, noText: true }));
+            // Code 39 as it stands there; the other way to read it has a test of its own
+            const text = await scan(draw({ type, value, noText: true }), type === "Code39" ? { formats: ["Code39Std"] } : {});
             // a separator ends a GS1 value of open length: "where a GS1 value ends" checks its place
             assert.equal(type.startsWith("Gs1") ? text?.replaceAll("\x1d", "") : text, expected, shown(value));
         }
@@ -93,9 +94,14 @@ test("a QR code reads with its middle covered by a logo, at every size", { skip 
     }
 });
 
+test("a scanner with the full ASCII set reads a sign and a letter in Code 39 as one character, as the docs say", { skip }, async () => {
+    const { draw } = await load();
+    assert.equal(await scan(draw({ type: "Code39", value: "+V" }), { formats: ["Code39Ext"] }), "v");
+});
+
 test("what gets past PowerShell and would read wrong is refused in the browser too", { skip }, async () => {
     const { draw } = await load();
-    for (const [type, value] of [["Code128", "ü"], ["MicroQRCode", "ü"], ["Interleaved2of5", "123"], ["Code39", "+V"], ["Gs1QRCode", "(01)09521234543213(10)5%"], ["Nothing", "1"], ["toString", "1"]]) {
+    for (const [type, value] of [["Code128", "ü"], ["MicroQRCode", "ü"], ["Interleaved2of5", "123"], ["Gs1QRCode", "(01)09521234543213(10)5%"], ["Nothing", "1"], ["toString", "1"]]) {
         assert.throws(() => draw({ type, value }), undefined, `${type} ${value}`);
     }
 });

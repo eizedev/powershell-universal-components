@@ -149,7 +149,7 @@ From a tiny DataMatrix to a GS1 code for trade, there are 16 types:
 
 <a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-types-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-types-dark.png"><img src="docs/assets/barcode-showcase-types-light.png" alt="Barcode: all 16 types of codes, each with a sentence on what it is for" width="100%"></picture></a>
 
-A content that would read as another text is refused, before a wrong label is printed:
+A content that would turn into another text is refused, before a wrong label is printed:
 
 <a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-refused-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-refused-dark.png"><img src="docs/assets/barcode-showcase-refused-light.png" alt="Barcode: Code 128 refuses a text with an umlaut, and the message says which types take it" width="100%"></picture></a>
 

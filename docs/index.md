@@ -265,7 +265,7 @@ From a tiny DataMatrix to a GS1 code for trade, there are 16 types:
 ![The app in the light theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-light.png#only-light)
 ![The app in the dark theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-dark.png#only-dark)
 
-A content that would read as another text is refused, before a wrong label is printed:
+A content that would turn into another text is refused, before a wrong label is printed:
 
 ![The app in the light theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-light.png#only-light)
 ![The app in the dark theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-dark.png#only-dark)

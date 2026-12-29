@@ -14,7 +14,7 @@ label for a shelf or a parcel. It is built on [bwip-js](https://github.com/metaf
 ![The showcase app in the dark theme: a list of devices, and beside it the label of the chosen one with a QR code and a barcode](../assets/barcode-showcase-assets-dark.png#only-dark)
 
 - 16 [types](types.md): QR code, DataMatrix, Aztec, PDF417, Code 128, EAN, GS1 and more.
-- A content the type cannot hold, or that scanners would read as another text, is refused with an error,
+- A content the type cannot hold, or would turn into another text, is refused with an error,
   before a wrong label gets printed.
 - [Your colours and a logo](themes.md) in the middle of a QR code.
 - Readers [save the code](use.md#save) as PNG or SVG, or show it on the full screen for a phone across the room.

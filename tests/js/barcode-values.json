@@ -6,7 +6,7 @@
   "Aztec": { "accept": ["TICKET 7F3A", "Müller € ^a", { "repeat": "0", "times": 3800 }, { "repeat": "b7 ", "times": 566 }, { "repeat": "ü", "times": 848 }], "refuse": [{ "repeat": "0", "times": 3801 }, { "repeat": "ü", "times": 849 }] },
   "Pdf417": { "accept": ["Shipment 88, Oslo", "Müller € ^a", { "repeat": "0", "times": 2000 }, { "repeat": "Ab1!", "times": 162 }, { "repeat": "ü", "times": 323 }, { "repeat": "A[7;ä7,", "times": 80 }, { "repeat": "#ä\n @{", "times": 92 }, { "repeat": "1A", "times": 400 }], "refuse": [{ "repeat": "0", "times": 2001 }, { "repeat": "ü", "times": 324 }, { "repeat": "Ab1!", "times": 163 }, { "repeat": "1A", "times": 401 }] },
   "Code128": { "accept": ["INV-0042", "a^b~|{}", "00123", "tab\there"], "refuse": ["Müller", "5 €", "a\u00a0b", { "repeat": "a", "times": 501 }] },
-  "Code39": { "accept": ["SHELF-12", "A+1", "5 % $"], "refuse": ["shelf", "A_1", "9+VJ", "Y%K", "E/D", "$U"] },
+  "Code39": { "accept": ["SHELF-12", "A+1", "5 % $", "9+VJ", "Y%K", "E/D", "$U"], "refuse": ["shelf", "A_1"] },
   "Codabar": { "accept": ["A40156B", "B12-$C"], "refuse": ["40156", "a40156b", "E1234A", "A1B", "AB"] },
   "Ean13": { "accept": ["4006381333931", { "content": "400638133393", "reads": "4006381333931" }], "refuse": ["4006381333932", "40063813339", "400638133393X", "4006381333931 12"] },
   "Ean8": { "accept": ["96385074", { "content": "9638507", "reads": "96385074" }], "refuse": ["96385075", "963850"] },

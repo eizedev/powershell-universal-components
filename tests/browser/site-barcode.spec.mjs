@@ -38,6 +38,14 @@ for (const [name, width, mode] of [["a wide window", 1280, "light"], ["a phone i
     });
 }
 
+test("the buttons of the examples are English in a German browser too", async ({ browser }) => {
+    const page = await browser.newPage({ locale: "de-DE" });
+    await page.goto("/barcode/");
+    await expect(page.locator(".udbarcode").first().getByRole("button")).toHaveCount(2);
+    for (const name of ["Save as picture", "Full screen"]) await expect(page.locator(".udbarcode").first().getByRole("button", { name })).toBeVisible();
+    await page.close();
+});
+
 test("a reader saves the code as PNG and SVG, with the keyboard, and both files read right", async ({ page }) => {
     await page.goto("/barcode/themes/");
     const code = example(page, "how-does-the-code-fit-our-brand");

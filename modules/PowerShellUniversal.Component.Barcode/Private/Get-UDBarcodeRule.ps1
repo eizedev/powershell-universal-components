@@ -33,8 +33,9 @@ function Get-UDBarcodeRule {
         'Aztec' { @{ Name = 'An Aztec code'; Limits = @{ '' = 3800, 1850, 1700 } } }
         'Pdf417' { @{ Name = 'A PDF417 code'; Limits = @{ '' = 2000, 800, 650 } } }
         'Code128' { @{ Name = 'Code 128'; Pattern = '^[\x00-\x7F]+\z'; Hint = 'only ASCII characters, such as letters without accents, 0-9 and punctuation. Use QRCode or DataMatrix for others'; Max = 500 } }
-        # with the full ASCII set, which many scanners have switched on, "+V" is a small v
-        'Code39' { @{ Name = 'Code 39'; Refused = '[$%/+][A-Z]'; Reason = 'many scanners read a sign and a letter as one other character. Use Code128'; Pattern = '^[0-9A-Z $%+./-]+\z'; Hint = 'only capital letters A-Z, 0-9, space and - . $ / + %. Use Code128 for others'; Max = 500 } }
+        # a sign before a letter, such as "+V", is allowed: scanners with the full ASCII set switched on read a small v,
+        # the others what stands there. docs/barcode/types.md says so
+        'Code39' { @{ Name = 'Code 39'; Pattern = '^[0-9A-Z $%+./-]+\z'; Hint = 'only capital letters A-Z, 0-9, space and - . $ / + %. Use Code128 for others'; Max = 500 } }
         'Codabar' { @{ Name = 'Codabar'; Pattern = '^[A-D][0-9$:/.+-]{2,}[A-D]\z'; Hint = 'at least two digits or signs - $ : / . +, between a start and a stop letter from A to D, such as A1234B'; Max = 500 } }
         # an odd number of digits would get a leading zero, and the scanner would read it too
         'Interleaved2of5' { @{ Name = 'Interleaved 2 of 5'; Pattern = '^([0-9]{2})+\z'; Hint = 'only digits, and an even number of them. Put a 0 in front yourself when the scanner may read it'; Max = 500 } }

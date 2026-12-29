@@ -21,8 +21,8 @@ New-UDPage -Name 'Devices' -Url '/devices' -DefaultHomePage -Content {
             New-UDPaper -Elevation 2 -Style @{ display = 'block' } -Content {
                 New-UDStack -Direction 'column' -Spacing 2 -AlignItems 'center' -Content {
                     New-UDTypography -Id 'deviceName' -Text $devices[0].Name -Variant 'h6'
-                    New-UDBarcode "https://example.com/devices/$($devices[0].Name)" -Id 'devicePage' -Logo $logo -Label 'Opens the page of the device' -ExportFileName 'device-page' -NoCard
-                    New-UDBarcode $devices[0].Serial -Type Code128 -Id 'deviceSerial' -ExportFileName 'device-serial' -NoFullscreen -NoCard
+                    New-UDBarcode "https://example.com/devices/$($devices[0].Name)" -Id 'devicePage' -Logo $logo -Label 'Opens the page of the device' -ExportFileName 'device-page' -NoCard -Locale en-GB
+                    New-UDBarcode $devices[0].Serial -Type Code128 -Id 'deviceSerial' -ExportFileName 'device-serial' -NoFullscreen -NoCard -Locale en-GB
                 }
             }
         }

@@ -39,7 +39,7 @@ export const TYPES = Object.freeze({
     // rows of bars, so it is measured in them
     Pdf417: { encode: pdf417, unit: BAR, quiet: [4, 4], marks: true },
     Code128: { ...line(code128), refuses: /[^\0-\x7f]/ },
-    Code39: { ...line(code39), refuses: /[$%/+][A-Z]/ },
+    Code39: line(code39),
     Codabar: line(rationalizedCodabar),
     Ean13: line(ean13),
     Ean8: line(ean8),

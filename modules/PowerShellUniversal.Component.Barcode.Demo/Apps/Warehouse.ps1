@@ -12,7 +12,7 @@ New-UDPage -Name 'Warehouse' -Url '/warehouse' -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDTypography -Text $code.Title -Variant 'h6'
                 New-UDTypography -Text $code.Text -Variant 'body2' -Style @{ marginBottom = '8px' }
-                New-UDBarcode -Type $code.Type -Value $code.Value -ExportFileName $code.Type -NoFullscreen
+                New-UDBarcode -Type $code.Type -Value $code.Value -ExportFileName $code.Type -NoFullscreen -Locale en-GB
             }
         }
     }
