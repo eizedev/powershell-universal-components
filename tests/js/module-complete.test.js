@@ -16,9 +16,11 @@ const MODULES = files.list("modules/").filter((name) => existsSync(new URL(`modu
 /** What a module is known to lack. A line goes when the part is there; a new line needs a maintainer. */
 const KNOWN = { Perspective: ["a demo module", "a themes page"] };
 
-/** The section of a page that links to the module, from its heading to the next one of the same level. */
-const sectionOf = (text, level, link) => text.split(new RegExp(`^(?=${level} )`, "m")).find((section) => section.startsWith(`${level} `) && section.includes(link)) ?? "";
-const inBothThemes = (section) => [...section.matchAll(/([\w/.-]+)-dark\.png/g)].some(([, name]) => section.includes(`${name}-light.png`));
+/** The section of a page that links to the module, from its heading to the next one of the same or a higher level. */
+const sectionOf = (text, level, link) => text.split(new RegExp(`^(?=#{2,${level}} )`, "m")).find((section) => section.startsWith(`${"#".repeat(level)} `) && section.includes(link)) ?? "";
+/** Whether the section shows a picture for both themes that exists: the site copies those of assets/ to docs/assets/images/. */
+const inBothThemes = (section, exists) => [...section.matchAll(/(?:\]\(|src(?:set)?=")([\w/.-]+)-dark\.png/g)].some(([, name]) =>
+    section.includes(`${name}-light.png`) && ["-dark.png", "-light.png"].every((end) => exists(name.split("/").pop() + end)));
 
 /**
  * The parts a module lacks.
@@ -28,13 +30,14 @@ const inBothThemes = (section) => [...section.matchAll(/([\w/.-]+)-dark\.png/g)]
 function missing(name, { read, list }) {
     const folder = name.toLowerCase();
     const pages = list(`docs/${folder}/`).filter((page) => page.endsWith(".md"));
+    const exists = (picture) => ["assets/", "docs/assets/"].some((path) => list(path).includes(picture));
     const parts = {
         "a start page in docs/": pages.includes("index.md"),
         "a themes page": pages.includes("themes.md"),
         "a live example on its pages": pages.some((page) => /--8<-- "examples\/|data-example=/.test(read(`docs/${folder}/${page}`))),
-        "a live example under Try it live": /data-example=/.test(sectionOf(read("docs/try.md"), "##", `(${folder}/index.md)`)),
-        "a picture for light and dark on the start page": inBothThemes(sectionOf(read("docs/index.md"), "##", `(${folder}/`)),
-        "a README section with a picture for light and dark": inBothThemes(sectionOf(read("README.md"), "###", `.eize.dev/${folder}/`)),
+        "a live example under Try it live": /data-example=/.test(sectionOf(read("docs/try.md"), 2, `(${folder}/index.md)`)),
+        "a picture for light and dark on the start page": inBothThemes(sectionOf(read("docs/index.md"), 2, `(${folder}/`), exists),
+        "a README section with a picture for light and dark": inBothThemes(sectionOf(read("README.md"), 3, `.eize.dev/${folder}/)`), exists),
         "a demo module": list("modules/").includes(`${PREFIX}${name}.Demo`),
     };
     return Object.keys(parts).filter((part) => !parts[part]);
@@ -45,9 +48,9 @@ test("a module without pages, examples, pictures and a demo is found", () => {
         "docs/a/index.md": '--8<-- "examples/a.md"',
         "docs/try.md": '# Try\n\n## A\n<div data-example="a"></div>\n[A](a/index.md)\n\n## B\n[B](b/index.md)\n',
         "docs/index.md": "## A\n![A](assets/a-light.png#only-light)\n![A](assets/a-dark.png#only-dark)\n[A](a/index.md)\n\n## B\n![B](assets/b-light.png)\n[B](b/index.md)\n",
-        "README.md": "## Modules\n\n### A\na-light.png a-dark.png https://x.eize.dev/a/\n\n### B\nhttps://x.eize.dev/b/\n",
+        "README.md": "## Modules\n\n### A\n<source srcset=\"a-dark.png\"><img src=\"a-light.png\"> (https://x.eize.dev/a/)\n\n### B\n(https://x.eize.dev/b/)\n\n## Quick start\n<source srcset=\"a-dark.png\"><img src=\"a-light.png\">\n",
     };
-    const source = { read: (path) => pages[path] ?? "", list: (path) => ({ "docs/a/": ["index.md", "themes.md"], "modules/": [`${PREFIX}A.Demo`] })[path] ?? [] };
+    const source = { read: (path) => pages[path] ?? "", list: (path) => ({ "docs/a/": ["index.md", "themes.md"], "docs/assets/": ["a-light.png", "a-dark.png"], "modules/": [`${PREFIX}A.Demo`] })[path] ?? [] };
     assert.deepEqual(missing("A", source), []);
     assert.equal(missing("B", source).length, 7);
 });

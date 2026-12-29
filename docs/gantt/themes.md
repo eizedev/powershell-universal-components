@@ -125,7 +125,7 @@ The chart takes the width of its container and the height of `-Height`.
 ## Language and texts
 
 `-Locale` sets the language of the controls (English or German) and the format of dates. Without it, the
-browser's language counts. `-Labels` replaces single texts:
+browser's language counts. Set it when your own texts are in one language. `-Labels` replaces single texts:
 
 ```powershell
 New-UDGantt -Tasks $tasks -Labels @{ add = 'New step'; plan = 'Schedule'; deleteTitle = 'Remove "{title}"?' }

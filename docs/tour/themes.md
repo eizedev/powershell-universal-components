@@ -86,7 +86,7 @@ Five more place the layers over PSU's own: `--psu-tour-layer`, `--psu-tour-check
 ## Texts and languages
 
 The module's own texts, such as Next and "2 of 5", come in English and German and follow the browser's
-language. `-Locale de-DE` sets it. `-Labels @{ next = 'Go on' }` replaces single texts, and so adds any
+language. `-Locale de-DE` sets it. Do that when your steps are in one language. `-Labels @{ next = 'Go on' }` replaces single texts, and so adds any
 other language.
 
 ## Keyboard and screen readers

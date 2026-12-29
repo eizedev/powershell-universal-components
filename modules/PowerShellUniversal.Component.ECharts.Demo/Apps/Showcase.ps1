@@ -144,7 +144,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             Add-ChartCard 'The same with -TooltipMode Axis: every series at the position' 6 { New-UDEChart -Locale en-GB -Data $ticketsPerMonth -Type bar -X Team -Y Tickets -GroupBy Month -Stacked -TooltipMode Axis -Height 340px }
             Add-ChartCard 'Negative values, horizontal: budget variance per department' 6 {
                 $variance = foreach ($d in 'IT', 'HR', 'Sales', 'Marketing', 'Logistics', 'Production', 'Finance', 'Legal') { [pscustomobject]@{ Department = $d; Variance = $rng.Next(-180000, 140000) } }
-                New-UDEChart -Data ($variance | Sort-Object Variance) -Type bar -Horizontal -X Department -Y Variance -Format 'currency:EUR' -Locale de-DE -NegativeColor '#e53935' -DataLabels -Height 340px
+                New-UDEChart -Data ($variance | Sort-Object Variance) -Type bar -Horizontal -X Department -Y Variance -Format 'currency:EUR' -Locale en-GB -NegativeColor '#e53935' -DataLabels -Height 340px
             }
             Add-ChartCard 'Diverging: survey answers (negative to the left)' 6 {
                 $survey = foreach ($q in 'Response time', 'Communication', 'Solution quality', 'Self-service portal', 'Opening hours') {
@@ -370,7 +370,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDGrid -Container -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Profit bridge (waterfall)' -Content {
-                    New-UDEChart -Type waterfall -X Step -Y Amount -Totals 'Gross margin', 'Operating result' -Format 'currency:EUR' -Locale de-DE -Height 360px -Data @(
+                    New-UDEChart -Type waterfall -X Step -Y Amount -Totals 'Gross margin', 'Operating result' -Format 'currency:EUR' -Locale en-GB -Height 360px -Data @(
                         [pscustomobject]@{ Step = 'Revenue'; Amount = 9850000 }
                         [pscustomobject]@{ Step = 'Material'; Amount = -3420000 }
                         [pscustomobject]@{ Step = 'Freight'; Amount = -410000 }
@@ -385,19 +385,19 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Plan vs actual per month' -Content {
-                    New-UDEChart -Data $planActual -Type bar -X Month -Y Plan, Actual -Format compact -Locale de-DE -Height 360px `
+                    New-UDEChart -Data $planActual -Type bar -X Month -Y Plan, Actual -Format compact -Locale en-GB -Height 360px `
                         -Options @{ series = @(@{ itemStyle = @{ color = 'transparent'; borderColor = '#909399'; borderWidth = 2 }; barGap = '-100%'; z = 3 }, @{ barWidth = '50%' }) }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Variance to plan (negative in red)' -Content {
-                    New-UDEChart -Data $planActual -Type bar -X Month -Y Variance -Format 'currency:EUR' -Locale de-DE -NegativeColor '#e53935' -DataLabels -Height 320px `
+                    New-UDEChart -Data $planActual -Type bar -X Month -Y Variance -Format 'currency:EUR' -Locale en-GB -NegativeColor '#e53935' -DataLabels -Height 320px `
                         -Options @{ series = @(@{ label = @{ fontSize = 10 } }) }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Year to date' -Content {
-                    New-UDEChart -Data $cumulative -Type area -X Month -Y 'Actual YTD', 'Plan YTD' -Format compact -Locale de-DE -Height 320px `
+                    New-UDEChart -Data $cumulative -Type area -X Month -Y 'Actual YTD', 'Plan YTD' -Format compact -Locale en-GB -Height 320px `
                         -MarkArea @{ from = 'Oct'; to = 'Oct'; name = 'Preliminary'; label = @{ position = 'insideBottomRight' } } `
                         -Options @{ series = @(@{}, @{ areaStyle = @{ opacity = 0 }; lineStyle = @{ type = 'dashed' } }) }
                 }
@@ -414,12 +414,12 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Division = 'Administration'; Department = 'IT'; Cost = 980000 }
                         [pscustomobject]@{ Division = 'Administration'; Department = 'HR'; Cost = 420000 }
                     )
-                    New-UDEChart -Data $costs -Type treemap -Path Division, Department -Y Cost -Format compact -Locale de-DE -Height 360px
+                    New-UDEChart -Data $costs -Type treemap -Path Division, Department -Y Cost -Format compact -Locale en-GB -Height 360px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Same data as sunburst' -Content {
-                    New-UDEChart -Type sunburst -Path Division, Department -Y Cost -Format compact -Locale de-DE -Height 360px -Data @(
+                    New-UDEChart -Type sunburst -Path Division, Department -Y Cost -Format compact -Locale en-GB -Height 360px -Data @(
                         [pscustomobject]@{ Division = 'Operations'; Department = 'Logistics'; Cost = 1850000 }
                         [pscustomobject]@{ Division = 'Operations'; Department = 'Production'; Cost = 3120000 }
                         [pscustomobject]@{ Division = 'Sales'; Department = 'Field sales'; Cost = 1320000 }
@@ -446,12 +446,12 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             Volume = $rng.Next(80000, 400000)
                         }
                     }
-                    New-UDEChart -Data $ohlc -Type candlestick -X Date -Open Open -Close Close -Low Low -High High -Volume Volume -Format 'currency:EUR' -Locale de-DE -Height 420px -MarkLine 'max', 'min'
+                    New-UDEChart -Data $ohlc -Type candlestick -X Date -Open Open -Close Close -Low Low -High High -Volume Volume -Format 'currency:EUR' -Locale en-GB -Height 420px -MarkLine 'max', 'min'
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Revenue by region' -Content {
-                    New-UDEChart -Type donut -X Region -Y Revenue -Format 'currency:EUR' -Locale de-DE -Height 320px -Data @(
+                    New-UDEChart -Type donut -X Region -Y Revenue -Format 'currency:EUR' -Locale en-GB -Height 320px -Data @(
                         [pscustomobject]@{ Region = 'DACH'; Revenue = 4120000 }
                         [pscustomobject]@{ Region = 'Benelux'; Revenue = 1350000 }
                         [pscustomobject]@{ Region = 'Nordics'; Revenue = 980000 }
@@ -615,7 +615,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Customer = $cust; Service = $svc; MRR = $rng.Next(800, 24000) }
                         }
                     }
-                    New-UDEChart -Data $mrr -Type treemap -Path Customer, Service -Y MRR -Format 'currency:EUR' -Locale de-DE -Height 440px
+                    New-UDEChart -Data $mrr -Type treemap -Path Customer, Service -Y MRR -Format 'currency:EUR' -Locale en-GB -Height 440px
                 }
             }
         }

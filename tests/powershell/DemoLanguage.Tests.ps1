@@ -1,6 +1,7 @@
 #Requires -Version 7.4
 # The demo apps have English texts, so their components do too, whatever the reader's browser speaks: every call of
-# a command with -Locale sets it. $PSDefaultParameterValues does not reach the apps, which run inside a module.
+# a command with -Locale sets it to English. A default at the top of an app's script, as the module standard shows it,
+# does not work here: the code of a demo app belongs to its module.
 
 BeforeDiscovery {
     $modules = Join-Path $PSScriptRoot '..' '..' 'modules'
@@ -19,8 +20,15 @@ BeforeAll {
         }
     }
 
+    <# The calls that fix a language other than English. One the reader chooses, in a variable, is fine. #>
+    function Find-OtherLanguage($Ast, [string[]]$Command) {
+        $Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true) | Where-Object {
+            $_.GetCommandName() -in $Command -and $_.Extent.Text -match "\s-Locale\s+'?(?!en\b)[a-z]{2}\b"
+        }
+    }
+
     $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..' '..' 'modules') -Directory | Where-Object Name -NotLike '*.Demo' |
-        ForEach-Object { Get-ChildItem -Path (Join-Path $_.FullName '*.psm1'), (Join-Path $_.FullName 'Public' '*.ps1') -File }
+        ForEach-Object { Get-ChildItem -Path (Join-Path $_.FullName '*') -Filter '*.psm1' -File; if (Test-Path (Join-Path $_.FullName 'Public')) { Get-ChildItem -LiteralPath (Join-Path $_.FullName 'Public') -Filter '*.ps1' -File } }
     $script:withLocale = foreach ($source in $sources) {
         (Get-Ast $source.FullName).FindAll({ $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) |
             Where-Object { $_.Name -like 'New-UD*' -and $_.Body.ParamBlock.Parameters.Name.VariablePath.UserPath -contains 'Locale' } | ForEach-Object Name
@@ -36,10 +44,16 @@ Describe 'The language of the demo apps' {
         @(Find-CallWithoutLocale $code.Ast $script:withLocale).Count | Should -Be 0
     }
 
-    It '<Name> sets -Locale on every component' -ForEach $script:demos {
+    It 'finds a component in another language' {
+        $code = { New-UDGantt -Locale de-DE; New-UDGantt -Locale en-GB; New-UDGantt -Locale $chosen }
+        Find-OtherLanguage $code.Ast $script:withLocale | ForEach-Object { $_.Extent.Text } | Should -Be 'New-UDGantt -Locale de-DE'
+    }
+
+    It '<Name> shows every component in English' -ForEach $script:demos {
         $found = Get-ChildItem -LiteralPath $Folder -Recurse -File | Where-Object Extension -In '.ps1', '.psm1' | ForEach-Object {
             $file = $_
-            Find-CallWithoutLocale (Get-Ast $file.FullName) $script:withLocale | ForEach-Object { '{0}:{1} {2}' -f $file.Name, $_.Extent.StartLineNumber, $_.GetCommandName() }
+            $ast = Get-Ast $file.FullName
+            @(Find-CallWithoutLocale $ast $script:withLocale) + @(Find-OtherLanguage $ast $script:withLocale) | Where-Object { $_ } | ForEach-Object { '{0}:{1} {2}' -f $file.Name, $_.Extent.StartLineNumber, $_.GetCommandName() }
         }
         $found | Should -BeNullOrEmpty -Because 'the texts around the component are English: add -Locale en-GB'
     }

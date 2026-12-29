@@ -104,8 +104,8 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - Live examples on this site and under "Try it live". The first one is simple.
 - A themes page that shows both ways: all components of an app, and one component by its class.
 - A quick start, and a page that shows how to work with the component, not only its parameters.
-- Everything around the component is in English, so the component is too, in every browser. The site sets it for the
-  live examples, a demo app sets `-Locale en-GB` on each component.
+- Everything around the component is in English, so the component is too, in every browser. The site sets `-Locale` for
+  the live examples, a demo app sets `-Locale en-GB` on each component.
 - Pictures in the README, on the start page and on the module's pages, light and dark:
     - The first one shows at first sight what the module is good for: something PSU does not do out of the box.
     - Each view that opens after a click and belongs to what the module adds has one, such as a gallery in full size,
@@ -134,19 +134,20 @@ These are the names to use. Where a module still has another one, the check list
 | No surface, frame or outer spacing | `-NoCard` | |
 | Start with the panel closed | `-PanelCollapsed` | |
 | Texts | `-Labels`. English and German are built in | |
-| [Language and formats](#language-and-formats) | `-Locale` for all, `-DateLocale` and `-NumberLocale` where the module shows dates or numbers | |
+| [Language and formats](#language-and-formats) | `-Locale` for all, `-DateLocale` and `-NumberLocale` only where they are needed | |
 | Web addresses it may load | `-AllowedUrl` | |
 | Options in the library's own names | `-Options` | `-Config` (Perspective) |
 | Frame | `-Id`, `-Height`, `-Width`, `-ClassName`, `-Style` | |
 
 ### Language and formats
 
-- Without `-Locale`, a component follows the reader's browser, as PSU's own components for dates do. A result that
+- Without `-Locale`, a component follows the reader's browser. A result that
   readers share or export and that must be the same for all, such as a pivot report, has a fixed default.
-- `-Locale` sets the language of the texts and the formats. English and German are built in, other languages show English.
-- `-DateLocale` and `-NumberLocale` win over it, for an English page with German numbers. A tag such as `en-DE` is
-  not enough: browsers write its numbers as in English. A module takes only the one it has a use for.
-- What the app hands over as text stays as it is. A time without a time zone is shown as given.
+- `-Locale` sets the language of the texts and the formats. English and German are there, a language the module lacks shows English.
+- `-Locale en-DE` gives an English page British dates and German numbers. Only currencies stay English in most browsers.
+- `-DateLocale` and `-NumberLocale` win over `-Locale`. A module takes one only when that is not enough for its app
+  authors. A new module decides that when it is built, an existing one when it is changed anyway.
+- What the app hands over as text stays as it is. A date, or a time without a time zone, shows as given in every time zone.
 - An app sets a value once for all its components of a kind, in the first lines of its script:
   `$PSDefaultParameterValues['New-UDGantt:Locale'] = 'de-DE'`. A parameter on one component wins.
 

@@ -96,7 +96,8 @@ function noteAppLinks(el) {
     });
 }
 
-// the site is in English, so its examples are too, whatever the reader's browser speaks; -Locale wins
+// the site is in English, so its examples are too, whatever the reader's browser speaks; -Locale wins.
+// Perspective has no -Locale yet, so its numbers and dates still follow the browser
 const SITE_LOCALE = "en-GB";
 
 function withEvents(source, el) {
