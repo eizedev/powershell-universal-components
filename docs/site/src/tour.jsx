@@ -70,7 +70,7 @@ function Part({ part, onEvent }) {
 }
 
 /** The small page of an example. */
-export default function TourPage({ parts, onEvent }) {
+export default function TourPage({ parts, onEvent, locale }) {
     connectBus();
-    return <div className="psu-parts">{parts.map((part, i) => <Part key={part.id || i} part={part} onEvent={onEvent} />)}</div>;
+    return <div className="psu-parts">{parts.map((part, i) => <Part key={part.id || i} part={{ locale, ...part }} onEvent={onEvent} />)}</div>;
 }

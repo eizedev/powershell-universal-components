@@ -51,7 +51,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`. A carousel's `-Interval` without `-AutoPlay` is an error (`UDMedia.Parameters`),
   and so is `-Tools` with `-NoLightbox` (`AmbiguousParameterSet`, from PowerShell). The help of a parameter says "Only with" or "Not together with".
   A switch of a parameter set counts as given even as `-NoLightbox:$false`: leave it out instead.
-- **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
+- **Language.** The controls are in English or German, after the browser or `-Locale`. Set it when your own texts are in one language. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.
 

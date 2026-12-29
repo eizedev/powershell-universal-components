@@ -150,7 +150,7 @@ New-UDSurvey -Content { $rows | New-UDSurveyField }
 ## Language and texts
 
 The form's own texts, such as Next or the message at an empty field, follow the reader's browser.
-`-Locale de` sets the language. English and German are included; other languages see English.
+`-Locale de` sets the language. Set it when your questions are in one language. English and German are included; other languages see English.
 Change single texts with `-FinishText` and `-Labels`:
 
 ```powershell

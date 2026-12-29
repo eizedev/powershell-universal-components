@@ -19,7 +19,7 @@ New-UDPage -Name 'Server' -Url '/server' -Content {
         }
         $draft = $Session:SurveyShowcaseDraft
         $start = if ($draft) { @{ Context = $draft.Answers; ActiveStep = $draft.Step } } else { @{} }
-        New-UDSurvey -Id 'server' -Review -FinishText 'Request server' @start -Content {
+        New-UDSurvey -Locale en-GB -Id 'server' -Review -FinishText 'Request server' @start -Content {
             New-UDSurveyStep -Name purpose -Label 'Purpose' -Content {
                 New-UDSurveyField -Name environment -Type ButtonGroup -Label 'Environment' -Required -Options $environments
                 New-UDSurveyField -Name change -Label 'Change number' -HelperText 'Production needs an approved change: CHG and seven digits.' -Placeholder 'CHG0041872' -Required `

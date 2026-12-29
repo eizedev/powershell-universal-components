@@ -104,7 +104,15 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - Live examples on this site and under "Try it live". The first one is simple.
 - A themes page that shows both ways: all components of an app, and one component by its class.
 - A quick start, and a page that shows how to work with the component, not only its parameters.
-- Pictures in the README, on the start page and on the module's pages.
+- Everything around the component is in English, so the component is too, in every browser. The site sets `-Locale` for
+  the live examples, a demo app sets `-Locale en-GB` on each component.
+- Pictures in the README, on the start page and on the module's pages, light and dark:
+    - The first one shows at first sight what the module is good for: something PSU does not do out of the box.
+    - Each view that opens after a click and belongs to what the module adds has one, such as a gallery in full size,
+      a playing video or a panel with details. Rather one picture too many than one missing.
+    - What works only in motion, such as a number that rolls, is never the first one.
+    - In the README, on the start page and on the module's overview they show no code and nothing of this site.
+      A picture of an app shows its whole window.
 - Tests check what the module must do, not how the code happens to work. A new test fails when the
   behaviour it guards is broken on purpose.
 - Before the first release: a test on the newest PSU version, and independent reviews of security and usability.
@@ -126,10 +134,23 @@ These are the names to use. Where a module still has another one, the check list
 | No surface, frame or outer spacing | `-NoCard` | |
 | Start with the panel closed | `-PanelCollapsed` | |
 | Texts | `-Labels`. English and German are built in | |
-| Language and formats | `-Locale` for all, `-Language`, `-DateLocale` and `-NumberLocale` for one | |
+| [Language and formats](#language-and-formats) | `-Locale` for all, `-DateLocale` and `-NumberLocale` only where they are needed | |
 | Web addresses it may load | `-AllowedUrl` | |
 | Options in the library's own names | `-Options` | `-Config` (Perspective) |
 | Frame | `-Id`, `-Height`, `-Width`, `-ClassName`, `-Style` | |
+
+### Language and formats
+
+- Without `-Locale`, a component follows the reader's browser. A result that
+  readers share or export and that must be the same for all, such as a pivot report, has a fixed default.
+- `-Locale` sets the language of the texts and the formats. English and German are there, a language the module lacks shows English.
+- `-Locale en-DE` gives an English page British dates and German numbers. Currencies in most browsers and short
+  forms such as 1,2M stay English.
+- `-DateLocale` and `-NumberLocale` win over `-Locale`. A module takes one only when that is not enough for its app
+  authors. A new module decides that when it is built, an existing one when it is changed anyway.
+- What the app hands over as text stays as it is. A date, or a time without a time zone, shows as given in every time zone.
+- An app sets a value once for all its components of a kind, in the first lines of its script:
+  `$PSDefaultParameterValues['New-UDGantt:Locale'] = 'de-DE'`. A parameter on one component wins.
 
 ## Start a new module
 
@@ -150,7 +171,10 @@ Set a rule to `done` only after you looked at the built component.
 - tokens read from the page instead of the component
 - a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
 
-It reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
+Two tests look at the rest: `tests/js/module-complete.test.js` finds a module without its pages, live examples, pictures,
+README section or demo, and `tests/powershell/DemoLanguage.Tests.ps1` a component in a demo app without `-Locale`.
+
+The script reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
 passes. A green result also says nothing about how a component looks or feels.
 
 **Known gaps.** `build/standard/list.json` holds what the modules lack today. Each gap counts over all modules, so code
