@@ -24,7 +24,7 @@ function Set-UDBarcode {
     param(
         [Parameter(Mandatory)][string]$Id,
         [Parameter(Mandatory)][string]$Type,
-        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Value,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Value,
         [ValidateSet('Low', 'Medium', 'Quartile', 'High')][string]$ErrorCorrection
     )
     $Type = Get-UDBarcodeType -Command 'Set-UDBarcode' -Type $Type

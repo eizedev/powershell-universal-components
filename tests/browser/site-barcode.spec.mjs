@@ -117,3 +117,20 @@ test("a logo from another server is not loaded without -AllowedUrl", async ({ pa
     await page.reload();
     await expect(device(page).locator("image")).toHaveAttribute("href", logo);
 });
+
+test("a logo whose address answers with something else is not written into the file", async ({ page }) => {
+    let contentType = "application/json";
+    await page.route("**/logo-check", (route) => route.fulfill({ contentType, body: contentType === "application/json" ? '{"secret":1}' : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>' }));
+    await withProps(page, { logo: "/logo-check", errorCorrection: "High" });
+    await page.goto("/barcode/");
+    const saveSvg = async () => {
+        await device(page).getByRole("button", { name: "Save as picture" }).click();
+        await page.getByRole("menuitem", { name: "SVG" }).click();
+    };
+    await saveSvg();
+    await expect(device(page).getByRole("alert")).toHaveText("The picture could not be saved.");
+    contentType = "image/svg+xml";
+    const file = page.waitForEvent("download");
+    await saveSvg();
+    expect(readFileSync(await (await file).path(), "utf8")).toContain("data:image/svg+xml;base64,");
+});

@@ -206,7 +206,7 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
   `tests/js/tour-upstream.test.js` (exports, options, methods, classes) must pass, and the demo app's tours are walked
   through before the merge.
 - A new `@bwip-js/browser` version (also a Dependabot pull request) needs `node build/barcode-gs1.js`
-  and a look at `build/licenses/@bwip-js/browser+bwipp.txt`.
+  and a look at the licences in `build/licenses/@bwip-js/`.
   `tests/js/barcode*.test.js` must pass: they read each type back and compare what PowerShell accepts with what the library draws.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).

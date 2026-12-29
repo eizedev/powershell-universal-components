@@ -17,7 +17,7 @@ label for a shelf or a parcel. It is built on [bwip-js](https://github.com/metaf
 - A content the type cannot hold, such as an umlaut in Code 128, is refused with an error,
   before a wrong label gets printed.
 - [Your colours and a logo](themes.md) in the middle of a QR code.
-- Readers [save the code](use.md#save) as PNG or SVG, or show it on the full screen for a phone across the room.
+- Readers [save the code](use.md#save) as PNG or SVG, or show it on the full screen for a phone across the room (not in Safari on an iPhone).
 - The code is drawn in the reader's browser. Its content goes to no other server.
 
 ```powershell

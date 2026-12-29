@@ -99,8 +99,9 @@ function logoPlace(width, height) {
 
 /**
  * @param {{ type: string, value: string, errorCorrection?: string, noText?: boolean, logo?: boolean, options?: object }} code
- * @returns {{ box: number[], modules: number, matrix: boolean, paths: object[], logo: object | null }}
- *   box: x, y, width and height of the picture with its empty margin; modules: its width in bars or squares
+ * @returns {{ box: number[], modules: number, matrix: boolean, text: boolean, paths: object[], logo: object | null }}
+ *   box: x, y, width and height of the picture with its empty margin; modules: its width in bars or squares;
+ *   text: its filled shapes are the letters below the bars, not a part of the code
  * @throws when the type cannot hold the value: PowerShell refuses it before, but Set-UDElement gets past that
  */
 export function draw({ type: name, value, errorCorrection, noText, logo, options }) {
@@ -125,6 +126,7 @@ export function draw({ type: name, value, errorCorrection, noText, logo, options
         box: [-across, -down, width + 2 * across, height + 2 * down],
         modules: (width + 2 * across) / type.unit,
         matrix: type.unit === SQUARE,
+        text: Boolean(type.text),
         paths: pathsOf(svg),
         logo: logo && type.logo ? logoPlace(width, height) : null
     };

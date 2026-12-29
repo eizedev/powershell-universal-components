@@ -77,7 +77,7 @@ function New-UDBarcode {
     [CmdletBinding(DefaultParameterSetName = 'Export')]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Value,
+        [Parameter(Mandatory, Position = 0)][AllowEmptyString()][string]$Value,
         [ArgumentCompletions('QRCode', 'MicroQRCode', 'DataMatrix', 'Aztec', 'Pdf417', 'Code128', 'Code39', 'Codabar', 'Ean13', 'Ean8', 'UpcA', 'Interleaved2of5', 'Itf14', 'Gs1Code128', 'Gs1DataMatrix', 'Gs1QRCode')]
         [string]$Type = 'QRCode',
         [ValidateSet('Low', 'Medium', 'Quartile', 'High')][string]$ErrorCorrection,

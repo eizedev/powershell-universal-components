@@ -7,7 +7,8 @@ description: "Work with New-UDBarcode: save and print codes, choose the language
 ## Save
 
 Below each code stand two quiet buttons. The first saves the code as PNG, at least 1200 pixels wide, or as SVG,
-which stays sharp at every size. The second shows it on the full screen.
+which stays sharp at every size. The second shows it on the full screen, where the browser
+can: Safari on an iPhone cannot, and has no such button.
 
 ![A QR code in the light theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-light.png#only-light)
 ![A QR code in the dark theme with its menu open: PNG for documents and labels, SVG for print](../assets/barcode-save-dark.png#only-dark)
@@ -24,14 +25,15 @@ The file has the colours and the logo of the code. A logo from another server ge
 ## Language of the buttons
 
 The buttons and messages below a code are in English or German, after the reader's browser; every other language shows
-English. `-Locale` sets one language for all readers, and `-Labels` replaces single texts, and so adds any other language:
+English. `-Locale` sets one language for all readers. `-Labels` replaces the texts you name, and the others stay:
 
 ```powershell
 New-UDBarcode 'https://example.com' -Locale de-DE
 New-UDBarcode 'https://example.com' -Labels @{ export = 'Enregistrer'; fullScreen = 'Agrandir' }
 ```
 
-The names of the texts are in the [reference](reference.md), under `-Labels`.
+For a language of your own, name all seven: `export`, `exportPng`, `exportSvg`, `fullScreen`, `exitFullScreen`, `failed`
+and `exportFailed`. Other names have no effect.
 
 ## Change the content
 
@@ -67,6 +69,9 @@ New-UDButton -Text 'Show the label' -OnClick {
 
 - Whoever sees a code can read it. Put no password, key or personal data into a code that others must not have.
 - A code can lead anywhere. Before you show one from a reader's text to others, check the address in your script.
+- Most hand scanners type what they read. A reader's text with control characters, or `$M` in a Code 39, can press Enter on
+  the computer of whoever scans it: refuse them, such as with `if ($text -match '\p{Cc}') { ... }`.
+- The error for a content that does not fit quotes its beginning, and so can end up in PSU's log.
 - In a GS1 content, a reader's text such as `A(21)X` adds a value of its own: refuse brackets in it.
 - `$EventData` comes from the browser: treat it like user input.
 - The logo loads only from the app's own server, and from what `-AllowedUrl` names.

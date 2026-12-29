@@ -14,6 +14,8 @@ New-UDBarcode -Type Code128 -Value 'INV-0042'
 - your colours, and a logo in a QR code
 - readers can save the code as PNG or SVG
 
+`Set-UDBarcode` gives a code on the page another content, such as after a click in a table.
+
 All parameters and examples: [the documentation](https://powershell-universal-components.eize.dev/barcode/).
 
 Supported and tested versions: [Compatibility](https://powershell-universal-components.eize.dev/compatibility/).
@@ -23,6 +25,11 @@ Supported and tested versions: [Compatibility](https://powershell-universal-comp
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Barcode
 ```
+
+Without the Gallery, copy the built module folder into `Modules/PowerShellUniversal.Component.Barcode/<version>/`
+of your PSU repository. The module
+[PowerShellUniversal.Component.Barcode.Demo](https://powershell-universal-components.eize.dev/barcode/demo/)
+is a showcase app in one line (`New-UDBarcodeShowcase`).
 
 ## Security notes
 
