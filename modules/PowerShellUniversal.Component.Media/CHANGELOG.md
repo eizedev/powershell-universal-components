@@ -8,7 +8,7 @@ All notable changes to PowerShellUniversal.Component.Media. Format:
 ### Changed
 
 - Corners are 8 instead of 4 pixels round and small text is 13 instead of 12 pixels, as in the other modules. Lines of text stand slightly further apart.
-- Text grows with an app that sets a larger font.
+- Body text grows with an app that sets a larger font.
 - The code behind `-Labels` is shared with the event calendar and the Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 
 ## [0.1.0] - 2026-12-25

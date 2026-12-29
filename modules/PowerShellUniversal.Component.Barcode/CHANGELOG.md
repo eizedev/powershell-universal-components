@@ -9,7 +9,7 @@ All notable changes to PowerShellUniversal.Component.Barcode. Format:
 
 - In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
 - Buttons are 36 instead of 32 pixels high and small text is 13 instead of 12 pixels, as in the other modules.
-- Text grows with an app that sets a larger font.
+- Body text grows with an app that sets a larger font.
 
 ## [0.1.0] - 2026-12-29
 

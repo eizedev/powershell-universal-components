@@ -82,7 +82,7 @@ test("the code stays black on white in the dark theme, and its frame follows", a
     await expect(device(page).getByRole("img")).toBeVisible();
     expect(await colours()).toEqual(["rgb(0, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
     await dark(page);
-    await expect.poll(colours).toEqual(["rgb(0, 0, 0)", "rgb(255, 255, 255)", "rgb(30, 30, 30)"]);
+    await expect.poll(colours).toEqual(["rgb(0, 0, 0)", "rgb(255, 255, 255)", "rgb(31, 31, 31)"]);
 });
 
 test("a click gives the script the type and the value", async ({ page }) => {

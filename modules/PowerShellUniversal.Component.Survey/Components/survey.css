@@ -115,6 +115,11 @@
     font-size: var(--udsv-font-size);
 }
 
+/* the form inside is such a root too: a size in em or % counts once */
+.udsv .sd-theme-root {
+    font-size: inherit;
+}
+
 /* ---- the component ------------------------------------------------------------------------------ */
 .udsv {
     box-sizing: border-box;
