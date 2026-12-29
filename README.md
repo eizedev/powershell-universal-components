@@ -178,7 +178,7 @@ New-UDApp -Title 'Commands' -Content {
 }
 ```
 
-With your own data, each module is one call. Perspective, EventCalendar, Gantt and Survey install the same way, as
+With your own data, each module is one call. The other modules install the same way, as
 `PowerShellUniversal.Component.<Name>`:
 
 ```powershell
