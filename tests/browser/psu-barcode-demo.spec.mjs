@@ -71,6 +71,16 @@ test.describe("barcode demo showcase on PSU", () => {
         });
     }
 
+    test("on a phone, the page moves to the label of the chosen device", async ({ browser }) => {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await open(page, "devices", 2);
+        await expect(codes(page).last()).not.toBeInViewport();
+        await page.getByRole("button", { name: "Label" }).nth(1).click();
+        await expect(codes(page).last()).toBeInViewport({ ratio: 1, timeout: 15000 });
+        await expect.poll(() => read(codes(page).first())).toEqual(["https://example.com/devices/srv-db02"]);
+        await page.close();
+    });
+
     test("a content that does not fit gets a message, one that fits a code", async ({ page }) => {
         await open(page, "try", 1);
         await page.locator("#tryValue").fill("Müller");
