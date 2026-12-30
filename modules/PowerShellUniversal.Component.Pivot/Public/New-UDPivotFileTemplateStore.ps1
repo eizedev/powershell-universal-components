@@ -57,14 +57,9 @@ function New-UDPivotFileTemplateStore {
         if (-not $repository) { throw 'New-UDPivotFileTemplateStore: no $Repository to put the store next to; pass -Path.' }
         $Path = Join-Path (Split-Path -Parent ([string]$repository)) 'pivot-views'
     }
-    [pscustomobject]@{
-        PSTypeName     = 'UDPivotTemplateStore'
+    New-UDPivotStoreObject -Setting @{
         Kind           = 'File'
         Path           = [System.IO.Path]::GetFullPath($Path)
-        Get            = $null
-        Save           = $null
-        Delete         = $null
-        Publish        = $null
         MaxUserViews   = $MaxUserViews
         MaxSharedViews = $MaxSharedViews
         LoadTimeoutSec = $LoadTimeoutSec

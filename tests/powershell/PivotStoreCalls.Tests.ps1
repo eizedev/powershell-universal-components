@@ -1,6 +1,6 @@
 #Requires -Version 7.4
-# Pester tests for the calls of a store of New-UDPivotTemplateStore: one at a time, each from a runspace
-# of its own, as PSU makes them.
+# Pester tests for a template store used from several runspaces, as PSU does: the calls of a store of
+# New-UDPivotTemplateStore run one at a time, and a new store of either kind is known in each runspace.
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' '..' 'build' 'Add-EndpointType.ps1')
@@ -83,5 +83,36 @@ Describe 'The calls of a store of the app''s own' {
             $shell.Dispose()
             & $script:module { param($t, $l) $Script:StoreLockTimeoutSec = $t; $Script:MaxFolderLists = $l } $timeout $lists
         }
+    }
+}
+
+Describe 'A store read from several runspaces' {
+    It 'a new store is known in every runspace, also when several read it first at the same moment' {
+        $path = $script:path
+        $threads = 8
+        $rounds = 300
+        $stores = @(foreach ($round in 1..$rounds) {
+                if ($round % 2) { New-UDPivotFileTemplateStore -Path (Join-Path $TestDrive 'first') }
+                else { New-UDPivotTemplateStore -Get { } -Save { } -Delete { } }
+            })
+        $start = [System.Threading.Barrier]::new($threads)
+        try {
+            $known = 1..$threads | ForEach-Object -ThrottleLimit $threads -Parallel {
+                $module = Import-Module $using:path -PassThru
+                $stores = $using:stores
+                $start = $using:start
+                & $module {
+                    param($stores, $start)
+                    foreach ($store in $stores) {
+                        if (-not $start.SignalAndWait(60000)) { throw 'The runspaces did not start together.' }
+                        Test-UDPivotTemplateStore -Store $store
+                    }
+                } $stores $start
+            }
+        }
+        finally { $start.Dispose() }
+        # one answer for each read, so a runspace that failed is no success
+        $known | Should -HaveCount ($threads * $rounds)
+        $known | Should -Not -Contain $false
     }
 }
