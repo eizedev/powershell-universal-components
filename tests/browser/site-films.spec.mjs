@@ -2,7 +2,9 @@
 // plays only when asked, and stops when the reader switches the theme.
 import { test, expect } from "@playwright/test";
 
-test("a film shows in the page's theme, plays when asked and stops with the theme", async ({ page }) => {
+test("a film shows in the page's theme, plays when asked and stops with the theme", async ({ page, browserName }) => {
+    // preload="none" is only a hint: WebKit on Linux asks for both films anyway, on macOS it does not
+    const waits = !(browserName === "webkit" && process.platform === "linux");
     const loaded = [];
     page.on("request", (request) => request.url().endsWith(".webm") && loaded.push(new URL(request.url()).pathname));
     await page.emulateMedia({ colorScheme: "light" });
@@ -11,12 +13,14 @@ test("a film shows in the page's theme, plays when asked and stops with the them
     const dark = page.locator(".psu-film video.only-dark");
     await expect(light).toBeVisible();
     await expect(dark).toBeHidden();
-    expect(loaded).toEqual([]);
+    if (waits) expect(loaded).toEqual([]);
+    for (const film of [light, dark]) expect(await film.evaluate((video) => [video.paused, video.currentTime])).toEqual([true, 0]);
 
     await light.evaluate((film) => film.play());
     await expect.poll(() => light.evaluate((film) => film.currentTime)).toBeGreaterThan(0.5);
     expect(await light.evaluate((film) => [film.videoWidth, film.videoHeight])).toEqual([1440, 900]);
-    expect(new Set(loaded)).toEqual(new Set(["/assets/films/gantt-light.webm"]));
+    expect(loaded).toContain("/assets/films/gantt-light.webm");
+    if (waits) expect(new Set(loaded)).toEqual(new Set(["/assets/films/gantt-light.webm"]));
 
     await page.locator("label[title='Dark mode']:visible").click();
     await expect(dark).toBeVisible();
