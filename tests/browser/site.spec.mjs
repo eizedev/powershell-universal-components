@@ -184,6 +184,22 @@ test("Try it live: a link to a module ends at its heading once every example is 
     await expect(page.locator("h2#echarts")).toBeInViewport();
 });
 
+test("Try it live: a link to a module holds its heading while an example takes long to load, and an odd address stops no example", async ({ page }) => {
+    await page.route("**/assets/charts/*.js", async (route) => {
+        if (!route.request().url().endsWith("/charts.js")) await new Promise((done) => setTimeout(done, 5000));
+        await route.continue();
+    });
+    await page.goto("/try/#survey", { waitUntil: "commit" });
+    // without the browser's own scroll anchoring, which hides the problem where it exists
+    await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+    await expect.poll(() => page.locator(".psu-example").evaluateAll((all) => all.filter((e) => e.offsetHeight < 50).length), { timeout: 30000 }).toBe(0);
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("h2#survey")).toBeInViewport();
+    await page.unroute("**/assets/charts/*.js");
+    await page.goto("about:blank");
+    expect(await openPage(page, "/try/#100%")).toBe(9);
+});
+
 test("Try it live: the examples show the same English texts in a German browser", async ({ browser }) => {
     // every text and name of the components' own controls, inside their shadow roots too
     const texts = async (locale) => {

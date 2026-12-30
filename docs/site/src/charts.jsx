@@ -341,10 +341,12 @@ function scan() {
         }
     }
     const added = [...document.querySelectorAll(".psu-example[data-example]")].filter((el) => !roots.has(el));
+    // most changes of the page add no example
     if (added.length > 0) {
         holdLinkedHeading();
+        const held = linkedHeading;
+        Promise.all(added.map(mount)).then(() => held && held === linkedHeading && releaseWhenSettled());
     }
-    Promise.all(added.map(mount)).then(() => linkedHeading && releaseWhenSettled());
 }
 
 function start() {
