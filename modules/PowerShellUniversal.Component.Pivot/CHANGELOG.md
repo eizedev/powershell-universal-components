@@ -5,8 +5,38 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-30
+
+### Security
+
+- A treemap of data with very long names no longer keeps the page busy for many seconds
+  ([GHSA-hw4h-5vvh-pppc](https://github.com/eizedev/pivotkit/security/advisories/GHSA-hw4h-5vvh-pppc)).
+    - Who is affected: 0.21.0 and earlier, when a reader opens a treemap of such data.
+    - What to do: update. If your app uses pivotkit-cli or pivotkit-server, run their `npm install --global` command again.
+      It installs `pivotkit-core` 0.18.1, which has the fix. The container image of pivotkit-server up to 0.15.0 does not have it.
+
+### Changed
+
+- `-Labels` has new texts for a filter whose list is cut at the item limit. An app with a language of its own adds them;
+  until then they show in the language of `-Locale`: `partialList`, `searchListed`, `listedCount`, `scopeAll`,
+  `unlistedOut` and `picksFull`.
+- **Show table** or **Show chart** stands in place of the result also on a tablet and in a wide report, when zones that
+  a reader or `-Zones Open` opened leave it too little room at a fixed height. It folds the zones ([pivotkit#1853](https://github.com/eizedev/pivotkit/issues/1853)).
+- On a touch screen, the open zones stand in one column up to a wider report, such as on a tablet in landscape, and can be
+  taller. Field names have more room there, the table has less
+  ([pivotkit#1860](https://github.com/eizedev/pivotkit/issues/1860), [pivotkit#1866](https://github.com/eizedev/pivotkit/issues/1866)).
+- Bundles pivotkit-react 0.21.1; every change:
+  [react](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.21.1/packages/pivotkit-react/CHANGELOG.md),
+  [core](https://github.com/eizedev/pivotkit/blob/pivotkit-core%400.18.1/packages/pivotkit-core/CHANGELOG.md).
+
 ### Fixed
 
+- Unticking or ticking a value in a filter list that is cut at the item limit keeps what the filter says of the values
+  beyond it. Before, a left-out value could come back and change the totals ([pivotkit#1840](https://github.com/eizedev/pivotkit/issues/1840)).
+- When a field has more values than the filter can list, the menus say so. They hide **Only** and disable
+  **Select none**, and the field's chip says **Filtered** without a count ([pivotkit#1836](https://github.com/eizedev/pivotkit/issues/1836)).
+- The field's chip and its menu name a saved rule on blank items, and the filter menu can remove it
+  ([pivotkit#1901](https://github.com/eizedev/pivotkit/issues/1901), [pivotkit#1850](https://github.com/eizedev/pivotkit/issues/1850)).
 - A report with a template store no longer fails now and then when several readers are the first to open it at once
   ([#718](https://github.com/eizedev/powershell-universal-components/issues/718)).
 
