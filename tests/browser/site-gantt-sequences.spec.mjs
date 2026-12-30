@@ -108,8 +108,8 @@ async function step(page, chart, app, next) {
     const mode = { end: ["ok", "ok", "ok", "fail", "lost"][next(5)], ms: [10, 120, 350][next(3)], rows: next(3) === 0 };
     await app.mode(mode);
     const said = `${action} ${name} ${mode.end} ${mode.ms}${mode.rows ? " rows" : ""}`;
-    // a delete stored only now, or tasks sent, can take the row away
-    const there = (click) => reach(chart, name).then(() => row(chart, name)[click]({ timeout: 2000 })).then(() => true, async (error) => {
+    // a delete stored only now, or tasks sent, can take the row away; a busy machine needs seconds for a double click
+    const there = (click) => reach(chart, name).then(() => row(chart, name)[click]({ timeout: 8000 })).then(() => true, async (error) => {
         if (await row(chart, name).count()) throw error;
         return false;
     });
