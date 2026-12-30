@@ -204,11 +204,12 @@ function New-UDPivotReport {
         the switches of the tips and the explanations). The questions are English and German, after
         -Locale.
     .PARAMETER HelpTopics
-        The built-in questions the help lists: All (default, but share), None, or their ids (add-field, filter,
-        date-range, top-n, sort-value, group-dates, filter-rule, number-ranges, drill-down, subtotals,
-        grand-totals, expand-collapse, swap, chart, chart-type, value-labels, legend, chart-title,
-        reference-line, chart-image, percent, summarize, number-format, highlight, rename, export,
-        export-csv, print, share, load-data, undo, start-over, full-screen). All leaves out share, "How
+        The built-in questions the help lists: All (default, but share), None, or their ids (add-field,
+        find-field, move-field, remove-field, filter, date-range, top-n, sort-value, group-dates,
+        filter-rule, number-ranges, drill-down, subtotals, grand-totals, expand-collapse, swap, chart,
+        chart-type, value-labels, legend, chart-title, reference-line, chart-image, percent, summarize,
+        number-format, highlight, rename, export, export-csv, print, share, load-data, undo, start-over,
+        full-screen). All leaves out share, "How
         do I save or share a view?": it ends at pivotkit's Copy link, which the report does not offer;
         list it to keep it. Questions about the rows behind a number, the reader's own file or full
         screen show only where the report offers them.
@@ -294,7 +295,7 @@ function New-UDPivotReport {
         them. Not with -NoDrillDown.
     .PARAMETER NoUnchangedCsv
         Leaves "CSV, unchanged" out of the Export menu, Source data and the drill-down panel's Export
-        menu; the one for Excel stays, as "Table as CSV" (pivotkit's unchangedCsv). By default each CSV
+        menu; the one for Excel stays, as "CSV" (pivotkit's unchangedCsv). By default each CSV
         is offered twice: for Excel, with a ' before a text a spreadsheet could run as a formula, and
         unchanged, for a database or another program. Set it where readers open every CSV in a
         spreadsheet or the data holds text from strangers.
@@ -364,10 +365,10 @@ function New-UDPivotReport {
         reader saves. $EventData: name, view, json, scope (user). Save and a confirmed Save as send a name the reader's views already have:
         replace that view (an upsert by name, the same characters in the same case), never add a second
         one. The template appears in the menu (deletable) once the script block finished without
-        an error; throw, or return @{ error = 'message' }, to refuse - the reader sees the message.
+        an error. Return @{ error = 'message' } to refuse with that message; after a throw the reader sees a general text.
     .PARAMETER OnDeleteTemplate
         Runs when the reader deletes a deletable template (after confirming in the menu). $EventData:
-        name, scope (user or shared). Throw, or return @{ error = 'message' }, to refuse.
+        name, scope (user or shared). Refuse as in -OnSaveTemplate.
     .PARAMETER OnPublishTemplate
         With -AdminRole: "Publish ... as a shared view" on the reader's own views and Save on a shared view, for
         readers with one of the roles. $EventData: name, view, json. A name the shared views have replaces

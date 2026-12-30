@@ -86,7 +86,8 @@ function Get-UDPivotSource {
     }
     $sources = @($answer.sources | Where-Object { $_ })
     if (-not $sources.Count -and $answer.hint) { Write-Warning ('pivotkit-server lists no source: {0}' -f $answer.hint) }
-    $maxBytes = if ($answer.data -and $null -ne $answer.data.maxBytes) { [long]$answer.data.maxBytes }
+    # -as: a count the server sent as something else stays empty
+    $maxBytes = if ($answer.data -and $null -ne $answer.data.maxBytes) { $answer.data.maxBytes -as [long] }
     foreach ($s in $sources) {
         [pscustomobject]@{
             PSTypeName   = 'PivotSource'
@@ -100,7 +101,7 @@ function Get-UDPivotSource {
             Records      = $s.records -eq $true
             LinkParams   = [string[]]@($s.linkParams | Where-Object { $_ -is [string] })
             Views        = @($s.views | Where-Object { $_ })
-            Rows         = if ($null -ne $s.rows) { [long]$s.rows }
+            Rows         = if ($null -ne $s.rows) { $s.rows -as [long] }
             DataAsOf     = ConvertTo-UDPivotTime -Value $s.dataAsOf
             DataMaxBytes = $maxBytes
             RequestId    = if ($answer.requestId) { [string]$answer.requestId }

@@ -9,10 +9,10 @@ function Invoke-UDPivotTemplateRequest {
         views and the reader's own. A reader saves and deletes their own views; publishing and deleting shared views needs a role of -AdminRole, checked
         here with the event's $Roles - never with anything the browser sends. A list returns the views
         (Get-UDPivotStoreView), any other action nothing on success, and
-        @{ error = '...' } when it refuses (the report shows the text). Only the module's own refusals
-        reach the browser (a name, a limit, a busy store, rights); any other error, such as a folder the
-        server cannot write, goes to the app's log as a warning, and the reader gets a general text, so
-        no server path or system message reaches the browser.
+        @{ error = '...' } when it refuses (the report shows the text). Only texts
+        somebody threw (throw 'text') reach the browser: the module's own (a name, a limit, a busy store,
+        rights) and those of the app's store. Any other error, such as a folder the server cannot write,
+        goes to the app's log as a warning, and the reader gets a general text.
     .PARAMETER Key
         The key of the report's store (Register-UDPivotTemplateStore).
     .PARAMETER Action
@@ -78,10 +78,11 @@ function Invoke-UDPivotTemplateRequest {
         Invoke-UDPivotTemplateStore @arguments
     }
     catch {
-        # the module's refusals are plain `throw 'text'` (RuntimeException) or New-UDPivotError
-        # (InvalidOperationException); a .NET error (a MethodInvocationException around an IOException)
-        # holds paths and system words
-        $own = $_.Exception.GetType() -in [System.Management.Automation.RuntimeException], [System.InvalidOperationException]
+        # a refusal, of the module or of the app's store, is a text somebody threw: throw 'text' makes the
+        # text the error's target, also when it is thrown on. Every other error, of a cmdlet, of .NET or of
+        # PowerShell itself, can hold paths and system words, also after a catch that throws it on. An
+        # empty text says nothing, and the report would take it for a save that worked
+        $own = $_.TargetObject -is [string] -and $_.TargetObject.Trim() -and $_.TargetObject -ceq $_.Exception.Message -and $_.Exception.GetType() -eq [System.Management.Automation.RuntimeException]
         if ($own) { @{ error = $_.Exception.Message } }
         else {
             Write-Warning ('Pivot template store: {0} failed: {1}' -f $Action, $_.Exception.Message)

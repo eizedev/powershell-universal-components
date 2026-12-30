@@ -34,7 +34,7 @@ function Test-UDPivotJsonText {
         $document = [System.Text.Json.JsonDocument]::Parse($json, $options)
     }
     catch {
-        throw ('{0}: not valid JSON of at most {1} levels ({2})' -f $Name, $MaxDepth, $_.Exception.InnerException.Message ?? $_.Exception.Message)
+        throw ('{0}: not valid JSON of at most {1} levels ({2})' -f $Name, $MaxDepth, (ConvertTo-UDPivotErrorText -Text ($_.Exception.InnerException.Message ?? $_.Exception.Message)))
     }
     try {
         if ($document.RootElement.ValueKind -ne [System.Text.Json.JsonValueKind]::Object) { throw ('{0}: expected a JSON object.' -f $Name) }

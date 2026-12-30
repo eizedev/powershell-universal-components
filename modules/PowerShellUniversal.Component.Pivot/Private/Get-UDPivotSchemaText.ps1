@@ -34,7 +34,7 @@ function Get-UDPivotSchemaText {
             $text = $client.GetStringAsync($value).GetAwaiter().GetResult()
         }
         catch {
-            throw ('-Schema: {0} could not be read ({1})' -f $value, $_.Exception.Message)
+            throw ('-Schema: {0} could not be read ({1})' -f $value, (ConvertTo-UDPivotErrorText -Text $_.Exception.Message))
         }
         finally {
             $client.Dispose()

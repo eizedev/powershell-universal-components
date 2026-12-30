@@ -48,18 +48,22 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
-### Pivot 0.20 { #pivot }
+### Pivot 0.21 { #pivot }
 
-- **Pivot needs PowerShell 7.6 or later**, before 7.4 ([when the lowest versions rise](compatibility.md#lowest-versions)).
-    - Who is affected: an app in a PSU environment with PowerShell 7.4 or 7.5. The module does not load there.
-    - What to do: read `$PSVersionTable.PSVersion` in the app's environment. If it is lower than 7.6, choose or
-      install an environment with 7.6 or later before you update.
-- **The saved views of a store are listed for the signed-in user**, no longer for `-UserName` and `-Roles`, and the
-  object `New-UDPivotReport` returns does not hold them ([your user and roles](pivot/roles.md#user-and-roles-of-the-page)).
-    - Who is affected: an app that passes a `-UserName` or `-Roles` other than the signed-in user's, for example to show a
-      colleague's views, and a script that reads stored views from `templates` of the object `New-UDPivotReport` returns.
-    - What to do: leave the two parameters at the page's `$User` and `$Roles`. The views of `-Templates` and
-      `-TemplatePath` are still in `templates`; read stored views from your storage.
+- **Pivot supports PowerShell Universal 2026.3 and 2027.1**, no longer 2026.2 ([Compatibility](compatibility.md#psu)).
+    - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
+    - What to do: update PowerShell Universal to 2026.3 or later. Version 0.20.0 of the module gets no more fixes.
+      It lacks two security fixes of 0.21.0: a view with very long lists, or data with a very long column name, could keep
+      the page busy for many seconds ([GHSA-r64w-5r7h-rfjv](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv),
+      [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp)).
+      If your app uses pivotkit-cli or pivotkit-server, update pivotkit-cli to 0.13.0 or later and pivotkit-server to
+      0.14.0 or later.
+- **With a store of the app, a reader sees a refusal only when the store throws a text**
+  ([Stores](pivot/stores.md)).
+    - Who is affected: an app with `New-UDPivotTemplateStore` whose script blocks throw an exception object, such as
+      `throw [InvalidOperationException]::new('Not on weekends.')` or `throw $_.Exception`. The reader now sees a general
+      text, and the app's log has the message.
+    - What to do: throw the text itself: `throw 'Not on weekends.'`. In a `catch`, `throw` alone passes a text on.
 
 ### ECharts 0.6 { #echarts }
 
