@@ -79,6 +79,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   parameter or chart type belongs on the page that owns its topic, with an example there. Zensical's
   `llmstxt` plugin writes `llms.txt`, `llms-full.txt` and a Markdown file per page from the pages in the
   sections of `[project.plugins.llmstxt.sections]` (every page in exactly one, `tests/js/llms-sections.test.js`).
+- `examples/` - the apps behind the films of the README, one file each, which readers can copy.
+  `docs/site/films/` records the films.
 - `tests/js/` (node --test), `tests/browser/` (Playwright: the documentation site in three browsers, and
   the showcase apps on a PSU instance when their address is set; which spec needs which variable:
   [docs/development](docs/development/index.md#browser-tests-on-psu)), `tests/powershell/` (Pester).
@@ -147,12 +149,11 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
-- Showcase screenshots are the whole window of the showcase app on PSU, light and dark. The README and
-  start-page screenshots (`pivot-weather-*`, `pivot-rows-*`, `perspective-*`, `survey-form-*`, `media-carousel-*`,
-  `media-video-*`, `gantt-*`) show the component alone, cut out without the page around it. ECharts shows its example app
-  `highlights.ps1` as a whole window (`screenshot-highlights-*`, `screenshot-job-details-*`), Media its start page
-  (`media-showcase-start-*`), and Tour, which lies over an app, showcase pages (`tour-showcase-*`), as Barcode does (`barcode-showcase-*`)
-  ([Development](docs/development/index.md#this-site)).
+- The README shows a film of most modules, and pictures. What each has to show: [the module standard](docs/development/module-standard.md#9-complete-when-it-ships).
+- Showcase screenshots are the whole window of the showcase app on PSU, light and dark. `pivot-weather-*`,
+  `pivot-rows-*`, `perspective-*`, `survey-form-*`, `media-carousel-*`, `media-video-*`,
+  `media-compare-*` and `gantt-*` (except `gantt-showcase-*`) show the component alone, cut out without the page around it. How each picture is made:
+  [Development](docs/development/index.md#this-site).
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its
     `$PSBoundParameters` as `-Bound`. `tests/powershell/ModuleFiles.Tests.ps1` checks that every literal
