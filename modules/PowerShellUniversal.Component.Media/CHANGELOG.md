@@ -14,6 +14,7 @@ All notable changes to PowerShellUniversal.Component.Media. Format:
 ### Fixed
 
 - A date without a time, such as `2026-12-29`, no longer shows one day early west of Greenwich ([#731](https://github.com/eizedev/powershell-universal-components/issues/731)).
+- `New-UDCarousel`: a small picture that has the keyboard's focus stays in view when the carousel gets another size, such as after a phone is turned ([#767](https://github.com/eizedev/powershell-universal-components/issues/767)).
 
 ## [0.1.0] - 2026-12-25
 
