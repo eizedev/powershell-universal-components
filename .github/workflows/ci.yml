@@ -38,10 +38,14 @@ jobs:
     # does not show (NOT_ON_SITE). Every other file runs them, a page in docs/ too, and a renamed file
     # counts with both names. They also run when the files cannot be read, or are as many as GitHub lists.
     # - A pull request: its own files, at most 3000.
-    # - A push to main: every file since the newest green push run, not since the commit before. That
-    #   one can be untested: its run failed, was cancelled or still runs. So a green run, which a release
-    #   needs for its commit, always means that this code passed the browser tests, here or in the run
-    #   it was compared with. GitHub lists at most 300 files of a comparison
+    # - A push to main skips them when its pull request passed them with exactly these files: the same git
+    #   tree, and a branch that held all of main before the push. A pull request's run tests its branch
+    #   together with main, so only then did it test this tree.
+    # - Any other push to main: every file since the newest green push run, not since the commit before. That
+    #   one can be untested: its run failed, was cancelled or still runs. GitHub lists at most 300 files
+    #   of a comparison.
+    # So a green run on main, which a release needs for its commit, always means that this code passed the
+    # browser tests: in this run, in its pull request's or in the one it was compared with
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -58,6 +62,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           CHANGED: ${{ github.event.pull_request.changed_files }}
+          BEFORE: ${{ github.event.before }}
           NOT_ON_SITE: '^([^/]+|\.github/.+|modules/[^/]+/(README|CHANGELOG|AGENTS))\.md$'
         run: |
           changed_files() {
@@ -70,9 +75,25 @@ jobs:
                 gh api "repos/$GITHUB_REPOSITORY/compare/$tested...$GITHUB_SHA" --jq 'if .status == "ahead" and (.files | length) < 300 then .files[] | .filename, (.previous_filename // empty) else error("no complete list of files since the last green run") end'
             fi
           }
+          tree_of() { gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq '.tree.sha'; }
+          passed_in_pull_request() {
+            [ -z "$PR" ] &&
+              head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA)][0].head.sha // empty') &&
+              [ -n "$head" ] &&
+              pushed=$(tree_of "$GITHUB_SHA") && proposed=$(tree_of "$head") &&
+              [ -n "$pushed" ] && [ "$pushed" = "$proposed" ] &&
+              gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$head" --jq '.status' | grep -qxE 'ahead|identical' &&
+              run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&status=completed&per_page=1" --jq '.workflow_runs[0] | select(.conclusion == "success") | .id') &&
+              [ -n "$run" ] &&
+              [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.name | startswith("Browser tests")) | .conclusion] | length > 0 and all(. == "success")')" = true ]
+          }
           browser=true
-          if files=$(changed_files) &&
+          if passed_in_pull_request; then
+            echo "Not needed: run $run of the pull request passed the browser tests with the same files."
+            browser=false
+          elif files=$(changed_files) &&
             [ "$(printf '%s\n' "$files" | grep -cvE "$NOT_ON_SITE")" = 0 ]; then
+            echo "Not needed: only Markdown outside the site changed, in this pull request or since the last green run of main."
             browser=false
           fi
           echo "browser=$browser" | tee -a "$GITHUB_OUTPUT"
@@ -264,8 +285,13 @@ jobs:
 
   browser:
     # the documentation site renders the module's own component: tested in Chromium, Firefox and WebKit.
-    # One job per browser (a matrix), so each runs its own project of playwright.config.mjs and the
-    # jobs run side by side; "done" needs this job, which passes only when every browser's job passed.
+    # Four jobs side by side, each with a part of the whole list of tests; "done" needs this job,
+    # which passes only when all four passed. --fully-parallel lets Playwright split a file's tests over
+    # the jobs. It splits by number, but WebKit, last in the list, takes more than twice as long per test
+    # as Chromium. PWTEST_SHARD_WEIGHTS therefore sets each job's share, in thousandths, from the times
+    # in the logs of two runs. Measure again when one job takes much longer than the others: cut the list
+    # where the summed time reaches a quarter, a half and three quarters. The variable is internal to
+    # Playwright: a version without it splits into equal parts again, and tests/js/ci.test.js fails.
     # Playwright's own image carries the browsers and their system libraries, so nothing is installed
     # with apt (the Ubuntu mirror made "playwright install --with-deps" run into the timeout). Its
     # version must be the one of @playwright/test in package-lock.json; tests/js/ci.test.js checks that.
@@ -275,9 +301,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # the projects of playwright.config.mjs (tests/js/ci.test.js checks them)
-        browser: ["chromium", "firefox", "webkit"]
-    name: Browser tests (${{ matrix.browser }})
+        shard: [1, 2, 3, 4]
+    name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --user 1001
@@ -296,14 +321,16 @@ jobs:
           npm ci --no-audit --no-fund --ignore-scripts
           npm run build
       - name: Browser tests
+        env:
+          PWTEST_SHARD_WEIGHTS: "393:215:200:192"
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
-          npm run test:browser -- --project=${{ matrix.browser }}
+          npm run test:browser -- --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   done:
     # one check for the whole run, so a new job never has to be named elsewhere: it joins "needs" here.
     # always(): a skipped job would count as passed. Only site and browser may be skipped, and only when
-    # the job changes found that nothing they test changed
+    # the job changes found that they are not needed
     if: always()
     needs: [gate, changes, javascript, standard, build, powershell, site, browser]
     runs-on: ubuntu-latest
@@ -312,7 +339,7 @@ jobs:
       - name: Check that every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          TEXT_ONLY: ${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}
+          NOT_NEEDED: ${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}
         run: |
           skipped=0
           for result in $RESULTS; do
@@ -324,8 +351,8 @@ jobs:
             fi
           done
           # site and browser are the two; a third skipped job is another one
-          if [ "$TEXT_ONLY" = true ] && [ "$skipped" = 2 ]; then
-            echo "Every other job passed. The browser tests were not needed: only Markdown outside the site changed."
+          if [ "$NOT_NEEDED" = true ] && [ "$skipped" = 2 ]; then
+            echo "Every other job passed. The browser tests were not needed: see the log of the job changes."
           elif [ "$skipped" = 0 ]; then
             echo "Every job passed."
           else

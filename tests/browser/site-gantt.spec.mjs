@@ -436,8 +436,8 @@ test("Gantt: a phase is filled and bold, its title measured so, and the tooltip 
     // no title that stands in its bar is cut off
     expect(await chart.locator(".wx-summary .udgt-task:not(.udgt-outside) .udgt-task-title").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)).toBe(0);
     await bar(chart, "Phase").hover();
-    await expect(chart.locator(".udgt-tip")).toContainText("Phase");
-    expect(await chart.locator(".udgt-tip > *").allInnerTexts()).toEqual(["Phase", "Phase", expect.any(String), "Progress: 0 %"]);
+    // the text a reader sees, which is empty until the tooltip is visible
+    await expect(chart.locator(".udgt-tip > *")).toHaveText(["Phase", "Phase", /./, "Progress: 0 %"], { useInnerText: true });
     await bar(chart, "Delta").hover();
     await expect(chart.locator(".udgt-tip strong")).toHaveText("Delta");
     await expect(chart.locator(".udgt-tip > *")).toHaveCount(3);

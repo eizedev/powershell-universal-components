@@ -5,6 +5,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- A report with a template store no longer fails now and then when several readers are the first to open it at once
+  ([#718](https://github.com/eizedev/powershell-universal-components/issues/718)).
+
 ## [0.21.0] - 2026-12-30
 
 ### Security

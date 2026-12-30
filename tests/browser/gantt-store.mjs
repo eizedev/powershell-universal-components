@@ -1,6 +1,7 @@
 // An editable Gantt chart on the documentation site with an app around it, for the browser tests of the Gantt module.
 import { readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
+import { remounted } from "./remount.mjs";
 
 export const EDITABLE = "what-if-the-hardware-comes-a-week-later";
 export const DAY = (n) => `2027-03-${String(n).padStart(2, "0")}`;
@@ -148,7 +149,7 @@ export async function openWithStore(page) {
         rows: () => page.evaluate(() => window.app.rows(window.app.tasks)),
         /** Set-UDGanttData with one of its parameters. */
         only: (change) => page.evaluate((c) => window.app.only(c), change),
-        remount: () => page.evaluate(() => window.app.remount()),
+        remount: () => remounted(chart, () => page.evaluate(() => window.app.remount())),
         send: (change, late) => page.evaluate(([c, l]) => {
             if (l) window.app.late.push(...l);
             if (c) window.app.tasks = window.app.tasks.map((t) => (t.id === c.id ? { ...t, ...c } : t));

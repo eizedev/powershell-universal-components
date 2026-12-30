@@ -17,8 +17,8 @@ layout and the rules that keep modules working inside PSU.
 Requires Node.js 22.18 or newer 22.x, or 24.11 or newer (Babel 8), and PowerShell 7.4+. CI builds
 and runs the unit and browser tests with the latest 22.x. Its Pester job runs all Pester tests with the
 latest 24.x, which the pinned pivotkit-server needs ([below](#report-command-against-the-real-pivotkit)).
-A pull request that changes only Markdown outside this site, such as `AGENTS.md` or a module's README,
-skips the browser tests. So does a push to `main` when only such files changed since its last green run.
+CI skips the browser tests when only Markdown outside this site changed, and on `main` when they already
+passed with the same files. The job `changes` in `.github/workflows/ci.yml` holds the exact rule.
 
 ```powershell
 npm ci; npm test                                   # JavaScript unit tests
@@ -109,8 +109,8 @@ The role tests of the pivot spec run against `examples/templates.ps1` in an app 
 `PSU_PIVOT_ADMIN_PASSWORD`. Shared helpers: `pivot-menus.mjs` drives pivotkit's menus, `pivot-import.mjs`
 drops and picks real CSV and Excel files and records the import worker's messages, `pivot-colors.mjs`
 reads the colours of a colour scale on screen and in an exported workbook. Every spec, `site.spec.mjs`
-included, collects page errors through `page-errors.mjs`: a test fails on any of them, except one
-ResizeObserver loop message per test, kept until the pivot specs pass without it in WebKit on PSU (the file says why).
+included, collects page errors through `page-errors.mjs`: a test fails on any of them, except a
+request cancelled by Playwright's Firefox itself and one ResizeObserver loop message per test (the file says why).
 
 The demo tests download the files of the page "Report as a file", so that app needs pivotkit's command
 line on the PSU server (`-PivotkitPath`). `PSU_PIVOT_DEMO_SERVER_URL` names a second app started with

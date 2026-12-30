@@ -4,7 +4,8 @@
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
 import { focusRingProblems, decodePng } from "./focus-ring.mjs";
-import { collectPageErrors } from "./page-errors.mjs";
+import { collectPageErrors, ofTheTestBrowser } from "./page-errors.mjs";
+import { remounted } from "./remount.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
 import { CSV, dropFiles, fileOf, openDataMenu, pickFile } from "./pivot-import.mjs";
@@ -86,7 +87,7 @@ function examplesState(page) {
 function collectErrors(page) {
     const errors = collectPageErrors(page, test.info());
     page.on("console", (m) => {
-        if (m.type() === "error" && !/api\.github\.com/.test(`${m.text()} ${m.location().url}`)) errors.push(m.text());
+        if (m.type() === "error" && !ofTheTestBrowser(m.text()) && !/api\.github\.com/.test(`${m.text()} ${m.location().url}`)) errors.push(m.text());
     });
     page.on("response", (r) => {
         if (r.status() >= 400 && !r.url().includes("api.github.com")) errors.push(`${r.status()} ${r.url()}`);
@@ -1341,7 +1342,7 @@ test.describe("on a touch screen", () => {
         const { example, event, status, title, remove, finish, send } = await openWithDelete(page);
         await example.locator(".udec-views").getByRole("button", { name: "Timeline", exact: true }).click();
         // -OnChange switches holding on; six events at the same time stand under each other in one row
-        await example.evaluate(() => window.deletes.editable());
+        await remounted(example, () => page.evaluate(() => window.deletes.editable()));
         await send(`["A", "B", "C", "D", "E", "F"].map((id) => ({ ...events[0], id, title: "Job " + id }))`);
         await event("Job A").tap();
         await remove.tap();
@@ -1903,7 +1904,7 @@ test("Event calendar: a failed delete does not hide that a search matches nothin
     await search.fill("");
     await expect(status).toHaveText(/^"Patch window Ring 0/);
     // with -LoadEvents, in a range whose load fails
-    await page.evaluate(() => window.deletes.load());
+    await remounted(example, () => page.evaluate(() => window.deletes.load()));
     await event(name).click();
     await remove.click();
     await finish("p0", true);
@@ -1995,14 +1996,12 @@ test("Event calendar: a remount while -OnDelete runs, as PSU does on a theme swi
     const name = "Patch window Ring 0";
     await event(name).click();
     await remove.click();
-    const old = await example.elementHandle();
-    await page.evaluate(() => window.deletes.remount());
-    await page.waitForFunction((el) => !el.isConnected, old);
+    await remounted(example, () => page.evaluate(() => window.deletes.remount()));
     await finish("p0", true);
     await expect(event(name)).toHaveCount(1);
     await expect(status).toContainText(name);
     // and a remount after the failure
-    await page.evaluate(() => window.deletes.remount());
+    await remounted(example, () => page.evaluate(() => window.deletes.remount()));
     await expect(status).toContainText(name);
 });
 
@@ -2783,11 +2782,19 @@ async function openInPsu(page, path, name, component) {
                 const { Component } = outer;
                 outer.Component = (props) => Component(props);
                 setState({ ...lost, ...(late ? { render: () => null } : {}) });
-                if (late) setTimeout(() => setState({ render }), 100);
-            }
+            },
+            draw: () => setState({ render })
         };
     });
-    return { example, psu: (method, ...args) => page.evaluate(([m, a]) => window.psu[m](...a), [method, args]), calls: () => page.evaluate(() => window.psu.calls) };
+    const run = (method, ...args) => page.evaluate(([m, a]) => window.psu[m](...a), [method, args]);
+    const psu = async (method, ...args) => {
+        if (method !== "remount") return run(method, ...args);
+        await remounted(example.locator(`.udmd-${component}`).first(), () => run(method, ...args));
+        if (!args[0]) return undefined;
+        await page.waitForTimeout(100);
+        return run("draw");
+    };
+    return { example, psu, calls: () => page.evaluate(() => window.psu.calls) };
 }
 
 test("Media: Set-UDElement moves a carousel each time, and a remount keeps the slide and the stop without an event", async ({ page }) => {
@@ -3147,7 +3154,7 @@ test("Media: a carousel within a carousel looks the same whatever the outer one 
     await psu("set", { ...plain, controls: "over" });
     const outer = example.locator(".udmd-stage").first();
     const own = outer.locator("> .swiper > .swiper-wrapper > .swiper-slide > .udmd-slide > .udmd-picture > .udmd-image");
-    await expect.poll(async () => parseFloat(await outer.locator("> .udmd-controls").evaluate((el) => el.style.getPropertyValue("--udmd-picture-height")))).toBe(await own.evaluate((el) => el.offsetHeight));
+    await expect.poll(async () => parseFloat(await outer.locator("> .udmd-controls").evaluate((el) => el.style.getPropertyValue("--udmd-picture-height"))) - await own.evaluate((el) => el.offsetHeight)).toBe(0);
 });
 
 test("Media: dragging the row of small pictures never turns a carousel around it", async ({ page }) => {

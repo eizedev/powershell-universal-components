@@ -57,6 +57,18 @@ function syncTheme() {
     for (const film of document.querySelectorAll(`.psu-film .only-${scheme === "slate" ? "light" : "dark"}`)) film.pause();
 }
 
+// Safari and Edge on an iPhone keep to preload="none" after the first press on play, too: the film asks for no data
+// until the reader pauses it and plays it again. Loading it anew starts it at once. A change of preload alone is not
+// enough, the time then runs over a still picture. Neither the simulator nor WebKit on a Mac shows this.
+// It runs in every browser: the others only start the load a second time.
+function loadOnPlay({ target: film }) {
+    if (film.preload !== "none" || !film.closest(".psu-film")) return;
+    film.preload = "auto";
+    film.load();
+    // the reader may pause it before it has loaded
+    film.play().catch(() => {});
+}
+
 // a note right below the example: the $EventData an event would send to PowerShell, or where a link goes
 function showNote(el, ...content) {
     let panel = el.nextElementSibling && el.nextElementSibling.classList.contains("psu-event") ? el.nextElementSibling : null;
@@ -354,6 +366,8 @@ function scan() {
 function start() {
     syncTheme();
     for (const input of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(input, releaseLinkedHeading, { capture: true, passive: true });
+    // play does not bubble
+    document.addEventListener("play", loadOnPlay, true);
     new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     scan();

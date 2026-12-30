@@ -114,6 +114,7 @@ export async function focusRingProblems(page, rootSelector, { max = 80, toleranc
     await page.keyboard.press(tab);
     const seen = new Set();
     for (let i = 0; i < max; i++) {
+        await waitForSidewaysScroll(page);
         // the browser scrolls the control into the window, not its ring: a ring at the window's edge
         // is not clipped by the component
         await page.evaluate(() => {
@@ -138,6 +139,18 @@ export async function focusRingProblems(page, rootSelector, { max = 80, toleranc
         await page.keyboard.press(tab);
     }
     return { problems, checked: seen.size };
+}
+
+/**
+ * Waits until the browser has scrolled sideways to the focused control: a busy WebKit can do so some
+ * frames after the focus moved. edgeProblems reports a control
+ * that is still outside the window.
+ */
+async function waitForSidewaysScroll(page) {
+    await page.waitForFunction(() => {
+        const r = document.activeElement.getBoundingClientRect();
+        return r.right > 0 && r.left < innerWidth;
+    }, null, { timeout: 3000 }).catch((error) => { if (error.name !== "TimeoutError") throw error; });
 }
 
 /** Waits until the focused control stands still for two frames (the browser's own focus scroll). */
@@ -171,7 +184,7 @@ async function edgeProblems(page, ring, tolerance) {
     const clip = { x: Math.max(0, Math.floor(box.x - pad)), y: Math.max(0, Math.floor(box.y - pad)) };
     clip.width = Math.min(viewport.width - clip.x, Math.ceil(box.x + box.width + pad) - clip.x);
     clip.height = Math.min(viewport.height - clip.y, Math.ceil(box.y + box.height + pad) - clip.y);
-    if (clip.width <= 0 || clip.height <= 0) return [`${ring.name}: out of the window`];
+    if (clip.width <= 0 || clip.height <= 0) return [`${ring.name}: out of the window, at ${Math.round(box.x)},${Math.round(box.y)} (${Math.round(box.width)} x ${Math.round(box.height)})`];
     const png = decodePng(await page.screenshot({ clip, animations: "disabled", caret: "hide" }));
     // a screenshot has the device's pixels (WebKit on a Retina screen: two per CSS pixel)
     const scale = png.width / clip.width;

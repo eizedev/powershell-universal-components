@@ -51,7 +51,7 @@ function missing(name, { read, list, animated }) {
         "a themes page": pages.includes("themes.md"),
         "a live example on its pages": pages.some((page) => /--8<-- "examples\/|data-example=/.test(read(`docs/${folder}/${page}`))),
         "a live example under Try it live": /data-example=/.test(sectionOf(read("docs/try.md"), 2, `(${folder}/index.md)`)),
-        "a picture for light and dark on the start page": inBothThemes(sectionOf(read("docs/index.md"), 2, `(${folder}/`), exists),
+        "a picture for light and dark on the start page": inBothThemes(sectionOf(read("docs/index.md"), 2, `(${folder}/index.md)`), exists),
         "a README section with a picture for light and dark": inBothThemes(section, exists),
         "a film for light and dark in its README section": filmOf(folder).every((film) => section.includes(film) && animated(film)),
         "a demo module": list("modules/").includes(`${PREFIX}${name}.Demo`),
