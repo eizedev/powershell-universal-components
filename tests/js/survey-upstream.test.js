@@ -61,8 +61,8 @@ test("the theme variables and classes the module sets are in SurveyJS's styleshe
     assert.deepEqual(classes.filter((name) => !known.includes(name.slice(1))), []);
 });
 
-// what a reader downloads once: 601 KiB when written, the rest is room for updates of survey-core
-const BUNDLE_LIMIT_KIB = 640;
+// what a reader downloads once: 641 KiB with survey-core 3.6.0, the rest is room for its updates
+const BUNDLE_LIMIT_KIB = 650;
 const dist = new URL("dist/", module);
 const bundle = existsSync(dist) && readdirSync(dist).find((n) => /^index\.\w+\.bundle\.js$/.test(n));
 

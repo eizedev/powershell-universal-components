@@ -5,12 +5,16 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
 ### Changed
 
-- No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
-- In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
+- SurveyJS was updated from 3.5.0 to 3.6.0. A ranking question now shows the handle for dragging beside each entry without pointing at it. A JSON definition may use the new `rankDropdownEnabled`, which adds a list to each entry for choosing its rank.
+- In the dark theme a form now stands on the grey of PSU's cards instead of a near black. In the light theme the edge of the cards is a little lighter. Colours an app sets stay.
 - Body text grows with an app that sets a larger font.
-- The code that calls the app's scripts and waits for their answer is now shared with the tour module; forms behave as before.
+- A remark given with `-Context` for a field in a table row or a repeated entry no longer reaches the scripts when that field has no remark area. The reader never saw it. The change comes with SurveyJS 3.6.0.
+- PowerShell Universal 2027.1 is supported.
+- No change in behaviour: the code for light and dark mode and for calling the app's scripts is now shared with other modules ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 
 ## [0.1.0] - 2026-12-23
 
@@ -20,5 +24,6 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 - Lists load from PowerShell when the answers they depend on are there; an empty list can hide its field or step ([#585](https://github.com/eizedev/powershell-universal-components/issues/585)).
 - `Set-UDSurvey` changes a form on the page, `ConvertTo-UDSurveyDefinition` gives its JSON ([#585](https://github.com/eizedev/powershell-universal-components/issues/585)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Survey-v0.1.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Survey-v0.1.1...HEAD
+[0.1.1]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.0
