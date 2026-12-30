@@ -1,5 +1,5 @@
 ---
-description: "The maintainers' checklist for a module release: the release pull request, a walk through the docs, the tag, the approval for the PowerShell Gallery, the GitHub release and the checks before a release is complete; and the one-time setup."
+description: "The maintainers' checklist for a module release: the release pull request, a walk through the docs, the tags, the approval for the PowerShell Gallery, the GitHub release and the checks before a release is complete; and the one-time setup."
 ---
 
 # Releases
@@ -18,7 +18,7 @@ A maintainer collects the changes of a release on a local branch `release/<Modul
 per change, and has the finished branch reviewed as a whole. It can hold a component module and its
 showcase app. After the walk of step 2 it goes up as one draft pull request; a later fix is a commit
 of its own. When the branch conflicts with `main`, the maintainer builds it anew on `main` and opens a
-new pull request. A contributor's pull request is merged by itself and does not wait for a release.
+new pull request from `release/<Module>-x.y.z-again`. A contributor's pull request is merged by itself and does not wait for a release.
 
 The branch also prepares the version:
 
@@ -67,19 +67,35 @@ decides on the release.
 
 ### 3. Tag
 
-Wait until CI has passed on `main` for the newest commit the pull request brought there, the release commit. The release needs that green CI run and
-fails otherwise; re-run it once CI is green. Then tag the release commit:
+Once CI has passed on `main` for the release commit, the newest one the pull request brought there, the
+workflow `tag.yml` sets a tag `<Module>-vx.y.z` on it for each module it releases. It knows a release by
+the name of its branch. A module counts as released when the pull request added a dated section for its
+version to its CHANGELOG.
+
+When that workflow is switched off, or stops and the release is right, push the tags by hand after CI has
+passed:
 
 ```bash
-git tag <Module>-vx.y.z && git push origin <Module>-vx.y.z
+git tag <Module>-vx.y.z <release commit> && git push origin <Module>-vx.y.z
 ```
 
-A tag on a commit that is not on `main` stops the workflow before anything is built.
+**A fix after the merge**, because CI cannot pass or something is found before the approval, goes up from
+`release/<Module>-x.y.z-again`. The tags then belong on the newest commit of that pull request:
+
+1. A version that is in the gallery already keeps its tag, and its fix is a new patch version in a
+   release of its own. The steps below are for the other modules of the release.
+2. When their tags are set, reject the approval of the release runs they started, switch `tag.yml` off
+   and delete these tags. A repeated CI run would set them again.
+3. Once CI has passed on the new commit, push these tags on it by hand, since the workflow does not find
+   the whole release in this pull request. Then switch `tag.yml` on again.
+
+A tag on a commit that is not on `main` stops the release before anything is built.
 
 ### 4. Approve the publication
 
 `release.yml` tests, builds and checks the module, then waits for approval in the environment
-`psgallery`. Approve it there. It then publishes the module to the PowerShell Gallery.
+`psgallery`. Approve it there. It then publishes the module to the PowerShell Gallery. Approve a showcase
+app only after its component module is published.
 
 After the gallery, the workflow creates the GitHub release with the zip, the CHANGELOG section and a
 link to the version's page in the gallery. For a component module (not a showcase app, not a
@@ -112,5 +128,8 @@ you type.
 
 Once per repository: Settings > Environments > `psgallery` with the maintainers as required reviewers
 and deployment tags `*-v*`; in that environment (never as a repository secret) the secret
-`PSGALLERY_API_KEY`, a gallery key scoped to the repository's module names. A ruleset lets only
-maintainers create `*-v*` tags.
+`PSGALLERY_API_KEY`, a gallery key scoped to the repository's module names.
+
+`tag.yml`, which sets the tags, needs the token of a GitHub App: in the environment `release-tag` (never in
+the repository) the variable `TAG_APP_CLIENT_ID` and the secret `TAG_APP_PRIVATE_KEY`. The repository
+variable `TAG_RELEASE_ENABLED` with the value `true` switches the workflow on, once the rest is in place.

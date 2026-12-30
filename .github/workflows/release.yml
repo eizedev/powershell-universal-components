@@ -4,7 +4,7 @@ name: Release
 # checks that module (job "prepare", no secrets), then publishes it to the PowerShell Gallery and
 # creates a GitHub release with the zip and the CHANGELOG section (job "publish", in the environment
 # "psgallery" that holds the secret PSGALLERY_API_KEY and asks for approval).
-# "prepare" also needs a green CI run (ci.yml) of the tagged commit on main: tag after it has passed.
+# "prepare" also needs a green CI run (ci.yml) of the tagged commit on main: tag.yml tags after it has passed.
 # "Run workflow" runs "prepare" only, for any tag name, without publishing.
 
 on:
@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          runs="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success&per_page=1" --jq '.total_count')"
+          runs="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success&per_page=1" --jq '.total_count')"
           test "$runs" -gt 0 || { echo "::error::no successful CI run for $GITHUB_SHA on main; wait for it, then re-run this workflow."; exit 1; }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
