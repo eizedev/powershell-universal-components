@@ -94,7 +94,7 @@ The PowerShell Universal versions and browsers under
 - You cannot reach an ECharts chart's points, tooltips or toolbox buttons with the keyboard. Show the
   data beside it, for example in a table
   ([Limits](https://powershell-universal-components.eize.dev/echarts/security/#limits)).
-- The default ECharts palette is not checked for contrast.
+- The last four of the twelve default ECharts colours are close to others for some colour vision deficiencies.
 - The pivot report's limitations are in pivotkit's
   [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md#known-limitations).
 - An event calendar's events cannot be moved, resized or created with the keyboard, only with a

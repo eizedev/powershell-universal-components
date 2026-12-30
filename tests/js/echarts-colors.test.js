@@ -5,10 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as echarts from "../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { parseColor } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
-import { contrast, defaultsOf, rgba } from "./stylesheet.js";
+import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
 
 const BASE = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
 const colorsOf = (mode, tokens = {}, custom) => chartColors(mode, undefined, custom, tokens);
@@ -49,24 +48,33 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         [3.9, { min: 90, max: 10, colorScaleMidpoint: 40 }], [3.9, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
         [3.9, { colorScale: "bluered", data: cells([7, 7, 7]) }], [3.9, { data: cells([7]) }],
         [3.9, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
+        // scales that fade, or change the lightness, and colours that only look translucent
+        ...[{ opacity: [0.1, 1] }, { opacity: 1 }, { symbolSize: 10 }, { colorAlpha: [0.1, 1] }, { colorLightness: [0.9, 0.15] }, { colorSaturation: [0.1, 1] },
+            { color: ["rgba(12, 58, 99, 0.1)", "#0c3a63"] }, { color: ["#0c3a6310", "#0c3a63ff"] }, { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] }, { color: ["hsl(210, 60%, 90%)", "navy"] }
+        ].map((inRange) => [3.9, { options: { visualMap: { inRange } } }]),
+        [3.9, {}, { visualMap: { inRange: { color: ["#0c3a63", "#102030"], opacity: [0.1, 1] } } }], [3.9, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
         [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
-    for (const [limit, props] of readable) {
-        test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)}`, () => {
+    for (const [limit, props, custom] of readable) {
+        test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)} ${JSON.stringify(custom ?? "")}`, () => {
+            const colors = colorsOf(mode, {}, custom);
             const option = heatmap(Array.from({ length: 21 }, (_, i) => i * 5), { dataLabels: true, noToolbar: true, ...props }, { mode, colors });
-            const name = ensureTheme(echarts, mode, undefined, undefined, {});
+            const name = ensureTheme(echarts, mode, undefined, custom, {});
             const chart = echarts.init(null, name, { renderer: "svg", ssr: true, width: 900, height: 300 });
             chart.setOption({ ...insideLabelColors(option, colors.palette, colors.text, card, colors), animation: false });
             const seen = [];
             // each cell's rectangle with the text drawn on it
             chart.getZr().storage.getDisplayList(true).forEach((el) => {
                 const text = el.type === "rect" && el.getTextContent?.();
-                if (text && text.style.text !== "") seen.push([el.style.fill, text.childrenRef().find((c) => c.type === "tspan" || c.style.text !== undefined).style.fill]);
+                if (text && text.style.text !== "") seen.push([el.style.fill, el.style.opacity ?? 1, text.childrenRef().find((c) => c.type === "tspan" || c.style.text !== undefined).style.fill]);
             });
             chart.dispose();
-            const hex = (c) => `#${parseColor(c).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
             assert.equal(seen.length, (props.data ?? option.series[0].data).length, "every cell has its text");
-            for (const [fill, text] of seen) assert.ok(contrast(rgba(hex(fill)), rgba(hex(text))) >= limit, `${text} on ${fill}`);
+            for (const [fill, opacity, text] of seen) {
+                const [r, g, b, a] = echarts.color.parse(fill);
+                const drawn = over([r, g, b, a * opacity], rgba(card));
+                assert.ok(contrast(drawn, echarts.color.parse(text)) >= limit, `${text} on ${fill} at ${opacity}`);
+            }
         });
     }
 }
@@ -82,18 +90,18 @@ test("a value outside the handles goes with its cell; a preset range and a moved
     chart.dispose();
 });
 
-test("cell text: the page's colour on faded cells, and a colour the app's theme or -Options sets stays", () => {
+test("a text colour the app's theme or -Options sets stays, and so does its look of the values left out", () => {
     const label = (props, custom) => {
         const colors = colorsOf("light", {}, custom);
-        const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }), colors.palette, colors.text, "#ffffff", colors).series[0];
+        const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }, { colors }), colors.palette, colors.text, "#ffffff", colors).series[0];
         return s.data[0].label?.color ?? s.label.color;
     };
-    const { text } = colorsOf("light");
-    assert.equal(label({ options: { visualMap: { inRange: { opacity: [0.1, 1] } } } }), text);
-    for (const faint of ["#0c3a6310", "rgba(12, 58, 99, 0.1)", "rgb(12 58 99 / 10%)"]) assert.equal(label({ options: { visualMap: { inRange: { color: [faint, "#0c3a63"] } } } }), text, faint);
-    assert.notEqual(label({ options: { visualMap: { inRange: { color: ["rgb(12, 58, 99)", "#ffffff"] } } } }), text);
     assert.equal(label({}, { heatmap: { label: { color: "#ff00ff" } } }), undefined, "the theme's colour is drawn");
     assert.equal(label({ options: { series: [{ label: { color: "#00ff00" } }] } }), "#00ff00");
+    const grey = { color: "#cccccc" };
+    assert.deepEqual(heatmap([0, 9], { options: { visualMap: { outOfRange: grey } } }).visualMap.outOfRange, grey);
+    assert.equal(heatmap([0, 9], {}, { colors: colorsOf("light", {}, { visualMap: { outOfRange: grey } }) }).visualMap.outOfRange, undefined, "the theme's is drawn");
+    assert.equal(heatmap([0, 9], { options: { visualMap: { type: "piecewise" } } }).visualMap.outOfRange, undefined);
 });
 
 test("a midpoint counts over the range -Options ends up with, and one that is no finite number is ignored", () => {
@@ -109,6 +117,8 @@ test("a cell without a value does not look like the grey middle: no stripes behi
     assert.equal(heatmap([1, 2], { colorScale: "bluered" }).xAxis.splitArea.show, false);
     const own = colorsOf("light", { scaleLow: "#0000ff", scaleMid: "#eeeeee", scaleHigh: "#ff0000" });
     assert.equal(heatmap([1, 2], {}, { colors: own }).xAxis.splitArea.show, false);
+    assert.equal(heatmap([1, 2], { options: { visualMap: { inRange: { color: ["#00f", "#99f", "#eee", "#f99", "#f00"] } } } }).yAxis.splitArea.show, false);
+    assert.equal(heatmap([1, 2], { colorScale: "bluered", options: { xAxis: { splitArea: { show: true } } } }).xAxis.splitArea.show, true, "-Options wins");
 });
 
 test("-ColorScaleMidpoint: that value has the middle colour, and the same distance the same strength", () => {

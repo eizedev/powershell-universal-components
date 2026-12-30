@@ -268,7 +268,7 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
     const customText = custom && custom.textStyle && custom.textStyle.color;
     const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
-    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground };
+    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, themeScale: custom?.visualMap, palette: own, text, textToken: tokens.text, fullscreenBackground };
 }
 
 /*
