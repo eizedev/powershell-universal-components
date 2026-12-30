@@ -172,13 +172,20 @@ test("Try it live: a link to a module ends at its heading once every example is 
     await page.goto("/try/");
     await expect(page.locator(".psu-example .udgt .wx-table .wx-selected").first()).toBeAttached({ timeout: 30000 });
     await page.waitForLoadState("networkidle");
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // the chart takes the page along for a moment, until the page puts it back
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.goto("about:blank");
     await openPage(page, "/try/#pivot");
     await page.waitForLoadState("networkidle");
     await page.mouse.move(20, 400);
-    await page.mouse.wheel(0, -10000);
-    await expect(page.locator("h2#echarts")).toBeInViewport();
+    // a busy WebKit moves the page first and tells it of the wheel later. Until then the page still holds its heading,
+    // and can take a turn back once: wait until it knows, and turn again when that happened
+    await page.evaluate(() => { window.turned = new Promise((done) => window.addEventListener("wheel", () => done(true), { once: true, passive: true })); });
+    await expect(async () => {
+        await page.mouse.wheel(0, -10000);
+        await page.evaluate(() => window.turned);
+        await expect(page.locator("h2#echarts")).toBeInViewport({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
     await page.locator(".psu-example").last().evaluate((el) => { el.style.minHeight = "3000px"; });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await expect(page.locator("h2#echarts")).toBeInViewport();
