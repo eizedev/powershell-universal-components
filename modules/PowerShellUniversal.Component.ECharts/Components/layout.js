@@ -512,13 +512,37 @@ function cellLabels(s, theme, background) {
     return { ...s, label: { ...s.label, formatter: styled, rich: { ...s.label.rich, ...Object.fromEntries(inks.map((color, i) => [`ink${i}`, { color }])) } } };
 }
 
+// the value of a tree's node: its own, or the sum of the nodes below it
+function nodeValue(node) {
+    const own = Number(list(node.value)[0]);
+    return node.value !== undefined && node.value !== null && Number.isFinite(own) ? own : (node.children || []).reduce((sum, child) => sum + nodeValue(child), 0);
+}
+
+// the palette colour of each top-level node: ECharts hands them out in the order it draws, largest first.
+// A treemap counts every tile; a sunburst goes by name and skips the nodes with a colour of their own.
+function topColors(s, colors) {
+    const nodes = s.data || [];
+    const values = nodes.map(nodeValue);
+    const order = nodes.map((_, i) => i);
+    if (s.sort === "asc") order.sort((a, b) => values[a] - values[b] || a - b);
+    else if (s.sort === undefined || s.sort === true || s.sort === "desc") order.sort((a, b) => values[b] - values[a] || b - a);
+    const byName = paletteByName(colors);
+    const picked = [];
+    order.forEach((node, place) => {
+        if (s.type === "treemap") picked[node] = colors[place % colors.length];
+        else if (!itemColor(nodes[node])) picked[node] = byName(String(nodes[node].name ?? node));
+    });
+    return picked;
+}
+
 // the names in the tiles of a treemap and the rings of a sunburst; another series stays as it is
-function treeLabels(s, pick, textOn) {
+function treeLabels(s, colors, textOn) {
     if (s.type !== "treemap" && s.type !== "sunburst") return s;
+    const top = topColors(s, colors);
     const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
     const treeHeight = height(s.data);
     const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
-        let fill = itemColor(n) || (depth === 1 ? pick(String(n.name ?? i)) : inherited);
+        let fill = itemColor(n) || (depth === 1 ? top[i] : inherited);
         const own = fill;
         // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
         // the root it adds above the data; measured: the second of two rings 25 % lighter)
@@ -533,7 +557,7 @@ function treeLabels(s, pick, textOn) {
 /*
  * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
  * sunburst rings, heatmap cells) get the text colour with the higher contrast to that fill. The fills are the
- * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
+ * palette colours ECharts assigns: per data item for funnel and pie, per top-level node, by size, for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
  * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
@@ -589,7 +613,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background) : treeLabels(s, paletteByName(colors), textOn);
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background) : treeLabels(s, colors, textOn);
         changed = changed || labelled !== s;
         return labelled;
     });

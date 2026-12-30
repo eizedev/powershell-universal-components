@@ -1006,8 +1006,9 @@ test("insideLabelColors: labels on funnel stages, treemap tiles and sunburst rin
     const tm = insideLabelColors(buildOption({ chartType: "treemap", data: tree, path: ["Team", "P"], y: ["N"] }, { locale: "en-US" }), ["#A8B7C4", "#003452"]);
     // group headers sit on the theme's gap colour, not on the tile: their colour stays the theme's
     assert.equal(tm.series[0].data[0].upperLabel, undefined);
-    assert.equal(tm.series[0].data[0].children[0].label.color, "#1f2430");
-    assert.equal(tm.series[0].data[1].children[0].label.color, "#ffffff");
+    // the largest group takes the first colour, wherever it stands in the data
+    assert.equal(tm.series[0].data[0].children[0].label.color, "#ffffff");
+    assert.equal(tm.series[0].data[1].children[0].label.color, "#1f2430");
     // sunburst: the outer ring is lighter (a quarter of the way to white, as ECharts draws it), here
     // light enough for dark text
     const sb = insideLabelColors(buildOption({ chartType: "sunburst", data: tree, path: ["Team", "P"], y: ["N"] }, { locale: "en-US" }), ["#4D7186"]);

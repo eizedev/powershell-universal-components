@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as echarts from "../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
@@ -90,6 +91,23 @@ test("a value outside the handles goes with its cell; a preset range and a moved
     chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
     assert.deepEqual(opacities(), [[1, 1], [1, 1], [0, 0]]);
     chart.dispose();
+});
+
+test("the names in a treemap and a sunburst suit the fill ECharts draws, whatever the order of the data", () => {
+    const sizes = [["small", 2], ["largest", 40], ["middle", 20], ["same", 20], ["next", 12], ["last", 6]];
+    const data = sizes.flatMap(([group, n]) => [{ group, part: `${group}-1`, n }, { group, part: `${group}-2`, n: n / 2 }]);
+    for (const mode of ["light", "dark"]) {
+        for (const [chartType, options] of [["treemap"], ["treemap", { series: [{ sort: "asc" }] }], ["treemap", { series: [{ sort: null }] }], ["sunburst"]]) {
+            const colors = colorsOf(mode);
+            const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options }, { locale: "en-US" });
+            const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 600 });
+            chart.setOption({ ...insideLabelColors(built, colors.palette, colors.text, "#ffffff", colors), animation: false });
+            const drawn = chart.getZr().storage.getDisplayList(true).map((el) => [el.style.fill, el.getTextContent?.()]).filter(([, text]) => /-[12]/.test(text?.style.text || ""));
+            chart.dispose();
+            assert.ok(drawn.length >= 6, `${chartType}: ${drawn.length} names`);
+            for (const [fill, text] of drawn) assert.equal(text.style.fill, contrastingText(fill), `${mode} ${chartType} ${JSON.stringify(options)} ${text.style.text} on ${fill}`);
+        }
+    }
 });
 
 test("a label given as text is filled in as ECharts does, and the colour of a single cell stays", () => {
