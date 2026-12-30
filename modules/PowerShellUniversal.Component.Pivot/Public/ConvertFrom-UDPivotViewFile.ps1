@@ -39,7 +39,9 @@ function ConvertFrom-UDPivotViewFile {
             ConvertTo-Json -InputObject $InputObject -Depth ($Script:MaxViewFileDepth + 1) -Compress -WarningAction SilentlyContinue
         }
         $json = Test-UDPivotJsonText -Text $json -Name 'View file' -MaxLength $Script:MaxViewFileLength -MaxDepth $Script:MaxViewFileDepth
-        $file = ConvertFrom-Json -InputObject $json -Depth $Script:MaxViewFileDepth -NoEnumerate
+        # valid JSON can still fail here: two keys that differ only in case
+        try { $file = ConvertFrom-Json -InputObject $json -Depth $Script:MaxViewFileDepth -NoEnumerate }
+        catch { throw ('View file: could not be read ({0})' -f (ConvertTo-UDPivotErrorText -Text $_.Exception.Message)) }
         # keys in any case: an object from PowerShell has Name and View
         $get = { param($Key) $p = $file.PSObject.Properties | Where-Object { $_.Name -eq $Key } | Select-Object -First 1; if ($p) { , $p.Value } }
 

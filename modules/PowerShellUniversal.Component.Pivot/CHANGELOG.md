@@ -29,6 +29,12 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   ([compatibility](https://powershell-universal-components.eize.dev/compatibility/#psu)).
     - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
     - What to do: update PowerShell Universal to 2026.3 or later. Version 0.20.0 of this module gets no more fixes.
+- **Breaking:** with a store of the app (`New-UDPivotTemplateStore`), a reader sees a refusal only when the store, or a
+  function it calls, throws a text. Every other error goes to the app's log
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/)).
+    - Who is affected: a store whose script blocks throw an exception object, such as
+      `throw [InvalidOperationException]::new('Not on weekends.')`. The reader now sees a general text.
+    - What to do: throw the text itself: `throw 'Not on weekends.'`.
 - The Export menu is shorter: **CSV**, **Chart** and **All rows** open their entries, and **Print or save as PDF** stands
   under Download ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
 - `-Labels` has new texts. An app with a language of its own adds them; until then they show in the language of `-Locale`:
@@ -59,6 +65,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
   ([pivotkit#955](https://github.com/eizedev/pivotkit/issues/955)).
 - After a field is removed or dropped on the field list, the keyboard focus moves to the next field or the empty zone
   ([pivotkit#1402](https://github.com/eizedev/pivotkit/issues/1402), [pivotkit#1552](https://github.com/eizedev/pivotkit/issues/1552)).
+- Error texts show names of views, fields and columns and answers of pivotkit-server with `‹` and `›` in place of angle
+  brackets.
+- `Get-UDPivotSource` and `Invoke-UDPivotReport -AsLink` no longer fail when the server sends a text as a count: `Rows`
+  and `DataMaxBytes` stay empty.
+- An empty text thrown by a store of the app no longer counts as a save that worked.
 
 ## [0.20.0] - 2026-12-24
 

@@ -365,10 +365,10 @@ function New-UDPivotReport {
         reader saves. $EventData: name, view, json, scope (user). Save and a confirmed Save as send a name the reader's views already have:
         replace that view (an upsert by name, the same characters in the same case), never add a second
         one. The template appears in the menu (deletable) once the script block finished without
-        an error; throw, or return @{ error = 'message' }, to refuse - the reader sees the message.
+        an error. Return @{ error = 'message' } to refuse with that message; after a throw the reader sees a general text.
     .PARAMETER OnDeleteTemplate
         Runs when the reader deletes a deletable template (after confirming in the menu). $EventData:
-        name, scope (user or shared). Throw, or return @{ error = 'message' }, to refuse.
+        name, scope (user or shared). Refuse as in -OnSaveTemplate.
     .PARAMETER OnPublishTemplate
         With -AdminRole: "Publish ... as a shared view" on the reader's own views and Save on a shared view, for
         readers with one of the roles. $EventData: name, view, json. A name the shared views have replaces

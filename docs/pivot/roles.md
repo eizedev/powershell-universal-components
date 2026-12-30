@@ -73,9 +73,9 @@ the request's headers.
 New-UDPivotReport -Id 'tickets' -Data $tickets -Templates $templates -AdminRole 'Administrator' -OnSaveTemplate {
     try {
         $json = ConvertTo-UDPivotViewFile -View $EventData.view -Name $EventData.name -SourceId 'tickets'
-        # store $json for $User: a database row, a file named after a hash of $User
     }
-    catch { @{ error = $_.Exception.Message } }
+    catch { return @{ error = $_.Exception.Message } }
+    # store $json for $User: a database row, a file named after a hash of $User
 } -OnPublishTemplate {
     if ($Roles -notcontains 'Administrator') { return @{ error = 'Only admins can change shared views.' } }
     # store $EventData for everyone

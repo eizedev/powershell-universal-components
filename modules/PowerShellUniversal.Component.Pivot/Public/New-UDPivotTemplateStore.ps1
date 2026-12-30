@@ -22,7 +22,7 @@ function New-UDPivotTemplateStore {
         - Publish (optional): as Save with Scope 'shared' and User the publisher. Without it, publishing
           calls Save with Scope 'shared'.
 
-        Throw to refuse: the reader sees the message. The script blocks run in the runspace of the app
+        Throw a text to refuse (throw 'Not on weekends.'): the reader sees it. The script blocks run in the runspace of the app
         script that defined them and do not see $User or $Roles: use $Request. PSU runs event handlers
         in runspaces of their own, so a script block needs every module and variable it uses (Import-Module
         inside it). The module makes one call at a time. Use foreach in a block: Where-Object { } and

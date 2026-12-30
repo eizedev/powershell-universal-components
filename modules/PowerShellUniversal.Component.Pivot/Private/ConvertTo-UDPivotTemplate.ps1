@@ -38,13 +38,13 @@ function ConvertTo-UDPivotTemplate {
             $name = ConvertTo-UDPivotTemplateName -Name $name
         }
         catch {
-            throw ('-Templates, "{0}": {1}' -f $label, $_.Exception.Message)
+            throw (ConvertTo-UDPivotErrorText -Text ('-Templates, "{0}": {1}' -f $label, $_.Exception.Message))
         }
         $deletable = [bool](Get-UDPivotEntryValue -InputObject $entry -Name 'Deletable')
         $scope = [string](Get-UDPivotEntryValue -InputObject $entry -Name 'Scope')
         # pivotkit's rule without a scope: a deletable entry is the reader's own, every other one shared
         if (-not $scope) { $scope = if ($deletable) { 'user' } else { 'shared' } }
-        if ($scope -notin 'shared', 'user') { throw ('-Templates, "{0}": Scope must be shared or user.' -f $name) }
+        if ($scope -notin 'shared', 'user') { throw ('-Templates, "{0}": Scope must be shared or user.' -f (ConvertTo-UDPivotErrorText -Text $name)) }
         [pscustomobject]@{ name = $name; view = $view; scope = $scope.ToLowerInvariant(); deletable = $deletable }
     }
 }

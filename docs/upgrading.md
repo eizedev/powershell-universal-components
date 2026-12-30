@@ -58,6 +58,12 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp)).
       If your app uses pivotkit-cli or pivotkit-server, update pivotkit-cli to 0.13.0 or later and pivotkit-server to
       0.14.0 or later.
+- **With a store of the app, a reader sees a refusal only when the store throws a text**
+  ([Stores](pivot/stores.md)).
+    - Who is affected: an app with `New-UDPivotTemplateStore` whose script blocks throw an exception object, such as
+      `throw [InvalidOperationException]::new('Not on weekends.')`. The reader now sees a general text, and the app's log
+      has the message.
+    - What to do: throw the text itself: `throw 'Not on weekends.'`.
 
 ### ECharts 0.6 { #echarts }
 
