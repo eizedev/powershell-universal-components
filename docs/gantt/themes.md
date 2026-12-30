@@ -117,7 +117,7 @@ A 0.x minor release may rename or change these. The changelog marks each such ch
 | `--psu-gantt-label-width`, `--psu-gantt-meter-width` | the labels in the panel, and the small progress bar |
 | `--psu-gantt-title-gap` | the space between a short bar and its title where a dependency leaves the bar |
 | `--psu-gantt-icon-size`, `--psu-gantt-swatch-size` | the icons, and the dots of the type filter |
-| `--psu-gantt-summary-progress-width` | the line under the title for the done part of a phase; in a low row it takes only the room under the title |
+| `--psu-gantt-summary-progress-width` | the line under the title for the done part of a phase, a length such as `4px`; in a low row it takes only the room under the title |
 | `--psu-gantt-line-width`, `--psu-gantt-focus-width`, `--psu-gantt-selected-width`, `--psu-gantt-today-width` | lines, the focus outline, the selected bar's ring, and the lines of today and of `-Markers` |
 | `--psu-gantt-scrollbar-size` | the scrollbars |
 | `--psu-gantt-enlarged-layer`, `--psu-gantt-menu-layer`, `--psu-gantt-focus-layer` | the stacking levels of an enlarged chart, of menus and of a focused control |

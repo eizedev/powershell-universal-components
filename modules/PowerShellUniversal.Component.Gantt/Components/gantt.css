@@ -523,7 +523,7 @@
    normal gives the letters' own */
 .udgt .wx-bar.wx-summary .wx-progress-percent::after {
     content: ""; position: absolute; inset: auto 0 0; line-height: normal;
-    height: min(var(--udgt-summary-progress-width), max(var(--udgt-line-width), (100% - 1lh) / 2));
+    height: min(var(--udgt-summary-progress-width), max(1px, (100% - 1lh) / 2));
     background: var(--udgt-on-summary);
 }
 @media (forced-colors: active) { .udgt .wx-bar.wx-summary .wx-progress-percent::after { background: CanvasText; } }

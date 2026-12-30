@@ -521,10 +521,13 @@ test("Gantt: the title of a phase is readable on each of the twelve default type
     expect(low).toEqual([]);
 });
 
-for (const [row, line] of [["38px", 4], ["28px", null], ["22px", 1]]) {
-    test(`Gantt: in rows of ${row} the line for a phase's done part stays under its title`, async ({ page }) => {
+for (const [row, line, border] of [["38px", 4], ["28px", null], ["22px", 1], ["38px", 4, "0"], ["28px", 1, "3px"]]) {
+    test(`Gantt: in rows of ${row}${border ? ` and with borders of ${border}` : ""} the line for a phase's done part stays under its title`, async ({ page }) => {
         const { chart, app } = await openWithStore(page);
-        await page.evaluate((height) => document.documentElement.style.setProperty("--psu-gantt-row-height", height), row);
+        await page.evaluate(([height, width]) => {
+            document.documentElement.style.setProperty("--psu-gantt-row-height", height);
+            if (width) document.documentElement.style.setProperty("--psu-gantt-line-width", width);
+        }, [row, border]);
         await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
         const { height, room } = await bar(chart, "Phase").evaluate((el) => {
             const letters = document.createRange();
@@ -533,7 +536,7 @@ for (const [row, line] of [["38px", 4], ["28px", null], ["22px", 1]]) {
             const height = parseFloat(getComputedStyle(progress, "::after").height);
             return { height, room: progress.getBoundingClientRect().bottom - height - letters.getBoundingClientRect().bottom };
         });
-        // 22px leaves no room at all: the thinnest line, so the done part does not vanish
+        // 22px, and 28px with thick borders, leave no room at all: the thinnest line, so the done part does not vanish
         if (line) expect(height).toBe(line);
         else expect(height).toBeGreaterThanOrEqual(1);
         if (line !== 1) expect(room).toBeGreaterThanOrEqual(-0.5);
