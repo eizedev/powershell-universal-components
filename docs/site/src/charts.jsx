@@ -341,7 +341,7 @@ function scan() {
         }
     }
     const added = [...document.querySelectorAll(".psu-example[data-example]")].filter((el) => !roots.has(el));
-    // most changes of the page add no example
+    // a change that adds no example must not start the release of the heading
     if (added.length > 0) {
         holdLinkedHeading();
         const held = linkedHeading;

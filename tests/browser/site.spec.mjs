@@ -189,10 +189,11 @@ test("Try it live: a link to a module holds its heading while an example takes l
         if (!route.request().url().endsWith("/charts.js")) await new Promise((done) => setTimeout(done, 5000));
         await route.continue();
     });
-    await page.goto("/try/#survey", { waitUntil: "commit" });
+    await page.goto("/try/#survey", { waitUntil: "domcontentloaded" });
     // without the browser's own scroll anchoring, which hides the problem where it exists
     await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
-    await expect.poll(() => page.locator(".psu-example").evaluateAll((all) => all.filter((e) => e.offsetHeight < 50).length), { timeout: 30000 }).toBe(0);
+    await expect(page.locator(".psu-example")).toHaveCount(9);
+    await examplesRendered(page);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("h2#survey")).toBeInViewport();
     await page.unroute("**/assets/charts/*.js");
