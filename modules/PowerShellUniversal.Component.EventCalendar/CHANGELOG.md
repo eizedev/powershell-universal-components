@@ -15,6 +15,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 - The twelve default type colours are new. The borders of the first eight stay apart with a colour vision deficiency too. Colours an app sets stay.
 - Events have a stronger tint and a fine border in their type's colour. `--psu-calendar-event-tint` sets the tint.
+- In the run history, runs over the plan and failed runs have the shared orange and red of a status. Colours an app sets stay.
 - The time and subtitle of an event are between `--psu-calendar-muted` and the text colour.
 - The ring of the selected event is wider and has the accent colour, as in the Gantt chart. `--psu-calendar-selected` and `-selected-width` set it.
 - The event the keyboard is on has a dashed line in the text colour, or dashes in the ring when it is selected.

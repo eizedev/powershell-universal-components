@@ -37,6 +37,11 @@
     --psu-default-type-10: #688ca0;
     --psu-default-type-11: #74347a;
     --psu-default-type-12: #979653;
+    /* good, warning and bad as fills and lines, always beside text or a symbol. Text about an error takes danger,
+       which has the contrast for it */
+    --psu-default-status-good: #157554;
+    --psu-default-status-warning: #d97d00;
+    --psu-default-status-bad: #c62828;
     /* sizes in pixels, as pivotkit's, so they do not grow with a page's root font size */
     --psu-default-font-size: max(14px, 1em);
     --psu-default-font-size-small: 13px;
@@ -96,4 +101,7 @@
     --psu-default-type-10: #688ca0;
     --psu-default-type-11: #bf7bc5;
     --psu-default-type-12: #8a8a57;
+    --psu-default-status-good: #31bf6a;
+    --psu-default-status-warning: #fb8c00;
+    --psu-default-status-bad: #e53935;
 }

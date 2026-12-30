@@ -62,7 +62,8 @@ first eight stay apart, also with a colour vision deficiency. The default type c
 against the background; they draw borders, fills and swatches, never text. A title reaches 4.5:1 on every
 default colour. Tests check this.
 
-A phase is filled with exactly the colour of its type or of `--psu-gantt-summary`, in both themes. Its title turns
+A phase is filled with exactly the colour of its type or of `--psu-gantt-summary`, in both themes, so that it
+stands out from its tasks, which have a tint. Its title turns
 black or white to stay readable, for each phase on its own. That needs an opaque colour. When you set
 `--psu-gantt-on-summary`, that colour counts for every phase: check it in both themes on the colour of every phase,
 also of one without a type. A line under the title shows the done part, in the title's colour.
