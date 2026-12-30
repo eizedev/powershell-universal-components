@@ -7,6 +7,12 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [0.1.1] - 2026-12-30
 
+### Security
+
+- SurveyJS 3.6.0 fixes [GHSA-hvgw-5cf5-7pw7](https://github.com/surveyjs/survey-library/security/advisories/GHSA-hvgw-5cf5-7pw7), a weakness of medium severity: a Multi-Select Matrix in a definition could change JavaScript objects that the whole page shares.
+    - Who is affected: apps with version 0.1.0 that take a `-Definition` from someone they do not trust.
+    - What to do: update to 0.1.1.
+
 ### Changed
 
 - SurveyJS was updated from 3.5.0 to 3.6.0. A ranking question now shows the handle for dragging beside each entry without pointing at it. A JSON definition may use the new `rankDropdownEnabled`, which adds a list to each entry for choosing its rank.
