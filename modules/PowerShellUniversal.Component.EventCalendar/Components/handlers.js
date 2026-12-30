@@ -4,7 +4,7 @@ import { scrollTimeline } from "./timelineScroll.js";
 import { isSpacer, syncSpacers } from "./spacers.js";
 import { fitSubtitles } from "./subtitles.js";
 import { clockIn, openTime } from "./navigation.js";
-import { answerRows, isError, parseAnswer } from "./answer.js";
+import { isFailure, parseAnswer, rowsOf } from "../../../shared/js/endpointAnswer.js";
 import { timeZoneOf } from "./dates.js";
 import { localeOf } from "./options.js";
 
@@ -163,8 +163,9 @@ export function createEventSource(latest, convert) {
             // a script that fails answers with PSU's error record (its message goes to the app's log):
             // the range stays empty and the calendar says so
             return load(range).then((answer) => {
-                failed(isError(parseAnswer(answer)));
-                return convert(answerRows(answer));
+                const parsed = parseAnswer(answer);
+                failed(isFailure(parsed));
+                return convert(rowsOf(parsed));
             }, () => {
                 failed(true);
                 return [];

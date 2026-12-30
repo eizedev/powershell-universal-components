@@ -24,7 +24,7 @@ elsewhere.
 
 - the data (`-Data`): the components show its values as text and never run them as HTML or code
 - what comes back from the browser: a view from a link, the address bar or a save, and `$EventData`
-  (which the app checks as well)
+  (a component checks no rights: the app's script does)
 - the content of a survey definition: its HTML is shown without scripts, forms and styles, and its
   expressions are read by SurveyJS, never run as code. Still, take definitions only from people you trust: one can
   read `-Context` and send GET requests as the reader ([What a definition may do](survey/schema.md#what-a-definition-may-do))
@@ -42,8 +42,8 @@ token for any user, within the issuer's scopes
 ## CSV export
 
 A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a formula, and may split a text at a
-comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts and Event calendar
-modules writes a `'` where a text could run as a formula:
+comma, a semicolon, a `|`, a tab or a line break. The CSV export of the ECharts, Event calendar
+and Gantt modules writes a `'` where a text could run as a formula:
 
 - before a text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, but not before a number such as `-5` or
   `+49 30 1234567`. A list line `- Milk` and a name `@anna` get one too;
@@ -56,7 +56,7 @@ modules writes a `'` where a text could run as a formula:
 A text with the file's own separator stands in double quotes. A spreadsheet that is told to ignore them, or to
 split at another character such as a blank, can still find a formula.
 
-Number columns stay numbers. Both exports leave out invisible characters that change the text direction. The
+Number columns stay numbers; a text there that is no number, such as `0x1F`, or an integer with more than 15 digits stays text. Both exports leave out invisible characters that change the text direction. The
 XLSX export keeps the texts above as they are. It leaves out characters the format does not allow and cuts a text at 32,767 characters,
 the most an Excel cell holds.
 
@@ -79,9 +79,14 @@ the most an Excel cell holds.
   `-AllowedUrl` limits it; an allowed server may redirect elsewhere ([Where pictures may come from](media/pictures.md#where-pictures-may-come-from)). The
   commands and the bundle request nothing else. The video player's right-click menu has a link to `videojs.org`, which
   opens only when a reader clicks it.
+- **Gantt** calls only its app's own script blocks (events, `-LoadTasks`, `-LoadChildren`, `-DetailContent`); links in
+  the detail panel open when a reader clicks them.
+- **Tour** calls only the PSU server. An app's own `-Content` can load more, such as pictures.
+- **Barcode** draws in the browser, and no content of a code leaves it. The browser loads a `-Logo` from the PSU server and from the
+  addresses in `-AllowedUrl` only; an allowed server may redirect elsewhere.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey and media showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt, tour and barcode showcases make none.
 
 ## Each module
 
@@ -91,3 +96,6 @@ the most an Excel cell holds.
 - [Perspective: events, security and limits](perspective/events.md#security-notes)
 - [Survey: security](survey/events.md#security), [what a definition may do](survey/schema.md#what-a-definition-may-do)
 - [Media: where pictures may come from](media/pictures.md#where-pictures-may-come-from)
+- [Gantt: security](gantt/events.md#security)
+- [Tour: security](tour/events.md#security)
+- [Barcode: security](barcode/use.md#security)

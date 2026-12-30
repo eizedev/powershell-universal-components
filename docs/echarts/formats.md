@@ -5,7 +5,7 @@ description: "Number and date formats of New-UDEChart: -Format, -LabelFormat and
 # Formats
 
 `-Format` applies to axis, tooltip and labels; `-LabelFormat` to value labels only (default: the short
-form of `-Format` for numbers of 10,000 and more). `-XFormat` formats a value x axis. Numbers and dates use the browser's language or `-Locale`
+form of `-Format` for numbers of 10,000 and more). `-XFormat` formats an x axis of values or dates, also under candlesticks. Numbers and dates use the browser's language or `-Locale`
 (for example `de-DE`).
 
 A time axis without `-XFormat` (line, area, bar over dates, gantt, themeriver) labels its ticks in the

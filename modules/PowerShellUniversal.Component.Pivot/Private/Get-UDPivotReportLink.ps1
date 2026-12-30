@@ -67,7 +67,7 @@ function Get-UDPivotReportLink {
         PSTypeName = 'PivotReportLink'
         Url        = $output.url
         ExpiresAt  = ConvertTo-UDPivotTime -Value $output.expiresAt
-        Rows       = if ($answer.summary -and $null -ne $answer.summary.rows) { [int]$answer.summary.rows }
+        Rows       = if ($answer.summary -and $null -ne $answer.summary.rows) { $answer.summary.rows -as [int] }
         RequestId  = $p.RequestId
         Format     = [string]$(if ($output.format) { $output.format } else { $answer.format })
         FileName   = [string]$output.filename

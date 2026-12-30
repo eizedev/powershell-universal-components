@@ -18,7 +18,7 @@
 //
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
 //
-// The charts of the README and the start page (screenshot-highlights-*, screenshot-job-details-*): set
+// The charts of the start page (screenshot-highlights-*, screenshot-job-details-*): set
 // PSU_ECHARTS_HIGHLIGHTS_URL to an app with the ECharts module's examples/highlights.ps1. Only those are taken then:
 //
 //   PSU_ECHARTS_HIGHLIGHTS_URL=https://psu.example.com/highlights node docs/site/screenshots.mjs
@@ -28,8 +28,8 @@
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 //
-// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*) and its forms alone for the README
-// and the start page (survey-form-*): set PSU_SURVEY_DEMO_URL to the
+// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*) and its forms alone for
+// the start page (survey-form-*): set PSU_SURVEY_DEMO_URL to the
 // app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
@@ -41,6 +41,22 @@
 // app on a PSU instance (New-UDMediaShowcase). Only those are taken then:
 //
 //   PSU_MEDIA_DEMO_URL=https://psu.example.com/media node docs/site/screenshots.mjs
+//
+// The Gantt chart alone for the README, the start page and its own pages (gantt-*), and a page of its showcase app
+// (gantt-showcase-*): set PSU_GANTT_DEMO_URL to the app on a PSU instance (New-UDGanttShowcase). Only those are taken then:
+//
+//   PSU_GANTT_DEMO_URL=https://psu.example.com/gantt node docs/site/screenshots.mjs
+//
+// The Tour showcase app's pages for docs/tour/, the README and the start page (tour-showcase-*): set
+// PSU_TOUR_DEMO_URL to the app on a PSU instance (New-UDTourShowcase). Only those are taken then:
+//
+//   PSU_TOUR_DEMO_URL=https://psu.example.com/tour node docs/site/screenshots.mjs
+//
+// The Barcode showcase app's pages for docs/barcode/, the README and the start page (barcode-showcase-*), and one code
+// with its open menu (barcode-save-*): set PSU_BARCODE_DEMO_URL to the app on a PSU instance (New-UDBarcodeShowcase).
+// Only those are taken then:
+//
+//   PSU_BARCODE_DEMO_URL=https://psu.example.com/barcode node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -55,6 +71,9 @@ const echartsDemo = (process.env.PSU_ECHARTS_DEMO_URL || "").replace(/\/$/, "");
 const echartsHighlights = (process.env.PSU_ECHARTS_HIGHLIGHTS_URL || "").replace(/\/$/, "");
 const surveyDemo = (process.env.PSU_SURVEY_DEMO_URL || "").replace(/\/$/, "");
 const mediaDemo = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
+const ganttDemo = (process.env.PSU_GANTT_DEMO_URL || "").replace(/\/$/, "");
+const tourDemo = (process.env.PSU_TOUR_DEMO_URL || "").replace(/\/$/, "");
+const barcodeDemo = (process.env.PSU_BARCODE_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -376,7 +395,7 @@ const SURVEY_SHOTS = [
     ["incident", "survey-showcase-incident", severeIncident],
 ];
 
-// the forms alone, without the page and its code around them, for the README and the start page
+// the forms alone, without the page and its code around them, for the start page
 const SURVEY_FORMS = [
     ["order", "survey-form-order", twoServers],
     ["incident", "survey-form-incident", severeIncident],
@@ -532,6 +551,270 @@ async function mediaDemoShots(browser) {
     }
 }
 
+// ---- the Gantt showcase app on PSU -----------------------------------------------------------------
+const ganttRow = (chart, title) => chart.locator(".wx-table .wx-row", { hasText: title }).first();
+
+// no row cut in half at the lower edge: the chart gives up what the last whole row leaves over
+const wholeRows = (chart) => chart.evaluate((el) => {
+    const top = (selector) => el.querySelector(selector).getBoundingClientRect().top;
+    const rest = (top(".udgt-line-names") - top(".wx-area")) % el.querySelector(".wx-table .wx-row").offsetHeight;
+    const main = el.querySelector(".udgt-main");
+    main.style.height = `${main.offsetHeight - rest}px`;
+});
+
+// the Migration page begins with the details collapsed
+const showDetails = (chart) => chart.getByRole("button", { name: "Show details" }).click();
+
+// taller than on the page, so that every task and the whole form are in sight
+const tall = (chart) => chart.locator(".udgt-main").evaluate((el) => { el.style.height = "640px"; });
+
+// page, file name (without -light/-dark), what a reader has opened, and the window
+const GANTT_SHOTS = [
+    ["change", "gantt-days", () => {}],
+    ["migration", "gantt-plan", tall],
+    ["migration", "gantt-form", async (chart) => {
+        await ganttRow(chart, "Set up the cluster").click();
+        await showDetails(chart);
+        await tall(chart);
+        await chart.locator(".udgt-panel").getByRole("button", { name: "Edit" }).click();
+        await expect(chart.getByRole("dialog")).toBeVisible();
+    }],
+    ["roadmap", "gantt-roadmap", (chart) => chart.locator(".wx-bar").nth(1).click(), { width: 1280, height: 900 }],
+    ["migration", "gantt-phone", async (chart) => {
+        await chart.locator(".wx-bar", { hasText: "Set up the cluster" }).first().click();
+        await showDetails(chart);
+    }, { width: 390, height: 1300 }],
+];
+
+async function ganttShots(browser) {
+    for (const [path, name, open, viewport = { width: 1440, height: 900 }] of GANTT_SHOTS) {
+        const page = await browser.newPage({ viewport, deviceScaleFactor: 2, locale: "en-GB", hasTouch: viewport.width < 500 });
+        try {
+            for (const mode of ["light", "dark"]) {
+                await page.goto(`${ganttDemo}/${path}`);
+                const chart = page.locator(".udgt");
+                await chart.locator(".wx-bar").first().waitFor({ timeout: 30000 });
+                await setTheme(page, mode);
+                await chart.locator(".wx-bar").first().waitFor();
+                await open(chart);
+                await wholeRows(chart);
+                await page.mouse.move(4, 80);
+                await page.waitForTimeout(1000);
+                await shotAlone(page, chart, `${name}-${mode}`, 8);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
+// the page with the rings: a site is opened, and the panel shows its devices in a table of PSU
+async function ganttDemoShots(browser) {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 860 }, locale: "en-GB" });
+    try {
+        for (const mode of ["light", "dark"]) {
+            await page.goto(`${ganttDemo}/rollout`);
+            const chart = page.locator(".udgt");
+            await chart.locator(".wx-bar").first().waitFor({ timeout: 30000 });
+            await setTheme(page, mode);
+            await ganttRow(chart, "Ring 1").locator(".wx-toggle-icon").click();
+            await ganttRow(chart, "Harbour office").click();
+            // every ring is in sight
+            await chart.getByRole("button", { name: "Fit to width" }).click();
+            await expect(chart.locator(".udgt-panel table")).toBeVisible();
+            await page.mouse.move(4, 80);
+            await page.waitForTimeout(1000);
+            await page.screenshot({ path: `${out}gantt-showcase-rollout-${mode}.png`, animations: "disabled" });
+            console.log(`gantt-showcase-rollout-${mode}.png`);
+        }
+    } finally {
+        await page.close();
+    }
+}
+
+// ---- the tour showcase app on PSU --------------------------------------------------------------------
+// What a reader sees at seven moments: a step of the welcome tour, a name that PowerShell refuses, the checklist
+// with its first tick beside a hint, a highlight in the list of machines and one beside a button, a tour
+// that goes on in a modal, and one with its own colours.
+// The panels with the showcase's code stay out: the pictures show what an app looks like.
+const tourWindow = (page) => page.locator(".driver-popover:not(.driver-hint-popover)");
+const press = (page, name) => tourWindow(page).getByRole("button", { name, exact: true }).click();
+const step = (page, n, count = 5) => expect(tourWindow(page)).toContainText(`${n} of ${count}`, { timeout: 40000 });
+
+async function welcomeStep(page) {
+    await step(page, 1);
+    await press(page, "Next");
+    await step(page, 2);
+    await press(page, "Next");
+    await step(page, 3);
+}
+
+async function takenName(page) {
+    await page.goto(`${tourDemo}/order`);
+    await page.locator("#startOrder").click();
+    await step(page, 1, 4);
+    await page.locator("#site").locator("xpath=..").click();
+    await page.getByRole("option", { name: "Lab" }).click();
+    await step(page, 2, 4);
+    await page.locator("#name").fill("srv-web01");
+    await press(page, "Next");
+    await expect(tourWindow(page)).toContainText("srv-web01 is taken");
+}
+
+async function afterTheTour(page) {
+    await welcomeStep(page);
+    await press(page, "Next");
+    await step(page, 4);
+    await page.locator("#newMachine").click();
+    await step(page, 5);
+    await press(page, "Done");
+    await page.goto(`${tourDemo}/machines`);
+    await page.locator(".driver-checklist-launcher").click();
+    await page.locator(".driver-hint").first().click();
+    await expect(page.locator(".driver-hint-popover")).toBeVisible();
+}
+
+async function inTheModal(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startModal").click();
+    await press(page, "Next");
+    await expect(tourWindow(page)).toContainText("In the modal");
+}
+
+async function oneMachine(page) {
+    await page.locator("#attention").click();
+    await expect(tourWindow(page).getByRole("link")).toBeVisible();
+}
+
+async function withContent(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startContent").click();
+    await expect(tourWindow(page).getByRole("link")).toBeVisible();
+}
+
+async function ownColours(page) {
+    await page.goto(`${tourDemo}/blocks`);
+    await page.locator("#startLook").click();
+    await expect(tourWindow(page)).toContainText("Own colours");
+}
+
+const TOUR_SHOTS = [
+    ["tour-showcase-machines", false, welcomeStep],
+    ["tour-showcase-order", true, takenName],
+    ["tour-showcase-checklist", false, afterTheTour],
+    ["tour-showcase-attention", true, oneMachine],
+    ["tour-showcase-highlight", true, withContent],
+    ["tour-showcase-modal", true, inTheModal],
+    ["tour-showcase-look", true, ownColours],
+];
+
+const TOUR_MOMENTS = { 1: "It greets a new reader", 3: "It points at what matters", 4: "It waits for a click", 5: "It goes on, on the next page" };
+
+/** The welcome tour in one picture: four of its steps, each with a line on what it does. */
+async function tourInOnePicture(page, mode) {
+    const shots = [];
+    // a small window, so its texts can still be read at half the width
+    await page.setViewportSize({ width: 900, height: 520 });
+    for (let number = 1; number <= 5; number += 1) {
+        await step(page, number);
+        await page.waitForTimeout(600);
+        if (TOUR_MOMENTS[number]) shots.push({ text: TOUR_MOMENTS[number], src: (await page.screenshot({ animations: "disabled" })).toString("base64") });
+        if (number === 4) await page.locator("#newMachine").click();
+        else if (number < 5) await press(page, "Next");
+    }
+    const colours = mode === "dark" ? "background:#0f172a;color:#f1f5f9" : "background:#fff;color:#0f172a";
+    const figures = shots.map(({ text, src }) => `<figure style="margin:0"><figcaption style="margin-bottom:10px">${text}</figcaption><img style="width:100%;display:block;border-radius:6px;border:1px solid #64748b66" src="data:image/png;base64,${src}"></figure>`);
+    const sheet = await page.context().browser().newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+    await sheet.setContent(`<main style="${colours};padding:20px;font:600 20px system-ui;display:grid;grid-template-columns:1fr 1fr;gap:20px">${figures.join("")}</main>`);
+    await sheet.locator("img").last().evaluate((image) => image.decode());
+    await sheet.locator("main").screenshot({ path: `${out}tour-showcase-steps-${mode}.png` });
+    await sheet.close();
+}
+
+async function tourDemoShots(browser) {
+    for (const mode of ["light", "dark"]) {
+        for (const [name, hasSeen, prepare] of TOUR_SHOTS) {
+            const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2, locale: "en-US", reducedMotion: "reduce" });
+            try {
+                await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+                    document.head.append(Object.assign(document.createElement("style"), { textContent: ".MuiAccordion-root { display: none !important; }" }));
+                }));
+                await page.goto(`${tourDemo}/machines`);
+                await step(page, 1);
+                await page.keyboard.press("Escape");
+                await setTheme(page, mode);
+                if (!hasSeen) {
+                    await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((key) => key.endsWith("|tour|welcome"))));
+                    await page.reload();
+                }
+                if (name === "tour-showcase-machines") {
+                    await tourInOnePicture(page, mode);
+                    await page.setViewportSize({ width: 1280, height: 640 });
+                    await page.goto(`${tourDemo}/machines`);
+                    await page.evaluate(() => localStorage.removeItem(Object.keys(localStorage).find((key) => key.endsWith("|tour|welcome"))));
+                    await page.reload();
+                }
+                await prepare(page);
+                // PSU draws a select that has the focus without its padding
+                if (name.endsWith("order")) await page.evaluate(() => document.activeElement.blur());
+                await page.mouse.move(4, 600);
+                await page.waitForTimeout(1200);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            } finally {
+                await page.close();
+            }
+        }
+    }
+}
+
+// ---- the barcode showcase app on PSU -----------------------------------------------------------------
+// page, file name (without -light/-dark), height of the window, and what the reader did
+const BARCODE_SHOTS = [
+    ["devices", "barcode-showcase-assets", 800, async (page) => {
+        await page.getByRole("row", { name: /srv-db02/ }).getByRole("button", { name: "Label" }).click();
+        await expect(page.locator("#deviceName")).toHaveText("srv-db02");
+    }],
+    ["warehouse", "barcode-showcase-warehouse", 720, async () => {}],
+    ["types", "barcode-showcase-types", 1450, async () => {}],
+    ["try", "barcode-showcase-refused", 460, async (page) => {
+        await page.locator("#tryValue").fill("Müller");
+        await page.locator("#tryShow").click();
+        await expect(page.getByRole("alert")).toContainText("ASCII", { timeout: 15000 });
+    }],
+];
+
+async function barcodeShots(browser) {
+    for (const mode of ["light", "dark"]) {
+        for (const [path, name, height, prepare] of BARCODE_SHOTS) {
+            const page = await browser.newPage({ viewport: { width: 1280, height }, deviceScaleFactor: 2, locale: "en-US", reducedMotion: "reduce" });
+            try {
+                await page.goto(`${barcodeDemo}/${path}`);
+                await expect(page.locator(".udbarcode svg.udbarcode-picture").first()).toBeVisible({ timeout: 40000 });
+                await setTheme(page, mode);
+                await prepare(page);
+                await page.evaluate(() => document.activeElement.blur());
+                await page.mouse.move(4, height - 4);
+                await page.waitForTimeout(800);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+                if (path === "devices") {
+                    const code = page.locator(".udbarcode").first();
+                    await code.getByRole("button", { name: "Save as picture" }).click();
+                    const [picture, menu] = [await code.locator("svg.udbarcode-picture").boundingBox(), await code.getByRole("menu").boundingBox()];
+                    // without the name above the code and the barcode below it, over which the menu lies
+                    await page.evaluate(() => { for (const other of [document.querySelectorAll(".udbarcode")[1], document.getElementById("deviceName")]) other.style.visibility = "hidden"; });
+                    const clip = { x: picture.x - 24, y: picture.y - 24, width: picture.width + 48, height: menu.y + menu.height + 48 - picture.y };
+                    await page.screenshot({ path: `${out}barcode-save-${mode}.png`, clip, animations: "disabled" });
+                    console.log(`barcode-save-${mode}.png`);
+                }
+            } finally {
+                await page.close();
+            }
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
@@ -547,7 +830,13 @@ try {
         await mediaCarouselShots(browser);
         await mediaDetailShots(browser);
     }
-    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo) await siteShots(browser);
+    if (ganttDemo) {
+        await ganttShots(browser);
+        await ganttDemoShots(browser);
+    }
+    if (tourDemo) await tourDemoShots(browser);
+    if (barcodeDemo) await barcodeShots(browser);
+    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo && !tourDemo && !barcodeDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

@@ -137,7 +137,7 @@ function movingAverage(s, pts, props, { categories }, { texts, id }) {
         ordered.forEach((p, i) => { line[p[0]] = means[i]; });
         line = line.map((m, i) => (m !== null && line[i - 1] == null && line[i + 1] == null ? isolated(m) : m));
     } else {
-        // x as the series has it: ECharts reads a date-only string as local time, Date.parse as UTC
+        // x as the series has it
         line = ordered.map((p, i) => (means[i] === null ? null : [p[2], means[i]])).filter(Boolean);
     }
     const t = { ...trendSeries(s, id, props.trendName || fill(texts.movingAverage, { name: s.name, n }), line), trendOf: s.name };

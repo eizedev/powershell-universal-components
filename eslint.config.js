@@ -8,8 +8,8 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import { LANGUAGE_OPTIONS, SOURCES } from "./build/javascript-sources.js";
 
-/** The code that runs in a browser page: the modules' components, the site's drawing code and its page scripts. */
-const BROWSER = [...SOURCES, "docs/site/src/**", "docs/assets/*.js"];
+/** The code that runs in a browser page: the modules' components, the template of a new one, the site's drawing code and its page scripts. */
+const BROWSER = [...SOURCES, "build/new-module/component/Components/**", "docs/site/src/**", "docs/assets/*.js"];
 
 export default [
     // what is installed or generated (.gitignore)
@@ -22,7 +22,7 @@ export default [
     },
     {
         // the webpack configurations are CommonJS
-        files: ["**/*.cjs", "modules/*/webpack.config.js"],
+        files: ["**/*.cjs", "modules/*/webpack.config.js", "build/new-module/component/webpack.config.js"],
         languageOptions: { sourceType: "commonjs", globals: { ...globals.node } },
     },
     {
@@ -32,7 +32,7 @@ export default [
     },
     {
         // Playwright code: Node code that also hands functions to the page
-        files: ["tests/browser/**", "docs/site/*.mjs"],
+        files: ["tests/browser/**", "docs/site/*.mjs", "docs/site/films/*.mjs"],
         languageOptions: { globals: { ...globals.node, ...globals.browser } },
     },
     {

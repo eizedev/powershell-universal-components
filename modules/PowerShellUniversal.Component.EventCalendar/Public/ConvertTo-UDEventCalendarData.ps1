@@ -88,23 +88,23 @@ function ConvertTo-UDEventCalendarData {
         $unshown = [System.Collections.Generic.SortedSet[string]]::new()
         $unlinked = [System.Collections.Generic.SortedSet[string]]::new()
         $events = foreach ($row in $rows) {
-            $eventId = Get-UDEventCalendarField -Row $row -Map $Id
-            $eventStart = Get-UDEventCalendarField -Row $row -Map $Start
+            $eventId = Get-PSUComponentField -Row $row -Map $Id
+            $eventStart = Get-PSUComponentField -Row $row -Map $Start
             if ($null -eq $eventId -or '' -eq $eventId -or -not $eventStart) { $skipped++; continue }
             if ("$eventStart" -notmatch $iso) { $badStart++; continue }
-            $eventEnd = Get-UDEventCalendarField -Row $row -Map $End
+            $eventEnd = Get-PSUComponentField -Row $row -Map $End
             if ($null -ne $eventEnd -and '' -ne $eventEnd -and "$eventEnd" -notmatch $iso) { $badEnd++; $eventEnd = $null }
-            $resources = @(Get-UDEventCalendarField -Row $row -Map $Resource | Where-Object { $null -ne $_ -and '' -ne $_ } | ForEach-Object { [string]$_ })
+            $resources = @(Get-PSUComponentField -Row $row -Map $Resource | Where-Object { $null -ne $_ -and '' -ne $_ } | ForEach-Object { [string]$_ })
             $item = [ordered]@{
                 PSTypeName  = 'UDEventCalendar.Event'
                 id          = [string]$eventId
-                title       = [string](Get-UDEventCalendarField -Row $row -Map $Title)
+                title       = [string](Get-PSUComponentField -Row $row -Map $Title)
                 start       = $eventStart
                 end         = $eventEnd
-                allDay      = (Get-UDEventCalendarField -Row $row -Map $AllDay) -eq $true
+                allDay      = (Get-PSUComponentField -Row $row -Map $AllDay) -eq $true
                 resourceIds = $resources
-                type        = [string](Get-UDEventCalendarField -Row $row -Map $Type)
-                subtitle    = [string](Get-UDEventCalendarField -Row $row -Map $Subtitle)
+                type        = [string](Get-PSUComponentField -Row $row -Map $Type)
+                subtitle    = [string](Get-PSUComponentField -Row $row -Map $Subtitle)
                 details     = @()
             }
             if ($Details) { $item.details = ConvertTo-UDEventCalendarBlock -Details (ForEach-Object -InputObject $row -Process $Details) -Unshown $unshown -Unlinked $unlinked }

@@ -8,6 +8,18 @@ description: "New-UDPivotReport - a pivot report builder for PSU apps: readers d
 `New-UDPivotReport` puts a pivot report builder into PSU apps, built on
 [pivotkit](https://pivotkit.eize.dev/).
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/pivot-light.webp" aria-label="Film: a reader builds a pivot report" aria-describedby="film-pivot">
+<source src="../assets/films/pivot-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/pivot-dark.webp" aria-label="Film: a reader builds a pivot report" aria-describedby="film-pivot">
+<source src="../assets/films/pivot-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-pivot">Film without sound: one command makes an empty report. The reader drags fields into the report, colours the averages, and shows table and chart side by side. A filter keeps only Europe, and a click on a number opens the rows behind it. The view is saved and exported to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/weather.ps1">weather.ps1</a>. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), changed. Contains modified Copernicus Climate Change Service information.</figcaption>
+</figure>
+
 ![The pivot report in the light theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](../assets/pivot-weather-light.png#only-light)
 ![The pivot report in the dark theme: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it](../assets/pivot-weather-dark.png#only-dark)
 

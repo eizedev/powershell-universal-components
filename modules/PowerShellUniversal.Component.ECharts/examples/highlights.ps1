@@ -1,5 +1,5 @@
 # Three charts that say more than their bars and slices, with generated data. Deploy as an app's script; the
-# README screenshots assets/screenshot-highlights-*.png and screenshot-job-details-*.png show this app.
+# The start page's screenshots assets/screenshot-highlights-*.png and screenshot-job-details-*.png show this app.
 # the label of the average at the start of its line, where the bars are lower
 $labelAtStart = @{ series = @(@{ markLine = @{ label = @{ position = 'insideStartTop' } } }) }
 $colors = @{ Success = '#43a047'; Warning = '#fb8c00'; Failed = '#e53935' }
@@ -17,7 +17,9 @@ New-UDApp -Title 'Backup operations' -Content {
     }
     New-UDCard -Title 'Which backup needs attention? Click a job for its last runs' -Content {
         New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -ColorMap $colors -Height 380px -OnClick {
-            $job = $EventData.row
+            # the click comes from the browser: take the job from the server's own list
+            $job = $jobs | Where-Object { $_.Server -eq $EventData.row.Server -and $_.Job -eq $EventData.row.Job } | Select-Object -First 1
+            if (-not $job) { return }
             $minutes = [int]$job.Minutes
             # the runs of the last 15 nights, made up from the length of this one
             $shares = 74, 76, 75, 63, 79, 77, 82, 80, 85, 81, 88, 86, 91, 89, 100

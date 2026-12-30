@@ -63,7 +63,7 @@ The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `Tim
   and one hour on the day's.
 - `-Height`: a taller calendar shows more events per day in the month. The default height has room for
   three, or for two in a month of six weeks and on a phone. A lower calendar scrolls, so two always fit.
-- `-Locale` sets the date and time format. `-Labels` sets the words of the calendar's own controls.
+- `-Locale` sets the date and time format, by default the browser's. Set it when your own texts are in one language. `-Labels` sets the words of the calendar's own controls.
 
 ## Types
 

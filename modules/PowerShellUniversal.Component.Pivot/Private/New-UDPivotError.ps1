@@ -17,7 +17,7 @@ function New-UDPivotError {
     .PARAMETER Id
         The error id.
     .PARAMETER Message
-        What happened and what to do.
+        What happened and what to do. Its angle brackets are replaced (ConvertTo-UDPivotErrorText).
     .PARAMETER Category
         The ErrorCategory.
     .PARAMETER Data
@@ -40,7 +40,7 @@ function New-UDPivotError {
         [hashtable]$Data,
         [AllowNull()][object]$TargetObject
     )
-    $exception = [System.InvalidOperationException]::new($Message)
+    $exception = [System.InvalidOperationException]::new((ConvertTo-UDPivotErrorText -Text $Message))
     if ($Data) { foreach ($k in $Data.Keys) { if ($null -ne $Data[$k]) { $exception.Data[$k] = $Data[$k] } } }
     [System.Management.Automation.ErrorRecord]::new($exception, $Id, $Category, $TargetObject)
 }

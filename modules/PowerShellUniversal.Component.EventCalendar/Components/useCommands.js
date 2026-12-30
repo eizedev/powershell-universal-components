@@ -1,5 +1,5 @@
 import { inView, passes, eventPayload } from "./events.js";
-import { typeOf } from "./types.js";
+import { typeOf } from "../../../shared/js/typeList.js";
 import { EXPORT_FORMATS, exportEvents } from "./exportEvents.js";
 import { localeOf } from "./options.js";
 import { timeZoneOf } from "./dates.js";

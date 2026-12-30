@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Custom components for PowerShell Universal apps - interactive Apache ECharts charts, a pivot report builder, a planning calendar, and a Perspective datagrid, pivot and charts, fed straight from SQL, REST and PowerShell objects, forms that hand their answers to PowerShell, and carousels, galleries, key figures and videos.
+description: "Custom components for PowerShell Universal apps: charts, pivot reports, calendars, Gantt charts, datagrids, forms, media, guided tours, QR codes and barcodes."
 ---
 
 # Components for PowerShell Universal apps
@@ -13,6 +13,21 @@ works the other way: a reader fills it in, and your script gets the answers.
 [Getting started](getting-started.md){ .md-button .md-button--primary }
 [Try it live](try.md){ .md-button }
 
+Why did a backup fail last night? The modules [Media](media/index.md), [Tour](tour/index.md), [ECharts](echarts/index.md),
+[Event calendar](eventcalendar/index.md) and [Pivot](pivot/index.md) answer it together in one app:
+
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/operations-light.webp" aria-label="Film: why did a backup fail last night?" aria-describedby="film-operations">
+<source src="assets/films/operations-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/operations-dark.webp" aria-label="Film: why did a backup fail last night?" aria-describedby="film-operations">
+<source src="assets/films/operations-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-operations">Film without sound: a click on the key figure of the failed backup starts a tour to the red bar in the chart. The bar opens the job's last runs and its VMs with their errors. The calendar shows a patch window on the same VM at the same time. The pivot report shows that 42 % of the backups during maintenance fail, against 1 % otherwise. A click on that number opens the rows behind it, and the report is exported to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/backup-operations.ps1">backup-operations.ps1</a>.</figcaption>
+</figure>
+
 <div class="cards" markdown>
 
 - [**ECharts**](echarts/index.md)<br>`New-UDEChart`: interactive charts, from bars and lines to gantt and network graphs.
@@ -21,6 +36,9 @@ works the other way: a reader fills it in, and your script gets the answers.
 - [**Perspective**](perspective/index.md)<br>`New-UDPerspective`: a datagrid, pivot table and WebGL charts that readers rearrange.
 - [**Survey**](survey/index.md)<br>`New-UDSurvey`: forms whose fields, lists and steps depend on each other.
 - [**Media**](media/index.md)<br>`New-UDCarousel`, `New-UDNumber` and more: carousels, key figures, galleries and videos.
+- [**Gantt**](gantt/index.md)<br>`New-UDGantt`: a plan with dependencies and a roadmap that readers can edit.
+- [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
+- [**Barcode**](barcode/index.md)<br>`New-UDBarcode`: QR codes and barcodes for links, labels and parcels, with your logo.
 
 </div>
 
@@ -183,12 +201,117 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 [Media overview](media/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](media/demo.md){ .md-button }
 
+## Gantt
+
+`New-UDGantt` puts [SVAR React Gantt](https://github.com/svar-widgets/react-gantt) into an app: a plan with phases,
+dependencies and milestones beside its table, and the same tasks as a roadmap. Readers can edit it, and your
+script saves each change.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Gantt
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
+
+A short plan in days, one over months, and a roadmap over the quarters:
+
+![The Gantt chart in the light theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-light.png#only-light)
+![The Gantt chart in the dark theme: a change as a short plan in days, with what comes before and after it](assets/gantt-days-dark.png#only-dark)
+
+![The Gantt chart in the light theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-light.png#only-light)
+![The Gantt chart in the dark theme: a server migration over four months, with phases, dependencies, owners and progress](assets/gantt-plan-dark.png#only-dark)
+
+![The Gantt chart in the light theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-light.png#only-light)
+![The Gantt chart in the dark theme: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel](assets/gantt-roadmap-dark.png#only-dark)
+
+[Gantt overview](gantt/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](gantt/demo.md){ .md-button }
+
+## Tour
+
+`New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
+it. Highlights, hints and a checklist come with it.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Tour
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
+
+A tour leads through the app, step by step and from page to page:
+
+![A tour in the light theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-light.png#only-light)
+![A tour in the dark theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](assets/tour-showcase-steps-dark.png#only-dark)
+
+A step can wait until the reader has done it, and PowerShell checks what they entered:
+
+![A tour in the light theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-light.png#only-light)
+![A tour in the dark theme: the tour points at the field Name of an order form and says that srv-web01 is taken](assets/tour-showcase-order-dark.png#only-dark)
+
+A script can light up a single component, and the window takes any PSU component, here a link:
+
+![The app in the light theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](assets/tour-showcase-attention-light.png#only-light)
+![The app in the dark theme: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text](assets/tour-showcase-attention-dark.png#only-dark)
+
+After the tour, hints point at what is new, and a checklist keeps the first steps at hand:
+
+![The app in the light theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-light.png#only-light)
+![The app in the dark theme: a hint at the button Export says what is new, and the checklist shows the first of three steps as done](assets/tour-showcase-checklist-dark.png#only-dark)
+
+[Tour overview](tour/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](tour/demo.md){ .md-button }
+
+## Barcode
+
+`New-UDBarcode` shows QR codes and barcodes, on [bwip-js](https://github.com/metafloor/bwip-js): a link a phone opens,
+a serial number for a hand scanner, a label for a parcel. With your logo and colours, to save as PNG or SVG.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.Barcode
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode).
+
+![The app in the light theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-light.png#only-light)
+![The app in the dark theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-dark.png#only-dark)
+
+From a tiny DataMatrix to a GS1 code for trade, there are 16 types:
+
+![The app in the light theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-light.png#only-light)
+![The app in the dark theme: all 16 types of codes, each with a sentence on what it is for](assets/barcode-showcase-types-dark.png#only-dark)
+
+A content the type cannot hold, such as an umlaut in Code 128, is refused before a wrong label is printed:
+
+![The app in the light theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-light.png#only-light)
+![The app in the dark theme: Code 128 refuses a text with an umlaut, and the message says which types take it](assets/barcode-showcase-refused-dark.png#only-dark)
+
+[Barcode overview](barcode/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](barcode/demo.md){ .md-button }
+
+## One app, five modules
+
+The modules work together in one app, and outside IT too. This app for a joinery uses
+[ECharts](echarts/index.md), [Gantt](gantt/index.md), [Survey](survey/index.md), [Media](media/index.md) and
+[Barcode](barcode/index.md), and PowerShell connects them.
+
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/workshop-light.webp" aria-label="Film: an order in a joinery" aria-describedby="film-workshop">
+<source src="assets/films/workshop-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/workshop-dark.webp" aria-label="Film: an order in a joinery" aria-describedby="film-workshop">
+<source src="assets/films/workshop-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-workshop">Film without sound: five commands draw its parts. A click on walnut in the chart filters the plan and the key figures. A form takes a new order for a desk. The plan, the chart and the figures change at once, and a click on the desk in the plan shows its label with a QR code. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/joinery.ps1">joinery.ps1</a>.</figcaption>
+</figure>
+
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 
 ## Requirements
 
-PowerShell Universal 2026.2 or 2026.3 with PowerShell 7.6 or later for Pivot and 7.4 or later for the
-other modules, and a desktop browser. Which browsers, and what was tested: [Compatibility](compatibility.md).
+PowerShell Universal in [a version the module supports](compatibility.md#psu), with PowerShell 7.6 or later for Pivot and
+7.4 or later for the other modules, and a desktop browser. What was tested: [Compatibility](compatibility.md).
 
 ## Questions and stability
 

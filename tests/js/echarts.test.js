@@ -1,6 +1,7 @@
 // Tests for the ECharts option builder. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { buildOption, dataRows, rowOf, mergeOptions, boxStats, quantile, displayName, linearFit, tooltipTracksHover, CHART_TYPES, LARGE, responsive, optionForWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { echartsLocale, LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/language.js";
@@ -443,6 +444,56 @@ test("candlestick writes an object on the x axis as text, so it is no style that
     const o = buildOption({ chartType: "candlestick", data: [styled, "Tue", 3, null].map((date) => ({ date, ...price, volume: 1 })), x: "date" }, {});
     assert.equal(o.xAxis.length, 2);
     for (const axis of o.xAxis) assert.deepEqual(axis.data, ["[object Object]", "Tue", 3, null]);
+});
+
+test("candlestick: dates show as dates on the axis, the pointer and the slider, and the axis keeps the values", () => {
+    const show = (dates, props = {}) => {
+        const o = buildOption({ chartType: "candlestick", data: dates.map((date) => ({ date, open: 1, close: 2, low: 0.5, high: 3, volume: 1 })), x: "date", ...props }, { locale: "en-GB" });
+        assert.deepEqual(o.xAxis[0].data, dates);
+        const texts = dates.map((d) => o.xAxis[1].axisLabel.formatter(d));
+        assert.deepEqual(dates.map((value) => o.xAxis[0].axisPointer.label.formatter({ value })), texts);
+        assert.deepEqual(dates.map((d, i) => o.dataZoom[1].labelFormatter(i, d)), texts);
+        return texts;
+    };
+    assert.deepEqual(show(["2026-08-10T00:00:00.0000000", "2026-08-11T00:00:00", null]), ["10 Aug 2026", "11 Aug 2026", ""]);
+    // a day of a server east of the reader stays that day
+    assert.deepEqual(show(["2026-08-10T00:00:00.0000000+14:00", "2026-08-11T00:00:00+14:00"]), ["10 Aug 2026", "11 Aug 2026"]);
+    assert.deepEqual(show(["2026-08-10T00:00:00", "2026-08-10T09:30:00"]), ["10 Aug 2026, 00:00", "10 Aug 2026, 09:30"]);
+    assert.deepEqual(show(["2026-08-10T09:30:00"], { xFormat: "time" }), ["09:30"]);
+    assert.deepEqual(show(["10.08.", "2026-08-10", "Tue"]), ["10.08.", "2026-08-10", "Tue"]);
+});
+
+test("a day without a time starts at that day's midnight in every time zone: gantt, events, areas, breaks and trends (#731)", () => {
+    const script = `
+        import { buildOption } from "./modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+        const days = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"];
+        const rows = days.map((day, i) => ({ day, end: "2026-11-06", lane: "a", v: 10 * (i + 1) }));
+        const build = (props) => buildOption({ data: rows, ...props }, { locale: "en-GB" });
+        const line = build({ chartType: "line", x: "day", y: ["v"], markArea: [{ from: days[0], to: days[1] }], breaks: [{ start: days[1], end: days[2] }], trend: "linear" });
+        const axis = [line.xAxis].flat()[0];
+        const area = line.series.find((s) => s.markArea).markArea.data[0];
+        const trend = line.series.find((s) => /trend/.test(s.name)).data;
+        const gantt = build({ chartType: "gantt", x: "lane", start: "day", end: "end" });
+        const events = build({ chartType: "events", x: "lane", start: "day" });
+        const first = JSON.stringify(events.series).match(/1793\\d{9}/)[0];
+        const starts = [area[0].xAxis, area[1].xAxis, axis.breaks[0].start, axis.breaks[0].end, [trend[0]].flat()[0], gantt.series[0].data[0].value[1], Number(first)];
+        console.log(JSON.stringify(starts.map((ms) => new Date(ms).getDate() + ":" + new Date(ms).getHours())));`;
+    for (const TZ of ["America/New_York", "Pacific/Auckland"]) {
+        const run = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, TZ }, encoding: "utf8", cwd: new URL("../../", import.meta.url) });
+        assert.deepEqual(JSON.parse(run.stdout || "[]"), ["2:0", "3:0", "3:0", "4:0", "2:0", "2:0", "2:0"], TZ + run.stderr);
+    }
+});
+
+test("candlestick: -Zoom shows what it names, and Auto the wheel and the slider", () => {
+    const price = { date: "Mon", open: 1, close: 2, low: 0.5, high: 3 };
+    for (const [zoom, types] of [[undefined, ["inside", "slider"]], ["Auto", ["inside", "slider"]], ["Both", ["inside", "slider"]], ["Inside", ["inside"]], ["Slider", ["slider"]], ["None", []]]) {
+        for (const row of [price, { ...price, volume: 1 }]) {
+            const o = buildOption({ chartType: "candlestick", data: [row], x: "date", zoom }, {});
+            assert.deepEqual(o.dataZoom.map((z) => z.type), types);
+            const lowest = o.grid.at(-1);
+            assert.equal(lowest.height === undefined && lowest.bottom < 34, !types.includes("slider"), `${zoom}: the plot takes the slider's room`);
+        }
+    }
 });
 
 test("large data uses plain arrays and sampling", () => {
@@ -1168,14 +1219,14 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
     assert.equal(readCssTokens((n) => ({ "--psu-chart-font-size": "1rem", "font-size": "15px" })[n] || "").fontSize, 15);
     assert.equal(readCssTokens(() => "").fontSize, undefined);
     // the size tokens: px, rem/em against the root's font size, 0 included; their default without one
-    const { pageSizes, SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
+    const { chartSizes, SIZES } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     assert.equal(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0.5rem", "font-size": "16px" })[n] || "").facetTitleGap, 8);
-    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
-    assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
+    assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "0" })[n] || "")).facetTitleGap, 0);
+    assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-facet-title-gap": "wide" })[n] || "")).facetTitleGap, SIZES.facetTitleGap);
     // the x axis name's share: a percentage of the chart's width, 0 to 100 %
     assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": "45%" })[n] || "").endNameShare, 0.45);
     assert.equal(readCssTokens((n) => ({ "--psu-chart-axis-name-max": ".5%" })[n] || "").endNameShare, 0.005);
-    for (const bad of ["120%", "40px", "0.4"]) assert.equal(pageSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
+    for (const bad of ["120%", "40px", "0.4"]) assert.equal(chartSizes(readCssTokens((n) => ({ "--psu-chart-axis-name-max": bad })[n] || "")).endNameShare, SIZES.endNameShare, bad);
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };
     const o = buildOption(props, {});

@@ -22,10 +22,10 @@ function ConvertTo-UDEventCalendarResource {
     $resources = foreach ($item in $items) {
         if ($item -is [string]) { [pscustomobject]@{ id = $item; title = $item; group = '' }; continue }
         foreach ($row in (ConvertTo-PSUComponentData -InputObject $item)) {
-            $id = Get-UDEventCalendarField -Row $row -Map 'Id'
+            $id = Get-PSUComponentField -Row $row -Map 'Id'
             if ($null -eq $id -or '' -eq $id) { continue }
-            $title = Get-UDEventCalendarField -Row $row -Map 'Title'
-            [pscustomobject]@{ id = [string]$id; title = if ($title) { [string]$title } else { [string]$id }; group = [string](Get-UDEventCalendarField -Row $row -Map 'Group') }
+            $title = Get-PSUComponentField -Row $row -Map 'Title'
+            [pscustomobject]@{ id = [string]$id; title = if ($title) { [string]$title } else { [string]$id }; group = [string](Get-PSUComponentField -Row $row -Map 'Group') }
         }
     }
     , @($resources)

@@ -1,6 +1,6 @@
 @{
     RootModule        = 'PowerShellUniversal.Component.Survey.psm1'
-    ModuleVersion     = '0.1.0'
+    ModuleVersion     = '0.1.1'
     GUID              = '1b62a196-7a44-45da-982c-0490c7032450'
     Author            = 'eizedev'
     CompanyName       = 'eizedev'

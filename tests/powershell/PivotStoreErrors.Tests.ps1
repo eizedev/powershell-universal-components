@@ -72,4 +72,91 @@ Describe 'What a reader reads when the store fails' {
         $answer.error | Should -Be $script:failedText
         $answer.error | Should -Not -Match 'no/such/folder'
     }
+
+    It 'a store of the app: an error of <Name> stays in the log' -ForEach @(
+        @{ Name = 'a cmdlet that ends with a RuntimeException'; Save = { Stop-WithRuntimeError } }
+        @{ Name = 'a cmdlet that ends with an InvalidOperationException'; Save = { Stop-WithInvalidOperation } }
+        @{ Name = 'PowerShell itself'; Save = { $missing = $null; $missing.Save('store-host') } }
+        @{ Name = 'a cmdlet, thrown on'; Save = { try { Stop-WithRuntimeError } catch { throw $_ } } }
+        @{ Name = 'a cmdlet, its exception thrown on'; Save = { try { Stop-WithRuntimeError } catch { throw $_.Exception } } }
+        @{ Name = 'PowerShell itself, thrown on'; Save = { try { $missing = $null; $missing.Save('store-host') } catch { throw } } }
+        @{ Name = 'a throw without a text'; Save = { throw } }
+        @{ Name = 'an empty text'; Save = { throw '' } }
+        @{ Name = 'a blank text'; Save = { throw ' ' } }
+        @{ Name = 'a number'; Save = { throw 5 } }
+        @{ Name = 'an exception object'; Save = { throw [System.InvalidOperationException]::new('store-host refused') } }
+        @{ Name = 'a variable that is not set'; Save = { Set-StrictMode -Version 3; $storehost } }
+        @{ Name = 'a program, thrown on'; Save = { throw [System.Management.Automation.ErrorRecord]::new([System.Management.Automation.RemoteException]::new('store-host'), 'NativeCommandError', 'NotSpecified', 'store-host') } }
+    ) {
+        function global:Stop-WithRuntimeError {
+            [CmdletBinding()] param()
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.Management.Automation.RuntimeException]::new('store-host refused'), 'Test', 'NotSpecified', $null))
+        }
+        function global:Stop-WithInvalidOperation {
+            [CmdletBinding()] param()
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new('store-host refused'), 'Test', 'NotSpecified', $null))
+        }
+        try {
+            $store = New-UDPivotTemplateStore -Get { } -Save $Save -Delete { }
+            $report = New-UDPivotReport -Id 'tickets5' -Data $script:rows -TemplateStore $store -UserName 'alex' -Roles 'Reader'
+            $answer = Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onSaveTemplate) -Action Save -EventData @{ name = 'Overview'; view = $script:view } -UserName 'alex' -Roles 'Reader' -WarningVariable logged -WarningAction SilentlyContinue
+            $answer.error | Should -Be $script:failedText
+            "$logged" | Should -Match 'Save failed'
+        }
+        finally { Remove-Item -Path Function:\Stop-WithRuntimeError, Function:\Stop-WithInvalidOperation }
+    }
+
+    It 'a store of the app: a refusal that is thrown on still reaches the reader' {
+        $store = New-UDPivotTemplateStore -Get { } -Save { try { throw 'Not on weekends.' } catch { throw } } -Delete { }
+        $report = New-UDPivotReport -Id 'tickets6' -Data $script:rows -TemplateStore $store -UserName 'alex' -Roles 'Reader'
+        (Invoke-UDPivotTemplateRequest -Key (& $script:keyOf $report.onSaveTemplate) -Action Save -EventData @{ name = 'Overview'; view = $script:view } -UserName 'alex' -Roles 'Reader').error | Should -Be 'Not on weekends.'
+    }
+}
+
+Describe 'Error texts with values from data' {
+    It 'hold no angle brackets: <Name>' -ForEach @(
+        @{ Name = 'a view name'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -Templates @(@{ Name = '<b>Weekly</b>'; View = 'no view' }) }; Text = '*?b?Weekly?/b?*' }
+        @{ Name = 'a view name with a wrong scope'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -Templates @(@{ Name = '<b>Weekly</b>'; View = $script:view; Scope = 'team' }) }; Text = '*?b?Weekly?/b?*Scope must be*' }
+        @{ Name = 'a column name'; Run = { New-UDPivotReport -Id 't' -Data @([pscustomobject]@{ '<b>Team</b>' = 1 }) -ExportData -ExportDataColumn 'Hours' }; Text = '*?b?Team?/b?*' }
+        @{ Name = 'a property of a broken view'; Run = { ConvertFrom-UDPivotView -InputObject '{"<b>x</b>": tru }' }; Text = 'Pivot view: not valid JSON*' }
+        @{ Name = 'a key of a view file, twice'; Run = { ConvertFrom-UDPivotViewFile -InputObject '{"<b>x</b>":1,"<B>x</b>":2}' }; Text = 'View file: could not be read*?b?x?/b?*' }
+        @{ Name = 'a key of a view file in -Templates'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -Templates @(@{ File = '{"<b>x</b>":1,"<B>x</b>":2}' }) }; Text = '-Templates, "entry 1": *?b?x?/b?*' }
+        @{ Name = 'a field of -FieldDefaults'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -FieldDefaults @{ '<b>Team</b>' = @{ Label = 1 } } }; Text = '*?b?Team?/b?*' }
+        @{ Name = 'a name of -ExportDataColumn'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -ExportData -ExportDataColumn '<b>Team</b>' }; Text = '*?b?Team?/b?*' }
+        @{ Name = 'a view file that is no JSON'; Run = { ConvertFrom-UDPivotViewFile -InputObject '<html>' }; Text = 'View file: not valid JSON*' }
+        @{ Name = 'a key of -FieldDefaults'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -FieldDefaults @{ Team = @{ '<b>x</b>' = 1 } } }; Text = '*unknown key "?b?x?/b?"*' }
+        @{ Name = 'a field of -FieldDescriptions'; Run = { New-UDPivotReport -Id 't' -Data $script:rows -FieldDescriptions @{ '<b>Team</b>' = 1 } }; Text = '*?b?Team?/b?*' }
+        @{ Name = 'an answer of the server'; Run = { throw (& $script:module { New-UDPivotError -Id PivotServerError -Message 'No source <b>orders</b>' }) }; Text = 'No source ?b?orders?/b?' }
+    ) {
+        $problem = $null
+        try { $null = & $Run } catch { $problem = $_.Exception.Message }
+        $problem | Should -BeLike $Text
+        $problem | Should -Not -Match '[<>]'
+    }
+}
+
+Describe 'Counts of a server' {
+    BeforeAll {
+        $script:signIn = @{ Uri = 'https://reports.example.com/api/v1'; Token = 'static-token-0123456789' }
+        $script:answer = {
+            param([string]$Json)
+            $content = [System.Text.Encoding]::UTF8.GetBytes($Json)
+            Mock -ModuleName PowerShellUniversal.Component.Pivot Invoke-UDPivotRestCall { [pscustomobject]@{ StatusCode = 200; Headers = @{}; Content = $content } }.GetNewClosure()
+        }
+    }
+
+    It 'stay empty in Get-UDPivotSource when they are no number' {
+        & $script:answer '{"sources":[{"id":"sales","title":"Sales","rows":"<b>many</b>"}],"data":{"maxBytes":"<b>much</b>"}}'
+        $source = Get-UDPivotSource @script:signIn
+        $source.Id | Should -Be 'sales'
+        $source.Rows | Should -BeNullOrEmpty
+        $source.DataMaxBytes | Should -BeNullOrEmpty
+    }
+
+    It 'stay empty in Invoke-UDPivotReport -AsLink when they are no number' {
+        & $script:answer '{"ok":true,"output":{"url":"https://reports.example.com/downloads/a"},"summary":{"rows":"<b>many</b>"}}'
+        $link = Invoke-UDPivotReport @script:signIn -Engine Rest -Source 'sales' -View $script:view -AsLink
+        $link.Url | Should -Be 'https://reports.example.com/downloads/a'
+        $link.Rows | Should -BeNullOrEmpty
+    }
 }

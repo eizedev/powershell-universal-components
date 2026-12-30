@@ -27,6 +27,9 @@ Chosen option: one copy in `shared/`, built into each module.
   a runtime dependency between modules (#9).
 - `shared/powershell/` is copied into each built module's `Private/` by `build/Copy-SharedCode.ps1`,
   which also writes `Private/SHARED.txt` with the hashes of what was copied (#66).
+- `shared/css/base-values.css`, the default look several modules have in common, is written into their
+  stylesheets by `build/base-values.js` and committed there, under each module's own token names. Two
+  modules with different versions of it can stand on one page.
 - Code moves into `shared/` only once a second module needs it (#66).
 
 The reason recorded in AGENTS.md since #66 and in `build/webpack.base.cjs`: each module stays

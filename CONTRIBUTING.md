@@ -39,13 +39,15 @@ npm ci
 npm run lint
 npm test
 npm run growth
+npm run standard
 pwsh ./build/Invoke-ScriptAnalysis.ps1
 pwsh -c 'Invoke-Pester -Path tests/powershell'
 ```
 
 When `npm run growth` reports that something shrank, lower the baseline in the same pull request with
 `node build/growth.js --update`. When it reports growth, [AGENTS.md](AGENTS.md#commands) says what
-you may raise yourself and what a maintainer decides.
+you may raise yourself and what a maintainer decides. `npm run standard` holds the modules against the
+[module standard](docs/development/module-standard.md#check-a-module), which says what to do with a gap.
 
 Then, depending on what you changed:
 
@@ -71,6 +73,13 @@ Then, depending on what you changed:
 
 ## Dependencies
 
+- A package new to this repository starts with its newest stable version, also when that is a new major
+  version. Look it up when you add it.
+- Before you build on it, search the library's issues, release notes and documentation for known problems
+  in that version: a security hole, or a defect that breaks something the module needs. Only such a
+  problem, another rule of this section or a limit of PSU such as React 18 is a reason for an older version.
+  The pull request names it.
+- Dependabot proposes an update once it is seven days old. An update you make yourself can be newer.
 - Check the licence of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced. Maintainers check the same for every
@@ -86,7 +95,9 @@ Maintainers give each new issue the label of the module its form names, and a mi
 ## Adding a module
 
 Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`. Reuse
-`shared/` instead of copying code. A new module needs:
+`shared/` instead of copying code. What it offers app authors and readers:
+[Module standard](docs/development/module-standard.md). `./build/New-Module.ps1` creates it with its demo module, and
+enters both in the build matrix and the forms. A new module needs:
 
 - a README, a CHANGELOG, an example app and tests
 - an entry in the build matrix of `.github/workflows/ci.yml` (`tests/js/ci.test.js` checks it)
@@ -94,6 +105,8 @@ Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type
   templates (`tests/js/issue-forms.test.js` checks the choice)
 - its pages in `nav` and in one `llmstxt` section of `zensical.toml`
 - a link on the docs start page and in the root README
+- a film in the root README, with its app in `examples/` and its scene in `docs/site/films/scenes.mjs`
+  ([how to record it](docs/development/index.md#this-site)). If you cannot record it, say so in the pull request
 
 ## Releasing a module
 

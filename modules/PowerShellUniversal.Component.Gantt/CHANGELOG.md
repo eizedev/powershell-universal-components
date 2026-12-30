@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to PowerShellUniversal.Component.Gantt. Format:
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+
+- No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
+- The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
+- The default colours, sizes and spacing it has in common with other modules now come from one shared file.
+- In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
+
+### Fixed
+
+- The XLSX export makes only date values and texts such as `2026-11-03` dates. `Phase 2` in a `-Fields` column and dates before March 1900 stay text ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
+- Blank text, `0x1F`, numbers with more than 15 digits and `007` stay text in the exports of a `-Fields` column of numbers ([#586](https://github.com/eizedev/powershell-universal-components/issues/586)).
+
+## [0.1.0] - 2026-12-26
+
+### Added
+
+- `New-UDGantt`: a Gantt chart and roadmap with a detail panel, search, export and editing ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+- `ConvertTo-UDGanttData`: tasks from SQL, REST or PowerShell ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+- `Set-UDGanttData`: new tasks for a chart on the page ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Gantt-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Gantt-v0.1.0

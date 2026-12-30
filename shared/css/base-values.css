@@ -1,0 +1,98 @@
+/*
+ * The default look the modules share, once per theme. `node build/base-values.js` writes the values a module
+ * uses into its stylesheet, under the module's own names (--psu-default-gantt-text), so each module stays
+ * installable on its own. No bundle loads this file. A name stands here when it means the same in every module.
+ */
+
+/* ---- light, and what is the same in both themes ------------------------------------------------ */
+:root {
+    /* the ground a component stands on: in dark the grey of PSU's cards */
+    --psu-default-background: #ffffff;
+    /* a toolbar's band on it */
+    --psu-default-surface: #f5f6f8;
+    --psu-default-surface-hover: #eaecef;
+    --psu-default-hover: #f3f5f8;
+    /* what the reader fills in, and the place of a picture that loads */
+    --psu-default-field: #f5f6f8;
+    --psu-default-text: rgba(0, 0, 0, 0.87);
+    --psu-default-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-border: #e0e0e0;
+    --psu-default-border-strong: #c4c4c4;
+    --psu-default-accent: #1976d2;
+    /* text and icons on an accent fill, such as the active view */
+    --psu-default-on-accent: #ffffff;
+    --psu-default-danger: #c62828;
+    --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    /* the colours of entry types, by position */
+    --psu-default-type-1: #1769aa;
+    --psu-default-type-2: #b45309;
+    --psu-default-type-3: #2f7d55;
+    --psu-default-type-4: #57606a;
+    --psu-default-type-5: #7b4fb0;
+    --psu-default-type-6: #0f7c86;
+    --psu-default-type-7: #a3364a;
+    --psu-default-type-8: #6b6b16;
+    --psu-default-type-9: #375a9e;
+    --psu-default-type-10: #8a5a2b;
+    --psu-default-type-11: #5b6f82;
+    --psu-default-type-12: #9b4d96;
+    /* sizes in pixels, as pivotkit's, so they do not grow with a page's root font size */
+    --psu-default-font-size: max(14px, 1em);
+    --psu-default-font-size-small: 13px;
+    --psu-default-font-size-title: 18px;
+    --psu-default-line-height: 1.5;
+    --psu-default-weight-strong: 600;
+    --psu-default-radius: 8px;
+    --psu-default-radius-small: 4px;
+    /* chips, lighter than the buttons */
+    --psu-default-filter-radius: 999px;
+    --psu-default-space-1: 4px;
+    --psu-default-space-2: 8px;
+    --psu-default-space-3: 12px;
+    --psu-default-space-4: 16px;
+    --psu-default-control-height: 36px;
+    --psu-default-touch-size: 44px;
+    --psu-default-icon-size: 16px;
+    --psu-default-swatch-size: 0.75em;
+    --psu-default-line-width: 1px;
+    --psu-default-focus-width: 2px;
+    --psu-default-selected-width: 2px;
+    --psu-default-scrollbar-size: 8px;
+    --psu-default-panel-width: 340px;
+    --psu-default-label-width: 6em;
+    /* the search field: its width where the row has room, and how far it shrinks and grows */
+    --psu-default-search-width: 22em;
+    --psu-default-search-min-width: 10em;
+    --psu-default-search-max-width: 28em;
+    /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
+    --psu-default-enlarged-layer: 1250;
+}
+
+/* ---- dark --------------------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+    --psu-default-background: #1f1f1f;
+    --psu-default-surface: #262626;
+    --psu-default-surface-hover: #333333;
+    --psu-default-hover: #303030;
+    --psu-default-field: #2a2a2a;
+    --psu-default-text: rgba(255, 255, 255, 0.87);
+    --psu-default-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-border: #3a3a3a;
+    --psu-default-border-strong: #535353;
+    --psu-default-accent: #90caf9;
+    --psu-default-on-accent: #0b1a2b;
+    --psu-default-danger: #ef9a9a;
+    --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --psu-default-type-1: #5aa9e6;
+    --psu-default-type-2: #f0a04b;
+    --psu-default-type-3: #5cc58e;
+    --psu-default-type-4: #a0aab4;
+    --psu-default-type-5: #b893e8;
+    --psu-default-type-6: #4fc3cf;
+    --psu-default-type-7: #ec8a9c;
+    --psu-default-type-8: #c9c96a;
+    --psu-default-type-9: #8aa8e6;
+    --psu-default-type-10: #d4a373;
+    --psu-default-type-11: #9fb3c6;
+    --psu-default-type-12: #da99d4;
+}

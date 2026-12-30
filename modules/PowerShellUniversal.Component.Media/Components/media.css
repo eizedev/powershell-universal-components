@@ -8,27 +8,50 @@
  * The resolved values are --udmd-*.
  */
 
-/* ---- PSU's defaults, light --------------------------------------------------------------------- */
+/* base values for .udmd as --psu-default-media-*: written by `node build/base-values.js`, change nothing here */
 .udmd {
-    --psu-default-media-accent: #1976d2;
+    --psu-default-media-surface: #f5f6f8;
+    --psu-default-media-field: #f5f6f8;
     --psu-default-media-text: rgba(0, 0, 0, 0.87);
     --psu-default-media-muted: rgba(0, 0, 0, 0.62);
-    --psu-default-media-border: #dcdfe4;
-    --psu-default-media-surface: #ffffff;
-    --psu-default-media-field: #f1f3f5;
+    --psu-default-media-border: #e0e0e0;
+    --psu-default-media-accent: #1976d2;
+    --psu-default-media-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-media-font-size: max(14px, 1em);
+    --psu-default-media-font-size-small: 13px;
+    --psu-default-media-font-size-title: 18px;
+    --psu-default-media-line-height: 1.5;
+    --psu-default-media-radius: 8px;
+    --psu-default-media-space-1: 4px;
+    --psu-default-media-space-2: 8px;
+    --psu-default-media-space-3: 12px;
+    --psu-default-media-space-4: 16px;
+    --psu-default-media-icon-size: 16px;
+    --psu-default-media-line-width: 1px;
+}
+:root[data-theme="dark"] .udmd {
+    --psu-default-media-surface: #262626;
+    --psu-default-media-field: #2a2a2a;
+    --psu-default-media-text: rgba(255, 255, 255, 0.87);
+    --psu-default-media-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-media-border: #3a3a3a;
+    --psu-default-media-accent: #90caf9;
+    --psu-default-media-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+/* end of the base values */
+
+/* ---- the module's own defaults, light --------------------------------------------------------- */
+.udmd {
+    --psu-default-media-surface: #ffffff; /* own: the ground of the card, no toolbar */
     --psu-default-media-good: #2e7d32;
     --psu-default-media-bad: #c62828;
     /* the same in both modes */
     /* behind text and controls that stand over a picture */
     --psu-default-media-overlay: rgba(0, 0, 0, 0.72);
     --psu-default-media-on-overlay: #ffffff;
-    /* of a card outside PSU's own Paper */
-    --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24); /* own: the card lies on the page as PSU's Paper does */
     /* how much of a colour the ground behind an icon, a change and a number under the mouse takes */
     --psu-default-media-tint: 8%;
-    --psu-default-media-font-size: 14px;
-    --psu-default-media-font-size-small: 12px;
-    --psu-default-media-font-size-title: 18px;
     /* the number of New-UDNumber; -Size makes it smaller or larger */
     --psu-default-media-font-size-number: 32px;
     --psu-default-media-font-size-number-small: 22px;
@@ -37,15 +60,9 @@
     --psu-default-media-font-weight-number: 600;
     /* the widest digit, as a part of the font size: makes a long number fit its card */
     --psu-default-media-digit-width: 0.62;
-    --psu-default-media-line-height: 1.4;
     --psu-default-media-line-height-number: 1.15;
-    --psu-default-media-radius: 4px;
-    --psu-default-media-space-1: 4px;
-    --psu-default-media-space-2: 8px;
-    --psu-default-media-space-3: 12px;
-    --psu-default-media-space-4: 16px;
     --psu-default-media-control-size: 36px;
-    --psu-default-media-icon-size: 20px;
+    --psu-default-media-icon-size: 20px; /* own: seen over pictures */
     /* the icon beside a number */
     --psu-default-media-icon-size-number: 20px;
     --psu-default-media-dot-size: 8px;
@@ -65,8 +82,7 @@
     --psu-default-media-thumbnail-width: 96px;
     /* the narrowest column of New-UDNumberGroup */
     --psu-default-media-column: 200px;
-    /* the divider of two pictures */
-    --psu-default-media-line-width: 2px;
+    --psu-default-media-line-width: 2px; /* own: the line between two pictures */
     --psu-default-media-line-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
     /* the ring around what has the focus, and around the current small picture */
     --psu-default-media-ring-width: 2px;
@@ -84,14 +100,10 @@
     color-scheme: light;
 }
 
-/* ---- PSU's defaults, dark ---------------------------------------------------------------------- */
+/* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udmd {
-    --psu-default-media-accent: #90caf9;
-    --psu-default-media-text: rgba(255, 255, 255, 0.87);
-    --psu-default-media-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-media-border: #3a3a3a;
-    --psu-default-media-surface: #1f1f1f;
-    --psu-default-media-field: #2a2a2a;
+    --psu-default-media-shadow: 0 1px 3px rgba(0, 0, 0, 0.24); /* own: the card lies on the page as PSU's Paper does */
+    --psu-default-media-surface: #1f1f1f; /* own: the ground of the card, no toolbar */
     --psu-default-media-good: #81c784;
     --psu-default-media-bad: #ef9a9a;
     color-scheme: dark;

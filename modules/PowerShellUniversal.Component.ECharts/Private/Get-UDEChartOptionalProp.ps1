@@ -10,14 +10,16 @@ function Get-UDEChartOptionalProp {
         New-UDEChart's $PSBoundParameters.
     .PARAMETER Data
         The converted rows (the data prop), which -ColorMap is checked against.
+    .PARAMETER Cmdlet
+        New-UDEChart's $PSCmdlet, whose error a wrong -TooltipMode is.
     .EXAMPLE
-        $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data']
+        $props += Get-UDEChartOptionalProp -Bound $PSBoundParameters -Data $props['data'] -Cmdlet $PSCmdlet
     .OUTPUTS
         System.Collections.Hashtable: the props to add.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)][System.Collections.IDictionary]$Bound, [AllowNull()][object]$Data)
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Bound, [AllowNull()][object]$Data, [Parameter(Mandatory)][System.Management.Automation.PSCmdlet]$Cmdlet)
     $props = @{}
     # DataLabels: unset means the chart type's default (pie shows labels, bars do not)
     if ($Bound.ContainsKey('DataLabels')) { $props['dataLabels'] = [bool]$Bound['DataLabels'] }
@@ -45,7 +47,10 @@ function Get-UDEChartOptionalProp {
     foreach ($name in 'LightTheme', 'DarkTheme') {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = ConvertTo-UDEChartTheme -Theme $Bound[$name] }
     }
-    if ($Bound.ContainsKey('TooltipMode')) { $props['tooltipMode'] = ConvertTo-UDEChartTooltipMode -TooltipMode $Bound['TooltipMode'] }
+    if ($Bound.ContainsKey('TooltipMode')) {
+        Assert-UDEChartTooltipMode -TooltipMode $Bound['TooltipMode'] -Cmdlet $Cmdlet
+        $props['tooltipMode'] = ConvertTo-UDEChartTooltipMode -TooltipMode $Bound['TooltipMode']
+    }
     if ($null -ne $Bound['TrendStyle']) { $props['trendStyle'] = ConvertTo-UDEChartStyle -Group trend -Style $Bound['TrendStyle'] }
     if ($null -ne $Bound['ParetoStyle']) { $props['paretoStyle'] = ConvertTo-UDEChartStyle -Group pareto -Style $Bound['ParetoStyle'] }
     if ($Bound.ContainsKey('EmptyText')) { $props['emptyText'] = $Bound['EmptyText'] }

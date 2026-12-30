@@ -59,8 +59,8 @@ New-UDButton -Id 'request-access' -Text 'Request access' -OnClick { Show-UDToast
 and totals, as a CSV or JSON file. It is off by default. It also gives the drill-down panel its Export
 menu. `-ExportDataColumn` keeps these files, and the drill-down panel's copies and files, to the
 columns it names (matched without regard to case, checked against the columns of the first row); a
-name that is no column of `-Data` is an error, so a typo never widens the export. The explanation next
-to Source data then names those columns.
+name that is no column of `-Data` is an error, so a typo never widens the export. The explanation of
+**All rows as CSV for Excel** then names those columns.
 
 !!! warning "-ExportDataColumn is no access control"
     It narrows two kinds of download, nothing else. The field list, the drill-down panel itself, the
@@ -73,8 +73,8 @@ to Source data then names those columns.
 
 What each part hands out:
 
-- **Export** (**Excel workbook**, **Table as CSV for Excel**, **Table as CSV, unchanged**, **HTML report**,
-  **Print**, **Chart image**): the result shown: groups, totals, the chart.
+- **Export** (**Excel workbook**, **CSV for Excel**, **CSV, unchanged**, **HTML report**, **Print**,
+  **Chart as image**, **Chart as SVG**): the result shown: groups, totals, the chart.
 - **Drill-down**: up to 1,000 rows behind a clicked value (all rows behind the grand total); the panel
   shows every column. Its Export menu (copies and files) is there with `-ExportData`, holding only the
   columns of `-ExportDataColumn`, or with `-DrillDownExport`, holding every column; without
@@ -92,18 +92,19 @@ the JSON: `--data <data>.json`.
 
 ## Each CSV twice: for Excel and unchanged { #csv-twice }
 
-Export, Source data and the drill-down panel offer each CSV twice:
+Export, Source data and the drill-down panel offer each CSV twice. In the Export menu they open under **CSV** and
+**All rows**:
 
 | Entry | For | Texts |
 | --- | --- | --- |
-| **Table as CSV for Excel**, **All rows as CSV for Excel**, **Download CSV for Excel** | a spreadsheet | a `'` before what a spreadsheet could run as a formula: `@anna` becomes `'@anna` |
-| **Table as CSV, unchanged**, **All rows as CSV, unchanged**, **Download CSV, unchanged** | a database or another program | as they are |
+| **CSV for Excel**, **All rows as CSV for Excel**, **Download CSV for Excel** | a spreadsheet | a `'` before what a spreadsheet could run as a formula: `@anna` becomes `'@anna` |
+| **CSV, unchanged**, **All rows as CSV, unchanged**, **Download CSV, unchanged** | a database or another program | as they are |
 
 Source data differs in one more way: for Excel it is written as `-Locale` writes it, `;` and `1234,5` in German,
 with `2026-07-03 08:15:00`; unchanged it has `,`, `1234.5` and `2026-07-03T08:15:00` in every language.
 The name of an unchanged file ends in `-unchanged`.
 
-`-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel are then called **Table as CSV**,
+`-NoUnchangedCsv` leaves the unchanged entries out; the ones for Excel are then called **CSV**,
 **All rows as CSV** and **Download CSV**. Set it where readers open every CSV in a spreadsheet or the
 data holds text from strangers, such as a ticket's subject. It is no access control: the texts are in
 the browser either way. More: pivotkit's
@@ -136,6 +137,7 @@ The report adapts to its own width, to touch screens and to a low window by itse
 | A touch screen | Every button and menu row is at least 44 by 44 pixels. The toolbar, the tabs and the chips are taller, so the table has about a seventh less room on a phone. |
 | Below 600 pixels of height (820 in the narrow layout) | The zones start folded into one line under **Fields in the report**; that heading opens them. A report with no field placed starts with them open unless `-Zones` says otherwise. |
 | The open zones | About 150 pixels in the 2×2 grid of a wide report, more where their text wraps. Where the area next to the field list is narrower than 640 pixels, they stand in one column and take about 390. With `-Zones Open`, give the report about 700 pixels or more, or the table gets only a few rows. |
+| Open zones in one column, in a report with a fixed height | In an empty report, and where a reader or `-Zones Open` opens the zones, a zone without a field takes one line without its hint. There, on a phone, the zones scroll when they leave too little room, and **Show table** or **Show chart** folds them. |
 | Inside a fixed size | The report stays inside its height, in a card of a fixed size too: the table scrolls inside it, however small it gets (measured in a 560-pixel `New-UDCard` on PSU 2026.3.4). |
 | Containers | Inside `New-UDTabs`, `New-UDCard`, `New-UDStack` and expansion panels it fits its container and grows when a hidden tab is shown. |
 

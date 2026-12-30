@@ -33,6 +33,50 @@ jobs:
     steps:
       - run: echo "CI runs for this event."
 
+  changes:
+    # Decides whether the browser tests run. They are skipped when only Markdown changed that the site
+    # does not show (NOT_ON_SITE). Every other file runs them, a page in docs/ too, and a renamed file
+    # counts with both names. They also run when the files cannot be read, or are as many as GitHub lists.
+    # - A pull request: its own files, at most 3000.
+    # - A push to main: every file since the newest green push run, not since the commit before. That
+    #   one can be untested: its run failed, was cancelled or still runs. So a green run, which a release
+    #   needs for its commit, always means that this code passed the browser tests, here or in the run
+    #   it was compared with. GitHub lists at most 300 files of a comparison
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      browser: ${{ steps.files.outputs.browser }}
+    steps:
+      - name: Changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+          NOT_ON_SITE: '^([^/]+|\.github/.+|modules/[^/]+/(README|CHANGELOG|AGENTS))\.md$'
+        run: |
+          changed_files() {
+            if [ -n "$PR" ]; then
+              [ "$CHANGED" -le 3000 ] &&
+                gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)'
+            else
+              tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') &&
+                [ -n "$tested" ] &&
+                gh api "repos/$GITHUB_REPOSITORY/compare/$tested...$GITHUB_SHA" --jq 'if .status == "ahead" and (.files | length) < 300 then .files[] | .filename, (.previous_filename // empty) else error("no complete list of files since the last green run") end'
+            fi
+          }
+          browser=true
+          if files=$(changed_files) &&
+            [ "$(printf '%s\n' "$files" | grep -cvE "$NOT_ON_SITE")" = 0 ]; then
+            browser=false
+          fi
+          echo "browser=$browser" | tee -a "$GITHUB_OUTPUT"
+
   javascript:
     needs: gate
     runs-on: ubuntu-latest
@@ -80,6 +124,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node build/growth.js docs
 
+  standard:
+    needs: gate
+    uses: ./.github/workflows/module-standard.yml
+
   build:
     needs: gate
     runs-on: ubuntu-latest
@@ -87,7 +135,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo"]
+        module: ["PowerShellUniversal.Component.Barcode", "PowerShellUniversal.Component.Barcode.Demo", "PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Gantt", "PowerShellUniversal.Component.Gantt.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,18 +152,30 @@ jobs:
           $built = ./build/Build-Module.ps1 -Module '${{ matrix.module }}'
           if (-not '${{ matrix.module }}'.EndsWith('.Demo')) { ./build/Test-BuiltModule.ps1 -Path $built.FullName }
       # the unit tests that need a module's packages (skipped in the javascript job); here a skip fails
-      - name: ECharts rendering and view handover against the module's echarts package
+      - name: ECharts rendering, view handover and overview against the module's echarts package
         if: matrix.module == 'PowerShellUniversal.Component.ECharts'
-        run: node build/test-without-skips.js tests/js/echarts.test.js tests/js/echarts-view.test.js
+        run: node build/test-without-skips.js tests/js/echarts.test.js tests/js/echarts-view.test.js tests/js/module-state.test.js
       - name: Pivot links, theme and docs labels against the installed pivotkit packages
         if: matrix.module == 'PowerShellUniversal.Component.Pivot'
         run: node build/test-without-skips.js tests/js/pivot-links.test.js tests/js/pivot.test.js tests/js/pivot-docs-labels.test.js
       - name: EventCalendar still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.EventCalendar'
         run: node build/test-without-skips.js tests/js/eventcalendar-upstream.test.js
+      - name: SVAR React Gantt still offers what the Gantt module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Gantt'
+        run: node build/test-without-skips.js tests/js/gantt-upstream.test.js
       - name: Survey form and the showcase's conditions on the module's survey-core, and what the module takes from it (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Survey'
         run: node build/test-without-skips.js tests/js/survey-form.test.js tests/js/survey-answers.test.js tests/js/survey-addresses.test.js tests/js/survey-upstream.test.js tests/js/survey-demo-rows.test.js
+      - name: driver.js still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Tour'
+        run: node build/test-without-skips.js tests/js/tour-upstream.test.js
+      # zxing-wasm, which reads the codes back, is a package of the repository's root
+      - name: Every barcode reads back as what the app wrote, and bwip-js still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.Barcode'
+        run: |
+          npm ci --ignore-scripts
+          node build/test-without-skips.js tests/js/barcode.test.js tests/js/barcode-upstream.test.js
       # needs the module's packages, which only this job installs; selects the Describe "Build-Module.ps1
       # with the pivot module" of tests/powershell/Build-Module.Tests.ps1 by name: pivotkit-core's schema
       # files of the bundle's version, pivotkit-react's tip ids
@@ -155,6 +215,9 @@ jobs:
       # version docs/compatibility.md names; no install scripts, as in the javascript job
       - name: Install pivotkit-server
         run: npm ci --no-audit --no-fund --ignore-scripts --prefix tests/pivotkit-server
+      # the check of the module standard reads a new module with ESLint (NewModule.Tests.ps1)
+      - name: Install the repository's packages
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Pester and PSScriptAnalyzer
         shell: pwsh
         env:
@@ -177,8 +240,10 @@ jobs:
 
   site:
     # the documentation site the browser tests open (Build-Site.ps1 needs pwsh, which the Playwright
-    # image lacks; Zensical with the shared design of eizedev/brand)
-    needs: gate
+    # image lacks; Zensical with the shared design of eizedev/brand). docs.yml builds it on every pull
+    # request, so nothing goes unbuilt when this job is skipped
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -191,7 +256,7 @@ jobs:
       - name: Examples, reference and the charts script
         shell: pwsh
         run: ./docs/site/Build-Site.ps1
-      - uses: eizedev/brand/docs-site@ae6d0e280d55fa03b45730217870275ab27d3fd5 # v1.2.0
+      - uses: eizedev/brand/docs-site@9ed6cf52f6f822a7d12b2862dcde0902696b666f # v1.3.0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -206,7 +271,7 @@ jobs:
     # version must be the one of @playwright/test in package-lock.json; tests/js/ci.test.js checks that.
     needs: site
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -237,20 +302,33 @@ jobs:
 
   done:
     # one check for the whole run, so a new job never has to be named elsewhere: it joins "needs" here.
-    # always(): a skipped job would count as passed
+    # always(): a skipped job would count as passed. Only site and browser may be skipped, and only when
+    # the job changes found that nothing they test changed
     if: always()
-    needs: [gate, javascript, build, powershell, site, browser]
+    needs: [gate, changes, javascript, standard, build, powershell, site, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Check that every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          TEXT_ONLY: ${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}
         run: |
+          skipped=0
           for result in $RESULTS; do
-            if [ "$result" != success ]; then
-              echo "::error::Not every job passed: $RESULTS. A failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
+            if [ "$result" = skipped ]; then
+              skipped=$((skipped + 1))
+            elif [ "$result" != success ]; then
+              echo "::error::Not every job passed: $RESULTS. A failed job says why."
               exit 1
             fi
           done
-          echo "Every job passed."
+          # site and browser are the two; a third skipped job is another one
+          if [ "$TEXT_ONLY" = true ] && [ "$skipped" = 2 ]; then
+            echo "Every other job passed. The browser tests were not needed: only Markdown outside the site changed."
+          elif [ "$skipped" = 0 ]; then
+            echo "Every job passed."
+          else
+            echo "::error::A job was skipped: $RESULTS. On a Dependabot pull request it needs the label run-ci."
+            exit 1
+          fi

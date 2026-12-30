@@ -14,6 +14,14 @@ followed by a pivot module release that pins the new pivotkit versions.
 
 ### 1. The release pull request
 
+A maintainer collects the changes of a release on a local branch `release/<Module>-x.y.z`, one commit
+per change, and has the finished branch reviewed as a whole. It can hold a component module and its
+showcase app. After the walk of step 2 it goes up as one draft pull request; a later fix is a commit
+of its own. When the branch conflicts with `main`, the maintainer builds it anew on `main` and opens a
+new pull request. A contributor's pull request is merged by itself and does not wait for a release.
+
+The branch also prepares the version:
+
 - In the module's `CHANGELOG.md`, move the entries from `[Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
   Pick the version by [Versioning](../versioning.md). A prerelease (`x.y.z-rc1`) also sets
   `Prerelease` in the manifest's `PSData`.
@@ -32,35 +40,35 @@ followed by a pivot module release that pins the new pivotkit versions.
       section of their own for that version, in place of the module's section for the minor before.
     - A new minor version without breaks: remove the module's section for the minor before.
     - A patch release: nothing moves.
-- Merge the pull request.
 
 ### 2. Walk through the docs with the built module
 
-Build the module from the merge commit (`./build/Build-Module.ps1`, or the zip of a
-[trial run](#trial-run)) and install it on a PSU instance. Follow
-[Getting started](../getting-started.md) and the module's overview page as written. Have someone who
-did not write them review the docs and the built module against the release. For the pivot module,
+Do this before the upload. Build the module from the finished branch (`./build/Build-Module.ps1`) and
+install it on a PSU instance. Follow
+[Getting started](../getting-started.md) and the module's overview page as written. The review of
+the branch covers these pages and the built module too. For the pivot module,
 test the whole chain: an identity provider, pivotkit-server and pivotkit-mcp behind the PSU instance,
 with the browser tests on PSU ([Development](index.md#browser-tests-on-psu)). Fix what does not run
-before you tag: a published version cannot be changed. Then set, in the PowerShell Universal row's
-"Tested with" in [Compatibility](../compatibility.md), the version of the line the walk ran on (2026.2 or
-2026.3) to that PSU version. Like a fix, it lands before the tag, and step 3 tags its merge commit.
+before the merge: a published version cannot be changed.
 
-**Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark:
+For a minor or first release, the walk runs on the newest line of PSU, and the line before it gets the short check. For a
+patch release, it runs on the newest line in the module's row. Then set the lines and the tested versions of that row in [Compatibility](../compatibility.md#psu), on the same branch:
 
-- The first picture shows at first sight what the module is good for: something PSU does not do out of the box.
-- Each view that opens after a click and belongs to what the module adds has a picture, such as a gallery in
-  full size, a playing video or a panel with details. Rather one picture too many than one missing.
-- What works only in motion, such as a number that rolls, is never the first picture.
-- The pictures of the README, the start page and the module's overview show no code and nothing of the
-  documentation site. A picture of an app shows its whole window.
+- **Minor or first release:** the two newest lines. A line that goes is a breaking change, with its entries in the changelog
+  and in [Upgrading](../upgrading.md) (step 1).
+- **Patch release:** the lines stay. To add the newest line, do the walk on it too.
 
-How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the tag.
+**Look at the module as a newcomer.** Open the README, the docs start page and every page of the module, light and dark.
+Hold the pictures against [the module standard](module-standard.md#9-complete-when-it-ships).
+How to take them: [This site](index.md#this-site). A maintainer approves the pictures before the merge.
+
+A maintainer merges the pull request with "Rebase and merge", which keeps the commits. That merge
+decides on the release.
 
 ### 3. Tag
 
-Wait until CI has passed for the merge commit on `main`. The release needs that green CI run and
-fails otherwise; re-run it once CI is green. Then tag the merge commit:
+Wait until CI has passed on `main` for the newest commit the pull request brought there, the release commit. The release needs that green CI run and
+fails otherwise; re-run it once CI is green. Then tag the release commit:
 
 ```bash
 git tag <Module>-vx.y.z && git push origin <Module>-vx.y.z

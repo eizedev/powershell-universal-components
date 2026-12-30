@@ -1,0 +1,105 @@
+{
+  "library": "echarts",
+  "groups": [
+    {
+      "name": "Chart types",
+      "parts": [
+        { "name": "BarChart", "state": "parameter", "parameter": "-Type bar, waterfall, histogram, radialbar, pareto" },
+        { "name": "LineChart", "state": "parameter", "parameter": "-Type line, area, step, bump" },
+        { "name": "PieChart", "state": "parameter", "parameter": "-Type pie, donut" },
+        { "name": "ScatterChart", "state": "parameter", "parameter": "-Type scatter, strip, events" },
+        { "name": "HeatmapChart", "state": "parameter", "parameter": "-Type heatmap, calendar" },
+        { "name": "BoxplotChart", "state": "parameter", "parameter": "-Type boxplot" },
+        { "name": "CandlestickChart", "state": "parameter", "parameter": "-Type candlestick" },
+        { "name": "GaugeChart", "state": "parameter", "parameter": "-Type gauge" },
+        { "name": "RadarChart", "state": "parameter", "parameter": "-Type radar" },
+        { "name": "FunnelChart", "state": "parameter", "parameter": "-Type funnel" },
+        { "name": "SankeyChart", "state": "parameter", "parameter": "-Type sankey" },
+        { "name": "TreemapChart", "state": "parameter", "parameter": "-Type treemap" },
+        { "name": "SunburstChart", "state": "parameter", "parameter": "-Type sunburst" },
+        { "name": "TreeChart", "state": "parameter", "parameter": "-Type tree" },
+        { "name": "GraphChart", "state": "parameter", "parameter": "-Type graph" },
+        { "name": "ChordChart", "state": "parameter", "parameter": "-Type chord" },
+        { "name": "ParallelChart", "state": "parameter", "parameter": "-Type parallel" },
+        { "name": "ThemeRiverChart", "state": "parameter", "parameter": "-Type themeriver" },
+        { "name": "CustomChart", "state": "parameter", "parameter": "-Type gantt" },
+        { "name": "EffectScatterChart", "state": "options" },
+        { "name": "PictorialBarChart", "state": "options" },
+        { "name": "LinesChart", "state": "later", "issue": "https://github.com/eizedev/powershell-universal-components/issues/5" },
+        { "name": "MapChart", "state": "later", "issue": "https://github.com/eizedev/powershell-universal-components/issues/5" }
+      ]
+    },
+    {
+      "name": "Coordinate systems",
+      "parts": [
+        { "name": "GridComponent", "state": "parameter", "parameter": "-X, -Y" },
+        { "name": "GridSimpleComponent", "state": "out", "why": "part of GridComponent" },
+        { "name": "PolarComponent", "state": "parameter", "parameter": "-Type polar, radialbar" },
+        { "name": "RadarComponent", "state": "parameter", "parameter": "-Type radar" },
+        { "name": "ParallelComponent", "state": "parameter", "parameter": "-Type parallel" },
+        { "name": "SingleAxisComponent", "state": "parameter", "parameter": "-Type themeriver" },
+        { "name": "CalendarComponent", "state": "parameter", "parameter": "-Type calendar" },
+        { "name": "MatrixComponent", "state": "parameter", "parameter": "-Type matrix" },
+        { "name": "GeoComponent", "state": "later", "issue": "https://github.com/eizedev/powershell-universal-components/issues/5" }
+      ]
+    },
+    {
+      "name": "Around the chart",
+      "parts": [
+        { "name": "TitleComponent", "state": "parameter", "parameter": "-Title, -Subtitle" },
+        { "name": "LegendComponent", "state": "parameter", "parameter": "-Legend" },
+        { "name": "LegendPlainComponent", "state": "parameter", "parameter": "-LegendType Plain" },
+        { "name": "LegendScrollComponent", "state": "parameter", "parameter": "-LegendType Scroll" },
+        { "name": "TooltipComponent", "state": "parameter", "parameter": "-TooltipMode, -TooltipColumns, -TooltipTemplate" },
+        { "name": "AxisPointerComponent", "state": "options" },
+        { "name": "ToolboxComponent", "state": "parameter", "parameter": "-NoToolbar" },
+        { "name": "DataZoomComponent", "state": "parameter", "parameter": "-Zoom" },
+        { "name": "DataZoomInsideComponent", "state": "parameter", "parameter": "-Zoom Inside" },
+        { "name": "DataZoomSliderComponent", "state": "parameter", "parameter": "-Zoom Slider" },
+        { "name": "BrushComponent", "state": "parameter", "parameter": "-Brush" },
+        { "name": "MarkLineComponent", "state": "parameter", "parameter": "-MarkLine" },
+        { "name": "MarkPointComponent", "state": "parameter", "parameter": "-MarkPoint" },
+        { "name": "MarkAreaComponent", "state": "parameter", "parameter": "-MarkArea" },
+        { "name": "VisualMapComponent", "state": "parameter", "parameter": "-Thresholds, -Type heatmap" },
+        { "name": "VisualMapContinuousComponent", "state": "options" },
+        { "name": "VisualMapPiecewiseComponent", "state": "options" },
+        { "name": "GraphicComponent", "state": "options" },
+        { "name": "TimelineComponent", "state": "options" },
+        { "name": "ThumbnailComponent", "state": "options" },
+        { "name": "AriaComponent", "state": "parameter", "parameter": "-Decal" }
+      ]
+    },
+    {
+      "name": "Data",
+      "parts": [
+        { "name": "DatasetComponent", "state": "options" },
+        { "name": "TransformComponent", "state": "options" }
+      ]
+    },
+    {
+      "name": "Features",
+      "parts": [
+        { "name": "AxisBreak", "state": "parameter", "parameter": "-Breaks, -YBreaks" },
+        { "name": "ScatterJitter", "state": "parameter", "parameter": "-Type strip" },
+        { "name": "LabelLayout", "state": "options" },
+        { "name": "UniversalTransition", "state": "options" },
+        { "name": "LegacyGridContainLabel", "state": "out", "why": "only for charts made for ECharts 5" }
+      ]
+    },
+    {
+      "name": "Renderers",
+      "parts": [
+        { "name": "CanvasRenderer", "state": "parameter", "parameter": "-Renderer Canvas" },
+        { "name": "SVGRenderer", "state": "parameter", "parameter": "-Renderer Svg" }
+      ]
+    },
+    {
+      "name": "Add-ons",
+      "parts": [
+        { "name": "Custom series packages (violin, barRange, stage)", "state": "later", "issue": "https://github.com/eizedev/powershell-universal-components/issues/351" },
+        { "name": "GL charts (echarts-gl)", "state": "out", "why": "a second large package for 3D charts" },
+        { "name": "Word cloud (echarts-wordcloud)", "state": "out", "why": "a separate package outside Apache ECharts" }
+      ]
+    }
+  ]
+}

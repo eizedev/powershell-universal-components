@@ -134,24 +134,24 @@
 
 /* ---- PSU's defaults, dark -------------------------------------------------------------------- */
 .ud-pivot-report .pk-root[data-pk-theme="dark"] {
-    --psu-default-surface: #121212;
-    --psu-default-surface-2: #1a1a1a;
-    --psu-default-surface-3: #262626;
-    --psu-default-surface-raised: #1f1f1f;
+    --psu-default-surface: #1f1f1f;
+    --psu-default-surface-2: #262626;
+    --psu-default-surface-3: #333333;
+    --psu-default-surface-raised: #262626;
     --psu-default-text: rgba(255, 255, 255, 0.87);
     --psu-default-muted: rgba(255, 255, 255, 0.64);
-    --psu-default-border: #2e2e2e;
-    --psu-default-border-strong: #474747;
+    --psu-default-border: #3a3a3a;
+    --psu-default-border-strong: #535353;
     --psu-default-drop-border: #7a7a7a;
     --psu-default-input-border: #858585;
-    --psu-default-grid: #232323;
+    --psu-default-grid: #2e2e2e;
     --psu-default-accent: #90caf9;
     --psu-default-accent-text: #0b1a2a;
-    --psu-default-accent-soft: #1b2a38;
-    --psu-default-drop: #1e3a55;
-    --psu-default-note: #16212c;
-    --psu-default-total: #1a1a1a;
-    --psu-default-total-strong: #242424;
+    --psu-default-accent-soft: #253442;
+    --psu-default-drop: #223d58;
+    --psu-default-note: #212c37;
+    --psu-default-total: #262626;
+    --psu-default-total-strong: #303030;
     --psu-default-heat-low: #1d2735;
     --psu-default-heat-high: #3987e5;
     /* pivotkit's own grey of the slice "Other (n)" in the dark; the light one is the muted text */

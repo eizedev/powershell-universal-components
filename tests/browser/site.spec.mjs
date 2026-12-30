@@ -48,6 +48,17 @@ function examplesState(page) {
         }
         // the media components: drawn at once
         if (el.querySelector(".udmd")) return { id, media: true };
+        // the Gantt chart: drawn once its first bar is there
+        if (el.querySelector(".udgt")) return el.querySelector(".udgt .wx-bar") ? { id, gantt: true } : { id, pending: true };
+        // a barcode: drawn at once
+        if (el.querySelector(".udbarcode")) {
+            const picture = el.querySelector(".udbarcode-picture");
+            return { id, barcode: true, drawn: Boolean(picture?.querySelector("path") && picture.getBoundingClientRect().height) };
+        }
+        // the small page an example of the tour module explains
+        if (el.querySelector(".psu-parts")) {
+            return { id, tour: true, parts: el.querySelectorAll(".psu-parts > *").length };
+        }
         const d = [...el.querySelectorAll("div")].find((x) => x.echarts);
         if (!d) {
             return { id, error: el.querySelector(".psu-example-error") ? el.textContent : null, pending: true };
@@ -114,7 +125,7 @@ async function saveView(report, name) {
 }
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"], ["/gantt/", "gantt"], ["/tour/", "tour"], ["/barcode/", "barcode"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -131,9 +142,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(6);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(6);
+    expect(count).toBe(9);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media", "gantt", "tour", "barcode"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(9);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -142,6 +153,88 @@ test("Try it live: one live example per module, in module order, the calendar wi
         return root.querySelector(".udec-history").getBoundingClientRect().bottom - body.bottom;
     });
     expect(hidden).toBeLessThanOrEqual(0);
+});
+
+test("Try it live: a link to a module ends at its heading once every example is drawn, and lets the reader scroll away", async ({ page }) => {
+    for (const id of ["pivot", "survey", "barcode"]) {
+        await page.goto("about:blank");
+        await page.goto(`/try/#${id}`);
+        await expect.poll(() => page.locator(".psu-example").evaluateAll((all) => all.filter((e) => e.offsetHeight < 50).length), { timeout: 30000 }).toBe(0);
+        await page.waitForLoadState("networkidle");
+        const heading = page.locator(`h2#${id}`);
+        await expect(heading).toBeInViewport();
+        // below the site's header, or as far down as the page goes
+        const place = () => heading.evaluate((h) => ({ top: h.getBoundingClientRect().top, end: window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 }));
+        await expect.poll(async () => { const { top, end } = await place(); return top >= 0 && (top < 150 || end); }).toBe(true);
+    }
+    // without a heading in the address the page stays at its top, though a task of the Gantt chart is selected
+    await page.goto("about:blank");
+    await page.goto("/try/");
+    await expect(page.locator(".psu-example .udgt .wx-table .wx-selected").first()).toBeAttached({ timeout: 30000 });
+    await page.waitForLoadState("networkidle");
+    // the chart takes the page along for a moment, until the page puts it back
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goto("about:blank");
+    await openPage(page, "/try/#pivot");
+    await page.waitForLoadState("networkidle");
+    await page.mouse.move(20, 400);
+    // a busy WebKit moves the page first and tells it of the wheel later. Until then the page still holds its heading,
+    // and can take a turn back once: wait until it knows, and turn again when that happened
+    await page.evaluate(() => { window.turned = new Promise((done) => window.addEventListener("wheel", () => done(true), { once: true, passive: true })); });
+    await expect(async () => {
+        await page.mouse.wheel(0, -10000);
+        await page.evaluate(() => window.turned);
+        await expect(page.locator("h2#echarts")).toBeInViewport({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
+    await page.locator(".psu-example").last().evaluate((el) => { el.style.minHeight = "3000px"; });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(page.locator("h2#echarts")).toBeInViewport();
+});
+
+test("Try it live: a link to a module holds its heading while an example takes long to load, and an odd address stops no example", async ({ page }) => {
+    await page.route("**/assets/charts/*.js", async (route) => {
+        if (!route.request().url().endsWith("/charts.js")) await new Promise((done) => setTimeout(done, 5000));
+        await route.continue();
+    });
+    await page.goto("/try/#survey", { waitUntil: "domcontentloaded" });
+    // without the browser's own scroll anchoring, which hides the problem where it exists
+    await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+    await expect(page.locator(".psu-example")).toHaveCount(9);
+    await examplesRendered(page);
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("h2#survey")).toBeInViewport();
+    await page.unroute("**/assets/charts/*.js");
+    await page.goto("about:blank");
+    expect(await openPage(page, "/try/#100%")).toBe(9);
+});
+
+test("Try it live: the examples show the same English texts in a German browser", async ({ browser }) => {
+    // every text and name of the components' own controls, inside their shadow roots too
+    const texts = async (locale) => {
+        const context = await browser.newContext({ locale });
+        const page = await context.newPage();
+        await page.goto("/try/");
+        const found = [];
+        // Perspective has no -Locale and no texts in another language; its toolbar comes late in Firefox
+        for (const example of await page.locator(".psu-example[data-example]:not([data-example='how-warm-is-a-sunny-day'])").all()) {
+            await example.scrollIntoViewIfNeeded();
+            await expect(example.locator("button, canvas, svg").filter({ visible: true }).first()).toBeVisible({ timeout: 30000 });
+            found.push(await example.evaluate((el) => {
+                const names = (node) => [...node.querySelectorAll("*")].flatMap((e) => [
+                    e.getAttribute("aria-label"), e.getAttribute("title"), e.getAttribute("placeholder"),
+                    e.tagName === "BUTTON" ? e.textContent.trim() : null, ...(e.shadowRoot ? names(e.shadowRoot) : []),
+                ]).filter(Boolean);
+                return `${el.dataset.example}: ${[...new Set(names(el))].sort().join(" | ")}`;
+            }));
+        }
+        // the buttons of a tour's window show once it runs, on the page's body
+        await page.getByRole("button", { name: "Show me around" }).click();
+        await expect(page.locator(".driver-popover button").first()).toBeVisible();
+        found.push(...await page.locator(".driver-popover button").allInnerTexts());
+        await context.close();
+        return found;
+    };
+    expect(await texts("de-DE")).toEqual(await texts("en-GB"));
 });
 
 test("Try it live: More to try leads to every example of the site, each heading once", async ({ page }) => {
@@ -185,7 +278,7 @@ async function centredAtRest(locator) {
 
 test("Try it live: a link to a page of the app shows where it goes instead of opening it", async ({ page }) => {
     await openPage(page, "/try/");
-    const example = page.locator(".psu-example[data-select]");
+    const example = page.locator(".psu-example[data-select]:has(.udec)");
     await centredAtRest(example);
     await example.locator(".udec-panel a", { hasText: "CHG0041872" }).click();
     // still on the page; the hash follows the heading in view (navigation.tracking)
@@ -382,8 +475,9 @@ test("Pivot: -NoUnchangedCsv leaves one CSV entry in Export, the one guarded aga
     await openPage(page, "/pivot/readers/");
     const report = page.locator('[data-example="csv-for-excel-only"] .pk-root');
     await report.locator("[data-testid=export]").click();
-    await expect(page.locator("[data-testid=export-csv]")).toContainText("Table as CSV (.csv)");
-    await expect(page.locator("[data-testid=export-csv-unchanged]")).toHaveCount(0);
+    await expect(page.locator("[data-testid=export-csv]")).toHaveText(/^CSV \(\.csv\)/);
+    // neither a second entry nor a level that could hold one
+    await expect(page.locator("[data-testid=export-csv-unchanged], [data-testid=topic-csv]")).toHaveCount(0);
     const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-csv]").click()]);
     const text = readFileSync(await csv.path(), "utf8");
     expect(text).toContain("'=1+1");
@@ -402,22 +496,27 @@ test("Pivot: -ExportData offers Source data with the columns of -ExportDataColum
     await expect(report.locator(".pk-field-list")).toContainText("Lead hours");
     await expect(report.locator(".pk-field-list")).not.toContainText("Customer");
 
-    // Export, Source data: every row, the named columns in their order; its explanation names them
-    await report.locator("[data-testid=export]").click();
+    // Export, Source data: every row, the named columns in their order; its explanation names them.
+    // Its entries stand one level down, under All rows
+    const openSourceData = async () => {
+        await report.locator("[data-testid=export]").click();
+        await page.getByTestId("topic-data").click();
+    };
+    await openSourceData();
     await page.locator("[data-testid=setting-info-exportDataCsv]").click();
     await expect(page.getByText("with these columns only: Ticket, Team.").filter({ visible: true })).toBeVisible();
-    await page.keyboard.press("Escape");
-    if (!(await page.locator("[data-testid=export-data-csv]").isVisible())) await report.locator("[data-testid=export]").click();
+    // the same button closes the explanation again
+    await page.locator("[data-testid=setting-info-exportDataCsv]").click();
     const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv]").click()]);
     const lines = (await text(csv)).trim().split(/\r?\n/);
     expect(lines[0]).toBe("Ticket,Team");
     expect(lines).toHaveLength(251);
     // the same rows unchanged, for other programs: a file of its own
-    await report.locator("[data-testid=export]").click();
+    await openSourceData();
     const [unchanged] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv-unchanged]").click()]);
     expect(unchanged.suggestedFilename()).toMatch(/-data-unchanged\.csv$/);
     expect((await text(unchanged)).trim().split(/\r?\n/)).toHaveLength(251);
-    await report.locator("[data-testid=export]").click();
+    await openSourceData();
     const [json] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-json]").click()]);
     const rows = JSON.parse(await text(json));
     expect(rows).toHaveLength(250);
@@ -530,7 +629,11 @@ test("every example on every page renders and draws values, without errors", asy
         await openPage(page, path);
         for (const e of await examplesState(page)) {
             shown.add(e.id);
-            if (e.perspective || e.placeholder || e.calendar || e.survey || e.media) continue;
+            if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour) continue;
+            if (e.barcode) {
+                expect(e.drawn, `${path} ${e.id} draws a code`).toBe(true);
+                continue;
+            }
             if (e.pivot) {
                 // the one-line example has no start view: the report shows its first steps instead of values
                 if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
@@ -622,6 +725,167 @@ test("Survey: the site's typography stays out of the form, and only pages with a
     expect(await option.evaluate((el) => getComputedStyle(el).getPropertyValue("--udsv-accent"))).toContain("1, 2, 3");
 });
 
+/** An example of the tour module and the window of its tour or highlight. */
+function tourExample(page, id) {
+    const example = page.locator(`[data-example="${id}"]`);
+    const window = page.locator(".driver-popover:not(.driver-hint-popover)");
+    return { example, window, press: (name) => example.getByRole("button", { name, exact: true }).click() };
+}
+
+test("Tour: the keyboard leads through a tour, Escape ends it, and the focus comes back", async ({ page }) => {
+    const errors = collectErrors(page);
+    // driver.js takes no key while the light moves from step to step
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPage(page, "/tour/");
+    const { example, window } = tourExample(page, "how-does-a-new-colleague-find-their-way-around");
+    const start = example.getByRole("button", { name: "Show me around" });
+    // the keyboard's way: a click in WebKit gives a button no focus
+    await start.focus();
+    await page.keyboard.press("Enter");
+    const hasFocus = () => window.evaluate((el) => el.contains(document.activeElement));
+    await expect(window).toContainText("1 of 4");
+    await expect.poll(hasFocus).toBe(true);
+    // driver.js takes no key in the first frames after a window opened, and on a busy machine those take long
+    const go = (key, from, to) => expect(async () => {
+        if ((await window.textContent()).includes(from)) await page.keyboard.press(key);
+        await expect(window).toContainText(to, { timeout: 500 });
+    }).toPass();
+    await go("ArrowRight", "1 of 4", "Finds a machine");
+    await expect.poll(hasFocus).toBe(true);
+    await go("ArrowLeft", "2 of 4", "1 of 4");
+    await page.keyboard.press("Escape");
+    await expect(window).toHaveCount(0);
+    await expect(start).toBeFocused();
+    expect(errors).toEqual([]);
+});
+
+test("Tour: an action step waits for the right value and says what is wrong", async ({ page }) => {
+    await openPage(page, "/tour/steps/");
+    const { example, window, press } = tourExample(page, "how-does-someone-learn-a-form-by-using-it");
+    await press("Show me how");
+    await expect(window).toContainText("Choose Lab.");
+    await example.locator("select").selectOption("paris");
+    await expect(window).toContainText("Please choose Lab for this first order.");
+    await example.locator("select").selectOption("lab");
+    await expect(window).toContainText("Type srv- and two digits.");
+    // back at a step that is done already, the reader is not held
+    await window.getByRole("button", { name: "Back" }).click();
+    await expect(window).toContainText("1 of 4");
+    await expect(window).not.toContainText("Choose Lab.");
+    await window.getByRole("button", { name: "Next" }).click();
+    await expect(window).toContainText("Type srv- and two digits.");
+    await example.locator("#machine").pressSequentially("srv-0");
+    await expect(window).toContainText("2 of 4");
+    await example.locator("#machine").pressSequentially("7");
+    await expect(window).toContainText("3 of 4");
+    await press("Order");
+    await expect(window).toContainText("That was it");
+    await window.getByRole("button", { name: "Done" }).click();
+    await expect(window).toHaveCount(0);
+});
+
+test("Tour: Got it takes a hint away, a script brings it back; a highlight ends with Escape", async ({ page }) => {
+    await openPage(page, "/tour/hints/");
+    const hints = tourExample(page, "what-is-new-on-this-page");
+    const points = page.locator(".driver-hint");
+    await expect(points).toHaveCount(2);
+    // a point shows only while its component is on the screen
+    await expect(points.first()).toBeHidden();
+    await hints.example.scrollIntoViewIfNeeded();
+    await expect(points.first()).toBeVisible();
+    const hint = page.locator(".driver-hint-popover");
+    await points.first().click();
+    await hint.getByRole("button", { name: "Close" }).click();
+    await expect(hint).toHaveCount(0);
+    await expect(points).toHaveCount(2);
+    await points.first().click();
+    await hint.getByRole("button", { name: "Got it" }).click();
+    await expect(points).toHaveCount(1);
+    await hints.press("Show again");
+    await expect(points).toHaveCount(2);
+    const look = tourExample(page, "which-field-is-it-about");
+    await look.press("What is missing?");
+    await expect(look.window.getByRole("link", { name: "How changes work" })).toBeVisible();
+    // the line that a dark page needs runs around the light, not around the window
+    const field = await page.locator(".driver-active-element").boundingBox();
+    const line = await page.locator(".udtour-ring").boundingBox();
+    expect(line.x).toBeLessThan(field.x);
+    expect(line.x + line.width).toBeGreaterThan(field.x + field.width);
+    expect(line.width).toBeLessThan(field.width + 30);
+    await page.keyboard.press("Escape");
+    await expect(look.window).toHaveCount(0);
+});
+
+test("Tour: a highlight waits for a component that is not on the page yet, and the page stays usable", async ({ page }) => {
+    await openPage(page, "/tour/hints/");
+    const { example, window, press } = tourExample(page, "which-field-is-it-about");
+    await expect(example.locator("#change")).toBeVisible();
+    const show = (display) => example.evaluate((el, value) => el.querySelector("#change").parentElement.style.setProperty("display", value), display);
+    await show("none");
+    await press("What is missing?");
+    await example.locator("#owner").click();
+    await expect(example.locator("#owner")).toBeFocused();
+    await expect(window).toHaveCount(0);
+    await show("");
+    await expect(window).toContainText("Production needs one");
+    await expect(page.locator(".driver-active-element").locator("#change")).toBeVisible();
+    // the page grows above it, and the light goes along
+    const gap = async () => (await page.locator(".udtour-ring").boundingBox()).y - (await page.locator(".driver-active-element").boundingBox()).y;
+    const before = await gap();
+    await example.evaluate((el) => el.style.setProperty("padding-top", "60px"));
+    await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(2);
+    // gone, the window stands in the middle and nothing is lit, also after a scroll
+    await show("none");
+    await expect(page.locator("html")).toHaveClass(/udtour-lost/);
+    await page.mouse.wheel(0, 40);
+    const lights = () => page.locator(".driver-overlay path").first().evaluate((path) => path.getAttribute("d").split("M").length - 2);
+    await expect.poll(lights).toBe(0);
+    const { width, height } = page.viewportSize();
+    await expect.poll(async () => {
+        const box = await window.boundingBox();
+        return Math.max(Math.abs(box.x + box.width / 2 - width / 2), Math.abs(box.y + box.height / 2 - height / 2));
+    }).toBeLessThan(12);
+    await show("");
+    await expect.poll(lights).toBe(1);
+    await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(2);
+    await page.keyboard.press("Escape");
+    await expect(window).toHaveCount(0);
+    // while it waits, Escape belongs to the app
+    await show("none");
+    await press("What is missing?");
+    await page.evaluate(() => document.addEventListener("keydown", ({ key }) => (document.body.dataset.heard = key), { once: true }));
+    await page.keyboard.press("Escape");
+    await expect(page.locator("body")).toHaveAttribute("data-heard", "Escape");
+    await show("");
+    await expect(window).toBeVisible();
+});
+
+test("Tour: a checklist item starts its tour and gets its tick at the end of it", async ({ page }) => {
+    await openPage(page, "/tour/checklist/");
+    const { window, press } = tourExample(page, "what-does-a-new-colleague-do-first");
+    await press("Open the list");
+    const list = page.locator(".driver-checklist-panel");
+    await expect(list).toContainText("0 of 3");
+    await list.getByRole("button", { name: /Take the tour/ }).click();
+    await expect(window).toContainText("1 of 2");
+    await window.getByRole("button", { name: "Next" }).click();
+    await window.getByRole("button", { name: "Done" }).click();
+    await expect(list).toContainText("1 of 3");
+});
+
+test("Tour: the page keeps the windows on a phone's screen, and the site's typography stays out of them", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await openPage(page, "/tour/themes/");
+    const { window, press } = tourExample(page, "how-does-a-tour-take-my-app-s-colours");
+    await press("Start");
+    await expect(window).toBeVisible();
+    // the light and the window move for a moment
+    await expect.poll(() => window.evaluate((el) => { const box = el.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight; })).toBe(true);
+    const next = window.getByRole("button", { name: "Next" });
+    expect(await next.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(27, 122, 53)");
+    expect(await next.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("16px");
+});
+
 test("Reference: a placeholder of the help, such as <Name>, is text and no HTML tag", async ({ page }) => {
     for (const path of pages.filter((p) => p.endsWith("/reference/"))) {
         await page.goto(path);
@@ -673,12 +937,12 @@ test("Event calendar, Perspective and Survey keep their styles when the site swi
 test("a content image opens alone in a dialog; the button, Escape, a click beside it and back close it, also after an in-site switch", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/eventcalendar/");
-    // the theme hides one image of each light and dark pair, and its link with it
-    const links = page.locator("article a.image-zoom");
-    const shown = page.locator("article a.image-zoom:visible");
-    expect(await links.count()).toBe(4);
+    // the theme hides one image of each light and dark pair
+    const images = page.locator("article img.image-zoom");
+    const shown = page.locator("article img.image-zoom:visible");
+    await expect(images).toHaveCount(4);
     await expect(shown).toHaveCount(2);
-    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-light$/);
+    await expect(shown.first()).toHaveAttribute("src", /#only-light$/);
     const dialog = page.locator("dialog.image-zoom");
     const big = dialog.locator("img");
     await page.evaluate(() => (document.querySelector("article h1").dataset.kept = "yes"));
@@ -686,7 +950,7 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     await shown.first().focus();
     await page.keyboard.press("Enter");
     await expect(dialog).toBeVisible();
-    await expect(big).toHaveAttribute("alt", await shown.first().locator("img").getAttribute("alt"));
+    await expect(big).toHaveAttribute("alt", await shown.first().getAttribute("alt"));
     await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
     const box = await big.boundingBox();
     expect(box.width).toBeGreaterThan(1300);
@@ -707,7 +971,7 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     expect(await page.evaluate(() => document.querySelector("article h1").dataset.kept)).toBe("yes");
     // the dark theme shows the dark image; after an in-site switch away and back the images open again
     await page.locator("[data-md-component=palette] label:visible").first().click();
-    await expect(shown.first().locator("img")).toHaveAttribute("src", /#only-dark$/);
+    await expect(shown.first()).toHaveAttribute("src", /#only-dark$/);
     await switchPage(page, "eventcalendar/data/");
     await switchPage(page, "eventcalendar/");
     await expect(shown).toHaveCount(2);
@@ -716,6 +980,17 @@ test("a content image opens alone in a dialog; the button, Escape, a click besid
     await expect(big).toHaveAttribute("src", /eventcalendar-month-dark\.png$/);
     await page.keyboard.press("Escape");
     expect(errors).toEqual([]);
+});
+
+test("a picture of a live example keeps its click: the site's picture view leaves it alone", async ({ page }) => {
+    for (const path of ["/try/", "/media/carousel/", "/media/pictures/"]) {
+        await openPage(page, path);
+        const pictures = page.locator(".psu-example img[alt]:not([alt=''])");
+        await expect(pictures.first()).toBeAttached();
+        // image-zoom.js marks new pictures in the next frame
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await expect(page.locator(".psu-example img.image-zoom"), path).toHaveCount(0);
+    }
 });
 
 test("Event calendar: every control shows its whole focus ring, light and dark, wide and narrow; the calendar does not overflow", async ({ page }) => {
@@ -1917,6 +2192,40 @@ test("charts take --psu-chart-* from a stylesheet added, rewritten or removed af
     await expect.poll(first).toBe("#8e24aa");
     await page.evaluate(() => document.documentElement.classList.remove("brand"));
     await expect.poll(first).toBe("#fb8c00");
+});
+
+test("a chart takes the --psu-chart-* values of its own class, style or part of the page, and no other chart does (#716)", async ({ page }) => {
+    await openPage(page, "/echarts/lines-and-time/");
+    // two charts with a trend line, as drawn: the first series' colour, the text's and the trend line's
+    const looks = () => page.evaluate(() => ["weekly-rhythm-smoothed-a-7-point-average", "moving-averages-in-a-style-of-their-own"].map((id) => {
+        const chart = [...document.querySelector(`[data-example="${id}"]`).querySelectorAll("div")].find((n) => n.echarts)?.echarts;
+        if (!chart) return null;
+        const series = chart.getModel().getSeries();
+        const trend = chart.getOption().series.findIndex((s) => s.trendOf);
+        return [series[0].getData().getVisual("style").stroke ?? series[0].getData().getVisual("style").fill, chart.getModel().get("textStyle.color"), series[trend].get("lineStyle.color") ?? "none"].map((c) => String(c).toLowerCase());
+    }));
+    await expect.poll(async () => (await looks()).every(Boolean)).toBe(true);
+    const [, other] = await looks();
+    const chart = page.locator('[data-example="weekly-rhythm-smoothed-a-7-point-average"]');
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = `.own-look { --psu-chart-1: #7b1fa2; --psu-chart-text: #455a64; --psu-chart-trend-color: #e3000f; }
+            [data-theme=dark] .own-look { --psu-chart-1: #ce93d8; --psu-chart-text: #cfd8dc; --psu-chart-trend-color: #ff6b6b; }`;
+        document.head.appendChild(style);
+        document.documentElement.setAttribute("data-theme", "light");
+    });
+    const own = chart.locator("> div").first();
+    await own.evaluate((el) => el.classList.add("own-look"));
+    await expect.poll(async () => (await looks())[0]).toEqual(["#7b1fa2", "#455a64", "#e3000f"]);
+    expect((await looks())[1]).toEqual(other);
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await expect.poll(async () => (await looks())[0]).toEqual(["#ce93d8", "#cfd8dc", "#ff6b6b"]);
+    // the element's own style wins over the class, and a part of the page reaches the chart in it
+    await own.evaluate((el) => el.style.setProperty("--psu-chart-1", "#00897b"));
+    await expect.poll(async () => (await looks())[0][0]).toBe("#00897b");
+    await own.evaluate((el) => { el.classList.remove("own-look"); el.style.removeProperty("--psu-chart-1"); });
+    await chart.evaluate((el) => el.style.setProperty("--psu-chart-1", "#fb8c00"));
+    await expect.poll(async () => (await looks())[0][0]).toBe("#fb8c00");
 });
 
 test("pages opened without a reload get their charts", async ({ page }) => {

@@ -5,6 +5,73 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-30
+
+### Security
+
+- A view with very long lists, or data with a very long column name, no longer keeps the page busy for many seconds
+  ([GHSA-r64w-5r7h-rfjv](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv),
+  [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp)).
+    - Who is affected: 0.20.0 and earlier, when a reader opens such a view, also one from a link, or loads such data.
+    - What to do: update. If your app uses pivotkit-cli or pivotkit-server, update pivotkit-cli to 0.13.0 or later
+      and pivotkit-server to 0.14.0 or later.
+
+### Added
+
+- The help answers how to find a field, move it to another zone and remove it ([pivotkit#1174](https://github.com/eizedev/pivotkit/issues/1174)).
+- After an Excel export a note says how many cells were cut to Excel's 32,767 characters. A CSV file has the whole text.
+- The preview of a workbook says when all formulas of a sheet are saved as 0. `-OnDataLoad` gets the note
+  `FORMULAS_ALL_ZERO`.
+
+### Changed
+
+- **Breaking:** the module supports PowerShell Universal 2026.3 and 2027.1, no longer 2026.2
+  ([compatibility](https://powershell-universal-components.eize.dev/compatibility/#psu)).
+    - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
+    - What to do: update PowerShell Universal to 2026.3 or later. Version 0.20.0 of this module gets no more fixes.
+- **Breaking:** with a store of the app (`New-UDPivotTemplateStore`), a reader sees a refusal only when the store, or a
+  function it calls, throws a text. Every other error goes to the app's log
+  ([docs](https://powershell-universal-components.eize.dev/pivot/stores/)).
+    - Who is affected: a store whose script blocks throw an exception object, such as
+      `throw [InvalidOperationException]::new('Not on weekends.')` or `throw $_.Exception`. The reader now sees a general
+      text.
+    - What to do: throw the text itself: `throw 'Not on weekends.'`. In a `catch`, `throw` alone passes a text on.
+- The Export menu is shorter: **CSV**, **Chart** and **All rows** open their entries, and **Print or save as PDF** stands
+  under Download ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#csv-twice)).
+- `-Labels` has new texts. An app with a language of its own adds them; until then they show in the language of `-Locale`:
+  `exportChart`, `exportAllRows`, `exportCsvKinds`, `exportChartKinds`, `settingInfo.exportPng`, `settingInfo.exportSvg`,
+  `showTable`, `showChart`, `cellsCut`, `anchorDayHidden`, `core.listMore`, `dataImport.markInHeader` and
+  `dataImport.notes.FORMULAS_ALL_ZERO`. `exportCsv` now names the entry **CSV** that opens the others;
+  `exportCsvForExcel` and `exportCsvUnchanged` stand inside it, `exportPng` and `exportSvg` inside **Chart**.
+- On a phone, open zones scroll when they leave too little room, and **Show table** or **Show chart** folds them. The
+  tabs stay in reach ([docs](https://powershell-universal-components.eize.dev/pivot/readers/#size-and-layout), [pivotkit#1851](https://github.com/eizedev/pivotkit/issues/1851)).
+- An empty report with a fixed height shows its first steps sooner where the zones stand in one column, as on a tablet
+  or a phone: a zone without a field takes one line, and its hint, the picture and the tip about dragging are left out.
+  The same goes for zones that a reader or `-Zones Open` opens there.
+- German menus, notes and help give instructions in one form: "„CSV“ wählen" ([pivotkit#849](https://github.com/eizedev/pivotkit/issues/849)).
+- In the dark theme the report stands on the grey of PSU's cards instead of a near black, with lines to match. Colours
+  an app sets stay.
+- Bundles pivotkit-react 0.21.0; every change:
+  [react](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.21.0/packages/pivotkit-react/CHANGELOG.md),
+  [core](https://github.com/eizedev/pivotkit/blob/pivotkit-core%400.18.0/packages/pivotkit-core/CHANGELOG.md),
+  [xlsx](https://github.com/eizedev/pivotkit/blob/pivotkit-xlsx%400.15.0/packages/pivotkit-xlsx/CHANGELOG.md),
+  [report](https://github.com/eizedev/pivotkit/blob/pivotkit-report%400.14.0/packages/pivotkit-report/CHANGELOG.md).
+
+### Fixed
+
+- A click on a slice of a pie or donut filters the category clicked, also when the chart leaves out empty totals or
+  groups small slices ([pivotkit#1773](https://github.com/eizedev/pivotkit/issues/1773)).
+- **Add to Filters** keeps an untouched selection and further name rules ([pivotkit#1838](https://github.com/eizedev/pivotkit/issues/1838), [pivotkit#1839](https://github.com/eizedev/pivotkit/issues/1839)).
+- Labels of treemap tiles, reference lines and high and low points are measured in the chart's font, so more of them fit
+  ([pivotkit#955](https://github.com/eizedev/pivotkit/issues/955)).
+- After a field is removed or dropped on the field list, the keyboard focus moves to the next field or the empty zone
+  ([pivotkit#1402](https://github.com/eizedev/pivotkit/issues/1402), [pivotkit#1552](https://github.com/eizedev/pivotkit/issues/1552)).
+- Error texts show names of views, fields and columns and answers of pivotkit-server with `‹` and `›` in place of angle
+  brackets.
+- `Get-UDPivotSource` and `Invoke-UDPivotReport -AsLink` no longer fail when the server sends a count that is no number:
+  `Rows` and `DataMaxBytes` stay empty.
+- An empty text thrown by a store of the app no longer counts as a save that worked.
+
 ## [0.20.0] - 2026-12-24
 
 ### Security

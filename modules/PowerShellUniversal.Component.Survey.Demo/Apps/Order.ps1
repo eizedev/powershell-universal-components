@@ -15,7 +15,7 @@ New-UDPage -Name 'Server order' -Url '/order' -Content {
             New-UDElement -Tag strong -Content { 'How do I order several servers in one request?' }
             ' Each server is an entry with its own fields. Its environment decides which sizes PowerShell offers for it, and only Production asks for a maintenance window. Add a second server with the name of the first and press Review: the message stands at the second one.'
         }
-        New-UDSurvey -Id 'order' -Review -FinishText 'Order servers' -Content {
+        New-UDSurvey -Locale en-GB -Id 'order' -Review -FinishText 'Order servers' -Content {
             New-UDSurveyField -Name owner -Type Email -Label 'Owner of all servers' -Placeholder 'team@example.com' -Required
             #region The entry of a server
             New-UDSurveyGroup -Name servers -Label 'Servers' -Repeat @serverCount `

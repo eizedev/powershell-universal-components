@@ -160,8 +160,8 @@ function New-UDEventCalendar {
         isPlugin   = $true
         events     = ConvertTo-UDEventCalendarEventList -InputObject $Events
         resources  = ConvertTo-UDEventCalendarResource -InputObject $Resources
-        types      = ConvertTo-UDEventCalendarList -InputObject $Types -LabelKey 'label'
-        actions    = ConvertTo-UDEventCalendarList -InputObject $Actions -LabelKey 'text'
+        types      = ConvertTo-PSUComponentNameList -InputObject $Types -LabelKey 'label'
+        actions    = ConvertTo-PSUComponentNameList -InputObject $Actions -LabelKey 'text'
         firstDay   = [int]$FirstDay
         search     = $Search.IsPresent
         typeFilter = $TypeFilter.IsPresent
@@ -169,15 +169,15 @@ function New-UDEventCalendar {
         panel      = -not $NoPanel
     }
     # EventCalendar's view names start in lower case (resourceTimelineWeek)
-    if ($View) { $component.view = ConvertTo-UDEventCalendarPropName $View }
-    if ($Views) { $component.views = @($Views | ForEach-Object { ConvertTo-UDEventCalendarPropName $_ }) }
+    if ($View) { $component.view = ConvertTo-PSUComponentPropName $View }
+    if ($Views) { $component.views = @($Views | ForEach-Object { ConvertTo-PSUComponentPropName $_ }) }
     if ($PSBoundParameters.ContainsKey('Date')) { $component.date = $Date.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture) }
     if ($PSBoundParameters.ContainsKey('SlotDuration')) { $component.slotDuration = $SlotDuration.TotalMinutes }
     if ($PSBoundParameters.ContainsKey('ScrollTime')) { $component.scrollTime = $ScrollTime.TotalMinutes }
     foreach ($name in 'Locale', 'TimeZone', 'ExportFileName', 'Labels', 'Height', 'ClassName', 'Style') {
-        if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-UDEventCalendarPropName $name)] = $PSBoundParameters[$name] }
+        if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-PSUComponentPropName $name)] = $PSBoundParameters[$name] }
     }
-    $endpoints = Register-UDEventCalendarEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet
+    $endpoints = Register-PSUComponentEvent -Bound $PSBoundParameters -Id $Id -Cmdlet $PSCmdlet -Name 'LoadEvents', 'OnEventClick', 'OnChange', 'OnCreate', 'OnDelete', 'OnAction', 'DetailContent'
     foreach ($key in $endpoints.Keys) { $component[$key] = $endpoints[$key] }
     $component
 }

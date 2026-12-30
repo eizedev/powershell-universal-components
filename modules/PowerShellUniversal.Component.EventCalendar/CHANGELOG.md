@@ -5,6 +5,18 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The toolbar, the detail panel, the type filter and the export menu share their code with the new Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
+- The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
+- The default colours, sizes and spacing it has in common with other modules now come from one shared file.
+- In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
+
+### Fixed
+
+- In the XLSX export, the times of an event before March 1900 are text, as Excel has no such dates ([#673](https://github.com/eizedev/powershell-universal-components/issues/673)).
+- The panel says that the details could not be loaded when PSU did not run `-DetailContent`, such as after the sign-in ended ([#623](https://github.com/eizedev/powershell-universal-components/issues/623)).
+
 ## [0.1.1] - 2026-12-23
 
 ### Added

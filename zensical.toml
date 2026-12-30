@@ -2,7 +2,7 @@
 # examples and the reference are generated first by docs/site/Build-Site.ps1 (see docs/development/).
 [project]
 site_name = "powershell-universal-components"
-site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, a Perspective datagrid, pivot and charts, forms whose fields depend on each other, and carousels, galleries, key figures and videos"
+site_description = "Custom components for PowerShell Universal apps: Apache ECharts charts, a pivot report builder, a planning calendar, a Gantt chart and roadmap, a Perspective datagrid, pivot and charts, forms whose fields depend on each other, carousels, galleries, key figures and videos, guided tours, and QR codes and barcodes"
 site_url = "https://powershell-universal-components.eize.dev/"
 repo_url = "https://github.com/eizedev/powershell-universal-components"
 repo_name = "eizedev/powershell-universal-components"
@@ -125,8 +125,39 @@ nav = [
     { "Commands and parameters" = "media/reference.md" },
     { "Showcase app (demo)" = "media/demo.md" },
   ] },
+  { "Gantt" = [
+    { "Overview" = "gantt/index.md" },
+    { "Work with a plan" = "gantt/readers.md" },
+    { "Data and views" = "gantt/data.md" },
+    { "Detail panel" = "gantt/panel.md" },
+    { "Editing and events" = "gantt/events.md" },
+    { "Tasks from other tools" = "gantt/sources.md" },
+    { "Export" = "gantt/export.md" },
+    { "Themes and layout" = "gantt/themes.md" },
+    { "Commands and parameters" = "gantt/reference.md" },
+    { "Showcase app (demo)" = "gantt/demo.md" },
+  ] },
+  { "Tour" = [
+    { "Overview" = "tour/index.md" },
+    { "Steps" = "tour/steps.md" },
+    { "Hints and highlights" = "tour/hints.md" },
+    { "Checklist" = "tour/checklist.md" },
+    { "Start, remember and control" = "tour/events.md" },
+    { "Themes and accessibility" = "tour/themes.md" },
+    { "Commands and parameters" = "tour/reference.md" },
+    { "Showcase app (demo)" = "tour/demo.md" },
+  ] },
+  { "Barcode" = [
+    { "Overview" = "barcode/index.md" },
+    { "Types and content" = "barcode/types.md" },
+    { "Work with codes" = "barcode/use.md" },
+    { "Logo, colours and size" = "barcode/themes.md" },
+    { "Commands and parameters" = "barcode/reference.md" },
+    { "Showcase app (demo)" = "barcode/demo.md" },
+  ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
+    { "Module standard" = "development/module-standard.md" },
     { "Releases" = "development/release.md" },
     { "A pivotkit change on PSU" = "development/pivotkit-changes.md" },
     { "Decisions" = "decisions/index.md" },
@@ -148,11 +179,15 @@ PowerShellUniversal.Component.Pivot (`New-UDPivotReport`, a pivot report builder
 pivotkit, and `Invoke-UDPivotReport`, its views as files without a browser), PowerShellUniversal.Component.EventCalendar
 (`New-UDEventCalendar`, a planning calendar with a resource timeline built on EventCalendar),
 PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective datagrid with pivot and charts),
-PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library) and
+PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library),
+PowerShellUniversal.Component.Gantt (`New-UDGantt`, a Gantt chart and roadmap with editing, built on SVAR React Gantt),
+PowerShellUniversal.Component.Tour (`New-UDTour`, guided tours, hints and a checklist, built on driver.js),
+PowerShellUniversal.Component.Barcode (`New-UDBarcode`, QR codes and barcodes, built on bwip-js) and
 PowerShellUniversal.Component.Media (`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare`, `New-UDNumber` and
 `New-UDVideo`: carousels, galleries, before and after, key figures and videos), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
 PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo,
-PowerShellUniversal.Component.Survey.Demo and PowerShellUniversal.Component.Media.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Survey.Demo, PowerShellUniversal.Component.Media.Demo,
+PowerShellUniversal.Component.Gantt.Demo, PowerShellUniversal.Component.Tour.Demo and PowerShellUniversal.Component.Barcode.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
@@ -164,6 +199,9 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 "Perspective module" = ["perspective/*.md"]
 "Survey module" = ["survey/*.md"]
 "Media module" = ["media/*.md"]
+"Gantt module" = ["gantt/*.md"]
+"Tour module" = ["tour/*.md"]
+"Barcode module" = ["barcode/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]
 

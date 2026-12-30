@@ -51,17 +51,17 @@ values of the app's stylesheet.
 
 | Property | Default | Used for |
 | --- | --- | --- |
-| `--psu-media-font-size` (falls back to `--psu-chart-font-size`) | `14px` | text |
-| `--psu-media-font-size-small` | `12px` | the title on a picture of the gallery |
+| `--psu-media-font-size` (falls back to `--psu-chart-font-size`) | `max(14px, 1em)` | text |
+| `--psu-media-font-size-small` | `13px` | the title on a picture of the gallery |
 | `--psu-media-font-size-title` | `18px` | the title of a slide or a video |
 | `--psu-media-font-size-number`, `--psu-media-font-size-number-small`, `--psu-media-font-size-number-large` | `32px`, `22px`, `48px` | the number, by its `-Size` |
 | `--psu-media-font-family` | the app's | text |
 | `--psu-media-font-weight-title` | `600` | titles |
 | `--psu-media-font-weight-number` | `600` | numbers |
 | `--psu-media-digit-width` | `0.62` | the widest digit as a part of the font size; a long number gets smaller to fit its card |
-| `--psu-media-line-height` | `1.4` | text |
+| `--psu-media-line-height` | `1.5` | text |
 | `--psu-media-line-height-number` | `1.15` | numbers |
-| `--psu-media-radius` | `4px` | the corners of slides, pictures and buttons; the card's come from PSU's theme |
+| `--psu-media-radius` | `8px` | the corners of slides, pictures and buttons; the card's come from PSU's theme |
 | `--psu-media-control-size` | `36px` | the buttons of the carousel, the grip between two pictures |
 | `--psu-media-icon-size` | `20px` | the icons in the buttons |
 | `--psu-media-icon-size-number` | `20px` | the icon beside a number |

@@ -12,12 +12,12 @@ iPhone Safari).
 
 | Parameter | Effect |
 | --- | --- |
-| `-Zoom Auto \| Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none; `Auto` (default): wheel/drag, plus a slider where there is much to scroll, such as a time axis or more than 60 categories. Not every chart type zooms |
+| `-Zoom Auto \| Inside \| Slider \| Both \| None` | wheel/drag zoom, a slider, both or none; `Auto` (default): wheel/drag, plus a slider where there is much to scroll, such as a time axis, more than 60 categories or a candlestick chart. Not every chart type zooms |
 | `-ZoomAxis X \| Y \| Both` | zoom along the data (X) or the value axis (Y); with Both, Shift + wheel zooms Y |
 | `-Brush` | select a range with the mouse (toolbox button) |
 | `-Group <name>` | charts with the same group share tooltip, zoom and legend |
-| `-NoToolbox`, `-NoExport`, `-NoFullscreen` | hide the toolbox, its CSV/Excel buttons or the full screen button |
-| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format` |
+| `-NoToolbar` (also `-NoToolbox`), `-NoExport`, `-NoFullscreen` | hide the toolbox, its CSV/Excel buttons or the full screen button |
+| `-ExportColumns` | export columns in order, with `title`, `type` (text, number, integer, currency, percent, date, datetime, boolean) and `format`. Without a type, the first value of the column decides, and what does not fit stays text |
 | `-ExportFileName` | the file name of CSV, Excel and PNG exports |
 
 ## Events
@@ -66,11 +66,36 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 }
 ```
 
+A selected range that filters a table. The reader clicks the selection button of the toolbox and drags across
+the days; the table below then shows only their tickets. A click on the chart shows all of them again:
+
+```powershell
+$tickets = 0..59 | ForEach-Object { [pscustomobject]@{ Opened = (Get-Date).Date.AddDays(-($_ % 14)); Title = "Ticket $_" } } | Sort-Object Opened
+$perDay = $tickets | Group-Object { $_.Opened.ToString('yyyy-MM-dd') } | ForEach-Object { [pscustomobject]@{ Day = $_.Group[0].Opened; Tickets = $_.Count } }
+
+New-UDEChart -Data $perDay -Type bar -X Day -Y Tickets -Brush -OnSelect {
+    $Session:Range = $EventData
+    Sync-UDElement -Id 'tickets-of-range'
+}
+New-UDDynamic -Id 'tickets-of-range' -Content {
+    $rows = $tickets
+    if ($Session:Range.from) {
+        # a time axis sends the two ends in UTC
+        $from = ([datetime]$Session:Range.from).ToLocalTime()
+        $to = ([datetime]$Session:Range.to).ToLocalTime()
+        $rows = $tickets | Where-Object { $_.Opened -ge $from -and $_.Opened -le $to }
+    }
+    New-UDTable -Data @($rows | Select-Object @{ n = 'Opened'; e = { $_.Opened.ToString('d MMM') } }, Title)
+}
+```
+
 A click on a job of a gantt chart that opens a window with its last runs:
 
 ```powershell
 New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Value Job -OnClick {
-    $job = $EventData.row
+    # the click comes from the browser: take the job from the server's own list
+    $job = $jobs | Where-Object { $_.Server -eq $EventData.row.Server -and $_.Job -eq $EventData.row.Job } | Select-Object -First 1
+    if (-not $job) { return }
     $runs = Get-BackupRun -Server $job.Server -Job $job.Job   # your own command, one row per night
     Show-UDModal -FullWidth -MaxWidth md -Header { New-UDTypography -Text "$($job.Server): $($job.Job)" } -Content {
         New-UDEChart -Data $runs -Type bar -X Night -Y Minutes -MarkLine average -MarkPoint max, min -Trend Linear

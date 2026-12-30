@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://powershell-universal-components.eize.dev/gantt/plan-1.schema.json",
+  "title": "Gantt plan, version 1",
+  "description": "The JSON export of New-UDGantt (PowerShellUniversal.Component.Gantt): the tasks a reader sees, with their dependencies, types, marked dates and holidays.",
+  "type": "object",
+  "required": ["$schema", "version", "title", "exported", "locale", "view", "start", "end", "types", "tasks", "links", "markers", "holidays"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://powershell-universal-components.eize.dev/gantt/plan-1.schema.json" },
+    "version": { "const": 1 },
+    "title": { "type": "string", "description": "The file name of the export, or the name of the chart." },
+    "exported": { "type": "string", "format": "date-time", "description": "When the reader exported the plan, in UTC." },
+    "locale": { "type": "string", "description": "The language of the chart, such as en-GB." },
+    "view": { "enum": ["plan", "roadmap"], "description": "The view the reader saw." },
+    "start": { "description": "The first date of the tasks; null without tasks.", "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
+    "end": { "description": "The last date of the tasks; null without tasks.", "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
+    "types": {
+      "description": "The task types in their order, which gives their colours.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "label"],
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string" }, "label": { "type": "string" } }
+      }
+    },
+    "tasks": { "description": "The tasks in the order of the table; a parent stands before the tasks below it.", "type": "array", "items": { "$ref": "#/definitions/task" } },
+    "links": { "description": "The dependencies between the tasks of this file.", "type": "array", "items": { "$ref": "#/definitions/link" } },
+    "markers": { "description": "The marked dates of -Markers.", "type": "array", "items": { "$ref": "#/definitions/marked" } },
+    "holidays": { "description": "The dates of -Holidays.", "type": "array", "items": { "$ref": "#/definitions/marked" } }
+  },
+  "definitions": {
+    "date": {
+      "description": "A whole day (2027-01-31) or a clock time without a time zone (2027-01-31T08:30:00).",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2})?$"
+    },
+    "task": {
+      "type": "object",
+      "required": ["id", "title", "start", "end", "progress", "kind", "type", "parent", "fields", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "start": { "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
+        "end": { "description": "The last day of the task, or the moment it ends; null for a milestone.", "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }] },
+        "progress": { "description": "Percent done, as the reader sees it: a phase without a progress of its own has that of its tasks. Null for a milestone.", "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+        "kind": { "enum": ["task", "summary", "milestone"] },
+        "type": { "description": "The name of a type, or null.", "type": ["string", "null"] },
+        "parent": { "description": "The id of the task this one stands below; null at the top.", "type": ["string", "null"] },
+        "fields": { "description": "The columns of ConvertTo-UDGanttData -Fields.", "type": "object" },
+        "details": { "description": "The blocks of the detail panel.", "type": "array", "items": { "$ref": "#/definitions/block" } }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": ["id", "source", "target", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "source": { "type": "string" },
+        "target": { "type": "string" },
+        "type": { "enum": ["FinishToStart", "StartToStart", "FinishToFinish", "StartToFinish"] }
+      }
+    },
+    "marked": {
+      "type": "object",
+      "required": ["date", "text"],
+      "additionalProperties": false,
+      "properties": { "date": { "$ref": "#/definitions/date" }, "text": { "type": "string" } }
+    },
+    "block": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["label", "kind", "value"], "additionalProperties": false,
+          "properties": { "label": { "type": "string" }, "kind": { "const": "text" }, "value": { "type": "string" } }
+        },
+        {
+          "type": "object", "required": ["label", "kind", "items"], "additionalProperties": false,
+          "properties": { "label": { "type": "string" }, "kind": { "const": "list" }, "items": { "type": "array", "items": { "type": "string" } } }
+        },
+        {
+          "type": "object", "required": ["label", "kind", "items"], "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string" },
+            "kind": { "const": "links" },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["text"], "additionalProperties": false,
+                "properties": { "text": { "type": "string" }, "url": { "type": "string" }, "action": { "type": "string" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "required": ["label", "kind", "columns", "rows"], "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string" },
+            "kind": { "const": "table" },
+            "columns": { "type": "array", "items": { "type": "string" } },
+            "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+          }
+        }
+      ]
+    }
+  }
+}

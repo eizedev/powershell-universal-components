@@ -18,6 +18,18 @@ without a card or a style around it, fits narrow windows and follows the app's l
 | [`New-UDImageCompare`](pictures.md#before-and-after) | two pictures with a line to move between them |
 | [`New-UDVideo`](video.md) | a video file with subtitles in a player |
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/media-light.webp" aria-label="Film: the move of a server room in pictures" aria-describedby="film-media">
+<source src="../assets/films/media-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/media-dark.webp" aria-label="Film: the move of a server room in pictures" aria-describedby="film-media">
+<source src="../assets/films/media-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-media">Film without sound: one command makes a carousel. The reader pages through the sites, and the key figures below roll to the values of the chosen one. A line dragged across the racks shows them before and after. A picture opens in full size and is enlarged. Then a slideshow starts. A video plays, with subtitles in another language and at a higher speed. At its end the number of views goes up. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/server-rooms.ps1">server-rooms.ps1</a>.</figcaption>
+</figure>
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Media
 ```
@@ -51,7 +63,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
   `UDMedia.Labels` for `-Labels`, `UDMedia.Captions` for `-Captions`. A carousel's `-Interval` without `-AutoPlay` is an error (`UDMedia.Parameters`),
   and so is `-Tools` with `-NoLightbox` (`AmbiguousParameterSet`, from PowerShell). The help of a parameter says "Only with" or "Not together with".
   A switch of a parameter set counts as given even as `-NoLightbox:$false`: leave it out instead.
-- **Language.** The controls are in English or German, after the browser or `-Locale`. `-Labels` of the carousel, the gallery
+- **Language.** The controls are in English or German, after the browser or `-Locale`. Set it when your own texts are in one language. `-Labels` of the carousel, the gallery
   and the comparison replaces their texts, and of the video only the text in the place of a film that does not load.
 - **Less motion.** For readers who asked their system for less motion, nothing rolls, slides or starts by itself.
 

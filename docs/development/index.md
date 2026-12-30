@@ -17,6 +17,8 @@ layout and the rules that keep modules working inside PSU.
 Requires Node.js 22.18 or newer 22.x, or 24.11 or newer (Babel 8), and PowerShell 7.4+. CI builds
 and runs the unit and browser tests with the latest 22.x. Its Pester job runs all Pester tests with the
 latest 24.x, which the pinned pivotkit-server needs ([below](#report-command-against-the-real-pivotkit)).
+A pull request that changes only Markdown outside this site, such as `AGENTS.md` or a module's README,
+skips the browser tests. So does a push to `main` when only such files changed since its last green run.
 
 ```powershell
 npm ci; npm test                                   # JavaScript unit tests
@@ -36,8 +38,8 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
 [eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
 `docs/site/examples.ps1`, for the event calendar in `docs/site/examples-eventcalendar.ps1`, whose dates
-follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, and for the media module in `docs/site/examples-media.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, for the media module in `docs/site/examples-media.ps1`, for the Gantt chart in `docs/site/examples-gantt.ps1`, for the tour in `docs/site/examples-tour.ps1`, and for the barcode in `docs/site/examples-barcode.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey`, `New-UDGantt`, `New-UDTour`, `New-UDBarcode` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -50,8 +52,8 @@ npx playwright install chromium firefox webkit; npm run test:browser
 
 The survey form has browser tests of its own, `tests/browser/survey.spec.mjs`. Build its module first, or they are skipped.
 
-The design's stylesheet and the footer come from eizedev/brand (`docs/assets/site.css` and
-`overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
+The design's stylesheet, its script and the footer come from eizedev/brand (`docs/assets/site.css`,
+`docs/assets/image-zoom.js` and `overrides/partials/copyright.html`, not committed): copy them from its `docs-site/` for a local build.
 A new example goes into one of these files and is included on the page it belongs to; the build fails for an example that no page includes.
 Every page has a `description:` in its front matter: `overrides/main.html` puts it, with the title and
 `assets/social-preview.png`, into the page's Open Graph and Twitter card tags. `Build-Site.ps1` writes
@@ -73,14 +75,19 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The pivot report on a page | Drawn into a shadow root of its placeholder, with the module's stylesheets inside it, so the page's typography stays outside. |
 | The lists of a survey form | No server runs `-LoadOptions` here: the build runs each list script once for every answer it can get (`Get-SurveyListAnswer.ps1`), and the page picks the list of the reader's answer. The answers a list depends on must come from fields with options. |
 | The drawings and the film of the media examples | Files in `docs/assets/media/`, made for this repository, so they need no licence note. `Build.psd1` of the media showcase app copies them into it. |
-| Images on a page | `docs/assets/image-zoom.js` (no dependency, its styles inside) makes each content image a link to its file that opens the image alone in a `<dialog>`: Escape, the close button, a click beside it and back close it. |
-| The screenshots of the README and the start page (`pivot-weather-*`, `pivot-rows-*`, `perspective-weather-*`, `perspective-editor-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, 1440 for the pivot report, density 2), light and dark, into `docs/assets/`. |
+| The page a tour explains | An example of the tour module returns several components. `TourExample.ps1` has stand-ins for the PSU ones, `src/tour.jsx` draws them. The build runs a button's `-OnClick` once, and a click on the page sends the commands it gave. |
+| Images on a page | The shared design's `image-zoom.js` (eizedev/brand) opens a content image alone in a `<dialog>` after a click: Escape, the close button, a click beside it and back close it. `charts.jsx` gives the examples the class `no-zoom`, so a click on their images stays theirs. |
+| The screenshots of the README and the start page (`pivot-weather-*`, `perspective-weather-*`, `perspective-editor-*`), and of the start page alone (`pivot-rows-*`) | `node docs/site/screenshots.mjs <site url>` on the built and served site: the component alone, cut out of the page without the site around it (window 1200 pixels wide, 1440 for the pivot report, density 2), light and dark, into `docs/assets/`. |
 | The ECharts showcase screenshots (`screenshot-ticket-report-*`, `screenshot-data-platform-*`, `screenshot-service-review-*`, `screenshot-operations-*`, `screenshot-finance-*`) | `PSU_ECHARTS_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEChartShowcase` on a PSU instance, light and dark, into `assets/`. |
-| The charts of the README and the start page (`screenshot-highlights-*`, `screenshot-job-details-*`) | `PSU_ECHARTS_HIGHLIGHTS_URL=<app url> node docs/site/screenshots.mjs` against an app with the ECharts module's `examples/highlights.ps1` on a PSU instance, light and dark, into `assets/`. |
+| The charts of the start page (`screenshot-highlights-*`, `screenshot-job-details-*`) | `PSU_ECHARTS_HIGHLIGHTS_URL=<app url> node docs/site/screenshots.mjs` against an app with the ECharts module's `examples/highlights.ps1` on a PSU instance, light and dark, into `assets/`. |
+| The films and the small charts of the README (`readme/*`), and the same films as videos on the pages (`films/*`) | Animated WebP files, 1440 by 900 pixels, light and dark, in `docs/assets/readme/`. The films show the apps in [examples/](https://github.com/eizedev/powershell-universal-components/tree/HEAD/examples), and `docs/site/films/record.mjs` records them: its header says how. Record a film again only when what it shows was rebuilt, so that readers work with the component in a different way. New colours, a changed menu or other content are no reason: the film shows the idea, not the exact look. After a recording, `docs/site/films/video.py` makes the page's video and its poster from the README's file. Check both and the caption on the page: the poster's second stands in `video.py`, which runs again after a change; a page shows it as `docs/gantt/index.md` does. The small charts (`chart-*`) are pictures of cards in the ECharts showcase app. |
 | The Pivot showcase screenshots (`pivot-showcase-*`) | `PSU_PIVOT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDPivotShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The event calendar screenshots (`eventcalendar-month-*`, `eventcalendar-operations-*`) | `PSU_EVENTCALENDAR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDEventCalendarShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
-| The survey showcase screenshots (`survey-showcase-*`), and its forms alone for the README and the start page (`survey-form-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The survey showcase screenshots (`survey-showcase-*`), and its forms alone for the start page (`survey-form-*`) | `PSU_SURVEY_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDSurveyShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The media showcase screenshots (`media-showcase-*`; the README and the start page use `media-showcase-start-*`), its coverflow carousel alone for the README and the start page (`media-carousel-*`), and what a reader sees after a click (`media-video-*`, `media-full-size-*`, `media-compare-*`) | `PSU_MEDIA_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDMediaShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The Gantt chart alone for the README, the start page and its own pages (`gantt-*`), and a page of its showcase app (`gantt-showcase-*`) | `PSU_GANTT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDGanttShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The tour showcase screenshots (`tour-showcase-*`), also in the README and on the start page | `PSU_TOUR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDTourShowcase` on a PSU instance, without the panels with its code, light and dark, into `docs/assets/`. |
+| The barcode showcase screenshots (`barcode-showcase-*`), also in the README and on the start page, and a code with its menu open (`barcode-save-*`) | `PSU_BARCODE_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDBarcodeShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -91,6 +98,9 @@ $env:PSU_PIVOT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu
 $env:PSU_EVENTCALENDAR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-eventcalendar-demo.spec   # New-UDEventCalendarShowcase
 $env:PSU_SURVEY_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-survey-demo.spec   # New-UDSurveyShowcase
 $env:PSU_MEDIA_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-media-demo.spec   # New-UDMediaShowcase
+$env:PSU_GANTT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-gantt-demo.spec   # New-UDGanttShowcase
+$env:PSU_TOUR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-tour-demo.spec   # New-UDTourShowcase
+$env:PSU_BARCODE_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-barcode-demo.spec   # New-UDBarcodeShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 
@@ -136,8 +146,7 @@ Invoke-Pester -Path tests/powershell/PivotUserToken.Tests.ps1
 
 ## Adding a module
 
-Name it `PowerShellUniversal.Component.<Name>`, with `New-UD<Name>` and the type `ud-<name>`; reuse
-`shared/` instead of copying code; add a README, a CHANGELOG, an example app, tests and its pages here.
-Check the license of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
+What a module offers and brings with it: [Module standard](module-standard.md). What the repository needs
+for a new one: [Adding a module](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#adding-a-module).
 
 How to contribute: [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md).

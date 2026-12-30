@@ -19,7 +19,7 @@
         }
     }
     @{ Section = 'Numbers'; Title = 'What did the servers cost in December?'; Text = 'Falling costs are good news, so -LowerIsBetter colours the change green.'; Code = {
-            New-UDNumber -Value 48250.5 -Label 'Costs in December' -Format 'currency:EUR' -Size Large -Change -1200 -LowerIsBetter -ChangeText 'since November' -Locale 'de-DE'
+            New-UDNumber -Value 48250.5 -Label 'Costs in December' -Format 'currency:EUR' -Size Large -Change -1200 -LowerIsBetter -ChangeText 'since November' -Locale 'en-GB'
         }
     }
     #endregion

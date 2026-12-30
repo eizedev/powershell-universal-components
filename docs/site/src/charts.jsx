@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar, the survey form and the media module go into the page, as
- * in PSU (perspective.js, eventcalendar.js, survey.js and media.js say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart, the media module, the tour and the barcode go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js, media.js, tour.jsx and barcode.js say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -25,13 +25,13 @@ import EChart from "../../../modules/PowerShellUniversal.Component.ECharts/Compo
 const EVENTS = {
     onClick: "-OnClick", onSelect: "-OnSelect", onZoom: "-OnZoom", onLegendChange: "-OnLegendChange",
     onViewChange: "-OnViewChange", onCellClick: "-OnCellClick", onSaveTemplate: "-OnSaveTemplate", onDeleteTemplate: "-OnDeleteTemplate", onPublishTemplate: "-OnPublishTemplate",
-    onEventClick: "-OnEventClick", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction",
+    onEventClick: "-OnEventClick", onTaskClick: "-OnTaskClick", onLinkChange: "-OnLinkChange", onChange: "-OnChange", onCreate: "-OnCreate", onDelete: "-OnDelete", onAction: "-OnAction",
     onPlay: "-OnPlay", onPause: "-OnPause", onEnd: "-OnEnd",
     onValidateStep: "-OnValidateStep", onStepChange: "-OnStepChange", onFinish: "-OnFinish"
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, media) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media, tour, barcode) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -53,6 +53,8 @@ function loadExamples() {
 function syncTheme() {
     const scheme = document.body ? document.body.getAttribute("data-md-color-scheme") : null;
     document.documentElement.setAttribute("data-theme", scheme === "slate" ? "dark" : "light");
+    // the film of the other theme is hidden now (examples.css): it stops, too
+    for (const film of document.querySelectorAll(`.psu-film .only-${scheme === "slate" ? "light" : "dark"}`)) film.pause();
 }
 
 // a note right below the example: the $EventData an event would send to PowerShell, or where a link goes
@@ -96,8 +98,12 @@ function noteAppLinks(el) {
     });
 }
 
+// the site is in English, so its examples are too, whatever the reader's browser speaks; -Locale wins.
+// Perspective has no -Locale yet, so its numbers and dates still follow the browser
+const SITE_LOCALE = "en-GB";
+
 function withEvents(source, el) {
-    const props = { ...source };
+    const props = { ...source, locale: source.locale || SITE_LOCALE };
     for (const [key, name] of Object.entries(EVENTS)) {
         if (props[key] === "__event__") {
             props[key] = (data) => showEvent(el, name, data);
@@ -110,6 +116,8 @@ function withEvents(source, el) {
 
 function propsOf(example, el, { listScripts, renderer }) {
     const props = withEvents({ ...example.props, ...listScripts?.(example.props, example.answers) }, el);
+    // an example of the tour module holds several components, each with its own events
+    if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
     return renderer ? { ...props, render: renderer((part) => withEvents(part, el)) } : props;
 }
 
@@ -145,6 +153,18 @@ const COMPONENTS = {
     survey: async () => {
         const m = await import(/* webpackChunkName: "survey" */ "./survey.js");
         return { Component: m.default, pageStyles: m.pageStyles, listScripts: m.listScripts };
+    },
+    gantt: async () => {
+        const m = await import(/* webpackChunkName: "gantt" */ "./gantt.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    tour: async () => {
+        const m = await import(/* webpackChunkName: "tour" */ "./tour.jsx");
+        return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    barcode: async () => {
+        const m = await import(/* webpackChunkName: "barcode" */ "./barcode.js");
+        return { Component: m.default, pageStyles: m.pageStyles };
     },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");
@@ -206,18 +226,74 @@ function labelLive(el) {
     el.before(label);
 }
 
-// data-select="<title>" (the Try it live page): the calendar opens with that event selected, so its
-// panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
+// a link to a heading (/try/#pivot) lands there before the examples above it are drawn, and each one that grows
+// pushes the heading down: keep it in place until all are drawn or the reader scrolls, clicks or types. The address
+// is read once, as the site changes it to the heading in view while the page moves
+const SETTLED = 2000;
+let linkedHeading = null;
+let settling = null;
+function alignLinkedHeading() {
+    if (!linkedHeading?.isConnected) return false;
+    linkedHeading.scrollIntoView({ behavior: "instant" });
+    return true;
+}
+const pageSize = new ResizeObserver(() => {
+    alignLinkedHeading();
+    if (settling) releaseWhenSettled();
+});
+
+// the components are there: the last ones may still grow, so the page has to keep its size for a moment
+function releaseWhenSettled() {
+    clearTimeout(settling);
+    settling = setTimeout(releaseLinkedHeading, SETTLED);
+}
+
+function releaseLinkedHeading() {
+    linkedHeading = null;
+    clearTimeout(settling);
+    settling = null;
+    pageSize.disconnect();
+}
+
+function holdLinkedHeading() {
+    releaseLinkedHeading();
+    // compared as the address writes it, as a hand-written one such as #100% cannot be decoded
+    linkedHeading = [...document.querySelectorAll("[id]")].find((e) => `#${encodeURIComponent(e.id)}` === window.location.hash);
+    if (linkedHeading) pageSize.observe(document.body);
+}
+
+// the Gantt chart moves the focus to the selected task, and the browser scrolls the page there. No reader
+// clicked, so the page and the focus stay where they were
+function keepPlace(el) {
+    const { scrollX, scrollY } = window;
+    const focused = document.activeElement;
+    const stop = new AbortController();
+    el.addEventListener("focusin", ({ target }) => {
+        stop.abort();
+        requestAnimationFrame(() => {
+            target.blur();
+            focused?.focus({ preventScroll: true });
+            if (!alignLinkedHeading()) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        });
+    }, { signal: stop.signal });
+    // the chart takes the focus at once; from then on, or from the reader's own click or key, it is theirs
+    setTimeout(() => stop.abort(), SETTLED);
+    for (const input of ["pointerdown", "keydown"]) window.addEventListener(input, () => stop.abort(), { capture: true, signal: stop.signal });
+}
+
+// data-select="<title>" (the Try it live page): the calendar or the Gantt chart opens with that event or task
+// selected, so its panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
 function selectOnOpen(el) {
     const title = el.dataset.select;
     if (!title) {
         return;
     }
-    const pick = () => [...el.querySelectorAll(".udec-event")].find((e) => e.textContent.includes(title));
+    const pick = () => [...el.querySelectorAll(".udec-event, .udgt .wx-table .wx-row")].find((e) => e.textContent.includes(title));
     const observer = new MutationObserver(() => {
         const event = pick();
         if (event) {
             observer.disconnect();
+            keepPlace(el);
             event.click();
         }
     });
@@ -229,6 +305,8 @@ async function mount(el) {
         return;
     }
     roots.set(el, null);
+    // the site's picture view (image-zoom.js) would take the clicks on the component's own pictures
+    el.classList.add("no-zoom");
     labelLive(el);
     noteAppLinks(el);
     const id = el.getAttribute("data-example");
@@ -264,11 +342,18 @@ function scan() {
             roots.delete(el);
         }
     }
-    document.querySelectorAll(".psu-example[data-example]").forEach(mount);
+    const added = [...document.querySelectorAll(".psu-example[data-example]")].filter((el) => !roots.has(el));
+    // a change that adds no example must not start the release of the heading
+    if (added.length > 0) {
+        holdLinkedHeading();
+        const held = linkedHeading;
+        Promise.all(added.map(mount)).then(() => held && held === linkedHeading && releaseWhenSettled());
+    }
 }
 
 function start() {
     syncTheme();
+    for (const input of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(input, releaseLinkedHeading, { capture: true, passive: true });
     new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     scan();

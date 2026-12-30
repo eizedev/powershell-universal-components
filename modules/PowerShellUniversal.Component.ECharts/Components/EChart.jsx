@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, layoutKeyOf } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, pageSizes, pageTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
+import { ensureTheme, chartSizes, drawnTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
+import { useChartTokens } from "./useChartTokens";
 import { scaleFonts } from "./fonts";
 import { applyView, handOverView, setOptionForWidth, setThemeKeepingView, takeHandedOverView } from "./viewState";
 import { fitPlot, insideLabelColors } from "./layout";
@@ -86,10 +87,11 @@ function useUnmounting() {
 }
 
 // the chart's outer element: -Style, -Width; on the whole screen the page's background behind the chart,
-// which is transparent otherwise (--psu-chart-fullscreen-background, else PSU's page background)
+// which is transparent otherwise (--psu-chart-fullscreen-background, else PSU's page background). The CSS custom
+// properties of -Style stay there: they hold the chart's own tokens
 function outerStyle(props, full, colors) {
     return full
-        ? { width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: colors.fullscreenBackground }
+        ? { ...Object.fromEntries(Object.entries(props.style || {}).filter(([name]) => name.startsWith("--"))), width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: colors.fullscreenBackground }
         : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" };
 }
 
@@ -115,13 +117,24 @@ function axisValue(chart, axisIndex, value) {
  * The last steps before an option is drawn, in the page's style: the -Trend lines (trendStyle.js),
  * the parts of -Type pareto with the chart's -ParetoStyle (pareto.js stylePareto), and labels on fills in
  * the text colour with the most contrast (layout.js insideLabelColors), read on the card (the page in
- * full screen) where a fill is translucent. page: themes.js pageTheme;
+ * full screen) where a fill is translucent. page: themes.js drawnTheme;
  * own: the chart's -Options and its own style parameters.
  */
 function pageStyled(option, { theme, tokens, rootPx, background, colors }, own) {
     const trends = styleTrends(option, theme.color, trendStyle(tokens), own, rootPx);
     const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
     return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background, colors);
+}
+
+// linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart. `made` changes
+// when the chart is made again (its first tokens, another renderer or locale), which joins its group again
+function useLinkedCharts(chartRef, group, made) {
+    useEffect(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        chart.group = group ? String(group) : "";
+        if (group) echarts.connect(chart.group);
+    }, [chartRef, group, made]);
 }
 
 export default function EChart(props) {
@@ -165,9 +178,12 @@ export default function EChart(props) {
         tipState.current = tooltipState();
     }
 
-    // the colours an ECharts theme cannot carry, from the page's tokens (themes.js chartColors)
-    const colors = useMemo(() => chartColors(mode, psuTheme, customTheme), [mode, psuTheme, customTheme]);
+    // the --psu-chart-* values of this chart; null in the first render, before it is on the page
+    const tokens = useChartTokens(outer);
+    // the colours an ECharts theme cannot carry, from the chart's tokens (themes.js chartColors)
+    const colors = useMemo(() => chartColors(mode, psuTheme, customTheme, tokens || undefined), [mode, psuTheme, customTheme, tokens]);
     const option = useMemo(() => {
+        if (!tokens) return {};
         try {
             const exportIcons = {
                 ...EXPORT_ICONS,
@@ -183,7 +199,7 @@ export default function EChart(props) {
         } catch (e) {
             return { error: e.message };
         }
-    }, [props, locale, mode, colors, latest]);
+    }, [props, locale, mode, colors, latest, tokens]);
 
     // the container's size, and from it with the current props the layout key (responsive.js): the
     // option is applied again only when that changes, also after -NarrowWidth or -TinyWidth changed
@@ -195,9 +211,11 @@ export default function EChart(props) {
     const unmounting = useUnmounting();
 
     // create once, dispose on unmount; follow the container's size
+    const ready = tokens !== null;
     useEffect(() => {
+        if (!ready) return undefined;
         registerLocales(echarts);
-        const chart = echarts.init(container.current, ensureTheme(echarts, mode, psuTheme, customTheme), { renderer: props.renderer === "svg" ? "svg" : "canvas", locale: echartsLocale(locale) });
+        const chart = echarts.init(container.current, ensureTheme(echarts, mode, psuTheme, customTheme, tokens), { renderer: props.renderer === "svg" ? "svg" : "canvas", locale: echartsLocale(locale) });
         chartRef.current = chart;
         handedView.current = takeHandedOverView(props.id);
         // the ECharts instance on its element, for page scripts and tests: element.echarts.getOption()
@@ -229,34 +247,32 @@ export default function EChart(props) {
         // made again only for another renderer or locale: the theme is the starting one, a new theme
         // goes to the living chart (next effect); zoom, legend and brush stay over both (viewState.js)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [props.renderer, locale]);
+    }, [props.renderer, locale, ready]);
 
-    // theme follows PSU's light/dark switch
+    // theme follows PSU's light/dark switch and the chart's tokens
     useEffect(() => {
         const chart = chartRef.current;
         if (chart) {
-            setThemeKeepingView(chart, ensureTheme(echarts, mode, psuTheme, customTheme));
+            setThemeKeepingView(chart, ensureTheme(echarts, mode, psuTheme, customTheme, tokens));
         }
-    }, [mode, psuTheme, customTheme]);
+    }, [mode, psuTheme, customTheme, tokens]);
 
     // option: series, axes and datasets are replaced, zoom and legend state survive data updates.
     // After the width rules and the text sizes: the plot of a chart without a grid placed clear of title,
-    // toolbox and legend, then the page's style (pageStyled). The tokens are read once per draw; the
-    // colours the builders need (the `colors` memo above) once more when the mode, PSU's theme or
-    // -LightTheme/-DarkTheme change.
+    // toolbox and legend, then the page's style (pageStyled).
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart || !option.value) {
             return;
         }
         const width = chart.getWidth();
-        // the theme of the mode and the page's --psu-chart-* values, read once for every step below
-        const page = pageTheme(mode, psuTheme, customTheme, full);
+        // the theme of the mode and the chart's --psu-chart-* values, for every step below
+        const page = drawnTheme(mode, psuTheme, customTheme, tokens, full);
         // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
-        const sized = scaleFonts(optionForWidth(styled, option.rules, width), page.tokens.fontSize);
-        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, pageSizes(page.tokens));
+        const sized = scaleFonts(optionForWidth(styled, option.rules, width), tokens.fontSize);
+        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, chartSizes(tokens));
         // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle); other width rules
         // replace the parts they change, a new style of -Type events draws anew (setOptionForWidth)
         setOptionForWidth(chart, pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), { width, rules: option.rules, restyled });
@@ -264,22 +280,9 @@ export default function EChart(props) {
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, props.options, props.trendStyle, props.paretoStyle, full]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, tokens, props.options, props.trendStyle, props.paretoStyle, full]);
 
-    // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart
-    useEffect(() => {
-        const chart = chartRef.current;
-        if (!chart) {
-            return;
-        }
-        if (props.group) {
-            chart.group = String(props.group);
-            echarts.connect(chart.group);
-        } else {
-            chart.group = "";
-        }
-        // a chart made again (another renderer or locale) joins its group again
-    }, [props.group, props.renderer, locale]);
+    useLinkedCharts(chartRef, props.group, `${props.renderer} ${locale} ${ready}`);
 
     // events to PowerShell and the export buttons
     useEffect(() => {

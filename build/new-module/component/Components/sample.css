@@ -1,0 +1,159 @@
+/*
+ * The component's look. Every visual value is a token: literals live only in the --psu-default-sample-*
+ * declarations: the base values the modules share, and the module's own, which go below them (light, then
+ * dark). A value of its own in the place of a base value needs its reason: build/base-values.js.
+ * Three layers, the first one set wins:
+ *   1. --psu-sample-*  set by the app's stylesheet: on :root for all components, on a class for one;
+ *   2. --psu-chart-*   the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-sample-* below: PSU's own look, per mode.
+ * The rules use only the resolved values, --udsample-*.
+ */
+
+/* base values for .udsample as --psu-default-sample-*: written by `node build/base-values.js`, change nothing here */
+.udsample {
+    --psu-default-sample-background: #ffffff;
+    --psu-default-sample-hover: #f3f5f8;
+    --psu-default-sample-text: rgba(0, 0, 0, 0.87);
+    --psu-default-sample-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-sample-border: #e0e0e0;
+    --psu-default-sample-accent: #1976d2;
+    --psu-default-sample-font-size: max(14px, 1em);
+    --psu-default-sample-line-height: 1.5;
+    --psu-default-sample-radius: 8px;
+    --psu-default-sample-radius-small: 4px;
+    --psu-default-sample-space-1: 4px;
+    --psu-default-sample-space-2: 8px;
+    --psu-default-sample-space-4: 16px;
+    --psu-default-sample-control-height: 36px;
+    --psu-default-sample-icon-size: 16px;
+    --psu-default-sample-line-width: 1px;
+    --psu-default-sample-focus-width: 2px;
+    --psu-default-sample-enlarged-layer: 1250;
+}
+:root[data-theme="dark"] .udsample {
+    --psu-default-sample-background: #1f1f1f;
+    --psu-default-sample-hover: #303030;
+    --psu-default-sample-text: rgba(255, 255, 255, 0.87);
+    --psu-default-sample-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-sample-border: #3a3a3a;
+    --psu-default-sample-accent: #90caf9;
+}
+/* end of the base values */
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udsample {
+    --udsample-background: var(--psu-sample-background, var(--psu-default-sample-background));
+    --udsample-text: var(--psu-sample-text, var(--psu-chart-text, var(--psu-default-sample-text)));
+    --udsample-muted: var(--psu-sample-muted, var(--psu-chart-muted, var(--psu-default-sample-muted)));
+    --udsample-border: var(--psu-sample-border, var(--psu-default-sample-border));
+    --udsample-hover: var(--psu-sample-hover, var(--psu-default-sample-hover));
+    --udsample-accent: var(--psu-sample-accent, var(--psu-chart-accent, var(--psu-default-sample-accent)));
+    --udsample-font-size: var(--psu-sample-font-size, var(--psu-chart-font-size, var(--psu-default-sample-font-size)));
+    --udsample-line-height: var(--psu-sample-line-height, var(--psu-default-sample-line-height));
+    --udsample-radius: var(--psu-sample-radius, var(--psu-default-sample-radius));
+    --udsample-radius-small: var(--psu-sample-radius-small, var(--psu-default-sample-radius-small));
+    --udsample-space-1: var(--psu-sample-space-1, var(--psu-default-sample-space-1));
+    --udsample-space-2: var(--psu-sample-space-2, var(--psu-default-sample-space-2));
+    --udsample-space-4: var(--psu-sample-space-4, var(--psu-default-sample-space-4));
+    --udsample-line-width: var(--psu-sample-line-width, var(--psu-default-sample-line-width));
+    --udsample-focus-width: var(--psu-sample-focus-width, var(--psu-default-sample-focus-width));
+    --udsample-control-height: var(--psu-sample-control-height, var(--psu-default-sample-control-height));
+    --udsample-icon-size: var(--psu-sample-icon-size, var(--psu-default-sample-icon-size));
+    --udsample-enlarged-layer: var(--psu-sample-enlarged-layer, var(--psu-default-sample-enlarged-layer));
+    --udsample-font-family: var(--psu-sample-font-family, inherit);
+}
+
+/* ---- the frame --------------------------------------------------------------------------------- */
+.udsample {
+    box-sizing: border-box;
+    width: 100%;
+    overflow: auto;
+    padding: var(--udsample-space-4);
+    color: var(--udsample-text);
+    background: var(--udsample-background);
+    border: var(--udsample-line-width) solid var(--udsample-border);
+    border-radius: var(--udsample-radius);
+    font-family: var(--udsample-font-family);
+    font-size: var(--udsample-font-size);
+    line-height: var(--udsample-line-height);
+}
+
+.udsample-no-card {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+/* over -Height, -Width and -Style */
+.udsample-enlarged {
+    position: fixed;
+    inset: 0;
+    z-index: var(--udsample-enlarged-layer);
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.udsample-enlarged,
+.udsample:fullscreen {
+    padding: var(--udsample-space-4);
+    background: var(--udsample-background);
+}
+
+/* ---- the parts --------------------------------------------------------------------------------- */
+.udsample-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--udsample-space-1);
+}
+
+.udsample-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--udsample-control-height);
+    height: var(--udsample-control-height);
+    color: var(--udsample-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--udsample-radius-small);
+    cursor: pointer;
+}
+
+.udsample-icon {
+    width: var(--udsample-icon-size);
+    height: var(--udsample-icon-size);
+}
+
+.udsample-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.udsample-entry {
+    width: 100%;
+    padding: var(--udsample-space-2);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--udsample-radius-small);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.udsample-button:hover,
+.udsample-entry:hover {
+    background: var(--udsample-hover);
+}
+
+.udsample-button:focus-visible,
+.udsample-entry:focus-visible {
+    outline: var(--udsample-focus-width) solid var(--udsample-accent);
+}
+
+.udsample-empty {
+    color: var(--udsample-muted);
+}

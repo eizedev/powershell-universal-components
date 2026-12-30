@@ -18,6 +18,18 @@ it. Readers search, switch event types off and export what they see as JSON, CSV
 you give the calendar an edit handler, readers can move, resize, create and delete events. The
 calendar reports each change to PowerShell, and your script saves it.
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/eventcalendar-light.webp" aria-label="Film: can we patch on Saturday?" aria-describedby="film-eventcalendar">
+<source src="../assets/films/eventcalendar-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/eventcalendar-dark.webp" aria-label="Film: can we patch on Saturday?" aria-describedby="film-eventcalendar">
+<source src="../assets/films/eventcalendar-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-eventcalendar">Film without sound: one command draws a Saturday with one row per server. The patches of a server lie on its full backup. A click on the backup shows how long the last runs took. The patches are dragged to a free time, and PowerShell saves it. In the month view, the reader hides the backups and exports the calendar for Outlook. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/patch-calendar.ps1">patch-calendar.ps1</a>.</figcaption>
+</figure>
+
 ![The event calendar in the light theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-light.png#only-light)
 ![The event calendar in the dark theme: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel](../assets/eventcalendar-month-dark.png#only-dark)
 

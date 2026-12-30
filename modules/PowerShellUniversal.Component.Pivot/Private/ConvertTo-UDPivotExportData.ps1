@@ -33,7 +33,7 @@ function ConvertTo-UDPivotExportData {
         elseif (-not ($picked | Where-Object { $_ -eq $match })) { $picked.Add($match) }
     }
     if ($unknown.Count) {
-        throw ('-ExportDataColumn: {0} {1} no column of -Data (columns: {2}).' -f (($unknown | ForEach-Object { '"{0}"' -f $_ }) -join ', '), $(if ($unknown.Count -eq 1) { 'is' } else { 'are' }), ($known -join ', '))
+        throw (ConvertTo-UDPivotErrorText -Text ('-ExportDataColumn: {0} {1} no column of -Data (columns: {2}).' -f (($unknown | ForEach-Object { '"{0}"' -f $_ }) -join ', '), $(if ($unknown.Count -eq 1) { 'is' } else { 'are' }), ($known -join ', ')))
     }
     # an array, also for one name: pivotkit turns everything off for columns that are no list
     @{ columns = [string[]]$picked.ToArray() }

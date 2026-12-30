@@ -27,7 +27,7 @@ function ConvertFrom-UDPivotSigningKey {
     }
     $text = if ($PrivateKey -is [securestring]) { [System.Net.NetworkCredential]::new('', $PrivateKey).Password } else { [string]$PrivateKey }
     if ([string]::IsNullOrWhiteSpace($text)) { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message ('-PrivateKey is empty: the secret holds no text. Check its name in $Secret:, and {0}; a value stored with Get-Content is an object, and $Secret: is then empty.' -f $storeAsText)) }
-    if ($text -match 'ENCRYPTED PRIVATE KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in <file> -out <new file>) and keep it as a PSU secret instead.') }
+    if ($text -match 'ENCRYPTED PRIVATE KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: the key is encrypted; give it without a passphrase (openssl pkey -in FILE -out NEWFILE) and keep it as a PSU secret instead.') }
     if ($text -match 'PUBLIC KEY') { throw (New-UDPivotError -Id PivotKeyInvalid -Category InvalidArgument -Message '-PrivateKey: this is a public key. The public key goes to pivotkit-server (auth.externalIssuers); PSU signs with the private key.') }
     $body = $text -replace '-----(BEGIN|END) PRIVATE KEY-----', '' -replace '\s', ''
     $der = $null

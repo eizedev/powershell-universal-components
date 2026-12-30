@@ -1,6 +1,6 @@
 import { parseFontSize, parseLength } from "./fonts.js";
 import { FILL_TEXT } from "./fillText.js";
-import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS } from "../../../shared/js/chartTokens.js";
+import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "./colormap.js";
 
 /*
@@ -8,8 +8,9 @@ import { isColor } from "./colormap.js";
  * the current mode. ECharts' own "dark" theme paints a dark grey background box that does not match
  * PSU's black dark mode, so both modes are defined here.
  *
- * A corporate design comes in two ways, both optional: CSS custom properties on the page (a PSU app
- * stylesheet sets them, per mode with [data-theme="dark"]), and an ECharts theme object per mode
+ * A corporate design comes in two ways, both optional: CSS custom properties (a PSU app stylesheet sets
+ * them, for all charts or for one by its class, per mode with [data-theme="dark"]; useChartTokens.js reads
+ * them), and an ECharts theme object per mode
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
@@ -91,7 +92,7 @@ export const STYLE_PARSERS = Object.freeze({
 
 /*
  * The valid values of one style group, each only when given: `values` maps the group's keys (as
- * STYLE_TOKENS names them) to raw values, from the page's tokens or a chart's own parameter; rootPx is
+ * STYLE_TOKENS names them) to raw values, from the chart's tokens or a chart's own parameter; rootPx is
  * the page's root font size for rem and em. Keys the group does not have are ignored.
  */
 export function styleValues(group, values, rootPx = 16) {
@@ -104,19 +105,20 @@ export function styleValues(group, values, rootPx = 16) {
     return set;
 }
 
-// the valid --psu-chart-trend-* values of the page ({ color, width, dash }, each only when set): the
+// the valid --psu-chart-trend-* values of the chart ({ color, width, dash }, each only when set): the
 // trend lines keep TREND_STYLE, and what -Options gave them, for the others (trendStyle.js)
-export function trendStyle(tokens = pageTokens()) {
+export function trendStyle(tokens) {
     return { ...(tokens.trend || {}) };
 }
 
-// the valid --psu-chart-pareto-* values of the page, each only when set; the others keep PARETO_STYLE
+// the valid --psu-chart-pareto-* values of the chart, each only when set; the others keep PARETO_STYLE
 // and the theme's text and muted colours (pareto.js stylePareto)
-export function paretoStyle(tokens = pageTokens()) {
+export function paretoStyle(tokens) {
     return { ...(tokens.pareto || {}) };
 }
 
-// CSS custom properties read from <html> (shared/js/chartTokens.js)
+// the CSS custom properties of shared/js/chartTokens.js, each valid value only; read("font-size") is the page's
+// root font size, which rem and em count against
 export function readCssTokens(read) {
     const out = {};
     for (const [key, name] of Object.entries(CHART_TOKENS)) {
@@ -146,16 +148,16 @@ export function readCssTokens(read) {
     return out;
 }
 
-// the lengths of SIZES, each as the page's stylesheet sets it or its default
-export function pageSizes(tokens = pageTokens()) {
+// the lengths of SIZES, each as the chart's tokens set it or its default
+export function chartSizes(tokens) {
     return Object.fromEntries(Object.entries(SIZES).map(([key, v]) => [key, tokens[key] ?? v]));
 }
 
-// the --psu-chart-* values of the page, read once per draw (EChart.jsx) and handed to the readers here
-export function pageTokens() {
-    if (typeof document === "undefined") return {};
-    const style = getComputedStyle(document.documentElement);
-    return readCssTokens((name) => style.getPropertyValue(name).trim());
+// what readCssTokens reads for one element, as text: two texts are equal when nothing changed
+export function tokenText(element) {
+    const style = getComputedStyle(element);
+    const values = TOKEN_NAMES.map((name) => [name, style.getPropertyValue(name).trim()]).filter(([, value]) => value);
+    return JSON.stringify(Object.fromEntries([...values, ["font-size", `${rootFontSize()}px`]]));
 }
 
 // the page's root font size in px, for rem and em in a chart's own style values (-TrendStyle, -ParetoStyle)
@@ -234,14 +236,14 @@ function themeFor(c, psu) {
 }
 
 /*
- * The colours of a mode: the defaults above with the page's tokens over them. The chart builders and
+ * The colours of a mode: the defaults above with the chart's tokens over them. The chart builders and
  * the layout read the ones an ECharts theme cannot carry (text on fills, waterfall steps, shades) from
  * here, and EChart.jsx the palette and text colour of the labels on fills. The full-screen background
  * follows the page's own background unless a token sets it; the text a token, else PSU's page text.
  * Of -LightTheme/-DarkTheme (`custom`), the palette and the text colour win over the tokens', as in
  * the theme.
  */
-export function chartColors(mode, psuTheme, custom, tokens = pageTokens()) {
+export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const base = mode === "dark" ? DARK : LIGHT;
     const palette = tokens.palette
         ? Array.from({ length: Math.max(base.palette.length, tokens.palette.length) }, (_, i) => tokens.palette[i] || base.palette[i % base.palette.length])
@@ -256,9 +258,8 @@ export function chartColors(mode, psuTheme, custom, tokens = pageTokens()) {
 /*
  * Registers the theme for a mode and returns its name: psu-light / psu-dark, or a name per
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
- * `tokens` defaults to the page's CSS custom properties; tests pass their own.
  */
-export function themeObject(mode, psuTheme, custom, tokens = pageTokens()) {
+export function themeObject(mode, psuTheme, custom, tokens = {}) {
     const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
     return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
 }
@@ -274,19 +275,18 @@ export function pageBackground(psuTheme, mode) {
 }
 
 /*
- * What a chart is drawn with, read once per draw (EChart.jsx): the theme object of the mode, the page's
+ * What a chart is drawn with (EChart.jsx): the theme object of the mode, the chart's
  * tokens it was made from, the colours of the mode (chartColors), the root font size (rem and em), and
  * the background labels on translucent fills are read on: the card the chart sits on, the full-screen
  * background in full screen.
  */
-export function pageTheme(mode, psuTheme, custom, full = false) {
-    const tokens = pageTokens();
+export function drawnTheme(mode, psuTheme, custom, tokens = {}, full = false) {
     const colors = chartColors(mode, psuTheme, custom, tokens);
     const background = full ? colors.fullscreenBackground : (psuTheme && psuTheme.surface) || pageBackground(psuTheme, mode);
     return { theme: themeObject(mode, psuTheme, custom, tokens), tokens, colors, rootPx: rootFontSize(), background };
 }
 
-export function ensureTheme(echarts, mode, psuTheme, custom, tokens = pageTokens()) {
+export function ensureTheme(echarts, mode, psuTheme, custom, tokens = {}) {
     const own = themeTokens(tokens);
     const variant = (custom && typeof custom === "object") || Object.keys(own).length ? `-${hash(JSON.stringify([own, custom || null]))}` : "";
     const name = `psu-${mode === "dark" ? "dark" : "light"}${variant}`;

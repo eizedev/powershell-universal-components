@@ -261,7 +261,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $rng = [System.Random]::new(11); $price = 100
             $days = 0..59 | ForEach-Object {
                 $open = $price; $price = [math]::Round($price + $rng.NextDouble() * 6 - 3, 2)
-                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_).ToString('yyyy-MM-dd'); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
+                [pscustomobject]@{ Date = ([datetime]'2026-08-03').AddDays($_); Open = $open; Close = $price; Low = [math]::Min($open, $price) - 1; High = [math]::Max($open, $price) + 1; Volume = $rng.Next(1000, 5000) }
             }
             New-UDEChart -Data $days -Type candlestick -X Date -Open Open -Close Close -Low Low -High High -Volume Volume -Height 380px
         }
@@ -441,6 +441,12 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             $light = @{ color = @('#003b6f', '#f28c28', '#6c8ebf'); title = @{ textStyle = @{ color = '#003b6f' } } }
             $dark = @{ color = @('#6fa8dc', '#f6b26b', '#9fc5e8'); title = @{ textStyle = @{ color = '#9fc5e8' } } }
             New-UDEChart -Data $quarters -Type bar -X Quarter -Y Managed, Projects, Licences -Stacked -LightTheme $light -DarkTheme $dark -Height 300px
+        }
+    }
+    @{ Section = 'Interaction'; Title = 'One chart in its own colours'; Text = 'The properties set with -Style reach this chart only; every other chart keeps the app''s values.'; Code = {
+            $weeks = 1..12 | ForEach-Object { [pscustomobject]@{ Week = "W$_"; Tickets = 40 + 3 * $_ + 9 * ($_ % 3) } }
+            $look = @{ '--psu-chart-1' = '#26a69a'; '--psu-chart-trend-color' = '#ef6c00'; '--psu-chart-trend-width' = '3' }
+            New-UDEChart -Data $weeks -Type bar -X Week -Y Tickets -Trend Linear -Style $look -Height 300px
         }
     }
     @{ Section = 'Interaction'; Title = 'Fixed colours per category'; Text = '-ColorMap: Failed is always red and Success always green, whichever states the data has and in every chart type; two colours give one per mode.'; Code = {

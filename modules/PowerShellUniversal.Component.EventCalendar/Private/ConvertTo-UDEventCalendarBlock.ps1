@@ -66,10 +66,10 @@ function ConvertTo-UDEventCalendarBlock {
             [pscustomobject]@{ label = $label; kind = 'links'; items = $links }
         }
         elseif ($values.Count -gt 1) {
-            [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-UDEventCalendarText $_ }) }
+            [pscustomobject]@{ label = $label; kind = 'list'; items = @($values | ForEach-Object { ConvertTo-PSUComponentText $_ }) }
         }
         else {
-            [pscustomobject]@{ label = $label; kind = 'text'; value = ConvertTo-UDEventCalendarText $first }
+            [pscustomobject]@{ label = $label; kind = 'text'; value = ConvertTo-PSUComponentText $first }
         }
     }
     , @($blocks)

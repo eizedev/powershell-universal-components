@@ -5,12 +5,7 @@
   </picture>
 </p>
 
-<p align="center">
-  Custom components for <a href="https://devolutions.net/powershell-universal/">PowerShell Universal</a> apps,
-  each one a PowerShell module you install on its own: interactive <a href="https://echarts.apache.org/">Apache ECharts</a>
-  charts, a pivot report builder, a planning calendar, and a <a href="https://perspective-dev.github.io/">Perspective</a> datagrid, pivot and chart,
-  fed straight from SQL, REST and PowerShell, forms that hand their answers to your script, and carousels, galleries, key figures and videos.
-</p>
+<h3 align="center">Charts, reports, plans, forms and more for your PowerShell Universal apps.<br>Built, filled and controlled from PowerShell.</h3>
 
 <p align="center">
   <a href="https://github.com/eizedev/powershell-universal-components/actions/workflows/ci.yml"><img src="https://github.com/eizedev/powershell-universal-components/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -18,98 +13,211 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 </p>
 
-**[Documentation](https://powershell-universal-components.eize.dev/)** · [Quick start](#quick-start) · [Getting started](https://powershell-universal-components.eize.dev/getting-started/) · [Compatibility](https://powershell-universal-components.eize.dev/compatibility/) · [Releases](https://github.com/eizedev/powershell-universal-components/releases)
+<p align="center"><a href="https://powershell-universal-components.eize.dev/try/"><b>Try it live</b></a> · <a href="#quick-start">Quick start</a> ·
+<a href="https://powershell-universal-components.eize.dev/">Documentation</a> · <a href="https://powershell-universal-components.eize.dev/compatibility/">Compatibility</a> ·
+<a href="https://github.com/eizedev/powershell-universal-components/releases">Releases</a></p>
 
-> [!NOTE]
-> The modules are 0.x. A minor release can break things.
-> Each break is marked **Breaking** in the module's `CHANGELOG.md`.
-> [Upgrading](https://powershell-universal-components.eize.dev/upgrading/) says what to do.
-> [Versioning](https://powershell-universal-components.eize.dev/versioning/) lists what the modules treat as public interface.
+[PowerShell Universal](https://devolutions.net/powershell-universal/) (PSU) by Devolutions turns PowerShell scripts into
+web apps, APIs and scheduled jobs. It brings buttons, tables, forms and simple charts. The modules here go further: each one adds
+something PSU cannot do yet, or takes something it has a good step further. They build on well-known open-source libraries, install one by one and are free (MIT).
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/operations-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/operations-dark.webp"><img src="docs/assets/readme/operations-light.webp" alt="A PSU app for backups, recorded: a click on the key figure of the failed backup starts a tour to the red bar in the chart. The bar opens the job's last runs and its VMs with their errors. The calendar shows a patch window on the same VM at the same time, and the pivot report shows that 42 % of the backups during maintenance fail, against 1 % otherwise" width="100%"></picture></a>
+
+<p align="center"><sub>The whole app: <a href="examples/backup-operations.ps1">backup-operations.ps1</a></sub></p>
+
+<h3 align="center">One backup failed last night, and one number turned red.<br>What was the cause? Four clicks later, you know.</h3>
+
+<p align="center">Key figures, a tour, a chart, a calendar and a pivot report, working together with PSU's own table and modal.<br>All of it is one app, written in PowerShell.</p>
+
+**Why these modules**
+
+- **Your data as it comes.** SQL results, REST answers, CSV files, hashtables, the output of any PowerShell command: pass it in and name the
+  columns. Dates, time spans and empty database fields are taken care of.
+- **At home in PSU.** They are PSU components like any other. Put them into cards, pages and modals, run PowerShell on a click. Their
+  parameters are named like those of PSU's own commands.
+- **Made to work together.** A click in a chart can filter a plan, and an order in the plan can open its label, all in one short script.
+- **The library, not a small part of it.** Each command brings as much of its library to PowerShell as it can, so that your idea is
+  a parameter and not a feature request.
+- **One look.** Light and dark theme follow the app. Set your colours and fonts [once for all of them](https://powershell-universal-components.eize.dev/echarts/themes/) with
+  design tokens (Perspective keeps its own look).
+- **Held to one standard.** [The module standard](https://powershell-universal-components.eize.dev/development/module-standard/) says what every module has to offer, from export to
+  keyboard use. New modules meet it from the start, the older ones are catching up. Tests run on every change, and changelogs name every breaking change.
 
 ## Modules
 
 ### ECharts
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-highlights-dark.png"><img src="assets/screenshot-highlights-light.png" alt="ECharts: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut" width="100%"></picture>
+**Charts that answer.** `New-UDEChart` draws 32 chart types, from bars and lines to network graphs and KPI matrices. Readers zoom, compare, switch
+the type and export. A click runs your PowerShell, such as opening the details or filtering the page.
+Averages, trends and limits take one parameter each. Built on [Apache ECharts](https://echarts.apache.org/).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-job-details-dark.png"><img src="assets/screenshot-job-details-light.png" alt="ECharts: after a click on the failed job, a window with its result and its last 15 runs as bars with average and trend" width="100%"></picture>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/echarts-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/echarts-dark.webp"><img src="docs/assets/readme/echarts-light.webp" alt="ECharts, recorded: one command draws the tickets per day and team. The reader switches between bars and lines, zooms into the week with the peak, hides a team, and clicks the highest bar: 96 of 130 tickets are about VPN. Selecting that week filters PSU's table below, then the chart is exported to Excel" width="100%"></picture></a>
 
-`New-UDEChart` draws 32 [Apache ECharts](https://echarts.apache.org/) chart types, from bars and lines to gantt
-charts, network graphs, and KPI matrices. A click runs your PowerShell, such as a window with
-details or a filter for the page. Averages, trends, limits, and pins on the highest and lowest value take one parameter each.
+<sub>The whole app: [service-desk.ps1](examples/service-desk.ps1)</sub>
 
-- [Try it live](https://powershell-universal-components.eize.dev/try/#echarts) · [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)
-- Showcase app with 14 pages of examples: [Docs](https://powershell-universal-components.eize.dev/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-treemap-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-treemap-dark.webp"><img src="docs/assets/readme/chart-treemap-light.webp" alt="Treemap: the size of folders, read with Get-ChildItem" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-heatmap-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-heatmap-dark.webp"><img src="docs/assets/readme/chart-heatmap-light.webp" alt="Heatmap: the share of assets each source knows, from red to green" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-sankey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-sankey-dark.webp"><img src="docs/assets/readme/chart-sankey-light.webp" alt="Sankey: how many servers of each customer have a backup and an EDR agent" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-network-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-network-dark.webp"><img src="docs/assets/readme/chart-network-light.webp" alt="Network graph: services, VMs, hosts and datastores and what depends on what" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-matrix-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-matrix-dark.webp"><img src="docs/assets/readme/chart-matrix-light.webp" alt="Matrix: six key figures of six customers as small charts" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-chord-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-chord-dark.webp"><img src="docs/assets/readme/chart-chord-light.webp" alt="Chord: which sources share assets" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-incident-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-incident-dark.webp"><img src="docs/assets/readme/chart-incident-light.webp" alt="Line that turns red above the limit, with the incident marked" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-trend-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-trend-dark.webp"><img src="docs/assets/readme/chart-trend-light.webp" alt="Storage growth with a forecast beyond the installed capacity" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/chart-bump-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-bump-dark.webp"><img src="docs/assets/readme/chart-bump-light.webp" alt="Bump chart: how the customers' ranks change from month to month" width="32%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#echarts) · [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)<br>Showcase app with 14 pages of examples: [Docs](https://powershell-universal-components.eize.dev/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo)
 
 ### Pivot
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it" width="100%"></picture>
+**A report builder like Excel's PivotTable, inside your app.** You pass the data to `New-UDPivotReport`. Readers build the report: they drag fields,
+group dates, switch between table and chart, and click a number to see the rows behind it. They save their views, copy a link that opens
+the same view for a colleague, export to Excel, and print or save as PDF. Your scripts can write the same reports on a schedule.
+Built on [pivotkit](https://pivotkit.eize.dev/), our own report builder ([live demo](https://pivotkit.eize.dev/demo/)).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-rows-dark.png"><img src="docs/assets/pivot-rows-light.png" alt="Pivot: a click on the value of London in February has opened a panel with the 57 days behind it" width="100%"></picture>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/pivot-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pivot-dark.webp"><img src="docs/assets/readme/pivot-light.webp" alt="A pivot report on weather data, recorded: the reader drags fields into the report, colours the averages, shows table and chart side by side, keeps only Europe, opens the rows behind a number, saves the view and exports it to Excel" width="100%"></picture></a>
 
-`New-UDPivotReport` is a pivot report builder on [pivotkit](https://pivotkit.eize.dev/) ([live demo](https://pivotkit.eize.dev/demo/)). Readers drag
-fields into rows, columns, values and filters and get a table or a chart. They save views and export to Excel.
+<sub>The whole app: [weather.ps1](examples/weather.ps1). Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), changed. Contains modified Copernicus Climate Change Service information.</sub>
 
-- [Try it live](https://powershell-universal-components.eize.dev/try/#pivot) · [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)
-- Showcase app with weather data, your own files and a ticket report: [Docs](https://powershell-universal-components.eize.dev/pivot/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)
+<a href="https://powershell-universal-components.eize.dev/assets/pivot-weather-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it" width="100%"></picture></a>
 
-### Event calendar
+[Try it live](https://powershell-universal-components.eize.dev/try/#pivot) · [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)<br>Showcase app with weather data, your own files and a ticket report: [Docs](https://powershell-universal-components.eize.dev/pivot/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-month-dark.png"><img src="docs/assets/eventcalendar-month-light.png" alt="Event calendar: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel" width="100%"></picture>
+### EventCalendar
 
-`New-UDEventCalendar` is a planning calendar on [EventCalendar](https://github.com/vkurko/calendar): a resource
-timeline, week, month, and list. A click opens a detail panel. Readers search, filter types, and export to JSON, CSV, XLSX, and ICS.
+**What happens when, and what is behind it.** `New-UDEventCalendar` shows maintenance windows, on-call duty or rooms as a timeline per server or
+team, a week, a month or a list. A click opens a panel with the details: steps, links, tables, even a chart. Readers search, filter and export, also as ICS for Outlook.
+Built on [EventCalendar](https://github.com/vkurko/calendar).
 
-- [Try it live](https://powershell-universal-components.eize.dev/try/#event-calendar) · [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
-- Showcase app with operations, team and rooms pages: [Docs](https://powershell-universal-components.eize.dev/eventcalendar/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)
+<a href="https://powershell-universal-components.eize.dev/assets/readme/eventcalendar-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/eventcalendar-dark.webp"><img src="docs/assets/readme/eventcalendar-light.webp" alt="A plan of a Saturday with one row per server, recorded: the patches of a server lie on its full backup. A click on the backup shows how long the last runs took. The patches are dragged to a free time and PowerShell saves it. Then the month without the backups, and the export for Outlook" width="100%"></picture></a>
+
+<sub>The whole app: [patch-calendar.ps1](examples/patch-calendar.ps1)</sub>
+
+<a href="https://powershell-universal-components.eize.dev/assets/eventcalendar-month-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-month-dark.png"><img src="docs/assets/eventcalendar-month-light.png" alt="Event calendar: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel" width="100%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#event-calendar) · [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)<br>Showcase app with operations, team and rooms pages: [Docs](https://powershell-universal-components.eize.dev/eventcalendar/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo)
 
 ### Perspective
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-weather-dark.png"><img src="docs/assets/perspective-weather-light.png" alt="Perspective: 4,386 days as points, hours of sunshine against temperature, one chart per city" width="100%"></picture>
+**A data table for many rows.** With `New-UDPerspective`, readers group, split, filter and sort tens of thousands of rows
+themselves, and switch from the table to a chart.
+Built on [Perspective](https://perspective-dev.github.io/), an open-source tool to analyse large data in the browser.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-editor-dark.png"><img src="docs/assets/perspective-editor-light.png" alt="Perspective: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it" width="100%"></picture>
+<a href="https://powershell-universal-components.eize.dev/assets/perspective-weather-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-weather-dark.png"><img src="docs/assets/perspective-weather-light.png" alt="Perspective: 4,386 days as points, hours of sunshine against temperature, one chart per city" width="49%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/perspective-editor-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/perspective-editor-dark.png"><img src="docs/assets/perspective-editor-light.png" alt="Perspective: the hours of sunshine per month and city as a heatmap, with the editor open in which readers rearrange it" width="49%"></picture></a>
 
-`New-UDPerspective` is the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table, and WebGL
-charts in one. Readers group, split, filter, and sort. A WebAssembly engine handles large row counts.
-
-- [Try it live](https://powershell-universal-components.eize.dev/try/#perspective) · [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
+[Try it live](https://powershell-universal-components.eize.dev/try/#perspective) · [Docs](https://powershell-universal-components.eize.dev/perspective/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective)
 
 ### Survey
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-order-dark.png"><img src="docs/assets/survey-form-order-light.png" alt="Survey: an order of two servers, the second one for production with a maintenance window" width="100%"></picture>
+**Forms that think along.** `New-UDSurvey` runs the whole form: steps, back and next, checks and a last review. You write only the fields and
+what happens with the answers. PowerShell fills each list to fit the answers before it, steps that do not apply disappear, and one form can order several servers.
+Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). [When PSU's own form is enough](https://powershell-universal-components.eize.dev/survey/#next-to-psus-own-form)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-review-dark.png"><img src="docs/assets/survey-form-review-light.png" alt="Survey: the review before the order is sent, with all answers for both servers" width="100%"></picture>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/survey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/survey-dark.webp"><img src="docs/assets/readme/survey-light.webp" alt="An order form, recorded: the first server gets a name, an environment and a size. The second server is for production, so the form also asks for a maintenance window. Its name is the same by mistake and PowerShell refuses it. With the right name comes the review, then the order" width="100%"></picture></a>
 
-`New-UDSurvey` shows forms on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One request
-can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
+<sub>The whole app: [server-order.ps1](examples/server-order.ps1)</sub>
 
-- [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
-- Showcase app with a server request, an order of several servers, a form from a table and a form from a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
+[Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)<br>Showcase app with a server request, an order of several servers and forms from a table or a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
 
 ### Media
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture>
+**A start page people like to open.** Header pictures, key figures that roll to their value and videos, finished without any styling. Five commands, built on
+[NumberFlow](https://number-flow.barvian.me/), [Swiper](https://swiperjs.com/), [Video.js](https://videojs.org/) and other open-source libraries:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-carousel-dark.png"><img src="docs/assets/media-carousel-light.png" alt="Media: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides" width="100%"></picture>
+- `New-UDNumber`: a key figure that counts up to its value, with its change
+- `New-UDCarousel`: slides with pictures or PSU components that readers swipe through
+- `New-UDGallery`: many pictures side by side, each in full size after a click
+- `New-UDImageCompare`: before and after, two pictures with a line to drag between them
+- `New-UDVideo`: a video player with subtitles
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-video-dark.png"><img src="docs/assets/media-video-light.png" alt="Media: the video player with subtitles, settings, picture in picture and full screen" width="100%"></picture>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/media-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/media-dark.webp"><img src="docs/assets/readme/media-light.webp" alt="A page about the move of a server room, recorded: the reader pages through the sites, and the key figures below roll to the values of the chosen one. A line dragged across the racks shows them before and after. A picture opens in full size, is enlarged and followed by a slideshow. A film plays, with subtitles in another language and a higher speed, and at its end the number of views goes up" width="100%"></picture></a>
 
-`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare` and `New-UDVideo` show pictures, PSU components and films.
-`New-UDNumber` shows key figures that roll to their value. Each needs no card or style around it.
+<sub>The whole app: [server-rooms.ps1](examples/server-rooms.ps1)</sub>
 
-- [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
-- Showcase app with key figures, carousels, galleries, before and after, and a video: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
+<a href="https://powershell-universal-components.eize.dev/assets/media-showcase-start-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture></a>
+
+<a href="https://powershell-universal-components.eize.dev/assets/media-carousel-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-carousel-dark.png"><img src="docs/assets/media-carousel-light.png" alt="Media: pictures of six sites in a coverflow carousel, the one in the middle in front and its neighbours turned at the sides" width="49%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/media-video-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-video-dark.png"><img src="docs/assets/media-video-light.png" alt="Media: the video player with subtitles, settings, picture in picture and full screen" width="49%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)<br>Showcase app with all five: [Docs](https://powershell-universal-components.eize.dev/media/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo)
+
+### Gantt
+
+**Project plans and roadmaps in the browser.** `New-UDGantt` shows who does what by when, and which tasks depend on others. Readers drag bars, draw
+dependencies and add tasks, and your script saves each change. Export to Excel, CSV and JSON.
+Built on [SVAR React Gantt](https://github.com/svar-widgets/react-gantt), an open-source Gantt chart.
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/gantt-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/gantt-dark.webp"><img src="docs/assets/readme/gantt-light.webp" alt="The plan of a data-centre move, recorded: the delivery is dragged three days later, and the next step gets a warning sign. Its details say what does not fit. After it is moved too, the sign is gone. Then the roadmap and the export to Excel" width="100%"></picture></a>
+
+<sub>The whole app: [data-centre-move.ps1](examples/data-centre-move.ps1)</sub>
+
+<a href="https://powershell-universal-components.eize.dev/assets/gantt-days-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-days-dark.png"><img src="docs/assets/gantt-days-light.png" alt="Gantt: a change as a short plan in days, with what comes before and after it" width="100%"></picture></a>
+
+<a href="https://powershell-universal-components.eize.dev/assets/gantt-plan-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-plan-dark.png"><img src="docs/assets/gantt-plan-light.png" alt="Gantt: a server migration over four months, with phases, dependencies, owners and progress" width="49%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/gantt-roadmap-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-roadmap-dark.png"><img src="docs/assets/gantt-roadmap-light.png" alt="Gantt: the initiatives of a year as a roadmap over the quarters, with goal, budget and steps of the selected one in the panel" width="49%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#gantt) · [Docs](https://powershell-universal-components.eize.dev/gantt/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt)<br>Showcase app with a change in days, a migration to edit, a rollout in rings and a roadmap: [Docs](https://powershell-universal-components.eize.dev/gantt/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo)
+
+### Tour
+
+**An app that explains itself.** `New-UDTour` greets readers on their first visit, leads them through menus and pages, and remembers who has seen it.
+A step can wait until the reader has done it. Hints point at what is new, and a checklist keeps the first steps at hand.
+Built on [driver.js](https://driverjs.com/), an open-source library that highlights parts of a page.
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/tour-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/tour-dark.webp"><img src="docs/assets/readme/tour-light.webp" alt="A checklist for the first day, recorded: its first item starts a tour, which waits until the reader clicks the button New machine and goes on in the window that opens. At the end the item is ticked off" width="100%"></picture></a>
+
+<sub>The whole app: [machine-portal.ps1](examples/machine-portal.ps1)</sub>
+
+<a href="https://powershell-universal-components.eize.dev/assets/tour-showcase-steps-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-steps-dark.png"><img src="docs/assets/tour-showcase-steps-light.png" alt="Tour: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page" width="100%"></picture></a>
+
+<a href="https://powershell-universal-components.eize.dev/assets/tour-showcase-order-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-order-dark.png"><img src="docs/assets/tour-showcase-order-light.png" alt="Tour: the tour points at the field Name of an order form and says that srv-web01 is taken" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/tour-showcase-attention-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-attention-dark.png"><img src="docs/assets/tour-showcase-attention-light.png" alt="Tour: a highlight in the list of machines says why srv-web02 needs a restart, with a link to the documentation below the text" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/tour-showcase-checklist-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-checklist-dark.png"><img src="docs/assets/tour-showcase-checklist-light.png" alt="Tour: a hint at the button Export says what is new, and the checklist shows the first of three steps as done" width="32%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)<br>Showcase app with a machine portal that explains itself: [Docs](https://powershell-universal-components.eize.dev/tour/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo)
+
+### Barcode
+
+**QR codes and barcodes.** `New-UDBarcode` draws 16 types: a link for a phone, a serial number for a hand scanner, a label for a
+parcel. Add your logo and colours, and save it as PNG or SVG.
+If a type cannot hold your text, you get an error instead of a wrong label.
+Built on [bwip-js](https://github.com/metafloor/bwip-js), an open-source barcode generator.
+
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-assets-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-assets-dark.png"><img src="docs/assets/barcode-showcase-assets-light.png" alt="Barcode: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode" width="100%"></picture></a>
+
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-types-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-types-dark.png"><img src="docs/assets/barcode-showcase-types-light.png" alt="Barcode: all 16 types of codes, each with a sentence on what it is for" width="49%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-refused-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-refused-dark.png"><img src="docs/assets/barcode-showcase-refused-light.png" alt="Barcode: Code 128 refuses a text with an umlaut, and the message says which types take it" width="49%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#barcode) · [Docs](https://powershell-universal-components.eize.dev/barcode/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode)<br>Showcase app with device labels, a delivery, all types and your own content: [Docs](https://powershell-universal-components.eize.dev/barcode/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo)
+
+## One app, five modules
+
+**It works outside IT too.** A joinery takes a new order in a form. The chart, the plan and the key figures follow, and a click on the piece shows
+its label with a QR code. ECharts, Gantt, Survey, Media and Barcode share one PSU app, and PowerShell connects them.
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/workshop-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/workshop-dark.webp"><img src="docs/assets/readme/workshop-light.webp" alt="An app for a joinery, recorded: a click on walnut in the chart filters the plan and the key figures. A form takes a new order for a desk. The plan, the chart and the figures change at once, and a click on the desk in the plan shows its label with a QR code" width="100%"></picture></a>
+
+<sub>The whole app: [joinery.ps1](examples/joinery.ps1). [All example apps](examples/README.md) and how to try one</sub>
 
 ## Quick start
 
-Each module installs on its own. For the app below:
+You need [a supported version of PSU](https://powershell-universal-components.eize.dev/compatibility/#psu) and PowerShell 7.6 or later.
+Older versions of PSU will probably work too, but we do not recommend them: the modules are not tested there.
+New to PSU? Start with [its own guide](https://docs.devolutions.net/powershell-universal/get-started).
+
+**1. Install the modules.** In the PSU admin console, open **Manage > Modules > Discover**, search for
+`PowerShellUniversal.Component` and click **Install** at ECharts, Pivot and Media.
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/install-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-dark.png"><img src="docs/assets/readme/install-light.png" alt="The Discover tab of the PSU admin console after a search for the ECharts module, with the Install button beside it" width="100%"></picture></a>
+
+Or in PowerShell as administrator on the server:
 
 ```powershell
-Install-PSResource -Name PowerShellUniversal.Component.ECharts, PowerShellUniversal.Component.Pivot, PowerShellUniversal.Component.Media
+Install-PSResource -Name PowerShellUniversal.Component.ECharts, PowerShellUniversal.Component.Pivot, PowerShellUniversal.Component.Media -Scope AllUsers
 ```
 
-It needs PSU 2026.2 or 2026.3 with PowerShell 7.6 or later and no data of your own: a number that rolls, a chart that answers
-a click, and a report your readers rearrange.
+**2. Create an app.** Open **Build > Apps > Create App**, replace its code with this, save, and choose **View App**.
+It needs no data of your own: it counts the PowerShell commands on your server.
 
 ```powershell
 New-UDApp -Title 'Commands' -Content {
@@ -122,28 +230,28 @@ New-UDApp -Title 'Commands' -Content {
 }
 ```
 
-With your own data, each module is one call. Perspective, EventCalendar and Survey install the same way, as
-`PowerShellUniversal.Component.<Name>`:
+**3. Use your own data.** Any list of objects works. This app brings three tickets of its own, so it runs as it is:
 
 ```powershell
-$tickets = Invoke-Sqlcmd -Query 'SELECT Id, Team, Priority, Title, Opened, Due FROM Tickets'
-
-New-UDEChart -Data $tickets -Type bar -X Team -GroupBy Priority -Aggregate Count -Stacked
-New-UDPivotReport -Id 'tickets' -Data $tickets
-New-UDPerspective -Data $tickets -GroupBy Team -SplitBy Priority -Columns Id -Aggregates @{ Id = 'count' }
-New-UDEventCalendar -Events ($tickets | ConvertTo-UDEventCalendarData -Start Opened -End Due) -View DayGridMonth
-New-UDNumber -Value $tickets.Count -Label 'Tickets'
-
-# a form works the other way: your script gets the answers
-New-UDSurvey -Content {
-    New-UDSurveyField -Name title -Label 'What is broken?' -Required
-} -OnFinish { Show-UDToast "Thank you: $($EventData.Context.title)" }
+New-UDApp -Title 'Tickets' -Content {
+    $tickets = 'Id,Team,Priority,Title,Opened,Due',
+        '1,Network,High,Replace the core switch,2027-01-11,2027-01-15',
+        '2,Servers,Low,Clean up old snapshots,2027-01-12,2027-01-22',
+        '3,Servers,High,Renew the certificates,2027-01-13,2027-01-14' | ConvertFrom-Csv
+    New-UDEChart -Data $tickets -Type bar -X Team -GroupBy Priority -Aggregate Count -Stacked
+    New-UDPivotReport -Id 'tickets' -Data $tickets -View @{ rows = @('Team'); cols = @('Priority'); values = @(@{ field = 'Title'; agg = 'count' }) }
+    # with the modules EventCalendar and Gantt installed, the same tickets as a calendar and as a plan:
+    # New-UDEventCalendar -Events ($tickets | ConvertTo-UDEventCalendarData -Start Opened -End Due) -View DayGridMonth -Date '2027-01-11'
+    # New-UDGantt -Tasks ($tickets | ConvertTo-UDGanttData -Start Opened -End Due -Type Priority)
+}
 ```
 
-DataTables, `Invoke-RestMethod` results and PowerShell objects go in as they are. Column names match
-without regard to case.
+For real data, replace the lines of `$tickets`, for example with `Import-Csv`, `Invoke-RestMethod` or `Invoke-Sqlcmd` (from Microsoft's
+module [SqlServer](https://www.powershellgallery.com/packages/SqlServer)). [Getting started](https://powershell-universal-components.eize.dev/getting-started/) shows each module with SQL, REST and PowerShell.
 
-[Getting started](https://powershell-universal-components.eize.dev/getting-started/) goes on from here: data from SQL, REST and PowerShell for each module, and the showcase apps.
+> [!NOTE]
+> The modules are 0.x: a minor release can break things. Each break is marked **Breaking** in the module's `CHANGELOG.md`, and
+> [Upgrading](https://powershell-universal-components.eize.dev/upgrading/) says what to do. [Versioning](https://powershell-universal-components.eize.dev/versioning/) lists the public interface.
 
 ## Questions and help
 
