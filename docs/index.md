@@ -5,16 +5,15 @@ description: "Custom components for PowerShell Universal apps: charts, pivot rep
 
 # Components for PowerShell Universal apps
 
-Custom components for [PowerShell Universal](https://devolutions.net/powershell-universal/) (PSU)
-apps, each one a PowerShell module you install on its own. Pass your data as it comes, a DataTable from SQL,
-objects from `Invoke-RestMethod` or any PowerShell command, and the component draws it in the browser. A form
-works the other way: a reader fills it in, and your script gets the answers.
+Charts, reports, plans, forms and more for your [PowerShell Universal](https://devolutions.net/powershell-universal/)
+(PSU) apps, built, filled and controlled from PowerShell. PSU brings buttons, tables, forms and simple charts. The
+modules here go further: each one adds something PSU cannot do yet, or takes something it has a good step further.
+They build on well-known open-source libraries, install one by one and are free (MIT).
 
 [Getting started](getting-started.md){ .md-button .md-button--primary }
 [Try it live](try.md){ .md-button }
 
-Why did a backup fail last night? The modules [Media](media/index.md), [Tour](tour/index.md), [ECharts](echarts/index.md),
-[Event calendar](eventcalendar/index.md) and [Pivot](pivot/index.md) answer it together in one app:
+**One backup failed last night, and one number turned red. What was the cause? Four clicks later, you know.**
 
 <figure class="psu-film" markdown>
 <video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/operations-light.webp" aria-label="Film: why did a backup fail last night?" aria-describedby="film-operations">
@@ -27,6 +26,10 @@ Your browser cannot play this film. The caption below says what it shows.
 </video>
 <figcaption id="film-operations">Film without sound: a click on the key figure of the failed backup starts a tour to the red bar in the chart. The bar opens the job's last runs and its VMs with their errors. The calendar shows a patch window on the same VM at the same time. The pivot report shows that 42 % of the backups during maintenance fail, against 1 % otherwise. A click on that number opens the rows behind it, and the report is exported to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/backup-operations.ps1">backup-operations.ps1</a>.</figcaption>
 </figure>
+
+[Key figures](media/index.md), a [tour](tour/index.md), a [chart](echarts/index.md), a [calendar](eventcalendar/index.md)
+and a [pivot report](pivot/index.md) work together here with PSU's own table and modal. All of it is one app, written in
+PowerShell.
 
 <div class="cards" markdown>
 
@@ -45,8 +48,23 @@ Your browser cannot play this film. The caption below says what it shows.
 The examples on this site run live in your browser, without a PowerShell Universal server. A script block meant for
 the server shows its `$EventData` instead of running.
 
+## Why these modules
+
+- **Your data as it comes.** SQL results, REST answers, CSV files, hashtables, the output of any PowerShell command: pass it in and name the
+  columns. Dates, time spans and empty database fields are taken care of.
+- **At home in PSU.** They are PSU components like any other. Put them into cards, pages and modals, run PowerShell on a click. Their
+  parameters are named like those of PSU's own commands.
+- **Made to work together.** A click in a chart can filter a plan, and an order in the plan can open its label, all in one short script.
+- **The library, not a small part of it.** Each command brings as much of its library to PowerShell as it can, so that your idea is
+  a parameter and not a feature request.
+- **One look.** Light and dark theme follow the app. Set your colours and text size [once for all of them](echarts/themes.md) with
+  design tokens (Perspective keeps its own look).
+- **Held to one standard.** [The module standard](development/module-standard.md) says what every module has to offer, from export to
+  keyboard use. New modules meet it from the start, the older ones are catching up. Tests run on every change, and changelogs name every breaking change.
+
 ## ECharts
 
+**Charts that answer.**
 `New-UDEChart` draws 32 chart types on [Apache ECharts](https://echarts.apache.org/), from bars and
 lines to gantt, rankings, radial bars, network graphs, trees and KPI matrices; zoom, range selection,
 click events that filter other elements, linked charts, trends with forecast, CSV/Excel/PNG export,
@@ -72,6 +90,7 @@ A click runs your PowerShell. Here it opens a window with the job's last runs. T
 
 ## Pivot
 
+**A report builder like Excel's PivotTable, inside your app.**
 `New-UDPivotReport` puts a pivot report on a page: readers drag fields into rows, columns, values and
 filters and get a table or a chart.
 
@@ -111,6 +130,7 @@ that loads the weather data:
 
 ## Event calendar
 
+**What happens when, and what is behind it.**
 `New-UDEventCalendar` puts [EventCalendar](https://github.com/vkurko/calendar) into an app: maintenance
 windows, on-call duty or room bookings on a resource timeline, a week, a month or a list, with a detail
 panel per event, search, a type filter and export to JSON, CSV, XLSX and ICS.
@@ -139,6 +159,7 @@ The month view of the same calendar, with a backup job selected:
 
 ## Perspective
 
+**A data table for many rows.**
 `New-UDPerspective` puts the [Perspective](https://perspective-dev.github.io/) datagrid, pivot table
 and WebGL charts in one into an app; readers group, split, filter and sort themselves, and a
 WebAssembly engine keeps large row counts fast.
@@ -160,6 +181,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://w
 
 ## Survey
 
+**Forms that think along.**
 `New-UDSurvey` shows forms built with the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). One
 request can order several servers, lists load from PowerShell to fit the answers, and steps that do not apply stay out.
 
@@ -180,6 +202,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.po
 
 ## Media
 
+**A start page people like to open.**
 The media module shows pictures, films and key figures: a carousel, a gallery, before and after, a video player, and
 numbers that roll to their value. Each is one command and needs no card or style around it.
 
@@ -203,6 +226,7 @@ In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.pow
 
 ## Gantt
 
+**Project plans and roadmaps in the browser.**
 `New-UDGantt` puts [SVAR React Gantt](https://github.com/svar-widgets/react-gantt) into an app: a plan with phases,
 dependencies and milestones beside its table, and the same tasks as a roadmap. Readers can edit it, and your
 script saves each change.
@@ -229,6 +253,7 @@ A short plan in days, one over months, and a roadmap over the quarters:
 
 ## Tour
 
+**An app that explains itself.**
 `New-UDTour` shows a new reader around an app, on [driver.js](https://driverjs.com/), and remembers who has seen
 it. Highlights, hints and a checklist come with it.
 
