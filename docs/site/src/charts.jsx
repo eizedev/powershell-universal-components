@@ -225,24 +225,38 @@ function labelLive(el) {
 }
 
 // a link to a heading (/try/#pivot) lands there before the examples above it are drawn, and each one that grows
-// pushes the heading down: keep it in place until the reader scrolls, clicks or types. The address is read once,
-// as the site changes it to the heading in view while the page moves
+// pushes the heading down: keep it in place until all are drawn or the reader scrolls, clicks or types. The address
+// is read once, as the site changes it to the heading in view while the page moves
+const SETTLED = 2000;
 let linkedHeading = null;
+let settling = null;
 function alignLinkedHeading() {
     if (!linkedHeading?.isConnected) return false;
     linkedHeading.scrollIntoView({ behavior: "instant" });
     return true;
 }
-const pageSize = new ResizeObserver(alignLinkedHeading);
+const pageSize = new ResizeObserver(() => {
+    alignLinkedHeading();
+    if (settling) releaseWhenSettled();
+});
+
+// the components are there: the last ones may still grow, so the page has to keep its size for a moment
+function releaseWhenSettled() {
+    clearTimeout(settling);
+    settling = setTimeout(releaseLinkedHeading, SETTLED);
+}
 
 function releaseLinkedHeading() {
     linkedHeading = null;
+    clearTimeout(settling);
+    settling = null;
     pageSize.disconnect();
 }
 
 function holdLinkedHeading() {
     releaseLinkedHeading();
-    linkedHeading = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    // compared as the address writes it, as a hand-written one such as #100% cannot be decoded
+    linkedHeading = [...document.querySelectorAll("[id]")].find((e) => `#${encodeURIComponent(e.id)}` === window.location.hash);
     if (linkedHeading) pageSize.observe(document.body);
 }
 
@@ -260,7 +274,8 @@ function keepPlace(el) {
             if (!alignLinkedHeading()) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
         });
     }, { signal: stop.signal });
-    // from the reader's own click or key on, the focus is theirs
+    // the chart takes the focus at once; from then on, or from the reader's own click or key, it is theirs
+    setTimeout(() => stop.abort(), SETTLED);
     for (const input of ["pointerdown", "keydown"]) window.addEventListener(input, () => stop.abort(), { capture: true, signal: stop.signal });
 }
 
@@ -329,7 +344,7 @@ function scan() {
     if (added.length > 0) {
         holdLinkedHeading();
     }
-    added.forEach(mount);
+    Promise.all(added.map(mount)).then(() => linkedHeading && releaseWhenSettled());
 }
 
 function start() {

@@ -74,8 +74,7 @@ Built on [pivotkit](https://pivotkit.eize.dev/), our own report builder ([live d
 
 <sub>Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), changed. Contains modified Copernicus Climate Change Service information.</sub>
 
-<a href="https://powershell-universal-components.eize.dev/assets/pivot-weather-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it" width="49%"></picture></a>
-<a href="https://powershell-universal-components.eize.dev/assets/pivot-rows-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-rows-dark.png"><img src="docs/assets/pivot-rows-light.png" alt="Pivot: a click on the value of London in February has opened a panel with the 57 days behind it" width="49%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/pivot-weather-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it" width="100%"></picture></a>
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#pivot) · [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)<br>Showcase app with weather data, your own files and a ticket report: [Docs](https://powershell-universal-components.eize.dev/pivot/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo)
 
@@ -109,9 +108,6 @@ what happens with the answers. PowerShell fills each list to fit the answers bef
 Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library). [When PSU's own form is enough](https://powershell-universal-components.eize.dev/survey/#next-to-psus-own-form)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/survey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/survey-dark.webp"><img src="docs/assets/readme/survey-light.webp" alt="An order form, recorded: the first server gets a name, an environment and a size. The second server is for production, so the form also asks for a maintenance window. Its name is the same by mistake and PowerShell refuses it. With the right name comes the review, then the order" width="100%"></picture></a>
-
-<a href="https://powershell-universal-components.eize.dev/assets/survey-form-order-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-order-dark.png"><img src="docs/assets/survey-form-order-light.png" alt="Survey: an order of two servers, the second one for production with a maintenance window" width="49%"></picture></a>
-<a href="https://powershell-universal-components.eize.dev/assets/survey-form-review-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/survey-form-review-dark.png"><img src="docs/assets/survey-form-review-light.png" alt="Survey: the review before the order is sent, with all answers for both servers" width="49%"></picture></a>
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)<br>Showcase app with a server request, an order of several servers and forms from a table or a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
 
@@ -229,7 +225,7 @@ New-UDApp -Title 'Tickets' -Content {
     New-UDEChart -Data $tickets -Type bar -X Team -GroupBy Priority -Aggregate Count -Stacked
     New-UDPivotReport -Id 'tickets' -Data $tickets -View @{ rows = @('Team'); cols = @('Priority'); values = @(@{ field = 'Title'; agg = 'count' }) }
     # with the modules EventCalendar and Gantt installed, the same tickets as a calendar and as a plan:
-    # New-UDEventCalendar -Events ($tickets | ConvertTo-UDEventCalendarData -Start Opened -End Due) -View DayGridMonth
+    # New-UDEventCalendar -Events ($tickets | ConvertTo-UDEventCalendarData -Start Opened -End Due) -View DayGridMonth -Date '2027-01-11'
     # New-UDGantt -Tasks ($tickets | ConvertTo-UDGanttData -Start Opened -End Due -Type Priority)
 }
 ```
