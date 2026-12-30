@@ -32,7 +32,7 @@ export default [
     },
     {
         // Playwright code: Node code that also hands functions to the page
-        files: ["tests/browser/**", "docs/site/*.mjs"],
+        files: ["tests/browser/**", "docs/site/*.mjs", "docs/site/films/*.mjs"],
         languageOptions: { globals: { ...globals.node, ...globals.browser } },
     },
     {

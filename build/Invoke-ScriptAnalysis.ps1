@@ -24,7 +24,7 @@
     so the rule that failed is in the log.
 
 .PARAMETER Path
-    The folders to analyze, relative to the repository. Default: modules, shared, build and tests.
+    The folders to analyze, relative to the repository. Default: modules, shared, build, tests and examples.
 
 .EXAMPLE
     pwsh ./build/Invoke-ScriptAnalysis.ps1
@@ -33,7 +33,7 @@
     The findings as a table; throws when there is one.
 #>
 [CmdletBinding()]
-param([string[]]$Path = @('modules', 'shared', 'build', 'tests'))
+param([string[]]$Path = @('modules', 'shared', 'build', 'tests', 'examples'))
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

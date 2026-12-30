@@ -1,4 +1,4 @@
-// Checks that every link to the documentation site in the READMEs (the root's and each module's) points
+// Checks that every link to the documentation site in the READMEs (the root's, the example apps' and each module's) points
 // at a page and heading anchor that exist in a built site. A published module carries its README, so
 // these paths and anchors are a contract: a page or heading they name keeps its address. A link counts
 // in Markdown, [text](url), and in HTML, href="url". The docs workflow runs it after the site build;
