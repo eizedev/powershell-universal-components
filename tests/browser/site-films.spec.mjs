@@ -16,8 +16,13 @@ test("a film shows in the page's theme, plays when asked and stops with the them
     if (waits) expect(loaded).toEqual([]);
     for (const film of [light, dark]) expect(await film.evaluate((video) => [video.paused, video.currentTime])).toEqual([true, 0]);
 
-    await light.evaluate((film) => film.play());
+    await light.evaluate((film) => {
+        film.addEventListener("emptied", () => { film.dataset.loadedAnew = "yes"; });
+        film.play().catch(() => {});
+    });
     await expect.poll(() => light.evaluate((film) => film.currentTime)).toBeGreaterThan(0.5);
+    // an iPhone needs this for the first play (docs/site/src/charts.jsx)
+    await expect(light).toHaveAttribute("data-loaded-anew", "yes");
     expect(await light.evaluate((film) => [film.videoWidth, film.videoHeight])).toEqual([1440, 900]);
     expect(loaded).toContain("/assets/films/gantt-light.webm");
     if (waits) expect(new Set(loaded)).toEqual(new Set(["/assets/films/gantt-light.webm"]));
