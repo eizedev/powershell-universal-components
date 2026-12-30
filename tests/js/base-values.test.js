@@ -4,8 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ownValues, stylesheets, withBaseValues } from "../../build/base-values.js";
-import { declarations } from "../../build/standard/stylesheet-literals.js";
-import { defaultsOf, rgba } from "./stylesheet.js";
+import { COLOUR, declarations } from "../../build/standard/stylesheet-literals.js";
+import { contrast, defaultsOf, rgba } from "./stylesheet.js";
 
 const BASE = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
 
@@ -60,13 +60,6 @@ const distance = (a, b, sight) => {
     return 100 * Math.hypot(...seen(a, sight).map((x, i) => x - other[i]));
 };
 
-const luminance = (color) => times([[0.2126, 0.7152, 0.0722]], color.slice(0, 3).map(linear))[0];
-/** The contrast of two colours, as WCAG counts it. */
-const contrast = (a, b) => {
-    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-    return (high + 0.05) / (low + 0.05);
-};
-
 // The limits keep the colours as they were chosen: 14.9 and 8.3 are the smallest distances of the row
 const valuesOf = (dark) => defaultsOf(BASE, dark ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
 const tooClose = (named) => Object.keys(SIGHT).flatMap((sight) => named.flatMap(([a, colorA], i) => named.slice(0, i)
@@ -95,20 +88,20 @@ const STATUS = /-(good|ok|success|passed|warning|slow|bad|failed|error|critical)
 
 /** The names in a stylesheet that give a status a colour of the module's own. It does not see colours set in JavaScript. */
 function ownStatus(text) {
-    const block = text.slice(0, text.indexOf("/* end of the base values */")).lastIndexOf("/* base values for ");
-    const rest = block < 0 ? text : text.slice(0, block) + text.slice(text.indexOf("/* end of the base values */"));
-    return [...new Set(declarations(rest).filter(({ prop, value }) => prop.startsWith("--") && STATUS.test(prop) && /#[0-9a-f]{3}|\b(rgb|hsl|oklch|oklab)a?\(/i.test(value))
-        .map(({ prop }) => prop.replace(/^--(psu-default-)?/, "")))].filter((name) => !OWN_STATUS.includes(name));
+    const rest = text.replace(/\/\* base values for [\s\S]*?\/\* end of the base values \*\//, "");
+    const own = declarations(rest).filter(({ prop, value }) => /^--psu-default-\w+-status-/.test(prop) || (/^--/.test(prop) && STATUS.test(prop) && COLOUR.test(value)));
+    return [...new Set(own.map(({ prop }) => prop.replace(/^--(psu-default-)?/, "")))];
 }
 
 test("every stylesheet takes good, warning and bad from the shared values, also when it gives a reason", () => {
-    assert.deepEqual(files.flatMap(({ text }) => ownStatus(text)), [], "use --psu-default-<module>-status-good, -warning or -bad and run node build/base-values.js");
+    assert.deepEqual(files.flatMap(({ text }) => ownStatus(text)).sort(), [...OWN_STATUS].sort(),
+        "use --psu-default-<module>-status-good, -warning or -bad and run node build/base-values.js; a name that is gone leaves OWN_STATUS");
 });
 
 test("the check of the status colours finds a new name, a changed shared value and a colour in a fallback", () => {
     const text = `/* base values for .x as --psu-default-x-*: test */
 :root .x { --psu-default-x-status-bad: #c62828; }
 /* end of the base values */
-.x { --psu-default-x-status-bad: #00ff00; /* own: a reason */ --psu-default-media-failed: #ff0000; --udx-slow: var(--y, #ffaa00); --udx-ok: var(--psu-default-x-status-good); }`;
+.x { --psu-default-x-status-bad: var(--psu-default-x-type-3); /* own: a reason */ --psu-default-media-failed: red; --udx-slow: var(--y, #ffaa00); --udx-ok: var(--psu-default-x-status-good); }`;
     assert.deepEqual(ownStatus(text), ["x-status-bad", "media-failed", "udx-slow"]);
 });

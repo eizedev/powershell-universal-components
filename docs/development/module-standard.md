@@ -97,7 +97,6 @@ libraries in use. A renamed parameter keeps its old name as an alias.
   text or a symbol.
 - Shapes that show data in a chart, such as bars and slices, have the full colour. The tint is for events and
   tasks in the calendar and the Gantt module.
-- A module may differ. Its page on themes says where and why.
 
 **Items and marks**
 
@@ -106,6 +105,8 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - A selected item has a solid ring in the accent colour. It must stand out on an item of the same colour too.
 - Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
   Buttons and fields keep the solid outline.
+
+A module may differ from the rules for colours, items and marks. Its page on themes says where and why.
 
 ### 6. Room to work
 

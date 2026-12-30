@@ -48,9 +48,9 @@ The run history shows how long the last runs of a job took, compared with the pl
 - Give the block a question as its name, such as "How long did the last 10 runs take?". The name
   becomes the chart's title.
 - Each bar is one run. A dashed line marks the planned time (`-Planned`).
-- A run is over plan when it takes longer than `-Planned` times `-SlowFactor`. Failed runs are
-  striped and runs over plan rise above the dashed line, so colour is not the only signal.
-- Hover or focus a bar to see its date, value and state.
+- A run is over plan when it takes longer than `-Planned` times `-SlowFactor`. Runs over plan are
+  orange. Failed runs are red and striped.
+- Hover or focus a bar to see its date, value and state, so the state does not rest on colour alone.
 
 Details:
 

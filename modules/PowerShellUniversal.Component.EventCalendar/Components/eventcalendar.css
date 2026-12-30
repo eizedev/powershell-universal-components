@@ -711,12 +711,13 @@
 .udec .udec-history-key-planned { height: 0; border-radius: 0; border-top: var(--udec-focus-width) dashed var(--udec-muted); }
 .udec .udec-history { position: relative; display: flex; align-items: flex-end; gap: var(--udec-space-1); height: var(--udec-history-height); margin-top: var(--udec-space-4); border-bottom: var(--udec-line-width) solid var(--udec-border); }
 .udec .udec-history-run { flex: 1; min-width: 0; border-radius: var(--udec-radius-small) var(--udec-radius-small) 0 0; cursor: default; }
-/* every run has the full colour of its state. Failed is also striped, and a run over the plan crosses the planned
-   line, so the state does not rest on colour alone */
+/* every run has the full colour of its state, and its tip names it. A failed run is striped too, and its border
+   shows a run of 0 */
 .udec .udec-history-ok { background: var(--udec-history-bar); }
 .udec .udec-history-slow { background: var(--udec-history-slow); }
 .udec .udec-history-failed {
-    background: repeating-linear-gradient(var(--udec-history-failed) 0 var(--udec-space-1), var(--udec-background) var(--udec-space-1) calc(var(--udec-space-1) + var(--udec-line-width)));
+    border: var(--udec-focus-width) solid var(--udec-history-failed); border-bottom: 0;
+    background: repeating-linear-gradient(var(--udec-history-failed) 0 var(--udec-space-1), var(--udec-background) var(--udec-space-1) calc(var(--udec-space-1) * 1.25));
 }
 .udec .udec-history-planned { position: absolute; inset-inline: 0; border-top: var(--udec-focus-width) dashed var(--udec-muted); pointer-events: none; }
 .udec .udec-history-planned span { position: absolute; inset-inline-end: 0; bottom: 0; padding: 0 var(--udec-space-1); background: var(--udec-background); color: var(--udec-muted); font-size: var(--udec-font-size-small); }

@@ -48,7 +48,8 @@ changes of their own. Media and Tour keep their status colours until [#785](http
 ### Consequences
 
 - Good: a type looks the same in every module that follows, and a new use starts from its job.
-- Good: tests measure the distances of the shared colours, and find a stylesheet with a status colour of its own.
+- Good: tests measure the distances of the shared colours, and find common status names with a colour of
+  their own in a stylesheet.
 - Bad: apps without colours of their own look different after the update.
 - Bad: a status colour can be close to a type's colour. The orange is the second colour of the row in the light theme,
   and some reds and greens are near a type too. A status therefore needs its text or symbol.
