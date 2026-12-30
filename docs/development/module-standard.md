@@ -83,6 +83,19 @@ libraries in use. A renamed parameter keeps its old name as an alias.
   Where the original is better, such as in spacing, a hover effect or a readable label, fix it or say why the
   difference is wanted. The pull request shows both pictures.
 
+**Colours of types, and marks**
+
+- Types and data series take their colours from the shared row in `shared/css/base-values.css`, in its order.
+  The row only grows at its end. Eight colours are easy to tell apart. With more types, names or a group
+  "Other" have to help.
+- A type that needs a fixed colour gets it by name, with `-ColorMap`, not by its position.
+- An item with text, such as an event or a task, has a tint of its colour, a fine border in the full colour
+  and the normal text colour.
+- A selected item has a solid ring in the accent colour. It must stand out on an item of the same colour too.
+- Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
+  Buttons and fields keep the solid outline.
+- A module may differ. Its page on themes says where and why.
+
 ### 6. Room to work
 
 - The component fills the width it gets and follows when that changes. Height and width can be set.
