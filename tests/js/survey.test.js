@@ -97,7 +97,7 @@ test("the definition: blocked images, defaults, and lists that are not empty yet
     assert.equal(disks.templateElements[1][HIDE_EMPTY], true);
 });
 
-test("the definition: no reserved name and no component of its own; an answer may hold any text", () => {
+test("the definition: no reserved name and no component of its own; an answer may hold any text", async () => {
     const prepared = (definition) => prepareDefinition(definition, { sources: [], labels: labelsOf("en"), isImageAllowed: () => true, isFrameAllowed: () => true }).json;
     const { elements, triggers } = prepared({
         triggers: [{ type: "setvalue", setToName: "prototype" }],
@@ -113,6 +113,7 @@ test("the definition: no reserved name and no component of its own; an answer ma
     assert.deepEqual([elements[1].rows, elements[1].defaultValue], [["itemComponent"], { itemComponent: 1 }]);
     assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2},"constructor":1}')), ["a"]);
     assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2}}').a), ["b"]);
+    assert.deepEqual(Object.keys((await callEndpoint(() => Promise.resolve('{"a":{"__proto__":{"x":1},"b":2}}'), {})).a), ["b"]);
 });
 
 test("what a new list still offers of an answer, in the list's own type", () => {
