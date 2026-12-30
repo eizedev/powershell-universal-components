@@ -79,7 +79,7 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-rise` | rising waterfall steps | - | `-PositiveColor` |
 | `--psu-chart-fall` | falling waterfall steps | - | `-NegativeColor` |
 | `--psu-chart-scale-low` | the lowest value of a [heatmap or calendar](heatmaps.md#colours) | - | `-ColorScale` |
-| `--psu-chart-scale-mid` | its middle; unset, low goes straight to high | - | `-ColorScale` |
+| `--psu-chart-scale-mid` | its middle; unset, low goes straight to high, or over a neutral grey with `-ColorScaleMidpoint` | - | `-ColorScale` |
 | `--psu-chart-scale-high` | its highest value | - | `-ColorScale` |
 | `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - | `-MarkArea` `color`; else `-Options` |
 | `--psu-chart-shade-border` | edge of axis breaks | - | `-Options` |

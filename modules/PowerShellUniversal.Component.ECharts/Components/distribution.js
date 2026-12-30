@@ -1,3 +1,4 @@
+import { hasMiddle } from "./colorScale.js";
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
 import { html, trusted } from "./html.js";
@@ -58,6 +59,8 @@ export function heatmap(props, rows, keys, ctx) {
     const ys = unique(rows.map((r) => r[yKey])).map(String);
     const data = rows.map((r, rowIndex) => ({ value: [xs.indexOf(String(r[xKey] ?? "")), ys.indexOf(String(r[yKey] ?? "")), num(r[vKey])], rowIndex }));
     const fmt = valueFormatter(props, ctx.locale);
+    // stripes behind the cells; not where the scale has a grey middle, which a cell without a value would look like
+    const splitArea = { show: !hasMiddle(props) };
     return {
         title: titleOf(props),
         tooltip: { position: "top", confine: true, formatter: (p) => html`${xs[p.value[0]]} · ${ys[p.value[1]]}<br/><b>${fmt ? fmt(p.value[2]) : p.value[2]}</b>` },
@@ -65,8 +68,8 @@ export function heatmap(props, rows, keys, ctx) {
         grid: { left: 12, right: 24, ...plotTop(props), bottom: 84, containLabel: true },
         // every column labelled; long names wrap within the column instead of being dropped
         // up to 12 columns every one is labelled (long names wrap); with more (24 hours) ECharts thins them out
-        xAxis: { type: "category", data: xs, splitArea: { show: true }, axisLabel: xs.length <= 12 ? { interval: 0, hideOverlap: false, overflow: "break", width: Math.max(48, Math.floor(900 / Math.max(1, xs.length))) } : { hideOverlap: true } },
-        yAxis: { type: "category", data: ys, splitArea: { show: true } },
+        xAxis: { type: "category", data: xs, splitArea, axisLabel: xs.length <= 12 ? { interval: 0, hideOverlap: false, overflow: "break", width: Math.max(48, Math.floor(900 / Math.max(1, xs.length))) } : { hideOverlap: true } },
+        yAxis: { type: "category", data: ys, splitArea },
         visualMap: visualMapOf(data.map((d) => d.value[2]), props, ctx),
         toolbox: toolboxOf(props, false, ctx),
         series: [{ type: "heatmap", data, label: { show: Boolean(props.dataLabels), formatter: (p) => (fmt ? fmt(p.value[2]) : p.value[2]) }, emphasis: { itemStyle: { shadowBlur: 8 } } }]

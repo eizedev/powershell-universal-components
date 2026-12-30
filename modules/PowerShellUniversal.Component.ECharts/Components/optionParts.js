@@ -1,7 +1,6 @@
 import { formatter, labelFormatSpec } from "../../../shared/js/formatters.js";
 import { dateMs } from "../../../shared/js/isoDate.js";
 import { textsFor } from "./texts.js";
-import { scaleColors } from "./colorScale.js";
 
 /*
  * The parts every chart builder of buildOption.js uses: value helpers, statistics, -Aggregate, the
@@ -648,13 +647,9 @@ export function toTime(v) {
 
 export function visualMapOf(values, props, ctx, extra) {
     const nums = values.filter((v) => v !== null);
-    const min = props.min ?? (nums.length ? minOf(nums) : 0);
-    const max = props.max ?? (nums.length ? maxOf(nums) : 1);
-    const color = scaleColors(props, min, max, ctx.colors);
     return {
-        min,
-        max,
-        inRange: color ? { color } : undefined,
+        min: props.min ?? (nums.length ? minOf(nums) : 0),
+        max: props.max ?? (nums.length ? maxOf(nums) : 1),
         calculable: true,
         orient: "horizontal",
         left: "center",

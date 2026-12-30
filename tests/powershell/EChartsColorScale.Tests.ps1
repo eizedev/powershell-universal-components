@@ -24,5 +24,7 @@ Describe '-ColorScale' {
         "$w" | Should -Match 'ColorScaleMidpoint is used by -Type heatmap, calendar only'
         $null = New-UDEChart -Data $rows -Type calendar -X Month -Y Degrees -ColorScale Blue -ColorScaleMidpoint 0 -WarningVariable w -WarningAction SilentlyContinue
         "$w" | Should -Match 'Blue has no middle colour'
+        $null = New-UDEChart -Data $rows -Type calendar -X Month -Y Degrees -ColorScaleMidpoint ([double]::NaN) -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Match 'NaN is not a finite number'
     }
 }

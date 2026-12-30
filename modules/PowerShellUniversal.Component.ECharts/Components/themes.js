@@ -27,7 +27,7 @@ const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, sha
 const LIGHT = {
     ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", rise: "#157554", fall: "#c62828",
     palette: ["#1771be", "#d97d00", "#00a781", "#b83186", "#933428", "#492599", "#b280d0", "#817443", "#245f4b", "#688ca0", "#74347a", "#979653"],
-    scales: { blue: ["#e6eff8", "#8bb8de", "#1771be", "#0c3a63"], blueorange: ["#1771be", "#f2f2f2", "#d97d00"], bluered: ["#1771be", "#f2f2f2", "#c8372d"] }
+    scales: { blue: ["#e6eff8", "#8bb8de", "#1771be", "#0c3a63"], blueorange: ["#1771be", "#e4e6e9", "#d97d00"], bluered: ["#1771be", "#e4e6e9", "#c8372d"] }
 };
 const DARK = {
     ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", rise: "#31bf6a", fall: "#e53935",
@@ -242,7 +242,8 @@ function themeFor(c, psu) {
         gauge: { axisLabel: { color: c.muted }, detail: { color: text }, title: { color: c.muted }, splitLine: { lineStyle: { color: c.muted } }, axisTick: { lineStyle: { color: c.muted } } },
         // ECharts fills boxplot boxes white, which glares on a dark page
         boxplot: { itemStyle: { color: c.tooltip, borderWidth: 1.5 } },
-        heatmap: { label: { color: text, textBorderWidth: 0 } },
+        // no colour: it goes by the cell (layout.js cellLabels), or ECharts picks it from the cell
+        heatmap: { label: { textBorderWidth: 0 } },
         // ECharts' radar fills its rings with light greys that glare on a dark page
         radar: { axisName: { color: c.muted }, axisLine: { lineStyle: { color: c.axis } }, splitLine: { lineStyle: { color: c.axis } }, splitArea: { areaStyle: { color: ["transparent", c.split] } } },
         // gaps and header bars between treemap tiles in the page colour, not white
@@ -272,14 +273,16 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
 
 /*
  * scale: the default colours of a heatmap's cells, from -LightTheme/-DarkTheme, else --psu-chart-scale-low,
- * -mid and -high, else blue. midpointScale: the three colours around -ColorScaleMidpoint without -ColorScale.
+ * -mid and -high, else blue. midpointScale: the colours around -ColorScaleMidpoint without -ColorScale, from
+ * the same places, else blue to red.
  * A token the mixing cannot read (a CSS name) counts as not set.
  */
 function scalesOf(scales, custom, tokens) {
     const [low, mid, high] = [tokens.scaleLow, tokens.scaleMid, tokens.scaleHigh].map((v) => (parseColor(v) ? v : undefined));
     const own = low || mid || high ? [low || scales.blue[0], mid, high || scales.blue.at(-1)].filter(Boolean) : scales.blue;
     const themed = custom && (rangeColors(custom.visualMap) || custom.gradientColor);
-    return { scale: Array.isArray(themed) ? themed : own, midpointScale: [low, mid, high].map((v, i) => v || scales.bluered[i]) };
+    if (Array.isArray(themed)) return { scale: themed, midpointScale: themed.every(parseColor) ? themed : scales.bluered };
+    return { scale: own, midpointScale: [low, mid, high].map((v, i) => v || scales.bluered[i]) };
 }
 
 /*

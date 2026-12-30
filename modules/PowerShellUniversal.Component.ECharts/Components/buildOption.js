@@ -11,6 +11,7 @@ import { candlestick, gauge, radar, polarChart, bump } from "./polar.js";
 import { compileTemplate, columnsTemplate } from "./template.js";
 import { textsFor } from "./texts.js";
 import { chartColors } from "./themes.js";
+import { withColorScale } from "./colorScale.js";
 import { resolveTooltipMode } from "./tooltipMode.js";
 
 /*
@@ -201,5 +202,6 @@ export function buildOption(props, ctx = {}) {
         // an empty chart says so instead of showing bare axes
         option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: 14, fill: colors.muted } };
     }
-    return mergeOptions(normalize(option), props.options);
+    const merged = mergeOptions(normalize(option), props.options);
+    return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors) : merged;
 }

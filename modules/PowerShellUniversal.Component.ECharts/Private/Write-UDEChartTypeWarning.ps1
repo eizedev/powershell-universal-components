@@ -46,6 +46,10 @@ function Write-UDEChartTypeWarning {
     if ($Bound['ColorScale'] -eq 'Blue' -and (& $given 'ColorScaleMidpoint')) {
         Write-Warning 'New-UDEChart: -ColorScale Blue has no middle colour and ignores -ColorScaleMidpoint; use BlueOrange or BlueRed.'
     }
+    $midpoint = $Bound['ColorScaleMidpoint']
+    if ($null -ne $midpoint -and -not [double]::IsFinite($midpoint)) {
+        Write-Warning ('New-UDEChart: -ColorScaleMidpoint {0} is not a finite number and is ignored.' -f $midpoint)
+    }
     # pareto ranks one value per category: a second -Y column has no place in it
     if ($Type -eq 'pareto' -and @($Bound['Y']).Count -gt 1) {
         Write-Warning ('New-UDEChart: -Type pareto uses the first -Y column ({0}) only.' -f @($Bound['Y'])[0])

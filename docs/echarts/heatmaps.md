@@ -25,7 +25,8 @@ description: "Heatmaps and calendars with New-UDEChart: two category columns and
 
 `BlueRed` and `BlueOrange` have a neutral colour in the middle. It is halfway between the lowest and the
 highest value, until `-ColorScaleMidpoint` says which value is neutral. The same distance from that value has
-the same strength on both sides. `-ColorScaleMidpoint` alone uses `BlueRed`.
+the same strength on both sides. `-ColorScaleMidpoint` alone uses `BlueRed`,
+or the colours the app's theme or stylesheet sets.
 
 --8<-- "examples/a-neutral-temperature.md"
 

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as echarts from "../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
+import { parseColor } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, rgba } from "./stylesheet.js";
@@ -40,21 +41,47 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         for (const end of [colors.scales.blue[0], colors.scales.blue.at(-1)]) assert.ok(svg.includes(`fill="${end}"`) || svg.includes(`rgb(${rgb(end)})`), `${end} is not drawn`);
     });
 
-    // 3.9 is what the better of the two text colours reaches on the fill between them, whatever its hue
-    test(`${mode}: the values in the cells are readable, whatever the scale`, () => {
-        for (const props of [{}, { colorScale: "blueorange" }, { colorScale: "bluered" }, { colorScaleMidpoint: 20 }, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }]) {
-            const option = heatmap(Array.from({ length: 21 }, (_, i) => i * 5), { dataLabels: true, ...props }, { mode });
-            const scale = option.visualMap.inRange?.color ?? colors.scale;
-            const at = (v) => {
-                const place = (v / 100) * (scale.length - 1), low = Math.min(Math.floor(place), scale.length - 2);
-                return rgba(scale[low]).map((c, i) => c + (rgba(scale[low + 1])[i] - c) * (place - low));
-            };
-            for (const { value, label } of insideLabelColors(option, colors.palette, colors.text, card, colors).series[0].data) {
-                assert.ok(contrast(rgba(label.color), at(value[2])) >= 3.9, `${JSON.stringify(props)} ${value[2]}: ${contrast(rgba(label.color), at(value[2])).toFixed(2)}`);
-            }
-        }
-    });
+    // 3.9 is what the better of the module's two text colours reaches on the fill between them; ECharts' own
+    // choice, for the scales the module cannot read, reaches 3
+    const readable = [
+        [3.9, {}], [3.9, { colorScale: "blueorange" }], [3.9, { colorScale: "bluered" }], [3.9, { colorScaleMidpoint: 20 }],
+        [3.9, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }],
+        [3.9, { min: 90, max: 10, colorScaleMidpoint: 40 }], [3.9, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
+        [3.9, { colorScale: "bluered", data: cells([7, 7, 7]) }], [3.9, { data: cells([7]) }],
+        [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
+    ];
+    for (const [limit, props] of readable) {
+        test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)}`, () => {
+            const option = heatmap(Array.from({ length: 21 }, (_, i) => i * 5), { dataLabels: true, noToolbar: true, ...props }, { mode, colors });
+            const name = ensureTheme(echarts, mode, undefined, undefined, {});
+            const chart = echarts.init(null, name, { renderer: "svg", ssr: true, width: 900, height: 300 });
+            chart.setOption({ ...insideLabelColors(option, colors.palette, colors.text, card, colors), animation: false });
+            const seen = [];
+            // each cell's rectangle with the text drawn on it
+            chart.getZr().storage.getDisplayList(true).forEach((el) => {
+                const text = el.type === "rect" && el.getTextContent?.();
+                if (text && text.style.text !== "") seen.push([el.style.fill, text.childrenRef().find((c) => c.type === "tspan" || c.style.text !== undefined).style.fill]);
+            });
+            chart.dispose();
+            const hex = (c) => `#${parseColor(c).map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+            assert.equal(seen.length, (props.data ?? option.series[0].data).length, "every cell has its text");
+            for (const [fill, text] of seen) assert.ok(contrast(rgba(hex(fill)), rgba(hex(text))) >= limit, `${text} on ${fill}`);
+        });
+    }
 }
+
+test("a midpoint counts over the range -Options ends up with, and one that is no finite number is ignored", () => {
+    const { bluered } = colorsOf("light").scales;
+    const color = heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { min: -30, max: 30 } } }).visualMap.inRange.color;
+    assert.deepEqual([color[0], color[32], color.at(-1)], bluered);
+    assert.deepEqual(heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { inRange: { color: ["#111111", "#222222"] } } } }).visualMap.inRange.color, ["#111111", "#222222"]);
+    assert.equal(heatmap([1, 2], { colorScaleMidpoint: "NaN" }).visualMap.inRange, undefined);
+});
+
+test("a cell without a value does not look like the grey middle: no stripes behind a scale that has one", () => {
+    assert.equal(heatmap([1, 2]).xAxis.splitArea.show, true);
+    assert.equal(heatmap([1, 2], { colorScale: "bluered" }).xAxis.splitArea.show, false);
+});
 
 test("-ColorScaleMidpoint: that value has the middle colour, and the same distance the same strength", () => {
     const { bluered } = colorsOf("light").scales;
@@ -89,5 +116,6 @@ test("the page's scale colours are the default, -ColorScale wins, and a theme's 
     assert.deepEqual(heatmap([0, 1], { colorScale: "blue" }, { colors }).visualMap.inRange.color, colors.scales.blue);
     assert.deepEqual(colorsOf("light", { scaleLow: "tomato" }).scale, colors.scales.blue, "a name cannot be mixed");
     // the theme builder writes visualMap.color, high first
-    assert.deepEqual(colorsOf("light", tokens, { visualMap: { color: ["#d94e5d", "#50a3ba"] } }).scale, ["#50a3ba", "#d94e5d"]);
+    const themed = colorsOf("light", tokens, { visualMap: { color: ["#d94e5d", "#50a3ba"] } });
+    assert.deepEqual([themed.scale, themed.midpointScale], [["#50a3ba", "#d94e5d"], ["#50a3ba", "#d94e5d"]]);
 });

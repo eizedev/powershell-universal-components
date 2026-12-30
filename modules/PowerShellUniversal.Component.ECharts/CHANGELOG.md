@@ -13,8 +13,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Changed
 
-- The default series colours are the calendar's new ones. The first eight stay apart with a colour vision deficiency too. Colours an app sets stay.
-- There are twelve default colours instead of nine, so they repeat only from the 13th series on ([#755](https://github.com/eizedev/powershell-universal-components/issues/755)).
+- The default series colours are a new set of twelve, shared with the calendar and the Gantt chart. Colours an app sets stay.
+- Colours repeat after twelve series, not nine. An app that sets only `--psu-chart-1` to `-9` gets three default ones after them ([#755](https://github.com/eizedev/powershell-universal-components/issues/755)).
 - Rising and falling waterfall steps have a green and a red that readers with a red-green deficiency can tell apart.
 - Heatmaps and calendars go from light to dark blue. In the dark theme low values are dark and high ones light, no longer the other way round.
 - The code behind `-ColorMap` is now shared with the calendar; charts look and behave as before.
