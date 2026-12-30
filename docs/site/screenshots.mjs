@@ -337,6 +337,9 @@ async function calendarDemoShots(browser) {
     const calendar = page.locator(".udec").first();
     const job = calendar.locator(".udec-event", { hasText: "Backup File servers" }).first();
     const select = async () => {
+        // the page can open on a week ahead, where no job has run yet: the week before today has only finished runs
+        await calendar.getByRole("button", { name: "Today", exact: true }).click();
+        await calendar.getByRole("button", { name: /^Previous/ }).click();
         await job.scrollIntoViewIfNeeded();
         await job.click();
         await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
@@ -367,7 +370,7 @@ async function calendarDemoShots(browser) {
             await page.reload();
             await expect(calendar.locator(".udec-event").first()).toBeVisible();
             await setTheme(page, mode);
-            // the job of the current week, selected on the timeline; the month keeps the selection
+            // selected on the timeline; the month keeps the selection
             await select();
             await calendar.locator(".udec-views").getByRole("button", { name: "Month", exact: true }).click();
             await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup File servers");
