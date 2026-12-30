@@ -53,6 +53,8 @@ function loadExamples() {
 function syncTheme() {
     const scheme = document.body ? document.body.getAttribute("data-md-color-scheme") : null;
     document.documentElement.setAttribute("data-theme", scheme === "slate" ? "dark" : "light");
+    // the film of the other theme is hidden now (examples.css): it stops, too
+    for (const film of document.querySelectorAll(`.psu-film .only-${scheme === "slate" ? "light" : "dark"}`)) film.pause();
 }
 
 // a note right below the example: the $EventData an event would send to PowerShell, or where a link goes

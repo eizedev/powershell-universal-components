@@ -22,6 +22,18 @@ description: "New-UDSurvey - forms in PSU apps whose fields depend on each other
 You write the form with PowerShell commands. Or take a [SurveyJS definition](schema.md) in JSON: it adds ranking,
 matrix, image picker, and signature.
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/survey-light.webp" aria-label="Film: an order for two servers" aria-describedby="film-survey">
+<source src="../assets/films/survey-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/survey-dark.webp" aria-label="Film: an order for two servers" aria-describedby="film-survey">
+<source src="../assets/films/survey-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-survey">Film without sound: a command adds a field that shows only for production. In the form, the first server gets a name, an environment and a size. The second one is for production, so the form now asks for a maintenance window. It has the same name by mistake, and PowerShell refuses it. With the right name comes the review, then the order. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/server-order.ps1">server-order.ps1</a>.</figcaption>
+</figure>
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Survey
 ```

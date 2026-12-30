@@ -4,9 +4,9 @@
             "README.md": [272],
             "docs/development/index.md": [152],
             "docs/development/module-standard.md": [208],
-            "docs/index.md": [295]
+            "docs/index.md": [328]
         },
-        "totalLines": 12021
+        "totalLines": 12138
     },
     "javascript": {
         "complexity": {

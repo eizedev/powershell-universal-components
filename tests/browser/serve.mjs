@@ -14,7 +14,9 @@ const types = {
     ".json": "application/json",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".webp": "image/webp",
     ".mp4": "video/mp4",
+    ".webm": "video/webm",
     ".xml": "application/xml",
     ".txt": "text/plain; charset=utf-8"
 };
