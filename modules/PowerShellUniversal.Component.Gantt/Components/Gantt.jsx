@@ -108,7 +108,7 @@ export default function Gantt(props) {
     const withPanel = props.panel !== false;
     const range = rangeOf(current.tasks);
     const { dataBar, above, end } = firstRow({ props, types, reader, frame, narrow, labels, onExport: commands.onExport });
-    const context = { api, svar, host, lines, config, words, labels, locale, props, can, mode: theme.mode };
+    const context = { api, svar, host, lines, config, words, types, labels, locale, props, can, mode: theme.mode };
 
     return (
         <div id={props.id} ref={root} className={["ud-gantt", "udgt", "wx-theme", theme.mode === "dark" ? "wx-willow-dark-theme" : "wx-willow-theme", props.className].filter(Boolean).join(" ")}

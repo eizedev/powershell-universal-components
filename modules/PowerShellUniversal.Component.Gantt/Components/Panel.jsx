@@ -1,6 +1,7 @@
 import React from "react";
 import DetailBlocks from "../../../shared/js/DetailBlocks";
 import DetailPanel, { DetailActions, DetailContent } from "../../../shared/js/DetailPanel";
+import { typeStyle } from "../../../shared/js/typeList.js";
 import Icon from "./Icon";
 import { LINK_NAMES, misfit } from "./labels.js";
 import { dateFormat, datesOf, daysOf, rangeText } from "./dates.js";
@@ -37,7 +38,7 @@ function Details({ task, type, needs, locked, labels, locale, actions, detail, r
     return (
         <>
             <div className="udgt-panel-top">
-                {type && <span className={`udgt-tag udgt-type-${type.slot}`}>{type.label}</span>}
+                {type && <span className={`udgt-tag udgt-type-${type.slot}`} style={typeStyle("udgt", type)}>{type.label}</span>}
                 {kind === "milestone" && <span className="udgt-tag udgt-tag-kind">{labels[kind]}</span>}
                 <h3 className="udgt-panel-title" tabIndex={-1}>{task.text}</h3>
             </div>

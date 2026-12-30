@@ -502,7 +502,7 @@ test("Gantt: a phase without any colour of the app is grey, with a white title i
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
     expect(await phaseColours(page, chart, "light", {})).toEqual({ title: [255, 255, 255], fill: [94, 102, 112], done: [54, 59, 64] });
-    expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [202, 206, 210] });
+    expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [231, 233, 235] });
 });
 
 test("Gantt: the title of a phase is readable on each of the twelve default type colours and on its done part", async ({ page }) => {
@@ -518,6 +518,35 @@ test("Gantt: the title of a phase is readable on each of the twelve default type
         }
     }
     expect(low).toEqual([]);
+});
+
+test("Gantt: a type of -ColorMap has its colour on its bars, phases, in the filter and the details, also after another type and new colours", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const tasks = TASKS.map((t) => ({ ...t, type: t.id === "p" ? "Build" : "Other", progress: 50 }));
+    const types = [{ name: "Other", label: "Other" }, { name: "Build", label: "Build" }];
+    const start = (rows, ...colours) => app.start(rows, [], { types, typeFilter: true, colorMap: colours.map(([name, light, dark]) => ({ name, light, dark })) });
+    
+    const theme = (mode) => page.evaluate((m) => document.documentElement.setAttribute("data-theme", m), mode);
+    await start(tasks, ["build", "#123456", "#abcdef"]);
+    for (const [mode, own, slot] of [["light", "rgb(18, 52, 86)", "rgb(23, 113, 190)"], ["dark", "rgb(171, 205, 239)", "rgb(113, 183, 255)"]]) {
+        await theme(mode);
+        await expect(bar(chart, "Phase")).toHaveCSS("background-color", own);
+        await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", slot);
+        await expect(chart.getByRole("button", { name: "Build", exact: true }).locator(".udgt-swatch")).toHaveCSS("background-color", own);
+    }
+    await theme("light");
+    await bar(chart, "Phase").click();
+    const tag = chart.locator(".udgt-tag", { hasText: "Build" });
+    await expect.poll(() => tag.evaluate((el) => el.style.getPropertyValue("--udgt-type"))).toContain("#123456");
+    // the same task with another type, then a map without its type: nothing of the old colour stays
+    await start(tasks.map((t) => (t.id === "a" ? { ...t, type: "Build" } : t)), ["build", "#123456", "#abcdef"]);
+    await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", "rgb(18, 52, 86)");
+    await start(tasks, ["build", "#654321", "#abcdef"]);
+    await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", "rgb(23, 113, 190)");
+    await expect(bar(chart, "Phase")).toHaveCSS("background-color", "rgb(101, 67, 33)");
+    // a colour the browser does not know leaves the colour of the position
+    await start(tasks, ["build", "redd", "redd"]);
+    await expect(bar(chart, "Phase")).toHaveCSS("background-color", "rgb(217, 125, 0)");
 });
 
 test("Gantt: a title colour an app sets counts for a phase of every colour", async ({ page }) => {

@@ -18,7 +18,7 @@ function New-UDGantt {
         the user may change.
 
         Light and dark follow the app; colours, sizes and fonts are theme tokens (--psu-gantt-*, then
-        --psu-chart-*), and each type takes the colour of its position in -Types.
+        --psu-chart-*), and each type takes the colour of its position in -Types, or its own from -ColorMap.
 
         Get-UDElement returns view (plan or roadmap), scale (year, quarter, month, week, day or hour),
         selected (the selected task as in $EventData, or $null), search (the search text), hiddenTypes (the
@@ -40,6 +40,10 @@ function New-UDGantt {
     .PARAMETER Types
         The task types in their order, with labels: [ordered]@{ work = 'Work'; test = 'Test' } or names.
         Type n takes colour slot n (1-12). Default: the types of the tasks, in order.
+    .PARAMETER ColorMap
+        A fixed colour per type, e.g. @{ Test = '#d97d00'; Build = '#1771be', '#71b7ff' } (one colour, or light
+        and dark). Use the same map in every plan, calendar and chart of an app, and a type looks the same in all
+        of them. Other types keep the colour of their position. A colour here wins over the theme tokens.
     .PARAMETER Columns
         The columns of the table: title, start, end, days, progress, type and those of
         ConvertTo-UDGanttData -Fields. Names, or [ordered]@{ title = 'Step'; cost = @{ label = 'Cost';
@@ -167,6 +171,7 @@ function New-UDGantt {
         [Endpoint]$LoadChildren,
         [AllowNull()][object]$Links,
         [AllowNull()][object]$Types,
+        [System.Collections.IDictionary]$ColorMap,
         [AllowNull()][object]$Columns,
         [switch]$ColumnMenu,
         [ValidateNotNullOrEmpty()][ValidateSet('Plan', 'Roadmap')][string[]]$Views = @('Plan', 'Roadmap'),
@@ -239,6 +244,7 @@ function New-UDGantt {
         editor           = -not $NoEditor
         confirmDelete    = -not $NoDeleteQuestion
     }
+    if ($ColorMap) { $component.colorMap = ConvertTo-UDGanttColorMap -ColorMap $ColorMap -Types $component.types -Tasks $component.tasks -Later:($LoadTasks -or $LoadChildren) }
     # with -LoadTasks, -LoadChildren or an empty chart the task may come later
     if ($component.tasks.Count -and -not $LoadChildren) {
         Write-UDGanttUnknownTask -Tasks $component.tasks -Links $component.links

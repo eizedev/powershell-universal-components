@@ -54,7 +54,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
 | `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
-| `--psu-calendar-selected` | `--psu-calendar-text` | the ring inside the event the panel shows |
+| `--psu-calendar-selected` | `--psu-calendar-accent` | the ring inside the event the panel shows |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
 | `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint and border of its events and its swatch in the type filter, which is the legend |
@@ -135,13 +135,13 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 | --- | --- |
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
 | `--psu-calendar-history-height` | the run history bars |
-| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline (dashed on an event, in the text colour) |
 | `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
 | `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title; a length, not a percentage |
-| `--psu-calendar-event-gap` | the gap inside the ring of a selected or of a focused event; `0px` for none |
+| `--psu-calendar-event-gap` | the gap inside the ring of the selected event and inside the dashed line of a focused one; `0px` for none |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |

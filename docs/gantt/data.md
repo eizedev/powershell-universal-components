@@ -82,10 +82,10 @@ both counts once.
 ## Types
 
 `-Types` lists the task types in their order, each with a label: `[ordered]@{ work = 'Work'; test = 'Test' }`.
-Type n takes colour n of twelve ([Themes](themes.md)). Without `-Types`, the types of the tasks count, in
+Type n takes colour n of twelve. `-ColorMap` gives a type a fixed colour
+([Themes](themes.md#how-does-a-type-keep-its-colour-in-every-plan)). Without `-Types`, the types of the tasks count, in
 the order they appear, so a type can change its colour when the data changes. Name them when tasks load on
-demand. `-TypeFilter` adds one
-toggle per type.
+demand. `-TypeFilter` adds one toggle per type.
 
 ## Columns
 

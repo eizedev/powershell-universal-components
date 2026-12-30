@@ -15,7 +15,7 @@
  * are documented in docs/gantt/themes.md (tests/js/gantt-tokens.test.js keeps both in step).
  *
  * Task types take the colour slot of their position (shared/js/typeList.js): slot n is
- * --psu-gantt-type-n, then --psu-chart-n, then a calm default. A task's bar is a tint of its colour, its
+ * --psu-gantt-type-n, then --psu-chart-n, then a default. -ColorMap sets a type's colour on the element itself (TaskBar.jsx). A task's bar is a tint of its colour, its
  * done part a stronger one. A phase is filled with the colour itself: its title depends on that colour, so
  * its default stands with the rule of the bar.
  */
@@ -33,18 +33,18 @@
     --psu-default-gantt-on-accent: #ffffff;
     --psu-default-gantt-danger: #c62828;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-    --psu-default-gantt-type-1: #1769aa;
-    --psu-default-gantt-type-2: #b45309;
-    --psu-default-gantt-type-3: #2f7d55;
-    --psu-default-gantt-type-4: #57606a;
-    --psu-default-gantt-type-5: #7b4fb0;
-    --psu-default-gantt-type-6: #0f7c86;
-    --psu-default-gantt-type-7: #a3364a;
-    --psu-default-gantt-type-8: #6b6b16;
-    --psu-default-gantt-type-9: #375a9e;
-    --psu-default-gantt-type-10: #8a5a2b;
-    --psu-default-gantt-type-11: #5b6f82;
-    --psu-default-gantt-type-12: #9b4d96;
+    --psu-default-gantt-type-1: #1771be;
+    --psu-default-gantt-type-2: #d97d00;
+    --psu-default-gantt-type-3: #00a781;
+    --psu-default-gantt-type-4: #b83186;
+    --psu-default-gantt-type-5: #933428;
+    --psu-default-gantt-type-6: #492599;
+    --psu-default-gantt-type-7: #b280d0;
+    --psu-default-gantt-type-8: #817443;
+    --psu-default-gantt-type-9: #245f4b;
+    --psu-default-gantt-type-10: #688ca0;
+    --psu-default-gantt-type-11: #74347a;
+    --psu-default-gantt-type-12: #979653;
     --psu-default-gantt-font-size: max(14px, 1em);
     --psu-default-gantt-font-size-small: 13px;
     --psu-default-gantt-font-size-title: 18px;
@@ -83,25 +83,25 @@
     --psu-default-gantt-on-accent: #0b1a2b;
     --psu-default-gantt-danger: #ef9a9a;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-    --psu-default-gantt-type-1: #5aa9e6;
-    --psu-default-gantt-type-2: #f0a04b;
-    --psu-default-gantt-type-3: #5cc58e;
-    --psu-default-gantt-type-4: #a0aab4;
-    --psu-default-gantt-type-5: #b893e8;
-    --psu-default-gantt-type-6: #4fc3cf;
-    --psu-default-gantt-type-7: #ec8a9c;
-    --psu-default-gantt-type-8: #c9c96a;
-    --psu-default-gantt-type-9: #8aa8e6;
-    --psu-default-gantt-type-10: #d4a373;
-    --psu-default-gantt-type-11: #9fb3c6;
-    --psu-default-gantt-type-12: #da99d4;
+    --psu-default-gantt-type-1: #71b7ff;
+    --psu-default-gantt-type-2: #ffbc82;
+    --psu-default-gantt-type-3: #2dac88;
+    --psu-default-gantt-type-4: #f881c4;
+    --psu-default-gantt-type-5: #da6134;
+    --psu-default-gantt-type-6: #8a74e5;
+    --psu-default-gantt-type-7: #e4c7f7;
+    --psu-default-gantt-type-8: #c2a300;
+    --psu-default-gantt-type-9: #49e9b8;
+    --psu-default-gantt-type-10: #688ca0;
+    --psu-default-gantt-type-11: #bf7bc5;
+    --psu-default-gantt-type-12: #8a8a57;
 }
 /* end of the base values */
 
 /* ---- the module's own defaults, light --------------------------------------------------------- */
 .udgt {
-    --psu-default-gantt-tint: 14%;
-    --psu-default-gantt-progress-tint: 38%;
+    --psu-default-gantt-tint: 24%;
+    --psu-default-gantt-progress-tint: 46%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 12%, var(--udgt-background));
     --psu-default-gantt-today: #d84315;
     --psu-default-gantt-marker: #5b6f82;
@@ -136,15 +136,15 @@
 
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udgt {
-    --psu-default-gantt-tint: 28%;
-    --psu-default-gantt-progress-tint: 45%;
+    --psu-default-gantt-tint: 26%;
+    --psu-default-gantt-progress-tint: 42%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-today: #ff8a65;
     --psu-default-gantt-marker: #9fb3c6;
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #89929a;
-    --psu-default-gantt-summary-progress-tint: 45%;
+    --psu-default-gantt-summary-progress-tint: 20%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     color-scheme: dark;
 }

@@ -1,5 +1,5 @@
 ---
-description: "Themes and layout of New-UDGantt: light and dark with the app, twelve type colours, the --psu-gantt-* CSS custom properties, height, Enlarge, narrow containers, languages and texts."
+description: "Themes and layout of New-UDGantt: light and dark with the app, twelve type colours, a fixed colour per type, the --psu-gantt-* CSS custom properties, height, Enlarge, narrow containers, languages and texts."
 ---
 
 # Themes and layout
@@ -57,14 +57,31 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-free-time` | | weekends and holidays |
 | `--psu-gantt-shadow`, `--psu-gantt-backdrop` | | the shadow of menus and forms, and the shade behind a form |
 
-With more than twelve types, the colours repeat. A test checks that a title is readable on every default
-colour.
+With more than twelve types, the colours repeat. Plan for eight or fewer: the borders and swatches of the
+first eight stay apart, also with a colour vision deficiency. The default type colours reach a contrast of 3:1
+against the background; they draw borders, fills and swatches, never text. A title reaches 4.5:1 on every
+default colour. Tests check this.
 
 A phase is filled with exactly the colour of its type or of `--psu-gantt-summary`, in both themes. Its title turns
 black or white to stay readable, for each phase on its own. That needs an opaque colour. When you set
 `--psu-gantt-on-summary`, that colour counts for every phase: check it in both themes on the colour of every phase,
 also of one without a type, with and without progress. On a very light or an almost black colour, the done part
 hardly stands out; the details, the tooltip and the table's `progress` column still give the progress.
+
+## How does a type keep its colour in every plan?
+
+By default a type takes the colour of its position in `-Types`. In a second plan with other types, the same
+type can get another colour. `-ColorMap` gives a type one fixed colour, or one for light and one for dark. It
+works as in the [calendar](../eventcalendar/themes.md#how-does-a-type-keep-its-colour-in-every-calendar) and the
+[charts](../echarts/themes.md#fixed-colours-per-category), so one map can serve all of them.
+
+--8<-- "examples/how-does-a-type-keep-its-colour-in-every-plan.md"
+
+- Give every type of the plan a colour there. A type without one keeps the colour of its position, which can
+  be the same as a colour of the map.
+- Names match without regard to case. A name that no type has gives a warning.
+- A colour name the browser does not know leaves the type the colour of its position.
+- A colour in `-ColorMap` wins over the properties on this page. It also fills a phase of that type.
 
 ## Sizes and fonts
 

@@ -35,18 +35,18 @@
     --psu-default-calendar-on-accent: #ffffff;
     --psu-default-calendar-danger: #c62828;
     --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-    --psu-default-calendar-type-1: #1769aa;
-    --psu-default-calendar-type-2: #b45309;
-    --psu-default-calendar-type-3: #2f7d55;
-    --psu-default-calendar-type-4: #57606a;
-    --psu-default-calendar-type-5: #7b4fb0;
-    --psu-default-calendar-type-6: #0f7c86;
-    --psu-default-calendar-type-7: #a3364a;
-    --psu-default-calendar-type-8: #6b6b16;
-    --psu-default-calendar-type-9: #375a9e;
-    --psu-default-calendar-type-10: #8a5a2b;
-    --psu-default-calendar-type-11: #5b6f82;
-    --psu-default-calendar-type-12: #9b4d96;
+    --psu-default-calendar-type-1: #1771be;
+    --psu-default-calendar-type-2: #d97d00;
+    --psu-default-calendar-type-3: #00a781;
+    --psu-default-calendar-type-4: #b83186;
+    --psu-default-calendar-type-5: #933428;
+    --psu-default-calendar-type-6: #492599;
+    --psu-default-calendar-type-7: #b280d0;
+    --psu-default-calendar-type-8: #817443;
+    --psu-default-calendar-type-9: #245f4b;
+    --psu-default-calendar-type-10: #688ca0;
+    --psu-default-calendar-type-11: #74347a;
+    --psu-default-calendar-type-12: #979653;
     --psu-default-calendar-font-size: max(14px, 1em);
     --psu-default-calendar-font-size-small: 13px;
     --psu-default-calendar-font-size-title: 18px;
@@ -84,18 +84,18 @@
     --psu-default-calendar-on-accent: #0b1a2b;
     --psu-default-calendar-danger: #ef9a9a;
     --psu-default-calendar-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-    --psu-default-calendar-type-1: #5aa9e6;
-    --psu-default-calendar-type-2: #f0a04b;
-    --psu-default-calendar-type-3: #5cc58e;
-    --psu-default-calendar-type-4: #a0aab4;
-    --psu-default-calendar-type-5: #b893e8;
-    --psu-default-calendar-type-6: #4fc3cf;
-    --psu-default-calendar-type-7: #ec8a9c;
-    --psu-default-calendar-type-8: #c9c96a;
-    --psu-default-calendar-type-9: #8aa8e6;
-    --psu-default-calendar-type-10: #d4a373;
-    --psu-default-calendar-type-11: #9fb3c6;
-    --psu-default-calendar-type-12: #da99d4;
+    --psu-default-calendar-type-1: #71b7ff;
+    --psu-default-calendar-type-2: #ffbc82;
+    --psu-default-calendar-type-3: #2dac88;
+    --psu-default-calendar-type-4: #f881c4;
+    --psu-default-calendar-type-5: #da6134;
+    --psu-default-calendar-type-6: #8a74e5;
+    --psu-default-calendar-type-7: #e4c7f7;
+    --psu-default-calendar-type-8: #c2a300;
+    --psu-default-calendar-type-9: #49e9b8;
+    --psu-default-calendar-type-10: #688ca0;
+    --psu-default-calendar-type-11: #bf7bc5;
+    --psu-default-calendar-type-12: #8a8a57;
 }
 /* end of the base values */
 
@@ -105,19 +105,7 @@
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
     --psu-default-calendar-now: #d84315;
     --psu-default-calendar-event-tint: 24%;
-    /* the first eight stay apart in both modes, also with a colour vision deficiency: a test measures it */
-    --psu-default-calendar-type-1: #1771be; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-2: #d97d00; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-3: #00a781; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-4: #b83186; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-5: #933428; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-6: #492599; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-7: #b280d0; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-8: #817443; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-9: #245f4b; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-10: #688ca0; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-11: #74347a; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-12: #979653; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-selected-width: 3px; /* own: the ring stands apart from the fine border of a blue event */
     --psu-default-calendar-history-slow: #b7791f;
     --psu-default-calendar-history-failed: #c62828;
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
@@ -147,18 +135,6 @@
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-now: #ff8a65;
     --psu-default-calendar-event-tint: 30%;
-    --psu-default-calendar-type-1: #71b7ff; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-2: #ffbc82; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-3: #2dac88; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-4: #f881c4; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-5: #da6134; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-6: #8a74e5; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-7: #e4c7f7; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-8: #c2a300; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-9: #49e9b8; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-10: #688ca0; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-11: #bf7bc5; /* own: goes with the first eight, as a reserve */
-    --psu-default-calendar-type-12: #8a8a57; /* own: goes with the first eight, as a reserve */
     --psu-default-calendar-history-slow: #f6c35b;
     --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
@@ -174,7 +150,7 @@
     --udec-border: var(--psu-calendar-border, var(--psu-chart-grid, var(--psu-default-calendar-border)));
     --udec-border-strong: var(--psu-calendar-border-strong, var(--psu-default-calendar-border-strong));
     --udec-frame: var(--psu-calendar-frame, var(--udec-border));
-    --udec-selected: var(--psu-calendar-selected, var(--udec-text));
+    --udec-selected: var(--psu-calendar-selected, var(--udec-accent));
     --udec-toolbar: var(--psu-calendar-toolbar, var(--udec-surface));
     --udec-accent: var(--psu-calendar-accent, var(--psu-chart-accent, var(--psu-default-calendar-accent)));
     --udec-on-accent: var(--psu-calendar-on-accent, var(--psu-default-calendar-on-accent));
@@ -292,7 +268,7 @@
    reads the ring's pixels (tests/browser/focus-ring.mjs). */
 /* the search field stands apart from :is(), whose specificity would else be that of `.udec-search
    input` for every control and win over the events' rule below */
-.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-event, .udec-panel-title):focus-visible,
+.udec :is(.udec-ec-button, .udec-button, .udec-type-toggle, .udec-chip, .udec-close, .udec-history-run, .udec-panel-title):focus-visible,
 .udec .udec-search input:focus-visible {
     outline: var(--udec-focus-width) solid var(--udec-accent);
     outline-offset: var(--udec-line-width);
@@ -302,7 +278,7 @@
 .udec .udec-search:focus-within { z-index: var(--udec-focus-layer); }
 .udec .udec-ec-day-foot a:focus-visible { outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: calc(-1 * var(--udec-focus-width)); }
 /* events keep EventCalendar's own position (absolute in the time grid) */
-.udec .udec-event:focus-visible { z-index: var(--udec-focus-layer); outline-offset: calc(-1 * var(--udec-focus-width)); }
+.udec .udec-event:focus-visible { z-index: var(--udec-focus-layer); outline: none; }
 /* Firefox lets Tab reach EventCalendar's scrolling box: the same ring as the controls */
 .udec .udec-ec-main:focus-visible { position: relative; z-index: var(--udec-focus-layer); outline: var(--udec-focus-width) solid var(--udec-accent); outline-offset: var(--udec-line-width); }
 .udec .udec-button-danger { color: var(--udec-danger); }
@@ -519,17 +495,19 @@
         .udec-event-time, .udec-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
 }
-/* the event the panel shows: a ring in the text colour inside the chip, then a gap in the background's colour.
-   A focused event has the gap inside its focus outline, whose colour can be close to a type's. No border has a
-   gap, so both are a shape and not only a colour. Selected and focused: the outline, then the ring, two
-   colours without a gap. Drawn over the texts, whose own backgrounds would cover it, and under the handles */
+/* the event the panel shows: a ring in the accent colour inside the chip. The event the keyboard is on: a dashed
+   outline in the text colour, inside the ring when both are the same event, so a reader can tell them apart. Both
+   stand on the background's colour, which no border does: a shape and not only a colour. Drawn over the texts,
+   whose own backgrounds would cover it, and under the handles */
 .udec .udec-event:is(.udec-selected, :focus-visible)::after {
     content: ""; position: absolute; inset: 0; z-index: var(--udec-focus-layer); border-radius: inherit; pointer-events: none;
     box-shadow: var(--udec-ring);
 }
 .udec .udec-event.udec-selected { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
-.udec .udec-event:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-event-gap)) var(--udec-background); }
-.udec .udec-event.udec-selected:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-selected-width)) var(--udec-selected); }
+.udec .udec-event:focus-visible { --udec-ring: inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-event-gap)) var(--udec-background); }
+.udec .udec-event.udec-selected:focus-visible { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-focus-width)) var(--udec-background); }
+.udec .udec-event:focus-visible::after { outline: var(--udec-focus-width) dashed var(--udec-text); outline-offset: calc(-1 * var(--udec-focus-width)); }
+.udec .udec-event.udec-selected:focus-visible::after { outline-offset: calc(-1 * (var(--udec-selected-width) + var(--udec-focus-width))); }
 /* the handle of an event held on a touch screen */
 .udec .udec-ec-resizer { z-index: var(--udec-handle-layer); }
 /* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */

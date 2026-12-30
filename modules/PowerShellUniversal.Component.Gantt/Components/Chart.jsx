@@ -50,9 +50,9 @@ function useMenuEscape(host) {
     }, [host]);
 }
 
-export default function Chart({ api, svar, host, mode, words, labels, locale, props, can, lines, config }) {
+export default function Chart({ api, svar, host, mode, words, types, labels, locale, props, can, lines, config }) {
     const { onChange, onCreate, onDelete, onLinkChange } = can;
-    const bars = useBars(api);
+    const bars = useBars(api, types);
     const { table } = bars;
     useEffect(() => {
         host.current?.setAttribute("data-table", table ? "shown" : "none");

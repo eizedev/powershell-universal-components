@@ -23,19 +23,20 @@
     --psu-default-on-accent: #ffffff;
     --psu-default-danger: #c62828;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-    /* the colours of entry types, by position */
-    --psu-default-type-1: #1769aa;
-    --psu-default-type-2: #b45309;
-    --psu-default-type-3: #2f7d55;
-    --psu-default-type-4: #57606a;
-    --psu-default-type-5: #7b4fb0;
-    --psu-default-type-6: #0f7c86;
-    --psu-default-type-7: #a3364a;
-    --psu-default-type-8: #6b6b16;
-    --psu-default-type-9: #375a9e;
-    --psu-default-type-10: #8a5a2b;
-    --psu-default-type-11: #5b6f82;
-    --psu-default-type-12: #9b4d96;
+    /* the colours of entry types, by position. The first eight stay apart in both modes, also with a colour
+       vision deficiency: tests/js/base-values.test.js measures it */
+    --psu-default-type-1: #1771be;
+    --psu-default-type-2: #d97d00;
+    --psu-default-type-3: #00a781;
+    --psu-default-type-4: #b83186;
+    --psu-default-type-5: #933428;
+    --psu-default-type-6: #492599;
+    --psu-default-type-7: #b280d0;
+    --psu-default-type-8: #817443;
+    --psu-default-type-9: #245f4b;
+    --psu-default-type-10: #688ca0;
+    --psu-default-type-11: #74347a;
+    --psu-default-type-12: #979653;
     /* sizes in pixels, as pivotkit's, so they do not grow with a page's root font size */
     --psu-default-font-size: max(14px, 1em);
     --psu-default-font-size-small: 13px;
@@ -83,16 +84,16 @@
     --psu-default-on-accent: #0b1a2b;
     --psu-default-danger: #ef9a9a;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-    --psu-default-type-1: #5aa9e6;
-    --psu-default-type-2: #f0a04b;
-    --psu-default-type-3: #5cc58e;
-    --psu-default-type-4: #a0aab4;
-    --psu-default-type-5: #b893e8;
-    --psu-default-type-6: #4fc3cf;
-    --psu-default-type-7: #ec8a9c;
-    --psu-default-type-8: #c9c96a;
-    --psu-default-type-9: #8aa8e6;
-    --psu-default-type-10: #d4a373;
-    --psu-default-type-11: #9fb3c6;
-    --psu-default-type-12: #da99d4;
+    --psu-default-type-1: #71b7ff;
+    --psu-default-type-2: #ffbc82;
+    --psu-default-type-3: #2dac88;
+    --psu-default-type-4: #f881c4;
+    --psu-default-type-5: #da6134;
+    --psu-default-type-6: #8a74e5;
+    --psu-default-type-7: #e4c7f7;
+    --psu-default-type-8: #c2a300;
+    --psu-default-type-9: #49e9b8;
+    --psu-default-type-10: #688ca0;
+    --psu-default-type-11: #bf7bc5;
+    --psu-default-type-12: #8a8a57;
 }

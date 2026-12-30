@@ -156,6 +156,24 @@ Describe 'New-UDGantt' {
     }
 }
 
+Describe 'New-UDGantt -ColorMap' {
+    It 'sends a list of name, light and dark colour, and nothing without it' {
+        $c = New-UDGantt -Types 'Backup', 'Failed' -ColorMap ([ordered]@{ Failed = '#c62828'; backup = '#1771be', '#71b7ff' }) -WarningVariable w
+        (ToJson $c.colorMap) | Should -Be '[{"name":"Failed","light":"#c62828","dark":"#c62828"},{"name":"backup","light":"#1771be","dark":"#71b7ff"}]'
+        $w.Count | Should -Be 0
+        (New-UDGantt).ContainsKey('colorMap') | Should -BeFalse
+    }
+    It 'refuses a value that is no colour, and warns about a name no type has unless tasks load later' {
+        { New-UDGantt -ColorMap @{ Failed = 'red; background: url(x)' } } | Should -Throw '*New-UDGantt*Failed*'
+        $tasks = [pscustomobject]@{ Id = 1; Title = 'a'; Start = '2026-12-14'; Type = 'Backup' } | ConvertTo-UDGanttData
+        $map = @{ backup = 'red'; Pacth = 'blue' }
+        $null = New-UDGantt -Tasks $tasks -ColorMap $map -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -BeLike '*names Pacth, which no type of the data has. Types: Backup'
+        $null = New-UDGantt -Tasks $tasks -LoadChildren ([Endpoint]::new({ })) -ColorMap $map -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -Not -BeLike '*Pacth*'
+    }
+}
+
 Describe 'Set-UDGanttData' {
     BeforeAll {
         & $script:module { function script:Set-UDElement { param($Id, $Properties) $Script:Sent = @{ id = $Id; properties = $Properties } } }

@@ -49,7 +49,8 @@ for (const dark of [false, true]) {
         const failures = [];
         for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary", "accent"]) {
             const colour = rgba(v[name]);
-            if (contrast(colour, background) < 4.5) failures.push(`${name} on the background ${contrast(colour, background).toFixed(2)}`);
+            // it draws borders, fills and swatches, never text: WCAG asks 3:1 of graphics (themes.md says so)
+            if (contrast(colour, background) < 3) failures.push(`${name} on the background ${contrast(colour, background).toFixed(2)}`);
             for (const tint of ["tint", "progress-tint"]) {
                 const bar = mix(colour, background, percent(v[tint]));
                 const ratio = contrast(over(rgba(v.text), bar), bar);

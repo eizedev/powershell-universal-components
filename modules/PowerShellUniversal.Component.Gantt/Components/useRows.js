@@ -26,9 +26,12 @@ export function useRows(props, busy) {
     const incoming = useIncoming(props, loaded);
     const [held, setHeld] = useState(null);
     const source = busy && held ? held.sent : incoming;
-    // a page that renders again sends the same types as a new list
-    const given = JSON.stringify(props.types ?? null);
-    const types = useMemo(() => typeList(JSON.parse(given), source.rows), [given, source.rows]);
+    // a page that renders again sends the same types and colours as new lists
+    const given = JSON.stringify([props.types, props.colorMap]);
+    const types = useMemo(() => {
+        const [declared, colorMap] = JSON.parse(given);
+        return typeList(declared, source.rows, colorMap);
+    }, [given, source.rows]);
     let now = held;
     if (!now || (!busy && ["rows", "links"].some((key) => now.sent[key] !== incoming[key])) || now.sent.types !== types) {
         const sent = { ...source, types };

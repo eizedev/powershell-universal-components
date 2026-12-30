@@ -97,5 +97,16 @@
                 -Style @{ '--psu-gantt-type-1' = '#7b1fa2'; '--psu-gantt-type-2' = '#00838f'; '--psu-gantt-bar-radius' = '0px'; '--psu-gantt-row-height' = '32px' }
         }
     }
+    @{ Section = 'Gantt'; Title = 'How does a type keep its colour in every plan?'; Text = 'Backup is always blue and Patch always orange, whatever the order of the types.'; Code = {
+            $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+            $colors = @{ Backup = '#1771be', '#71b7ff'; Patch = '#d97d00', '#ffbc82' }    # light, dark; share it in the app
+            $steps = @(
+                [pscustomobject]@{ Id = 1; Title = 'Patch ring 1'; Type = 'Patch'; Start = $today.AddDays(-6); End = $today.AddDays(2); Progress = 70 }
+                [pscustomobject]@{ Id = 2; Title = 'Move the mail backup'; Type = 'Backup'; Start = $today.AddDays(-1); End = $today.AddDays(9); Progress = 20 }
+                [pscustomobject]@{ Id = 3; Title = 'Patch ring 2'; Type = 'Patch'; Start = $today.AddDays(8); End = $today.AddDays(16); Progress = 0 }
+            )
+            New-UDGantt -Tasks ($steps | ConvertTo-UDGanttData) -Views Plan -NoPanel -Locale en-GB -Height 260px -TypeFilter -ColorMap $colors
+        }
+    }
     #endregion
 )
