@@ -53,11 +53,12 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
 - **Pivot supports PowerShell Universal 2026.3 and 2027.1**, no longer 2026.2 ([Compatibility](compatibility.md#psu)).
     - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
     - What to do: update PowerShell Universal to 2026.3 or later. Version 0.20.0 of the module gets no more fixes.
-      It lacks two security fixes of 0.21.0: a view with very long lists, or data with a very long column name, could keep
-      the page busy for many seconds ([GHSA-r64w-5r7h-rfjv](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv),
-      [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp)).
-      If your app uses pivotkit-cli or pivotkit-server, update pivotkit-cli to 0.13.0 or later and pivotkit-server to
-      0.14.0 or later.
+      It lacks three security fixes: a view with very long lists, data with a very long column name, or a treemap with
+      very long names could keep the page busy for many seconds
+      ([GHSA-r64w-5r7h-rfjv](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv),
+      [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp),
+      [GHSA-hw4h-5vvh-pppc](https://github.com/eizedev/pivotkit/security/advisories/GHSA-hw4h-5vvh-pppc)).
+      If your app uses pivotkit-cli or pivotkit-server, update them too ([Two engines](pivot/reports.md#two-engines)).
 - **With a store of the app, a reader sees a refusal only when the store throws a text**
   ([Stores](pivot/stores.md)).
     - Who is affected: an app with `New-UDPivotTemplateStore` whose script blocks throw an exception object, such as
