@@ -19,7 +19,7 @@ refuses to load on another version of PowerShell Universal (PSU). But nobody has
 | Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
 | Perspective | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
 | Pivot | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
-| Survey | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
+| Survey | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
 | Tour | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 
 A line is the first two numbers of a version, such as 2026.3. The table holds for the newest release of each module, tested
