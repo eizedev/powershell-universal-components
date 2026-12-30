@@ -98,8 +98,9 @@ What a script block can rely on:
   set to an instance of an object".
 - Several PSU nodes do not wait for each other: two saves of a new name can both add it. A unique key on scope,
   user and `FileName` (the SQL Server example's primary key) makes the second replace the first.
-- To refuse a save, publish or delete, throw a text (`throw 'Not on weekends.'`). The reader sees every text thrown in
-  the block, also in `-Get` or a function of a module you call: catch those and throw your own. Any other error is logged.
+- To refuse a save, publish or delete, throw a text (`throw 'Not on weekends.'`). The reader also sees a text
+  that `-Get`, or a function you call, throws during a save or delete. To hide one, catch it, log it and throw your own
+  text. Any other error goes to the app's log, and the reader sees a general text.
 - Give cmdlets `-ErrorAction Stop`: without a thrown error, a save counts as done.
 
 What `-Get` returns is checked again, like a file. One store can serve several reports. The examples are sketches:
@@ -147,13 +148,12 @@ WHEN NOT MATCHED THEN INSERT (Scope, UserKey, FileName, Json) VALUES (@Scope, @U
 ### Valkey or Redis
 
 One hash per scope and user (`pivot:users:<UserKey>`, `pivot:shared`), the file name as the field.
-The sketch calls `valkey-cli` (or `redis-cli`), which must be on the PSU server; a .NET client such as
-StackExchange.Redis works the same way. The CLI prints one value per line, so each view is stored as
-one line of JSON (a line break in a view file is only ever indentation: line breaks inside its texts
-are escaped).
+The sketch calls `valkey-cli` (or `redis-cli` 6.2 or later), which must be on the PSU server; a .NET client such as
+StackExchange.Redis works the same way. The CLI prints one value per line, so each view is stored as one line of JSON
+(line breaks inside its texts are escaped). With `-e`, a refused command ends with an error code, and the sketch throws.
 
 ```powershell
-$cli = { param([string[]]$Arguments) & valkey-cli -h 'valkey.example.org' --no-auth-warning @Arguments }
+$cli = { param([string[]]$Arguments) & valkey-cli -e -h 'valkey.example.org' --no-auth-warning @Arguments; if ($LASTEXITCODE) { throw [Exception]::new("valkey-cli: $LASTEXITCODE") } }
 $hash = { param($Request) if ($Request.Scope -eq 'shared') { 'pivot:shared' } else { 'pivot:users:' + $Request.UserKey } }
 $store = New-UDPivotTemplateStore -Get {
     param($Request)
@@ -175,7 +175,7 @@ account's AWS profile or a PSU secret, never from the script. Some S3-compatible
 path-style addresses: see the AWS.Tools documentation for your version.
 
 ```powershell
-$s3 = @{ BucketName = 'psu-data'; EndpointUrl = 'https://s3.example.org' }
+$s3 = @{ BucketName = 'psu-data'; EndpointUrl = 'https://s3.example.org'; ErrorAction = 'Stop' }
 $store = New-UDPivotTemplateStore -Get {
     param($Request)
     Import-Module AWS.Tools.S3

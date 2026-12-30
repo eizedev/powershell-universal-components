@@ -61,9 +61,9 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
 - **With a store of the app, a reader sees a refusal only when the store throws a text**
   ([Stores](pivot/stores.md)).
     - Who is affected: an app with `New-UDPivotTemplateStore` whose script blocks throw an exception object, such as
-      `throw [InvalidOperationException]::new('Not on weekends.')`. The reader now sees a general text, and the app's log
-      has the message.
-    - What to do: throw the text itself: `throw 'Not on weekends.'`.
+      `throw [InvalidOperationException]::new('Not on weekends.')` or `throw $_.Exception`. The reader now sees a general
+      text, and the app's log has the message.
+    - What to do: throw the text itself: `throw 'Not on weekends.'`. In a `catch`, `throw` alone passes a text on.
 
 ### ECharts 0.6 { #echarts }
 

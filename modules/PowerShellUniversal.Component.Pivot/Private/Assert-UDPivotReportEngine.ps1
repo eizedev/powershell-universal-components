@@ -24,5 +24,5 @@ function Assert-UDPivotReportEngine {
     }
     $wrong = & $given 'CliPath', 'TimeZone'
     if ($wrong.Count) { throw ('{0}: only with -Engine Node (pivotkit-server uses its own).' -f ($wrong -join ', ')) }
-    if ($Bound['Template']) { throw '-Template: only with -Engine Node. With -Engine Rest the server''s source decides the template (sources.<id>.template in its configuration).' }
+    if ($Bound['Template']) { throw '-Template: only with -Engine Node. With -Engine Rest the server''s source decides the template (sources.ID.template in its configuration).' }
 }
