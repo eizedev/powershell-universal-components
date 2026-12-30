@@ -27,7 +27,8 @@ export const THEME_HOOKS = Object.freeze({
     today: "udec-ec-today",
     otherMonth: "udec-ec-other-month",
     nowIndicator: "udec-ec-now",
-    allDay: "udec-ec-all-day"
+    allDay: "udec-ec-all-day",
+    resizer: "udec-ec-resizer"
 });
 
 /** The kind of each view the module offers, added to the view's class as `udec-view-<kind>`. */

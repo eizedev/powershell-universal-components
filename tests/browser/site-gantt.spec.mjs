@@ -466,10 +466,11 @@ async function phaseColours(page, chart, theme, properties) {
         const before = root.dataset.theme;
         root.dataset.theme = mode;
         for (const [name, value] of Object.entries(set)) root.style.setProperty(name, value);
-        const [title, fill, done] = [getComputedStyle(el.querySelector(".udgt-task")).color, getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector(".wx-progress-percent")).backgroundColor].map(painted);
+        const progress = el.querySelector(".wx-progress-percent");
+        const [title, fill, done, line] = [getComputedStyle(el.querySelector(".udgt-task")).color, getComputedStyle(el).backgroundColor, getComputedStyle(progress).backgroundColor, getComputedStyle(progress, "::after").backgroundColor].map(painted);
         for (const name of Object.keys(set)) root.style.removeProperty(name);
         root.dataset.theme = before;
-        return { title, fill, done };
+        return { title, fill, done, line };
     }, [theme, properties]);
 }
 
@@ -485,13 +486,12 @@ test("Gantt: a phase has exactly the colour an app sets, and its title and done 
         await expect(bar(chart, "Phase").locator(`.udgt-type-${type ? 1 : 0}`)).toBeVisible();
         for (const theme of ["light", "dark"]) {
             for (const colour of PHASE_COLOURS) {
-                const { title, fill, done } = await phaseColours(page, chart, theme, { [property]: colour });
+                const { title, fill, done, line } = await phaseColours(page, chart, theme, { [property]: colour });
                 const said = `${property} ${theme} ${colour}`;
                 if (String(fill) !== String(rgbOf(colour))) wrong.push(`${said}: filled with ${fill}`);
                 if (!["0,0,0", "255,255,255"].includes(String(title))) wrong.push(`${said}: title ${title}`);
-                for (const [part, ground] of [["fill", fill], ["done part", done]]) if (contrast(title, ground) < 4.5) wrong.push(`${said}: title on the ${part} ${contrast(title, ground).toFixed(2)}`);
-                // black stays black under a white title, white stays white under a black one
-                if (!["#000000", "#ffffff"].includes(colour) && String(done) === String(fill)) wrong.push(`${said}: no done part`);
+                if (contrast(title, fill) < 4.5) wrong.push(`${said}: title on the fill ${contrast(title, fill).toFixed(2)}`);
+                if (String(done) !== String(fill) || String(line) !== String(title)) wrong.push(`${said}: the done part is ${done} with a line in ${line}`);
             }
         }
     }
@@ -501,11 +501,11 @@ test("Gantt: a phase has exactly the colour an app sets, and its title and done 
 test("Gantt: a phase without any colour of the app is grey, with a white title in the light theme and a black one in the dark", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
-    expect(await phaseColours(page, chart, "light", {})).toEqual({ title: [255, 255, 255], fill: [94, 102, 112], done: [54, 59, 64] });
-    expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [202, 206, 210] });
+    expect(await phaseColours(page, chart, "light", {})).toEqual({ title: [255, 255, 255], fill: [94, 102, 112], done: [94, 102, 112], line: [255, 255, 255] });
+    expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [137, 146, 154], line: [0, 0, 0] });
 });
 
-test("Gantt: the title of a phase is readable on each of the twelve default type colours and on its done part", async ({ page }) => {
+test("Gantt: the title of a phase is readable on each of the twelve default type colours, and the line of its done part visible", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     const low = [];
     const types = Array.from({ length: 12 }, (_, i) => ({ name: `T${i + 1}`, label: `T${i + 1}` }));
@@ -513,11 +513,63 @@ test("Gantt: the title of a phase is readable on each of the twelve default type
         await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, type: name, progress: 50 } : t)), [], { types });
         await expect(bar(chart, "Phase").locator(`.udgt-type-${i + 1}`)).toBeVisible();
         for (const theme of ["light", "dark"]) {
-            const { title, fill, done } = await phaseColours(page, chart, theme, {});
-            for (const [part, ground] of [["fill", fill], ["done part", done]]) if (contrast(title, ground) < 4.5) low.push(`${name} ${theme} ${part} ${contrast(title, ground).toFixed(2)}`);
+            const { title, fill, line } = await phaseColours(page, chart, theme, {});
+            if (contrast(title, fill) < 4.5) low.push(`${name} ${theme} title ${contrast(title, fill).toFixed(2)}`);
+            if (contrast(line, fill) < 3) low.push(`${name} ${theme} line ${contrast(line, fill).toFixed(2)}`);
         }
     }
     expect(low).toEqual([]);
+});
+
+for (const [row, line, border] of [["38px", 4], ["28px", null], ["22px", 1], ["38px", 4, "0"], ["28px", 1, "3px"]]) {
+    test(`Gantt: in rows of ${row}${border ? ` and with borders of ${border}` : ""} the line for a phase's done part stays under its title`, async ({ page }) => {
+        const { chart, app } = await openWithStore(page);
+        await page.evaluate(([height, width]) => {
+            document.documentElement.style.setProperty("--psu-gantt-row-height", height);
+            if (width) document.documentElement.style.setProperty("--psu-gantt-line-width", width);
+        }, [row, border]);
+        await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
+        const { height, room } = await bar(chart, "Phase").evaluate((el) => {
+            const letters = document.createRange();
+            letters.selectNodeContents(el.querySelector(".udgt-task-title"));
+            const progress = el.querySelector(".wx-progress-percent");
+            const height = parseFloat(getComputedStyle(progress, "::after").height);
+            return { height, room: progress.getBoundingClientRect().bottom - height - letters.getBoundingClientRect().bottom };
+        });
+        // 22px, and 28px with thick borders, leave no room at all: the thinnest line, so the done part does not vanish
+        if (line) expect(height).toBe(line);
+        else expect(height).toBeGreaterThanOrEqual(1);
+        if (line !== 1) expect(room).toBeGreaterThanOrEqual(-0.5);
+    });
+}
+
+test("Gantt: a type of -ColorMap has its colour on its bars, phases, in the filter and the details, also after another type and new colours", async ({ page }) => {
+    const { chart, app } = await openWithStore(page);
+    const tasks = TASKS.map((t) => ({ ...t, type: t.id === "p" ? "Build" : "Other", progress: 50 }));
+    const types = [{ name: "Other", label: "Other" }, { name: "Build", label: "Build" }];
+    const start = (rows, ...colours) => app.start(rows, [], { types, typeFilter: true, colorMap: colours.map(([name, light, dark]) => ({ name, light, dark })) });
+    
+    const theme = (mode) => page.evaluate((m) => document.documentElement.setAttribute("data-theme", m), mode);
+    await start(tasks, ["build", "#123456", "#abcdef"]);
+    for (const [mode, own, slot] of [["light", "rgb(18, 52, 86)", "rgb(23, 113, 190)"], ["dark", "rgb(171, 205, 239)", "rgb(113, 183, 255)"]]) {
+        await theme(mode);
+        await expect(bar(chart, "Phase")).toHaveCSS("background-color", own);
+        await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", slot);
+        await expect(chart.getByRole("button", { name: "Build", exact: true }).locator(".udgt-swatch")).toHaveCSS("background-color", own);
+    }
+    await theme("light");
+    await bar(chart, "Phase").click();
+    const tag = chart.locator(".udgt-tag", { hasText: "Build" });
+    await expect.poll(() => tag.evaluate((el) => el.style.getPropertyValue("--udgt-type"))).toContain("#123456");
+    // the same task with another type, then a map without its type: nothing of the old colour stays
+    await start(tasks.map((t) => (t.id === "a" ? { ...t, type: "Build" } : t)), ["build", "#123456", "#abcdef"]);
+    await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", "rgb(18, 52, 86)");
+    await start(tasks, ["build", "#654321", "#abcdef"]);
+    await expect(bar(chart, "Alpha")).toHaveCSS("border-top-color", "rgb(23, 113, 190)");
+    await expect(bar(chart, "Phase")).toHaveCSS("background-color", "rgb(101, 67, 33)");
+    // a colour the browser does not know leaves the colour of the position
+    await start(tasks, ["build", "redd", "redd"]);
+    await expect(bar(chart, "Phase")).toHaveCSS("background-color", "rgb(217, 125, 0)");
 });
 
 test("Gantt: a title colour an app sets counts for a phase of every colour", async ({ page }) => {
@@ -527,10 +579,11 @@ test("Gantt: a title colour an app sets counts for a phase of every colour", asy
     for (const theme of ["light", "dark"]) {
         for (const colour of ["#ffd10a", "#1a1a5e"]) {
             for (const own of ["#fff4c2", "#20124d"]) {
-                const { title, fill, done } = await phaseColours(page, chart, theme, { "--psu-gantt-type-1": colour, "--psu-gantt-on-summary": own });
+                const { title, fill, done, line } = await phaseColours(page, chart, theme, { "--psu-gantt-type-1": colour, "--psu-gantt-on-summary": own, "--psu-gantt-summary-progress-tint": "50%" });
                 expect(title).toEqual(rgbOf(own));
                 expect(fill).toEqual(rgbOf(colour));
-                // the done part goes away from the title
+                expect(line).toEqual(rgbOf(own));
+                // a fill the app asks for goes away from the title
                 expect(contrast(title, done)).toBeGreaterThan(contrast(title, fill));
             }
         }

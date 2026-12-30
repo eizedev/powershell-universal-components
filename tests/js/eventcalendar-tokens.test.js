@@ -48,18 +48,22 @@ const mix = (a, b, p) => a.slice(0, 3).map((c, i) => c * p + b[i] * (1 - p)).con
 const defaults = (dark) => defaultsOf(CSS, dark ? ':root[data-theme="dark"] .udec' : ".udec", "--psu-default-calendar-");
 
 for (const dark of [false, true]) {
-    test(`${dark ? "dark" : "light"}: every type colour reaches 4.5:1 on the background, and a chip's title and time on its tint`, () => {
+    test(`${dark ? "dark" : "light"}: every type colour reaches 3:1 on the background, and a chip's title and time 4.5:1 on its tint`, () => {
         const v = defaults(dark);
         const background = rgba(v.background);
         const tint = Number(v["event-tint"].replace("%", "")) / 100;
         const failures = [];
         for (let n = 1; n <= 12; n++) {
-            // the colour itself, as the swatches of the type filter and the list show it (themes.md says 4.5:1)
+            // the colour itself draws borders and swatches, never text: WCAG asks 3:1 of graphics (themes.md says so)
             const own = contrast(rgba(v[`type-${n}`]), background);
-            if (own < 4.5) failures.push(`type-${n} on the background ${own.toFixed(2)}`);
+            if (own < 3) failures.push(`type-${n} on the background ${own.toFixed(2)}`);
             const chip = mix(rgba(v[`type-${n}`]), background, tint);
-            for (const role of ["text", "muted"]) {
-                const ratio = contrast(over(rgba(v[role]), chip), chip);
+            // the time and the subtitle: --udec-event-muted, halfway from muted to text (the same black or white, so the alphas' mean)
+            const [text, muted] = [rgba(v.text), rgba(v.muted)];
+            assert.match(CSS, /--udec-event-muted: color-mix\(in srgb, var\(--udec-muted\), var\(--udec-text\)\);/);
+            assert.deepEqual(text.slice(0, 3), muted.slice(0, 3));
+            for (const [role, ink] of Object.entries({ text, "event-muted": [...text.slice(0, 3), (text[3] + muted[3]) / 2] })) {
+                const ratio = contrast(over(ink, chip), chip);
                 if (ratio < 4.5) failures.push(`type-${n} ${role} ${ratio.toFixed(2)}`);
             }
         }

@@ -1,5 +1,5 @@
 ---
-description: "Themes and layout of New-UDEventCalendar: light and dark with the app, its frame and toolbar band, twelve type colours, the --psu-calendar-* CSS custom properties, Enlarge and Full screen, narrow containers."
+description: "Themes and layout of New-UDEventCalendar: light and dark with the app, its frame and toolbar band, twelve type colours, a fixed colour per type, the --psu-calendar-* CSS custom properties, Enlarge and Full screen, narrow containers."
 ---
 
 # Themes and layout
@@ -45,7 +45,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
 | `--psu-calendar-text` | `--psu-chart-text` | text, the outline and handle of an event held on a touch screen |
-| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
+| `--psu-calendar-muted` | `--psu-chart-muted` | labels, secondary text, an event's time and subtitle (mixed with the text colour), the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
@@ -54,17 +54,18 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
 | `--psu-calendar-today` | | today's column; in the list, today's date |
 | `--psu-calendar-highlight` | | a selected range |
-| `--psu-calendar-selected` | `--psu-calendar-text` | the ring inside the event the panel shows |
+| `--psu-calendar-selected` | `--psu-calendar-accent` | the ring inside the event the panel shows |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
-| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint of its events and its swatch in the type filter, which is the legend |
+| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint and border of its events and its swatch in the type filter, which is the legend |
 | `--psu-calendar-event-tint` | | how much of the type colour an event's background takes (a percentage) |
+| `--psu-calendar-event-border-width` | | the border of an event in its type colour; `0px` draws none |
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
 | `--psu-calendar-history-slow` | | runs over the plan |
 | `--psu-calendar-history-failed` | | failed runs |
 | `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
-An event is a chip in a calm tint of its type colour. The type filter's swatches are the legend.
+An event is a chip in a tint of its type colour, with a fine border in the full colour. The type filter's swatches are the legend.
 
 - The title comes first, then the time, then the subtitle, in one text size. The list shows the title
   larger.
@@ -75,10 +76,26 @@ An event is a chip in a calm tint of its type colour. The type filter's swatches
 - A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
   time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
-- With more than twelve types, the colours repeat.
+- With more than twelve types, the colours repeat. Plan for eight or fewer: the borders and
+  swatches of the first eight stay apart, also with a colour vision deficiency.
 
-Details: the twelve default type colours reach a contrast of 4.5:1 against the default background of
-their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
+Details: the twelve default type colours reach a contrast of 3:1 against the default background of
+their mode. They draw borders and swatches, never text. The chip's text reaches 4.5:1 on every tint.
+Tests check this, and the distance between the first eight colours.
+
+## How does a type keep its colour in every calendar?
+
+By default a type takes the colour of its position in `-Types`. In a second calendar with other types,
+the same type can get another colour. `-ColorMap` gives a type one fixed colour, or one for light and
+one for dark. It works as in the [charts](../echarts/themes.md#fixed-colours-per-category), so one map can serve both.
+
+--8<-- "examples/how-does-a-type-keep-its-colour-in-every-calendar.md"
+
+- Give every type of the calendar a colour there. A type without one keeps the colour of its position,
+  which can be the same as a colour of the map.
+- Names match without regard to case. A name that no type has gives a warning.
+- A colour name the browser does not know leaves the type the colour of its position.
+- A colour in `-ColorMap` wins over the properties on this page.
 
 ## Sizes and fonts
 
@@ -118,16 +135,18 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 | --- | --- |
 | `--psu-calendar-slot-width` | the width of one column of the resource timeline, in pixels; the timeline scrolls sideways rather than squeezing its events |
 | `--psu-calendar-history-height` | the run history bars |
-| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline |
+| `--psu-calendar-line-width`, `--psu-calendar-focus-width` | lines, and the focus outline (dashed on an event, in the text colour) |
 | `--psu-calendar-selected-width` | the ring inside the event the panel shows |
 | `--psu-calendar-search-width`, `--psu-calendar-search-min-width`, `--psu-calendar-search-max-width` | the search field's width where the row has room, and how far it shrinks and grows |
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
 | `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title; a length, not a percentage |
+| `--psu-calendar-event-gap` | the gap inside the ring of the selected event and inside the dashed line of a focused one, `0px` for none |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
-| `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
+| `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours, and of an event's ring over its texts |
+| `--psu-calendar-handle-layer` | the stacking level of the handles of an event held on a touch screen: above its ring |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
 

@@ -52,7 +52,10 @@ function ringOf(rootSelector) {
     const el = document.activeElement;
     const root = document.querySelector(rootSelector);
     if (!el || !root || !root.contains(el) || el === root) return null;
-    const cs = getComputedStyle(el);
+    const own = getComputedStyle(el);
+    // an event draws it on a layer of its own box, over its texts
+    const layer = getComputedStyle(el, "::after");
+    const cs = own.outlineStyle === "none" && layer.content !== "none" && layer.inset === "0px" ? layer : own;
     const r = el.getBoundingClientRect();
     const width = parseFloat(cs.outlineWidth) || 0;
     const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || el.tagName).trim().slice(0, 40);
@@ -60,11 +63,13 @@ function ringOf(rootSelector) {
         name: `${el.className && typeof el.className === "string" ? el.className.split(" ")[0] : el.tagName} "${name}"`,
         visible: el.matches(":focus-visible") && cs.outlineStyle !== "none" && width > 0,
         colour: (cs.outlineColor.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number),
+        // how far apart a dashed ring's dashes can be: a dash and a gap, each up to three times its width
+        dashes: cs.outlineStyle === "dashed" ? 6 * width : 0,
         // the ring's middle line, from the border box: outside for a positive offset, inside for a negative one
         middle: (parseFloat(cs.outlineOffset) || 0) + width / 2,
         box: { x: r.x, y: r.y, width: r.width, height: r.height },
         // the corners' radius, at most half the shorter side (a chip's round ends): the ring follows it
-        radius: Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
+        radius: Math.min(parseFloat(own.borderTopLeftRadius) || 0, r.width / 2, r.height / 2),
         view: scrollView(el, root),
         scroller: !el.matches("button, input, a[href], [tabindex]") && /(auto|scroll)/.test(cs.overflowX + cs.overflowY)
     };
@@ -210,7 +215,10 @@ async function edgeProblems(page, ring, tolerance) {
             // a box on a half pixel (a wrapped row of 22.5 px) has its ring snapped to whole pixels: the
             // pixel next to the point, across the edge, may hold the ring instead
             const across = edge === "top" || edge === "bottom" ? [[0, 0], [0, -1], [0, 1]] : [[0, 0], [-1, 0], [1, 0]];
-            const near = across.map(([dx, dy]) => [px + dx, py + dy]).filter(([qx, qy]) => qx >= 0 && qy >= 0 && qx < png.width && qy < png.height);
+            // between two dashes the next dash along the edge counts
+            const reach = Math.ceil((ring.dashes * scale) / 2);
+            const steps = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach);
+            const near = across.flatMap(([dx, dy]) => steps.map((s) => (edge === "top" || edge === "bottom" ? [px + dx + s, py + dy] : [px + dx, py + dy + s]))).filter(([qx, qy]) => qx >= 0 && qy >= 0 && qx < png.width && qy < png.height);
             const off = (q) => Math.max(...png.pixel(...q).map((c, i) => Math.abs(c - ring.colour[i])));
             if (near.every((q) => off(q) > tolerance)) misses.push(`rgb(${png.pixel(px, py)})`);
         }

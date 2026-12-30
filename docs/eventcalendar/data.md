@@ -68,7 +68,8 @@ The views are `ResourceTimelineDay`, `ResourceTimelineWeek`, `TimeGridDay`, `Tim
 ## Types
 
 `-Types` lists the event types in their order, each with a label: `[ordered]@{ patch = 'Patch window' }`.
-Type n takes colour n of twelve calm colours that work in light and dark ([Themes](themes.md)).
+Type n takes colour n of twelve colours that work in light and dark. `-ColorMap` gives a type a fixed
+colour ([Themes](themes.md#how-does-a-type-keep-its-colour-in-every-calendar)).
 Without `-Types`, the types of the events count, in the order they appear. With `-LoadEvents`, give
 `-Types`. `-TypeFilter` adds one toggle per type.
 

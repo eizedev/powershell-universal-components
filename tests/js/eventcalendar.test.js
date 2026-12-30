@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { safeUrl } from "../../shared/js/address.js";
 import { blockSummary, blockText, normalizeBlocks } from "../../shared/js/blockData.js";
 import { currentRows, eventPayload, overlaps, passes, toCalendarEvents, toCalendarResources, wallClock } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/events.js";
-import { typeList, typeOf } from "../../shared/js/typeList.js";
+import { typeList, typeOf, typeStyle } from "../../shared/js/typeList.js";
 import { calendarOptions, changedKeys, duration, viewList } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/options.js";
 import { dateProperty, escapeText, fold, toIcs } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/ics.js";
 import { exportFile, exportRows } from "../../modules/PowerShellUniversal.Component.EventCalendar/Components/exportEvents.js";
@@ -59,6 +59,17 @@ test("typeList: declared types first, then the events' types, slots 1-12 and aga
     assert.equal(typeOf(types, "PATCH").slot, 1);
     const many = typeList(Array.from({ length: 13 }, (_, i) => ({ name: `t${i}` })), []);
     assert.equal(many[12].slot, 1);
+});
+
+test("-ColorMap: a type keeps its slot and gets a colour of its own for both modes, whatever its case; others none", () => {
+    const map = [{ name: "BACKUP", light: "#1771be", dark: "#71b7ff" }, { name: "patch", light: "red; background: url(x)", dark: "red" }];
+    const types = typeList([{ name: "patch" }, { name: "backup" }], [{ type: "vacation" }], map);
+    assert.deepEqual(types.map((t) => [t.name, t.slot, t.color]), [["patch", 1, undefined], ["backup", 2, "light-dark(#1771be, #71b7ff)"], ["vacation", 3, undefined]]);
+    assert.deepEqual(typeStyle("udec", types[1]), { "--udec-type": "light-dark(#1771be, #71b7ff)" });
+    assert.equal(typeStyle("udec", types[0]), undefined);
+    const [backup, patch] = toCalendarEvents([{ id: 1, start: "2026-12-14", type: "Backup" }, { id: 2, start: "2026-12-14", type: "patch" }], types);
+    assert.deepEqual(backup.styles, ["--udec-type: light-dark(#1771be, #71b7ff)"]);
+    assert.equal(patch.styles, undefined);
 });
 
 test("toCalendarEvents: classes per type slot, rows without id or start left out, search text in lower case", () => {

@@ -15,7 +15,7 @@
  * are documented in docs/gantt/themes.md (tests/js/gantt-tokens.test.js keeps both in step).
  *
  * Task types take the colour slot of their position (shared/js/typeList.js): slot n is
- * --psu-gantt-type-n, then --psu-chart-n, then a calm default. A task's bar is a tint of its colour, its
+ * --psu-gantt-type-n, then --psu-chart-n, then a default. -ColorMap sets a type's colour on the element itself (TaskBar.jsx). A task's bar is a tint of its colour, its
  * done part a stronger one. A phase is filled with the colour itself: its title depends on that colour, so
  * its default stands with the rule of the bar.
  */
@@ -33,18 +33,18 @@
     --psu-default-gantt-on-accent: #ffffff;
     --psu-default-gantt-danger: #c62828;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-    --psu-default-gantt-type-1: #1769aa;
-    --psu-default-gantt-type-2: #b45309;
-    --psu-default-gantt-type-3: #2f7d55;
-    --psu-default-gantt-type-4: #57606a;
-    --psu-default-gantt-type-5: #7b4fb0;
-    --psu-default-gantt-type-6: #0f7c86;
-    --psu-default-gantt-type-7: #a3364a;
-    --psu-default-gantt-type-8: #6b6b16;
-    --psu-default-gantt-type-9: #375a9e;
-    --psu-default-gantt-type-10: #8a5a2b;
-    --psu-default-gantt-type-11: #5b6f82;
-    --psu-default-gantt-type-12: #9b4d96;
+    --psu-default-gantt-type-1: #1771be;
+    --psu-default-gantt-type-2: #d97d00;
+    --psu-default-gantt-type-3: #00a781;
+    --psu-default-gantt-type-4: #b83186;
+    --psu-default-gantt-type-5: #933428;
+    --psu-default-gantt-type-6: #492599;
+    --psu-default-gantt-type-7: #b280d0;
+    --psu-default-gantt-type-8: #817443;
+    --psu-default-gantt-type-9: #245f4b;
+    --psu-default-gantt-type-10: #688ca0;
+    --psu-default-gantt-type-11: #74347a;
+    --psu-default-gantt-type-12: #979653;
     --psu-default-gantt-font-size: max(14px, 1em);
     --psu-default-gantt-font-size-small: 13px;
     --psu-default-gantt-font-size-title: 18px;
@@ -83,25 +83,25 @@
     --psu-default-gantt-on-accent: #0b1a2b;
     --psu-default-gantt-danger: #ef9a9a;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-    --psu-default-gantt-type-1: #5aa9e6;
-    --psu-default-gantt-type-2: #f0a04b;
-    --psu-default-gantt-type-3: #5cc58e;
-    --psu-default-gantt-type-4: #a0aab4;
-    --psu-default-gantt-type-5: #b893e8;
-    --psu-default-gantt-type-6: #4fc3cf;
-    --psu-default-gantt-type-7: #ec8a9c;
-    --psu-default-gantt-type-8: #c9c96a;
-    --psu-default-gantt-type-9: #8aa8e6;
-    --psu-default-gantt-type-10: #d4a373;
-    --psu-default-gantt-type-11: #9fb3c6;
-    --psu-default-gantt-type-12: #da99d4;
+    --psu-default-gantt-type-1: #71b7ff;
+    --psu-default-gantt-type-2: #ffbc82;
+    --psu-default-gantt-type-3: #2dac88;
+    --psu-default-gantt-type-4: #f881c4;
+    --psu-default-gantt-type-5: #da6134;
+    --psu-default-gantt-type-6: #8a74e5;
+    --psu-default-gantt-type-7: #e4c7f7;
+    --psu-default-gantt-type-8: #c2a300;
+    --psu-default-gantt-type-9: #49e9b8;
+    --psu-default-gantt-type-10: #688ca0;
+    --psu-default-gantt-type-11: #bf7bc5;
+    --psu-default-gantt-type-12: #8a8a57;
 }
 /* end of the base values */
 
 /* ---- the module's own defaults, light --------------------------------------------------------- */
 .udgt {
-    --psu-default-gantt-tint: 14%;
-    --psu-default-gantt-progress-tint: 38%;
+    --psu-default-gantt-tint: 24%;
+    --psu-default-gantt-progress-tint: 46%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 12%, var(--udgt-background));
     --psu-default-gantt-today: #d84315;
     --psu-default-gantt-marker: #5b6f82;
@@ -110,7 +110,7 @@
     /* a phase is filled with exactly this colour or that of its type; its title: --psu-default-gantt-on-summary
        at the bars below */
     --psu-default-gantt-summary: #5e6670;
-    --psu-default-gantt-summary-progress-tint: 57.5%;
+    --psu-default-gantt-summary-progress-tint: 100%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
        font (the documentation site's grows on wide windows) while the panel and rows stay */
@@ -121,6 +121,7 @@
     --psu-default-gantt-roadmap-row-height: 48px;
     --psu-default-gantt-scale-height: 30px;
     --psu-default-gantt-bar-radius: 4px;
+    --psu-default-gantt-summary-progress-width: 4px;
     --psu-default-gantt-today-width: 2px;
     --psu-default-gantt-dialog-width: 420px;
     --psu-default-gantt-form-width: 400px;
@@ -136,15 +137,14 @@
 
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udgt {
-    --psu-default-gantt-tint: 28%;
-    --psu-default-gantt-progress-tint: 45%;
+    --psu-default-gantt-tint: 30%;
+    --psu-default-gantt-progress-tint: 42%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-today: #ff8a65;
     --psu-default-gantt-marker: #9fb3c6;
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #89929a;
-    --psu-default-gantt-summary-progress-tint: 45%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     color-scheme: dark;
 }
@@ -209,6 +209,7 @@
     --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
     --udgt-scale-height: var(--psu-gantt-scale-height, var(--psu-default-gantt-scale-height));
     --udgt-bar-radius: var(--psu-gantt-bar-radius, var(--psu-default-gantt-bar-radius));
+    --udgt-summary-progress-width: var(--psu-gantt-summary-progress-width, var(--psu-default-gantt-summary-progress-width));
     --udgt-today-width: var(--psu-gantt-today-width, var(--psu-default-gantt-today-width));
     --udgt-dialog-width: var(--psu-gantt-dialog-width, var(--psu-default-gantt-dialog-width));
     --udgt-form-width: var(--psu-gantt-form-width, var(--psu-default-gantt-form-width));
@@ -507,8 +508,9 @@
 /* a phase is filled with its colour as the app set it, and its title is bold, also in the table; beside a short bar
    it keeps the text's colour. Without --psu-gantt-on-summary the title is black or white, whichever has the higher
    contrast on this bar: they are equal, at 4.58:1, where the luminance (the y of xyz-d65) is 0.179. The factor makes
-   that a switch: with a small one, colours close to it get a grey title. The done part goes towards black under a
-   light title and towards white under a dark one, by the same switch. contrast-color() would say the first in one
+   that a switch: with a small one, colours close to it get a grey title. The done part is a line
+   under the title, in the title's colour: a fill has to go away from the title, so it is darker on one phase and
+   paler on the next. An app can still ask for that fill with --psu-gantt-summary-progress-tint. contrast-color() would say the first in one
    word, but needs Chrome 147, Firefox 146 or Safari 26; this needs 119, 128 or 18 */
 .udgt .wx-bar.wx-summary {
     --psu-default-gantt-on-summary: color(from var(--udgt-bar) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
@@ -516,7 +518,15 @@
     --udgt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
     background: var(--udgt-bar);
 }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { position: relative; background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
+/* in a low row the line takes only the room under the title. The library sets the bar's height as its line height:
+   normal gives the letters' own */
+.udgt .wx-bar.wx-summary .wx-progress-percent::after {
+    content: ""; position: absolute; inset: auto 0 0; line-height: normal;
+    height: min(var(--udgt-summary-progress-width), max(1px, (100% - 1lh) / 2));
+    background: var(--udgt-on-summary);
+}
+@media (forced-colors: active) { .udgt .wx-bar.wx-summary .wx-progress-percent::after { background: CanvasText; } }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

@@ -3,7 +3,7 @@
 // the payload PowerShell would get, and export its rows. Build first: docs/site/Build-Site.ps1, then
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
-import { focusRingProblems } from "./focus-ring.mjs";
+import { focusRingProblems, decodePng } from "./focus-ring.mjs";
 import { collectPageErrors, ofTheTestBrowser } from "./page-errors.mjs";
 import { remounted } from "./remount.mjs";
 import { readFileSync } from "node:fs";
@@ -1098,6 +1098,92 @@ test("Event calendar: no toolbar button is narrower than its content, from 1024 
     }
 });
 
+test("Event calendar: a type of -ColorMap has its colour on its events, in the type filter and in the list, light and dark", async ({ page }) => {
+    await page.goto("eventcalendar/themes/");
+    const example = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]');
+    const backup = example.locator(".udec-event", { hasText: "Mail backup" });
+    await expect(backup).toBeVisible();
+    const colour = (locator) => locator.evaluate((el) => {
+        const probe = el.appendChild(Object.assign(document.createElement("i"), { style: "color: var(--udec-type)" }));
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return { color, border: getComputedStyle(el).boxShadow };
+    });
+    for (const [theme, expected] of [["light", "rgb(23, 113, 190)"], ["dark", "rgb(113, 183, 255)"]]) {
+        await page.evaluate((mode) => document.documentElement.setAttribute("data-theme", mode), theme);
+        await expect.poll(async () => (await colour(backup)).color).toBe(expected);
+        expect((await colour(backup)).border).toContain(expected);
+        // Backup is the second type: without the map it had the second colour
+        await expect(example.getByRole("button", { name: "Backup" }).locator(".udec-swatch")).toHaveCSS("background-color", expected);
+    }
+});
+
+test("Event calendar: a colour name of -ColorMap the browser does not know leaves the type its position's colour", async ({ page }) => {
+    await page.route("**/examples.json*", async (route) => {
+        const examples = await (await route.fetch()).json();
+        examples["how-does-a-type-keep-its-colour-in-every-calendar"].props.colorMap = [{ name: "Backup", light: "redd", dark: "redd" }];
+        await route.fulfill({ json: examples });
+    });
+    await page.goto("eventcalendar/themes/");
+    const swatch = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]').getByRole("button", { name: "Backup" }).locator(".udec-swatch");
+    await expect(swatch).toHaveCSS("background-color", "rgb(217, 125, 0)");
+});
+
+test("Event calendar: the ring of a selected event and the dashed line of a focused one lie over its texts in the week, on all four sides", async ({ page, browserName }) => {
+    await page.goto("eventcalendar/themes/");
+    const example = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]');
+    const event = example.locator(".udec-event", { hasText: "Mail backup" });
+    // a gap wide enough to have a whole pixel of its own colour, where the event lies between pixels
+    await page.evaluate(() => document.documentElement.style.setProperty("--psu-calendar-event-gap", "2px"));
+    await event.scrollIntoViewIfNeeded();
+    const colours = await example.locator(".udec").evaluate((root) => {
+        const canvas = document.createElement("canvas").getContext("2d");
+        return Object.fromEntries(["background", "selected", "text"].map((name) => {
+            const probe = root.appendChild(Object.assign(document.createElement("i"), { style: `color: var(--udec-${name})` }));
+            // a colour with alpha, as it looks on the calendar's background
+            for (const fill of [getComputedStyle(root).backgroundColor, getComputedStyle(probe).color]) { canvas.fillStyle = fill; canvas.fillRect(0, 0, 1, 1); }
+            probe.remove();
+            return [name, [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)]];
+        }));
+    });
+    const near = (a, b) => a.every((c, i) => Math.abs(c - b[i]) < 40);
+    /** What each side shows `d` px inside its edge, as the names of the colours along its middle. */
+    const sides = async (d) => {
+        const png = decodePng(await event.screenshot({ scale: "css" }));
+        const [w, h] = [png.width, png.height];
+        const along = (size, at) => Array.from({ length: size - 24 }, (_, i) => at(i + 12)).map((c) => Object.keys(colours).find((name) => near(c, colours[name])));
+        const lines = [along(w, (i) => png.pixel(i, d)), along(w, (i) => png.pixel(i, h - 1 - d)), along(h, (i) => png.pixel(d, i)), along(h, (i) => png.pixel(w - 1 - d, i))];
+        // the pixels where a dash ends are a mix
+        return lines.map((line) => [...new Set(line.filter(Boolean))].sort().join(" and "));
+    };
+    // the event lies between whole pixels, so a line two wide can show whole in only one of its two
+    const expectSides = async (depths, name) => expect.poll(async () => {
+        const seen = await Promise.all(depths.map(sides));
+        return seen[0].map((_, side) => (seen.some((lines) => lines[side] === name) ? name : seen.map((lines) => lines[side])));
+    }).toEqual([name, name, name, name]);
+    await event.focus();
+    // the keyboard's focus, not the script's
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab.replace("Tab", "Shift+Tab"));
+    await page.keyboard.press(tab);
+    await expect(event).toBeFocused();
+    const dashed = "background and text";
+    await expectSides([0, 1], dashed);
+    await expectSides([2, 3], "background");
+    await event.evaluate((el) => el.classList.add("udec-selected"));
+    await expectSides([1, 2], "background and selected");
+    // forced colours drop the shadows: the ring is an outline there
+    const line = () => event.evaluate((el) => getComputedStyle(el, "::after").outlineStyle);
+    await page.emulateMedia({ forcedColors: "active" });
+    const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+    if (forced) expect(await line()).toBe("dashed");
+    await event.evaluate((el) => el.blur());
+    if (forced) expect(await line()).toBe("solid");
+    await page.emulateMedia({ forcedColors: "none" });
+    await expectSides([1], "selected");
+    await expectSides([3, 4], "background");
+});
+
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     for (const example of await page.locator("[data-example] .udec").all()) {
@@ -1236,6 +1322,9 @@ test.describe("on a touch screen", () => {
         await expect(selected).toHaveCount(1);
         await expect(selected).toContainText("Planning");
         await expect(page.locator(".psu-event")).toHaveCount(0);
+        // the handles lie over the ring of the selected event
+        const layers = await selected.evaluate((el) => [getComputedStyle(el.querySelector(".udec-ec-resizer")).zIndex, getComputedStyle(el, "::after").zIndex].map(Number));
+        expect(layers[0]).toBeGreaterThan(layers[1]);
 
         const hour = await example.locator(".udec").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--udec-slot-width")));
         await hold("Change board", hour);

@@ -1,5 +1,5 @@
 import { blockText, normalizeBlocks } from "../../../shared/js/blockData.js";
-import { typeOf } from "../../../shared/js/typeList.js";
+import { typeOf, typeStyle } from "../../../shared/js/typeList.js";
 import { pad } from "./dates.js";
 import { isSpacer } from "./spacers.js";
 
@@ -30,7 +30,7 @@ export function currentRows(handed, props) {
 /**
  * One EventCalendar event from a row; null without id or an ISO start. An end that is not ISO is left out.
  * @param {object} row
- * @param {Array<{name: string, slot: number}>} types
+ * @param {Array<{name: string, slot: number, color?: string}>} types
  */
 export function toCalendarEvent(row, types) {
     if (!row || row.id === undefined || row.id === null || !isoDate(row.start)) return null;
@@ -44,6 +44,8 @@ export function toCalendarEvent(row, types) {
         classNames: ["udec-event", `udec-type-${type ? type.slot : 0}`],
         extendedProps: { type: type ? type.name : str(row.type), subtitle: str(row.subtitle), details, search: "" }
     };
+    const own = typeStyle("udec", type);
+    if (own) event.styles = Object.entries(own).map(([name, value]) => `${name}: ${value}`);
     if (isoDate(row.end)) event.end = row.end;
     const resources = Array.isArray(row.resourceIds) ? row.resourceIds : row.resourceIds !== undefined && row.resourceIds !== null ? [row.resourceIds] : [];
     if (resources.length) event.resourceIds = resources.map(String);

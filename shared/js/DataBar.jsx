@@ -1,5 +1,6 @@
 import React from "react";
 import ExportMenu from "./ExportMenu";
+import { typeStyle } from "./typeList.js";
 import { useRowFit } from "./useRowFit.js";
 
 /*
@@ -51,7 +52,7 @@ export default function DataBar({ prefix, Icon, labels, search, query, onQuery, 
                     {types.map((t) => {
                         const on = !hidden.has(t.name.toLowerCase());
                         return (
-                            <button key={t.name} type="button" className={`${prefix}-type-toggle ${prefix}-type-${t.slot}`} aria-pressed={on} onClick={() => onToggle(t.name)}>
+                            <button key={t.name} type="button" className={`${prefix}-type-toggle ${prefix}-type-${t.slot}`} style={typeStyle(prefix, t)} aria-pressed={on} onClick={() => onToggle(t.name)}>
                                 <i className={`${prefix}-swatch`} aria-hidden="true" />
                                 {t.label}
                             </button>

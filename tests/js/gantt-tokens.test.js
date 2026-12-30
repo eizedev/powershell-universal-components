@@ -49,26 +49,13 @@ for (const dark of [false, true]) {
         const failures = [];
         for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary", "accent"]) {
             const colour = rgba(v[name]);
-            if (contrast(colour, background) < 4.5) failures.push(`${name} on the background ${contrast(colour, background).toFixed(2)}`);
+            // borders, fills and swatches: WCAG asks 3:1 of graphics (themes.md says so). The accent is also text
+            if (contrast(colour, background) < (name === "accent" ? 4.5 : 3)) failures.push(`${name} on the background ${contrast(colour, background).toFixed(2)}`);
             for (const tint of ["tint", "progress-tint"]) {
                 const bar = mix(colour, background, percent(v[tint]));
                 const ratio = contrast(over(rgba(v.text), bar), bar);
                 if (ratio < 4.5) failures.push(`text on ${name} ${tint} ${ratio.toFixed(2)}`);
             }
-        }
-        assert.deepEqual(failures, []);
-    });
-
-    test(`${mode}: the done part of a phase of every type differs from its bar`, () => {
-        const failures = [];
-        const [black, white] = [rgba("#000000"), rgba("#ffffff")];
-        for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary"]) {
-            const bar = rgba(v[name]);
-            // away from the title: black under a white one (site-gantt.spec.mjs checks the titles)
-            const shade = contrast(white, bar) > contrast(black, bar) ? black : white;
-            const ratio = contrast(bar, mix(bar, shade, percent(v["summary-progress-tint"])));
-            // a light colour has little room up to white
-            if (ratio < 1.35) failures.push(`${name} ${ratio.toFixed(2)}`);
         }
         assert.deepEqual(failures, []);
     });

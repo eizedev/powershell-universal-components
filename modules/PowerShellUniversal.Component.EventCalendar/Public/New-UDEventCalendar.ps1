@@ -12,7 +12,7 @@ function New-UDEventCalendar {
         script, which can send the stored state back with Set-UDEventCalendarData.
 
         Light and dark follow the app; colours, sizes and fonts are theme tokens (--psu-calendar-*, then
-        --psu-chart-*), and each event type takes the colour of its position in -Types.
+        --psu-chart-*), and each event type takes the colour of its position in -Types, or its own from -ColorMap.
 
         Get-UDElement returns view (EventCalendar's view name), start and end (the visible range, as
         wall-clock text of -TimeZone), selected (the selected event: id, title, start, end, allDay,
@@ -55,6 +55,10 @@ function New-UDEventCalendar {
     .PARAMETER Types
         The event types in their order, with labels: [ordered]@{ patch = 'Patch window'; backup = 'Backup' }
         or names. Type n takes colour slot n (1-12). Default: the types of -Events, in order.
+    .PARAMETER ColorMap
+        A fixed colour per type, e.g. @{ Failed = '#c62828'; Backup = '#1771be', '#71b7ff' } (one colour, or light
+        and dark). Use the same map in every calendar and chart of an app, and a type looks the same in all of
+        them. Other types keep the colour of their position. A colour here wins over the theme tokens.
     .PARAMETER Search
         A search field above the calendar, over title, subtitle, the type's label and detail texts.
     .PARAMETER TypeFilter
@@ -132,6 +136,7 @@ function New-UDEventCalendar {
         [timespan]$SlotDuration,
         [timespan]$ScrollTime,
         [AllowNull()][object]$Types,
+        [System.Collections.IDictionary]$ColorMap,
         [switch]$Search,
         [switch]$TypeFilter,
         [ValidateSet('Json', 'Csv', 'Xlsx', 'Ics')][string[]]$Export,
@@ -167,6 +172,10 @@ function New-UDEventCalendar {
         typeFilter = $TypeFilter.IsPresent
         export     = @(foreach ($format in $Export) { $format.ToLowerInvariant() })
         panel      = -not $NoPanel
+    }
+    if ($ColorMap) {
+        $known = @($component.types.name) + @($component.events.type)
+        $component.colorMap = ConvertTo-PSUComponentColorMap -ColorMap $ColorMap -Known $known -Command 'New-UDEventCalendar' -Kind 'type', 'types'
     }
     # EventCalendar's view names start in lower case (resourceTimelineWeek)
     if ($View) { $component.view = ConvertTo-PSUComponentPropName $View }
