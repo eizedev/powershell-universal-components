@@ -60,7 +60,7 @@ export function heatmap(props, rows, keys, ctx) {
     const data = rows.map((r, rowIndex) => ({ value: [xs.indexOf(String(r[xKey] ?? "")), ys.indexOf(String(r[yKey] ?? "")), num(r[vKey])], rowIndex }));
     const fmt = valueFormatter(props, ctx.locale);
     // stripes behind the cells; not where the scale has a grey middle, which a cell without a value would look like
-    const splitArea = { show: !hasMiddle(props) };
+    const splitArea = { show: !hasMiddle(props, ctx.colors) };
     return {
         title: titleOf(props),
         tooltip: { position: "top", confine: true, formatter: (p) => html`${xs[p.value[0]]} · ${ys[p.value[1]]}<br/><b>${fmt ? fmt(p.value[2]) : p.value[2]}</b>` },

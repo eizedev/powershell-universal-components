@@ -74,7 +74,7 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-font-size` | base text size, see below | - | `-Options` |
-| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - | `-Options` |
+| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars, heatmap cells) | - | `-Options` |
 | `--psu-chart-fill-text-light` | text on dark fills | - | `-Options` |
 | `--psu-chart-rise` | rising waterfall steps | - | `-PositiveColor` |
 | `--psu-chart-fall` | falling waterfall steps | - | `-NegativeColor` |

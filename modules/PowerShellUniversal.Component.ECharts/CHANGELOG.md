@@ -21,7 +21,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ### Fixed
 
-- The values `-DataLabels` writes into the cells of a heatmap are readable on dark and light cells.
+- The values `-DataLabels` writes into a heatmap take dark or light text to suit each cell (`--psu-chart-fill-text-dark`, `-light`).
 
 ## [0.6.0] - 2026-12-29
 

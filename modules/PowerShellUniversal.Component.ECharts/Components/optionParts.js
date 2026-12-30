@@ -651,6 +651,10 @@ export function visualMapOf(values, props, ctx, extra) {
         min: props.min ?? (nums.length ? minOf(nums) : 0),
         max: props.max ?? (nums.length ? maxOf(nums) : 1),
         calculable: true,
+        // a value the reader leaves out with the handles goes with its text, whose colour is chosen for the cell
+        outOfRange: { opacity: 0 },
+        // the part of the bar outside the handles stays
+        controller: { outOfRange: { opacity: 1, color: ctx.colors.axis } },
         orient: "horizontal",
         left: "center",
         bottom: 0,

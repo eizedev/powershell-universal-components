@@ -2,7 +2,7 @@ import { blend, textOn as contrastingText, lighten } from "./contrast.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
 import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
-import { cellFill } from "./colorScale.js";
+import { cellFill, isFaded } from "./colorScale.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -474,8 +474,10 @@ function itemLabel(series, item) {
 }
 
 // the values in the cells of a heatmap, on the colour the scale gives each value
-function cellLabels(s, visualMap, theme, textOn) {
-    const fillOf = s.label && s.label.show && Array.isArray(s.data) ? cellFill(visualMap, theme.scale) : undefined;
+function cellLabels(s, visualMap, theme, text, textOn) {
+    if (!(s.label && s.label.show && Array.isArray(s.data)) || theme.cellText) return s;
+    if (isFaded(visualMap, theme.scale)) return { ...s, label: { ...s.label, color: text } };
+    const fillOf = cellFill(visualMap, theme.scale);
     return fillOf ? { ...s, data: s.data.map((d) => withLabelColor(d, textOn(fillOf(list(d && d.value).at(-1))))) } : s;
 }
 
@@ -556,7 +558,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, list(option.visualMap)[0], theme, textOn) : treeLabels(s, paletteByName(colors), textOn);
+        const labelled = s.type === "heatmap" ? cellLabels(s, list(option.visualMap)[0], theme, text, textOn) : treeLabels(s, paletteByName(colors), textOn);
         changed = changed || labelled !== s;
         return labelled;
     });

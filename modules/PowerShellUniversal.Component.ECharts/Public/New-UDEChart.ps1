@@ -211,7 +211,7 @@ function New-UDEChart {
         BlueRed have a neutral middle, for values with two directions such as temperatures.
     .PARAMETER ColorScaleMidpoint
         The value with the neutral colour, e.g. 0 for deviations from a plan. Without -ColorScale it
-        uses BlueRed. Default for BlueOrange and BlueRed: halfway between the lowest and highest value.
+        uses BlueRed, or the colours the app's theme or stylesheet sets. Default for BlueOrange and BlueRed: halfway between the lowest and highest value.
     .PARAMETER YMin
         Lower bound of the value axis.
     .PARAMETER YMax

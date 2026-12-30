@@ -26,11 +26,11 @@ description: "Heatmaps and calendars with New-UDEChart: two category columns and
 `BlueRed` and `BlueOrange` have a neutral colour in the middle. It is halfway between the lowest and the
 highest value, until `-ColorScaleMidpoint` says which value is neutral. The same distance from that value has
 the same strength on both sides. `-ColorScaleMidpoint` alone uses `BlueRed`,
-or the colours the app's theme or stylesheet sets.
+or the colours the app's theme or stylesheet sets; those need a middle colour of their own.
 
 --8<-- "examples/a-neutral-temperature.md"
 
-`-DataLabels` writes the values into the cells of a heatmap, in the text colour that contrasts more with each
-cell. An app's stylesheet sets other default colours ([Themes](themes.md#properties)), and `-Options` any
+`-DataLabels` writes the values into the cells of a heatmap, in a text colour that suits each cell. A value
+left out with the handles of the scale disappears with its cell. An app's stylesheet sets other default colours ([Themes](themes.md#properties)), and `-Options` any
 `visualMap` of ECharts, for example fixed steps.
 

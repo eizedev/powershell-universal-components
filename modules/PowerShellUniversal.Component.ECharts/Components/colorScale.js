@@ -25,8 +25,8 @@ function around(colors, midpoint, min, max) {
     return Array.from({ length: STEPS + 1 }, (_, i) => colorAt(colors, 0.5 + (min + ((max - min) * i) / STEPS - midpoint) / (2 * reach)));
 }
 
-// ECharts reads a minimum above the maximum as the same range
-const ascending = ({ min, max }) => (min > max ? [max, min] : [min, max]);
+// ECharts reads a minimum above the maximum as the same range, and numbers given as text
+const ascending = ({ min, max }) => [Number(min), Number(max)].sort((a, b) => a - b);
 
 // the colours of a visualMap or of a theme's visualMap part, from low to high: inRange, or ECharts' older "color", high first
 export function rangeColors(visualMap) {
@@ -35,8 +35,9 @@ export function rangeColors(visualMap) {
     return visualMap && Array.isArray(visualMap.color) ? [...visualMap.color].reverse() : undefined;
 }
 
-// a scale with a neutral middle was asked for
-export const hasMiddle = ({ colorScale, colorScaleMidpoint }) => (colorScale ? String(colorScale).toLowerCase() !== "blue" : Number.isFinite(colorScaleMidpoint));
+// whether the scale has a middle colour of its own: asked for, or the page's three colours
+export const hasMiddle = ({ colorScale, colorScaleMidpoint }, colors) =>
+    (colorScale ? String(colorScale).toLowerCase() !== "blue" : Number.isFinite(colorScaleMidpoint) || colors.scale.length === 3);
 
 // the colours -ColorScale and -ColorScaleMidpoint ask for over a visualMap's range, or undefined without them
 function askedColors({ colorScale, colorScaleMidpoint }, visualMap, colors) {
@@ -61,17 +62,28 @@ export function withColorScale(option, props, colors) {
     return { ...option, visualMap: Array.isArray(option.visualMap) ? [colored, ...maps.slice(1)] : colored };
 }
 
+// #rgba, #rrggbbaa, or a fourth part in the brackets of rgb() and hsl()
+function isTranslucent(color) {
+    const text = String(color).trim();
+    const parts = /^(?:rgb|hsl)a?\((.*)\)$/i.exec(text);
+    return parts ? parts[1].split(/[\s,/]+/).filter(Boolean).length > 3 : /^#([0-9a-f]{4}|[0-9a-f]{8})$/i.test(text);
+}
+
+// cells the page shines through: a scale of opacity or lightness, or translucent colours. The page's text colour suits them
+export function isFaded(visualMap, themeScale) {
+    const range = (visualMap && visualMap.inRange) || {};
+    return Object.keys(range).some((key) => key !== "color") || (rangeColors(visualMap) || themeScale || []).some(isTranslucent);
+}
+
 /*
  * value => the fill of a cell, for the text on it. undefined where this cannot tell the fill: a scale in
- * steps, one that also changes the opacity or the lightness, or colours by name. ECharts then picks the text
- * colour from the fill it draws.
+ * steps or colours by name. ECharts then picks the text colour from the fill it draws.
  */
 export function cellFill(visualMap, themeScale) {
     if (!visualMap || visualMap.type === "piecewise" || visualMap.pieces || visualMap.categories) return undefined;
-    if (Object.keys(visualMap.inRange || {}).some((key) => key !== "color")) return undefined;
     const colors = rangeColors(visualMap) || themeScale;
     const [min, max] = ascending(visualMap);
-    if (!Array.isArray(colors) || !colors.length || !colors.every(parseColor) || typeof min !== "number" || typeof max !== "number") return undefined;
+    if (!Array.isArray(colors) || !colors.length || !colors.every(parseColor) || !Number.isFinite(min) || !Number.isFinite(max)) return undefined;
     // one value only: ECharts draws it in the middle of the scale
     return (value) => (typeof value === "number" ? colorAt(colors, max > min ? (value - min) / (max - min) : 0.5) : undefined);
 }

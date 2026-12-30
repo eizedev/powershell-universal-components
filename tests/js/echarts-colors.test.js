@@ -42,12 +42,13 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     });
 
     // 3.9 is what the better of the module's two text colours reaches on the fill between them; ECharts' own
-    // choice, for the scales the module cannot read, reaches 3
+    // choice, for the scales the module cannot read, reaches 3 on these colours
     const readable = [
         [3.9, {}], [3.9, { colorScale: "blueorange" }], [3.9, { colorScale: "bluered" }], [3.9, { colorScaleMidpoint: 20 }],
         [3.9, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }],
         [3.9, { min: 90, max: 10, colorScaleMidpoint: 40 }], [3.9, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
         [3.9, { colorScale: "bluered", data: cells([7, 7, 7]) }], [3.9, { data: cells([7]) }],
+        [3.9, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
         [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
     for (const [limit, props] of readable) {
@@ -70,6 +71,31 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     }
 }
 
+test("a value outside the handles goes with its cell; a preset range and a moved handle alike", () => {
+    const chart = echarts.init(null, ensureTheme(echarts, "light", undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
+    const colors = colorsOf("light");
+    chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }), colors.palette, colors.text, "#ffffff", colors), animation: false });
+    const opacities = () => chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).map((el) => [el.style.opacity ?? 1, el.getTextContent().style.opacity ?? 1]);
+    assert.deepEqual(opacities(), [[1, 1], [1, 1], [1, 1]]);
+    chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
+    assert.deepEqual(opacities(), [[1, 1], [1, 1], [0, 0]]);
+    chart.dispose();
+});
+
+test("cell text: the page's colour on faded cells, and a colour the app's theme or -Options sets stays", () => {
+    const label = (props, custom) => {
+        const colors = colorsOf("light", {}, custom);
+        const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }), colors.palette, colors.text, "#ffffff", colors).series[0];
+        return s.data[0].label?.color ?? s.label.color;
+    };
+    const { text } = colorsOf("light");
+    assert.equal(label({ options: { visualMap: { inRange: { opacity: [0.1, 1] } } } }), text);
+    for (const faint of ["#0c3a6310", "rgba(12, 58, 99, 0.1)", "rgb(12 58 99 / 10%)"]) assert.equal(label({ options: { visualMap: { inRange: { color: [faint, "#0c3a63"] } } } }), text, faint);
+    assert.notEqual(label({ options: { visualMap: { inRange: { color: ["rgb(12, 58, 99)", "#ffffff"] } } } }), text);
+    assert.equal(label({}, { heatmap: { label: { color: "#ff00ff" } } }), undefined, "the theme's colour is drawn");
+    assert.equal(label({ options: { series: [{ label: { color: "#00ff00" } }] } }), "#00ff00");
+});
+
 test("a midpoint counts over the range -Options ends up with, and one that is no finite number is ignored", () => {
     const { bluered } = colorsOf("light").scales;
     const color = heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { min: -30, max: 30 } } }).visualMap.inRange.color;
@@ -81,6 +107,8 @@ test("a midpoint counts over the range -Options ends up with, and one that is no
 test("a cell without a value does not look like the grey middle: no stripes behind a scale that has one", () => {
     assert.equal(heatmap([1, 2]).xAxis.splitArea.show, true);
     assert.equal(heatmap([1, 2], { colorScale: "bluered" }).xAxis.splitArea.show, false);
+    const own = colorsOf("light", { scaleLow: "#0000ff", scaleMid: "#eeeeee", scaleHigh: "#ff0000" });
+    assert.equal(heatmap([1, 2], {}, { colors: own }).xAxis.splitArea.show, false);
 });
 
 test("-ColorScaleMidpoint: that value has the middle colour, and the same distance the same strength", () => {
