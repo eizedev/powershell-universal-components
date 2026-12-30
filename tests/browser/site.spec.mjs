@@ -3,7 +3,7 @@
 // the payload PowerShell would get, and export its rows. Build first: docs/site/Build-Site.ps1, then
 // zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
-import { focusRingProblems } from "./focus-ring.mjs";
+import { focusRingProblems, decodePng } from "./focus-ring.mjs";
 import { collectPageErrors } from "./page-errors.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
@@ -1126,6 +1126,45 @@ test("Event calendar: a colour name of -ColorMap the browser does not know leave
     await page.goto("eventcalendar/themes/");
     const swatch = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]').getByRole("button", { name: "Backup" }).locator(".udec-swatch");
     await expect(swatch).toHaveCSS("background-color", "rgb(217, 125, 0)");
+});
+
+test("Event calendar: the rings of a selected and of a focused event lie over its texts in the week, on all four sides", async ({ page, browserName }) => {
+    await page.goto("eventcalendar/themes/");
+    const example = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]');
+    const event = example.locator(".udec-event", { hasText: "Mail backup" });
+    await event.scrollIntoViewIfNeeded();
+    const colours = await example.locator(".udec").evaluate((root) => {
+        const canvas = document.createElement("canvas").getContext("2d");
+        return Object.fromEntries(["background", "selected", "accent"].map((name) => {
+            const probe = root.appendChild(Object.assign(document.createElement("i"), { style: `color: var(--udec-${name})` }));
+            // a colour with alpha, as it looks on the calendar's background
+            for (const fill of [getComputedStyle(root).backgroundColor, getComputedStyle(probe).color]) { canvas.fillStyle = fill; canvas.fillRect(0, 0, 1, 1); }
+            probe.remove();
+            return [name, [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)]];
+        }));
+    });
+    const near = (a, b) => a.every((c, i) => Math.abs(c - b[i]) < 40);
+    /** The colours at 1 and 3 px inside each side's middle: the ring, then what follows it. */
+    const rings = async () => {
+        const png = decodePng(await event.screenshot({ scale: "css" }));
+        const [x, y, w, h] = [Math.floor(png.width / 2), Math.floor(png.height / 2), png.width, png.height];
+        return [1, 3].map((d) => [png.pixel(x, d), png.pixel(x, h - 1 - d), png.pixel(d, y), png.pixel(w - 1 - d, y)]);
+    };
+    const expectRings = async (outer, inner) => expect.poll(async () => {
+        const [first, second] = await rings();
+        return [first.every((c) => near(c, colours[outer])), second.every((c) => near(c, colours[inner]))];
+    }).toEqual([true, true]);
+    await event.focus();
+    // the keyboard's focus, not the script's
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab.replace("Tab", "Shift+Tab"));
+    await page.keyboard.press(tab);
+    await expect(event).toBeFocused();
+    await expectRings("accent", "background");
+    await event.evaluate((el) => el.classList.add("udec-selected"));
+    await expectRings("accent", "selected");
+    await event.evaluate((el) => el.blur());
+    await expectRings("selected", "background");
 });
 
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {

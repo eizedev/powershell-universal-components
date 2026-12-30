@@ -114,10 +114,10 @@
     --psu-default-calendar-type-6: #492599; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-type-7: #b280d0; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-type-8: #817443; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-9: #245f4b; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-10: #688ca0; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-11: #74347a; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-12: #979653; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-9: #245f4b; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-10: #688ca0; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-11: #74347a; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-12: #979653; /* own: goes with the first eight, as a reserve */
     --psu-default-calendar-history-slow: #b7791f;
     --psu-default-calendar-history-failed: #c62828;
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
@@ -128,6 +128,8 @@
     --psu-default-calendar-slot-width: 120px;
     --psu-default-calendar-event-min-width: 56px;
     --psu-default-calendar-event-border-width: 1px;
+    /* the gap inside the ring of a selected or focused event */
+    --psu-default-calendar-event-gap: 2px;
     --psu-default-calendar-divider-width: 8px;
     --psu-default-calendar-history-height: 72px;
     /* the Export menu over the calendar's own layers (its events, the now line) */
@@ -151,10 +153,10 @@
     --psu-default-calendar-type-6: #8a74e5; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-type-7: #e4c7f7; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-type-8: #c2a300; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-9: #49e9b8; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-10: #688ca0; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-11: #bf7bc5; /* own: stays apart with a colour vision deficiency */
-    --psu-default-calendar-type-12: #8a8a57; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-9: #49e9b8; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-10: #688ca0; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-11: #bf7bc5; /* own: goes with the first eight, as a reserve */
+    --psu-default-calendar-type-12: #8a8a57; /* own: goes with the first eight, as a reserve */
     --psu-default-calendar-history-slow: #f6c35b;
     --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
@@ -179,6 +181,7 @@
     --udec-now: var(--psu-calendar-now, var(--psu-default-calendar-now));
     --udec-danger: var(--psu-calendar-danger, var(--psu-default-calendar-danger));
     --udec-event-tint: var(--psu-calendar-event-tint, var(--psu-default-calendar-event-tint));
+    --udec-event-gap: var(--psu-calendar-event-gap, var(--psu-default-calendar-event-gap));
     --udec-event-border-width: var(--psu-calendar-event-border-width, var(--psu-default-calendar-event-border-width));
     --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
     --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
@@ -513,16 +516,17 @@
         .udec-event-time, .udec-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
 }
-/* the event the panel shows: a ring in the text colour inside the chip, with a gap in the background's colour
-   to the chip. No border has that gap, so the selection is a shape and not only a colour. A focused event has
-   the same gap inside its focus outline, whose colour can be close to a type's; selected too, the ring follows */
-.udec .udec-event {
-    --udec-event-gap: calc(2 * var(--udec-line-width));
-    --udec-event-focus: calc(var(--udec-focus-width) + var(--udec-event-gap));
+/* the event the panel shows: a ring in the text colour inside the chip, then a gap in the background's colour.
+   A focused event has the gap inside its focus outline, whose colour can be close to a type's. No border has a
+   gap, so both are a shape and not only a colour. Selected and focused: the outline, then the ring. Drawn over
+   the texts, whose own backgrounds would cover it */
+.udec .udec-event:is(.udec-selected, :focus-visible)::after {
+    content: ""; position: absolute; inset: 0; z-index: var(--udec-focus-layer); border-radius: inherit; pointer-events: none;
+    box-shadow: var(--udec-ring);
 }
-.udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
-.udec .udec-event:focus-visible { box-shadow: inset 0 0 0 var(--udec-event-focus) var(--udec-background); }
-.udec .udec-event.udec-selected:focus-visible { box-shadow: inset 0 0 0 var(--udec-event-focus) var(--udec-background), inset 0 0 0 calc(var(--udec-event-focus) + var(--udec-selected-width)) var(--udec-selected); }
+.udec .udec-event.udec-selected { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
+.udec .udec-event:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-event-gap)) var(--udec-background); }
+.udec .udec-event.udec-selected:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-selected-width)) var(--udec-selected); }
 /* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */
 .udec .udec-event { --udec-event-muted: color-mix(in srgb, var(--udec-muted), var(--udec-text)); }
 .udec .udec-event .udec-event-time { color: var(--udec-event-muted); }
