@@ -20,7 +20,8 @@ new colours. Which colours do the modules share, and what is each of them for?
 - One palette for everything.
 - A small set of colours for each of four jobs.
 
-For the row that tells things apart: a clear row, a muted one, and the published row "Petroff 8".
+For the row that tells things apart: a clear row, a muted one, and the published row
+["Petroff 8"](https://arxiv.org/abs/2107.02270).
 
 ## Decision Outcome
 
@@ -41,11 +42,13 @@ gradient says "more" where a pie slice only says "other".
   tasks have a tint and a border in the full colour, because their text has to stay readable.
 
 [The module standard](../development/module-standard.md#5-it-fits-the-app) has the rules, `shared/css/base-values.css`
-the values. A new type colour is added at the end of the row: `node build/type-colours.js` proposes it.
+the values. The calendar and the Gantt module follow them since this record. The charts and the pivot module follow in
+changes of their own. Media and Tour keep their status colours until [#785](https://github.com/eizedev/powershell-universal-components/issues/785).
 
 ### Consequences
 
-- Good: a type looks the same in every module, and a new use starts from its job.
-- Good: tests measure the distances of the colours and find a module with status colours of its own.
+- Good: a type looks the same in every module that follows, and a new use starts from its job.
+- Good: tests measure the distances of the shared colours, and find a stylesheet with a status colour of its own.
 - Bad: apps without colours of their own look different after the update.
-- Bad: the status orange is also the second colour of the row in the light theme, so a status needs its text or symbol.
+- Bad: a status colour can be close to a type's colour. The orange is the second colour of the row in the light theme,
+  and some reds and greens are near a type too. A status therefore needs its text or symbol.

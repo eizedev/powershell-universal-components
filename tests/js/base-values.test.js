@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ownValues, stylesheets, withBaseValues } from "../../build/base-values.js";
 import { declarations } from "../../build/standard/stylesheet-literals.js";
-import { SIGHT, contrast, distance, needed, nextColour } from "../../build/type-colours.js";
 import { defaultsOf, rgba } from "./stylesheet.js";
 
 const BASE = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
@@ -40,6 +39,34 @@ test("a value of a module's own leaves the shared one for the other theme, and n
 });
 
 // ---- telling colours apart ---------------------------------------------------------------------------
+// readers with normal sight, then without red, green or blue cones (the matrices of Machado, Oliveira and
+// Fernandes 2009, full deficiency, on linear RGB)
+const SIGHT = {
+    normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+    tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]]
+};
+const needed = (sight) => (sight === "normal" ? 14.5 : 8);
+const times = (matrix, v) => matrix.map((row) => row.reduce((sum, x, i) => sum + x * v[i], 0));
+const linear = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+const oklab = (rgb) => times([[0.2104542553, 0.793617785, -0.0040720468], [1.9779984951, -2.428592205, 0.4505937099], [0.0259040371, 0.7827717662, -0.808675766]],
+    times([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]], rgb).map(Math.cbrt));
+const seen = (color, sight) => oklab(times(SIGHT[sight], color.slice(0, 3).map(linear)).map((x) => Math.min(1, Math.max(0, x))));
+
+/** The distance of two colours ([r, g, b], 0 to 255) in OKLab times 100, as a reader with that sight sees them. */
+const distance = (a, b, sight) => {
+    const other = seen(b, sight);
+    return 100 * Math.hypot(...seen(a, sight).map((x, i) => x - other[i]));
+};
+
+const luminance = (color) => times([[0.2126, 0.7152, 0.0722]], color.slice(0, 3).map(linear))[0];
+/** The contrast of two colours, as WCAG counts it. */
+const contrast = (a, b) => {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+};
+
 // The limits keep the colours as they were chosen: 14.9 and 8.3 are the smallest distances of the row
 const valuesOf = (dark) => defaultsOf(BASE, dark ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
 const tooClose = (named) => Object.keys(SIGHT).flatMap((sight) => named.flatMap(([a, colorA], i) => named.slice(0, i)
@@ -61,22 +88,27 @@ for (const dark of [false, true]) {
     });
 }
 
-// their status colours are text, which needs more contrast than the shared ones have
-const OWN_STATUS = ["Media", "Tour"];
+// Names of a status with a colour of the module's own: until https://github.com/eizedev/powershell-universal-components/issues/785,
+// and the text of an error in a form, which is the shared "danger"
+const OWN_STATUS = ["media-good", "media-bad", "tour-success", "tour-on-success", "tour-warning", "survey-error"];
+const STATUS = /-(good|ok|success|passed|warning|slow|bad|failed|error|critical)$/;
 
-test("a module takes good, warning and bad from the shared values", () => {
-    const status = /(^|-)(good|ok|success|passed|warning|slow|bad|failed|critical)$/;
-    const own = using.filter(({ text }) => declarations(text).some(({ prop, value }) => {
-        const name = /^--psu-default-[a-z0-9]+-(.+)$/.exec(prop)?.[1] ?? "";
-        return status.test(name) && !name.startsWith("status-") && !name.startsWith("on-") && !value.startsWith("var(");
-    }));
-    assert.deepEqual(own.map(({ path }) => /Component\.(\w+)/.exec(path)?.[1] ?? path).sort(), OWN_STATUS,
-        "read --psu-default-<module>-status-good, -warning or -bad and run node build/base-values.js; a module that does so now leaves OWN_STATUS");
+/** The names in a stylesheet that give a status a colour of the module's own. It does not see colours set in JavaScript. */
+function ownStatus(text) {
+    const block = text.slice(0, text.indexOf("/* end of the base values */")).lastIndexOf("/* base values for ");
+    const rest = block < 0 ? text : text.slice(0, block) + text.slice(text.indexOf("/* end of the base values */"));
+    return [...new Set(declarations(rest).filter(({ prop, value }) => prop.startsWith("--") && STATUS.test(prop) && /#[0-9a-f]{3}|\b(rgb|hsl|oklch|oklab)a?\(/i.test(value))
+        .map(({ prop }) => prop.replace(/^--(psu-default-)?/, "")))].filter((name) => !OWN_STATUS.includes(name));
+}
+
+test("every stylesheet takes good, warning and bad from the shared values, also when it gives a reason", () => {
+    assert.deepEqual(files.flatMap(({ text }) => ownStatus(text)), [], "use --psu-default-<module>-status-good, -warning or -bad and run node build/base-values.js");
 });
 
-test("the next type colour keeps the row and its contrast", () => {
-    const rows = [["#1771be", "#d97d00"], ["#71b7ff", "#ffbc82"]];
-    const next = nextColour(rows);
-    assert.deepEqual(next.filter(({ kept }) => kept < 1), []);
-    assert.ok(contrast(rgba(next[0].hex), [255, 255, 255]) >= 3 && contrast(rgba(next[1].hex), [31, 31, 31]) >= 4.4);
+test("the check of the status colours finds a new name, a changed shared value and a colour in a fallback", () => {
+    const text = `/* base values for .x as --psu-default-x-*: test */
+:root .x { --psu-default-x-status-bad: #c62828; }
+/* end of the base values */
+.x { --psu-default-x-status-bad: #00ff00; /* own: a reason */ --psu-default-media-failed: #ff0000; --udx-slow: var(--y, #ffaa00); --udx-ok: var(--psu-default-x-status-good); }`;
+    assert.deepEqual(ownStatus(text), ["x-status-bad", "media-failed", "udx-slow"]);
 });
