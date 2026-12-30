@@ -29,7 +29,7 @@ A first version may be small. Its structure is made for everything the library c
 - Leave the library's code unchanged. A test checks the parts of it we use.
 - The module works offline, sends no telemetry and needs no paid part.
 - Nothing in it belongs to one company or one use case.
-- Licence and maintenance: [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#dependencies).
+- Version, known problems, licence and maintenance: [CONTRIBUTING.md](https://github.com/eizedev/powershell-universal-components/blob/HEAD/CONTRIBUTING.md#dependencies).
 
 ### 2. Share before you build
 
@@ -79,6 +79,9 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - A colour the app sets is never changed. The module picks a readable text colour only where the app sets none.
 - Things that differ look different, and a label or tooltip says what they are.
 - After a change to a size or a font, check every view on a phone, a laptop and a very wide screen.
+- Before the first release, put the component beside the library's own demo, with similar data and the same size.
+  Where the original is better, such as in spacing, a hover effect or a readable label, fix it or say why the
+  difference is wanted. The pull request shows both pictures.
 
 ### 6. Room to work
 
@@ -110,11 +113,16 @@ libraries in use. A renamed parameter keeps its old name as an alias.
 - A quick start, and a page that shows how to work with the component, not only its parameters.
 - Everything around the component is in English, so the component is too, in every browser. The site sets `-Locale` for
   the live examples, a demo app sets `-Locale en-GB` on each component.
+- A film at the top of the module's section in the README, light and dark:
+    - It tells one short story from start to result, such as a question and its answer. It is no list of features.
+    - It shows the whole window of an app and may start with the command it uses. The app is a file in `examples/`.
+    - Where readers only look at the component, pictures are enough. A maintainer decides that.
+    - How to record one, and when again: [This site](index.md#this-site).
 - Pictures in the README, on the start page and on the module's pages, light and dark:
     - The first one shows at first sight what the module is good for: something PSU does not do out of the box.
     - Each view that opens after a click and belongs to what the module adds has one, such as a gallery in full size,
       a playing video or a panel with details. Rather one picture too many than one missing.
-    - What works only in motion, such as a number that rolls, is never the first one.
+    - What works only in motion, such as a number that rolls, is never the first picture.
     - In the README, on the start page and on the module's overview they show no code and nothing of this site.
       A picture of an app shows its whole window.
 - Tests check what the module must do, not how the code happens to work. A new test fails when the
@@ -175,8 +183,8 @@ Set a rule to `done` only after you looked at the built component.
 - tokens read from the page instead of the component
 - a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
 
-Two tests look at the rest: `tests/js/module-complete.test.js` finds a module without its pages, live examples, pictures,
-README section or demo, and `tests/powershell/DemoLanguage.Tests.ps1` a component in a demo app without `-Locale`.
+Two tests look at the rest: `tests/js/module-complete.test.js` finds a module without its pages, live examples, film, pictures,
+README section or demo, and a film without its app or its scene, and `tests/powershell/DemoLanguage.Tests.ps1` a component in a demo app without `-Locale`.
 
 The script reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
 passes. A green result also says nothing about how a component looks or feels.
