@@ -117,7 +117,7 @@
     --psu-default-calendar-event-min-width: 56px;
     --psu-default-calendar-event-border-width: 1px;
     /* the gap inside the ring of a selected or focused event */
-    --psu-default-calendar-event-gap: 2px;
+    --psu-default-calendar-event-gap: 1px;
     --psu-default-calendar-divider-width: 8px;
     --psu-default-calendar-history-height: 72px;
     /* the Export menu over the calendar's own layers (its events, the now line) */
@@ -495,19 +495,23 @@
         .udec-event-time, .udec-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
 }
-/* the event the panel shows: a ring in the accent colour inside the chip. The event the keyboard is on: a dashed
-   outline in the text colour, inside the ring when both are the same event, so a reader can tell them apart. Both
-   stand on the background's colour, which no border does: a shape and not only a colour. Drawn over the texts,
-   whose own backgrounds would cover it, and under the handles */
+/* the event the panel shows: a ring in the accent colour. The event the keyboard is on: a dashed line in the text
+   colour, or dashes in the ring when it is the same event, which takes no more room in a low chip. Inside is a gap in
+   the background's colour, which no border has: a shape and not only a colour. Drawn over the texts, whose own
+   backgrounds would cover it, and under the handles */
 .udec .udec-event:is(.udec-selected, :focus-visible)::after {
     content: ""; position: absolute; inset: 0; z-index: var(--udec-focus-layer); border-radius: inherit; pointer-events: none;
     box-shadow: var(--udec-ring);
 }
-.udec .udec-event.udec-selected { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
 .udec .udec-event:focus-visible { --udec-ring: inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-event-gap)) var(--udec-background); }
-.udec .udec-event.udec-selected:focus-visible { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-focus-width)) var(--udec-background); }
+.udec .udec-event.udec-selected { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
 .udec .udec-event:focus-visible::after { outline: var(--udec-focus-width) dashed var(--udec-text); outline-offset: calc(-1 * var(--udec-focus-width)); }
-.udec .udec-event.udec-selected:focus-visible::after { outline-offset: calc(-1 * (var(--udec-selected-width) + var(--udec-focus-width))); }
+.udec .udec-event.udec-selected:focus-visible::after { outline-color: var(--udec-background); outline-offset: calc(-1 * var(--udec-selected-width)); }
+/* forced colours drop shadows: the ring as an outline, dashed while the keyboard is on the event */
+@media (forced-colors: active) {
+    .udec .udec-event.udec-selected::after { outline: var(--udec-selected-width) solid Highlight; outline-offset: calc(-1 * var(--udec-selected-width)); }
+    .udec .udec-event.udec-selected:focus-visible::after { outline-style: dashed; outline-color: Highlight; }
+}
 /* the handle of an event held on a touch screen */
 .udec .udec-ec-resizer { z-index: var(--udec-handle-layer); }
 /* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */

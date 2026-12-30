@@ -11,9 +11,9 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 
 ### Changed
 
-- The twelve default type colours are new, as in the calendar. The first eight stay apart with a colour vision deficiency too. Colours an app sets stay.
-- The bars of tasks and their done part have a stronger tint in the light theme. `--psu-gantt-tint` and `--psu-gantt-progress-tint` set them.
-- In the dark theme the done part of a phase is lighter. `--psu-gantt-summary-progress-tint` sets it.
+- The default type colours are the calendar's new ones. The borders of the first eight stay apart with a colour vision deficiency too. Colours an app sets stay.
+- Tasks have a stronger tint in the light theme, a done part slightly weaker in the dark one. `--psu-gantt-tint` and `--psu-gantt-progress-tint` set them.
+- The done part of a phase is a line under its title. `--psu-gantt-summary-progress-width` sets it. A fill set with `--psu-gantt-summary-progress-tint` stays.
 - No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 - The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
 - The default colours, sizes and spacing it has in common with other modules now come from one shared file.

@@ -110,7 +110,7 @@
     /* a phase is filled with exactly this colour or that of its type; its title: --psu-default-gantt-on-summary
        at the bars below */
     --psu-default-gantt-summary: #5e6670;
-    --psu-default-gantt-summary-progress-tint: 57.5%;
+    --psu-default-gantt-summary-progress-tint: 100%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
        font (the documentation site's grows on wide windows) while the panel and rows stay */
@@ -121,6 +121,7 @@
     --psu-default-gantt-roadmap-row-height: 48px;
     --psu-default-gantt-scale-height: 30px;
     --psu-default-gantt-bar-radius: 4px;
+    --psu-default-gantt-summary-progress-width: 4px;
     --psu-default-gantt-today-width: 2px;
     --psu-default-gantt-dialog-width: 420px;
     --psu-default-gantt-form-width: 400px;
@@ -136,7 +137,7 @@
 
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udgt {
-    --psu-default-gantt-tint: 26%;
+    --psu-default-gantt-tint: 30%;
     --psu-default-gantt-progress-tint: 42%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-today: #ff8a65;
@@ -144,7 +145,6 @@
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #89929a;
-    --psu-default-gantt-summary-progress-tint: 20%;
     --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     color-scheme: dark;
 }
@@ -209,6 +209,7 @@
     --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
     --udgt-scale-height: var(--psu-gantt-scale-height, var(--psu-default-gantt-scale-height));
     --udgt-bar-radius: var(--psu-gantt-bar-radius, var(--psu-default-gantt-bar-radius));
+    --udgt-summary-progress-width: var(--psu-gantt-summary-progress-width, var(--psu-default-gantt-summary-progress-width));
     --udgt-today-width: var(--psu-gantt-today-width, var(--psu-default-gantt-today-width));
     --udgt-dialog-width: var(--psu-gantt-dialog-width, var(--psu-default-gantt-dialog-width));
     --udgt-form-width: var(--psu-gantt-form-width, var(--psu-default-gantt-form-width));
@@ -507,8 +508,9 @@
 /* a phase is filled with its colour as the app set it, and its title is bold, also in the table; beside a short bar
    it keeps the text's colour. Without --psu-gantt-on-summary the title is black or white, whichever has the higher
    contrast on this bar: they are equal, at 4.58:1, where the luminance (the y of xyz-d65) is 0.179. The factor makes
-   that a switch: with a small one, colours close to it get a grey title. The done part goes towards black under a
-   light title and towards white under a dark one, by the same switch. contrast-color() would say the first in one
+   that a switch: with a small one, colours close to it get a grey title. The done part is a line
+   under the title, in the title's colour: a fill has to go away from the title, so it is darker on one phase and
+   paler on the next. An app can still ask for that fill with --psu-gantt-summary-progress-tint. contrast-color() would say the first in one
    word, but needs Chrome 147, Firefox 146 or Safari 26; this needs 119, 128 or 18 */
 .udgt .wx-bar.wx-summary {
     --psu-default-gantt-on-summary: color(from var(--udgt-bar) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
@@ -516,7 +518,7 @@
     --udgt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
     background: var(--udgt-bar);
 }
-.udgt .wx-bar.wx-summary .wx-progress-percent { background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { box-sizing: border-box; border-bottom: var(--udgt-summary-progress-width) solid var(--udgt-on-summary); background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

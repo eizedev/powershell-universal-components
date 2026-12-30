@@ -1132,6 +1132,8 @@ test("Event calendar: the ring of a selected event and the dashed line of a focu
     await page.goto("eventcalendar/themes/");
     const example = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]');
     const event = example.locator(".udec-event", { hasText: "Mail backup" });
+    // a gap wide enough to have a whole pixel of its own colour, where the event lies between pixels
+    await page.evaluate(() => document.documentElement.style.setProperty("--psu-calendar-event-gap", "2px"));
     await event.scrollIntoViewIfNeeded();
     const colours = await example.locator(".udec").evaluate((root) => {
         const canvas = document.createElement("canvas").getContext("2d");
@@ -1168,9 +1170,15 @@ test("Event calendar: the ring of a selected event and the dashed line of a focu
     await expectSides([0, 1], dashed);
     await expectSides([2, 3], "background");
     await event.evaluate((el) => el.classList.add("udec-selected"));
-    await expectSides([1], "selected");
-    await expectSides([3, 4], dashed);
+    await expectSides([1, 2], "background and selected");
+    // forced colours drop the shadows: the ring is an outline there
+    const line = () => event.evaluate((el) => getComputedStyle(el, "::after").outlineStyle);
+    await page.emulateMedia({ forcedColors: "active" });
+    const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+    if (forced) expect(await line()).toBe("dashed");
     await event.evaluate((el) => el.blur());
+    if (forced) expect(await line()).toBe("solid");
+    await page.emulateMedia({ forcedColors: "none" });
     await expectSides([1], "selected");
     await expectSides([3, 4], "background");
 });

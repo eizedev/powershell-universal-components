@@ -50,7 +50,7 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-type-1` ... `--psu-gantt-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n |
 | `--psu-gantt-tint`, `--psu-gantt-progress-tint` | | how much of the type colour the bar of a task and its done part take (a percentage); the first also counts for the toggles of the type filter |
 | `--psu-gantt-summary` | | the bars of phases without a type |
-| `--psu-gantt-summary-progress-tint` | | how much of its colour the done part of a phase takes (a percentage); the rest is black under a light title and white under a dark one |
+| `--psu-gantt-summary-progress-tint` | | how much of its colour the done part of a phase takes (a percentage), `100%` by default; the rest is black under a light title and white under a dark one |
 | `--psu-gantt-on-summary` | | the title on the bars of all phases; without it black or white, whichever is easier to read on each phase |
 | `--psu-gantt-link` | | the lines of dependencies |
 | `--psu-gantt-today`, `--psu-gantt-marker` | | the lines of today and of `-Markers` |
@@ -65,8 +65,7 @@ default colour. Tests check this.
 A phase is filled with exactly the colour of its type or of `--psu-gantt-summary`, in both themes. Its title turns
 black or white to stay readable, for each phase on its own. That needs an opaque colour. When you set
 `--psu-gantt-on-summary`, that colour counts for every phase: check it in both themes on the colour of every phase,
-also of one without a type, with and without progress. On a very light or an almost black colour, the done part
-hardly stands out; the details, the tooltip and the table's `progress` column still give the progress.
+also of one without a type. A line under the title shows the done part, in the title's colour.
 
 ## How does a type keep its colour in every plan?
 
@@ -79,7 +78,8 @@ works as in the [calendar](../eventcalendar/themes.md#how-does-a-type-keep-its-c
 
 - Give every type of the plan a colour there. A type without one keeps the colour of its position, which can
   be the same as a colour of the map.
-- Names match without regard to case. A name that no type has gives a warning.
+- Names match without regard to case. A name that no type has gives a warning. With `-LoadTasks` or
+  `-LoadChildren`, list in `-Types` also the types that arrive later; without `-Types` there is no warning.
 - A colour name the browser does not know leaves the type the colour of its position.
 - A colour in `-ColorMap` wins over the properties on this page. It also fills a phase of that type.
 
@@ -117,6 +117,7 @@ A 0.x minor release may rename or change these. The changelog marks each such ch
 | `--psu-gantt-label-width`, `--psu-gantt-meter-width` | the labels in the panel, and the small progress bar |
 | `--psu-gantt-title-gap` | the space between a short bar and its title where a dependency leaves the bar |
 | `--psu-gantt-icon-size`, `--psu-gantt-swatch-size` | the icons, and the dots of the type filter |
+| `--psu-gantt-summary-progress-width` | the line under the title for the done part of a phase; set a smaller one for low rows |
 | `--psu-gantt-line-width`, `--psu-gantt-focus-width`, `--psu-gantt-selected-width`, `--psu-gantt-today-width` | lines, the focus outline, the selected bar's ring, and the lines of today and of `-Markers` |
 | `--psu-gantt-scrollbar-size` | the scrollbars |
 | `--psu-gantt-enlarged-layer`, `--psu-gantt-menu-layer`, `--psu-gantt-focus-layer` | the stacking levels of an enlarged chart, of menus and of a focused control |
