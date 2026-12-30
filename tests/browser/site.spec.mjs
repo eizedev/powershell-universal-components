@@ -1305,6 +1305,9 @@ test.describe("on a touch screen", () => {
         await expect(selected).toHaveCount(1);
         await expect(selected).toContainText("Planning");
         await expect(page.locator(".psu-event")).toHaveCount(0);
+        // the handles lie over the ring of the selected event
+        const layers = await selected.evaluate((el) => [getComputedStyle(el.querySelector(".udec-ec-resizer")).zIndex, getComputedStyle(el, "::after").zIndex].map(Number));
+        expect(layers[0]).toBeGreaterThan(layers[1]);
 
         const hour = await example.locator(".udec").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--udec-slot-width")));
         await hold("Change board", hour);

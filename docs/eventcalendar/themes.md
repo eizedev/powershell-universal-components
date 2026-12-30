@@ -141,11 +141,12 @@ changelog marks each such change **Breaking** ([Versioning](../versioning.md)).
 | `--psu-calendar-label-width` | the least width of a field's label in the panel |
 | `--psu-calendar-divider-width` | the divider between calendar and panel (its hit area; wider on a touch screen) |
 | `--psu-calendar-event-min-width` | the least width of an event, so a short one still shows the start of its title; a length, not a percentage |
-| `--psu-calendar-event-gap` | the gap inside the ring of a selected or focused event |
+| `--psu-calendar-event-gap` | the gap inside the ring of a selected or of a focused event; `0px` for none |
 | `--psu-calendar-swatch-size` | the colour squares of the type filter and the run legend |
 | `--psu-calendar-icon-size` | the line icons of the buttons and the search field |
 | `--psu-calendar-scrollbar-size` | the width of the scrollbars |
-| `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours |
+| `--psu-calendar-focus-layer` | the stacking level of a focused control over its neighbours, and of an event's ring over its texts |
+| `--psu-calendar-handle-layer` | the stacking level of the handles of an event held on a touch screen: above its ring |
 | `--psu-calendar-enlarged-layer` | the stacking level of an enlarged calendar: above PSU's app bar, below its modals |
 | `--psu-calendar-menu-layer` | the stacking level of the Export menu over the calendar's events |
 

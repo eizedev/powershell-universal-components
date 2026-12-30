@@ -136,6 +136,8 @@
     --psu-default-calendar-menu-layer: 10;
     /* a focused control over its neighbours: EventCalendar raises its hovered and active buttons to 1 */
     --psu-default-calendar-focus-layer: 2;
+    /* the handles of an event held on a touch screen over its ring, which has the focus layer */
+    --psu-default-calendar-handle-layer: 3;
     color-scheme: light;
 }
 
@@ -221,6 +223,7 @@
     --udec-enlarged-layer: var(--psu-calendar-enlarged-layer, var(--psu-default-calendar-enlarged-layer));
     --udec-menu-layer: var(--psu-calendar-menu-layer, var(--psu-default-calendar-menu-layer));
     --udec-focus-layer: var(--psu-calendar-focus-layer, var(--psu-default-calendar-focus-layer));
+    --udec-handle-layer: var(--psu-calendar-handle-layer, var(--psu-default-calendar-handle-layer));
     /* the height of a toolbar row: a control and the band's padding */
     --udec-bar-height: calc(var(--udec-control-height) + 2 * var(--udec-space-2));
 
@@ -518,8 +521,8 @@
 }
 /* the event the panel shows: a ring in the text colour inside the chip, then a gap in the background's colour.
    A focused event has the gap inside its focus outline, whose colour can be close to a type's. No border has a
-   gap, so both are a shape and not only a colour. Selected and focused: the outline, then the ring. Drawn over
-   the texts, whose own backgrounds would cover it */
+   gap, so both are a shape and not only a colour. Selected and focused: the outline, then the ring, two
+   colours without a gap. Drawn over the texts, whose own backgrounds would cover it, and under the handles */
 .udec .udec-event:is(.udec-selected, :focus-visible)::after {
     content: ""; position: absolute; inset: 0; z-index: var(--udec-focus-layer); border-radius: inherit; pointer-events: none;
     box-shadow: var(--udec-ring);
@@ -527,6 +530,8 @@
 .udec .udec-event.udec-selected { --udec-ring: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
 .udec .udec-event:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-event-gap)) var(--udec-background); }
 .udec .udec-event.udec-selected:focus-visible { --udec-ring: inset 0 0 0 var(--udec-focus-width) var(--udec-accent), inset 0 0 0 calc(var(--udec-focus-width) + var(--udec-selected-width)) var(--udec-selected); }
+/* the handle of an event held on a touch screen */
+.udec .udec-ec-resizer { z-index: var(--udec-handle-layer); }
 /* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */
 .udec .udec-event { --udec-event-muted: color-mix(in srgb, var(--udec-muted), var(--udec-text)); }
 .udec .udec-event .udec-event-time { color: var(--udec-event-muted); }
