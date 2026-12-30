@@ -80,10 +80,8 @@ function New-UDPivotTemplateStore {
     # -ErrorVariable gets the error itself, not each step it took through the module
     $errorMark = Get-UDPivotErrorMark -Cmdlet $PSCmdlet
     trap { Reset-UDPivotErrorVariable -Mark $errorMark; throw $_ }
-    [pscustomobject]@{
-        PSTypeName     = 'UDPivotTemplateStore'
+    New-UDPivotStoreObject -Setting @{
         Kind           = 'Custom'
-        Path           = $null
         Get            = $Get
         Save           = $Save
         Delete         = $Delete

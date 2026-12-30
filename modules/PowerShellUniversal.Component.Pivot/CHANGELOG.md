@@ -5,6 +5,11 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- A report whose saved views are in a store on the server no longer fails now and then when several readers are
+  the first to open it at the same moment ([#718](https://github.com/eizedev/powershell-universal-components/issues/718)).
+
 ## [0.21.0] - 2026-12-30
 
 ### Security
