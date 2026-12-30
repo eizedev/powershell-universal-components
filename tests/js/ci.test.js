@@ -333,6 +333,7 @@ test("the release needs the tagged commit on main and a green CI run of it, befo
     assert.ok(install !== -1 && onMain < install && gate < install, "prepare installs before both checks");
     const query = commandsOf(steps[gate]).find((line) => line.includes("actions/workflows/ci.yml/runs?"));
     assert.match(query, /[?&]head_sha=\$GITHUB_SHA(&|")/, "the gate accepts a CI run of another commit");
+    assert.match(query, /[?&]branch=main(&|")/, "the gate accepts a CI run of another branch");
     assert.match(query, /[?&]event=push(&|")/, "the gate accepts a pull request's CI run");
     assert.match(query, /[?&]status=success(&|")/, "the gate accepts a CI run that did not succeed");
     // these commands and no other: a change that weakens the gate needs a review here
