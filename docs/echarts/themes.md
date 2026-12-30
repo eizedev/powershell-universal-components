@@ -155,7 +155,7 @@ without regard to case; categories not in the map keep the palette. Two colours 
 
 Colours are hex, `rgb()`, `rgba()`, `hsl()`, `hsla()` or CSS names; anything else is refused. A name
 that no category of the data has gives a warning that lists the categories. Labels on a mapped fill
-(funnel, pie with inside labels, treemap, sunburst) take the text colour with the better contrast to it.
+(funnel, pie with inside labels, treemap, sunburst) take the text colour with the better contrast to it. In a heatmap cell where neither is readable, the text is black or white.
 
 Without a map, palette colours follow the order of the series or items:
 

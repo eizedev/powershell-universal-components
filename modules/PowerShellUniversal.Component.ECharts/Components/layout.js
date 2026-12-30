@@ -488,15 +488,26 @@ function inkOn(fill, background, inks) {
     return ratios[better(0, 1)] >= 4.5 ? better(0, 1) : better(2, 3);
 }
 
+// a formatter given as text, as ECharts fills it in: {a} series, {b} name, {c} value, {@[2]} or {@value} one column
+function fillTemplate(template, p) {
+    const values = list(p.value);
+    const column = (name) => (/^\[\d+\]$/.test(name) ? values[Number(name.slice(1, -1))] : values[(p.dimensionNames || []).indexOf(name)]);
+    const parts = { a: p.seriesName, b: p.name, c: p.value };
+    return template.replace(/\{@([^{}]+)\}|\{([abc])\}/g, (_, name, part) => String((part ? parts[part] : column(name)) ?? ""));
+}
+
 // the values in the cells of a heatmap: each text takes its colour from the fill ECharts drew, when it draws it
 function cellLabels(s, theme, background) {
     const format = s.label && s.label.formatter;
-    if (!(s.label && s.label.show && typeof format === "function") || theme.cellText) return s;
+    // a text with styles of its own, {name|text}, has its colours
+    if (!(s.label && s.label.show) || theme.cellText || /\{[^{}|]+\|/.test(typeof format === "string" ? format : "")) return s;
     const inks = [parseColor(theme.fillTextDark) ? theme.fillTextDark : DARK_TEXT, parseColor(theme.fillTextLight) ? theme.fillTextLight : LIGHT_TEXT, ...EXTREMES];
     const styled = (p) => {
+        const text = typeof format === "function" ? format(p) : fillTemplate(format || "{@value}", p);
+        if (p.data && p.data.label && p.data.label.color) return text;
         const ink = inkOn(p.color, background, inks);
         // a style of ECharts' rich text ends at the line and at a brace
-        return String(format(p)).replace(/[^}\n]+/g, (part) => `{ink${ink}|${part}}`);
+        return String(text).replace(/[^}\n]+/g, (part) => `{ink${ink}|${part}}`);
     };
     return { ...s, label: { ...s.label, formatter: styled, rich: { ...s.label.rich, ...Object.fromEntries(inks.map((color, i) => [`ink${i}`, { color }])) } } };
 }

@@ -168,7 +168,7 @@ New-UDApp -Title 'IT operations' -Pages @(
                                 New-UDTableColumn -Property VM -Title 'VM'
                                 New-UDTableColumn -Property Result -Title 'Status' -Render {
                                     New-UDChip -Id "state-$($EventData.VM)" -Label $EventData.Result `
-                                        -Style @{ backgroundColor = $colors[$EventData.Result][0]; color = '#fff' }
+                                        -Style @{ backgroundColor = $colors[$EventData.Result][0]; color = $(if ($EventData.Result -eq 'Warning') { '#1f2430' } else { '#fff' }) }
                                 }
                                 New-UDTableColumn -Property Error -Title 'What went wrong?'
                                 New-UDTableColumn -Property GB -Title 'Size (GB)'

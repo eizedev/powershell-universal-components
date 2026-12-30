@@ -171,8 +171,8 @@ function New-UDEChart {
     .PARAMETER ColorMap
         A fixed colour per category name, for every chart type: series names (-Y columns, -GroupBy
         values, gantt groups) and data item names (pie and funnel slices, treemap and sunburst nodes,
-        sankey and graph nodes). @{ Failed = '#E3000F'; Success = '#287233' }; two colours for light and
-        dark mode: @{ Failed = '#E3000F', '#FF6B6B' }. Names match without regard to case; categories
+        sankey and graph nodes). @{ Failed = '#c62828'; Success = '#157554' }; two colours for light and
+        dark mode: @{ Failed = '#c62828', '#e53935' }. Names match without regard to case; categories
         not in the map keep the palette. Colours are hex, rgb(), rgba(), hsl(), hsla() or CSS names.
     .PARAMETER Legend
         Bottom, Top, Left, Right or None. Default: Bottom when there is more than one series.

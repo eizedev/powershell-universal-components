@@ -5,6 +5,11 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- Good, warning and bad have the same colours as in the other modules.
+- The heatmaps for coverage and network use go from light to dark blue instead of from red to green.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

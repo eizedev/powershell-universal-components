@@ -45,7 +45,7 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         [4.5, {}], [4.5, { colorScale: "blueorange" }], [4.5, { colorScale: "bluered" }], [4.5, { colorScaleMidpoint: 20 }],
         [4.5, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }],
         [4.5, { min: 90, max: 10, colorScaleMidpoint: 40 }], [4.5, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
-        [4.5, { colorScale: "bluered", data: cells([7, 7, 7]) }], [4.5, { data: cells([7]) }],
+        [4.5, { options: { series: [{ label: { formatter: "{@[2]} %" } }] } }], [4.5, { options: { series: [{ label: { formatter: "{c}" } }] } }], [4.5, { colorScale: "bluered", data: cells([7, 7, 7]) }], [4.5, { data: cells([7]) }],
         [4.5, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
         // scales that fade, or change the lightness, and colours that only look translucent
         ...[{ opacity: [0.1, 1] }, { opacity: 0.5 }, { opacity: 1 }, { color: "#0c3a63" }, { symbolSize: 10 }, { colorAlpha: [0.1, 1] }, { colorLightness: [0.9, 0.15] }, { colorSaturation: [0.1, 1] },
@@ -90,6 +90,27 @@ test("a value outside the handles goes with its cell; a preset range and a moved
     chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
     assert.deepEqual(opacities(), [[1, 1], [1, 1], [0, 0]]);
     chart.dispose();
+});
+
+test("a label given as text is filled in as ECharts does, and the colour of a single cell stays", () => {
+    const text = (label, data) => {
+        const colors = colorsOf("light");
+        const option = heatmap([12], { dataLabels: true, noToolbar: true, options: { series: [{ label, ...(data && { data }) }] } });
+        const drawn = (o) => {
+            const chart = echarts.init(null, ensureTheme(echarts, "light", undefined, undefined, {}), { renderer: "svg", ssr: true, width: 500, height: 300 });
+            chart.setOption({ ...o, animation: false });
+            const cell = chart.getZr().storage.getDisplayList(true).find((el) => el.type === "rect" && el.getTextContent?.()?.style.text);
+            const parts = cell.getTextContent().childrenRef().filter((c) => c.style.text !== undefined);
+            chart.dispose();
+            return { text: parts.map((c) => c.style.text).join(""), color: parts[0].style.fill };
+        };
+        return [drawn(option), drawn(insideLabelColors(option, colors.palette, colors.text, "#ffffff", colors))];
+    };
+    for (const formatter of ["{@[2]} %", "{c}", "{b}: {a}", "{@value}", "plain"]) {
+        const [own, styled] = text({ formatter });
+        assert.equal(styled.text, own.text, formatter);
+    }
+    assert.equal(text({}, [{ value: [0, 0, 12], label: { color: "#ff0000" } }])[1].color, "#ff0000");
 });
 
 test("a text of several lines or with braces keeps its characters in a cell", () => {
