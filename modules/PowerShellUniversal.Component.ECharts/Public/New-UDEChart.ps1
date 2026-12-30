@@ -115,7 +115,7 @@ function New-UDEChart {
         (arc coloured by -Thresholds, with a needle).
     .PARAMETER Thresholds
         Upper bounds with colours, ascending:
-        @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' }
+        @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#d97d00' }, @{ value = 100; color = '#157554' }
         For -GaugeStyle Grade the bands of the dial; for line and area each stretch of the line in the
         colour of its band (e.g. red above an SLA), above the last bound in the last colour.
     .PARAMETER TargetGroup

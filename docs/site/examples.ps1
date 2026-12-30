@@ -59,7 +59,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Bars'; Title = 'A Pareto chart in a style of its own'; Text = '-ParetoStyle draws the share line of this chart in orange, the reference line red and dotted, and dims the bars after it further.'; Code = {
             $minutes = [ordered]@{ Storage = 340; Network = 210; Power = 95; Patching = 80; DNS = 45; Certificates = 30; Other = 20 }
             $downtime = foreach ($cause in $minutes.Keys) { [pscustomobject]@{ Cause = $cause; Minutes = $minutes[$cause] } }
-            New-UDEChart -Data $downtime -Type pareto -X Cause -Y Minutes -ParetoStyle @{ LineColor = '#fb8c00'; ThresholdColor = '#e53935'; ThresholdDash = 'dotted'; DimOpacity = 0.3 } -Height 340px
+            New-UDEChart -Data $downtime -Type pareto -X Cause -Y Minutes -ParetoStyle @{ LineColor = '#d97d00'; ThresholdColor = '#e53935'; ThresholdDash = 'dotted'; DimOpacity = 0.3 } -Height 340px
         }
     }
     #endregion
@@ -68,7 +68,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Lines and time'; Title = 'Time axis with zoom and a reference line'; Text = 'Dates become a time axis; the wheel zooms, the slider below shows the whole range.'; Code = {
             $rng = [System.Random]::new(4)
             $latency = foreach ($m in 0..287) { [pscustomobject]@{ Time = ([datetime]'2026-11-03').AddMinutes(5 * $m); Ms = [math]::Round(90 + 30 * [math]::Sin($m / 20) + $rng.Next(0, 20)) } }
-            New-UDEChart -Data $latency -Type area -X Time -Y Ms -MarkLine @{ value = 150; name = 'SLA'; color = '#e53935' } -Thresholds @{ value = 150; color = '#43a047' }, @{ value = 100000; color = '#e53935' } -Height 320px
+            New-UDEChart -Data $latency -Type area -X Time -Y Ms -MarkLine @{ value = 150; name = 'SLA'; color = '#e53935' } -Thresholds @{ value = 150; color = '#157554' }, @{ value = 100000; color = '#e53935' } -Height 320px
         }
     }
     @{ Section = 'Lines and time'; Title = 'Temperature of six cities'; Source = $openMeteo; Text = 'Daily weather from the Open-Meteo archive, one answer per city. Each day counts for the first of its month, and -Aggregate Avg combines the days of a month into its mean.'; Code = {
@@ -279,7 +279,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     @{ Section = 'Operations'; Title = 'Backup windows (gantt)'; Text = 'Bars from -Start to -End per lane, coloured by -GroupBy.'; Code = {
             $night = [datetime]'2026-11-04 21:00'
             $jobs = foreach ($srv in 1..6) { foreach ($k in 0..2) { $s = $night.AddMinutes(20 * $srv + 70 * $k); [pscustomobject]@{ Server = 'srv-{0:00}' -f $srv; Start = $s; End = $s.AddMinutes(45 + 5 * $srv); Result = @('Success', 'Success', 'Warning', 'Failed')[($srv + $k) % 4] } } }
-            New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -Palette '#e53935', '#43a047', '#fb8c00' -Height 340px
+            New-UDEChart -Data $jobs -Type gantt -X Server -Start Start -End End -GroupBy Result -ColorMap @{ Success = '#157554', '#31bf6a'; Warning = '#d97d00', '#fb8c00'; Failed = '#c62828', '#e53935' } -Height 340px
         }
     }
     @{ Section = 'Operations'; Title = 'Events per service'; Text = 'One circle per event at its -Start time, sized by -Size. Five lanes at 400 px get a time line each; many lanes become rows of one grid.'; Code = {
@@ -290,7 +290,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
     }
     @{ Section = 'Operations'; Title = 'Gauge with bands'; Code = {
             New-UDEChart -Data @([pscustomobject]@{ SLA = 98.7 }) -Type gauge -Y SLA -Min 90 -Max 100 -GaugeStyle Grade -Format 'percent100:1' `
-                -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' } -Height 300px
+                -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#d97d00' }, @{ value = 100; color = '#157554' } -Height 300px
         }
     }
     #endregion
@@ -457,7 +457,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
         }
     }
     @{ Section = 'Interaction'; Title = 'Fixed colours per category'; Text = '-ColorMap: Failed is always red and Success always green, whichever states the data has and in every chart type; two colours give one per mode.'; Code = {
-            $states = @{ Failed = '#E3000F', '#FF6B6B'; Warning = '#FB8C00'; Success = '#287233', '#4CAF50' }
+            $states = @{ Failed = '#c62828', '#e53935'; Warning = '#d97d00', '#fb8c00'; Success = '#157554', '#31bf6a' }
             $nights = 1..7 | ForEach-Object { [pscustomobject]@{ Night = "Day $_"; Success = 180 + 3 * $_; Warning = 12 + $_ % 4; Failed = $_ % 3 } }
             New-UDEChart -Data $nights -Type bar -X Night -Y Success, Warning, Failed -Stacked -ColorMap $states -Height 300px
         }

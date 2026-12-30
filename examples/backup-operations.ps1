@@ -13,7 +13,7 @@
 # - A click on a bar opens a modal with the last 14 runs of that job. A click there fills PSU's own table below it.
 # - The calendar shows the patch window that ran at the same time, and the pivot report whether that happens often.
 
-$colors = [ordered]@{ Success = '#43a047'; Warning = '#fb8c00'; Failed = '#e53935' }
+$colors = [ordered]@{ Success = '#157554', '#31bf6a'; Warning = '#d97d00', '#fb8c00'; Failed = '#c62828', '#e53935' }
 $en = [cultureinfo]::GetCultureInfo('en-GB')
 $night = [datetime]::SpecifyKind((Get-Date).Date.AddDays(-1).AddHours(19), 'Unspecified')
 $jobs = [ordered]@{
@@ -168,7 +168,7 @@ New-UDApp -Title 'IT operations' -Pages @(
                                 New-UDTableColumn -Property VM -Title 'VM'
                                 New-UDTableColumn -Property Result -Title 'Status' -Render {
                                     New-UDChip -Id "state-$($EventData.VM)" -Label $EventData.Result `
-                                        -Style @{ backgroundColor = $colors[$EventData.Result]; color = '#fff' }
+                                        -Style @{ backgroundColor = $colors[$EventData.Result][0]; color = '#fff' }
                                 }
                                 New-UDTableColumn -Property Error -Title 'What went wrong?'
                                 New-UDTableColumn -Property GB -Title 'Size (GB)'
@@ -192,7 +192,7 @@ New-UDApp -Title 'IT operations' -Pages @(
     New-UDPage -Name 'Calendar' -Url '/calendar' -Content {
         $look = @{
             '--psu-calendar-event-tint' = '28%'
-            '--psu-calendar-type-1' = '#43a047'; '--psu-calendar-type-2' = '#fb8c00'; '--psu-calendar-type-3' = '#e53935'; '--psu-calendar-type-4' = '#1976d2'
+            '--psu-calendar-type-1' = '#157554'; '--psu-calendar-type-2' = '#d97d00'; '--psu-calendar-type-3' = '#e53935'; '--psu-calendar-type-4' = '#1976d2'
         }
         New-UDEventCalendar -Id 'calendar' -Locale en-GB -Events $events -Resources $resources -View ResourceTimelineDay -Date $night `
             -ScrollTime '18:00' -Height '710px' -Style $look `
@@ -210,7 +210,7 @@ New-UDApp -Title 'IT operations' -Pages @(
         New-UDPivotReport -Id 'month' -Data $report -Label 'Do backups fail during maintenance?' -SourceName 'Backups' -Locale 'en-GB' `
             -FieldList Open -View @{
             cols = @('Result'); display = 'both'
-            chart = @{ type = 'bar'; stacked = $true; colors = @($colors.GetEnumerator() | ForEach-Object { @{ name = $_.Key; color = $_.Value } }) }
+            chart = @{ type = 'bar'; stacked = $true; colors = @($colors.GetEnumerator() | ForEach-Object { @{ name = $_.Key; color = $_.Value[0] } }) }
             values = @(@{ field = 'VM'; agg = 'count'; label = 'Backups'; showAs = @{ type = 'percentOfRowTotal' }; format = 'percent:0' })
         }
     }
