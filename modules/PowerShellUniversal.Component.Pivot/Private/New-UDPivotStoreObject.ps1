@@ -26,8 +26,8 @@ function New-UDPivotStoreObject {
         MaxSharedViews = $Setting.MaxSharedViews
         LoadTimeoutSec = $Setting.LoadTimeoutSec
     }
-    # PowerShell sets up an object's type names and property list at the first read. Runspaces that make this first read
-    # at the same moment can find none, so it happens here, before anyone else has the store
+    # PowerShell sets up an object's type names at the first read. Runspaces that make this first read at the same moment
+    # can find none, so it happens here, before anyone else has the store
     $null = @($store.PSObject.TypeNames)
     $store
 }
