@@ -97,6 +97,9 @@ A tag on a commit that is not on `main` stops the release before anything is bui
 `psgallery`. Approve it there. It then publishes the module to the PowerShell Gallery. Approve a showcase
 app only after its component module is published.
 
+It stops before the approval when npm knows a weakness of level high or critical in the module's
+packages. Update the package as [a fix after the merge](#3-tag).
+
 After the gallery, the workflow creates the GitHub release with the zip, the CHANGELOG section and a
 link to the version's page in the gallery. For a component module (not a showcase app, not a
 prerelease) it also starts a discussion in Announcements. When a step fails, re-run the failed jobs:

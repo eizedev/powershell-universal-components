@@ -65,7 +65,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - `build/` - `New-Module.ps1` with its template in `new-module/` (creates a module and its demo),
   `standard/` (the check of the [module standard](docs/development/module-standard.md)), `Build-Module.ps1`, the shared webpack configuration, the growth guards in `growth.js`,
   `Test-BuiltModule.ps1` (loads a built module in a new process and checks its commands), `Get-ReleaseTag.ps1` (names
-  the tags of a release for `.github/workflows/tag.yml`) and the one
+  the tags of a release for `.github/workflows/tag.yml`), `audit.js` (known weaknesses in the packages of a pull
+  request, a release or, once a day, every lock file) and the one
   `Endpoint` stub for tests and the site build (`Endpoint.cs`, added by `Add-EndpointType.ps1`).
   Webpack writes a module's bundle to `modules/<Module>/dist/`; `Build-Module.ps1` copies it into `output/`.
   `Get-ThirdPartyNotice.ps1` writes `THIRD-PARTY-NOTICES.txt` from the lock file and stops when a

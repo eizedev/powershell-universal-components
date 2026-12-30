@@ -106,6 +106,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2   # the first parent, which the audit compares with
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -118,17 +119,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm test
       - name: Audit
-        # every lock file: the repository's, each module's and the site's. All are read before it fails.
-        # A high advisory, also in a build-time package, turns main red and so holds back every release
-        if: ${{ !cancelled() }}
-        run: |
-          status=0
-          for lock in $(git ls-files '*package-lock.json'); do
-            echo "::group::$lock"
-            npm audit --audit-level=high --prefix "$(dirname "$lock")" || status=1
-            echo "::endgroup::"
-          done
-          exit "$status"
+        # only what this pull request brings in or releases: a weakness that becomes known elsewhere holds up no
+        # other work. audit.yml looks at every lock file once a day, release.yml at the module it releases
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node build/audit.js --changed
       # The growth guards (build/growth.js): a ratchet on build/growth-baseline.json, one step each so
       # a red step names its guard, and each runs when an earlier step failed. The powershell guard
       # uses the runner's pwsh.
