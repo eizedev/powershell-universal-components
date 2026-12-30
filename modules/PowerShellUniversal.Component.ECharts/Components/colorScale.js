@@ -32,7 +32,7 @@ const ascending = ({ min, max }) => [Number(min), Number(max)].sort((a, b) => a 
 // the colours of a visualMap or of a theme's visualMap part, from low to high: inRange, or ECharts' older "color", high first
 export function rangeColors(visualMap) {
     const range = visualMap && visualMap.inRange && visualMap.inRange.color;
-    if (Array.isArray(range)) return range;
+    if (range) return [range].flat();
     return visualMap && Array.isArray(visualMap.color) ? [...visualMap.color].reverse() : undefined;
 }
 
@@ -44,39 +44,38 @@ function askedColors({ colorScale, colorScaleMidpoint }, visualMap, colors) {
     // a midpoint without a scale: the page's own colours where it sets them, else blue to red
     const named = colorScale ? colors.scales[String(colorScale).toLowerCase()] : colors.midpointScale;
     // one colour from light to strong has no middle
-    return midpoint === undefined || named === colors.scales.blue ? named : around(named, midpoint, ...ascending(visualMap));
+    return midpoint === undefined || named === colors.scales.blue || !ascending(visualMap).every(Number.isFinite) ? named : around(named, midpoint, ...ascending(visualMap));
 }
 
 // a scale in steps: each of its pieces has one colour
 const isStepped = (visualMap) => Boolean(visualMap.type === "piecewise" || visualMap.pieces || visualMap.categories);
 
-// an odd number of colours has one in the middle: a grey one would look like the stripes behind a cell without a value
-const hasMiddle = (colors) => Array.isArray(colors) && colors.length > 2 && colors.length % 2 === 1;
-
 /*
  * The first visualMap of a finished option (-Options is merged in, and may set another range) with the
  * colours the chart asks for. Colours in -Options stay. A value the reader leaves out with the handles goes
  * with its text, whose colour is chosen for the cell; the bar outside the handles stays. Where -Options or the
- * theme says how such values look, that stays. colors: themes.js chartColors.
+ * theme says how such values look, that stays. An opacity becomes one of the colour: ECharts would fade the text
+ * with the cell. colors: themes.js chartColors.
  */
 function finishedScale(visualMap, props, colors) {
     const color = rangeColors(visualMap) ? undefined : askedColors(props, visualMap, colors);
-    const own = visualMap.outOfRange || (colors.themeScale && colors.themeScale.outOfRange) || isStepped(visualMap);
+    const { opacity, ...range } = { ...visualMap.inRange, ...(color && { color }) };
+    if (opacity !== undefined) range.colorAlpha ??= opacity;
+    // pieces keep ECharts' look of the values between them; a category that is not named has none to keep
+    const own = visualMap.outOfRange || (colors.themeScale && colors.themeScale.outOfRange) || (isStepped(visualMap) && !visualMap.categories);
     return {
         ...visualMap,
-        ...(color && { inRange: { ...visualMap.inRange, color } }),
+        ...(Object.keys(range).length && { inRange: range }),
         ...(!own && { outOfRange: { opacity: 0 }, controller: { outOfRange: { opacity: 1, color: colors.axis }, ...visualMap.controller } })
     };
 }
 
-// a finished heatmap or calendar option with its colour scale, and stripes behind the cells where they cannot be mistaken
+// a finished heatmap or calendar option with its colour scale
 export function withColorScale(option, props, colors) {
     const maps = [option.visualMap].flat();
     if (!maps[0]) return option;
     const scale = finishedScale(maps[0], props, colors);
-    const striped = (axis) => axis && { ...axis, splitArea: { show: !hasMiddle(rangeColors(scale) || colors.scale), ...axis.splitArea } };
-    const axes = option.xAxis && option.yAxis ? Object.fromEntries(["xAxis", "yAxis"].map((k) => [k, Array.isArray(option[k]) ? option[k].map(striped) : striped(option[k])])) : {};
-    return { ...option, ...axes, visualMap: Array.isArray(option.visualMap) ? [scale, ...maps.slice(1)] : scale };
+    return { ...option, visualMap: Array.isArray(option.visualMap) ? [scale, ...maps.slice(1)] : scale };
 }
 
 // a visualMap's number or pair of numbers (opacity, lightness ...) at a share of the scale; undefined when it has none

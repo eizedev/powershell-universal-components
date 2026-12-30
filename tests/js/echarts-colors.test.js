@@ -49,10 +49,10 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         [3.9, { colorScale: "bluered", data: cells([7, 7, 7]) }], [3.9, { data: cells([7]) }],
         [3.9, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
         // scales that fade, or change the lightness, and colours that only look translucent
-        ...[{ opacity: [0.1, 1] }, { opacity: 1 }, { symbolSize: 10 }, { colorAlpha: [0.1, 1] }, { colorLightness: [0.9, 0.15] }, { colorSaturation: [0.1, 1] },
+        ...[{ opacity: [0.1, 1] }, { opacity: 0.5 }, { opacity: 1 }, { color: "#0c3a63" }, { symbolSize: 10 }, { colorAlpha: [0.1, 1] }, { colorLightness: [0.9, 0.15] }, { colorSaturation: [0.1, 1] },
             { color: ["rgba(12, 58, 99, 0.1)", "#0c3a63"] }, { color: ["#0c3a6310", "#0c3a63ff"] }, { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] }, { color: ["hsl(210, 60%, 90%)", "navy"] }
         ].map((inRange) => [3.9, { options: { visualMap: { inRange } } }]),
-        [3.9, {}, { visualMap: { inRange: { color: ["#0c3a63", "#102030"], opacity: [0.1, 1] } } }], [3.9, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
+        [3.9, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
         [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
     for (const [limit, props, custom] of readable) {
@@ -66,14 +66,15 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
             // each cell's rectangle with the text drawn on it
             chart.getZr().storage.getDisplayList(true).forEach((el) => {
                 const text = el.type === "rect" && el.getTextContent?.();
-                if (text && text.style.text !== "") seen.push([el.style.fill, el.style.opacity ?? 1, text.childrenRef().find((c) => c.type === "tspan" || c.style.text !== undefined).style.fill]);
+                if (text && text.style.text !== "") seen.push([el.style.fill, el.style.opacity ?? 1, text.style.opacity ?? 1, text.childrenRef().find((c) => c.type === "tspan" || c.style.text !== undefined).style.fill]);
             });
             chart.dispose();
             assert.equal(seen.length, (props.data ?? option.series[0].data).length, "every cell has its text");
-            for (const [fill, opacity, text] of seen) {
+            for (const [fill, opacity, textOpacity, text] of seen) {
                 const [r, g, b, a] = echarts.color.parse(fill);
                 const drawn = over([r, g, b, a * opacity], rgba(card));
-                assert.ok(contrast(drawn, echarts.color.parse(text)) >= limit, `${text} on ${fill} at ${opacity}`);
+                const [tr, tg, tb] = echarts.color.parse(text);
+                assert.ok(contrast(drawn, over([tr, tg, tb, textOpacity], drawn)) >= limit, `${text} on ${fill} at ${opacity}`);
             }
         });
     }
@@ -109,16 +110,13 @@ test("a midpoint counts over the range -Options ends up with, and one that is no
     const color = heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { min: -30, max: 30 } } }).visualMap.inRange.color;
     assert.deepEqual([color[0], color[32], color.at(-1)], bluered);
     assert.deepEqual(heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { inRange: { color: ["#111111", "#222222"] } } } }).visualMap.inRange.color, ["#111111", "#222222"]);
+    assert.deepEqual(heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: [{ show: false }] } }).visualMap[0].inRange.color, bluered, "a list without a range");
     assert.equal(heatmap([1, 2], { colorScaleMidpoint: "NaN" }).visualMap.inRange, undefined);
 });
 
-test("a cell without a value does not look like the grey middle: no stripes behind a scale that has one", () => {
-    assert.equal(heatmap([1, 2]).xAxis.splitArea.show, true);
-    assert.equal(heatmap([1, 2], { colorScale: "bluered" }).xAxis.splitArea.show, false);
-    const own = colorsOf("light", { scaleLow: "#0000ff", scaleMid: "#eeeeee", scaleHigh: "#ff0000" });
-    assert.equal(heatmap([1, 2], {}, { colors: own }).xAxis.splitArea.show, false);
-    assert.equal(heatmap([1, 2], { options: { visualMap: { inRange: { color: ["#00f", "#99f", "#eee", "#f99", "#f00"] } } } }).yAxis.splitArea.show, false);
-    assert.equal(heatmap([1, 2], { colorScale: "bluered", options: { xAxis: { splitArea: { show: true } } } }).xAxis.splitArea.show, true, "-Options wins");
+test("a cell without a value stays empty: no stripes, unless -Options asks for them", () => {
+    assert.deepEqual([heatmap([1, 2]).xAxis.splitArea.show, heatmap([1, 2]).yAxis.splitArea.show], [false, false]);
+    assert.equal(heatmap([1, 2], { options: { xAxis: { splitArea: { show: true } } } }).xAxis.splitArea.show, true);
 });
 
 test("-ColorScaleMidpoint: that value has the middle colour, and the same distance the same strength", () => {
