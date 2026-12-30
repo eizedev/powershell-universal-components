@@ -73,6 +73,12 @@ Then, depending on what you changed:
 
 ## Dependencies
 
+- A package new to this repository starts with its newest stable version, also when that is a new major
+  version. Look it up when you add it.
+- Before you build on it, search the library's issues, release notes and documentation for known problems
+  in that version: a security hole, or a defect that breaks something the module needs. Only such a
+  problem, or a limit of PSU such as React 18, is a reason for an older version. The pull request names it.
+- Dependabot proposes an update once it is seven days old. An update you make yourself can be newer.
 - Check the licence of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced. Maintainers check the same for every
