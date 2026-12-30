@@ -224,6 +224,61 @@ function labelLive(el) {
     el.before(label);
 }
 
+// a link to a heading (/try/#pivot) lands there before the examples above it are drawn, and each one that grows
+// pushes the heading down: keep it in place until all are drawn or the reader scrolls, clicks or types. The address
+// is read once, as the site changes it to the heading in view while the page moves
+const SETTLED = 2000;
+let linkedHeading = null;
+let settling = null;
+function alignLinkedHeading() {
+    if (!linkedHeading?.isConnected) return false;
+    linkedHeading.scrollIntoView({ behavior: "instant" });
+    return true;
+}
+const pageSize = new ResizeObserver(() => {
+    alignLinkedHeading();
+    if (settling) releaseWhenSettled();
+});
+
+// the components are there: the last ones may still grow, so the page has to keep its size for a moment
+function releaseWhenSettled() {
+    clearTimeout(settling);
+    settling = setTimeout(releaseLinkedHeading, SETTLED);
+}
+
+function releaseLinkedHeading() {
+    linkedHeading = null;
+    clearTimeout(settling);
+    settling = null;
+    pageSize.disconnect();
+}
+
+function holdLinkedHeading() {
+    releaseLinkedHeading();
+    // compared as the address writes it, as a hand-written one such as #100% cannot be decoded
+    linkedHeading = [...document.querySelectorAll("[id]")].find((e) => `#${encodeURIComponent(e.id)}` === window.location.hash);
+    if (linkedHeading) pageSize.observe(document.body);
+}
+
+// the Gantt chart moves the focus to the selected task, and the browser scrolls the page there. No reader
+// clicked, so the page and the focus stay where they were
+function keepPlace(el) {
+    const { scrollX, scrollY } = window;
+    const focused = document.activeElement;
+    const stop = new AbortController();
+    el.addEventListener("focusin", ({ target }) => {
+        stop.abort();
+        requestAnimationFrame(() => {
+            target.blur();
+            focused?.focus({ preventScroll: true });
+            if (!alignLinkedHeading()) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        });
+    }, { signal: stop.signal });
+    // the chart takes the focus at once; from then on, or from the reader's own click or key, it is theirs
+    setTimeout(() => stop.abort(), SETTLED);
+    for (const input of ["pointerdown", "keydown"]) window.addEventListener(input, () => stop.abort(), { capture: true, signal: stop.signal });
+}
+
 // data-select="<title>" (the Try it live page): the calendar or the Gantt chart opens with that event or task
 // selected, so its panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
 function selectOnOpen(el) {
@@ -236,6 +291,7 @@ function selectOnOpen(el) {
         const event = pick();
         if (event) {
             observer.disconnect();
+            keepPlace(el);
             event.click();
         }
     });
@@ -284,11 +340,18 @@ function scan() {
             roots.delete(el);
         }
     }
-    document.querySelectorAll(".psu-example[data-example]").forEach(mount);
+    const added = [...document.querySelectorAll(".psu-example[data-example]")].filter((el) => !roots.has(el));
+    // a change that adds no example must not start the release of the heading
+    if (added.length > 0) {
+        holdLinkedHeading();
+        const held = linkedHeading;
+        Promise.all(added.map(mount)).then(() => held && held === linkedHeading && releaseWhenSettled());
+    }
 }
 
 function start() {
     syncTheme();
+    for (const input of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(input, releaseLinkedHeading, { capture: true, passive: true });
     new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     scan();

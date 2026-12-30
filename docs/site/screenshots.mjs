@@ -18,7 +18,7 @@
 //
 //   PSU_ECHARTS_DEMO_URL=https://psu.example.com/echarts node docs/site/screenshots.mjs
 //
-// The charts of the README and the start page (screenshot-highlights-*, screenshot-job-details-*): set
+// The charts of the start page (screenshot-highlights-*, screenshot-job-details-*): set
 // PSU_ECHARTS_HIGHLIGHTS_URL to an app with the ECharts module's examples/highlights.ps1. Only those are taken then:
 //
 //   PSU_ECHARTS_HIGHLIGHTS_URL=https://psu.example.com/highlights node docs/site/screenshots.mjs
@@ -28,8 +28,8 @@
 //
 //   PSU_EVENTCALENDAR_DEMO_URL=https://psu.example.com/calendar node docs/site/screenshots.mjs
 //
-// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*) and its forms alone for the README
-// and the start page (survey-form-*): set PSU_SURVEY_DEMO_URL to the
+// The Survey showcase app's pages for docs/survey/demo.md (survey-showcase-*) and its forms alone for
+// the start page (survey-form-*): set PSU_SURVEY_DEMO_URL to the
 // app on a PSU instance (New-UDSurveyShowcase). Only those are taken then:
 //
 //   PSU_SURVEY_DEMO_URL=https://psu.example.com/survey node docs/site/screenshots.mjs
@@ -395,7 +395,7 @@ const SURVEY_SHOTS = [
     ["incident", "survey-showcase-incident", severeIncident],
 ];
 
-// the forms alone, without the page and its code around them, for the README and the start page
+// the forms alone, without the page and its code around them, for the start page
 const SURVEY_FORMS = [
     ["order", "survey-form-order", twoServers],
     ["incident", "survey-form-incident", severeIncident],

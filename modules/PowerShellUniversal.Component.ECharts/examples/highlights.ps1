@@ -1,5 +1,5 @@
 # Three charts that say more than their bars and slices, with generated data. Deploy as an app's script; the
-# README screenshots assets/screenshot-highlights-*.png and screenshot-job-details-*.png show this app.
+# The start page's screenshots assets/screenshot-highlights-*.png and screenshot-job-details-*.png show this app.
 # the label of the average at the start of its line, where the bars are lower
 $labelAtStart = @{ series = @(@{ markLine = @{ label = @{ position = 'insideStartTop' } } }) }
 $colors = @{ Success = '#43a047'; Warning = '#fb8c00'; Failed = '#e53935' }
