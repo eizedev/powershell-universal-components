@@ -149,10 +149,10 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
 - Every package is pinned to an exact version with a lock file; chart libraries have been hijacked on npm
   (`echarts-for-react`, May 2026). Prefer a small own wrapper over a wrapper package.
 - Light and dark mode follow `<html data-theme>`; every visible colour must work on both.
-- The README shows a film of most modules. Its pictures show what the film does not.
+- The README shows a film of most modules, and pictures. What each has to show: [the module standard](docs/development/module-standard.md#9-complete-when-it-ships).
 - Showcase screenshots are the whole window of the showcase app on PSU, light and dark. `pivot-weather-*`,
-  `pivot-rows-*`, `perspective-*`, `survey-form-*`, `media-carousel-*`, `media-video-*` and `gantt-*` (except
-  `gantt-showcase-*`) show the component alone, cut out without the page around it. How each picture is made:
+  `pivot-rows-*`, `perspective-*`, `survey-form-*`, `media-carousel-*`, `media-video-*`,
+  `media-compare-*` and `gantt-*` (except `gantt-showcase-*`) show the component alone, cut out without the page around it. How each picture is made:
   [Development](docs/development/index.md#this-site).
 - PowerShell: approved verbs, advanced functions with comment-based help, ASCII-only `.ps1`/`.psm1`.
   - In a split module, a helper that needs many of a public command's parameters gets its

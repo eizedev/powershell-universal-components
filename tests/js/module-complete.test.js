@@ -23,6 +23,7 @@ const MODULES = files.list("modules/").filter((name) => existsSync(new URL(`modu
  * when it is there; a new one needs a maintainer.
  */
 const KNOWN = {
+    // pictures are enough for these two for now
     Barcode: ["a film for light and dark in its README section"],
     Perspective: ["a demo module", "a film for light and dark in its README section", "a themes page"],
 };
@@ -109,6 +110,6 @@ test("each film of the README has its scene and its app", () => {
 
 for (const name of MODULES) {
     test(`${name}: readers find its pages, live examples, film, pictures and demo`, () => {
-        assert.deepEqual(missing(name, files).sort(), [...(KNOWN[name] ?? [])].sort(), "add what is missing (docs/development/module-standard.md, Complete when it ships), or take a part that is there now out of KNOWN. Only a maintainer adds one to it");
+        assert.deepEqual(missing(name, files).sort(), [...(KNOWN[name] ?? [])].sort(), "add what is missing (docs/development/module-standard.md, Complete when it ships), or take a part that is there now out of KNOWN. Only a maintainer adds one to it. A film is " + filmOf(name.toLowerCase()).join(" and ") + ", both animated");
     });
 }

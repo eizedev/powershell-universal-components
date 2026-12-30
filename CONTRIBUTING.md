@@ -77,7 +77,8 @@ Then, depending on what you changed:
   version. Look it up when you add it.
 - Before you build on it, search the library's issues, release notes and documentation for known problems
   in that version: a security hole, or a defect that breaks something the module needs. Only such a
-  problem, or a limit of PSU such as React 18, is a reason for an older version. The pull request names it.
+  problem, another rule of this section or a limit of PSU such as React 18 is a reason for an older version.
+  The pull request names it.
 - Dependabot proposes an update once it is seven days old. An update you make yourself can be newer.
 - Check the licence of every library you add: permissive (MIT, Apache-2.0, BSD) and free for companies.
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
@@ -104,6 +105,8 @@ enters both in the build matrix and the forms. A new module needs:
   templates (`tests/js/issue-forms.test.js` checks the choice)
 - its pages in `nav` and in one `llmstxt` section of `zensical.toml`
 - a link on the docs start page and in the root README
+- a film in the root README, with its app in `examples/` and its scene in `docs/site/films/scenes.mjs`
+  ([how to record it](docs/development/index.md#this-site)). If you cannot record it, say so in the pull request
 
 ## Releasing a module
 

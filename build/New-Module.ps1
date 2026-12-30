@@ -120,7 +120,7 @@ Created modules/$module and modules/$module.Demo. Next:
 1. Write modules/$module/library.json: what the library can do and what becomes a parameter. A maintainer picks from it.
 2. Add the library to package.json: its newest stable version, pinned, after a look at its known problems (CONTRIBUTING.md, Dependencies). Put it in the place of the list in Components/$Name.jsx.
 3. Work through docs/development/module-standard.md and keep modules/$module/standard.json up to date.
-4. Write docs/$($Name.ToLowerInvariant())/index.md and docs/$($Name.ToLowerInvariant())/demo.md, which the manifests link, with their entries in zensical.toml. Add themes.md, live examples there and in docs/try.md, a picture for light and dark on the start page and in the README, a film in the README, and the tests. tests/js/module-complete.test.js names what is missing.
+4. Write docs/$($Name.ToLowerInvariant())/index.md and docs/$($Name.ToLowerInvariant())/demo.md, which the manifests link, with their entries in zensical.toml. Add themes.md, live examples there and in docs/try.md, a picture for light and dark on the start page and in the README, a film in the README with its app in examples/ and its scene in docs/site/films/scenes.mjs, and the tests. tests/js/module-complete.test.js names what is missing.
 5. Ask a maintainer for the label "$($Name.ToLowerInvariant())".
 Check with: npm run standard -- $Name; npm test; ./build/Build-Module.ps1 -Module $module
 and Invoke-Pester -Path tests/powershell/ModuleManifests.Tests.ps1, which fails until the pages exist.
