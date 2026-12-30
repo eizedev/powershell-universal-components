@@ -105,3 +105,9 @@ test("the check of the status colours finds a new name, a changed shared value a
 .x { --psu-default-x-status-bad: var(--psu-default-x-type-3); /* own: a reason */ --psu-default-media-failed: red; --udx-slow: var(--y, #ffaa00); --udx-ok: var(--psu-default-x-status-good); }`;
     assert.deepEqual(ownStatus(text), ["x-status-bad", "media-failed", "udx-slow"]);
 });
+
+test("the calendar's run history takes the shared status colours", () => {
+    const { text } = files.find(({ path }) => path.endsWith("/eventcalendar.css"));
+    const last = Object.fromEntries(declarations(text).filter(({ prop }) => /^--udec-history-(slow|failed)$/.test(prop)).map(({ prop, value }) => [prop, /(--psu-default-[\w-]+)\)+$/.exec(value)?.[1]]));
+    assert.deepEqual(last, { "--udec-history-slow": "--psu-default-calendar-status-warning", "--udec-history-failed": "--psu-default-calendar-status-bad" });
+});
