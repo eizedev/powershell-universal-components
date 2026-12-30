@@ -422,8 +422,9 @@ test("Pivot: -NoUnchangedCsv leaves one CSV entry in Export, the one guarded aga
     await openPage(page, "/pivot/readers/");
     const report = page.locator('[data-example="csv-for-excel-only"] .pk-root');
     await report.locator("[data-testid=export]").click();
-    await expect(page.locator("[data-testid=export-csv]")).toContainText("Table as CSV (.csv)");
-    await expect(page.locator("[data-testid=export-csv-unchanged]")).toHaveCount(0);
+    await expect(page.locator("[data-testid=export-csv]")).toHaveText(/^CSV \(\.csv\)/);
+    // neither a second entry nor a level that could hold one
+    await expect(page.locator("[data-testid=export-csv-unchanged], [data-testid=topic-csv]")).toHaveCount(0);
     const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-csv]").click()]);
     const text = readFileSync(await csv.path(), "utf8");
     expect(text).toContain("'=1+1");
@@ -442,22 +443,27 @@ test("Pivot: -ExportData offers Source data with the columns of -ExportDataColum
     await expect(report.locator(".pk-field-list")).toContainText("Lead hours");
     await expect(report.locator(".pk-field-list")).not.toContainText("Customer");
 
-    // Export, Source data: every row, the named columns in their order; its explanation names them
-    await report.locator("[data-testid=export]").click();
+    // Export, Source data: every row, the named columns in their order; its explanation names them.
+    // Its entries stand one level down, under All rows
+    const openSourceData = async () => {
+        await report.locator("[data-testid=export]").click();
+        await page.getByTestId("topic-data").click();
+    };
+    await openSourceData();
     await page.locator("[data-testid=setting-info-exportDataCsv]").click();
     await expect(page.getByText("with these columns only: Ticket, Team.").filter({ visible: true })).toBeVisible();
-    await page.keyboard.press("Escape");
-    if (!(await page.locator("[data-testid=export-data-csv]").isVisible())) await report.locator("[data-testid=export]").click();
+    // the same button closes the explanation again
+    await page.locator("[data-testid=setting-info-exportDataCsv]").click();
     const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv]").click()]);
     const lines = (await text(csv)).trim().split(/\r?\n/);
     expect(lines[0]).toBe("Ticket,Team");
     expect(lines).toHaveLength(251);
     // the same rows unchanged, for other programs: a file of its own
-    await report.locator("[data-testid=export]").click();
+    await openSourceData();
     const [unchanged] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-csv-unchanged]").click()]);
     expect(unchanged.suggestedFilename()).toMatch(/-data-unchanged\.csv$/);
     expect((await text(unchanged)).trim().split(/\r?\n/)).toHaveLength(251);
-    await report.locator("[data-testid=export]").click();
+    await openSourceData();
     const [json] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-data-json]").click()]);
     const rows = JSON.parse(await text(json));
     expect(rows).toHaveLength(250);
