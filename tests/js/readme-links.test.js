@@ -44,7 +44,7 @@ function pictureLinks(text) {
     const pictures = text.matchAll(/(?:<a\s[^>]*href="([^"]*)"[^>]*>\s*)?<picture>([\s\S]*?)<\/picture>/g);
     return [...pictures]
         .map(([, href = "", picture]) => ({ href, src: /<img\s[^>]*?\bsrc="([^"]+)"/.exec(picture)?.[1] ?? "" }))
-        .filter(({ src }) => src.endsWith(".png"));
+        .filter(({ src }) => /\.(png|webp)$/.test(src));
 }
 
 const siteCopy = (src) => `${siteUrl()}/${src.startsWith("docs/") ? src.slice("docs/".length) : src.replace("assets/", "assets/images/")}`;

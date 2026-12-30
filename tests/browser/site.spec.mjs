@@ -155,6 +155,35 @@ test("Try it live: one live example per module, in module order, the calendar wi
     expect(hidden).toBeLessThanOrEqual(0);
 });
 
+test("Try it live: a link to a module ends at its heading once every example is drawn, and lets the reader scroll away", async ({ page }) => {
+    for (const id of ["pivot", "survey", "barcode"]) {
+        await page.goto("about:blank");
+        await page.goto(`/try/#${id}`);
+        await expect.poll(() => page.locator(".psu-example").evaluateAll((all) => all.filter((e) => e.offsetHeight < 50).length), { timeout: 30000 }).toBe(0);
+        await page.waitForLoadState("networkidle");
+        const heading = page.locator(`h2#${id}`);
+        await expect(heading).toBeInViewport();
+        // below the site's header, or as far down as the page goes
+        const place = () => heading.evaluate((h) => ({ top: h.getBoundingClientRect().top, end: window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 }));
+        await expect.poll(async () => { const { top, end } = await place(); return top >= 0 && (top < 150 || end); }).toBe(true);
+    }
+    // without a heading in the address the page stays at its top, though a task of the Gantt chart is selected
+    await page.goto("about:blank");
+    await page.goto("/try/");
+    await expect(page.locator(".psu-example .udgt .wx-table .wx-selected").first()).toBeAttached({ timeout: 30000 });
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goto("about:blank");
+    await openPage(page, "/try/#pivot");
+    await page.waitForLoadState("networkidle");
+    await page.mouse.move(20, 400);
+    await page.mouse.wheel(0, -10000);
+    await expect(page.locator("h2#echarts")).toBeInViewport();
+    await page.locator(".psu-example").last().evaluate((el) => { el.style.minHeight = "3000px"; });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(page.locator("h2#echarts")).toBeInViewport();
+});
+
 test("Try it live: the examples show the same English texts in a German browser", async ({ browser }) => {
     // every text and name of the components' own controls, inside their shadow roots too
     const texts = async (locale) => {

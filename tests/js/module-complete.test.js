@@ -19,8 +19,8 @@ const KNOWN = { Perspective: ["a demo module", "a themes page"] };
 /** The section of a page that links to the module, from its heading to the next one of the same or a higher level. */
 const sectionOf = (text, level, link) => text.split(new RegExp(`^(?=#{2,${level}} )`, "m")).find((section) => section.startsWith(`${"#".repeat(level)} `) && section.includes(link)) ?? "";
 /** Whether the section shows a picture for both themes that exists: the site copies those of assets/ to docs/assets/images/. */
-const inBothThemes = (section, exists) => [...section.matchAll(/(?:\]\(|src(?:set)?=")([\w/.-]+)-dark\.png/g)].some(([, name]) =>
-    section.includes(`${name}-light.png`) && ["-dark.png", "-light.png"].every((end) => exists(name.split("/").pop() + end)));
+const inBothThemes = (section, exists) => [...section.matchAll(/(?:\]\(|src(?:set)?=")([\w/.-]+)-dark\.(png|webp)/g)].some(([, name, type]) =>
+    section.includes(`${name}-light.${type}`) && ["dark", "light"].every((theme) => exists(`${name.split("/").pop()}-${theme}.${type}`)));
 
 /**
  * The parts a module lacks.
@@ -30,7 +30,7 @@ const inBothThemes = (section, exists) => [...section.matchAll(/(?:\]\(|src(?:se
 function missing(name, { read, list }) {
     const folder = name.toLowerCase();
     const pages = list(`docs/${folder}/`).filter((page) => page.endsWith(".md"));
-    const exists = (picture) => ["assets/", "docs/assets/"].some((path) => list(path).includes(picture));
+    const exists = (picture) => ["assets/", "docs/assets/", "docs/assets/readme/"].some((path) => list(path).includes(picture));
     const parts = {
         "a start page in docs/": pages.includes("index.md"),
         "a themes page": pages.includes("themes.md"),

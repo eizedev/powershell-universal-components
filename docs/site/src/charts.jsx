@@ -224,6 +224,46 @@ function labelLive(el) {
     el.before(label);
 }
 
+// a link to a heading (/try/#pivot) lands there before the examples above it are drawn, and each one that grows
+// pushes the heading down: keep it in place until the reader scrolls, clicks or types. The address is read once,
+// as the site changes it to the heading in view while the page moves
+let linkedHeading = null;
+function alignLinkedHeading() {
+    if (!linkedHeading?.isConnected) return false;
+    linkedHeading.scrollIntoView({ behavior: "instant" });
+    return true;
+}
+const pageSize = new ResizeObserver(alignLinkedHeading);
+
+function releaseLinkedHeading() {
+    linkedHeading = null;
+    pageSize.disconnect();
+}
+
+function holdLinkedHeading() {
+    releaseLinkedHeading();
+    linkedHeading = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (linkedHeading) pageSize.observe(document.body);
+}
+
+// the Gantt chart moves the focus to the selected task, and the browser scrolls the page there. No reader
+// clicked, so the page and the focus stay where they were
+function keepPlace(el) {
+    const { scrollX, scrollY } = window;
+    const focused = document.activeElement;
+    const stop = new AbortController();
+    el.addEventListener("focusin", ({ target }) => {
+        stop.abort();
+        requestAnimationFrame(() => {
+            target.blur();
+            focused?.focus({ preventScroll: true });
+            if (!alignLinkedHeading()) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+        });
+    }, { signal: stop.signal });
+    // from the reader's own click or key on, the focus is theirs
+    for (const input of ["pointerdown", "keydown"]) window.addEventListener(input, () => stop.abort(), { capture: true, signal: stop.signal });
+}
+
 // data-select="<title>" (the Try it live page): the calendar or the Gantt chart opens with that event or task
 // selected, so its panel shows an answer rather than "Select an event"; a reader's click, as PSU has no parameter for it
 function selectOnOpen(el) {
@@ -236,6 +276,7 @@ function selectOnOpen(el) {
         const event = pick();
         if (event) {
             observer.disconnect();
+            keepPlace(el);
             event.click();
         }
     });
@@ -284,11 +325,16 @@ function scan() {
             roots.delete(el);
         }
     }
-    document.querySelectorAll(".psu-example[data-example]").forEach(mount);
+    const added = [...document.querySelectorAll(".psu-example[data-example]")].filter((el) => !roots.has(el));
+    if (added.length > 0) {
+        holdLinkedHeading();
+    }
+    added.forEach(mount);
 }
 
 function start() {
     syncTheme();
+    for (const input of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(input, releaseLinkedHeading, { capture: true, passive: true });
     new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     scan();

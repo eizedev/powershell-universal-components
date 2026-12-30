@@ -6,7 +6,8 @@ description: "Install and first steps with the PowerShell Universal component mo
 
 ## Install
 
-From the PowerShell Gallery, on the PSU server:
+In the PSU admin console: open **Manage > Modules > Discover**, search for `PowerShellUniversal.Component`
+and click **Install** at each module you want. Or on the server, from the PowerShell Gallery:
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.ECharts

@@ -66,6 +66,22 @@ New-UDEChart -Data $byTeam -Type bar -X Team -Y Tickets -GroupBy Priority -Stack
 }
 ```
 
+A selected range that filters a table. The reader clicks the selection button of the toolbox and drags across
+the days; the table below then shows only their tickets:
+
+```powershell
+New-UDEChart -Data $perDay -Type bar -X Day -Y Tickets -Brush -OnSelect {
+    $Session:From = $EventData.from
+    $Session:To = $EventData.to
+    Sync-UDElement -Id 'tickets-of-range'
+}
+New-UDDynamic -Id 'tickets-of-range' -Content {
+    # $days: the days in the order of the axis. Without a range: all of them
+    $range = if ($Session:From) { $days[$days.IndexOf($Session:From)..$days.IndexOf($Session:To)] } else { $days }
+    New-UDTable -Data @($tickets | Where-Object Day -In $range)
+}
+```
+
 A click on a job of a gantt chart that opens a window with its last runs:
 
 ```powershell
