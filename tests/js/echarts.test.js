@@ -854,8 +854,8 @@ test("corporate design: CSS tokens and a custom theme over the module's theme", 
     const css = { "--psu-chart-1": "#003366", "--psu-chart-3": "#ff6600", "--psu-chart-text": "#111111" };
     const tokens = readCssTokens((name) => css[name] || "");
     const t = themeObject("light", { text: "#999999" }, undefined, tokens);
-    assert.deepEqual(t.color.slice(0, 3), ["#003366", "#b6d634", "#ff6600"], "CSS colours replace their positions, the others stay");
-    assert.equal(t.color.length, 9);
+    assert.deepEqual(t.color.slice(0, 3), ["#003366", "#d97d00", "#ff6600"], "CSS colours replace their positions, the others stay");
+    assert.equal(t.color.length, 12);
     assert.equal(t.textStyle.color, "#111111", "CSS text colour wins over the page's");
     const custom = { color: ["#123456"], title: { textStyle: { fontWeight: "bold" } } };
     const c = themeObject("dark", {}, custom, {});

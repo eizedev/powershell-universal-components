@@ -15,3 +15,21 @@ description: "Heatmaps and calendars with New-UDEChart: two category columns and
 
 --8<-- "examples/calendar.md"
 
+## Colours { #colours }
+
+| `-ColorScale` | For |
+| --- | --- |
+| `Blue` (default) | amounts, from few to many: tickets per hour |
+| `BlueRed` | values with two directions: temperatures |
+| `BlueOrange` | the same, where red would look like an error: over or under the plan |
+
+`BlueRed` and `BlueOrange` have a neutral colour in the middle. It is halfway between the lowest and the
+highest value, until `-ColorScaleMidpoint` says which value is neutral. The same distance from that value has
+the same strength on both sides. `-ColorScaleMidpoint` alone uses `BlueRed`.
+
+--8<-- "examples/a-neutral-temperature.md"
+
+`-DataLabels` writes the values into the cells of a heatmap, in the text colour that contrasts more with each
+cell. An app's stylesheet sets other default colours ([Themes](themes.md#properties)), and `-Options` any
+`visualMap` of ECharts, for example fixed steps.
+

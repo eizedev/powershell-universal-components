@@ -29,7 +29,7 @@ function Get-UDEChartOptionalProp {
     $asGiven = @(
         'X', 'Y', 'GroupBy', 'Value', 'Path', 'Source', 'Target', 'Open', 'Close', 'Low', 'High', 'Volume',
         'Totals', 'Title', 'Subtitle', 'Width', 'ClassName', 'Style', 'Palette', 'Format', 'LabelFormat',
-        'XFormat', 'Locale', 'XTitle', 'YTitle', 'SecondaryY', 'SecondaryTitle', 'Min', 'Max', 'YMin',
+        'XFormat', 'Locale', 'XTitle', 'YTitle', 'SecondaryY', 'SecondaryTitle', 'Min', 'Max', 'ColorScaleMidpoint', 'YMin',
         'YMax', 'Bins', 'MarkLine', 'NegativeColor', 'PositiveColor', 'ExportColumns', 'EventColumns',
         'ExportFileName', 'Group', 'Options', 'Breaks', 'YBreaks', 'Facet', 'FacetColumns', 'Start', 'End',
         'Size', 'Band', 'BandName', 'MarkArea', 'Thresholds', 'TargetGroup', 'Orient', 'Depth', 'RootName',
@@ -40,7 +40,7 @@ function Get-UDEChartOptionalProp {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = $Bound[$name] }
     }
     # choices in lower case, as the browser side takes them
-    foreach ($name in 'CellType', 'LegendType', 'Aggregate', 'Layout', 'EventStyle', 'Trend', 'Legend') {
+    foreach ($name in 'CellType', 'LegendType', 'Aggregate', 'Layout', 'EventStyle', 'Trend', 'Legend', 'ColorScale') {
         if ($Bound.ContainsKey($name)) { $props[(& $camelCase $name)] = ([string]$Bound[$name]).ToLowerInvariant() }
     }
     if ($Bound['Undirected']) { $props['directed'] = $false }

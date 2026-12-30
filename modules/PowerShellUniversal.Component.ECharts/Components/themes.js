@@ -2,6 +2,8 @@ import { parseFontSize, parseLength } from "./fonts.js";
 import { FILL_TEXT } from "./fillText.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "../../../shared/js/colorMap.js";
+import { parseColor } from "./contrast.js";
+import { rangeColors } from "./colorScale.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of
@@ -14,13 +16,24 @@ import { isColor } from "../../../shared/js/colorMap.js";
  * (-LightTheme/-DarkTheme, e.g. the JSON the ECharts theme builder downloads), merged last.
  */
 
-// the same in both modes: text on fills (the darker and the lighter choice, contrast.js), waterfall
-// steps, the shade behind bands, mark areas and axis breaks, and the error text
-const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, rise: "#3ba272", fall: "#ee6666", shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)", error: "#d32f2f" };
-// light: ECharts' own default palette (a theme without "color" would leave series without colour)
-const LIGHT = { ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", palette: ["#5070dd", "#b6d634", "#505372", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#785db0", "#3fbe95"] };
-// dark: ECharts' default palette, but its third colour (#505372, grey-violet) almost vanishes on a dark card
-const DARK = { ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", palette: ["#5070dd", "#b6d634", "#9aa0d0", "#ff994d", "#0ca8df", "#ffd10a", "#fb628b", "#a58be0", "#3fbe95"] };
+// the same in both modes: text on fills (the darker and the lighter choice, contrast.js), the shade behind
+// bands, mark areas and axis breaks, and the error text
+const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)", error: "#d32f2f" };
+/*
+ * palette: the row of colours all modules share (shared/css/base-values.css, in its order; a test compares them).
+ * rise and fall: good and bad, for waterfall steps. scales (-ColorScale): blue from few to many, which the
+ * charts take by default, and two that part at a middle colour. On a dark page few is dark and many is light.
+ */
+const LIGHT = {
+    ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", rise: "#157554", fall: "#c62828",
+    palette: ["#1771be", "#d97d00", "#00a781", "#b83186", "#933428", "#492599", "#b280d0", "#817443", "#245f4b", "#688ca0", "#74347a", "#979653"],
+    scales: { blue: ["#e6eff8", "#8bb8de", "#1771be", "#0c3a63"], blueorange: ["#1771be", "#f2f2f2", "#d97d00"], bluered: ["#1771be", "#f2f2f2", "#c8372d"] }
+};
+const DARK = {
+    ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", rise: "#31bf6a", fall: "#e53935",
+    palette: ["#71b7ff", "#ffbc82", "#2dac88", "#f881c4", "#da6134", "#8a74e5", "#e4c7f7", "#c2a300", "#49e9b8", "#688ca0", "#bf7bc5", "#8a8a57"],
+    scales: { blue: ["#24303c", "#2f5f8c", "#4c93d6", "#a9d3ff"], blueorange: ["#4c93d6", "#3a3d42", "#f09a3e"], bluered: ["#4c93d6", "#3a3d42", "#e8605a"] }
+};
 
 // sizes where the page sets no --psu-chart-* size token (shared/js/chartTokens.js): facetTitleGap is
 // the room in px between a -Facet cell's title and the top label of its value axis; endNameShare the
@@ -190,6 +203,8 @@ function themeFor(c, psu) {
     const axis = { axisLine: { lineStyle: { color: c.axis } }, axisTick: { lineStyle: { color: c.axis } }, axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.split } }, splitArea: { areaStyle: { color: ["transparent", c.split] } }, nameTextStyle: { color: c.muted } };
     return {
         color: c.palette,
+        // the cells of a heatmap or calendar without colours of its own; a theme's visualMap colours win
+        gradientColor: c.scale,
         backgroundColor: "transparent",
         textStyle: { color: text, fontFamily: psu && psu.fontFamily ? psu.fontFamily : undefined, fontSize: c.fontSize },
         title: { textStyle: { color: text }, subtextStyle: { color: c.muted } },
@@ -252,7 +267,19 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
     const customText = custom && custom.textStyle && custom.textStyle.color;
     const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
-    return { ...base, ...themeTokens(tokens), palette: own, text, textToken: tokens.text, fullscreenBackground };
+    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), palette: own, text, textToken: tokens.text, fullscreenBackground };
+}
+
+/*
+ * scale: the default colours of a heatmap's cells, from -LightTheme/-DarkTheme, else --psu-chart-scale-low,
+ * -mid and -high, else blue. midpointScale: the three colours around -ColorScaleMidpoint without -ColorScale.
+ * A token the mixing cannot read (a CSS name) counts as not set.
+ */
+function scalesOf(scales, custom, tokens) {
+    const [low, mid, high] = [tokens.scaleLow, tokens.scaleMid, tokens.scaleHigh].map((v) => (parseColor(v) ? v : undefined));
+    const own = low || mid || high ? [low || scales.blue[0], mid, high || scales.blue.at(-1)].filter(Boolean) : scales.blue;
+    const themed = custom && (rangeColors(custom.visualMap) || custom.gradientColor);
+    return { scale: Array.isArray(themed) ? themed : own, midpointScale: [low, mid, high].map((v, i) => v || scales.bluered[i]) };
 }
 
 /*

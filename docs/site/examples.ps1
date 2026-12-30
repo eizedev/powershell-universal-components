@@ -236,6 +236,13 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDEChart -Data $grid -Type heatmap -X Hour -Y Weekday -Value Tickets -Height 320px -Options @{ yAxis = @{ inverse = $true } }
         }
     }
+    @{ Section = 'Heatmaps and calendars'; Title = 'A neutral temperature'; Text = '10 degrees are neutral: colder months are blue, warmer ones red.'; Code = {
+            $months = 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+            $means = [ordered]@{ North = -4, -3, 1, 6, 12, 16, 19, 18, 13, 7, 2, -2; Centre = 1, 2, 6, 10, 15, 18, 21, 20, 16, 11, 5, 2; South = 8, 9, 12, 15, 19, 24, 27, 27, 23, 18, 13, 9 }
+            $weather = foreach ($region in $means.Keys) { foreach ($i in 0..11) { [pscustomobject]@{ Region = $region; Month = $months[$i]; Degrees = $means[$region][$i] } } }
+            New-UDEChart -Data $weather -Type heatmap -X Month -Y Region -Value Degrees -ColorScaleMidpoint 10 -DataLabels -Height 280px
+        }
+    }
     @{ Section = 'Heatmaps and calendars'; Title = 'Calendar'; Code = {
             $rng = [System.Random]::new(3)
             $days = 0..240 | ForEach-Object { [pscustomobject]@{ Date = ([datetime]'2026-03-01').AddDays($_).ToString('yyyy-MM-dd'); Changes = $rng.Next(0, 25) } }

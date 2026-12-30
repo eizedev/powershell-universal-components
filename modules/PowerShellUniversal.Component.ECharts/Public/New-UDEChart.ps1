@@ -206,6 +206,12 @@ function New-UDEChart {
         Lower bound (gauge, heatmap/calendar colour scale, radar).
     .PARAMETER Max
         Upper bound (gauge, heatmap/calendar colour scale, radar).
+    .PARAMETER ColorScale
+        Colours of a heatmap's or calendar's values. Blue (default) goes from few to many. BlueOrange and
+        BlueRed have a neutral middle, for values with two directions such as temperatures.
+    .PARAMETER ColorScaleMidpoint
+        The value with the neutral colour, e.g. 0 for deviations from a plan. Without -ColorScale it
+        uses BlueRed. Default for BlueOrange and BlueRed: halfway between the lowest and highest value.
     .PARAMETER YMin
         Lower bound of the value axis.
     .PARAMETER YMax
@@ -495,6 +501,8 @@ function New-UDEChart {
         [ValidateSet('Auto', 'Category', 'Time', 'Value')][string]$XAxisType = 'Auto',
         [Nullable[double]]$Min,
         [Nullable[double]]$Max,
+        [ValidateSet('Blue', 'BlueOrange', 'BlueRed')][string]$ColorScale,
+        [Nullable[double]]$ColorScaleMidpoint,
         [Nullable[double]]$YMin,
         [Nullable[double]]$YMax,
         [ValidateRange(1, 500)][int]$Bins,

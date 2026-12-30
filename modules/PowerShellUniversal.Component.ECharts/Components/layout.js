@@ -2,6 +2,7 @@ import { blend, textOn as contrastingText, lighten } from "./contrast.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
 import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
+import { cellFill } from "./colorScale.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -472,9 +473,33 @@ function itemLabel(series, item) {
     return own ? { ...(series.label || {}), ...own } : series.label;
 }
 
+// the values in the cells of a heatmap, on the colour the scale gives each value
+function cellLabels(s, visualMap, theme, textOn) {
+    const fillOf = s.label && s.label.show && Array.isArray(s.data) ? cellFill(visualMap, theme.scale) : undefined;
+    return fillOf ? { ...s, data: s.data.map((d) => withLabelColor(d, textOn(fillOf(list(d && d.value).at(-1))))) } : s;
+}
+
+// the names in the tiles of a treemap and the rings of a sunburst; another series stays as it is
+function treeLabels(s, pick, textOn) {
+    if (s.type !== "treemap" && s.type !== "sunburst") return s;
+    const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
+    const treeHeight = height(s.data);
+    const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
+        let fill = itemColor(n) || (depth === 1 ? pick(String(n.name ?? i)) : inherited);
+        const own = fill;
+        // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
+        // the root it adds above the data; measured: the second of two rings 25 % lighter)
+        if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lighten(inherited, ((depth - 1) / treeHeight) * 0.5);
+        // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
+        const node = withLabelColor(n, textOn(fill));
+        return n.children ? { ...node, children: walk(n.children, depth + 1, s.type === "sunburst" ? own : fill) } : node;
+    });
+    return { ...s, data: walk(s.data, 1) };
+}
+
 /*
  * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
- * sunburst rings) get the text colour with the higher contrast to that fill. The fills are the
+ * sunburst rings, heatmap cells) get the text colour with the higher contrast to that fill. The fills are the
  * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
@@ -531,24 +556,9 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        if (s.type === "treemap" || s.type === "sunburst") {
-            const pick = paletteByName(colors);
-            const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
-            const treeHeight = height(s.data);
-            const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
-                let fill = itemColor(n) || (depth === 1 ? pick(String(n.name ?? i)) : inherited);
-                const own = fill;
-                // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
-                // the root it adds above the data; measured: the second of two rings 25 % lighter)
-                if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lighten(inherited, ((depth - 1) / treeHeight) * 0.5);
-                // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
-                const node = withLabelColor(n, textOn(fill));
-                return n.children ? { ...node, children: walk(n.children, depth + 1, s.type === "sunburst" ? own : fill) } : node;
-            });
-            changed = true;
-            return { ...s, data: walk(s.data, 1) };
-        }
-        return s;
+        const labelled = s.type === "heatmap" ? cellLabels(s, list(option.visualMap)[0], theme, textOn) : treeLabels(s, paletteByName(colors), textOn);
+        changed = changed || labelled !== s;
+        return labelled;
     });
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
 }
