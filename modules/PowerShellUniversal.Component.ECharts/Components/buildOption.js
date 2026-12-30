@@ -203,5 +203,5 @@ export function buildOption(props, ctx = {}) {
         option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: 14, fill: colors.muted } };
     }
     const merged = mergeOptions(normalize(option), props.options);
-    return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors) : merged;
+    return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors, option.visualMap) : merged;
 }

@@ -3,7 +3,7 @@ import { FILL_TEXT } from "./fillText.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "../../../shared/js/colorMap.js";
 import { parseColor } from "./contrast.js";
-import { rangeColors } from "./colorScale.js";
+import { fadeColors, rangeColors } from "./colorScale.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of
@@ -199,7 +199,7 @@ function hash(text) {
 function themeFor(c, psu) {
     // a text colour from the corporate stylesheet wins over the one PSU computed for the page
     const text = c.textToken || (psu && psu.text) || c.text;
-    // splitArea: ECharts' default greys glare on a dark page (heatmap cells without a value)
+    // splitArea: ECharts' default greys glare on a dark page
     const axis = { axisLine: { lineStyle: { color: c.axis } }, axisTick: { lineStyle: { color: c.axis } }, axisLabel: { color: c.muted }, splitLine: { lineStyle: { color: c.split } }, splitArea: { areaStyle: { color: ["transparent", c.split] } }, nameTextStyle: { color: c.muted } };
     return {
         color: c.palette,
@@ -268,7 +268,13 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
     const customText = custom && custom.textStyle && custom.textStyle.color;
     const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
-    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, themeScale: custom?.visualMap, palette: own, text, textToken: tokens.text, fullscreenBackground };
+    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, themeScale: drawnScale(custom), palette: own, text, textToken: tokens.text, fullscreenBackground };
+}
+
+// the visualMap of -LightTheme/-DarkTheme as the charts draw it
+function drawnScale(custom) {
+    const visualMap = custom?.visualMap;
+    return visualMap?.inRange ? { ...visualMap, inRange: fadeColors(visualMap.inRange) } : visualMap;
 }
 
 /*
@@ -291,7 +297,9 @@ function scalesOf(scales, custom, tokens) {
  */
 export function themeObject(mode, psuTheme, custom, tokens = {}) {
     const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
-    return custom && typeof custom === "object" ? deepMerge(theme, custom) : theme;
+    if (!custom || typeof custom !== "object") return theme;
+    const visualMap = drawnScale(custom);
+    return deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
 }
 
 // the tokens the theme is made of: colours and font size; the style groups (STYLE_TOKENS) style series

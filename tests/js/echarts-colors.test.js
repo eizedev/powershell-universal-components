@@ -53,6 +53,8 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
             { color: ["rgba(12, 58, 99, 0.1)", "#0c3a63"] }, { color: ["#0c3a6310", "#0c3a63ff"] }, { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] }, { color: ["hsl(210, 60%, 90%)", "navy"] }
         ].map((inRange) => [3.9, { options: { visualMap: { inRange } } }]),
         [3.9, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
+        [3.9, {}, { visualMap: { inRange: { opacity: [0.1, 1] } } }], [3.9, { colorScale: "bluered" }, { visualMap: { inRange: { opacity: 0.4 } } }],
+        [3.9, { colorScaleMidpoint: 50, options: { visualMap: [{ show: false }] } }],
         [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
     for (const [limit, props, custom] of readable) {
@@ -110,7 +112,8 @@ test("a midpoint counts over the range -Options ends up with, and one that is no
     const color = heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { min: -30, max: 30 } } }).visualMap.inRange.color;
     assert.deepEqual([color[0], color[32], color.at(-1)], bluered);
     assert.deepEqual(heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: { inRange: { color: ["#111111", "#222222"] } } } }).visualMap.inRange.color, ["#111111", "#222222"]);
-    assert.deepEqual(heatmap([-10, 30], { colorScaleMidpoint: 0, options: { visualMap: [{ show: false }] } }).visualMap[0].inRange.color, bluered, "a list without a range");
+    const [listed] = heatmap([-10, 30], { colorScaleMidpoint: 10, options: { visualMap: [{ show: false }] } }).visualMap;
+    assert.deepEqual([listed.min, listed.max, listed.inRange.color[32]], [-10, 30, bluered[1]], "a list keeps the range of the data");
     assert.equal(heatmap([1, 2], { colorScaleMidpoint: "NaN" }).visualMap.inRange, undefined);
 });
 

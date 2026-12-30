@@ -50,17 +50,20 @@ function askedColors({ colorScale, colorScaleMidpoint }, visualMap, colors) {
 // a scale in steps: each of its pieces has one colour
 const isStepped = (visualMap) => Boolean(visualMap.type === "piecewise" || visualMap.pieces || visualMap.categories);
 
+// inRange with its opacity as one of the colour: ECharts would fade the text with the cell
+export function fadeColors({ opacity, ...range }) {
+    return opacity === undefined ? range : { colorAlpha: opacity, ...range };
+}
+
 /*
  * The first visualMap of a finished option (-Options is merged in, and may set another range) with the
  * colours the chart asks for. Colours in -Options stay. A value the reader leaves out with the handles goes
  * with its text, whose colour is chosen for the cell; the bar outside the handles stays. Where -Options or the
- * theme says how such values look, that stays. An opacity becomes one of the colour: ECharts would fade the text
- * with the cell. colors: themes.js chartColors.
+ * theme says how such values look, that stays. colors: themes.js chartColors.
  */
 function finishedScale(visualMap, props, colors) {
     const color = rangeColors(visualMap) ? undefined : askedColors(props, visualMap, colors);
-    const { opacity, ...range } = { ...visualMap.inRange, ...(color && { color }) };
-    if (opacity !== undefined) range.colorAlpha ??= opacity;
+    const range = fadeColors({ ...visualMap.inRange, ...(color && { color }) });
     // pieces keep ECharts' look of the values between them; a category that is not named has none to keep
     const own = visualMap.outOfRange || (colors.themeScale && colors.themeScale.outOfRange) || (isStepped(visualMap) && !visualMap.categories);
     return {
@@ -70,11 +73,12 @@ function finishedScale(visualMap, props, colors) {
     };
 }
 
-// a finished heatmap or calendar option with its colour scale
-export function withColorScale(option, props, colors) {
+// a finished heatmap or calendar option with its colour scale. built: the visualMap before -Options, whose list replaces it
+export function withColorScale(option, props, colors, built) {
     const maps = [option.visualMap].flat();
     if (!maps[0]) return option;
-    const scale = finishedScale(maps[0], props, colors);
+    const { min, max } = built || {};
+    const scale = finishedScale({ min, max, ...maps[0] }, props, colors);
     return { ...option, visualMap: Array.isArray(option.visualMap) ? [scale, ...maps.slice(1)] : scale };
 }
 

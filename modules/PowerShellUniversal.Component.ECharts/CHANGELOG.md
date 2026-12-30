@@ -16,7 +16,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - The default series colours are a new set of twelve, shared with the calendar and the Gantt chart. Colours an app sets stay.
 - Colours repeat after twelve series, not nine. An app that sets only `--psu-chart-1` to `-9` gets three default ones after them ([#755](https://github.com/eizedev/powershell-universal-components/issues/755)).
 - Rising and falling waterfall steps have a green and a red that readers with a red-green deficiency can tell apart.
-- A value left out with the handles of a heatmap's scale disappears with its `-DataLabels` text. `outOfRange` in `-Options` changes that.
+- A value left out with the handles of a heatmap's scale disappears with its `-DataLabels` text. `outOfRange` in `-Options` or a theme changes that.
 - A cell of a heatmap without a value is empty instead of striped, so it does not look like a low value.
 - Heatmaps and calendars go from light to dark blue. In the dark theme low values are dark and high ones light, no longer the other way round.
 - The code behind `-ColorMap` is now shared with the calendar; charts look and behave as before.
