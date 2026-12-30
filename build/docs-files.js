@@ -28,8 +28,8 @@ export function sitePages(dir = root) {
 }
 
 /**
- * The READMEs a reader of the repository or a module sees: the root's and each module's, as
- * repository paths.
+ * The READMEs a reader of the repository or a module sees: the root's, the example apps' and each
+ * module's, as repository paths.
  * @param {string} [dir]  the repository
  * @returns {string[]}
  */
@@ -38,7 +38,7 @@ export function readmes(dir = root) {
         .filter((entry) => entry.isDirectory())
         .map((entry) => `modules/${entry.name}/README.md`)
         .sort();
-    return ["README.md", ...modules].filter((path) => existsSync(join(dir, path)));
+    return ["README.md", "examples/README.md", ...modules].filter((path) => existsSync(join(dir, path)));
 }
 
 /** The guides at the root that describe the repository as it is now. */

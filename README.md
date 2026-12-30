@@ -23,6 +23,8 @@ something PSU cannot do yet, or takes something it has a good step further. They
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/operations-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/operations-dark.webp"><img src="docs/assets/readme/operations-light.webp" alt="A PSU app for backups, recorded: a click on the key figure of the failed backup starts a tour to the red bar in the chart. The bar opens the job's last runs and its VMs with their errors. The calendar shows a patch window on the same VM at the same time, and the pivot report shows that 42 % of the backups during maintenance fail, against 1 % otherwise" width="100%"></picture></a>
 
+<p align="center"><sub>The whole app: <a href="examples/backup-operations.ps1">backup-operations.ps1</a></sub></p>
+
 <h3 align="center">One backup failed last night, and one number turned red.<br>What was the cause? Four clicks later, you know.</h3>
 
 <p align="center">Key figures, a tour, a chart, a calendar and a pivot report, working together with PSU's own table and modal.<br>All of it is one app, written in PowerShell.</p>
@@ -51,6 +53,8 @@ Averages, trends and limits take one parameter each. Built on [Apache ECharts](h
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/echarts-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/echarts-dark.webp"><img src="docs/assets/readme/echarts-light.webp" alt="ECharts, recorded: one command draws the tickets per day and team. The reader switches between bars and lines, zooms into the week with the peak, hides a team, and clicks the highest bar: 96 of 130 tickets are about VPN. Selecting that week filters PSU's table below, then the chart is exported to Excel" width="100%"></picture></a>
 
+<sub>The whole app: [service-desk.ps1](examples/service-desk.ps1)</sub>
+
 <a href="https://powershell-universal-components.eize.dev/assets/readme/chart-treemap-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-treemap-dark.webp"><img src="docs/assets/readme/chart-treemap-light.webp" alt="Treemap: the size of folders, read with Get-ChildItem" width="32%"></picture></a>
 <a href="https://powershell-universal-components.eize.dev/assets/readme/chart-heatmap-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-heatmap-dark.webp"><img src="docs/assets/readme/chart-heatmap-light.webp" alt="Heatmap: the share of assets each source knows, from red to green" width="32%"></picture></a>
 <a href="https://powershell-universal-components.eize.dev/assets/readme/chart-sankey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chart-sankey-dark.webp"><img src="docs/assets/readme/chart-sankey-light.webp" alt="Sankey: how many servers of each customer have a backup and an EDR agent" width="32%"></picture></a>
@@ -72,7 +76,7 @@ Built on [pivotkit](https://pivotkit.eize.dev/), our own report builder ([live d
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/pivot-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pivot-dark.webp"><img src="docs/assets/readme/pivot-light.webp" alt="A pivot report on weather data, recorded: the reader drags fields into the report, colours the averages, shows table and chart side by side, keeps only Europe, opens the rows behind a number, saves the view and exports it to Excel" width="100%"></picture></a>
 
-<sub>Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), changed. Contains modified Copernicus Climate Change Service information.</sub>
+<sub>The whole app: [weather.ps1](examples/weather.ps1). Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), changed. Contains modified Copernicus Climate Change Service information.</sub>
 
 <a href="https://powershell-universal-components.eize.dev/assets/pivot-weather-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pivot-weather-dark.png"><img src="docs/assets/pivot-weather-light.png" alt="Pivot: mean temperature per month and city, with the fields of the report on top, the table as a colour scale and the chart beside it" width="100%"></picture></a>
 
@@ -85,6 +89,8 @@ team, a week, a month or a list. A click opens a panel with the details: steps, 
 Built on [EventCalendar](https://github.com/vkurko/calendar).
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/eventcalendar-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/eventcalendar-dark.webp"><img src="docs/assets/readme/eventcalendar-light.webp" alt="A plan of a Saturday with one row per server, recorded: the patches of a server lie on its full backup. A click on the backup shows how long the last runs took. The patches are dragged to a free time and PowerShell saves it. Then the month without the backups, and the export for Outlook" width="100%"></picture></a>
+
+<sub>The whole app: [patch-calendar.ps1](examples/patch-calendar.ps1)</sub>
 
 <a href="https://powershell-universal-components.eize.dev/assets/eventcalendar-month-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/eventcalendar-month-dark.png"><img src="docs/assets/eventcalendar-month-light.png" alt="Event calendar: a month of backup jobs, patch windows and a storage firmware change in their type colours, with the selected backup job's VMs and a chart of its last ten runs in the panel" width="100%"></picture></a>
 
@@ -109,6 +115,8 @@ Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/survey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/survey-dark.webp"><img src="docs/assets/readme/survey-light.webp" alt="An order form, recorded: the first server gets a name, an environment and a size. The second server is for production, so the form also asks for a maintenance window. Its name is the same by mistake and PowerShell refuses it. With the right name comes the review, then the order" width="100%"></picture></a>
 
+<sub>The whole app: [server-order.ps1](examples/server-order.ps1)</sub>
+
 [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)<br>Showcase app with a server request, an order of several servers and forms from a table or a file: [Docs](https://powershell-universal-components.eize.dev/survey/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo)
 
 ### Media
@@ -123,6 +131,8 @@ Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library)
 - `New-UDVideo`: a video player with subtitles
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/media-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/media-dark.webp"><img src="docs/assets/readme/media-light.webp" alt="A page about the move of a server room, recorded: the reader pages through the sites, and the key figures below roll to the values of the chosen one. A line dragged across the racks shows them before and after. A picture opens in full size, is enlarged and followed by a slideshow. A film plays, with subtitles in another language and a higher speed, and at its end the number of views goes up" width="100%"></picture></a>
+
+<sub>The whole app: [server-rooms.ps1](examples/server-rooms.ps1)</sub>
 
 <a href="https://powershell-universal-components.eize.dev/assets/media-showcase-start-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/media-showcase-start-dark.png"><img src="docs/assets/media-showcase-start-light.png" alt="Media: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures" width="100%"></picture></a>
 
@@ -139,6 +149,8 @@ Built on [SVAR React Gantt](https://github.com/svar-widgets/react-gantt), an ope
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/gantt-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/gantt-dark.webp"><img src="docs/assets/readme/gantt-light.webp" alt="The plan of a data-centre move, recorded: the delivery is dragged three days later, and the next step gets a warning sign. Its details say what does not fit. After it is moved too, the sign is gone. Then the roadmap and the export to Excel" width="100%"></picture></a>
 
+<sub>The whole app: [data-centre-move.ps1](examples/data-centre-move.ps1)</sub>
+
 <a href="https://powershell-universal-components.eize.dev/assets/gantt-days-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-days-dark.png"><img src="docs/assets/gantt-days-light.png" alt="Gantt: a change as a short plan in days, with what comes before and after it" width="100%"></picture></a>
 
 <a href="https://powershell-universal-components.eize.dev/assets/gantt-plan-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gantt-plan-dark.png"><img src="docs/assets/gantt-plan-light.png" alt="Gantt: a server migration over four months, with phases, dependencies, owners and progress" width="49%"></picture></a>
@@ -153,6 +165,8 @@ A step can wait until the reader has done it. Hints point at what is new, and a 
 Built on [driver.js](https://driverjs.com/), an open-source library that highlights parts of a page.
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/tour-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/tour-dark.webp"><img src="docs/assets/readme/tour-light.webp" alt="A checklist for the first day, recorded: its first item starts a tour, which waits until the reader clicks the button New machine and goes on in the window that opens. At the end the item is ticked off" width="100%"></picture></a>
+
+<sub>The whole app: [machine-portal.ps1](examples/machine-portal.ps1)</sub>
 
 <a href="https://powershell-universal-components.eize.dev/assets/tour-showcase-steps-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-showcase-steps-dark.png"><img src="docs/assets/tour-showcase-steps-light.png" alt="Tour: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page" width="100%"></picture></a>
 
@@ -182,6 +196,8 @@ Built on [bwip-js](https://github.com/metafloor/bwip-js), an open-source barcode
 its label with a QR code. ECharts, Gantt, Survey, Media and Barcode share one PSU app, and PowerShell connects them.
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/workshop-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/workshop-dark.webp"><img src="docs/assets/readme/workshop-light.webp" alt="An app for a joinery, recorded: a click on walnut in the chart filters the plan and the key figures. A form takes a new order for a desk. The plan, the chart and the figures change at once, and a click on the desk in the plan shows its label with a QR code" width="100%"></picture></a>
+
+<sub>The whole app: [joinery.ps1](examples/joinery.ps1). [All example apps](examples/README.md) and how to try one</sub>
 
 ## Quick start
 
