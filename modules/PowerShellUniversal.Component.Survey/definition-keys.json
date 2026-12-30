@@ -1,5 +1,5 @@
 {
- "version": "3.5.0",
+ "version": "3.6.0",
  "functions": [
   "age",
   "avg",
@@ -940,6 +940,7 @@
     "colCount": "",
     "separateSpecialChoices": "",
     "longTap": "",
+    "rankDropdownEnabled": "",
     "selectToRankEnabled": "",
     "selectToRankSwapAreas": "",
     "selectToRankAreasLayout": "",

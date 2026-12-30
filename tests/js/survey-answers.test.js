@@ -9,11 +9,11 @@ const cell = (name, visibleIf, more) => ({ name, cellType: "text", visibleIf, ..
 const ON = "{show} = 'x'";
 const choices = ["a", { value: "b", visibleIf: ON }, "c"];
 
-/** Everything that can stand under a row: a field with and without a condition, a comment, a panel, a group. */
+/** Everything that can stand under a row: a field with and without a condition, a comment (a line of text has none), a panel, a group. */
 const details = {
     detailPanelMode: "underRow",
     detailElements: [
-        text("Note"), text("Why", "{row.Kind} = 'a'", { showCommentArea: true }), { type: "panel", name: "box", visibleIf: "{row.Kind} = 'a'", elements: [text("Inner")] },
+        text("Note"), { type: "radiogroup", name: "Why", choices: ["2", "3"], visibleIf: "{row.Kind} = 'a'", showCommentArea: true }, { type: "panel", name: "box", visibleIf: "{row.Kind} = 'a'", elements: [text("Inner")] },
         { type: "paneldynamic", name: "Group", templateElements: [text("One"), text("Two", "{panel.One} = 'a'")] }
     ]
 };

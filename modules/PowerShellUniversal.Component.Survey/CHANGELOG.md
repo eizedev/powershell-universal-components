@@ -7,9 +7,11 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ### Changed
 
+- SurveyJS was updated from 3.5.0 to 3.6.0. In a ranking question, the drag handle and the corners look slightly different.
 - No change in behaviour: the shared code for light and dark mode was updated ([#716](https://github.com/eizedev/powershell-universal-components/issues/716)).
 - In the dark theme it now stands on the grey of PSU's cards instead of a near black, with lines to match. Colours an app sets stay.
 - Body text grows with an app that sets a larger font.
+- A remark given with `-Context` for a field without a remark area, such as a line of text in a table row, no longer reaches the scripts. The reader never saw it.
 - The code that calls the app's scripts and waits for their answer is now shared with the tour module; forms behave as before.
 
 ## [0.1.0] - 2026-12-23
