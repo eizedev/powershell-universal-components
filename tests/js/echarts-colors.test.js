@@ -81,18 +81,15 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     }
 }
 
-test("a value outside the handles is readable on the card its empty cell shows", () => {
-    for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
-        const colors = colorsOf(mode);
-        const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
-        chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }, { mode, colors }), colors.palette, colors.text, card, colors), animation: false });
-        chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
-        const last = chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).at(-1);
-        assert.equal(echarts.color.parse(last.style.fill)[3], 0);
-        const text = last.getTextContent().childrenRef().find((c) => c.style.text !== undefined).style.fill;
-        assert.ok(contrast(rgba(text), rgba(card)) >= 4.5, `${text} on ${card}`);
-        chart.dispose();
-    }
+test("a value outside the handles goes with its cell; a preset range and a moved handle alike", () => {
+    const chart = echarts.init(null, ensureTheme(echarts, "light", undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
+    const colors = colorsOf("light");
+    chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }), colors.palette, colors.text, "#ffffff", colors), animation: false });
+    const opacities = () => chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).map((el) => [el.style.opacity ?? 1, el.getTextContent().style.opacity ?? 1]);
+    assert.deepEqual(opacities(), [[1, 1], [1, 1], [1, 1]]);
+    chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
+    assert.deepEqual(opacities(), [[1, 1], [1, 1], [0, 0]]);
+    chart.dispose();
 });
 
 test("a text of several lines or with braces keeps its characters in a cell", () => {
