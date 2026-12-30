@@ -3,9 +3,9 @@
         "pages": {
             "README.md": [272],
             "docs/development/index.md": [152],
-            "docs/index.md": [295]
+            "docs/index.md": [328]
         },
-        "totalLines": 12005
+        "totalLines": 12130
     },
     "javascript": {
         "complexity": {

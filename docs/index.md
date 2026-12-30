@@ -13,6 +13,21 @@ works the other way: a reader fills it in, and your script gets the answers.
 [Getting started](getting-started.md){ .md-button .md-button--primary }
 [Try it live](try.md){ .md-button }
 
+Why did a backup fail last night? The modules [Media](media/index.md), [Tour](tour/index.md), [ECharts](echarts/index.md),
+[Event calendar](eventcalendar/index.md) and [Pivot](pivot/index.md) answer it together in one app:
+
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/operations-light.webp" aria-label="Film: why did a backup fail last night?" aria-describedby="film-operations">
+<source src="assets/films/operations-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/operations-dark.webp" aria-label="Film: why did a backup fail last night?" aria-describedby="film-operations">
+<source src="assets/films/operations-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-operations">Film without sound: a click on the key figure of the failed backup starts a tour to the red bar in the chart. The bar opens the job's last runs and its VMs with their errors. The calendar shows a patch window on the same VM at the same time. The pivot report shows that 42 % of the backups during maintenance fail, against 1 % otherwise. A click on that number opens the rows behind it, and the report is exported to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/backup-operations.ps1">backup-operations.ps1</a>.</figcaption>
+</figure>
+
 <div class="cards" markdown>
 
 - [**ECharts**](echarts/index.md)<br>`New-UDEChart`: interactive charts, from bars and lines to gantt and network graphs.
@@ -272,6 +287,24 @@ A content the type cannot hold, such as an umlaut in Code 128, is refused before
 
 [Barcode overview](barcode/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](barcode/demo.md){ .md-button }
+
+## One app, five modules
+
+The modules work together in one app, and outside IT too. This app for a joinery uses
+[ECharts](echarts/index.md), [Gantt](gantt/index.md), [Survey](survey/index.md), [Media](media/index.md) and
+[Barcode](barcode/index.md), and PowerShell connects them.
+
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/workshop-light.webp" aria-label="Film: an order in a joinery" aria-describedby="film-workshop">
+<source src="assets/films/workshop-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="assets/films/workshop-dark.webp" aria-label="Film: an order in a joinery" aria-describedby="film-workshop">
+<source src="assets/films/workshop-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-workshop">Film without sound: five commands draw its parts. A click on walnut in the chart filters the plan and the key figures. A form takes a new order for a desk. The plan, the chart and the figures change at once, and a click on the desk in the plan shows its label with a QR code. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/joinery.ps1">joinery.ps1</a>.</figcaption>
+</figure>
 
 <small>The pictures on this page: weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Climate Change Service information ([sources and licences](https://github.com/eizedev/powershell-universal-components/blob/HEAD/docs/site/data/SOURCES.md)).</small>
 

@@ -8,6 +8,18 @@ description: "New-UDEChart - interactive Apache ECharts charts in PSU apps: name
 the columns of the data, pick a type, and the chart comes with zoom, tooltips, range selection, click
 events, light and dark theme and CSV/Excel export.
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/echarts-light.webp" aria-label="Film: why did the tickets go up?" aria-describedby="film-echarts">
+<source src="../assets/films/echarts-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/echarts-dark.webp" aria-label="Film: why did the tickets go up?" aria-describedby="film-echarts">
+<source src="../assets/films/echarts-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-echarts">Film without sound: one command draws the tickets per day and team. The reader switches between bars and lines, zooms into the week with the peak, hides a team, and clicks the highest bar: 96 of 130 tickets are about VPN. Selecting that week filters the table below. Then the data is exported to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/service-desk.ps1">service-desk.ps1</a>.</figcaption>
+</figure>
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.ECharts
 ```

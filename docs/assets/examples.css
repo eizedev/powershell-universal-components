@@ -138,3 +138,22 @@
   color: var(--md-typeset-a-color);
   text-decoration: underline;
 }
+
+/* a film: one video per theme, of which the page shows the one that fits, as #only-light and #only-dark do for pictures */
+.md-typeset .psu-film {
+  width: 100%;
+}
+.psu-film video {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.2rem;
+}
+.md-typeset .psu-film figcaption {
+  max-width: none;
+  text-align: start;
+}
+[data-md-color-scheme="slate"] .psu-film .only-light,
+[data-md-color-scheme="default"] .psu-film .only-dark {
+  display: none;
+}

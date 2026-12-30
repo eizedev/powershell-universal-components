@@ -10,6 +10,18 @@ description: "New-UDTour - guided tours in PSU apps that remember who has seen t
 `New-UDTour` lets an app explain itself. A window points at one component after another and says what it
 is for. It is built on [driver.js](https://driverjs.com/).
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/tour-light.webp" aria-label="Film: a checklist and a tour for the first day" aria-describedby="film-tour">
+<source src="../assets/films/tour-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/tour-dark.webp" aria-label="Film: a checklist and a tour for the first day" aria-describedby="film-tour">
+<source src="../assets/films/tour-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-tour">Film without sound: a command adds a step that waits for a click. In the app, the first item of a checklist starts a tour. It waits until the reader clicks the button New machine, and goes on in the window that opens. At the end the item is ticked off. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/machine-portal.ps1">machine-portal.ps1</a>.</figcaption>
+</figure>
+
 ![A tour in the light theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](../assets/tour-showcase-steps-light.png#only-light)
 ![A tour in the dark theme: the welcome tour of a machine portal in one picture: it greets a new reader, points at the machine that needs a restart, waits for a click on New machine, and goes on at the order form on the next page](../assets/tour-showcase-steps-dark.png#only-dark)
 

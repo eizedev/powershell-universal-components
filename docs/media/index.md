@@ -18,6 +18,18 @@ without a card or a style around it, fits narrow windows and follows the app's l
 | [`New-UDImageCompare`](pictures.md#before-and-after) | two pictures with a line to move between them |
 | [`New-UDVideo`](video.md) | a video file with subtitles in a player |
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/media-light.webp" aria-label="Film: the move of a server room in pictures" aria-describedby="film-media">
+<source src="../assets/films/media-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/media-dark.webp" aria-label="Film: the move of a server room in pictures" aria-describedby="film-media">
+<source src="../assets/films/media-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-media">Film without sound: one command makes a carousel. The reader pages through the sites, and the key figures below roll to the values of the chosen one. A line dragged across the racks shows them before and after. A picture opens in full size and is enlarged. Then a slideshow starts. A video plays, with subtitles in another language and at a higher speed. At its end the number of views goes up. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/server-rooms.ps1">server-rooms.ps1</a>.</figcaption>
+</figure>
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Media
 ```

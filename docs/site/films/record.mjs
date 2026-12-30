@@ -12,6 +12,12 @@
 //
 //      uv run --with pillow==13.0.0 docs/site/films/encode.py light [echarts gantt ...]
 //
+// 4. Make the videos of the documentation site from those files:
+//
+//      uv run --with pillow==13.0.0 --with av==19.1.0 docs/site/films/video.py [gantt ...]
+//
+//    Then check the poster, whose second stands in video.py, and the caption on the page.
+//
 // The frames land in test-results/films/, which Git ignores.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";

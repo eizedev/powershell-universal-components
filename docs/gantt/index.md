@@ -19,6 +19,18 @@ search, switch task types off and export the plan as XLSX, CSV or JSON.
 When you give the chart a handler, readers change the plan: they drag bars, draw dependencies, and
 add, edit and delete tasks. The chart reports each change to PowerShell, and your script saves it.
 
+<figure class="psu-film" markdown>
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/gantt-light.webp" aria-label="Film: a delivery is late, and the plan follows" aria-describedby="film-gantt">
+<source src="../assets/films/gantt-light.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/gantt-dark.webp" aria-label="Film: a delivery is late, and the plan follows" aria-describedby="film-gantt">
+<source src="../assets/films/gantt-dark.webm" type="video/webm">
+Your browser cannot play this film. The caption below says what it shows.
+</video>
+<figcaption id="film-gantt">Film without sound: one command draws the plan of a data-centre move. The delivery is dragged three days later, and the next task gets a warning sign. Its details say what does not fit. Once it is moved too, the sign is gone. Then come the roadmap and the export to Excel. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/data-centre-move.ps1">data-centre-move.ps1</a>.</figcaption>
+</figure>
+
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.Gantt
 ```
