@@ -518,7 +518,15 @@
     --udgt-summary-shade: color(from var(--udgt-on-summary) xyz-d65 clamp(0, (0.179 - y) * 1e9, 0.9505) clamp(0, (0.179 - y) * 1e9, 1) clamp(0, (0.179 - y) * 1e9, 1.089) / 1);
     background: var(--udgt-bar);
 }
-.udgt .wx-bar.wx-summary .wx-progress-percent { box-sizing: border-box; border-bottom: var(--udgt-summary-progress-width) solid var(--udgt-on-summary); background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
+.udgt .wx-bar.wx-summary .wx-progress-percent { position: relative; background: color-mix(in srgb, var(--udgt-bar) var(--udgt-summary-progress-tint), var(--udgt-summary-shade)); }
+/* in a low row the line takes only the room under the title. The library sets the bar's height as its line height:
+   normal gives the letters' own */
+.udgt .wx-bar.wx-summary .wx-progress-percent::after {
+    content: ""; position: absolute; inset: auto 0 0; line-height: normal;
+    height: min(var(--udgt-summary-progress-width), max(var(--udgt-line-width), (100% - 1lh) / 2));
+    background: var(--udgt-on-summary);
+}
+@media (forced-colors: active) { .udgt .wx-bar.wx-summary .wx-progress-percent::after { background: CanvasText; } }
 .udgt :is(.udgt-phase, .wx-bar.wx-summary .udgt-task) { font-weight: var(--udgt-weight-strong); }
 .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside), .udgt .wx-bar.wx-summary .udgt-task:not(.udgt-outside) .udgt-sign { color: var(--udgt-on-summary); }
 .udgt .wx-bar.wx-milestone { color: var(--udgt-text); font-size: var(--udgt-font-size-bar); }

@@ -466,8 +466,8 @@ async function phaseColours(page, chart, theme, properties) {
         const before = root.dataset.theme;
         root.dataset.theme = mode;
         for (const [name, value] of Object.entries(set)) root.style.setProperty(name, value);
-        const progress = getComputedStyle(el.querySelector(".wx-progress-percent"));
-        const [title, fill, done, line] = [getComputedStyle(el.querySelector(".udgt-task")).color, getComputedStyle(el).backgroundColor, progress.backgroundColor, progress.borderBottomColor].map(painted);
+        const progress = el.querySelector(".wx-progress-percent");
+        const [title, fill, done, line] = [getComputedStyle(el.querySelector(".udgt-task")).color, getComputedStyle(el).backgroundColor, getComputedStyle(progress).backgroundColor, getComputedStyle(progress, "::after").backgroundColor].map(painted);
         for (const name of Object.keys(set)) root.style.removeProperty(name);
         root.dataset.theme = before;
         return { title, fill, done, line };
@@ -505,7 +505,7 @@ test("Gantt: a phase without any colour of the app is grey, with a white title i
     expect(await phaseColours(page, chart, "dark", {})).toEqual({ title: [0, 0, 0], fill: [137, 146, 154], done: [137, 146, 154], line: [0, 0, 0] });
 });
 
-test("Gantt: the title of a phase is readable on each of the twelve default type colours, above the line of its done part", async ({ page }) => {
+test("Gantt: the title of a phase is readable on each of the twelve default type colours, and the line of its done part visible", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     const low = [];
     const types = Array.from({ length: 12 }, (_, i) => ({ name: `T${i + 1}`, label: `T${i + 1}` }));
@@ -517,16 +517,28 @@ test("Gantt: the title of a phase is readable on each of the twelve default type
             if (contrast(title, fill) < 4.5) low.push(`${name} ${theme} title ${contrast(title, fill).toFixed(2)}`);
             if (contrast(line, fill) < 3) low.push(`${name} ${theme} line ${contrast(line, fill).toFixed(2)}`);
         }
-        const room = await bar(chart, "Phase").evaluate((el) => {
-            const letters = document.createRange();
-            letters.selectNodeContents(el.querySelector(".udgt-task-title"));
-            const progress = el.querySelector(".wx-progress-percent");
-            return progress.getBoundingClientRect().bottom - parseFloat(getComputedStyle(progress).borderBottomWidth) - letters.getBoundingClientRect().bottom;
-        });
-        if (room < 0) low.push(`${name}: the line crosses the title by ${-room}px`);
     }
     expect(low).toEqual([]);
 });
+
+for (const [row, line] of [["38px", 4], ["28px", null], ["22px", 1]]) {
+    test(`Gantt: in rows of ${row} the line for a phase's done part stays under its title`, async ({ page }) => {
+        const { chart, app } = await openWithStore(page);
+        await page.evaluate((height) => document.documentElement.style.setProperty("--psu-gantt-row-height", height), row);
+        await app.start(TASKS.map((t) => (t.id === "p" ? { ...t, progress: 50 } : t)));
+        const { height, room } = await bar(chart, "Phase").evaluate((el) => {
+            const letters = document.createRange();
+            letters.selectNodeContents(el.querySelector(".udgt-task-title"));
+            const progress = el.querySelector(".wx-progress-percent");
+            const height = parseFloat(getComputedStyle(progress, "::after").height);
+            return { height, room: progress.getBoundingClientRect().bottom - height - letters.getBoundingClientRect().bottom };
+        });
+        // 22px leaves no room at all: the thinnest line, so the done part does not vanish
+        if (line) expect(height).toBe(line);
+        else expect(height).toBeGreaterThanOrEqual(1);
+        if (line !== 1) expect(room).toBeGreaterThanOrEqual(-0.5);
+    });
+}
 
 test("Gantt: a type of -ColorMap has its colour on its bars, phases, in the filter and the details, also after another type and new colours", async ({ page }) => {
     const { chart, app } = await openWithStore(page);

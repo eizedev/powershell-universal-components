@@ -60,18 +60,6 @@ for (const dark of [false, true]) {
         assert.deepEqual(failures, []);
     });
 
-    test(`${mode}: the line for the done part of a phase stands out from its bar, on every type`, () => {
-        const failures = [];
-        const [black, white] = [rgba("#000000"), rgba("#ffffff")];
-        for (const name of [...Array.from({ length: 12 }, (_, i) => `type-${i + 1}`), "summary"]) {
-            const bar = rgba(v[name]);
-            const title = contrast(white, bar) > contrast(black, bar) ? white : black;
-            const ratio = contrast(bar, title);
-            if (ratio < 3) failures.push(`${name} ${ratio.toFixed(2)}`);
-        }
-        assert.deepEqual(failures, []);
-    });
-
     test(`${mode}: muted text, the danger colour and the active view reach 4.5:1, lines and links 3:1`, () => {
         for (const ground of ["background", "surface"]) assert.ok(contrast(over(rgba(v.muted), rgba(v[ground])), rgba(v[ground])) >= 4.5, `muted on ${ground}`);
         assert.ok(contrast(rgba(v.danger), background) >= 4.5, "danger");
