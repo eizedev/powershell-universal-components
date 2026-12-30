@@ -142,6 +142,7 @@ test("a pull request skips the browser tests only when it changes nothing but Ma
     const changes = jobOf("ci.yml", "changes");
     assert.equal(changes.steps[0].env.PR, "${{ github.event.pull_request.number }}");
     assert.equal(changes.steps[0].env.CHANGED, "${{ github.event.pull_request.changed_files }}");
+    assert.equal(changes.steps[0].env.BEFORE, "${{ github.event.before }}");
     assert.deepEqual(changes.outputs, { browser: `\${{ steps.${changes.steps[0].id}.outputs.browser }}` });
     assert.deepEqual(changes.permissions, { actions: "read", contents: "read", "pull-requests": "read" });
     const { jobs } = workflow("ci.yml");
@@ -154,14 +155,23 @@ test("a pull request skips the browser tests only when it changes nothing but Ma
 // gh has jq built in; the stand-in below needs the program. CI's Linux runners have it, so it never skips there
 const noJq = !process.env.CI && spawnSync("jq", ["--version"]).status !== 0 && "jq is not installed";
 
-/** What the step of the job changes answers on a push to main, with GitHub's answers for the newest green run and for the comparison with it (null: the call fails). */
-function browserNeededOnMain(runs, comparison) {
+/**
+ * What the step of the job changes answers on a push to main, with GitHub's answers for the newest green run
+ * and for the comparison with it (null: the call fails), and `merged`: the answers about its pull request.
+ */
+function browserNeededOnMain(runs, comparison, merged = {}) {
     const dir = mkdtempSync(join(tmpdir(), "ci-changes-"));
     try {
         writeFileSync(join(dir, "gh"), `#!/bin/sh
 case "$2" in
   "repos/o/r/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1") answer=$RUNS ;;
   repos/o/r/compare/green...head) answer=$COMPARISON ;;
+  repos/o/r/commits/head/pulls) answer=$PULLS ;;
+  repos/o/r/git/commits/head) answer=$MAIN_TREE ;;
+  repos/o/r/git/commits/proposed) answer=$PULL_TREE ;;
+  "repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&head_sha=proposed&status=completed&per_page=1") answer=$PULL_RUNS ;;
+  repos/o/r/compare/before...proposed) answer=$BASE ;;
+  "repos/o/r/actions/runs/7/jobs?per_page=100") answer=$PULL_JOBS ;;
   *) exit 1 ;;
 esac
 [ -n "$answer" ] || exit 1
@@ -169,8 +179,9 @@ printf '%s' "$answer" | jq -r "$4"
 `, { mode: 0o755 });
         const [step] = jobOf("ci.yml", "changes").steps;
         const output = join(dir, "output");
-        const env = { PATH: `${dir}:${process.env.PATH}`, PR: "", CHANGED: "", NOT_ON_SITE: step.env.NOT_ON_SITE, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "head", GITHUB_OUTPUT: output,
-            RUNS: runs ? JSON.stringify(runs) : "", COMPARISON: comparison ? JSON.stringify(comparison) : "" };
+        const env = { PATH: `${dir}:${process.env.PATH}`, PR: merged.PR ?? "", CHANGED: "", NOT_ON_SITE: step.env.NOT_ON_SITE, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "head", BEFORE: "before", GITHUB_OUTPUT: output,
+            RUNS: runs ? JSON.stringify(runs) : "", COMPARISON: comparison ? JSON.stringify(comparison) : "",
+            ...Object.fromEntries(Object.entries(merged).filter(([name]) => name !== "PR").map(([name, answer]) => [name, answer ? JSON.stringify(answer) : ""])) };
         const done = spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env });
         assert.equal(done.status, 0, done.stderr);
         return readFileSync(output, "utf8").trim();
@@ -178,6 +189,35 @@ printf '%s' "$answer" | jq -r "$4"
         rmSync(dir, { recursive: true, force: true });
     }
 }
+
+test("a push to main skips the browser tests when its pull request passed them with the same files", { skip: noJq }, () => {
+    const green = { workflow_runs: [{ head_sha: "green" }] };
+    const code = { status: "ahead", files: [{ filename: "shared/js/address.js" }] };
+    const same = {
+        PULLS: [{ merge_commit_sha: "other", head: { sha: "wrong" } }, { merge_commit_sha: "head", head: { sha: "proposed" } }],
+        MAIN_TREE: { tree: { sha: "t1" } },
+        PULL_TREE: { tree: { sha: "t1" } },
+        BASE: { status: "ahead" },
+        PULL_RUNS: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+        PULL_JOBS: { jobs: [{ name: "gate", conclusion: "success" }, { name: "Browser tests (1 of 2)", conclusion: "success" }, { name: "Browser tests (2 of 2)", conclusion: "success" }] },
+    };
+    assert.equal(browserNeededOnMain(green, code, same), "browser=false");
+    for (const [why, change] of [
+        ["main moved on before the merge", { MAIN_TREE: { tree: { sha: "t2" } } }],
+        ["the push came from no pull request", { PULLS: [] }],
+        ["only another pull request holds the commit", { PULLS: [{ merge_commit_sha: "other", head: { sha: "proposed" } }] }],
+        ["its run tested the branch together with a change main no longer has", { BASE: { status: "diverged" } }],
+        ["its branch lacked a commit of main", { BASE: { status: "behind" } }],
+        ["the pull request has no run", { PULL_RUNS: { workflow_runs: [] } }],
+        ["its newest run failed", { PULL_RUNS: { workflow_runs: [{ id: 7, conclusion: "failure" }] } }],
+        ["its green run skipped the browser tests", { PULL_JOBS: { jobs: [{ name: "Browser tests", conclusion: "skipped" }] } }],
+        ["its green run had no browser tests", { PULL_JOBS: { jobs: [{ name: "gate", conclusion: "success" }] } }],
+        ["one part did not pass", { PULL_JOBS: { jobs: [{ name: "Browser tests (1 of 2)", conclusion: "success" }, { name: "Browser tests (2 of 2)", conclusion: "failure" }] } }],
+        ["it is a pull request's run", { PR: "1" }],
+        ...Object.keys(same).map((name) => [`${name} cannot be read`, { [name]: null }]),
+    ])
+        assert.equal(browserNeededOnMain(green, code, { ...same, ...change }), "browser=true", why);
+});
 
 // The commit before may be untested (its run failed, was cancelled or still runs), so the step compares
 // with the newest green run: a release takes a green run of its commit as proof
@@ -209,12 +249,12 @@ test("done passes only when every other job passed, or the browser tests were no
     const [step] = done.steps;
     assert.deepEqual(step.env, {
         RESULTS: "${{ join(needs.*.result, ' ') }}",
-        TEXT_ONLY: "${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}",
+        NOT_NEEDED: "${{ needs.changes.outputs.browser == 'false' && needs.site.result == 'skipped' && needs.browser.result == 'skipped' }}",
     });
     const passes = (browser, results = {}) => {
         const result = (name) => results[name] ?? "success";
-        const textOnly = browser === "false" && result("site") === "skipped" && result("browser") === "skipped";
-        const env = { PATH: process.env.PATH, RESULTS: names.map(result).join(" "), TEXT_ONLY: String(textOnly) };
+        const notNeeded = browser === "false" && result("site") === "skipped" && result("browser") === "skipped";
+        const env = { PATH: process.env.PATH, RESULTS: names.map(result).join(" "), NOT_NEEDED: String(notNeeded) };
         return spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env }).status === 0;
     };
     assert.ok(passes("true"));
@@ -228,18 +268,19 @@ test("done passes only when every other job passed, or the browser tests were no
     assert.ok(!passes("false", { site: "failure", browser: "skipped" }), "the site failed");
 });
 
-// The browser tests run in one job per browser, each in its own project of playwright.config.mjs, so
-// the jobs run side by side and each takes a third of the time; one browser's failure does not cancel
-// the others
-test("the browser tests run in one job per browser", () => {
+// The browser tests are split over jobs that run side by side. A missing part would leave its tests out
+// of every run without a failure
+test("the browser tests run in parts that together hold every test, in every browser", () => {
     const job = jobOf("ci.yml", "browser");
-    const projects = [...readFileSync(new URL("playwright.config.mjs", root), "utf8").matchAll(/\{ name: "([^"]+)"/g)].map((m) => m[1]);
-    assert.ok(projects.length > 0, "playwright.config.mjs names no project");
-    assert.deepEqual([...job.strategy.matrix.browser].sort(), [...projects].sort(), "the browser job's matrix is not the projects of playwright.config.mjs");
-    assert.equal(job.strategy["fail-fast"], false, "one browser's failure cancels the jobs of the other browsers");
+    const shards = job.strategy.matrix.shard;
+    assert.deepEqual(Object.keys(job.strategy.matrix), ["shard"], "job-total counts more than the parts");
+    assert.deepEqual(shards, shards.map((_, i) => i + 1), "a part is missing");
+    assert.equal(job.strategy["fail-fast"], false, "one part's failure cancels the others");
+    // a condition here would let a run pass, and main skip its tests, without any browser test
+    for (const part of [job, ...job.steps]) assert.ok(!("if" in part) && !("continue-on-error" in part), `${part.name ?? part.uses} may be skipped or fail unnoticed`);
+    assert.match(job.name, /^Browser tests /, "the job changes finds these jobs by their name");
     const runs = job.steps.flatMap(commandsOf).filter((line) => line.includes("test:browser"));
-    assert.ok(runs.length > 0, "the browser job runs no browser tests");
-    for (const line of runs) assert.ok(line.endsWith("-- --project=${{ matrix.browser }}"), `the browser job runs all browsers in one job: ${line}`);
+    assert.deepEqual(runs, ["npm run test:browser -- --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}"]);
 });
 
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing
