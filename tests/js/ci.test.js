@@ -281,6 +281,11 @@ test("the browser tests run in parts that together hold every test, in every bro
     assert.match(job.name, /^Browser tests /, "the job changes finds these jobs by their name");
     const runs = job.steps.flatMap(commandsOf).filter((line) => line.includes("test:browser"));
     assert.deepEqual(runs, ["npm run test:browser -- --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}"]);
+    const { PWTEST_SHARD_WEIGHTS: weights } = job.steps.find((step) => commandsOf(step).some((line) => line.includes("test:browser"))).env;
+    assert.equal(weights.split(":").length, shards.length, "each part needs its share");
+    assert.ok(weights.split(":").every((share) => /^[1-9]\d*$/.test(share)), "a part has no tests");
+    const playwright = new URL("node_modules/playwright/lib/cli/testActions.js", root);
+    assert.ok(readFileSync(playwright, "utf8").includes("PWTEST_SHARD_WEIGHTS"), "this version of Playwright no longer reads the shares");
 });
 
 // Only a pushed tag publishes. "Run workflow" (workflow_dispatch) runs the checks without publishing
