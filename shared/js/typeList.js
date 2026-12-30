@@ -8,6 +8,9 @@ import { colorMapOf } from "./colorMap.js";
  */
 export const TYPE_SLOTS = 12;
 
+// a misspelt colour name (or a browser without light-dark()) leaves the type its slot's colour, not none
+const isCssColor = (color) => globalThis.CSS?.supports?.("color", color) ?? true;
+
 /**
  * @param {Array<{name: string, label?: string}> | null | undefined} declared
  * @param {Array<{type?: string}>} items
@@ -26,7 +29,8 @@ export function typeList(declared, items, colorMap) {
         seen.add(key.toLowerCase());
         const type = { name: key, label: label ? String(label) : key, slot: (list.length % TYPE_SLOTS) + 1 };
         const own = key.toLowerCase();
-        if (light.has(own) && dark.has(own)) type.color = `light-dark(${light.get(own)}, ${dark.get(own)})`;
+        const color = `light-dark(${light.get(own)}, ${dark.get(own)})`;
+        if (light.has(own) && dark.has(own) && isCssColor(color)) type.color = color;
         list.push(type);
     };
     for (const t of Array.isArray(declared) ? declared : []) add(t && t.name, t && t.label);

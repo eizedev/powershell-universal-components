@@ -1117,6 +1117,17 @@ test("Event calendar: a type of -ColorMap has its colour on its events, in the t
     }
 });
 
+test("Event calendar: a colour name of -ColorMap the browser does not know leaves the type its position's colour", async ({ page }) => {
+    await page.route("**/examples.json*", async (route) => {
+        const examples = await (await route.fetch()).json();
+        examples["how-does-a-type-keep-its-colour-in-every-calendar"].props.colorMap = [{ name: "Backup", light: "redd", dark: "redd" }];
+        await route.fulfill({ json: examples });
+    });
+    await page.goto("eventcalendar/themes/");
+    const swatch = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]').getByRole("button", { name: "Backup" }).locator(".udec-swatch");
+    await expect(swatch).toHaveCSS("background-color", "rgb(217, 125, 0)");
+});
+
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     for (const example of await page.locator("[data-example] .udec").all()) {

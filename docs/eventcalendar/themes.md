@@ -59,7 +59,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-danger` | | the Delete button |
 | `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint and border of its events and its swatch in the type filter, which is the legend |
 | `--psu-calendar-event-tint` | | how much of the type colour an event's background takes (a percentage) |
-| `--psu-calendar-event-border-width` | `--psu-calendar-line-width` | the border of an event in its type colour; `0px` draws none |
+| `--psu-calendar-event-border-width` | | the border of an event in its type colour; `0px` draws none |
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
 | `--psu-calendar-history-slow` | | runs over the plan |
 | `--psu-calendar-history-failed` | | failed runs |
@@ -76,23 +76,26 @@ An event is a chip in a tint of its type colour, with a fine border in the full 
 - A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
   time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
-- With more than twelve types, the colours repeat. Plan for eight or fewer: the first eight stay apart
-  for readers with a colour vision deficiency too.
+- With more than twelve types, the colours repeat. Plan for eight or fewer: the borders and
+  swatches of the first eight stay apart, also with a colour vision deficiency.
 
 Details: the twelve default type colours reach a contrast of 3:1 against the default background of
 their mode. They draw borders and swatches, never text. The chip's text reaches 4.5:1 on every tint.
-A test checks both.
+Tests check this, and the distance between the first eight colours.
 
 ## How does a type keep its colour in every calendar?
 
 By default a type takes the colour of its position in `-Types`. In a second calendar with other types,
 the same type can get another colour. `-ColorMap` gives a type one fixed colour, or one for light and
-one for dark. It works as in the [charts](../echarts/themes.md), so one map can serve both.
+one for dark. It works as in the [charts](../echarts/themes.md#fixed-colours-per-category), so one map can serve both.
 
 --8<-- "examples/how-does-a-type-keep-its-colour-in-every-calendar.md"
 
+- Give every type of the calendar a colour there. A type without one keeps the colour of its position,
+  which can be the same as a colour of the map.
 - Names match without regard to case. A name that no type has gives a warning.
-- A colour in `-ColorMap` wins over the properties on this page. Other types keep theirs.
+- A colour name the browser does not know leaves the type the colour of its position.
+- A colour in `-ColorMap` wins over the properties on this page.
 
 ## Sizes and fonts
 

@@ -17,8 +17,8 @@
  * height. The tokens are documented in docs/eventcalendar/themes.md
  * (tests/js/eventcalendar-tokens.test.js keeps both in step).
  *
- * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
- * --psu-chart-n, then a default; -ColorMap sets the colour of a type inline instead (typeList.js). An
+ * Event types take the colour slot of their position (typeList.js): slot n is --psu-calendar-type-n, then
+ * --psu-chart-n, then a default; -ColorMap sets the colour of a type inline instead. An
  * event is a tint of its colour with a fine border in the full colour.
  */
 
@@ -105,19 +105,19 @@
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
     --psu-default-calendar-now: #d84315;
     --psu-default-calendar-event-tint: 24%;
-    /* measured in both modes: the first eight stay apart for readers with a colour vision deficiency too */
-    --psu-default-calendar-type-1: #1771be; /* own: the clear row, used here first */
-    --psu-default-calendar-type-2: #d97d00; /* own: the clear row, used here first */
-    --psu-default-calendar-type-3: #00a781; /* own: the clear row, used here first */
-    --psu-default-calendar-type-4: #b83186; /* own: the clear row, used here first */
-    --psu-default-calendar-type-5: #933428; /* own: the clear row, used here first */
-    --psu-default-calendar-type-6: #492599; /* own: the clear row, used here first */
-    --psu-default-calendar-type-7: #b280d0; /* own: the clear row, used here first */
-    --psu-default-calendar-type-8: #817443; /* own: the clear row, used here first */
-    --psu-default-calendar-type-9: #245f4b; /* own: the clear row, used here first */
-    --psu-default-calendar-type-10: #688ca0; /* own: the clear row, used here first */
-    --psu-default-calendar-type-11: #74347a; /* own: the clear row, used here first */
-    --psu-default-calendar-type-12: #979653; /* own: the clear row, used here first */
+    /* the first eight stay apart in both modes, also with a colour vision deficiency: a test measures it */
+    --psu-default-calendar-type-1: #1771be; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-2: #d97d00; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-3: #00a781; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-4: #b83186; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-5: #933428; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-6: #492599; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-7: #b280d0; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-8: #817443; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-9: #245f4b; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-10: #688ca0; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-11: #74347a; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-12: #979653; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-history-slow: #b7791f;
     --psu-default-calendar-history-failed: #c62828;
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
@@ -127,6 +127,7 @@
     /* in pixels: EventCalendar takes the timeline's column width as a number (useCalendar.js) */
     --psu-default-calendar-slot-width: 120px;
     --psu-default-calendar-event-min-width: 56px;
+    --psu-default-calendar-event-border-width: 1px;
     --psu-default-calendar-divider-width: 8px;
     --psu-default-calendar-history-height: 72px;
     /* the Export menu over the calendar's own layers (its events, the now line) */
@@ -142,18 +143,18 @@
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-now: #ff8a65;
     --psu-default-calendar-event-tint: 30%;
-    --psu-default-calendar-type-1: #71b7ff; /* own: the clear row, used here first */
-    --psu-default-calendar-type-2: #ffbc82; /* own: the clear row, used here first */
-    --psu-default-calendar-type-3: #2dac88; /* own: the clear row, used here first */
-    --psu-default-calendar-type-4: #f881c4; /* own: the clear row, used here first */
-    --psu-default-calendar-type-5: #da6134; /* own: the clear row, used here first */
-    --psu-default-calendar-type-6: #8a74e5; /* own: the clear row, used here first */
-    --psu-default-calendar-type-7: #e4c7f7; /* own: the clear row, used here first */
-    --psu-default-calendar-type-8: #c2a300; /* own: the clear row, used here first */
-    --psu-default-calendar-type-9: #49e9b8; /* own: the clear row, used here first */
-    --psu-default-calendar-type-10: #688ca0; /* own: the clear row, used here first */
-    --psu-default-calendar-type-11: #bf7bc5; /* own: the clear row, used here first */
-    --psu-default-calendar-type-12: #8a8a57; /* own: the clear row, used here first */
+    --psu-default-calendar-type-1: #71b7ff; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-2: #ffbc82; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-3: #2dac88; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-4: #f881c4; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-5: #da6134; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-6: #8a74e5; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-7: #e4c7f7; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-8: #c2a300; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-9: #49e9b8; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-10: #688ca0; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-11: #bf7bc5; /* own: stays apart with a colour vision deficiency */
+    --psu-default-calendar-type-12: #8a8a57; /* own: stays apart with a colour vision deficiency */
     --psu-default-calendar-history-slow: #f6c35b;
     --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
@@ -178,7 +179,7 @@
     --udec-now: var(--psu-calendar-now, var(--psu-default-calendar-now));
     --udec-danger: var(--psu-calendar-danger, var(--psu-default-calendar-danger));
     --udec-event-tint: var(--psu-calendar-event-tint, var(--psu-default-calendar-event-tint));
-    --udec-event-border-width: var(--psu-calendar-event-border-width, var(--udec-line-width));
+    --udec-event-border-width: var(--psu-calendar-event-border-width, var(--psu-default-calendar-event-border-width));
     --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
     --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
     --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-history-failed));
@@ -512,9 +513,16 @@
         .udec-event-time, .udec-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
 }
-/* the event the panel shows: a ring in the text colour inside the chip, so the selection is a shape and
-   not only a colour; a focused event draws the focus outline over it */
-.udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected); }
+/* the event the panel shows: a ring in the text colour inside the chip, with a gap in the background's colour
+   to the chip. No border has that gap, so the selection is a shape and not only a colour. A focused event has
+   the same gap inside its focus outline, whose colour can be close to a type's; selected too, the ring follows */
+.udec .udec-event {
+    --udec-event-gap: calc(2 * var(--udec-line-width));
+    --udec-event-focus: calc(var(--udec-focus-width) + var(--udec-event-gap));
+}
+.udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected), inset 0 0 0 calc(var(--udec-selected-width) + var(--udec-event-gap)) var(--udec-background); }
+.udec .udec-event:focus-visible { box-shadow: inset 0 0 0 var(--udec-event-focus) var(--udec-background); }
+.udec .udec-event.udec-selected:focus-visible { box-shadow: inset 0 0 0 var(--udec-event-focus) var(--udec-background), inset 0 0 0 calc(var(--udec-event-focus) + var(--udec-selected-width)) var(--udec-selected); }
 /* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */
 .udec .udec-event { --udec-event-muted: color-mix(in srgb, var(--udec-muted), var(--udec-text)); }
 .udec .udec-event .udec-event-time { color: var(--udec-event-muted); }
