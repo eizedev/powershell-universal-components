@@ -40,22 +40,21 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         for (const end of [colors.scales.blue[0], colors.scales.blue.at(-1)]) assert.ok(svg.includes(`fill="${end}"`) || svg.includes(`rgb(${rgb(end)})`), `${end} is not drawn`);
     });
 
-    // 3.9 is what the better of the module's two text colours reaches on the fill between them; ECharts' own
-    // choice, for the scales the module cannot read, reaches 3 on these colours
+    // black or white always reaches 4.5 on an opaque fill
     const readable = [
-        [3.9, {}], [3.9, { colorScale: "blueorange" }], [3.9, { colorScale: "bluered" }], [3.9, { colorScaleMidpoint: 20 }],
-        [3.9, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }],
-        [3.9, { min: 90, max: 10, colorScaleMidpoint: 40 }], [3.9, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
-        [3.9, { colorScale: "bluered", data: cells([7, 7, 7]) }], [3.9, { data: cells([7]) }],
-        [3.9, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
+        [4.5, {}], [4.5, { colorScale: "blueorange" }], [4.5, { colorScale: "bluered" }], [4.5, { colorScaleMidpoint: 20 }],
+        [4.5, { options: { visualMap: { inRange: { color: ["#1b5e20", "#fdd835", "#e53935"] } } } }],
+        [4.5, { min: 90, max: 10, colorScaleMidpoint: 40 }], [4.5, { colorScaleMidpoint: 10, options: { visualMap: { min: -100, max: 100 } } }],
+        [4.5, { colorScale: "bluered", data: cells([7, 7, 7]) }], [4.5, { data: cells([7]) }],
+        [4.5, { colorScaleMidpoint: 0, options: { visualMap: { min: "-100", max: "100" } } }],
         // scales that fade, or change the lightness, and colours that only look translucent
         ...[{ opacity: [0.1, 1] }, { opacity: 0.5 }, { opacity: 1 }, { color: "#0c3a63" }, { symbolSize: 10 }, { colorAlpha: [0.1, 1] }, { colorLightness: [0.9, 0.15] }, { colorSaturation: [0.1, 1] },
             { color: ["rgba(12, 58, 99, 0.1)", "#0c3a63"] }, { color: ["#0c3a6310", "#0c3a63ff"] }, { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] }, { color: ["hsl(210, 60%, 90%)", "navy"] }
-        ].map((inRange) => [3.9, { options: { visualMap: { inRange } } }]),
-        [3.9, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
-        [3.9, {}, { visualMap: { inRange: { opacity: [0.1, 1] } } }], [3.9, { colorScale: "bluered" }, { visualMap: { inRange: { opacity: 0.4 } } }],
-        [3.9, { colorScaleMidpoint: 50, options: { visualMap: [{ show: false }] } }],
-        [3, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [3, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
+        ].map((inRange) => [4.5, { options: { visualMap: { inRange } } }]),
+        [4.5, {}, { visualMap: { inRange: { color: ["rgba(230, 239, 248, 1)", "rgba(12, 58, 99, 1)"] } } }],
+        [4.5, {}, { visualMap: { inRange: { opacity: [0.1, 1] } } }], [4.5, { colorScale: "bluered" }, { visualMap: { inRange: { opacity: 0.4 } } }],
+        [4.5, { colorScaleMidpoint: 50, options: { visualMap: [{ show: false }] } }],
+        [4.5, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [4.5, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
     for (const [limit, props, custom] of readable) {
         test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)} ${JSON.stringify(custom ?? "")}`, () => {
@@ -82,29 +81,36 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     }
 }
 
-test("a value outside the handles goes with its cell; a preset range and a moved handle alike", () => {
-    const chart = echarts.init(null, ensureTheme(echarts, "light", undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
-    const colors = colorsOf("light");
-    chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }), colors.palette, colors.text, "#ffffff", colors), animation: false });
-    const opacities = () => chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).map((el) => [el.style.opacity ?? 1, el.getTextContent().style.opacity ?? 1]);
-    assert.deepEqual(opacities(), [[1, 1], [1, 1], [1, 1]]);
-    chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
-    assert.deepEqual(opacities(), [[1, 1], [1, 1], [0, 0]]);
-    chart.dispose();
+test("a value outside the handles is readable on the card its empty cell shows", () => {
+    for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
+        const colors = colorsOf(mode);
+        const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
+        chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }, { mode, colors }), colors.palette, colors.text, card, colors), animation: false });
+        chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
+        const last = chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).at(-1);
+        assert.equal(echarts.color.parse(last.style.fill)[3], 0);
+        const text = last.getTextContent().childrenRef().find((c) => c.style.text !== undefined).style.fill;
+        assert.ok(contrast(rgba(text), rgba(card)) >= 4.5, `${text} on ${card}`);
+        chart.dispose();
+    }
 });
 
-test("a text colour the app's theme or -Options sets stays, and so does its look of the values left out", () => {
+test("a text of several lines or with braces keeps its characters in a cell", () => {
+    const colors = colorsOf("light");
+    const s = insideLabelColors({ ...heatmap([1], { dataLabels: true }), series: [{ type: "heatmap", data: [[0, 0, 1]], label: { show: true, formatter: () => "a}b\nc" } }] }, colors.palette, colors.text, "#ffffff", colors).series[0];
+    assert.equal(s.label.formatter({ color: "#ffffff" }), "{ink0|a}}{ink0|b}\n{ink0|c}");
+});
+
+test("a text colour the app's theme or -Options sets stays", () => {
     const label = (props, custom) => {
         const colors = colorsOf("light", {}, custom);
         const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }, { colors }), colors.palette, colors.text, "#ffffff", colors).series[0];
-        return s.data[0].label?.color ?? s.label.color;
+        return s.label.rich ? "by fill" : s.label.color;
     };
     assert.equal(label({}, { heatmap: { label: { color: "#ff00ff" } } }), undefined, "the theme's colour is drawn");
     assert.equal(label({ options: { series: [{ label: { color: "#00ff00" } }] } }), "#00ff00");
-    const grey = { color: "#cccccc" };
-    assert.deepEqual(heatmap([0, 9], { options: { visualMap: { outOfRange: grey } } }).visualMap.outOfRange, grey);
-    assert.equal(heatmap([0, 9], {}, { colors: colorsOf("light", {}, { visualMap: { outOfRange: grey } }) }).visualMap.outOfRange, undefined, "the theme's is drawn");
-    assert.equal(heatmap([0, 9], { options: { visualMap: { type: "piecewise" } } }).visualMap.outOfRange, undefined);
+    const own = { color: "#cccccc" };
+    assert.deepEqual(heatmap([0, 9], { options: { visualMap: { outOfRange: own } } }).visualMap.outOfRange, own);
 });
 
 test("a midpoint counts over the range -Options ends up with, and one that is no finite number is ignored", () => {

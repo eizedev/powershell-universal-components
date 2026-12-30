@@ -30,9 +30,6 @@ stylesheet or theme sets. A theme's colours need a middle colour of their own.
 
 --8<-- "examples/a-neutral-temperature.md"
 
-`-DataLabels` writes the values into the cells of a heatmap, dark or light to suit each cell. A value left out
-with the handles of the scale disappears with its cell. Where `-Options` or a theme sets an `outOfRange`, that look
-stays and ECharts chooses the text colour. An app's stylesheet sets other default colours
-([Themes](themes.md#properties)), and `-Options` any `visualMap` of ECharts, for example fixed steps, for
-which ECharts chooses the text colour. A cell without a value stays empty.
-
+`-DataLabels` writes the values into the cells of a heatmap, dark or light to suit each cell. An app's stylesheet
+sets other default colours ([Themes](themes.md#properties)), and `-Options` any `visualMap` of ECharts, for example
+fixed steps. A cell without a value stays empty.

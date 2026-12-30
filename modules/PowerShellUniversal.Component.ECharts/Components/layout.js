@@ -1,8 +1,9 @@
-import { blend, textOn as contrastingText, lighten } from "./contrast.js";
+import { color as colorTool } from "echarts/core";
+import { DARK_TEXT, LIGHT_TEXT, blend, contrastRatio, textOn as contrastingText, lighten, parseColor } from "./contrast.js";
+import { EXTREMES } from "./fillText.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
 import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
-import { cellFill } from "./colorScale.js";
 
 /*
  * Room for title, toolbox and legend in charts without a cartesian grid. A grid keeps its plot clear
@@ -473,11 +474,31 @@ function itemLabel(series, item) {
     return own ? { ...(series.label || {}), ...own } : series.label;
 }
 
-// the values in the cells of a heatmap, on the colour the scale gives each value
-function cellLabels(s, visualMap, theme, seriesColor, background, textOn) {
-    if (!(s.label && s.label.show && Array.isArray(s.data)) || theme.cellText) return s;
-    const fillOf = cellFill(visualMap, theme, seriesColor, background);
-    return fillOf ? { ...s, data: s.data.map((d) => withLabelColor(d, textOn(fillOf(list(d && d.value).at(-1))))) } : s;
+/*
+ * The place in `inks` (dark, light, black, white) of the text colour for a cell: the better one of the first
+ * two, and on a fill between them, where neither reaches 4.5:1, black or white. fill: as ECharts drew it,
+ * which may be translucent over `background`.
+ */
+function inkOn(fill, background, inks) {
+    const drawn = colorTool.parse(fill);
+    if (!drawn) return 0;
+    const seen = parseColor(blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]));
+    const ratios = inks.map((ink) => contrastRatio(parseColor(ink), seen));
+    const better = (a, b) => (ratios[a] >= ratios[b] ? a : b);
+    return ratios[better(0, 1)] >= 4.5 ? better(0, 1) : better(2, 3);
+}
+
+// the values in the cells of a heatmap: each text takes its colour from the fill ECharts drew, when it draws it
+function cellLabels(s, theme, background) {
+    const format = s.label && s.label.formatter;
+    if (!(s.label && s.label.show && typeof format === "function") || theme.cellText) return s;
+    const inks = [parseColor(theme.fillTextDark) ? theme.fillTextDark : DARK_TEXT, parseColor(theme.fillTextLight) ? theme.fillTextLight : LIGHT_TEXT, ...EXTREMES];
+    const styled = (p) => {
+        const ink = inkOn(p.color, background, inks);
+        // a style of ECharts' rich text ends at the line and at a brace
+        return String(format(p)).replace(/[^}\n]+/g, (part) => `{ink${ink}|${part}}`);
+    };
+    return { ...s, label: { ...s.label, formatter: styled, rich: { ...s.label.rich, ...Object.fromEntries(inks.map((color, i) => [`ink${i}`, { color }])) } } };
 }
 
 // the names in the tiles of a treemap and the rings of a sunburst; another series stays as it is
@@ -557,7 +578,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, list(option.visualMap)[0], theme, paletteFill, background, textOn) : treeLabels(s, paletteByName(colors), textOn);
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background) : treeLabels(s, paletteByName(colors), textOn);
         changed = changed || labelled !== s;
         return labelled;
     });

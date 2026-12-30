@@ -1,4 +1,3 @@
-import { color as colorTool } from "echarts/core";
 import { blend } from "./contrast.js";
 
 /*
@@ -47,9 +46,6 @@ function askedColors({ colorScale, colorScaleMidpoint }, visualMap, colors) {
     return midpoint === undefined || named === colors.scales.blue || !ascending(visualMap).every(Number.isFinite) ? named : around(named, midpoint, ...ascending(visualMap));
 }
 
-// a scale in steps: each of its pieces has one colour
-const isStepped = (visualMap) => Boolean(visualMap.type === "piecewise" || visualMap.pieces || visualMap.categories);
-
 // inRange with its opacity as one of the colour: ECharts would fade the text with the cell
 export function fadeColors({ opacity, ...range }) {
     return opacity === undefined ? range : { colorAlpha: opacity, ...range };
@@ -57,20 +53,12 @@ export function fadeColors({ opacity, ...range }) {
 
 /*
  * The first visualMap of a finished option (-Options is merged in, and may set another range) with the
- * colours the chart asks for. Colours in -Options stay. A value the reader leaves out with the handles goes
- * with its text, whose colour is chosen for the cell; the bar outside the handles stays. Where -Options or the
- * theme says how such values look, that stays. colors: themes.js chartColors.
+ * colours the chart asks for. Colours in -Options stay. colors: themes.js chartColors.
  */
 function finishedScale(visualMap, props, colors) {
     const color = rangeColors(visualMap) ? undefined : askedColors(props, visualMap, colors);
     const range = fadeColors({ ...visualMap.inRange, ...(color && { color }) });
-    // pieces keep ECharts' look of the values between them; a category that is not named has none to keep
-    const own = visualMap.outOfRange || (colors.themeScale && colors.themeScale.outOfRange) || (isStepped(visualMap) && !visualMap.categories);
-    return {
-        ...visualMap,
-        ...(Object.keys(range).length && { inRange: range }),
-        ...(!own && { outOfRange: { opacity: 0 }, controller: { outOfRange: { opacity: 1, color: colors.axis }, ...visualMap.controller } })
-    };
+    return { ...visualMap, ...(Object.keys(range).length && { inRange: range }) };
 }
 
 // a finished heatmap or calendar option with its colour scale. built: the visualMap before -Options, whose list replaces it
@@ -80,32 +68,4 @@ export function withColorScale(option, props, colors, built) {
     const { min, max } = built || {};
     const scale = finishedScale({ min, max, ...maps[0] }, props, colors);
     return { ...option, visualMap: Array.isArray(option.visualMap) ? [scale, ...maps.slice(1)] : scale };
-}
-
-// a visualMap's number or pair of numbers (opacity, lightness ...) at a share of the scale; undefined when it has none
-const numberAt = (range, share) => (Array.isArray(range) ? range[0] + (range.at(-1) - range[0]) * share : range);
-
-/*
- * value => the colour a cell has on the page: the scale's, with its opacity over `background`. seriesColor: what
- * ECharts draws where the scale changes only something else, such as the opacity. theme: themes.js chartColors. undefined where the fill is not one of the scale's colours (steps, or an own look for the values
- * outside the handles) or a colour cannot be read; ECharts then picks the text colour from the fill it draws.
- */
-export function cellFill(visualMap, theme, seriesColor, background) {
-    if (!visualMap || isStepped(visualMap)) return undefined;
-    const themed = theme.themeScale || {};
-    const range = { ...themed.inRange, ...visualMap.inRange };
-    const colors = rangeColors(visualMap) || rangeColors(themed) || (Object.keys(range).length ? [seriesColor] : theme.scale);
-    const [min, max] = ascending(visualMap);
-    const hidden = visualMap.outOfRange && visualMap.outOfRange.opacity === 0;
-    if (!hidden || !Array.isArray(colors) || !colors.length || !colors.every((c) => colorTool.parse(c)) || !Number.isFinite(min) || !Number.isFinite(max)) return undefined;
-    return (value) => {
-        if (typeof value !== "number") return undefined;
-        // one value only: ECharts draws it in the middle of the scale
-        const share = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0.5;
-        const mixed = colors.length > 1 ? colorTool.lerp(share, colors) : colors[0];
-        const [hue, saturation, lightness, alpha] = ["colorHue", "colorSaturation", "colorLightness", "colorAlpha"].map((key) => numberAt(range[key], share));
-        const toned = colorTool.modifyHSL(mixed, hue, saturation, lightness);
-        const [r, g, b, a] = colorTool.parse(alpha === undefined ? toned : colorTool.modifyAlpha(toned, alpha));
-        return blend(colorTool.stringify([r, g, b], "rgb"), background, a * (numberAt(range.opacity, share) ?? 1));
-    };
 }
