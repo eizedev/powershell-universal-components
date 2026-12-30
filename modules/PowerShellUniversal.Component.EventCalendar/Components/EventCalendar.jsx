@@ -44,7 +44,7 @@ export default function EventCalendar(props) {
     const rows = currentRows(handedRows, props);
 
     const labels = useMemo(() => labelsOf(props.labels), [props.labels]);
-    const types = useMemo(() => typeList(props.types, rows.events), [props.types, rows.events]);
+    const types = useMemo(() => typeList(props.types, rows.events, props.colorMap), [props.types, rows.events, props.colorMap]);
     const events = useMemo(() => toCalendarEvents(rows.events, types), [rows.events, types]);
     const resources = useMemo(() => toCalendarResources(rows.resources), [rows.resources]);
     const views = useMemo(() => viewList(props.views, resources.length > 0), [props.views, resources.length]);

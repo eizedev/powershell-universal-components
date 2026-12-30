@@ -18,7 +18,8 @@
  * (tests/js/eventcalendar-tokens.test.js keeps both in step).
  *
  * Event types take the colour slot of their position (types.js): slot n is --psu-calendar-type-n, then
- * --psu-chart-n, then a calm default. An event is a tint of its colour with a bar in the full colour.
+ * --psu-chart-n, then a default; -ColorMap sets the colour of a type inline instead (typeList.js). An
+ * event is a tint of its colour with a fine border in the full colour.
  */
 
 /* base values for .udec as --psu-default-calendar-*: written by `node build/base-values.js`, change nothing here */
@@ -103,7 +104,20 @@
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 6%, var(--udec-background));
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
     --psu-default-calendar-now: #d84315;
-    --psu-default-calendar-event-tint: 14%;
+    --psu-default-calendar-event-tint: 24%;
+    /* measured in both modes: the first eight stay apart for readers with a colour vision deficiency too */
+    --psu-default-calendar-type-1: #1771be; /* own: the clear row, used here first */
+    --psu-default-calendar-type-2: #d97d00; /* own: the clear row, used here first */
+    --psu-default-calendar-type-3: #00a781; /* own: the clear row, used here first */
+    --psu-default-calendar-type-4: #b83186; /* own: the clear row, used here first */
+    --psu-default-calendar-type-5: #933428; /* own: the clear row, used here first */
+    --psu-default-calendar-type-6: #492599; /* own: the clear row, used here first */
+    --psu-default-calendar-type-7: #b280d0; /* own: the clear row, used here first */
+    --psu-default-calendar-type-8: #817443; /* own: the clear row, used here first */
+    --psu-default-calendar-type-9: #245f4b; /* own: the clear row, used here first */
+    --psu-default-calendar-type-10: #688ca0; /* own: the clear row, used here first */
+    --psu-default-calendar-type-11: #74347a; /* own: the clear row, used here first */
+    --psu-default-calendar-type-12: #979653; /* own: the clear row, used here first */
     --psu-default-calendar-history-slow: #b7791f;
     --psu-default-calendar-history-failed: #c62828;
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
@@ -127,7 +141,19 @@
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 9%, var(--udec-background));
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-now: #ff8a65;
-    --psu-default-calendar-event-tint: 28%;
+    --psu-default-calendar-event-tint: 30%;
+    --psu-default-calendar-type-1: #71b7ff; /* own: the clear row, used here first */
+    --psu-default-calendar-type-2: #ffbc82; /* own: the clear row, used here first */
+    --psu-default-calendar-type-3: #2dac88; /* own: the clear row, used here first */
+    --psu-default-calendar-type-4: #f881c4; /* own: the clear row, used here first */
+    --psu-default-calendar-type-5: #da6134; /* own: the clear row, used here first */
+    --psu-default-calendar-type-6: #8a74e5; /* own: the clear row, used here first */
+    --psu-default-calendar-type-7: #e4c7f7; /* own: the clear row, used here first */
+    --psu-default-calendar-type-8: #c2a300; /* own: the clear row, used here first */
+    --psu-default-calendar-type-9: #49e9b8; /* own: the clear row, used here first */
+    --psu-default-calendar-type-10: #688ca0; /* own: the clear row, used here first */
+    --psu-default-calendar-type-11: #bf7bc5; /* own: the clear row, used here first */
+    --psu-default-calendar-type-12: #8a8a57; /* own: the clear row, used here first */
     --psu-default-calendar-history-slow: #f6c35b;
     --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
@@ -152,6 +178,7 @@
     --udec-now: var(--psu-calendar-now, var(--psu-default-calendar-now));
     --udec-danger: var(--psu-calendar-danger, var(--psu-default-calendar-danger));
     --udec-event-tint: var(--psu-calendar-event-tint, var(--psu-default-calendar-event-tint));
+    --udec-event-border-width: var(--psu-calendar-event-border-width, var(--udec-line-width));
     --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
     --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
     --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-history-failed));
@@ -414,12 +441,13 @@
    stops setting them */
 .udec .udec-ec-main { border: 0; scroll-padding-top: var(--ec-header-height, 0); scroll-padding-inline-start: var(--ec-sidebar-width, 0); }
 
-/* a chip: a calm tint of the type colour, read with the type filter as its legend; no stripe */
+/* a chip: a tint of the type colour with a fine border in the full colour, read with the type filter as
+   its legend. The border is a shadow inside the chip, so it takes no room from the text */
 .udec .udec-event {
     --ec-event-bg-color: color-mix(in srgb, var(--udec-type) var(--udec-event-tint), var(--udec-background));
     padding: var(--udec-space-1) var(--udec-space-2);
     border-radius: var(--udec-radius-small);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 var(--udec-event-border-width) var(--udec-type);
     /* one size for the title, the time and the subtitle, so they share a line height and a baseline */
     font-size: var(--udec-font-size-event);
 }
@@ -487,9 +515,11 @@
 /* the event the panel shows: a ring in the text colour inside the chip, so the selection is a shape and
    not only a colour; a focused event draws the focus outline over it */
 .udec .udec-event.udec-selected { box-shadow: inset 0 0 0 var(--udec-selected-width) var(--udec-selected); }
-.udec .udec-event .udec-event-time { color: var(--udec-muted); }
+/* the time and the subtitle: halfway from the muted colour to the text, as the tint takes contrast */
+.udec .udec-event { --udec-event-muted: color-mix(in srgb, var(--udec-muted), var(--udec-text)); }
+.udec .udec-event .udec-event-time { color: var(--udec-event-muted); }
 .udec .udec-event .udec-event-title { font-weight: var(--udec-weight-strong); }
-.udec .udec-event .udec-subtitle { color: var(--udec-muted); font-weight: inherit; }
+.udec .udec-event .udec-subtitle { color: var(--udec-event-muted); font-weight: inherit; }
 /* the month: a day shows as many whole events as fit above its "+n more". Low lines leave room for three in
    a month of five weeks and two in one of six at the default height. A row never gets lower than two events
    and the link: in a lower calendar the month scrolls */
@@ -530,7 +560,7 @@
    is a control's height plus its padding at most) */
 .udec .udec-view-list .udec-ec-main { scroll-padding-top: calc(var(--udec-control-height) + 2 * var(--udec-space-2)); }
 .udec .udec-view-list .udec-ec-today .udec-ec-day-head { color: var(--udec-accent); }
-.udec .udec-view-list .udec-event { --ec-event-bg-color: transparent; padding: var(--udec-space-2) var(--udec-space-4); border-radius: 0; cursor: pointer; }
+.udec .udec-view-list .udec-event { --ec-event-bg-color: transparent; --udec-event-border-width: 0; padding: var(--udec-space-2) var(--udec-space-4); border-radius: 0; cursor: pointer; }
 .udec .udec-view-list .udec-event:hover { background: var(--udec-surface-hover); }
 /* the list's tag: a square in the type colour, as the type filter's swatches, not a stripe */
 .udec .udec-view-list .udec-event .udec-ec-event-tag { flex: none; align-self: flex-start; width: var(--udec-swatch-size); height: var(--udec-swatch-size); margin-top: var(--udec-space-1); border-radius: var(--udec-radius-small); background: var(--udec-type); }

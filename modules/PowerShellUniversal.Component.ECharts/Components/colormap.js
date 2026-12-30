@@ -1,3 +1,5 @@
+import { colorMapOf } from "../../../shared/js/colorMap.js";
+
 /*
  * -ColorMap: a fixed colour per category name (Failed red, Success green), the same for every chart
  * type. New-UDEChart sends it as a list of { name, light, dark }; a name is a series name (a -Y column,
@@ -5,25 +7,6 @@
  * sunburst nodes, sankey and graph nodes, graph categories). Names match without regard to case.
  * Everything not in the map keeps the palette.
  */
-
-// colour strings only: hex, rgb()/rgba()/hsl()/hsla() and CSS colour names - never anything else
-const COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|[a-z]+)$/i;
-
-export function isColor(value) {
-    return typeof value === "string" && COLOR.test(value.trim());
-}
-
-// name (lower case) -> colour of the given mode; invalid entries are left out
-export function colorMapOf(list, mode) {
-    const out = new Map();
-    if (!Array.isArray(list)) return out;
-    for (const entry of list) {
-        if (!entry || typeof entry !== "object" || entry.name === undefined || entry.name === null) continue;
-        const color = mode === "dark" ? entry.dark ?? entry.light : entry.light ?? entry.dark;
-        if (isColor(color)) out.set(String(entry.name).toLowerCase(), color.trim());
-    }
-    return out;
-}
 
 function colorFor(map, name) {
     return name === undefined || name === null ? undefined : map.get(String(name).toLowerCase());

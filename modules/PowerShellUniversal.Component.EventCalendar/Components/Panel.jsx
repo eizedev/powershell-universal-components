@@ -2,6 +2,7 @@ import React from "react";
 import DetailBlocks from "../../../shared/js/DetailBlocks";
 import DetailPanel, { DetailActions, DetailContent } from "../../../shared/js/DetailPanel";
 import History from "./History";
+import { typeStyle } from "../../../shared/js/typeList.js";
 import Icon from "./Icon";
 import { localeOf } from "./options.js";
 
@@ -27,7 +28,7 @@ function Details({ event, type, labels, locale, actions, canDelete, detail, rend
     return (
         <>
             <div className="udec-panel-top">
-                {type && <span className={`udec-tag udec-type-${type.slot}`}>{type.label}</span>}
+                {type && <span className={`udec-tag udec-type-${type.slot}`} style={typeStyle("udec", type)}>{type.label}</span>}
                 {/* takes the focus when the event is back after a failed delete (useDelete.js) */}
                 <h3 className="udec-panel-title" tabIndex={-1}>{event.title}</h3>
             </div>

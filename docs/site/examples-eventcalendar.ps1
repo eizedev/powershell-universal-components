@@ -115,5 +115,18 @@
                 -Style @{ '--psu-calendar-type-1' = '#7b1fa2'; '--psu-calendar-type-2' = '#00838f'; '--psu-calendar-radius' = '2px' }
         }
     }
+    @{ Section = 'EventCalendar'; Title = 'How does a type keep its colour in every calendar?'; Text = 'Backup is always blue and Patch always orange, whatever the order of the types.'; Code = {
+            # Monday of this week, without a time zone: the same clock times for every reader
+            $today = [datetime]::SpecifyKind((Get-Date).Date, 'Unspecified')
+            $monday = $today.AddDays(-(([int]$today.DayOfWeek + 6) % 7))
+            $colors = @{ Backup = '#1771be', '#71b7ff'; Patch = '#d97d00', '#ffbc82' }    # light, dark; share it in the app
+            $events = @(
+                [pscustomobject]@{ Id = 1; Title = 'Patch ring 1'; Start = $monday.AddHours(9); End = $monday.AddHours(11); Type = 'Patch' }
+                [pscustomobject]@{ Id = 2; Title = 'Mail backup'; Start = $monday.AddDays(1).AddHours(10); End = $monday.AddDays(1).AddHours(12); Type = 'Backup' }
+                [pscustomobject]@{ Id = 3; Title = 'Patch ring 2'; Start = $monday.AddDays(2).AddHours(9); End = $monday.AddDays(2).AddHours(12); Type = 'Patch' }
+            ) | ConvertTo-UDEventCalendarData
+            New-UDEventCalendar -Events $events -View TimeGridWeek -Date $monday -Locale en-GB -ScrollTime '08:00' -TypeFilter -NoPanel -ColorMap $colors
+        }
+    }
     #endregion
 )

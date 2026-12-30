@@ -33,8 +33,7 @@ function ConvertTo-UDEChartStyle {
         [Parameter(Mandatory)][ValidateSet('trend', 'pareto')][string]$Group,
         [Parameter(Mandatory)][AllowEmptyCollection()][System.Collections.IDictionary]$Style
     )
-    # colour strings only, the same rule as in the browser (Components/colormap.js isColor)
-    $color = { param($v) $v -is [string] -and $v.Trim() -match '^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/]+\)|[a-z]+)$' }
+    $color = { param($v) Test-PSUComponentColor -Value $v }
     # "$v" formats a number in the invariant culture (2.5, not 2,5)
     $length = {
         param($v, [double]$Max)

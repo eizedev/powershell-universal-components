@@ -5,8 +5,15 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-ColorMap @{ Failed = '#c62828'; Backup = '#1771be', '#71b7ff' }` gives a type a fixed colour, as in the ECharts module.
+- `--psu-calendar-event-border-width` sets the border of the events; `0px` draws none.
+
 ### Changed
 
+- The twelve default type colours are new. The first eight stay apart for readers with a colour vision deficiency too. Colours an app sets stay.
+- Events have a stronger tint, a fine border in their type's colour and times that are easier to read. `--psu-calendar-event-tint` sets the tint.
 - The toolbar, the detail panel, the type filter and the export menu share their code with the new Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 - The code that offers a file for download is now shared with the barcode module; exports behave as before ([#621](https://github.com/eizedev/powershell-universal-components/issues/621)).
 - The default colours, sizes and spacing it has in common with other modules now come from one shared file.

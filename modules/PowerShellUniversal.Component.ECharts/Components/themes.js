@@ -1,7 +1,7 @@
 import { parseFontSize, parseLength } from "./fonts.js";
 import { FILL_TEXT } from "./fillText.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
-import { isColor } from "./colormap.js";
+import { isColor } from "../../../shared/js/colorMap.js";
 
 /*
  * ECharts themes that sit on PSU's page: transparent background, text and lines in the colours of

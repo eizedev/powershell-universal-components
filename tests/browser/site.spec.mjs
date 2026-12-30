@@ -1097,6 +1097,26 @@ test("Event calendar: no toolbar button is narrower than its content, from 1024 
     }
 });
 
+test("Event calendar: a type of -ColorMap has its colour on its events, in the type filter and in the list, light and dark", async ({ page }) => {
+    await page.goto("eventcalendar/themes/");
+    const example = page.locator('[data-example="how-does-a-type-keep-its-colour-in-every-calendar"]');
+    const backup = example.locator(".udec-event", { hasText: "Mail backup" });
+    await expect(backup).toBeVisible();
+    const colour = (locator) => locator.evaluate((el) => {
+        const probe = el.appendChild(Object.assign(document.createElement("i"), { style: "color: var(--udec-type)" }));
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return { color, border: getComputedStyle(el).boxShadow };
+    });
+    for (const [theme, expected] of [["light", "rgb(23, 113, 190)"], ["dark", "rgb(113, 183, 255)"]]) {
+        await page.evaluate((mode) => document.documentElement.setAttribute("data-theme", mode), theme);
+        await expect.poll(async () => (await colour(backup)).color).toBe(expected);
+        expect((await colour(backup)).border).toContain(expected);
+        // Backup is the second type: without the map it had the second colour
+        await expect(example.getByRole("button", { name: "Backup" }).locator(".udec-swatch")).toHaveCSS("background-color", expected);
+    }
+});
+
 test("Event calendar: no view draws an event without visible text", async ({ page }) => {
     await openPage(page, "/eventcalendar/");
     for (const example of await page.locator("[data-example] .udec").all()) {

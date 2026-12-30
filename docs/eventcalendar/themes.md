@@ -1,5 +1,5 @@
 ---
-description: "Themes and layout of New-UDEventCalendar: light and dark with the app, its frame and toolbar band, twelve type colours, the --psu-calendar-* CSS custom properties, Enlarge and Full screen, narrow containers."
+description: "Themes and layout of New-UDEventCalendar: light and dark with the app, its frame and toolbar band, twelve type colours, a fixed colour per type, the --psu-calendar-* CSS custom properties, Enlarge and Full screen, narrow containers."
 ---
 
 # Themes and layout
@@ -45,7 +45,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-toolbar` | `--psu-calendar-surface` | the toolbar band and the panel's head |
 | `--psu-calendar-surface-hover` | | hovered controls and list rows |
 | `--psu-calendar-text` | `--psu-chart-text` | text, the outline and handle of an event held on a touch screen |
-| `--psu-calendar-muted` | `--psu-chart-muted` | times, labels, secondary text, the days outside the month |
+| `--psu-calendar-muted` | `--psu-chart-muted` | labels, secondary text, an event's time and subtitle (mixed with the text colour), the days outside the month |
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
@@ -57,14 +57,15 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-selected` | `--psu-calendar-text` | the ring inside the event the panel shows |
 | `--psu-calendar-now` | | the line at the current time |
 | `--psu-calendar-danger` | | the Delete button |
-| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint of its events and its swatch in the type filter, which is the legend |
+| `--psu-calendar-type-1` ... `--psu-calendar-type-12` | `--psu-chart-1` ... `--psu-chart-12` | the colour of type n: the tint and border of its events and its swatch in the type filter, which is the legend |
 | `--psu-calendar-event-tint` | | how much of the type colour an event's background takes (a percentage) |
+| `--psu-calendar-event-border-width` | `--psu-calendar-line-width` | the border of an event in its type colour; `0px` draws none |
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
 | `--psu-calendar-history-slow` | | runs over the plan |
 | `--psu-calendar-history-failed` | | failed runs |
 | `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
-An event is a chip in a calm tint of its type colour. The type filter's swatches are the legend.
+An event is a chip in a tint of its type colour, with a fine border in the full colour. The type filter's swatches are the legend.
 
 - The title comes first, then the time, then the subtitle, in one text size. The list shows the title
   larger.
@@ -75,10 +76,23 @@ An event is a chip in a calm tint of its type colour. The type filter's swatches
 - A word wider than the chip ends in "...". A very narrow chip, for example of several events at the same
   time, shows only its title.
 - The tooltip and the accessible name keep the whole text.
-- With more than twelve types, the colours repeat.
+- With more than twelve types, the colours repeat. Plan for eight or fewer: the first eight stay apart
+  for readers with a colour vision deficiency too.
 
-Details: the twelve default type colours reach a contrast of 4.5:1 against the default background of
-their mode. The chip's text reaches 4.5:1 on every tint. A test checks both.
+Details: the twelve default type colours reach a contrast of 3:1 against the default background of
+their mode. They draw borders and swatches, never text. The chip's text reaches 4.5:1 on every tint.
+A test checks both.
+
+## How does a type keep its colour in every calendar?
+
+By default a type takes the colour of its position in `-Types`. In a second calendar with other types,
+the same type can get another colour. `-ColorMap` gives a type one fixed colour, or one for light and
+one for dark. It works as in the [charts](../echarts/themes.md), so one map can serve both.
+
+--8<-- "examples/how-does-a-type-keep-its-colour-in-every-calendar.md"
+
+- Names match without regard to case. A name that no type has gives a warning.
+- A colour in `-ColorMap` wins over the properties on this page. Other types keep theirs.
 
 ## Sizes and fonts
 

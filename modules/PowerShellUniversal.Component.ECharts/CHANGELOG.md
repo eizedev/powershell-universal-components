@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The code behind `-ColorMap` is now shared with the calendar; charts look and behave as before.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

@@ -59,6 +59,18 @@ Describe 'New-UDEventCalendar' {
         (ToJson $c.actions) | Should -Be '[{"name":"open","text":"open"}]'
         (ToJson (New-UDEventCalendar -Events @() -Types ([ordered]@{ patch = 'Patch' })).types) | Should -Be '[{"name":"patch","label":"Patch"}]'
     }
+    It 'sends -ColorMap as a list of name, light and dark colour, and nothing without it' {
+        $c = New-UDEventCalendar -Events @() -Types 'Backup', 'Failed' -ColorMap ([ordered]@{ Failed = '#c62828'; backup = '#1771be', '#71b7ff' }) -WarningVariable w
+        (ToJson $c.colorMap) | Should -Be '[{"name":"Failed","light":"#c62828","dark":"#c62828"},{"name":"backup","light":"#1771be","dark":"#71b7ff"}]'
+        $w.Count | Should -Be 0
+        (ToJson (New-UDEventCalendar -Events @() -ColorMap @{ Failed = 'red' }).colorMap) | Should -Be '[{"name":"Failed","light":"red","dark":"red"}]'
+        (New-UDEventCalendar -Events @()).ContainsKey('colorMap') | Should -BeFalse
+    }
+    It 'refuses a -ColorMap value that is no colour, and warns about a name no type has' {
+        { New-UDEventCalendar -Events @() -ColorMap @{ Failed = 'red; background: url(x)' } } | Should -Throw '*New-UDEventCalendar*Failed*'
+        $null = New-UDEventCalendar -Events @([pscustomobject]@{ Id = 1; Start = '2026-12-14'; Type = 'Backup' }) -Types 'Patch' -ColorMap @{ backup = 'red'; Pacth = 'blue' } -WarningVariable w -WarningAction SilentlyContinue
+        "$w" | Should -BeLike '*names Pacth, which no type of the data has. Types: Backup, Patch'
+    }
     It 'sends the icon of an action whose label is a dictionary' {
         $c = New-UDEventCalendar -Events @() -Actions ([ordered]@{ open = @{ text = 'Open in a modal'; icon = 'open' }; note = 'Note' })
         (ToJson $c.actions) | Should -Be '[{"name":"open","text":"Open in a modal","icon":"open"},{"name":"note","text":"Note"}]'
