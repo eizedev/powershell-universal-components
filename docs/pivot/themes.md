@@ -142,16 +142,22 @@ dark** follows the three properties above.
 ## Fixed colours per name
 
 The series colours go by position, so a name's colour depends on what else the chart shows. `-ColorMap`
-gives a name one colour, or one for light and one for dark, in every chart of the report:
+gives a name one colour, or one for light and one for dark:
 
-```powershell
-New-UDPivotReport -Data $jobs -ColorMap @{ Failed = '#c62828', '#e53935'; Success = '#157554', '#31bf6a' }
-```
+--8<-- "examples/a-fixed-colour-per-result.md"
 
 `New-UDEChart`, `New-UDEventCalendar` and `New-UDGantt` take the same map, so a name can look the same all over
-an app. It counts for series, slices and treemap tiles, without regard to case. A colour a reader picks in
-Chart settings wins, and other names keep the colour of their position
-([what counts and what the exports take](https://pivotkit.eize.dev/concepts/charts/#fixed-colours)).
+an app. A name counts as the chart shows it, without regard to case:
+
+- Bars, lines and areas: the names in the legend. The field stands alone in Columns, with one value. In Rows it
+  gives one series, with one colour for all its bars.
+- Pie, donut and treemap: the slices and tiles. The field stands alone in Rows.
+- Two fields or values together make a joined name such as `Failed / Sum of Cost`: write that name into the map.
+- Dates and empty values: the text the report shows, such as `02.01.2026` in a German report.
+- Heatmap: it has no names to colour.
+
+A colour a reader picks in Chart settings wins, and other names keep the colour of their position
+([what the exports take](https://pivotkit.eize.dev/concepts/charts/#fixed-colours)).
 
 ## Where the report differs from the other modules
 
@@ -159,10 +165,12 @@ The modules share [rules for colours](../development/module-standard.md#5-it-fit
 
 | Where | What differs | Why |
 | --- | --- | --- |
-| Heatmap and colour scale | They end at the third of the four shared blues | A number in a table's tinted cell stays readable |
+| Colour scale of a table | It ends at the third of the four shared blues | A number in a tinted cell stays readable |
+| Heatmap chart | It ends at the third of the four shared blues too, so its highest values are less dark than in an ECharts heatmap, or less pale in dark mode | pivotkit draws it from two colours, not from four |
 | Treemap | A tile can be drawn darker or lighter, also in a colour the app sets | The label stays readable; [`--psu-pivot-chart-tile-contrast: 0`](#properties) keeps the colour |
 | Colour scales a reader picks | pivotkit's own colours, a fixed middle, and red to green as a choice | They come with pivotkit; the reader decides what high and low mean |
 | Files from [`Invoke-UDPivotReport`](reports.md) | pivotkit's own colours | The PSU server makes them without the app's stylesheet |
+| Notice about missing saved views | One orange in light and dark mode | It stands outside the report and its theme |
 | Messages about errors and warnings | pivotkit's red and amber | They are text and need more contrast than a fill |
 
 ## Light and dark

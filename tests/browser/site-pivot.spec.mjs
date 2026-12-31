@@ -119,6 +119,26 @@ test("Pivot: -Zones Folded starts the zones folded in a report tall enough for t
     expect(errors).toEqual([]);
 });
 
+test("Pivot: -ColorMap colours the series by name, in light and dark", async ({ page }) => {
+    const errors = collectErrors(page);
+    await openPage(page, "/pivot/themes/");
+    const report = page.locator('[data-example="a-fixed-colour-per-result"] .pk-root');
+    const canvas = report.locator("[data-testid=pivot-chart] canvas").first();
+    // the pixels of the drawn chart that have exactly this colour
+    const drawn = (colour) => canvas.evaluate((node, [r, g, b]) => {
+        const { data } = node.getContext("2d").getImageData(0, 0, node.width, node.height);
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] === r && data[i + 1] === g && data[i + 2] === b) count++;
+        return count;
+    }, [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)));
+    for (const [mode, colours] of [["light", ["#c62828", "#d97d00", "#157554"]], ["dark", ["#e53935", "#fb8c00", "#31bf6a"]]]) {
+        if (await report.getAttribute("data-pk-theme") !== mode) await page.locator("[data-md-component=palette] label:visible").first().click();
+        await expect(report).toHaveAttribute("data-pk-theme", mode);
+        for (const colour of colours) await expect.poll(() => drawn(colour), `${mode}: ${colour}`).toBeGreaterThan(500);
+    }
+    expect(errors).toEqual([]);
+});
+
 test("Pivot: a start view with bars and lines reaches the chart (pivotkit 0.9)", async ({ page }) => {
     const errors = collectErrors(page);
     await openPage(page, "/pivot/views/");

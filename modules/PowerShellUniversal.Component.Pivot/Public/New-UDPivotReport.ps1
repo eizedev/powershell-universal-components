@@ -180,7 +180,8 @@ function New-UDPivotReport {
     .PARAMETER ColorMap
         A fixed colour per name in the report's chart, e.g. @{ Failed = '#c62828', '#e53935'; Success = '#157554' }
         (one colour, or light and dark). Use the same map in every report, chart, plan and calendar of an app, and
-        a name looks the same in all of them. It colours series, slices and treemap tiles; a heatmap has none.
+        a name looks the same in all of them. It colours series (the field in Columns), slices and treemap tiles
+        (the field in Rows), by the name the chart shows; a heatmap has none.
         Other names keep the colour of their position. A colour a reader picks in Chart settings wins.
     .PARAMETER ChartOptions
         Plain JSON merged over the chart's Apache ECharts option (a hashtable or JSON text, at most 64 KB),

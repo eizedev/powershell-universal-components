@@ -6,7 +6,7 @@
             "docs/development/module-standard.md": [233],
             "docs/index.md": [353]
         },
-        "totalLines": 12352
+        "totalLines": 12361
     },
     "javascript": {
         "complexity": {
@@ -24,7 +24,7 @@
     },
     "powershell": {
         "files": {
-            "docs/site/examples.ps1": [705],
+            "docs/site/examples.ps1": [714],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1398],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [512],
