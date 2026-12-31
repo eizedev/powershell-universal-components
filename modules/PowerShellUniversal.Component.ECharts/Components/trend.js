@@ -1,5 +1,6 @@
 import { formatter } from "../../../shared/js/formatters.js";
 import { html } from "./html.js";
+import { SPACES } from "./look.js";
 import { num, toTime, isHelperSeries, itemValue, TREND_ID } from "./optionParts.js";
 import { TREND_STYLE } from "./themes.js";
 
@@ -115,7 +116,7 @@ function linearEnd(xs, fit, props) {
 // the date as a label below the target, the line down to the axis without text of its own
 function markTarget(t, s, hit, props, xFormat, fmt) {
     const when = xFormat(hit);
-    t.markPoint = { symbol: "circle", symbolSize: 8, data: [{ coord: [hit, num(props.trendTarget)], value: when }], label: { show: true, position: "left", distance: 6, formatter: () => when, fontSize: 11, fontWeight: "bold", textBorderWidth: 0, color: "inherit" }, tooltip: { show: true, formatter: () => html`${s.name}: ${fmt ? fmt(num(props.trendTarget)) : props.trendTarget} ≈ ${when}` } };
+    t.markPoint = { symbol: "circle", symbolSize: 8, data: [{ coord: [hit, num(props.trendTarget)], value: when }], label: { show: true, position: "left", distance: SPACES.tight, formatter: () => when, fontWeight: "bold", textBorderWidth: 0, color: "inherit" }, tooltip: { show: true, formatter: () => html`${s.name}: ${fmt ? fmt(num(props.trendTarget)) : props.trendTarget} ≈ ${when}` } };
     t.markLine = { symbol: "none", silent: true, label: { show: false }, data: [{ xAxis: hit }], lineStyle: { type: "dotted" } };
 }
 

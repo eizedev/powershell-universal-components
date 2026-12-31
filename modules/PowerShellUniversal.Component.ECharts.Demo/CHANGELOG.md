@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Changed
+
+- The network path on the Data platform page is easier to read: no line with ports crosses another. A click on a line or
+  a device shows its interfaces.
+- Needs ECharts 0.7.0, with larger text and the colours of the other modules.
+
 ## [0.6.1] - 2026-12-31
 
 ### Changed

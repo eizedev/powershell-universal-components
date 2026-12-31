@@ -1,6 +1,7 @@
 import { formatter, labelFormatSpec } from "../../../shared/js/formatters.js";
 import { dateMs } from "../../../shared/js/isoDate.js";
 import { textsFor } from "./texts.js";
+import { ICONS, SPACES } from "./look.js";
 
 /*
  * The parts every chart builder of buildOption.js uses: value helpers, statistics, -Aggregate, the
@@ -174,7 +175,7 @@ export function legendOf(props, hasSeriesNames) {
         return { show: false };
     }
     // scroll (default): one line with paging arrows; plain: wraps over as many lines as needed
-    const legend = { show: true, type: String(props.legendType || "scroll").toLowerCase() === "plain" ? "plain" : "scroll" };
+    const legend = { show: true, itemGap: SPACES.normal, type: String(props.legendType || "scroll").toLowerCase() === "plain" ? "plain" : "scroll" };
     if (position === "top") {
         legend.top = props.title ? 50 : 10;
     } else if (position === "left" || position === "right") {
@@ -191,10 +192,10 @@ export function legendOf(props, hasSeriesNames) {
 export const NAME_ROW = 24;
 
 // where the toolbox starts below a title, and how far down its icons reach from its start (measured with
-// ECharts 6.1: a margin of 20 px and icons of 15 px), in px
+// ECharts 6.1: a margin of 20 px), in px
 const TOOLBOX_BELOW_TITLE = 34;
 export const TOOLBOX_MARGIN = 20;
-const TOOLBOX_END = TOOLBOX_MARGIN + 15;
+const TOOLBOX_END = TOOLBOX_MARGIN + ICONS.size;
 // the room for a label that stands on the plot's top edge: a reference line's, the top bar's value
 export const EDGE_LABEL = 18;
 
@@ -216,12 +217,12 @@ export function lowered(place, by) {
 }
 
 // the room right of the plot for an axis name at the end of the x axis: the gap before the name and
-// about 7 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
+// about 8 px per character, at every width (withEndName, the narrow rule in responsive.js; capped by
 // layout.js capEndName); 0 without a name
 export const END_NAME_GAP = 16;
 
 export function endNameRoom(name) {
-    return name ? END_NAME_GAP + 7 * String(name).length : 0;
+    return name ? END_NAME_GAP + 8 * String(name).length : 0;
 }
 
 // the name at the end of the option's first x axis, if it has one there (ECharts' default place)
@@ -348,7 +349,7 @@ export function toolboxOf(props, cartesian, ctx = {}) {
     if (exportIcons && exportIcons.onFullscreen) {
         feature.myFullscreen = { show: true, title: (ctx.texts ?? textsFor()).fullScreen, icon: exportIcons.fullscreen, onclick: exportIcons.onFullscreen };
     }
-    return { show: true, right: 8, top: props.title ? TOOLBOX_BELOW_TITLE : 0, feature };
+    return { show: true, itemSize: ICONS.size, itemGap: SPACES.normal, right: 8, top: props.title ? TOOLBOX_BELOW_TITLE : 0, feature };
 }
 
 /*
@@ -557,7 +558,7 @@ export function markPointOf(props, seriesName, isFirst, fmt) {
     return {
         symbol: "pin",
         symbolSize: 46,
-        label: { color: "#fff", fontSize: 11, formatter: (p) => (typeof p.value === "number" ? (fmt ? fmt(p.value) : String(Math.round(p.value * 100) / 100)) : String(p.value ?? "")) },
+        label: { color: "#fff", formatter: (p) => (typeof p.value === "number" ? (fmt ? fmt(p.value) : String(Math.round(p.value * 100) / 100)) : String(p.value ?? "")) },
         data
     };
 }

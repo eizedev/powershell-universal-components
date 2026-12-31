@@ -4,6 +4,7 @@ import { applyColorMap } from "./colormap.js";
 import { events } from "./events.js";
 import { nameValue, heatmap, calendar, boxplot, strip, histogram, waterfall } from "./distribution.js";
 import { html, joinHtml, trusted } from "./html.js";
+import { FONT_SIZES } from "./look.js";
 import { sankey, graph, matrixChart, treeChart, gantt, treeDiagram, chord, parallel, themeRiver } from "./network.js";
 import { LARGE, CARTESIAN, list, mergeOptions, normalize } from "./optionParts.js";
 import { pareto } from "./pareto.js";
@@ -200,7 +201,7 @@ export function buildOption(props, ctx = {}) {
     }
     if (rows.length === 0 && !option.graphic) {
         // an empty chart says so instead of showing bare axes
-        option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: 14, fill: colors.muted } };
+        option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: FONT_SIZES.normal, fill: colors.muted } };
     }
     const merged = mergeOptions(normalize(option), props.options);
     return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors, option.visualMap) : merged;

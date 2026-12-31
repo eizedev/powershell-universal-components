@@ -1,6 +1,7 @@
 import { resolveColumn } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
 import { html, trusted } from "./html.js";
+import { SPACES } from "./look.js";
 import { num, unique, displayName, titleOf, plotTop, legendOf, gridOf, dataZoomOf, zoomMode, toolboxOf, maxOf, minOf, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 
@@ -140,7 +141,7 @@ export function eventsForHeight(option, height) {
             right: 24,
             name,
             nameLocation: "start",
-            nameGap: 10,
+            nameGap: SPACES.normal,
             nameTruncate: { maxWidth: left - 20, ellipsis: "…" },
             axisTick: { show: i === l.lanes.length - 1 },
             splitLine: { show: false },

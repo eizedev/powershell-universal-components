@@ -73,7 +73,7 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-tooltip` | tooltip background | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
-| `--psu-chart-font-size` | base text size, see below | - | `-Options` |
+| `--psu-chart-font-size` | the app's text size, which the sizes of a chart follow, see below | - | `-Options` |
 | `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars, heatmap cells) | - | `-Options` |
 | `--psu-chart-fill-text-light` | text on dark fills | - | `-Options` |
 | `--psu-chart-rise` | rising waterfall steps | - | `-PositiveColor` |
@@ -120,10 +120,8 @@ colours, not their other keys.
 Every length takes `px`, a bare number, or `rem` and `em`, which count against the page's root font size
 (`html`), also for one chart.
 
-`--psu-chart-font-size` sets the base text size of a chart (ECharts' own is 12 px), between 8 and
-32 px. Axis labels, legend, data labels, tooltips and titles grow
-or shrink by the same factor (14 px: titles 21 px instead of 18), also the smaller sizes of narrow
-charts ([Layout](layout.md)).
+`--psu-chart-font-size` is the text size of the app, between 8 and 32 px (default 14). All [sizes in a
+chart](layout.md#text) grow or shrink with it by the same factor: with `16px`, labels are 14.9 px and titles 20.6 px.
 
 `--psu-chart-axis-name-max` takes only a percentage from `0%` to `100%` (`.5%` reads as `0.5%`); any
 other value keeps the default of 30 %. `0%` leaves no room and hides the name. The name takes at

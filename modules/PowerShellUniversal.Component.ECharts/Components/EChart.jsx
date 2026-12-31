@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { buildOption, dataRows, rowOf, responsive, optionForWidth, tooltipTracksHover, layoutKeyOf } from "./buildOption";
+import { buildOption, dataRows, rowOf, responsive, tooltipTracksHover, layoutKeyOf } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
-import { ensureTheme, chartSizes, drawnTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
+import { ensureTheme, drawnTheme, paretoStyle, styleValues, trendStyle, chartColors } from "./themes";
 import { useChartTokens } from "./useChartTokens";
-import { scaleFonts } from "./fonts";
+import { sizedOption } from "./sizedOption";
+import { inFont } from "./textWidth";
+import { fitTiles } from "./tileText";
 import { applyView, handOverView, setOptionForWidth, setThemeKeepingView, takeHandedOverView } from "./viewState";
-import { fitPlot, insideLabelColors } from "./layout";
+import { insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
@@ -204,7 +206,7 @@ export default function EChart(props) {
     // the container's size, and from it with the current props the layout key (responsive.js): the
     // option is applied again only when that changes, also after -NarrowWidth or -TinyWidth changed
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const layoutKey = layoutKeyOf(size.width, size.height, option.value, props);
+    const layoutKey = inFont(colors.fontFamily, () => layoutKeyOf(size.width, size.height, option.value, props, tokens?.fontSize, customTheme));
 
     // the component goes (not only the chart, made again for another renderer or locale): its chart
     // hands its view over. Called before the chart's effect, so React runs this cleanup first
@@ -227,7 +229,8 @@ export default function EChart(props) {
             const { width, height } = entries[0].contentRect;
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() => {
-                if (!chart.isDisposed()) {
+                // a chart in a tab that closes keeps its size: drawn for no width, it would lose opened branches
+                if (!chart.isDisposed() && width > 0) {
                     chart.resize();
                     setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
                 }
@@ -268,19 +271,17 @@ export default function EChart(props) {
         const width = chart.getWidth();
         // the theme of the mode and the chart's --psu-chart-* values, for every step below
         const page = drawnTheme(mode, psuTheme, customTheme, tokens, full);
-        // text sizes from the app's stylesheet before the plot is placed, so the layout sees them
         // -Type events: its style for the drawn height; `restyled` when that changed since the last draw
         const { option: styled, restyled } = eventsForChart(chart, option.value, chart.getHeight());
-        const sized = scaleFonts(optionForWidth(styled, option.rules, width), tokens.fontSize);
-        const placed = fitPlot(sized, { width, height: chart.getHeight() }, props.options, chartSizes(tokens));
+        const placed = inFont(colors.fontFamily, () => sizedOption(styled, option.rules, { width, height: chart.getHeight() }, { tokens, theme: customTheme, user: props.options }));
         // own: -Options and the chart's own style parameters (-TrendStyle, -ParetoStyle); other width rules
         // replace the parts they change, a new style of -Type events draws anew (setOptionForWidth)
-        setOptionForWidth(chart, pageStyled(placed, page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), { width, rules: option.rules, restyled });
+        setOptionForWidth(chart, pageStyled(fitTiles(placed, chart, colors.fontFamily), page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), { width, rules: option.rules, restyled, source: option.value });
         applyView(chart, handedView.current);
         handedView.current = null;
         // the series are as built again (a toolbox switch to line, bar or stack is gone)
         tipState.current.live = null;
-    }, [option, layoutKey, mode, psuTheme, customTheme, tokens, props.options, props.trendStyle, props.paretoStyle, full]);
+    }, [option, layoutKey, mode, psuTheme, customTheme, colors.fontFamily, tokens, props.options, props.trendStyle, props.paretoStyle, full]);
 
     useLinkedCharts(chartRef, props.group, `${props.renderer} ${locale} ${ready}`);
 

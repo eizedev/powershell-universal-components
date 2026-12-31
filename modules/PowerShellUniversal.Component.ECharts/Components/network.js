@@ -4,6 +4,7 @@ import { html, joinHtml, trusted } from "./html.js";
 import { num, scalar, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, plotTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { textOn } from "./contrast.js";
+import { RADII } from "./look.js";
 
 // sankey, graph, matrix, treemap and sunburst, tree, chord, parallel, themeriver and gantt (buildOption.js)
 
@@ -83,13 +84,15 @@ export function graph(props, rows, keys, ctx) {
         const height = Math.max(1, columns.size - 1) * 200 * 0.42;
         columns.forEach((col, d) => col.forEach((n, i) => position.set(n, { x: d * 200, y: ((i + 0.5) * height) / col.length })));
     }
+    // too many nodes to name them all
+    const crowded = names.length > 60;
     // legend top-left (the toolbox sits top-right): a force layout is not bounded and would run over a bottom legend
     // ECharts drops "right" next to "left", so the width keeps the legend clear of the toolbox
     const legend = categories.length ? { show: true, type: "scroll", top: props.title ? 34 : 4, left: 0, width: props.toolbox === false ? "95%" : "60%", data: categories } : { show: false };
     return {
         title: titleOf(props),
         legend,
-        tooltip: { confine: true, formatter: (p) => (p.dataType === "edge" ? html`${p.data.source} → ${p.data.target}${p.data.value !== undefined ? ": " + p.data.value : ""}` : html`${p.name}${p.data.category !== undefined && categories[p.data.category] ? " (" + categories[p.data.category] + ")" : ""}`) },
+        tooltip: { confine: true, formatter: (p) => (p.dataType === "edge" ? html`${p.data.source} → ${p.data.target}${p.data.value !== undefined ? ": " + p.data.value : ""}${p.data.label?.formatter ? html`<br>${p.data.label.formatter}` : ""}` : html`${p.name}${p.data.category !== undefined && categories[p.data.category] ? " (" + categories[p.data.category] + ")" : ""}`) },
         toolbox: toolboxOf(props, false, ctx),
         series: [{
             type: "graph",
@@ -113,9 +116,11 @@ export function graph(props, rows, keys, ctx) {
                 label: edgeLabelKey && r[edgeLabelKey] !== null && r[edgeLabelKey] !== undefined && r[edgeLabelKey] !== "" ? { show: true, formatter: String(r[edgeLabelKey]) } : undefined
             })),
             // -EdgeLabel's look on the series, where -Options and --psu-chart-font-size reach it
-            edgeLabel: { fontSize: 10, position: "middle" },
-            label: { show: names.length <= 60, position: layered ? "bottom" : "right", fontSize: 11 },
-            labelLayout: { hideOverlap: true },
+            edgeLabel: { position: "middle" },
+            label: { show: !crowded, position: layered ? "bottom" : "right" },
+            // ECharts looks for overlaps before it has placed the labels on the lines, so these would hide
+            // names they do not touch: only the names give way to each other
+            labelLayout: ({ dataType }) => ({ hideOverlap: crowded || dataType !== "edge" }),
             edgeSymbol: ["none", props.directed === false ? "none" : "arrow"],
             edgeSymbolSize: 6,
             lineStyle: { opacity: 0.6, curveness: layered ? 0 : 0.1 },
@@ -182,7 +187,7 @@ export function matrixChart(props, rows, keys, ctx) {
                 areaStyle: cellType === "area" ? { opacity: 0.2 } : undefined,
                 color: palette ? palette[ci % palette.length] : undefined,
                 lineStyle: { width: 1.5 },
-                endLabel: cellType === "bar" ? undefined : { show: true, fontSize: 11, formatter: () => (last === null ? "" : lfmt(last)) },
+                endLabel: cellType === "bar" ? undefined : { show: true, formatter: () => (last === null ? "" : lfmt(last)) },
                 emphasis: { focus: "none" },
                 tooltip: { valueFormatter: fmt || undefined }
             });
@@ -239,7 +244,7 @@ export function gantt(props, rows, keys, ctx) {
     // --psu-chart-fill-text-* tokens); its size is the series' label.fontSize, which api.style() reads
     // from the series as drawn (after -Options and --psu-chart-font-size). ECharts marks api.style() as
     // deprecated (a warning in its development build only) but keeps it in 6.1, and nothing else gives
-    // renderItem the series' label options; checked on PSU with a 16 px base: 11 drawn at 14.7 px, 20 from -Options at 26.7 px
+    // renderItem the series' label options; checked on PSU
     const { fillTextDark, fillTextLight } = ctx.colors;
     const renderItem = (params, api) => {
         const lane = api.value(0);
@@ -249,7 +254,7 @@ export function gantt(props, rows, keys, ctx) {
         const style = api.style();
         return {
             type: "rect",
-            shape: { x: from[0], y: from[1] - height / 2, width: Math.max(2, to[0] - from[0]), height, r: 3 },
+            shape: { x: from[0], y: from[1] - height / 2, width: Math.max(2, to[0] - from[0]), height, r: RADII.small },
             style,
             textContent: { style: { text: api.value(3) || "", fill: textOn(style.fill, fillTextDark, fillTextLight) || fillTextLight, fontSize: style.fontSize, overflow: "truncate", width: Math.max(0, to[0] - from[0] - 6) } },
             textConfig: { position: "insideLeft" }
@@ -262,7 +267,7 @@ export function gantt(props, rows, keys, ctx) {
         markArea: i === 0 ? markAreaOf(props, "time", false, ctx.colors.shade) : undefined,
         renderItem,
         // read by renderItem through api.style(); not shown by ECharts itself (no label.show)
-        label: { fontSize: 11 },
+        label: {},
         clip: true,
         encode: { x: [1, 2], y: 0 },
         emphasis: { focus: "series" },
@@ -321,16 +326,17 @@ export function treeDiagram(props, rows, keys, ctx) {
             orient: radial ? undefined : orient,
             ...plotTop(props, { untitled: 24 }),
             bottom: 24,
-            left: radial ? undefined : vertical ? 24 : 110,
-            right: radial ? undefined : vertical ? 24 : 160,
+            // a tree to the right takes the room its names need (treeRoom.js)
+            left: vertical ? 24 : undefined,
+            right: vertical ? 24 : undefined,
             roam: true,
             symbolSize: 9,
             initialTreeDepth: props.depth ?? 2,
             expandAndCollapse: true,
             emphasis: { focus: "descendant" },
-            label: radial ? { fontSize: 11 } : vertical
-                ? { position: "top", rotate: 0, verticalAlign: "middle", align: "center", fontSize: 11 }
-                : { position: "left", verticalAlign: "middle", align: "right", fontSize: 11 },
+            label: radial ? {} : vertical
+                ? { position: "top", rotate: 0, verticalAlign: "middle", align: "center" }
+                : { position: "left", verticalAlign: "middle", align: "right" },
             leaves: { label: radial ? {} : vertical ? { position: "bottom", rotate: 0, align: "center" } : { position: "right", align: "left" } },
             labelLayout: { hideOverlap: true },
             animationDuration: 300
@@ -361,7 +367,7 @@ export function chord(props, rows, keys, ctx) {
             minAngle: 2,
             lineStyle: { color: "source", opacity: 0.3 },
             emphasis: { focus: "adjacency", lineStyle: { opacity: 0.7 } },
-            label: { show: true, position: "outside", fontSize: 11 },
+            label: { show: true, position: "outside" },
             data: names.map((name) => ({ name })),
             links: rows.map((r, rowIndex) => ({ source: String(r[sKey] ?? ""), target: String(r[tKey] ?? ""), value: num(r[vKey]), rowIndex }))
         }]
@@ -383,8 +389,8 @@ export function parallel(props, rows, keys, ctx) {
     const axes = dims.map((k, dim) => {
         const numeric = rows.every((r) => r[k] === null || r[k] === undefined || typeof r[k] === "number");
         return numeric
-            ? { dim, name: displayName(k, props.y), type: "value", scale: true, nameTextStyle: { fontSize: 11 } }
-            : { dim, name: displayName(k, props.y), type: "category", data: unique(rows.map((r) => String(r[k] ?? ""))), nameTextStyle: { fontSize: 11 } };
+            ? { dim, name: displayName(k, props.y), type: "value", scale: true }
+            : { dim, name: displayName(k, props.y), type: "category", data: unique(rows.map((r) => String(r[k] ?? ""))) };
     });
     const valueOf = (r) => dims.map((k, i) => (axes[i].type === "value" ? num(r[k]) : String(r[k] ?? "")));
     const groups = groupKey ? unique(rows.map((r) => String(r[groupKey] ?? ""))).sort(naturalOrder) : [""];

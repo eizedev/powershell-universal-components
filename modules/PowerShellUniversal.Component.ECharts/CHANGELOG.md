@@ -5,6 +5,36 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- A tree leaves as much room at its sides as its names need, so long names are no longer cut.
+- The tooltip of a line in a graph also shows its `-EdgeLabel`.
+- The names along the x axis go on up to three lines when that shows all of them.
+
+### Changed
+
+- Text is larger: 13 instead of 12 pixels in a wide chart, and 12 or 11 instead of 9 or 10 in a narrow one. Titles stay at 18 pixels, narrow ones are 16. With larger text, a long legend turns pages sooner. In a narrow chart with `-Facet`, long names below the small charts can touch; fewer `-FacetColumns` give them more room. Sizes an app sets in `-Options`, `-LightTheme` or `-DarkTheme` stay.
+- **Breaking:** `--psu-chart-font-size` now says how large the normal text of the app is, and a chart's sizes follow from it.
+    - Who is affected: apps that set it. With `14px`, labels are 13 instead of 14 pixels and titles 18 instead of 21.
+    - What to do: nothing, or set a larger value, such as `15px`, to keep labels at 14 pixels.
+- Values in the cells of a heatmap are as large as the cells allow, from 13 down to 8 pixels.
+- Text, lines, tooltips and the accent have the colours of the other modules, in light and dark. The error text is readable in the dark theme too. Colours an app sets stay.
+- Spaces between toolbox buttons, legend and plot follow the steps of the other modules. The buttons are 16 instead of 15 pixels.
+- The value of a gauge stands below its scale and no longer touches the first and the last number.
+
+### Fixed
+
+- Texts on the lines of a layered graph (`-EdgeLabel`) stand on their lines, in one size at every width. They no longer hide names of nodes.
+- The first name along the x axis is no longer cut at the edge of the chart.
+- A treemap no longer cuts amounts, such as "€1…" for €19,312. An amount that does not fit is in the tooltip.
+- Calendars of two years no longer run out of a low chart or into the colour scale, and their month names no longer touch.
+- A matrix no longer breaks the names of its columns inside a word where they fit in a smaller size.
+- Numbers below horizontal bars no longer overlap in a narrow chart.
+- The price and the volume of a candlestick chart start at the same place.
+- Long month names along a heatmap no longer run into each other; they turn when they do not fit.
+
 ## [0.6.1] - 2026-12-31
 
 ### Added
@@ -319,7 +349,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Labels inside funnel stages, pie slices, treemap tiles and sunburst rings take dark or white text,
   whichever contrasts more with the fill, so they stay readable on palettes with dark and light colours.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.7.0...HEAD
+[0.7.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.1...PowerShellUniversal.Component.ECharts-v0.7.0
 [0.6.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.0...PowerShellUniversal.Component.ECharts-v0.6.1
 [0.6.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.1...PowerShellUniversal.Component.ECharts-v0.6.0
 [0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.0...PowerShellUniversal.Component.ECharts-v0.5.1

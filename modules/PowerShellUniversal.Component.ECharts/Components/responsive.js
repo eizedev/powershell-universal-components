@@ -1,5 +1,10 @@
 import { CARTESIAN, endNameOf, endNameRoom, isPlainObject, mergeOptions, normalize } from "./optionParts.js";
 import { legendRows, needsFit } from "./layout.js";
+import { textSizes, wholeSize } from "./fonts.js";
+import { SPACES } from "./look.js";
+import { namesKey } from "./axisNames.js";
+import { isCellChart } from "./cellText.js";
+import { treeKey } from "./treeRoom.js";
 
 // charts on one grid with x and y axes: on a phone their axes get smaller text and less margin
 const GRID_CHARTS = new Set([...CARTESIAN, "histogram", "waterfall", "boxplot", "strip", "pareto"]);
@@ -15,8 +20,8 @@ const TINY_UNLABELLED = new Set([...CARTESIAN, "histogram", "pareto"]);
  * Rules for the chart's own width, applied again on every resize (window size, browser zoom, a card
  * that gets narrower; see optionForWidth). At or below the narrow width the chart keeps what it needs
  * to be read and drops what it cannot fit: outside labels of pie/donut become percentages inside the
- * slices (names stay in the legend and tooltip), text, toolbox and margins shrink. At or below
- * the tiny width value labels and the toolbox go too. What the app set in -Options wins over both.
+ * slices (names stay in the legend and tooltip), toolbox and margins shrink, and the text takes the sizes
+ * of a narrow chart (fonts.js sizeText). At or below the tiny width value labels and the toolbox go too. What the app set in -Options wins over both.
  *
  * NARROW and TINY are the defaults of -NarrowWidth and -TinyWidth (px); 0 turns a rule off, but a
  * tiny chart keeps the narrow rules (breakpoints).
@@ -42,17 +47,23 @@ export function widthBand(width, props) {
 /*
  * The layout key of a chart of this size (EChart.jsx): the option is drawn again only when it changes.
  * The width band of the current props; for charts without a grid, whose plot is placed by size
- * (fitPlot), also the size and the number of legend lines, rounded so small changes do not count.
+ * (fitPlot), and for a heatmap, whose values are sized by their cell, also the size and the number of legend lines, rounded so small changes do not count.
  * An upright chart with an -XTitle at the end of its x axis also keys on the width, so the name's
  * room follows a resize (capEndName). That costs one redraw per 32 px step for these charts, also
  * when the cap does not bind: the share comes from a CSS token this function cannot read.
+ * Names along the x axis key on the lines they take (axisNames.js), a tree on the size and the room of its
+ * names (treeRoom.js). fontSize: --psu-chart-font-size; theme: -LightTheme or -DarkTheme.
  */
-export function layoutKeyOf(width, height, option, props = {}) {
+export function layoutKeyOf(width, height, option, props = {}, fontSize = undefined, theme = undefined) {
     const band = widthBand(width, props);
     const step = Math.round(width / 32);
-    if (option && (needsFit(option) || option.eventLanes)) return `${band}|${step}|${Math.round(height / 16)}|${legendRows(option, width)}`;
+    if (option && (needsFit(option) || isCellChart(option) || option.eventLanes || option.calendar || option.matrix)) return `${band}|${step}|${Math.round(height / 16)}|${legendRows(option, width)}`;
     // an upright x axis with a name at its end: its room is a share of the width (layout.js capEndName)
-    return !props.horizontal && endNameOf(option) ? `${band}|${step}` : band;
+    if (!props.horizontal && endNameOf(option)) return `${band}|${step}`;
+    const own = wholeSize(props.options, theme);
+    const names = treeKey(option, width, own ?? textSizes(band !== "wide", fontSize, true).plot, props.options, theme)
+        || namesKey(option, width, own ?? textSizes(band !== "wide", fontSize).text);
+    return names ? `${band}|${names}` : band;
 }
 
 /*
@@ -92,7 +103,7 @@ function narrowPie(type, props, pct, legend) {
     return {
         series: [{
             radius: type === "donut" ? ["38%", "78%"] : [0, "78%"],
-            label: { show: true, position: "inside", formatter: (p) => (p.percent >= 6 ? pct.format(p.percent / 100) : ""), fontSize: 11 },
+            label: { show: true, position: "inside", formatter: (p) => (p.percent >= 6 ? pct.format(p.percent / 100) : "") },
             labelLine: { show: false }
         }],
         legend: props.legend ? legend : { ...(legend || {}), show: true, type: "scroll", bottom: 0 }
@@ -102,8 +113,15 @@ function narrowPie(type, props, pct, legend) {
 // the narrow rule of grid charts: smaller margins, but an upright x axis keeps the room for its name
 // at its end (-XTitle, withEndName), so the name is not cut off (#397)
 function narrowGrid(option, props) {
-    return { left: 4, right: Math.max(8, endNameRoom(!props.horizontal && endNameOf(option))) };
+    // the last number below lying bars reaches over the end of its axis
+    return { left: 4, right: Math.max(props.horizontal ? SPACES.wider : 8, endNameRoom(!props.horizontal && endNameOf(option))) };
 }
+
+// the x axis of a narrow grid chart: fewer numbers below lying bars
+const narrowAxis = (props) => (props.horizontal ? { splitNumber: 3, axisLabel: { hideOverlap: true } } : undefined);
+
+// a tiny one has still fewer
+const tinyAxis = (type, props) => (props.horizontal && GRID_CHARTS.has(type) ? { splitNumber: 2 } : undefined);
 
 // a tiny chart shows no toolbox: its plot starts where it would without one (optionParts.js plotTop)
 function bareTops(option) {
@@ -126,49 +144,34 @@ export function responsive(option, props, ctx = {}) {
     const series = Array.isArray(option.series) ? option.series : [];
     const pct = new Intl.NumberFormat(ctx.locale || "en-US", { style: "percent", maximumFractionDigits: 0 });
     const narrow = {
-        toolbox: option.toolbox ? { itemSize: 13, itemGap: 6, feature: { magicType: { show: false }, dataZoom: { show: false }, brush: { show: false } } } : undefined,
-        legend: option.legend && option.legend.show ? { itemGap: 6, itemWidth: 14, textStyle: { fontSize: 11 } } : undefined,
-        title: option.title ? { textStyle: { fontSize: 14 }, subtextStyle: { fontSize: 11 } } : undefined
+        toolbox: option.toolbox ? { feature: { magicType: { show: false }, dataZoom: { show: false }, brush: { show: false } } } : undefined,
+        legend: option.legend && option.legend.show ? { itemGap: SPACES.tight, itemWidth: 14 } : undefined
     };
     if (type === "pie" || type === "donut") {
         Object.assign(narrow, narrowPie(type, props, pct, narrow.legend));
     } else if (GRID_CHARTS.has(type)) {
         narrow.grid = narrowGrid(option, props);
-        narrow.xAxis = { axisLabel: { fontSize: 10 } };
-        narrow.yAxis = { axisLabel: { fontSize: 10 }, nameTextStyle: { fontSize: 10 } };
-        // value labels go only when the chart is tiny (see below); the tooltip still shows them
-        if (props.dataLabels && type !== "waterfall") {
-            narrow.series = series.map(() => ({ label: { fontSize: 10 } }));
-        }
-    } else if (type === "heatmap") {
-        narrow.xAxis = { axisLabel: { rotate: 45, fontSize: 9 } };
-        narrow.yAxis = { axisLabel: { fontSize: 9 } };
-        // values in the cells only as small text; they overlap on a phone otherwise
-        narrow.series = [{ label: { fontSize: 8 } }];
-    } else if (type === "tree" || type === "graph") {
-        narrow.series = [{ label: { fontSize: 9 }, left: type === "tree" ? 60 : undefined, right: type === "tree" ? 90 : undefined }];
+        narrow.xAxis = narrowAxis(props);
     } else if (type === "chord") {
-        narrow.series = [{ radius: ["52%", "60%"], label: { fontSize: 9 } }];
+        narrow.series = [{ radius: ["52%", "60%"] }];
     } else if (type === "parallel") {
         narrow.parallel = { left: 20, right: 30 };
-        narrow.parallelAxis = { nameTextStyle: { fontSize: 9 }, axisLabel: { fontSize: 9 } };
     } else if (type === "matrix") {
-        narrow.matrix = { x: { label: { fontSize: 9 } }, y: { label: { fontSize: 9 }, levelSize: 70 } };
+        narrow.matrix = { y: { levelSize: 70 } };
     } else if (type === "treemap") {
-        narrow.series = [{ upperLabel: { show: false }, label: { fontSize: 10 } }];
+        narrow.series = [{ upperLabel: { show: false } }];
     } else if (type === "sunburst") {
-        narrow.series = [{ label: { fontSize: 9, minAngle: 12 } }];
+        narrow.series = [{ label: { minAngle: 12 } }];
     } else if (type === "radar") {
-        narrow.radar = { radius: "55%", axisName: { fontSize: 9 } };
+        narrow.radar = { radius: "55%" };
     } else if (type === "sankey") {
-        narrow.series = [{ label: { fontSize: 9 }, nodeGap: 6, left: 4, right: 60 }];
-    } else if (type === "gauge") {
-        narrow.series = [{ detail: { fontSize: 18 }, axisLabel: { fontSize: 9, distance: 18 } }];
+        narrow.series = [{ nodeGap: SPACES.tight, left: 4, right: 60 }];
     }
     const tiny = {
-        legend: option.legend && option.legend.show ? { textStyle: { fontSize: 10 }, itemWidth: 10, itemHeight: 8 } : undefined,
+        legend: option.legend && option.legend.show ? { itemWidth: 10, itemHeight: 8 } : undefined,
         toolbox: option.toolbox ? { show: false } : undefined,
         series: props.dataLabels && TINY_UNLABELLED.has(type) ? series.map(() => ({ label: { show: false } })) : undefined,
+        xAxis: tinyAxis(type, props),
         ...bareTops(option)
     };
     return rulesFor(props, narrow, tiny, option);

@@ -13,7 +13,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LANGUAGE_OPTIONS } from "../javascript-sources.js";
-import { literals } from "./stylesheet-literals.js";
+import { offStandard, sharedLook } from "./shared-look.js";
+import { declarations, literals } from "./stylesheet-literals.js";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const PREFIX = "PowerShellUniversal.Component.";
@@ -22,7 +23,7 @@ const PREFIX = "PowerShellUniversal.Component.";
 const CODE = ["modules/*/Components/**/*.{js,jsx,mjs}", "shared/js/**/*.{js,jsx,mjs}"];
 
 /** Files that hold the defaults of the tokens, the one place for fixed values in code. */
-const TOKEN_DEFAULTS = /ECharts\/Components\/(themes|fillText)\.js$/;
+const TOKEN_DEFAULTS = /ECharts\/Components\/(themes|fillText|look)\.js$/;
 
 /** The names under which code sets a design value. */
 const DESIGN = new RegExp(`^(${[
@@ -47,10 +48,20 @@ const NO_COLOUR = /^(category|gradient|forwards|backwards|both|value|series|data
 const RENAMED = Object.freeze({ FileName: "ExportFileName", NoToolbox: "NoToolbar", HideProgress: "NoProgress", Config: "Options" });
 
 const ADVICE = Object.freeze({
-    "fixed-value": "Take the value from a CSS token: its default stands in the module's --psu-default-* block (or ECharts' themes.js), and the themes page lists it. A constant in code is still a fixed value.",
+    "fixed-value": "Take the value from a CSS token: its default stands in the module's --psu-default-* block (in ECharts, themes.js for colours and look.js for sizes), and the themes page lists it. A constant in code is still a fixed value.",
+    "off-standard": "Take a shared value: shared/css/base-values.css has the colours, font sizes, corners, distances and control heights of every module. A comment beside the value is no permission.",
     "page-tokens": "Read tokens from the component's own element, so a class or -Style on one component works.",
     parameters: "Use the shared name (docs/development/module-standard.md, Parameters) and keep the old one as [Alias()].",
 });
+
+/**
+ * The rules of a list without "rules". A list names the rules it was made with, because main's list cannot hold
+ * the known gaps of a rule that a change brings in: such a rule counts against the change's own list only, until
+ * it is merged.
+ */
+const FIRST_RULES = Object.freeze(["fixed-value", "page-tokens", "parameters"]);
+export const RULES = Object.freeze(Object.keys(ADVICE));
+const ruleOf = ({ gap }) => gap.slice(0, gap.indexOf(":"));
 
 /** The colours and sizes in a string; a condition on the window's width is none. */
 const inText = (text) => (/\((min|max)-(width|height)/.test(text) ? [] : (text.match(IN_TEXT) ?? []).filter((found) => !SHAPE.test(found)));
@@ -76,8 +87,18 @@ function fixed(node) {
     }
 }
 
-/** The ESLint rule that reports a gap as "<check>: <what>". */
-const rule = {
+/** The names a value stands under, from its constant down to its key: "FONT_SIZES.small". */
+function pathOf(node) {
+    const names = [];
+    for (let at = node; at; at = at.parent) {
+        if (at.type === "Property") names.unshift(at.key.name ?? at.key.value);
+        if (at.type === "VariableDeclarator") names.unshift(at.id.name);
+    }
+    return names.join(".");
+}
+
+/** The ESLint rule that reports a gap as "<check>: <what>". The defaults of the tokens are held against the shared look. */
+const ruleFor = (look) => ({
     create(context) {
         const defaults = TOKEN_DEFAULTS.test(context.filename.replaceAll("\\", "/"));
         const reported = [];
@@ -98,7 +119,13 @@ const rule = {
             JSXAttribute: (n) => report(n, nameOf(n.name), n.value),
             VariableDeclarator: (n) => report(n, n.id.name, n.init, DESIGN_CONSTANT),
             AssignmentPattern: (n) => report(n, n.left.name, n.right, DESIGN_CONSTANT),
-            Literal: (n) => { if (typeof n.value === "string") text(n, n.value); },
+            Literal(n) {
+                if (typeof n.value === "string") text(n, n.value);
+                if (!defaults || n.parent.type === "ImportDeclaration" || !["string", "number"].includes(typeof n.value)) return;
+                const name = pathOf(n);
+                const off = name ? offStandard(look, name, n.value) : [];
+                if (off.length > 0) context.report({ node: n, message: `off-standard: ${name}: ${off.join(", ")}` });
+            },
             TemplateElement: (n) => text(n, n.value.cooked ?? ""),
             AssignmentExpression: (n) => report(n, nameOf(n.left.property) ?? n.left.name, n.right),
             // s.label.fontSize || 12
@@ -110,15 +137,15 @@ const rule = {
             },
         };
     },
-};
+});
 
 const posix = (dir, file) => relative(dir, file).replaceAll("\\", "/");
 /** "Gantt" for a file of modules/PowerShellUniversal.Component.Gantt/, "shared" for shared/. */
 const moduleOf = (path) => (path.startsWith("modules/") ? path.split("/")[1].replace(PREFIX, "") : "shared");
 
-async function scriptGaps(dir) {
+async function scriptGaps(dir, look) {
     const { ESLint } = await import("eslint");
-    const eslint = new ESLint({ cwd: dir, overrideConfigFile: true, allowInlineConfig: false, errorOnUnmatchedPattern: false, overrideConfig: { files: ["**/*.{js,jsx,mjs}"], languageOptions: LANGUAGE_OPTIONS, plugins: { standard: { rules: { gaps: rule } } }, rules: { "standard/gaps": "error" } } });
+    const eslint = new ESLint({ cwd: dir, overrideConfigFile: true, allowInlineConfig: false, errorOnUnmatchedPattern: false, overrideConfig: { files: ["**/*.{js,jsx,mjs}"], languageOptions: LANGUAGE_OPTIONS, plugins: { standard: { rules: { gaps: ruleFor(look) } } }, rules: { "standard/gaps": "error" } } });
     const results = await eslint.lintFiles(CODE);
     return results.flatMap(({ filePath, messages }) => messages.map((m) => {
         if (m.fatal) throw new Error(`standard: ${posix(dir, filePath)}: ${m.message}`);
@@ -140,6 +167,19 @@ function stylesheetGaps(dir, modules) {
             });
         });
     });
+}
+
+/** Defaults of a stylesheet that are not in the shared look. Its block of shared values is read like the rest. */
+function defaultGaps(dir, modules, look) {
+    return modules.map((module) => join(dir, "modules", module, "Components")).filter((folder) => existsSync(folder)).flatMap((folder) =>
+        readdirSync(folder, { recursive: true }).filter((name) => name.endsWith(".css")).flatMap((name) => {
+            const text = readFileSync(join(folder, name), "utf8");
+            return declarations(text).filter(({ prop }) => prop.startsWith("--psu-default-")).flatMap(({ prop, value, line }) => {
+                const own = prop.replace("--psu-default-", "");
+                const off = offStandard(look, own, value);
+                return off.length > 0 ? [{ file: posix(dir, join(folder, name)), line, gap: `off-standard: ${own}: ${off.join(", ")}` }] : [];
+            });
+        }));
 }
 
 /** The parameters of a function's param block, by the line they stand on. */
@@ -182,7 +222,8 @@ function parameterGaps(dir, modules) {
 /** Every gap of the code in a folder: { module, file, line, gap }. */
 export async function measure(dir = root) {
     const modules = readdirSync(join(dir, "modules")).filter((name) => name.startsWith(PREFIX));
-    const gaps = [...await scriptGaps(dir), ...stylesheetGaps(dir, modules), ...parameterGaps(dir, modules)];
+    const look = sharedLook(dir);
+    const gaps = [...await scriptGaps(dir, look), ...stylesheetGaps(dir, modules), ...defaultGaps(dir, modules, look), ...parameterGaps(dir, modules)];
     return gaps.map((gap) => ({ module: moduleOf(gap.file), ...gap }));
 }
 
@@ -224,7 +265,7 @@ export function compare(list, counts) {
     return { added, stale };
 }
 
-const sorted = (o) => (o && typeof o === "object" ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sorted(o[k])])) : o);
+const sorted = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sorted(o[k])])) : o);
 
 /** The list with each gap lowered to what is left, under the module it is in now; one that grew stays as it was. */
 export function lowered(list, counts) {
@@ -234,7 +275,7 @@ export function lowered(list, counts) {
         const source = (now[gap] ?? 0) <= was ? counts : list.gaps;
         for (const [module, found] of Object.entries(source)) if (found[gap] > 0) (gaps[module] ??= {})[gap] = found[gap];
     }
-    return sorted({ gaps, exceptions: list.exceptions ?? {} });
+    return sorted({ ...(list.rules && { rules: list.rules }), gaps, exceptions: list.exceptions ?? {} });
 }
 
 const option = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
@@ -245,13 +286,17 @@ export async function main(argv, log = console.log) {
     const listFile = resolve(option(argv, "--list") ?? join(dir, "build", "standard", "list.json"));
     const only = argv.find((a, i) => !a.startsWith("--") && !["--dir", "--list"].includes(argv[i - 1]));
     const list = JSON.parse(readFileSync(listFile, "utf8"));
-    const gaps = await measure(dir);
-    if (only && !gaps.some((g) => g.module === only) && !existsSync(join(dir, "modules", PREFIX + only))) throw new Error(`standard: no module "${only}"`);
+    const found = await measure(dir);
+    const rules = list.rules ?? FIRST_RULES;
+    const gaps = found.filter((gap) => rules.includes(ruleOf(gap)));
+    const later = [...new Set(found.map(ruleOf))].filter((rule) => !rules.includes(rule));
+    if (only && !found.some((g) => g.module === only) && !existsSync(join(dir, "modules", PREFIX + only))) throw new Error(`standard: no module "${only}"`);
     const { added, stale } = compare(list, count(gaps));
     const mine = (line) => !only || line.startsWith(`${only}: `);
     const isNew = ({ module, gap }) => added.some((line) => line.startsWith(`${module}: ${gap} (`));
     const shown = gaps.filter((g) => (!only || g.module === only) && (!argv.includes("--new") || isNew(g)));
     for (const g of shown) log(`${isNew(g) ? "NEW   " : "listed"} ${g.module}  ${g.file}:${g.line}  ${g.gap}`);
+    if (later.length > 0) log(`Not checked, because this list does not know the rule yet: ${later.join(", ")}. The list of the change that brings it in does.`);
     if (argv.includes("--update")) {
         writeFileSync(listFile, `${JSON.stringify(lowered(list, count(gaps)), null, 4)}\n`);
         log(`\nLowered ${posix(dir, listFile)}.`);

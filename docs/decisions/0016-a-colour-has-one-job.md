@@ -41,7 +41,7 @@ gradient says "more" where a pie slice only says "other".
 - Charts keep the full colour, because there the fill is the data and a failed job has to stand out. Events and
   tasks have a tint and a border in the full colour, because their text has to stay readable.
 
-[The module standard](../development/module-standard.md#5-it-fits-the-app) has the rules, `shared/css/base-values.css`
+[The shared look](../development/shared-look.md#colours) has the rules, `shared/css/base-values.css`
 the values. The calendar and the Gantt module follow them since this record. The charts and the pivot module follow in
 changes of their own. Media and Tour keep their status colours until [#785](https://github.com/eizedev/powershell-universal-components/issues/785).
 

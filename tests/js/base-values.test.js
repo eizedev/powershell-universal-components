@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ownValues, stylesheets, withBaseValues } from "../../build/base-values.js";
 import { COLOUR, declarations } from "../../build/standard/stylesheet-literals.js";
+import { FONT_SIZES, RADII, SPACES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/look.js";
 import { contrast, defaultsOf, rgba } from "./stylesheet.js";
 
 const BASE = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
@@ -25,6 +26,17 @@ for (const { path, text } of using) {
         assert.deepEqual(ownValues(text).filter(({ reason }) => !reason).map(({ name }) => name), [], "take the base value, or add /* own: <reason> */ to the line");
     });
 }
+
+test("ECharts draws on a canvas with the shared sizes, each in its own role", () => {
+    const shared = Object.fromEntries(declarations(BASE).map(({ prop, value }) => [prop.replace("--psu-default-", ""), Number(/(\d+)px/.exec(value)?.[1])]));
+    const roles = {
+        normal: "font-size", small: "font-size-small", narrow: "font-size-narrow", dense: "font-size-dense", title: "font-size-title", titleNarrow: "font-size-title-narrow",
+        hairline: "space-hairline", tight: "space-tight", half: "space-1", wide: "space-3", wider: "space-4", section: "space-5", row: "space-6"
+    };
+    const drawn = { ...SPACES, ...FONT_SIZES };
+    for (const [role, name] of Object.entries(roles)) assert.equal(drawn[role], shared[name], `${role} is --psu-default-${name}`);
+    assert.deepEqual([SPACES.normal, RADII.small], [shared["space-2"], shared["radius-small"]]);
+});
 
 test("a value of a module's own leaves the shared one for the other theme, and needs a reason", () => {
     const text = [
@@ -80,6 +92,22 @@ for (const dark of [false, true]) {
         assert.deepEqual(status.filter(([, color]) => contrast(color, ground) < 3).map(([name]) => name), []);
     });
 }
+
+test("the accent, and orange, green and errors as text, reach 4.5:1 on every ground of both themes; the edge of a field 3:1", () => {
+    for (const dark of [false, true]) {
+        const values = valuesOf(dark);
+        const low = (names, needed) => names.flatMap((name) => ["background", "surface", "surface-hover", "hover", "field"].filter((ground) => contrast(rgba(values[name]), rgba(values[ground])) < needed).map((ground) => `${dark ? "dark" : "light"}: ${name} on ${ground}`));
+        assert.deepEqual([...low(["accent", "orange-text", "green-text", "danger"], 4.5), ...low(["border-field"], 3)], []);
+    }
+});
+
+test("white or the dark text on a fill reaches 4.5:1 on every type colour of both themes", () => {
+    for (const dark of [false, true]) {
+        const values = { ...valuesOf(false), ...valuesOf(dark) };
+        const low = Object.keys(values).filter((name) => /^type-/.test(name) && Math.max(...["#ffffff", values["on-fill"]].map((text) => contrast(rgba(text), rgba(values[name])))) < 4.5);
+        assert.deepEqual(low, []);
+    }
+});
 
 // Names of a status with a colour of the module's own: until https://github.com/eizedev/powershell-universal-components/issues/785,
 // and the text of an error in a form, which is the shared "danger"

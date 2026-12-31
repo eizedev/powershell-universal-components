@@ -9,8 +9,8 @@ import { readdirSync, readFileSync } from "node:fs";
 const DIR = new URL("../../modules/PowerShellUniversal.Component.ECharts/Components/", import.meta.url);
 
 // the token defaults: the one place for literals (fillText.js holds the two text colours on fills
-// that contrast.js shares with themes.js)
-const KEPT = new Set(["themes.js", "fillText.js"]);
+// that contrast.js shares with themes.js, look.js the sizes of the shared look)
+const KEPT = new Set(["themes.js", "fillText.js", "look.js"]);
 
 /*
  * The visual literals of a line, each as the text that matched:
@@ -58,29 +58,22 @@ function visualLiterals(line) {
 // the donut's corner radius); "hidden": a helper series drawn invisible on purpose (the waterfall's base
 // bars, the series that carries -MarkArea), not a look
 const ALLOWED = {
-    "buildOption.js": { "fontSize: 14": [1, "B5"] },
     "cartesian.js": { "opacity: 0.25": [1, "fine"], "opacity: 0.75": [1, "fine"], "opacity: 0.2": [1, "fine"], "color: \"transparent\"": [1, "hidden"] },
     "distribution.js": {
-        "borderRadius: type === \"donut\" ? 4 : 0": [1, "new"], "opacity: random ? 0.6 : 0.75": [1, "fine"],
+        "opacity: random ? 0.6 : 0.75": [1, "fine"],
         "color: \"transparent\"": [1, "hidden"], "borderColor: \"transparent\"": [1, "hidden"]
     },
     "events.js": { "opacity: 0.8": [2, "fine"] },
-    "layout.js": { "FACET_TEXT = Object.freeze({ title: 12, label: 10 })": [1, "B4"] },
     "network.js": {
-        "fontSize: 10": [1, "B5"], "fontSize: 11": [9, "B5"], "r: 3": [1, "A16"],
         "opacity: 0.4": [1, "fine"], "opacity: 0.6": [1, "fine"], "opacity: 0.2": [1, "fine"], "opacity: 0.3": [2, "fine"], "opacity: 0.7": [1, "fine"],
         "opacity: rows.length > 200 ? 0.25 : 0.55": [1, "fine"]
     },
-    "optionParts.js": { "#fff": [1, "new"], "fontSize: 11": [1, "B5"] },
+    "optionParts.js": { "#fff": [1, "new"] },
     "polar.js": {
-        "#fff": [2, "new"], "fontSize: 22": [2, "B5"], "fontSize: 11": [3, "B5"], "fontSize: 24": [1, "B5"],
+        "#fff": [2, "new"],
         "opacity: 0.15": [2, "fine"]
     },
-    "trend.js": { "fontSize: 11": [1, "B5"], "fontWeight: \"bold": [1, "B5"] },
-    "responsive.js": {
-        "fontSize: 11": [3, "B1"], "fontSize: 14": [1, "B1"], "fontSize: 10": [6, "B1"], "fontSize: 9": [12, "B1"],
-        "fontSize: 8": [1, "B1"], "fontSize: 18": [1, "B1"]
-    }
+    "trend.js": { "fontWeight: \"bold": [1, "B5"] }
 };
 
 function literalsOf(name) {

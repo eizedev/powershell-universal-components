@@ -186,3 +186,22 @@ test("ECharts: the reader's window and the slider's room below the axis survive 
         chart.dispose();
     }
 });
+
+test("ECharts: a tree drawn again at another width keeps its opened and closed branches; new data starts afresh", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {
+    const echarts = await import(echartsUrl);
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 800, height: 400 });
+    const source = {};
+    const option = { series: [{ type: "tree", initialTreeDepth: 1, data: [{ name: "r", children: [{ name: "a", children: [{ name: "a1", children: [{ name: "x" }] }] }, { name: "b", children: [{ name: "b1" }] }] }] }] };
+    const open = () => chart.getModel().getSeriesByIndex(0).getData().tree.root.children[0].children.map((node) => Boolean(node.isExpand));
+    setOptionForWidth(chart, option, { width: 800, source });
+    const before = open();
+    const node = chart.getModel().getSeriesByIndex(0).getData().tree.root.children[0].children[0];
+    chart.dispatchAction({ type: "treeExpandAndCollapse", seriesIndex: 0, dataIndex: node.dataIndex });
+    const changed = open();
+    assert.notDeepEqual(changed, before);
+    setOptionForWidth(chart, option, { width: 400, source });
+    assert.deepEqual(open(), changed);
+    setOptionForWidth(chart, option, { width: 400, source: {} });
+    assert.deepEqual(open(), before);
+    chart.dispose();
+});
