@@ -16,10 +16,11 @@
  * PSU's look, measured on PSU 2026.3.4: light page rgb(240, 242, 245) with white cards and app bar,
  * MUI's primary blue #1976d2; dark page black, app bar rgb(31, 31, 31), text white at 85 %, MUI's dark
  * primary #90caf9. pivotkit's own defaults are tinted blue-grey; here the surfaces, borders and rules
- * are PSU's neutral greys and the accent is MUI's primary. Series and heatmap defaults and the font
- * weights are pivotkit's own (pivotkit-react's styles.css), repeated here because a property
- * cannot fall back to the value it replaces. The colour scale is the heatmap's (light to strong blue,
- * pivotkit's default): it says "more", not "good" or "bad". The report picks light or dark from
+ * are PSU's neutral greys and the accent is MUI's primary. The series colours are the first eight of the
+ * row the modules share (--psu-default-type-* in shared/css/base-values.css; a test compares them), and the
+ * heatmap runs from a pale blue to the first of them. The font weights are pivotkit's own
+ * (pivotkit-react's styles.css), repeated here because a property cannot fall back to the value it
+ * replaces. The colour scale is the heatmap's: it says "more", not "good" or "bad". The report picks light or dark from
  * <html data-theme> itself (data-pk-theme on its root); the dark defaults below are written for that
  * attribute, never for the page's, so an export from a dark app takes the light colours.
  *
@@ -66,9 +67,9 @@
     --psu-default-space-6: 12px;
     --psu-default-space-8: 16px;
     --psu-default-admin-code-max-h: 320px;
-    /* the notice about missing saved views: its frame, its background in the
-       same colour, and how narrow its text gets before the buttons go below it */
-    --psu-default-notice: #c98500;
+    /* the notice about missing saved views: its frame, the shared warning colour (it stands outside the report's theme, so one
+       value for both modes), its background in the same colour, and how narrow its text gets before the buttons go below it */
+    --psu-default-notice: #d97d00;
     --psu-default-notice-bg: color-mix(in srgb, var(--psu-default-notice) 12%, transparent);
     --psu-default-notice-text-min-w: min(100%, 16em);
     /* a tab not shown has no fill of its own (pivotkit's) */
@@ -108,16 +109,16 @@
     --psu-default-note: #eef5fc;
     --psu-default-total: #f5f6f8;
     --psu-default-total-strong: #eaecef;
-    --psu-default-heat-low: #eaf1fb;
-    --psu-default-heat-high: #2a78d6;
-    --psu-default-chart-1: #2a78d6;
-    --psu-default-chart-2: #eb6834;
-    --psu-default-chart-3: #1baf7a;
-    --psu-default-chart-4: #eda100;
-    --psu-default-chart-5: #e87ba4;
-    --psu-default-chart-6: #008300;
-    --psu-default-chart-7: #6250d6;
-    --psu-default-chart-8: #e34948;
+    --psu-default-heat-low: #e6eff8;
+    --psu-default-heat-high: #1771be;
+    --psu-default-chart-1: #1771be;
+    --psu-default-chart-2: #d97d00;
+    --psu-default-chart-3: #00a781;
+    --psu-default-chart-4: #b83186;
+    --psu-default-chart-5: #933428;
+    --psu-default-chart-6: #492599;
+    --psu-default-chart-7: #b280d0;
+    --psu-default-chart-8: #817443;
     /* how much of a corporate accent tints the highlight, the drop zone and the notes */
     --psu-default-mix-soft: 12%;
     --psu-default-mix-drop: 18%;
@@ -152,18 +153,18 @@
     --psu-default-note: #212c37;
     --psu-default-total: #262626;
     --psu-default-total-strong: #303030;
-    --psu-default-heat-low: #1d2735;
-    --psu-default-heat-high: #3987e5;
+    --psu-default-heat-low: #24303c;
+    --psu-default-heat-high: #71b7ff;
     /* pivotkit's own grey of the slice "Other (n)" in the dark; the light one is the muted text */
     --psu-default-chart-other: #6b7280;
-    --psu-default-chart-1: #3987e5;
-    --psu-default-chart-2: #d95926;
-    --psu-default-chart-3: #199e70;
-    --psu-default-chart-4: #c98500;
-    --psu-default-chart-5: #d55181;
-    --psu-default-chart-6: #008300;
-    --psu-default-chart-7: #9085e9;
-    --psu-default-chart-8: #e66767;
+    --psu-default-chart-1: #71b7ff;
+    --psu-default-chart-2: #ffbc82;
+    --psu-default-chart-3: #2dac88;
+    --psu-default-chart-4: #f881c4;
+    --psu-default-chart-5: #da6134;
+    --psu-default-chart-6: #8a74e5;
+    --psu-default-chart-7: #e4c7f7;
+    --psu-default-chart-8: #c2a300;
     --psu-default-mix-soft: 18%;
     --psu-default-mix-drop: 32%;
     --psu-default-mix-note: 10%;

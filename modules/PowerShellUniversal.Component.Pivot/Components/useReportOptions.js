@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { fieldDefaultsFromSchema } from "pivotkit-core";
-import { docsUrlOf, exportDataLabels, exportDataOf, helpLinkOf, helpOf, helpTopicsOf, MAX_OPTIONS_LENGTH, MAX_SCHEMA_LENGTH, mergeFieldDefaults, parseJsonObject, schemaUrlOf, sourceOf, tipsOf } from "./prepare";
+import { colorsByName, docsUrlOf, exportDataLabels, exportDataOf, helpLinkOf, helpOf, helpTopicsOf, MAX_OPTIONS_LENGTH, MAX_SCHEMA_LENGTH, mergeFieldDefaults, parseJsonObject, schemaUrlOf, sourceOf, tipsOf } from "./prepare";
 
 /*
  * What -Schema says about the fields (pivotkit-core's fieldDefaultsFromSchema: names, descriptions,
@@ -20,7 +20,7 @@ function schemaDefaults(text, name) {
     }
 }
 
-// The report's settings from the props: fields, chart options, tips, help, source, schema address, exports.
+// The report's settings from the props: fields, chart options, fixed colours, tips, help, source, schema address, exports.
 export function useReportOptions(props) {
     // ---- fields: -Schema, then -FieldDefaults and -FieldDescriptions over it ---------------------
     const columnsKey = JSON.stringify(props.columnNames ?? null);
@@ -29,6 +29,8 @@ export function useReportOptions(props) {
         [props.schema, props.schemaName, props.fieldDefaults, columnsKey]
     );
     const chartOptions = useMemo(() => parseJsonObject(props.chartOptions, MAX_OPTIONS_LENGTH), [props.chartOptions]);
+    const colorMapKey = JSON.stringify(props.colorMap ?? null);
+    const colorMap = useMemo(() => colorsByName(JSON.parse(colorMapKey)), [colorMapKey]);
     const tipsKey = JSON.stringify(props.tips ?? null);
     const tips = useMemo(() => tipsOf(JSON.parse(tipsKey)), [tipsKey]);
     const sourceKey = JSON.stringify(props.source ?? null);
@@ -44,5 +46,5 @@ export function useReportOptions(props) {
     // one function per value of the props, so the help does not see a new docsUrl on every render
     const docsUrl = useMemo(() => docsUrlOf(props.helpDocsUrl, props.helpDocsMap), [props.helpDocsUrl, props.helpDocsMap]);
     const helpLink = useMemo(() => helpLinkOf(props.helpLink), [props.helpLink]);
-    return { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels };
+    return { fieldDefaults, chartOptions, colorMap, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels };
 }

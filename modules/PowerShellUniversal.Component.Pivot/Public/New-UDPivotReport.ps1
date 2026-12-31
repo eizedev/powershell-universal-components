@@ -177,6 +177,11 @@ function New-UDPivotReport {
     .PARAMETER SchemaName
         The schema of a row in an OpenAPI document: a name in components.schemas (definitions in
         Swagger 2) or a local reference such as #/components/schemas/Ticket.
+    .PARAMETER ColorMap
+        A fixed colour per name in the report's chart, e.g. @{ Failed = '#c62828', '#e53935'; Success = '#157554' }
+        (one colour, or light and dark). Use the same map in every report, chart, plan and calendar of an app, and
+        a name looks the same in all of them. It colours series, slices and treemap tiles; a heatmap has none.
+        Other names keep the colour of their position. A colour a reader picks in Chart settings wins.
     .PARAMETER ChartOptions
         Plain JSON merged over the chart's Apache ECharts option (a hashtable or JSON text, at most 64 KB),
         e.g. @{ legend = @{ top = 0 }; grid = @{ left = 80 } }; it wins over the view's chart settings.
@@ -457,6 +462,7 @@ function New-UDPivotReport {
         [System.Collections.IDictionary]$FieldDescriptions,
         [object]$Schema,
         [ValidateLength(1, 200)][string]$SchemaName,
+        [System.Collections.IDictionary]$ColorMap,
         [object]$ChartOptions,
         [ValidateScript({ ($_ -in (@('On', 'Off') + $Script:TipIds)) -or $(throw ('Tips "{0}": expected On, Off or tip ids ({1}).' -f $_, ($Script:TipIds -join ', '))) })][string[]]$Tips,
         [ValidateSet('On', 'Off')][string]$FieldInfo,

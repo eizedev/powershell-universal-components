@@ -559,13 +559,13 @@ test("Pivot: a colour scale without colours runs over the heatmap's blues in bot
         expect(await resolvedColor(report, cells.low), `${mode}: the lowest count in the heatmap's light colour`).toBe(await resolvedColor(report, tokens["--pk-heat-low"]));
     }
 
-    // the dark page exports the light theme's colours: pivotkit's heat colours, not red, not the dark ones
+    // the dark page exports the light theme's colours: PSU's heat colours, not red, not the dark ones
     const exportScale = async () => {
         await report.locator("[data-testid=export]").click();
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-xlsx]").click()]);
         return workbookScaleColors(download);
     };
-    expect(await exportScale()).toEqual(["EAF1FB", "2A78D6"]);
+    expect(await exportScale()).toEqual(["E6EFF8", "1771BE"]);
 
     // a corporate stylesheet as docs/pivot/themes.md writes it: the light values reach the workbook
     // from the dark page; the same values on the page's data-theme alone would put the dark ones there

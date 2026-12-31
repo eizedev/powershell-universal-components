@@ -138,6 +138,20 @@ menu, Highlight, Colour scale, **Colours**: **Low blue, high orange**, **Low blu
 **Low red, high green** ([the colours](views.md#the-start-view-view)). Only **Theme colours, light to
 dark** follows the three properties above.
 
+## Fixed colours per name
+
+The series colours go by position, so a name's colour depends on what else the chart shows. `-ColorMap`
+gives a name one colour, or one for light and one for dark, in every chart of the report:
+
+```powershell
+New-UDPivotReport -Data $jobs -ColorMap @{ Failed = '#c62828', '#e53935'; Success = '#157554', '#31bf6a' }
+```
+
+`New-UDEChart`, `New-UDEventCalendar` and `New-UDGantt` take the same map, so a name can look the same all over
+an app. It counts for series, slices and treemap tiles, without regard to case. A colour a reader picks in
+Chart settings wins, and other names keep the colour of their position
+([what counts and what the exports take](https://pivotkit.eize.dev/concepts/charts/#fixed-colours)).
+
 ## Light and dark
 
 Excel and print are light also from a dark app; the HTML report is light on paper and on a light screen

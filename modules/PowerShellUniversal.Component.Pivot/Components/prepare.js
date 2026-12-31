@@ -676,6 +676,16 @@ export function parseJsonObject(text, max) {
 }
 
 /*
+ * -ColorMap as pivotkit takes it, { name: [light, dark] }, from the list PowerShell sends
+ * (ConvertTo-PSUComponentColorMap), or undefined without one. pivotkit matches the names without
+ * regard to case and leaves out what is no colour.
+ */
+export function colorsByName(list) {
+    const entries = (Array.isArray(list) ? list : []).filter((entry) => entry && entry.name !== undefined && entry.name !== null);
+    return entries.length ? Object.fromEntries(entries.map(({ name, light, dark }) => [String(name), [light, dark]])) : undefined;
+}
+
+/*
  * The fieldDefaults the report gets: what the schema says about each field (pivotkit-core's
  * fieldDefaultsFromSchema), with the server's -FieldDefaults and -FieldDescriptions over it, key by key.
  * Field names match without regard to case; an entry takes the spelling of the data's column when there

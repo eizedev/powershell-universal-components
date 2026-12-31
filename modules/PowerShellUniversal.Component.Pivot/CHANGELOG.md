@@ -5,6 +5,18 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-ColorMap` gives a name a fixed colour in the report's chart, such as red for Failed. The map is the one
+  `New-UDEChart`, `New-UDEventCalendar` and `New-UDGantt` take.
+
+### Changed
+
+- The chart's eight colours are the first eight of the row the calendar and the Gantt chart have. They are
+  easier to tell apart, also with a colour vision deficiency. Colours your stylesheet sets stay.
+- The heatmap and a colour scale without colours of its own run from a pale blue to the first of these colours.
+- The notice about missing saved views has the modules' shared warning colour.
+
 ## [0.21.1] - 2026-12-30
 
 ### Security

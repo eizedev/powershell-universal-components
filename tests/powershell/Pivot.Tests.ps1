@@ -353,6 +353,13 @@ Describe 'New-UDPivotReport: fields, schema, chart options and tips' {
         { New-UDPivotReport -Data $rows -Schema 'https://schemas.example.invalid/openapi.json' } | Should -Throw '*could not be read*'
     }
 
+    It '-ColorMap: one colour or light and dark per name, the name as given, a wrong colour refused' {
+        $c = New-UDPivotReport -Data $rows -ColorMap ([ordered]@{ 'New York' = '#c62828', '#e53935'; ok = 'green' })
+        $c.colorMap | ForEach-Object { '{0} {1} {2}' -f $_.name, $_.light, $_.dark } | Should -Be @('New York #c62828 #e53935', 'ok green green')
+        (New-UDPivotReport -Data $rows).ContainsKey('colorMap') | Should -BeFalse
+        { New-UDPivotReport -Data $rows -ColorMap @{ a = 'url(x)' } } | Should -Throw "*-ColorMap 'a' needs one colour or two*"
+    }
+
     It '-ChartOptions: JSON text from a hashtable or JSON, capped' {
         $c = New-UDPivotReport -Data $rows -ChartOptions @{ legend = @{ top = 0 }; xAxis = @{ axisLabel = @{ rotate = 30 } } }
         ($c.chartOptions | ConvertFrom-Json).xAxis.axisLabel.rotate | Should -Be 30
