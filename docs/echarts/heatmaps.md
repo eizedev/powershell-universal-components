@@ -30,6 +30,7 @@ stylesheet or theme sets. A theme's colours need a middle colour of their own.
 
 --8<-- "examples/a-neutral-temperature.md"
 
-`-DataLabels` writes the values into the cells of a heatmap, dark or light to suit each cell. An app's stylesheet
+`-DataLabels` writes the values into the cells of a heatmap, dark or light to suit each cell.
+On a mid tone, where neither text colour of the app is readable, they are black or white. An app's stylesheet
 sets other default colours ([Themes](themes.md#properties)), and `-Options` any `visualMap` of ECharts, for example
 fixed steps. A cell without a value stays empty.

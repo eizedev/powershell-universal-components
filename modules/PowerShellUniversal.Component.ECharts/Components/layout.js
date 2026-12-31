@@ -1,4 +1,4 @@
-import { color as colorTool } from "echarts/core";
+import { color as colorTool, format as textFormat } from "echarts/core";
 import { DARK_TEXT, LIGHT_TEXT, blend, contrastRatio, textOn as contrastingText, lighten, parseColor } from "./contrast.js";
 import { EXTREMES } from "./fillText.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
@@ -488,12 +488,11 @@ function inkOn(fill, background, inks) {
     return ratios[better(0, 1)] >= 4.5 ? better(0, 1) : better(2, 3);
 }
 
-// a formatter given as text, as ECharts fills it in: {a} series, {b} name, {c} value, {@[2]} or {@value} one column
+// a formatter given as text, as ECharts fills it in: {a}, {b}, {c}, then a column as {@[2]}, {@2} or {@value}
 function fillTemplate(template, p) {
     const values = list(p.value);
-    const column = (name) => (/^\[\d+\]$/.test(name) ? values[Number(name.slice(1, -1))] : values[(p.dimensionNames || []).indexOf(name)]);
-    const parts = { a: p.seriesName, b: p.name, c: p.value };
-    return template.replace(/\{@([^{}]+)\}|\{([abc])\}/g, (_, name, part) => String((part ? parts[part] : column(name)) ?? ""));
+    const column = (name) => (/^\[?\d+\]?$/.test(name) ? values[Number(name.replace(/[[\]]/g, ""))] : values[(p.dimensionNames || []).indexOf(name)]);
+    return textFormat.formatTpl(template, p).replace(/\{@([^{}]+)\}/g, (_, name) => String(column(name) ?? ""));
 }
 
 // the values in the cells of a heatmap: each text takes its colour from the fill ECharts drew, when it draws it
@@ -518,19 +517,26 @@ function nodeValue(node) {
     return node.value !== undefined && node.value !== null && Number.isFinite(own) ? own : (node.children || []).reduce((sum, child) => sum + nodeValue(child), 0);
 }
 
-// the palette colour of each top-level node: ECharts hands them out in the order it draws, largest first.
-// A treemap counts every tile; a sunburst goes by name and skips the nodes with a colour of their own.
+/*
+ * The palette colour of each top-level node: ECharts hands them out in the order it draws, largest first.
+ * A treemap counts every tile. A sunburst goes by name, also for a node with a colour of its own when a
+ * ring outside it has none: that ring takes the node's palette colour.
+ */
 function topColors(s, colors) {
     const nodes = s.data || [];
     const values = nodes.map(nodeValue);
     const order = nodes.map((_, i) => i);
-    if (s.sort === "asc") order.sort((a, b) => values[a] - values[b] || a - b);
-    else if (s.sort === undefined || s.sort === true || s.sort === "desc") order.sort((a, b) => values[b] - values[a] || b - a);
+    const sorted = s.sort === undefined || (s.type === "sunburst" ? s.sort !== null : Boolean(s.sort));
+    // of two equal ones, a treemap draws the later one first, a sunburst the earlier one; ascending the other way round
+    const tie = s.type === "sunburst" ? 1 : -1;
+    if (s.sort === "asc") order.sort((a, b) => values[a] - values[b] || (b - a) * tie);
+    else if (sorted) order.sort((a, b) => values[b] - values[a] || (a - b) * tie);
     const byName = paletteByName(colors);
+    const picks = (node) => !itemColor(node) || (node.children || []).some(picks);
     const picked = [];
     order.forEach((node, place) => {
         if (s.type === "treemap") picked[node] = colors[place % colors.length];
-        else if (!itemColor(nodes[node])) picked[node] = byName(String(nodes[node].name ?? node));
+        else if (picks(nodes[node])) picked[node] = byName(String(nodes[node].name ?? node));
     });
     return picked;
 }
@@ -543,13 +549,14 @@ function treeLabels(s, colors, textOn) {
     const treeHeight = height(s.data);
     const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
         let fill = itemColor(n) || (depth === 1 ? top[i] : inherited);
-        const own = fill;
+        // the rings outside a sunburst's first one start from its palette colour, also when it has its own
+        const passed = s.type !== "sunburst" ? fill : depth === 1 ? top[i] : inherited;
         // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
         // the root it adds above the data; measured: the second of two rings 25 % lighter)
         if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lighten(inherited, ((depth - 1) / treeHeight) * 0.5);
         // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
         const node = withLabelColor(n, textOn(fill));
-        return n.children ? { ...node, children: walk(n.children, depth + 1, s.type === "sunburst" ? own : fill) } : node;
+        return n.children ? { ...node, children: walk(n.children, depth + 1, passed) } : node;
     });
     return { ...s, data: walk(s.data, 1) };
 }

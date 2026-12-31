@@ -97,15 +97,16 @@ test("the names in a treemap and a sunburst suit the fill ECharts draws, whateve
     const sizes = [["small", 2], ["largest", 40], ["middle", 20], ["same", 20], ["next", 12], ["last", 6]];
     const data = sizes.flatMap(([group, n]) => [{ group, part: `${group}-1`, n }, { group, part: `${group}-2`, n: n / 2 }]);
     for (const mode of ["light", "dark"]) {
-        for (const [chartType, options] of [["treemap"], ["treemap", { series: [{ sort: "asc" }] }], ["treemap", { series: [{ sort: null }] }], ["sunburst"]]) {
+        for (const [chartType, options, colorMap] of [["treemap"], ["treemap", { series: [{ sort: "asc" }] }], ["treemap", { series: [{ sort: null }] }], ["treemap", { series: [{ sort: false }] }], ["treemap", {}, { largest: "#157554" }],
+            ["sunburst"], ["sunburst", { series: [{ sort: false }] }], ["sunburst", { series: [{ sort: "asc" }] }], ["sunburst", {}, { largest: "#31bf6a", next: "#c62828" }]]) {
             const colors = colorsOf(mode);
-            const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options }, { locale: "en-US" });
+            const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options, colorMap }, { locale: "en-US" });
             const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 600 });
             chart.setOption({ ...insideLabelColors(built, colors.palette, colors.text, "#ffffff", colors), animation: false });
             const drawn = chart.getZr().storage.getDisplayList(true).map((el) => [el.style.fill, el.getTextContent?.()]).filter(([, text]) => /-[12]/.test(text?.style.text || ""));
             chart.dispose();
             assert.ok(drawn.length >= 6, `${chartType}: ${drawn.length} names`);
-            for (const [fill, text] of drawn) assert.equal(text.style.fill, contrastingText(fill), `${mode} ${chartType} ${JSON.stringify(options)} ${text.style.text} on ${fill}`);
+            for (const [fill, text] of drawn) assert.equal(text.style.fill, contrastingText(fill), `${mode} ${chartType} ${JSON.stringify([options, colorMap])} ${text.style.text} on ${fill}`);
         }
     }
 });
@@ -124,7 +125,7 @@ test("a label given as text is filled in as ECharts does, and the colour of a si
         };
         return [drawn(option), drawn(insideLabelColors(option, colors.palette, colors.text, "#ffffff", colors))];
     };
-    for (const formatter of ["{@[2]} %", "{c}", "{b}: {a}", "{@value}", "plain"]) {
+    for (const formatter of ["{@[2]} %", "{@2}", "{c}", "{c0}", "{a0}{b0}", "{b}: {a}", "{@value}", "plain"]) {
         const [own, styled] = text({ formatter });
         assert.equal(styled.text, own.text, formatter);
     }
