@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
+import { blend, textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
@@ -101,15 +101,19 @@ test("the names in a treemap and a sunburst suit the fill ECharts draws, whateve
     const data = sizes.flatMap(([group, n]) => [{ group, part: `${group}-1`, n }, { group, part: `${group}-2`, n: n / 2 }]);
     for (const mode of ["light", "dark"]) {
         for (const [chartType, options, colorMap] of [["treemap"], ["treemap", { series: [{ sort: "asc" }] }], ["treemap", { series: [{ sort: null }] }], ["treemap", { series: [{ sort: false }] }], ["treemap", {}, { largest: "#157554" }],
-            ["sunburst"], ["sunburst", { series: [{ sort: false }] }], ["sunburst", { series: [{ sort: "asc" }] }], ["sunburst", {}, { largest: "#31bf6a", next: "#c62828" }]]) {
+            ["sunburst"], ["sunburst", { series: [{ sort: false }] }], ["sunburst", { series: [{ sort: "asc" }] }], ["sunburst", {}, { largest: "#31bf6a", next: "#c62828" }],
+            // every form -ColorMap takes: names, hsl() and translucent colours
+            ...["treemap", "sunburst"].map((type) => [type, {}, { largest: "yellow", next: "red", middle: "hsl(60, 90%, 60%)", same: "rgba(21, 117, 84, 0.3)", last: "#15755433" }])]) {
             const colors = colorsOf(mode);
-            const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options, colorMap }, { locale: "en-US" });
+            const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options, colorMap: Object.entries(colorMap || {}).map(([name, color]) => ({ name, light: color, dark: color })) }, { locale: "en-US" });
             const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 600 });
             chart.setOption({ ...insideLabelColors(built, colors.palette, colors.text, "#ffffff", colors, echarts), animation: false });
             const drawn = chart.getZr().storage.getDisplayList(true).map((el) => [el.style.fill, el.getTextContent?.()]).filter(([, text]) => /-[12]/.test(text?.style.text || ""));
             chart.dispose();
             assert.ok(drawn.length >= 6, `${chartType}: ${drawn.length} names`);
-            for (const [fill, text] of drawn) assert.equal(text.style.fill, contrastingText(fill), `${mode} ${chartType} ${JSON.stringify([options, colorMap])} ${text.style.text} on ${fill}`);
+            const seen = (fill) => { const [r, g, b, alpha] = echarts.color.parse(fill); return blend(`rgb(${r},${g},${b})`, "#ffffff", alpha); };
+            if (chartType === "treemap") for (const color of Object.values(colorMap || {})) assert.ok(drawn.some(([fill]) => fill === color), `${color} is drawn`);
+            for (const [fill, text] of drawn) assert.equal(text.style.fill, contrastingText(seen(fill)), `${mode} ${chartType} ${JSON.stringify([options, colorMap])} ${text.style.text} on ${fill}`);
         }
     }
 });

@@ -473,15 +473,21 @@ function itemLabel(series, item) {
     return own ? { ...(series.label || {}), ...own } : series.label;
 }
 
+// a fill as the eye sees it, in a form contrast.js reads: any colour ECharts can draw, a translucent one over
+// the page; undefined for what is no colour, such as a gradient
+function seenFill(fill, background, colorTool) {
+    const drawn = typeof fill === "string" ? colorTool.parse(fill) : undefined;
+    return drawn ? blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]) : undefined;
+}
+
 /*
  * The place in `inks` (dark, light, black, white) of the text colour for a cell: the better one of the first
  * two, and on a fill between them, where neither reaches 4.5:1, black or white. fill: as ECharts drew it,
  * which may be translucent over `background`.
  */
 function inkOn(fill, background, inks, colorTool) {
-    const drawn = colorTool.parse(fill);
-    if (!drawn) return 0;
-    const seen = parseColor(blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]));
+    const seen = parseColor(seenFill(fill, background, colorTool));
+    if (!seen) return 0;
     const ratios = inks.map((ink) => contrastRatio(parseColor(ink), seen));
     const better = (a, b) => (ratios[a] >= ratios[b] ? a : b);
     return ratios[better(0, 1)] >= 4.5 ? better(0, 1) : better(2, 3);
@@ -541,7 +547,7 @@ function topColors(s, colors) {
 }
 
 // the names in the tiles of a treemap and the rings of a sunburst; another series stays as it is
-function treeLabels(s, colors, textOn) {
+function treeLabels(s, colors, textOn, lift) {
     if (s.type !== "treemap" && s.type !== "sunburst") return s;
     const top = topColors(s, colors);
     const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
@@ -552,7 +558,7 @@ function treeLabels(s, colors, textOn) {
         const passed = s.type !== "sunburst" ? fill : depth === 1 ? top[i] : inherited;
         // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
         // the root it adds above the data; measured: the second of two rings 25 % lighter)
-        if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lighten(inherited, ((depth - 1) / treeHeight) * 0.5);
+        if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lift(inherited, ((depth - 1) / treeHeight) * 0.5);
         // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
         const node = withLabelColor(n, textOn(fill));
         return n.children ? { ...node, children: walk(n.children, depth + 1, passed) } : node;
@@ -568,13 +574,14 @@ function treeLabels(s, colors, textOn) {
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
  * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
  * lines to funnel labels outside their stages.
- * `echarts` is the library, which reads the colours and templates of heatmap cells; without it they stay as they are.
+ * `echarts` is the library, which reads any colour it can draw (a CSS name, hsl(), a translucent one) and the
+ * templates of heatmap cells. Without it, only hex and rgb() fills count and heatmap cells stay as they are.
  */
 export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {}), echarts = undefined) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     // the darker or the lighter text token, whichever contrasts more with the fill
-    const textOn = (fill) => contrastingText(fill, theme.fillTextDark, theme.fillTextLight);
+    const textOn = (fill) => contrastingText(echarts ? seenFill(fill, background, echarts.color) : fill, theme.fillTextDark, theme.fillTextLight);
     let changed = false;
     // ECharts gives a series the palette colour of its name, in the order the names first appear, so
     // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
@@ -620,7 +627,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn);
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn, echarts ? echarts.color.lift : lighten);
         changed = changed || labelled !== s;
         return labelled;
     });
