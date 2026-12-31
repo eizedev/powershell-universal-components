@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
 ### Added
 
 - `-ColorMap @{ Failed = '#c62828'; Backup = '#1771be', '#71b7ff' }` gives a type a fixed colour, as in the ECharts module.
@@ -83,6 +85,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - A framed calendar with Enlarge and Full screen, light and dark through `--psu-calendar-*` tokens for every colour, size and space ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 - Keyboard and screen reader use: a focus ring on every control, the selected event marked, status lines for empty and failed states ([#438](https://github.com/eizedev/powershell-universal-components/issues/438)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.2...HEAD
+[0.1.2]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.1...PowerShellUniversal.Component.EventCalendar-v0.1.2
 [0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar-v0.1.0...PowerShellUniversal.Component.EventCalendar-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.EventCalendar-v0.1.0

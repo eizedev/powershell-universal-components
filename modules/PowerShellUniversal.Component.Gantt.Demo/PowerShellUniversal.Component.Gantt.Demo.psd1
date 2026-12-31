@@ -1,6 +1,6 @@
 @{
     RootModule        = 'PowerShellUniversal.Component.Gantt.Demo.psm1'
-    ModuleVersion     = '0.1.0'
+    ModuleVersion     = '0.1.1'
     GUID              = 'b1f0c7a4-52d9-4c3e-9a68-7e2d41f6c805'
     Author            = 'eizedev'
     CompanyName       = 'eizedev'

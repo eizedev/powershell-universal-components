@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
 ### Added
 
 - `-ColorMap @{ Test = '#d97d00'; Build = '#1771be', '#71b7ff' }` gives a type a fixed colour, as in the ECharts and EventCalendar modules.
@@ -32,5 +34,6 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 - `ConvertTo-UDGanttData`: tasks from SQL, REST or PowerShell ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 - `Set-UDGanttData`: new tasks for a chart on the page ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Gantt-v0.1.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Gantt-v0.1.1...HEAD
+[0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Gantt-v0.1.0...PowerShellUniversal.Component.Gantt-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Gantt-v0.1.0

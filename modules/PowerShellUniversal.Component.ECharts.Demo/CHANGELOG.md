@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
 ### Changed
 
 - Good, warning and bad have the same colours as in the other modules.
@@ -111,7 +113,8 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 - `New-UDEChartShowcase`: the showcase app of PowerShellUniversal.Component.ECharts as a module.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.6.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.6.1...HEAD
+[0.6.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.6.0...PowerShellUniversal.Component.ECharts.Demo-v0.6.1
 [0.6.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.5.1...PowerShellUniversal.Component.ECharts.Demo-v0.6.0
 [0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.5.0...PowerShellUniversal.Component.ECharts.Demo-v0.5.1
 [0.5.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts.Demo-v0.4.0...PowerShellUniversal.Component.ECharts.Demo-v0.5.0
