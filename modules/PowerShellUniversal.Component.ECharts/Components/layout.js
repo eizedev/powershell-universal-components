@@ -2,6 +2,9 @@ import { DARK_TEXT, LIGHT_TEXT, blend, contrastRatio, textOn as contrastingText,
 import { EXTREMES } from "./fillText.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
 import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
+import { fitLineTexts } from "./lineText.js";
+import { ICONS, SPACES } from "./look.js";
+import { textWidth, widest } from "./textWidth.js";
 import { SIZES, chartColors } from "./themes.js";
 
 /*
@@ -67,7 +70,7 @@ export function legendRows(option, width) {
     if (legend.type !== "plain") return 1;
     const font = (legend.textStyle && legend.textStyle.fontSize) || BASE_FONT;
     const icon = legend.itemWidth ?? 25;
-    const gap = legend.itemGap ?? 10;
+    const gap = legend.itemGap ?? SPACES.normal;
     const room = Math.max(1, width - 20);
     let rows = 1;
     let used = 0;
@@ -84,7 +87,7 @@ export function legendRows(option, width) {
 
 function legendHeight(rows, legend) {
     const item = Math.max(legend.itemHeight ?? 14, ((legend.textStyle && legend.textStyle.fontSize) || BASE_FONT) + 2);
-    return 10 + rows * item + (rows - 1) * (legend.itemGap ?? 10);
+    return 10 + rows * item + (rows - 1) * (legend.itemGap ?? SPACES.normal);
 }
 
 // ---- bands ---------------------------------------------------------------------------------------
@@ -98,7 +101,7 @@ export function plotBands(option, width) {
     let bottom = 0;
     const title = list(option.title)[0];
     if (title && title.show !== false && (title.text || title.subtext)) {
-        // padding 5, a main line of about 30 px (18 px bold), a sub line of 18 px (12 px), both growing
+        // padding 5, a main line of about 30 px (18 px bold), a sub line of 20 px (13 px), both growing
         // with the text size (--psu-chart-font-size, fonts.js)
         const main = (title.textStyle && title.textStyle.fontSize) || TITLE;
         const sub = (title.subtextStyle && title.subtextStyle.fontSize) || BASE_FONT;
@@ -113,8 +116,8 @@ export function plotBands(option, width) {
     let toolbox = null;
     const tb = list(option.toolbox)[0];
     if (tb && tb.show !== false) {
-        const size = tb.itemSize ?? 15;
-        const gap = tb.itemGap ?? 10;
+        const size = tb.itemSize ?? ICONS.size;
+        const gap = tb.itemGap ?? SPACES.normal;
         const shown = Object.values(tb.feature || {}).filter((f) => f && f.show !== false).length;
         const y = typeof tb.top === "number" ? tb.top : 0;
         // measured (ECharts 6.1): 5 icons of 15 px with gaps of 10 take 133 px, of 13 px with gaps of
@@ -183,11 +186,14 @@ function fitCentered(items, bands, width, height) {
 
 // ---- text ---------------------------------------------------------------------------------------
 
-// estimated size of a label in px: 0.6 em per character (on the safe side for proportional fonts),
-// 1.25 em per line
+// the height ECharts gives a line of text, on the safe side
+const lineHeight = (font) => font * 1.25;
+const linesOf = (text) => String(text ?? "").split("\n");
+
+// about the size of a label in px
 function textSize(text, font) {
-    const lines = String(text ?? "").split("\n");
-    return { w: Math.max(...lines.map((l) => l.length)) * font * 0.6, h: lines.length * font * 1.25 };
+    const lines = linesOf(text);
+    return { w: widest(lines, font), h: lines.length * lineHeight(font) };
 }
 
 // ---- funnel labels -------------------------------------------------------------------------------
@@ -241,11 +247,14 @@ export function fitFunnelLabels(s, width, height, mine = {}) {
     const sum = data.reduce((a, d) => a + (typeof d.value === "number" ? d.value : 0), 0);
     const texts = data.map((d) => labelText(s, d, sum));
     const fits = (stage) => {
-        const t = textSize(texts[stage.index], font);
-        if (t.h > stage.height - 2) return false;
-        // the width at the lower edge of the text (stages narrow downwards)
-        const at = stage.top + (stage.bottom - stage.top) * Math.min(1, (stage.height + t.h) / 2 / stage.height);
-        return t.w + 8 <= Math.min(at, stage.top);
+        const { h } = textSize(texts[stage.index], font);
+        if (h > stage.height - SPACES.hairline) return false;
+        const widthAt = (y) => stage.top + (stage.bottom - stage.top) * Math.min(1, y / stage.height);
+        // each line against the stage at the line's own two edges: stages narrow downwards, so a short last line fits
+        return linesOf(texts[stage.index]).every((line, i) => {
+            const y = (stage.height - h) / 2 + i * lineHeight(font);
+            return textWidth(line, font) + SPACES.normal <= Math.min(widthAt(y), widthAt(y + lineHeight(font)));
+        });
     };
     let misfits = funnelStages(s, width, height).filter((st) => !fits(st)).map((st) => st.index);
     if (!misfits.length) return s;
@@ -282,7 +291,7 @@ function isPlacedGraph(s) {
 
 /*
  * A layered graph's box below title, legend and toolbox and above the bottom, with room for the
- * largest node and the labels under the nodes; the node coordinates rescaled to the box's ratio.
+ * largest node and the labels under the nodes; the node coordinates rescaled to the box.
  */
 function fitGraph(s, bands, width, height, mine) {
     const data = list(s.data);
@@ -298,8 +307,9 @@ function fitGraph(s, bands, width, height, mine) {
     if (!setsAny(mine, ["right"])) s.right = side;
     const boxW = width - pct(s.left, width) - pct(s.right, width);
     const boxH = height - pct(s.top, height) - pct(s.bottom, height);
-    // ECharts maps the extent of the coordinates onto the box: scaled so that the extents have the
-    // box's ratio, x and y stretch alike and the nodes stay round
+    // ECharts maps the extent of the coordinates onto the box. With the px of the chart as coordinates it moves
+    // and scales nothing: the nodes stay round, and the labels on the lines, which ECharts places without that
+    // mapping when they have a labelLayout, stand on their lines in their text size
     const span = (key) => {
         const v = data.map((d) => d[key]).filter((n) => typeof n === "number");
         return Math.max(...v) - Math.min(...v);
@@ -307,8 +317,11 @@ function fitGraph(s, bands, width, height, mine) {
     const spanX = span("x");
     const spanY = span("y");
     if (boxW > 0 && boxH > 0 && spanX > 0 && spanY > 0 && !setsAny(mine, ["data"])) {
-        const k = (boxH / boxW) * (spanX / spanY);
-        s.data = data.map((d) => (typeof d.y === "number" ? { ...d, y: d.y * k } : d));
+        const [left, top] = [pct(s.left, width), pct(s.top, height)];
+        const least = (key) => Math.min(...data.map((d) => d[key]).filter((n) => typeof n === "number"));
+        const [minX, minY] = [least("x"), least("y")];
+        s.data = data.map((d) => (typeof d.y === "number" ? { ...d, x: left + (d.x - minX) * (boxW / spanX), y: top + (d.y - minY) * (boxH / spanY) } : d));
+        s.links = fitLineTexts(s);
     }
 }
 
@@ -376,7 +389,7 @@ export function fitPlot(option, size, user, sizes = SIZES) {
         const { facetLayout, ...rest } = option;
         if (!(height > 0)) return rest;
         // the chart's own title comes first, then one per cell. A cell title as drawn before keeps all
-        // but its place: -Options, the width rules and the font scale (scaleFonts ran before) are in it
+        // but its place: -Options, the width rules and the text sizes (sizeText ran before) are in it
         // already, and its band above the cell is measured from it
         const own = facetLayout.title ? 1 : 0;
         const title = list(rest.title).slice();
@@ -642,8 +655,6 @@ export function insideLabelColors(option, palette, text, background, theme = cha
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
 }
 
-// the text sizes of a -Facet cell: its small title, and the labels of its axes (cartesian.js facets)
-export const FACET_TEXT = Object.freeze({ title: 12, label: 10 });
 // ECharts' padding around a title (ECharts 6.1), where the cell title sets none; the -Facet render test
 // in tests/js/echarts.test.js fails if an ECharts update changes it
 const TITLE_PADDING = 5;
@@ -657,8 +668,8 @@ function drawnFacetText(titles, yAxes) {
     const shown = yAxes.filter((a) => !(a.axisLabel && a.axisLabel.show === false));
     return {
         padding: Math.max(0, ...titles.map(padding)),
-        title: Math.max(0, ...titles.map((t) => lineOf(t.textStyle, FACET_TEXT.title))),
-        label: Math.max(0, ...shown.map((a) => lineOf(a.axisLabel, FACET_TEXT.label)))
+        title: Math.max(0, ...titles.map((t) => lineOf(t.textStyle, BASE_FONT))),
+        label: Math.max(0, ...shown.map((a) => lineOf(a.axisLabel, BASE_FONT)))
     };
 }
 
@@ -674,7 +685,7 @@ export function layoutFacets(layout, height, text = {}) {
     const rows = Math.ceil(layout.names.length / layout.columns);
     const headPct = pct((layout.title ? 50 : 8) + (layout.toolbox ? 28 : 0));
     const legendPct = layout.legend ? pct(30) : pct(6);
-    const { padding = TITLE_PADDING, title: titleLine = FACET_TEXT.title, label = FACET_TEXT.label, gap = SIZES.facetTitleGap } = text;
+    const { padding = TITLE_PADDING, title: titleLine = BASE_FONT, label = BASE_FONT, gap = SIZES.facetTitleGap } = text;
     const labelPct = pct(padding + titleLine + gap + label / 2); // the small title above each cell
     const cellH = (100 - headPct - legendPct) / rows;
     const cellW = 100 / layout.columns;
@@ -684,7 +695,7 @@ export function layoutFacets(layout, height, text = {}) {
         const col = i % layout.columns;
         const cellTop = headPct + Math.floor(i / layout.columns) * cellH;
         grid.push({ left: `${col * cellW + 1}%`, width: `${cellW - 3}%`, top: `${cellTop + labelPct}%`, height: `${Math.max(5, cellH - labelPct - pct(28))}%`, containLabel: true });
-        title.push({ text: name, textStyle: { fontSize: FACET_TEXT.title, fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
+        title.push({ text: name, textStyle: { fontWeight: "normal" }, left: `${col * cellW + 1.5}%`, top: `${cellTop}%` });
     });
     return { grid, title };
 }

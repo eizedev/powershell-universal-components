@@ -66,11 +66,11 @@ entry names who is affected and what to do. Older breaks are in the changelogs, 
       text, and the app's log has the message.
     - What to do: throw the text itself: `throw 'Not on weekends.'`. In a `catch`, `throw` alone passes a text on.
 
-### ECharts 0.6 { #echarts }
+### ECharts 0.7 { #echarts }
 
-- **ECharts supports PowerShell Universal 2026.3 and 2027.1**, no longer 2026.2 ([Compatibility](compatibility.md#psu)).
-    - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
-    - What to do: update PowerShell Universal to 2026.3 or later, or stay on version 0.5.1 of the module, which gets no more fixes.
+- **`--psu-chart-font-size` is the text size of the app**, and a chart's sizes follow from it ([Themes](echarts/themes.md#properties)).
+    - Who is affected: apps that set it. With `14px`, labels are 13 instead of 14 pixels and titles 18 instead of 21.
+    - What to do: nothing, or set a larger value, such as `15px`, to keep labels at 14 pixels.
 
 ### Older releases { #older }
 

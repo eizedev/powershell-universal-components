@@ -2,6 +2,7 @@ import { getter, resolveColumn, resolveColumns } from "../../../shared/js/column
 import { formatter } from "../../../shared/js/formatters.js";
 import { ISO_DATE_TIME } from "../../../shared/js/isoDate.js";
 import { html } from "./html.js";
+import { SPACES } from "./look.js";
 import { list, num, scalar, unique, displayName, isPlainObject, valueFormatter, titleOf, plotTop, EDGE_LABEL, legendOf, gridOf, zoomMode, toolboxOf, markLineOf, maxOf, aggregate, groupRows, naturalOrder, firstColor } from "./optionParts.js";
 
 // candlestick, gauge, radar, polar and radial bars, and bump charts (buildOption.js)
@@ -50,10 +51,10 @@ export function candlestick(props_, rows, keys, ctx) {
     // without a slider the volume takes its room
     const volumePlace = zoomMode(props).slider ? { top: "74%", height: "12%" } : { top: "78%", bottom: legend.show && legend.bottom !== undefined ? 30 : 8 };
     const grids = volumeKey
-        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: "28%", containLabel: true }, { left: 12, right: 24, ...volumePlace, containLabel: true }]
+        ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: zoomMode(props).slider ? "31%" : "28%", containLabel: true }, { left: 12, right: 24, ...volumePlace, containLabel: true }]
         : [gridOf(props, legend)];
     const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true, formatter: xText }, axisPointer: { label: { formatter: ({ value }) => xText(value) } }, boundaryGap: true }));
-    const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
+    const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { hideOverlap: true, formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
     const series = [{
         type: "candlestick",
         name: props.title || ctx.texts.price,
@@ -114,7 +115,7 @@ export function gauge(props, rows, keys, ctx) {
                 axisTick: { show: false },
                 axisLabel: { show: false },
                 title: { show: false },
-                detail: { show: i === 0 && items.length === 1, formatter: f, fontSize: 22, offsetCenter: [0, 0] },
+                detail: { show: i === 0 && items.length === 1, formatter: f, offsetCenter: [0, 0] },
                 data: [d]
             }))
         };
@@ -138,9 +139,10 @@ export function gauge(props, rows, keys, ctx) {
                 pointer: { itemStyle: { color: "auto" }, width: 5 },
                 axisTick: { distance: -18, length: 6, lineStyle: { color: "#fff", width: 1 } },
                 splitLine: { distance: -18, length: 18, lineStyle: { color: "#fff", width: 2 } },
-                axisLabel: { distance: 26, fontSize: 11, formatter: (v) => f(v) },
-                detail: { valueAnimation: true, formatter: f, fontSize: 22, offsetCenter: [0, "70%"], color: "inherit" },
-                title: { offsetCenter: [0, "95%"] },
+                axisLabel: { distance: SPACES.section, formatter: (v) => f(v) },
+                // below the first and the last number of the scale, which stand to its left and right
+                detail: { valueAnimation: true, formatter: f, offsetCenter: [0, "80%"], color: "inherit" },
+                title: { offsetCenter: [0, "104%"] },
                 data
             }]
         };
@@ -153,8 +155,8 @@ export function gauge(props, rows, keys, ctx) {
             max,
             progress: { show: true, width: 14 },
             axisLine: { lineStyle: { width: 14 } },
-            detail: { valueAnimation: true, formatter: (v) => f(v), fontSize: 24, offsetCenter: [0, "70%"] },
-            title: { offsetCenter: [0, "95%"] },
+            detail: { valueAnimation: true, formatter: (v) => f(v), offsetCenter: [0, "80%"] },
+            title: { offsetCenter: [0, "104%"] },
             data
         }]
     };
@@ -240,7 +242,7 @@ export function polarChart(props, rows, keys, ctx) {
             emphasis: { focus: "self" },
             // radialbar: one colour per ring, the value at the ring's end
             colorBy: type === "radialbar" && defs.length === 1 ? "data" : undefined,
-            label: type === "radialbar" ? { show: props.dataLabels !== false, position: "end", fontSize: 11, formatter: (p) => (fmt ? fmt(p.value) : String(p.value ?? "")) } : undefined,
+            label: type === "radialbar" ? { show: props.dataLabels !== false, position: "end", formatter: (p) => (fmt ? fmt(p.value) : String(p.value ?? "")) } : undefined,
             data: categories.map((c) => {
                 const g = byCat.get(c);
                 // rings coloured per category: the category is the item's name, which -ColorMap matches
@@ -266,7 +268,7 @@ export function polarChart(props, rows, keys, ctx) {
         // quarters of the circle, so the ring names fit into the free quarter next to where the rings start.
         // polar: categories around, value outward
         angleAxis: type === "radialbar" ? { type: "value", min: 0, max: angleMax, startAngle: 90, show: false } : { ...categoryAxis, startAngle: 90 },
-        radiusAxis: type === "radialbar" ? { ...categoryAxis, z: 10, axisLabel: { interval: 0, align: "right", margin: 10, fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false } } : valueAxis,
+        radiusAxis: type === "radialbar" ? { ...categoryAxis, z: 10, axisLabel: { interval: 0, align: "right", margin: 10 }, axisLine: { show: false }, axisTick: { show: false } } : valueAxis,
         series
     };
 }
@@ -309,7 +311,7 @@ export function bump(props, rows, keys, ctx) {
         smooth: true,
         symbolSize: 10,
         emphasis: { focus: "series" },
-        endLabel: { show: true, formatter: (p) => p.seriesName, distance: 8 },
+        endLabel: { show: true, formatter: (p) => p.seriesName, distance: SPACES.normal },
         data: periods.map((p) => {
             const r = rank.get(`${p}\u0000${item}`);
             return r ? { value: r.rank, raw: r.value, rowIndex: r.rowIndex } : { value: null };

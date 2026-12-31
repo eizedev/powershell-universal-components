@@ -1,5 +1,6 @@
 import { parseFontSize, parseLength } from "./fonts.js";
 import { FILL_TEXT } from "./fillText.js";
+import { RADII, SPACES } from "./look.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "../../../shared/js/colorMap.js";
 import { parseColor } from "./contrast.js";
@@ -17,20 +18,20 @@ import { fadeColors, rangeColors } from "./colorScale.js";
  */
 
 // the same in both modes: text on fills (the darker and the lighter choice, contrast.js), the shade behind
-// bands, mark areas and axis breaks, and the error text
-const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)", error: "#d32f2f" };
+// bands, mark areas and axis breaks
+const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)" };
 /*
  * palette: the row of colours all modules share (shared/css/base-values.css, in its order; a test compares them).
  * rise and fall: good and bad, for waterfall steps. scales (-ColorScale): blue from few to many, which the
  * charts take by default, and two that part at a middle colour. On a dark page few is dark and many is light.
  */
 const LIGHT = {
-    ...BOTH, text: "#303133", muted: "#6e7079", axis: "#c9cdd4", split: "#e8eaef", tooltip: "#ffffff", tooltipBorder: "#e4e7ed", accent: "#1976d2", rise: "#157554", fall: "#c62828",
+    ...BOTH, text: "rgba(0, 0, 0, 0.87)", muted: "rgba(0, 0, 0, 0.62)", axis: "#c4c4c4", split: "#eaecef", tooltip: "#ffffff", tooltipBorder: "#e0e0e0", accent: "#176bc4", error: "#c62828", rise: "#157554", fall: "#c62828",
     palette: ["#1771be", "#d97d00", "#00a781", "#b83186", "#933428", "#492599", "#b280d0", "#817443", "#245f4b", "#688ca0", "#74347a", "#979653"],
     scales: { blue: ["#e6eff8", "#8bb8de", "#1771be", "#0c3a63"], blueorange: ["#1771be", "#e4e6e9", "#d97d00"], bluered: ["#1771be", "#e4e6e9", "#c8372d"] }
 };
 const DARK = {
-    ...BOTH, text: "#e5e7eb", muted: "#a3a8b3", axis: "#4b5058", split: "#2a2d33", tooltip: "#2c2f35", tooltipBorder: "#3a3d44", accent: "#64b5f6", rise: "#31bf6a", fall: "#e53935",
+    ...BOTH, text: "rgba(255, 255, 255, 0.87)", muted: "rgba(255, 255, 255, 0.64)", axis: "#535353", split: "#2a2a2a", tooltip: "#2a2a2a", tooltipBorder: "#535353", accent: "#90caf9", error: "#ef9a9a", rise: "#31bf6a", fall: "#e53935",
     palette: ["#71b7ff", "#ffbc82", "#2dac88", "#f881c4", "#da6134", "#8a74e5", "#e4c7f7", "#c2a300", "#49e9b8", "#688ca0", "#bf7bc5", "#8a8a57"],
     scales: { blue: ["#24303c", "#2f5f8c", "#4c93d6", "#a9d3ff"], blueorange: ["#4c93d6", "#3a3d42", "#f09a3e"], bluered: ["#4c93d6", "#3a3d42", "#e8605a"] }
 };
@@ -206,7 +207,7 @@ function themeFor(c, psu) {
         // the cells of a heatmap or calendar without colours of its own; a theme's visualMap colours win
         gradientColor: c.scale,
         backgroundColor: "transparent",
-        textStyle: { color: text, fontFamily: psu && psu.fontFamily ? psu.fontFamily : undefined, fontSize: c.fontSize },
+        textStyle: { color: text, fontFamily: psu && psu.fontFamily ? psu.fontFamily : undefined },
         title: { textStyle: { color: text }, subtextStyle: { color: c.muted } },
         legend: { textStyle: { color: text }, pageTextStyle: { color: c.muted } },
         tooltip: { backgroundColor: c.tooltip, borderColor: c.tooltipBorder, textStyle: { color: text } },
@@ -220,7 +221,7 @@ function themeFor(c, psu) {
         // the button name shown on hover: page text on a contrasting chip, icon in the accent colour
         toolbox: {
             iconStyle: { borderColor: c.muted },
-            emphasis: { iconStyle: { borderColor: c.accent, textFill: text, textBackgroundColor: c.tooltip, textPadding: [3, 6], textBorderRadius: 3, textPosition: "bottom" } }
+            emphasis: { iconStyle: { borderColor: c.accent, textFill: text, textBackgroundColor: c.tooltip, textPadding: [SPACES.hairline, SPACES.tight], textBorderRadius: RADII.small, textPosition: "bottom" } }
         },
         dataZoom: { textStyle: { color: c.muted }, borderColor: c.axis },
         visualMap: { textStyle: { color: text } },
@@ -257,7 +258,7 @@ function themeFor(c, psu) {
  * here, and EChart.jsx the palette and text colour of the labels on fills. The full-screen background
  * follows the page's own background unless a token sets it; the text a token, else PSU's page text.
  * Of -LightTheme/-DarkTheme (`custom`), the palette and the text colour win over the tokens', as in
- * the theme.
+ * the theme. fontFamily: the font the texts are drawn in, to measure them before (textWidth.js).
  */
 export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const base = mode === "dark" ? DARK : LIGHT;
@@ -268,7 +269,7 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const own = custom && Array.isArray(custom.color) && custom.color.length ? custom.color : palette;
     const customText = custom && custom.textStyle && custom.textStyle.color;
     const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
-    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground };
+    return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground, fontFamily: custom?.textStyle?.fontFamily || psuTheme?.fontFamily };
 }
 
 // the visualMap of -LightTheme/-DarkTheme as the charts draw it

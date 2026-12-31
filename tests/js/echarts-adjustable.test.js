@@ -3,8 +3,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
-import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
+import { rulesAt } from "../../modules/PowerShellUniversal.Component.ECharts/Components/responsive.js";
+import { sizedOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/sizedOption.js";
+import { sizeText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
 import { chartColors, drawnTheme, readCssTokens, tokenText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { fitTiles, tileText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/tileText.js";
+import { fitTree } from "../../modules/PowerShellUniversal.Component.ECharts/Components/treeRoom.js";
+import { inFont, linesIn, textWidth } from "../../modules/PowerShellUniversal.Component.ECharts/Components/textWidth.js";
 import { fitPlot, insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 
 const shares = [{ Team: "Ops", Tickets: 40 }, { Team: "Dev", Tickets: 25 }, { Team: "Sec", Tickets: 10 }];
@@ -13,7 +18,14 @@ const months = [{ Month: "Jan", Opened: 12 }, { Month: "Feb", Opened: 18 }, { Mo
 // the option at a width as EChart.jsx draws it: the width rules, then the text sizes of the page
 function drawn(props, width, fontSize) {
     const base = buildOption(props, { locale: "en-US" });
-    return scaleFonts(optionForWidth(base, responsive(base, props, { locale: "en-US" }), width), fontSize);
+    const rules = responsive(base, props, { locale: "en-US" });
+    return sizeText(optionForWidth(base, rules, width), { narrow: rulesAt(rules, width).length > 0, size: fontSize });
+}
+
+// the whole option at a size, with names, values and trees fitted to their room
+function atSize(props, size, tokens = {}) {
+    const base = buildOption(props, { locale: "en-US" });
+    return sizedOption(base, responsive(base, props, { locale: "en-US" }), size, { tokens, user: props.options });
 }
 
 // ---- -Options wins at every width (A2) ----------------------------------------------------------
@@ -37,7 +49,7 @@ test("-Options: legend, title, radius and labels the app set stay at 360, 520 an
     const narrow = drawn(props, 520);
     assert.equal(narrow.legend.itemGap, 6);
     assert.equal(narrow.series[0].label.formatter({ percent: 50 }), "50%");
-    assert.equal(drawn(props, 800).legend.itemGap, undefined, "wide: no rule");
+    assert.equal(drawn(props, 800).legend.itemGap, 8, "wide: no rule");
 });
 
 test("-Options: value labels the app turned on stay on a tiny bar chart, the toolbox goes", () => {
@@ -52,7 +64,7 @@ test("-Options: value labels the app turned on stay on a tiny bar chart, the too
 test("-Options: an app's text size is scaled by --psu-chart-font-size at every width, as on a wide chart", () => {
     const props = { chartType: "pie", data: shares, x: "Team", y: ["Tickets"], options: { legend: { textStyle: { fontSize: 12 } } } };
     for (const width of [360, 520, 800]) {
-        assert.equal(drawn(props, width, 18).legend.textStyle.fontSize, 18, `${width} px`);
+        assert.equal(drawn(props, width, 21).legend.textStyle.fontSize, 18, `${width} px`);
     }
 });
 
@@ -81,8 +93,8 @@ test("-Options for the first of two y axes: the second keeps the narrow text siz
     const o = drawn(props, 300);
     assert.equal(o.yAxis.length, 2);
     assert.equal(o.yAxis[0].axisLabel.fontSize, 18, "the app's size on the first axis");
-    assert.equal(o.yAxis[1].axisLabel.fontSize, 10, "the narrow rule on the second axis");
-    assert.equal(drawn(props, 800).yAxis[1].axisLabel.fontSize, undefined, "wide: no rule");
+    assert.equal(o.yAxis[1].axisLabel.fontSize, 12, "the narrow size on the second axis");
+    assert.equal(drawn(props, 800).yAxis[1].axisLabel.fontSize, 13, "wide: the size of small text");
 });
 
 // ---- breakpoints (A1) and the narrow pie's legend (D6) -----------------------------------------
@@ -92,11 +104,11 @@ test("-NarrowWidth and -TinyWidth: where the rules start, 0 turns one off", () =
     assert.deepEqual(breakpoints({ narrowWidth: 700, tinyWidth: 0 }), { narrow: 700, tiny: 0 });
     const props = { chartType: "bar", data: months, x: "Month", y: ["Opened"], dataLabels: true };
     // wider than the default 520: narrow rules at 600 px
-    assert.equal(drawn({ ...props, narrowWidth: 700 }, 600).toolbox.itemSize, 13);
-    assert.equal(drawn(props, 600).toolbox.itemSize, undefined);
+    assert.equal(drawn({ ...props, narrowWidth: 700 }, 600).toolbox.feature.magicType.show, false);
+    assert.equal(drawn(props, 600).toolbox.feature.magicType.show, undefined);
     // 0: no narrow and no tiny rule at any width
     const off = drawn({ ...props, narrowWidth: 0, tinyWidth: 0 }, 300);
-    assert.equal(off.toolbox.itemSize, undefined);
+    assert.equal(off.toolbox.feature.magicType.show, undefined);
     assert.notEqual(off.series[0].label.show, false);
     // the band decides when EChart.jsx applies the option again
     assert.equal(widthBand(500, {}), "narrow");
@@ -112,25 +124,25 @@ test("-TinyWidth above -NarrowWidth: a tiny chart always gets the narrow rules t
     const props = { chartType: "bar", data: months, x: "Month", y: ["Opened"], dataLabels: true, narrowWidth: 300, tinyWidth: 400 };
     const o = drawn(props, 350);
     assert.equal(o.toolbox.show, false, "tiny rule");
-    assert.equal(o.xAxis.axisLabel.fontSize, 10, "narrow rule");
-    assert.equal(drawn(props, 450).toolbox.itemSize, undefined, "wide above both");
+    assert.equal(o.xAxis.axisLabel.fontSize, 12, "narrow size");
+    assert.equal(drawn(props, 450).toolbox.feature.magicType.show, undefined, "wide above both");
 });
 
 test("layoutKeyOf: a live change of -NarrowWidth draws again, and so does the next resize", () => {
     const props = { chartType: "bar", data: months, x: "Month", y: ["Opened"], dataLabels: true, narrowWidth: 520, tinyWidth: 200 };
     const option = buildOption(props, {});
     const before = layoutKeyOf(400, 300, option, props);
-    assert.equal(before, "narrow");
+    assert.equal(before.split("|")[0], "narrow");
     // the app sends -NarrowWidth 300: the key at the stored width 400 changes, so the chart is drawn again, wide
     const changed = { ...props, narrowWidth: 300 };
     const now = layoutKeyOf(400, 300, buildOption(changed, {}), changed);
-    assert.equal(now, "wide");
+    assert.equal(now.split("|")[0], "wide");
     assert.notEqual(now, before);
     // then the container shrinks to 280 px: narrow again, with the narrow rules
     const after = layoutKeyOf(280, 300, buildOption(changed, {}), changed);
-    assert.equal(after, "narrow");
+    assert.equal(after.split("|")[0], "narrow");
     assert.notEqual(after, now);
-    assert.equal(drawn(changed, 280).toolbox.itemSize, 13);
+    assert.equal(drawn(changed, 280).toolbox.feature.magicType.show, false);
     // charts placed by size also key on the size
     const pie = { chartType: "pie", data: shares, x: "Team", y: ["Tickets"] };
     assert.notEqual(layoutKeyOf(800, 300, buildOption(pie, {}), pie), layoutKeyOf(800, 400, buildOption(pie, {}), pie));
@@ -241,7 +253,7 @@ for (const mode of ["light", "dark"]) {
         const runs = [{ Job: "Backup", Start: "2026-01-01T01:00:00Z", End: "2026-01-01T03:00:00Z", Label: "full" }];
         const o = buildOption({ chartType: "gantt", data: runs, x: "Job", start: "Start", end: "End", value: "Label" }, { mode, colors });
         const series = o.series[0];
-        assert.equal(series.label.fontSize, 11, "on the series, where -Options and the font scale reach it");
+        assert.equal(sizeText({ series: [series] }).series[0].label.fontSize, 13, "on the series, where -Options and the font scale reach it");
         assert.equal(series.label.show, undefined, "ECharts draws no second label");
         // a stub of ECharts' renderItem api: the bar's fill and the label size it reads from the series
         const api = (fill) => ({ value: (i) => [0, 0, 3600000, "full"][i], coord: ([x]) => [x / 36000, 50], size: () => [0, 40], style: () => ({ fill, fontSize: 16.5 }) });
@@ -255,9 +267,10 @@ for (const mode of ["light", "dark"]) {
 test("-EdgeLabel: size and place on the series' edgeLabel, the text per link", () => {
     const links = [{ From: "a", To: "b", Port: "443" }];
     const o = buildOption({ chartType: "graph", data: links, source: "From", target: "To", edgeLabel: "Port" }, {});
-    assert.deepEqual(o.series[0].edgeLabel, { fontSize: 10, position: "middle" });
+    assert.deepEqual(o.series[0].edgeLabel, { position: "middle" });
     assert.deepEqual(o.series[0].links[0].label, { show: true, formatter: "443" });
-    assert.equal(scaleFonts(o, 18).series[0].edgeLabel.fontSize, 15);
+    assert.equal(sizeText(o).series[0].edgeLabel.fontSize, 13);
+    assert.equal(sizeText(o, { size: 28 }).series[0].edgeLabel.fontSize, 26);
 });
 
 test("funnel: left and width from -Options stay when labels move out of their stages", () => {
@@ -276,4 +289,245 @@ test("funnel: left and width from -Options stay when labels move out of their st
     assert.ok(!hidden.data.some((d) => d.label && d.label.position === "right"), "none outside");
     // without them the funnel makes room itself
     assert.equal(typeof fitPlot(buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"] }, {}), { width: 400, height: 260 }).series[0].width, "number");
+});
+
+// ---- text sizes by role -------------------------------------------------------------------------
+
+test("text sizes: what -Options and -LightTheme set wins, wide and narrow", () => {
+    const o = { title: { text: "T" }, legend: {}, xAxis: { type: "category", axisLabel: { fontSize: 20 } }, yAxis: { type: "value" }, series: [{ type: "gauge" }] };
+    const theme = { title: { textStyle: { fontSize: 30 } }, legend: { textStyle: { fontSize: 15 } }, valueAxis: { axisLabel: { fontSize: 17 } }, gauge: { detail: { fontSize: 40 } } };
+    for (const narrow of [false, true]) {
+        const sized = sizeText(o, { narrow, theme });
+        assert.equal(sized.xAxis.axisLabel.fontSize, 20, "-Options");
+        assert.equal(sized.title.textStyle.fontSize, 30, "the theme's title");
+        assert.equal(sized.legend.textStyle.fontSize, 15, "the theme's legend");
+        assert.equal(sized.yAxis.axisLabel.fontSize, 17, "the theme's value axis");
+        assert.equal(sized.series[0].detail.fontSize, 40, "the theme's gauge");
+        assert.equal(sized.series[0].axisLabel.fontSize, narrow ? 11 : 13, "what nobody set");
+    }
+    assert.equal(o.title.textStyle, undefined, "the option itself is left alone");
+});
+
+test("heatmap: every value stays, as large as its cell allows, and names turn only where they do not fit", () => {
+    const names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const data = names.flatMap((Month) => ["North", "South"].map((Site) => ({ Month, Site, Load: 1234 })));
+    const props = { chartType: "heatmap", data, x: "Month", y: ["Site"], value: "Load", dataLabels: true };
+    const at = (width, options, extra) => atSize({ ...props, ...extra, options }, { width, height: 400 });
+    assert.equal(at(1000).series[0].label.fontSize, 13);
+    assert.equal(at(1000).xAxis.axisLabel.rotate, undefined);
+    const phone = at(358);
+    assert.equal(phone.series[0].label.fontSize, 9, "four digits in a cell of 23 px");
+    assert.equal(at(358, undefined, { data: data.map((row) => ({ ...row, Load: 1234567 })) }).series[0].label.fontSize, 8, "the smallest size");
+    assert.equal(phone.series[0].label.show, true);
+    assert.equal(phone.xAxis.axisLabel.rotate, 45);
+    assert.equal(phone.xAxis.axisLabel.interval, 0, "every month keeps its name");
+    const own = at(358, { series: [{ label: { fontSize: 16 } }], xAxis: { axisLabel: { rotate: 90 } } });
+    assert.equal(own.series[0].label.fontSize, 16);
+    assert.equal(own.xAxis.axisLabel.rotate, 90);
+});
+
+test("names along the x axis: all of them where they fit, broken at their spaces, and drawn again when that changes", () => {
+    const data = ["Applications", "Network", "Server", "Service Desk"].map((Team) => ({ Team, Tickets: 5 }));
+    const props = { chartType: "bar", data, x: "Team", y: ["Tickets"] };
+    const label = (width, options) => atSize({ ...props, options }, { width, height: 300 }).xAxis.axisLabel;
+    assert.equal(label(1000).interval, 0);
+    assert.equal(label(358).interval, 0, "narrow, still all of them");
+    assert.equal(label(345).formatter("Service Desk", 3), "Service\nDesk");
+    assert.equal(label(345).formatter("Applications", 0), "Applications", "a word is never broken");
+    assert.equal(label(200).interval, undefined, "too narrow for the longest word: ECharts leaves some out");
+    assert.equal(label(358, { xAxis: { axisLabel: { interval: 1 } } }).interval, 1, "-Options wins");
+    const option = buildOption(props, {});
+    const key = (width) => layoutKeyOf(width, 300, option, props);
+    assert.equal(key(1000), key(900), "the same lines: no redraw, a type picked in the toolbox stays");
+    assert.notEqual(key(1000), key(330));
+});
+
+test("a tree keeps the room its first and its last names need", () => {
+    const data = [{ Path: "vCenter/Infrastructure/vm-mgmt (2 vCPU)" }, { Path: "vCenter/Test/vm-a" }];
+    const props = { chartType: "tree", data, path: ["Path"], depth: 1 };
+    const tree = (width, options) => atSize({ ...props, options }, { width, height: 300 }).series[0];
+    assert.ok(tree(358).right > 100 && tree(358).right < 150, `right ${tree(358).right}`);
+    assert.ok(tree(1000).left < 100, `left ${tree(1000).left}`);
+    assert.equal(tree(358, { series: { right: 20 } }).right, 20, "-Options wins");
+    const plain = { ...props, data: [{ Path: "a/vm", Cpu: 4 }] };
+    const templated = { ...plain, labelTemplate: "{Path} with {Cpu} vCPU" };
+    const rightOf = (p) => atSize(p, { width: 1000, height: 300 }).series[0].right;
+    assert.ok(rightOf(templated) > rightOf(plain) + 60, "the text of -LabelTemplate counts, not the name");
+    const long = { ...props, data: [{ Path: `a/${"long name ".repeat(12)}` }] };
+    assert.equal(atSize(long, { width: 358, height: 300 }).series[0].right, 143, "at most 40 % of the width");
+});
+
+test("a layered graph is placed in px, so the labels on its lines keep their text size", () => {
+    const links = [["fw", "core"], ["core", "a"], ["core", "b"], ["a", "host"], ["b", "host"]].map(([From, To]) => ({ From, To, Port: "443" }));
+    const props = { chartType: "graph", layout: "layered", data: links, source: "From", target: "To", edgeLabel: "Port" };
+    for (const width of [358, 1000]) {
+        const s = atSize(props, { width, height: 400 }).series[0];
+        // the names give way to each other, never to a text on a line
+        assert.deepEqual(["node", "edge"].map((dataType) => s.labelLayout({ dataType }).hideOverlap), [true, false]);
+        const span = (key) => Math.max(...s.data.map((d) => d[key])) - Math.min(...s.data.map((d) => d[key]));
+        assert.ok(Math.abs(span("x") - (width - s.left - s.right)) < 0.01);
+        assert.ok(Math.abs(span("y") - (400 - s.top - s.bottom)) < 0.01);
+        assert.ok(s.links.every((l) => l.label.show), "a short text fits every line");
+    }
+    const long = { ...props, data: links.map((l) => ({ ...l, Port: "port9 > Te1/0/1" })) };
+    const shown = (width) => atSize(long, { width, height: 400 }).series[0].links.map((l) => l.label.show);
+    assert.equal(shown(358)[0], false, "longer than its line: left out");
+    assert.ok(shown(1000).every(Boolean));
+    const narrow = atSize(long, { width: 358, height: 400 });
+    assert.match(String(narrow.tooltip.formatter({ dataType: "edge", data: narrow.series[0].links[0] })), /port9 &gt; Te1\/0\/1/, "the tooltip shows what is left out");
+});
+
+test("a funnel keeps a text inside its last stage when each line fits there", () => {
+    const data = [["Created", 2000], ["Closed", 1810], ["Answered", 1640], ["Closed within SLA", 1525]].map(([Stage, Tickets]) => ({ Stage, Tickets }));
+    const props = { chartType: "funnel", data, x: "Stage", y: ["Tickets"] };
+    const outside = (width) => atSize(props, { width, height: 300 }).series[0].data.filter((d) => d.label?.position === "right").map((d) => d.name);
+    assert.deepEqual(outside(1000), []);
+    assert.deepEqual(outside(600), ["Closed within SLA"]);
+});
+
+test("the values of a heatmap get smaller in a wide font, so they do not touch", () => {
+    const data = Array.from({ length: 24 }, (_, i) => ({ Month: `M${i % 12}`, City: i < 12 ? "A" : "B", Value: 800 + i }));
+    const sizeIn = (family) => inFont(family, () => atSize({ chartType: "heatmap", data, x: "Month", y: ["City"], value: "Value", dataLabels: true }, { width: 342, height: 320 }).series[0].label.fontSize);
+    const estimated = sizeIn("Wide");
+    // each character of the font "Wide" is 0.7 em wide, of any other 0.5 em; "System" sets small text wider, as Apple's font does
+    const widthOf = (font) => (font.endsWith("Wide") ? 0.7 : font.endsWith("System") && parseFloat(font) < 20 ? 0.6 : 0.5);
+    const context = { font: "", measureText(text) { return { width: parseFloat(this.font) * text.length * widthOf(this.font) }; } };
+    globalThis.document = { createElement: () => ({ getContext: () => context }) };
+    try {
+        assert.ok(sizeIn("Wide") < estimated && sizeIn("Wide") >= 8);
+        const widthAt = (size) => inFont("System", () => textWidth("0123456789", size)).toFixed(1);
+        assert.deepEqual([1, 11, 30].map(widthAt), ["6.0", "66.0", "150.0"], "measured in the size it is drawn in");
+        assert.ok(sizeIn("Narrow") > sizeIn("Wide"));
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+// ---- text and drawings with little room ------------------------------------------------------------
+
+test("treemap: an amount stands in its tile whole or not at all, a name is shortened", () => {
+    const text = "Block storage\n\u20ac19,312.00";
+    const lines = (shown, width) => tileText(shown, shown.split("\n")[0], width, 11);
+    assert.equal(lines(text, 200), text);
+    assert.equal(lines(text, 80), text, "the amount fits, the name is cut by ECharts");
+    assert.equal(lines(text, 50), "Block storage", "no part of the amount");
+    assert.equal(lines("Backup\n\u20ac7", 30), "\u20ac7", "no room for the name, but for the amount");
+    assert.equal(lines(text, 24), "", "no room for either");
+    assert.equal(tileText("Acme Corporation: 19,312", "Acme Corporation", 70, 11), "", "-LabelTemplate: a line with a number is not cut");
+    assert.equal(tileText(new Intl.NumberFormat("fa-IR", { style: "currency", currency: "EUR" }).format(19312), "Acme", 45, 11), "", "an amount in other digits is one too");
+    assert.equal(tileText("Server in the big rack", "srv01", 80, 11), "Server in the big rack", "-LabelColumn: a text without a number is");
+    assert.equal(tileText("Acme\n123,456,789\n12", "Acme", 60, 11), "Acme\n12", "each line for itself");
+    const tile = { width: 50, borderWidth: 0 };
+    const chart = { getModel: () => ({ getSeriesByIndex: () => ({ getData: () => ({ getItemLayout: () => tile }) }) }) };
+    const base = buildOption({ chartType: "treemap", data: [{ a: "Block storage", n: 19312 }], path: ["a"], y: ["n"] }, { locale: "en-US" });
+    const { formatter } = fitTiles(base, chart, "Arial").series[0].label;
+    assert.equal(formatter({ name: "Block storage", value: 1931200, seriesIndex: 0, dataIndex: 1 }), "Block storage", "for the width of the drawn tile");
+});
+
+test("calendar: two years stay above the colour scale in a low and narrow chart", () => {
+    const data = ["2025-01-01", "2025-06-30", "2025-12-31", "2026-01-01", "2026-12-31"].map((day, n) => ({ day, n }));
+    const props = { chartType: "calendar", data, x: "day", y: ["n"] };
+    for (const [width, height] of [[326, 420], [326, 240], [1000, 420], [1000, 240]]) {
+        const { calendar } = atSize(props, { width, height });
+        const ends = calendar.map((c) => c.top + 7 * c.cellSize[1]);
+        assert.ok(ends[0] + 20 <= calendar[1].top, `${width}x${height}: room for the months of the second year`);
+        assert.ok(ends[1] <= height - 50, `${width}x${height}: the second year ends at ${ends[1]}`);
+        const { formatter } = calendar[0].monthLabel ?? {};
+        assert.equal(formatter ? formatter({ nameMap: "Jan" }) : "Jan", width < 500 ? "J" : "Jan");
+    }
+    const own = atSize({ ...props, options: { calendar: [{ cellSize: ["auto", 20] }] } }, { width: 326, height: 240 });
+    assert.equal(own.calendar[0].top, 56, "an own cell size keeps the places");
+});
+
+test("matrix: the names above the columns get smaller before a word breaks, not below 11 px; an own size stays", () => {
+    const data = Array.from({ length: 8 }, (_, i) => `Availability ${i}`).flatMap((kpi) => ["A", "B"].map((customer) => ({ kpi, customer, week: 1, value: 2 })));
+    const props = { chartType: "matrix", data, y: ["customer"], groupBy: "kpi", x: "week", value: "value" };
+    const size = (width, options) => atSize({ ...props, options }, { width, height: 400 }).matrix.x.label.fontSize;
+    assert.equal(size(1000), 13);
+    assert.ok(size(600) > 11 && size(600) < 13, `as large as its column allows: ${size(600)}`);
+    assert.equal(size(530), 11);
+    assert.equal(size(530, { matrix: { x: { label: { fontSize: 16 } } } }), 16);
+    assert.equal(size(530, { matrix: { left: "5%" } }), 13, "a place in per cent leaves the size alone");
+});
+
+test("candlestick: price and volume start at the same place", () => {
+    const data = [{ date: "2026-01-01", open: 90, close: 100, low: 80, high: 108, volume: 4 }];
+    const { yAxis } = atSize({ chartType: "candlestick", data, x: "date", volume: "volume", format: "currency", currency: "EUR" }, { width: 326, height: 420 });
+    assert.ok(yAxis[1].axisLabel.margin > yAxis[0].axisLabel.margin, "the shorter numbers of the volume get the missing room");
+});
+
+test("horizontal bars in a narrow chart have fewer numbers, none over another", () => {
+    const { xAxis } = drawn({ chartType: "bar", horizontal: true, data: months, x: "Month", y: ["Opened"] }, 326);
+    const axis = Array.isArray(xAxis) ? xAxis[0] : xAxis;
+    assert.equal(axis.splitNumber, 2);
+    assert.equal(axis.axisLabel.hideOverlap, true);
+});
+
+test("-Options or a theme with one text size for the whole chart: every text but the title has it, at every width", () => {
+    const textStyle = { fontSize: 20 };
+    const base = { chartType: "bar", data: months, x: "Month", y: ["Opened"], title: "Tickets", legend: "top", dataLabels: true };
+    const sizes = (o) => [[o.xAxis].flat()[0].axisLabel.fontSize, o.legend.textStyle.fontSize, o.series[0].label.fontSize, [o.title].flat()[0].textStyle.fontSize];
+    for (const [width, title] of [[1000, 18], [500, 16]]) {
+        assert.deepEqual(sizes(atSize({ ...base, options: { textStyle } }, { width, height: 300 })), [20, 20, 20, title]);
+        const built = buildOption(base, { locale: "en-US" });
+        assert.deepEqual(sizes(sizedOption(built, responsive(built, base, {}), { width, height: 300 }, { tokens: {}, theme: { textStyle } })), [20, 20, 20, title]);
+    }
+});
+
+test("very many names or candles are drawn, not measured one by one", () => {
+    const data = Array.from({ length: 200000 }, (_, i) => ({ at: `Run ${i}`, n: i % 100, open: 1, close: 2, low: 0, high: 3, volume: 5 }));
+    for (const props of [{ chartType: "line", y: ["n"] }, { chartType: "candlestick", volume: "volume" }]) {
+        const all = { ...props, data, x: "at" };
+        const base = buildOption(all, { locale: "en-US" });
+        assert.doesNotThrow(() => layoutKeyOf(800, 400, base, all));
+        assert.equal(atSize(all, { width: 800, height: 400 }).xAxis?.length ?? 1, props.volume ? 2 : 1);
+    }
+});
+
+test("tree: names between two levels get smaller before they cover each other; an own size stays", () => {
+    const data = [["Customer B", "Production", "vm-b1 (4 vCPU)"], ["Infrastructure", "Management", "vm-mgmt (2 vCPU)"]].map(([a, b, c]) => ({ root: "vCenter", a, b, c, n: 1 }));
+    const props = { chartType: "tree", data, path: ["root", "a", "b", "c"], y: ["n"] };
+    const size = (width, more) => atSize({ ...props, ...more }, { width, height: 400 }).series[0].label.fontSize;
+    assert.equal(size(1000), 13);
+    assert.ok(size(358) >= 8 && size(358) < 11, `358 px: ${size(358)}`);
+    assert.equal(size(358, { options: { series: [{ label: { fontSize: 12 } }] } }), 12);
+    const option = buildOption(props, {});
+    const key = (width) => layoutKeyOf(width, 400, option, props);
+    assert.notEqual(key(0), key(1000), "drawn again when a hidden tab opens");
+    assert.notEqual(key(420), key(1000), "and when the names need another size");
+    assert.equal(key(1000), key(1100), "not when nothing changes: opened branches stay open");
+    for (let width = 370; width < 520; width += 5) {
+        const drawnAs = (w) => { const [s] = atSize(props, { width: w, height: 400 }).series; return [s.label.fontSize, s.left, s.right].join(); };
+        if (drawnAs(width) === drawnAs(width + 5)) assert.equal(key(width), key(width + 5), `${width} px: no redraw for nothing`);
+    }
+    const leaves = Array.from({ length: 200000 }, (_, i) => ({ name: `Leaf ${i}` }));
+    const wide = { type: "tree", orient: "LR", symbolSize: 10, initialTreeDepth: 2, data: [{ name: "r", children: [{ name: "a", children: leaves }] }] };
+    assert.doesNotThrow(() => fitTree({ series: [wide] }, { width: 800 }));
+});
+
+test("names on the x axis that take two lines keep the text -Options sets around them, and numbers their no-break spaces", () => {
+    const data = ["Very long department name", "Another long department"].map((team) => ({ team, n: 1 }));
+    const label = (formatter) => atSize({ chartType: "bar", data, x: "team", y: ["n"], options: { xAxis: { axisLabel: { formatter } } } }, { width: 300, height: 300 }).xAxis.axisLabel;
+    assert.match(label("{value} (kg)").formatter("Very long department name", 0), /\n[^]*\(kg\)$/);
+    assert.deepEqual(linesIn("Very long\nkg", 500, 11), ["Very long", "kg"], "a line break of the app stays");
+    const large = { chartType: "bar", data, x: "team", y: ["n"], options: { textStyle: { fontSize: 22 } } };
+    const plain = { ...large, options: undefined };
+    const key = (props) => layoutKeyOf(560, 300, buildOption(props, {}), props);
+    assert.notEqual(key(large), key(plain), "a chart with larger text is drawn again where its own names need it");
+    assert.deepEqual(linesIn("12\u202f500\u00a0\u20ac of it", 5, 11), ["12\u202f500\u00a0\u20ac", "of", "it"]);
+});
+
+test("calendar: years never cover each other, also in a chart too low for them", () => {
+    const data = [2022, 2023, 2024, 2025, 2026].map((year) => ({ day: `${year}-06-01`, n: 1 }));
+    const { calendar } = atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 800, height: 300 });
+    calendar.slice(1).forEach((c, i) => assert.ok(c.top >= calendar[i].top + 7 * calendar[i].cellSize[1] + 13, `year ${i + 2}`));
+});
+
+test("the first name along the x axis starts at its bar when half of it would reach over the edge", () => {
+    const label = (first) => {
+        const data = [first, ...Array.from({ length: 19 }, (_, i) => `N${i}`)].map((name) => ({ name, n: 1 }));
+        return atSize({ chartType: "bar", data, x: "name", y: ["n"] }, { width: 340, height: 300 }).xAxis.axisLabel;
+    };
+    assert.deepEqual([label("Infrastructure-and-Platform-Services").alignMinLabel, label("Infrastructure-and-Platform-Services").showMinLabel], ["left", true]);
+    assert.equal(label("N").alignMinLabel, undefined);
 });

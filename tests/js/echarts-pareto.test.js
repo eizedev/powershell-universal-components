@@ -8,7 +8,7 @@ import { themeObject, readCssTokens, paretoStyle, styleValues, drawnTheme, STYLE
 import { textsFor, TEXT_LANGUAGES } from "../../modules/PowerShellUniversal.Component.ECharts/Components/texts.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { blend, textOn } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
-import { scaleFonts } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
+import { sizeText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js";
 import { STYLE_TOKENS } from "../../shared/js/chartTokens.js";
 
 // the tickets of the agreed mockup, in an unsorted order
@@ -185,9 +185,9 @@ test("pareto -XTitle: centred below the category labels, clear of the share axis
 test("pareto: the left-out note and its room grow with --psu-chart-font-size", () => {
     const rows = [...causes, { Cause: "Refund", Tickets: -3 }];
     const o = pareto({ data: rows });
-    const drawn = stylePareto(scaleFonts(o, 18), light, {});
-    assert.equal(drawn.graphic.style.fontSize, 18);
-    assert.equal(drawn.grid.bottom, o.grid.bottom + 12);
+    const drawn = stylePareto(sizeText(o, { size: 28 }), light, {});
+    assert.equal(drawn.graphic.style.fontSize, 26);
+    assert.equal(drawn.grid.bottom, o.grid.bottom + 26);
     assert.equal(stylePareto(o, light, {}).grid.bottom, o.grid.bottom);
 });
 

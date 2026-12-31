@@ -64,6 +64,21 @@ const drawnRules = new WeakMap();
 // the top-level keys the rules set
 const partsOf = (rules) => rules.flatMap((r) => Object.keys(r.option));
 
+// the built option (buildOption) each chart was last drawn from
+const drawnFrom = new WeakMap();
+
+// a tree drawn again from the same data, at another width, keeps the branches the viewer opened and closed
+function keepBranches(chart, option, source) {
+    const again = source !== undefined && drawnFrom.get(chart) === source;
+    drawnFrom.set(chart, source);
+    const [tree] = [option.series].flat();
+    const drawn = again && tree?.type === "tree" ? chart.getModel()?.getSeriesByIndex(0)?.getData().tree : undefined;
+    if (!drawn) return option;
+    const kept = (node, shown) => (shown && node.children?.length ? { ...node, collapsed: !shown.isExpand, children: node.children.map((child, i) => kept(child, shown.children[i])) } : node);
+    // ECharts puts a root of its own above the first node
+    return { ...option, series: [{ ...tree, data: tree.data.map((node, i) => kept(node, drawn.root.children[i])) }] };
+}
+
 /*
  * Sets the option drawn for the chart's width, with the width rules `rules` (responsive.js) applied
  * already. While the same rules apply, the parts in REPLACED are replaced and the rest is merged. When
@@ -72,16 +87,17 @@ const partsOf = (rules) => rules.flatMap((r) => Object.keys(r.option));
  * and the legend selection and brush are set again: the rules set keys in merged parts (toolbox buttons,
  * legend and title sizes) that the option without them leaves out, and merged they would stay (#395).
  * dataZoom stays merged, so zoom and slider are kept.
+ * `source`, the built option, tells a new width from new data (keepBranches).
  * `restyled` (another style of -Type events) draws anew: the other style's axes and zoom go entirely.
  */
-export function setOptionForWidth(chart, option, { width, rules = [], restyled = false }) {
+export function setOptionForWidth(chart, option, { width, rules = [], restyled = false, source }) {
     const applied = rulesAt(rules, width).map((r) => r.maxWidth).join();
     const before = drawnRules.get(chart);
     const anew = before !== undefined && before.applied !== applied;
     drawnRules.set(chart, { applied, parts: partsOf(rules) });
     const view = anew && !restyled ? readView(chart) : null;
     const replaced = anew ? [...new Set([...REPLACED, ...before.parts, ...partsOf(rules)])] : REPLACED;
-    chart.setOption(withSeriesIds(option), restyled ? { notMerge: true } : { replaceMerge: replaced });
+    chart.setOption(withSeriesIds(keepBranches(chart, option, source)), restyled ? { notMerge: true } : { replaceMerge: replaced });
     applyView(chart, view);
 }
 

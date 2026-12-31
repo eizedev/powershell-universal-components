@@ -1,6 +1,6 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
-import { layoutFacets, FACET_TEXT } from "./layout.js";
+import { layoutFacets } from "./layout.js";
 import { LARGE, CARTESIAN, breakAreaOf, list, num, axisTypeFor, unique, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, markLineOf, addStatisticLines, isHelperSeries, isMarkAreaSeries, MARK_AREA_ID, markPointOf, withEndName, axisBreaks, maxOf, minOf, axisKeys, itemValue, aggregate, groupRows, toTime, naturalOrder } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { addTrendLines } from "./trend.js";
@@ -487,10 +487,10 @@ function facetCell(p, i, shared) {
     const values = list(horizontal ? p.xAxis : p.yAxis);
     const shown = (k) => horizontal || (k === 0 ? col === 0 : col === columns - 1 || i === last);
     // the value labels of horizontal cells run along a narrow cell's width: drop those that overlap
-    const valueLabel = (a, k) => ({ ...(a.axisLabel || {}), fontSize: FACET_TEXT.label, show: shown(k), hideOverlap: horizontal || undefined });
+    const valueLabel = (a, k) => ({ ...(a.axisLabel || {}), show: shown(k), hideOverlap: horizontal || undefined });
     // the shared scale; with -Normalize it has no max and the cell axis keeps its own (100 %)
     const valueAxes = values.map((a, k) => ({ ...a, gridIndex: i, ...scales[k], axisLabel: valueLabel(a, k), name: undefined, splitNumber: 3 }));
-    const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), fontSize: FACET_TEXT.label, hideOverlap: true } };
+    const categoryAxis = { ...category, gridIndex: i, axisLabel: { ...(category.axisLabel || {}), hideOverlap: true } };
     // ids are unique across the chart: each cell has its own helper series. So are stack names:
     // ECharts stacks series of one name across all grids, so a cell would start on the one before
     const ownNames = (s) => ({ id: s.id === undefined ? undefined : `${s.id}-${i}`, ...(s.stack ? { stack: `${s.stack}-${i}` } : {}) });

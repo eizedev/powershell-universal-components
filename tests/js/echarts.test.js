@@ -236,7 +236,7 @@ test("-XTitle room: follows the width on resize, short to long names at 800 px, 
     const plain = { ...bar, xTitle: undefined };
     assert.equal(layoutKeyOf(1200, 300, buildOption(plain, {}), plain), layoutKeyOf(540, 300, buildOption(plain, {}), plain));
     // 800 px: a short and a medium name get their room, a long one 30 % and an ellipsis
-    for (const [xTitle, right, cut] of [["IOPS", 44, false], ["Requests per second", 149, false], [long, 240, true]]) {
+    for (const [xTitle, right, cut] of [["IOPS", 48, false], ["Requests per second", 168, false], [long, 240, true]]) {
         const o = drawn({ ...bar, xTitle }, 800);
         assert.equal(o.grid.right, right, xTitle);
         assert.equal(Boolean(o.xAxis.nameTruncate), cut, xTitle);
@@ -995,10 +995,10 @@ test("insideLabelColors: labels on funnel stages, treemap tiles and sunburst rin
     const palette = ["#003452", "#4D7186", "#A8B7C4"];
     const funnel = insideLabelColors(buildOption({ chartType: "funnel", data: stages, x: "Stage", y: ["Count"], palette }, { locale: "en-US" }), ["#999999"]);
     // -Palette wins over the theme's palette; the fourth stage takes the first colour again
-    assert.deepEqual(funnel.series[0].data.map((d) => d.label.color), ["#ffffff", "#ffffff", "#1f2430", "#ffffff"]);
+    assert.deepEqual(funnel.series[0].data.map((d) => d.label.color), ["#ffffff", "#ffffff", "#1a1d23", "#ffffff"]);
     // from the theme's palette when there is no -Palette
     const themed = insideLabelColors(buildOption({ chartType: "funnel", data: stages, x: "Stage", y: ["Count"] }, { locale: "en-US" }), ["#ffd10a"]);
-    assert.equal(themed.series[0].data[0].label.color, "#1f2430");
+    assert.equal(themed.series[0].data[0].label.color, "#1a1d23");
     // pie labels outside the slices keep the page's text colour
     const pie = buildOption({ chartType: "pie", data: stages, x: "Stage", y: ["Count"] }, { locale: "en-US" });
     assert.equal(insideLabelColors(pie, palette), pie);
@@ -1008,12 +1008,12 @@ test("insideLabelColors: labels on funnel stages, treemap tiles and sunburst rin
     assert.equal(tm.series[0].data[0].upperLabel, undefined);
     // the largest group takes the first colour, wherever it stands in the data
     assert.equal(tm.series[0].data[0].children[0].label.color, "#ffffff");
-    assert.equal(tm.series[0].data[1].children[0].label.color, "#1f2430");
+    assert.equal(tm.series[0].data[1].children[0].label.color, "#1a1d23");
     // sunburst: the outer ring is lighter (a quarter of the way to white, as ECharts draws it), here
     // light enough for dark text
     const sb = insideLabelColors(buildOption({ chartType: "sunburst", data: tree, path: ["Team", "P"], y: ["N"] }, { locale: "en-US" }), ["#4D7186"]);
     assert.equal(sb.series[0].data[0].label.color, "#ffffff");
-    assert.equal(sb.series[0].data[0].children[0].label.color, "#1f2430");
+    assert.equal(sb.series[0].data[0].children[0].label.color, "#1a1d23");
     // a label colour from -Options stays
     const own = { ...funnel, series: [{ ...funnel.series[0], data: [{ name: "Leads", value: 1, label: { color: "red" } }] }] };
     assert.equal(insideLabelColors(own, palette).series[0].data[0].label.color, "red");
@@ -1025,10 +1025,10 @@ test("insideLabelColors: labels inside stacked bars contrast with their series' 
     const props = { chartType: "bar", data: rows, x: "m", y: ["a", "b"], stacked: true, dataLabels: true };
     // a pale first colour gets dark text, a dark second colour white text
     const o = insideLabelColors(buildOption({ ...props, palette: ["#cfe3ff", "#003452"] }, { locale: "en-US" }), ["#999999"]);
-    assert.deepEqual(o.series.map((s) => s.label.color), ["#1f2430", "#ffffff"]);
+    assert.deepEqual(o.series.map((s) => s.label.color), ["#1a1d23", "#ffffff"]);
     // without -Palette the theme's palette decides
     const themed = insideLabelColors(buildOption(props, { locale: "en-US" }), ["#ffd10a", "#003452"]);
-    assert.deepEqual(themed.series.map((s) => s.label.color), ["#1f2430", "#ffffff"]);
+    assert.deepEqual(themed.series.map((s) => s.label.color), ["#1a1d23", "#ffffff"]);
     // labels above unstacked bars sit on the page and keep the theme's text colour
     const plain = buildOption({ ...props, stacked: false }, { locale: "en-US" });
     assert.equal(insideLabelColors(plain, ["#003452"]), plain);
@@ -1036,20 +1036,22 @@ test("insideLabelColors: labels inside stacked bars contrast with their series' 
     // the next palette colour of its index
     const cells = ["c1", "c2"].flatMap((cell) => rows.map((r) => ({ ...r, cell })));
     const faceted = insideLabelColors(buildOption({ ...props, data: cells, facet: "cell" }, { locale: "en-US" }), ["#cfe3ff", "#003452", "#003452", "#cfe3ff"]);
-    assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1f2430", "#ffffff", "#1f2430", "#ffffff"]);
+    assert.deepEqual(faceted.series.map((s) => s.label.color), ["#1a1d23", "#ffffff", "#1a1d23", "#ffffff"]);
     // -NegativeColor colours each bar by its sign: no one fill to contrast with, ECharts' colour stays
     // -NegativeColor: each bar's label contrasts with the fill of its sign
     const mixed = [{ m: "Jan", a: 20, b: -12 }, { m: "Feb", a: -24, b: 15 }];
     const signed = insideLabelColors(buildOption({ ...props, data: mixed, negativeColor: "#fff3b0" }, { locale: "en-US" }), ["#cfe3ff", "#003452"]);
     const labelOf = (d) => d.label.color;
     // a: pale fill when positive, pale -NegativeColor when negative; b: dark fill, pale when negative
-    assert.deepEqual(signed.series.map((s) => s.data.map(labelOf)), [["#1f2430", "#1f2430"], ["#1f2430", "#ffffff"]]);
+    assert.deepEqual(signed.series.map((s) => s.data.map(labelOf)), [["#1a1d23", "#1a1d23"], ["#1a1d23", "#ffffff"]]);
 });
 
 test("fitPlot: funnel labels too large for their stage go right of a narrower funnel on one line", async () => {
     const { fitPlot, insideLabelColors } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const many = ["Visitors", "Leads", "Qualified", "Demo", "Offer", "Negotiation", "Won"].map((Stage, i) => ({ Stage, Count: Math.round(1860 * 0.62 ** i) }));
-    const o = buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"], title: "Sales funnel" }, { locale: "en-US" });
+    const { sizeText } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const wide = buildOption({ chartType: "funnel", data: many, x: "Stage", y: ["Count"], title: "Sales funnel" }, { locale: "en-US" });
+    const o = sizeText(wide, { narrow: true });
     // low chart: no two-line label fits a stage, every one goes outside
     const low = fitPlot(o, { width: 403, height: 260 }, undefined).series[0];
     assert.ok(low.data.every((d) => d.label && d.label.position === "right"), "every label outside");
@@ -1141,7 +1143,7 @@ test("-ColorMap: only colour strings, and labels on a mapped fill contrast with 
     // a light mapped colour on a dark palette: the label turns dark
     const funnel = buildOption({ chartType: "funnel", data: runs, x: "State", y: ["Minutes"], colorMap: [{ name: "Running", light: "#FFEB3B" }], palette: ["#003452"] }, {});
     const labelled = insideLabelColors(funnel, ["#003452"]);
-    assert.equal(labelled.series[0].data.find((d) => d.name === "Running").label.color, "#1f2430");
+    assert.equal(labelled.series[0].data.find((d) => d.name === "Running").label.color, "#1a1d23");
     assert.equal(labelled.series[0].data.find((d) => d.name === "Failed").label.color, "#ffffff");
 });
 
@@ -1208,8 +1210,8 @@ test("time axes: first and last label aligned inwards, also with -XFormat", () =
 });
 
 // #34: the base text size from the app's stylesheet
-test("text sizes: --psu-chart-font-size scales every text, the option is unchanged without it", async () => {
-    const { scaleFonts, parseFontSize } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+test("text sizes: --psu-chart-font-size scales every text and keeps their ratio", async () => {
+    const { sizeText, parseFontSize } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
     const { readCssTokens } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js");
     const { responsive, optionForWidth } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js");
     assert.equal(parseFontSize("14px"), 14);
@@ -1231,18 +1233,16 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
 
     const props = { chartType: "bar", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Tickets", dataLabels: true };
     const o = buildOption(props, {});
-    // without the property, or at the base size: the same object, nothing changes
-    assert.equal(scaleFonts(o, undefined), o);
-    assert.equal(scaleFonts(o, 12), o);
-    const big = scaleFonts(o, 16);
-    assert.equal(big.textStyle.fontSize, 16);
-    assert.equal(big.title.textStyle.fontSize, 24);
-    assert.equal(big.xAxis.axisLabel.fontSize, 16);
-    assert.equal(big.series[0].label.fontSize, 16);
-    // the smaller sizes of the narrow rules grow by the same factor
+    // the property is the app's text size: 14 px is what a chart takes without it
+    assert.deepEqual(sizeText(o), sizeText(o, { size: 14 }));
+    const sizes = (s) => [s.textStyle, s.title.textStyle, s.title.subtextStyle, s.xAxis.axisLabel, s.series[0].label, s.tooltip.textStyle].map((t) => t.fontSize);
+    assert.deepEqual(sizes(sizeText(o)), [13, 18, 13, 13, 13, 14]);
+    assert.deepEqual(sizes(sizeText(o, { narrow: true })), [12, 16, 12, 12, 12, 14]);
+    const big = sizeText(o, { size: 28 });
+    assert.deepEqual(sizes(big), [26, 36, 26, 26, 26, 28]);
+    // the sizes of a narrow chart grow by the same factor
     const narrow = optionForWidth(o, responsive(o, props, {}), 400);
-    assert.equal(narrow.xAxis.axisLabel.fontSize, 10);
-    assert.equal(scaleFonts(narrow, 18).xAxis.axisLabel.fontSize, 15);
+    assert.equal(sizeText(narrow, { narrow: true, size: 28 }).xAxis.axisLabel.fontSize, 24);
     // the option itself is left alone (the component scales a copy on every width change)
     assert.equal(o.xAxis.axisLabel.fontSize, undefined);
     assert.deepEqual(big.series[0].data, o.series[0].data);
@@ -1250,11 +1250,11 @@ test("text sizes: --psu-chart-font-size scales every text, the option is unchang
 
 test("text sizes: the plot of a chart without a grid starts below a larger title", async () => {
     const { plotBands } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
-    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const { sizeText } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
     const o = buildOption({ chartType: "pie", data: [{ T: "A", N: 1 }, { T: "B", N: 2 }], x: "T", y: ["N"], title: "Share" }, {});
     const normal = plotBands(o, 800).top;
     assert.equal(normal, 35);
-    assert.ok(plotBands(scaleFonts(o, 18), 800).top > normal + 10);
+    assert.ok(plotBands(sizeText(o, { size: 21 }), 800).top > normal + 10);
 });
 
 // ---- the theme contract between the modules ------------------------------------------------------
@@ -1535,14 +1535,14 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
     assert.ok(withTitles.title.every((t) => t.textStyle.color === "red" && t.textStyle.fontSize === 20), JSON.stringify(withTitles.title[0]));
     assert.equal(withTitles.title[1].text, "Tue");
     // as EChart.jsx draws: fonts scaled for --psu-chart-font-size first, then laid out; the cell
-    // titles keep the scaled size (16 px base: 12 becomes 16)
-    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
-    const scaled = fitPlot(scaleFonts(o, 16), { width: 800, height: 600 }, undefined);
-    assert.ok(scaled.title.every((t) => t.textStyle.fontSize === 16), JSON.stringify(scaled.title.map((t) => t.textStyle.fontSize)));
+    // titles keep the scaled size (28 px text: 13 becomes 26)
+    const { sizeText } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const scaled = fitPlot(sizeText(o, { size: 28 }), { width: 800, height: 600 }, undefined);
+    assert.ok(scaled.title.every((t) => t.textStyle.fontSize === 26), JSON.stringify(scaled.title.map((t) => t.textStyle.fontSize)));
     // each cell's plot moves down by what its title and its top value label grew (#362): the title's
-    // line 4 px, half the label 1.65 px (10 px becomes 13.3, scaleFonts rounds to a tenth)
+    // line 13 px, half the label 6.5 px
     const px = (g) => (parseFloat(g.top) / 100) * 600;
-    scaled.grid.forEach((g, i) => assert.ok(Math.abs(px(g) - px(drawn.grid[i]) - (4 + (13.3 - 10) / 2)) < 0.01, `cell ${i}: ${g.top} against ${drawn.grid[i].top}`));
+    scaled.grid.forEach((g, i) => assert.ok(Math.abs(px(g) - px(drawn.grid[i]) - (13 + 13 / 2)) < 0.01, `cell ${i}: ${g.top} against ${drawn.grid[i].top}`));
     // the room between title and plot is the page's --psu-chart-facet-title-gap
     const wider = fitPlot(o, { width: 800, height: 600 }, undefined, { facetTitleGap: 16 });
     wider.grid.forEach((g, i) => assert.ok(Math.abs(px(g) - px(drawn.grid[i]) - 10) < 0.01, `cell ${i}: ${g.top} against ${drawn.grid[i].top}`));
@@ -1551,10 +1551,11 @@ test("-Facet lays out its cells for the measured height, also for -Height 70vh (
 // as EChart.jsx draws it: width rules, text sizes, then the layout for the measured size
 async function drawnFacets(props, width, fontSize, sizes) {
     const { responsive, optionForWidth } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js");
-    const { scaleFonts } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
+    const { sizeText } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/fonts.js");
     const { fitPlot } = await import("../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js");
     const o = buildOption(props, { locale: "en-US" });
-    return fitPlot(scaleFonts(optionForWidth(o, responsive(o, props, { locale: "en-US" }), width), fontSize), { width, height: 500 }, props.options, sizes);
+    const rules = responsive(o, props, { locale: "en-US" });
+    return fitPlot(sizeText(optionForWidth(o, rules, width), { narrow: rules.some((r) => width <= r.maxWidth), size: fontSize }), { width, height: 500 }, props.options, sizes);
 }
 
 test("-Facet: ECharts draws each cell title clear of the top value label, narrow and wide, at any font size (#362)", { skip: existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed" }, async () => {

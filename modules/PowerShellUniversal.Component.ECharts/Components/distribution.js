@@ -1,6 +1,7 @@
 import { resolveColumn, resolveColumns } from "../../../shared/js/columns.js";
 import { formatter } from "../../../shared/js/formatters.js";
 import { html, trusted } from "./html.js";
+import { RADII, SPACES } from "./look.js";
 import { list, num, unique, quantile, boxStats, displayName, isPlainObject, valueFormatter, labelFormatter, titleOf, plotTop, lowered, EDGE_LABEL, legendOf, gridOf, dataZoomOf, toolboxOf, aggregate, groupRows, visualMapOf, naturalOrder, firstColor } from "./optionParts.js";
 
 // pie, donut and funnel, heatmaps and calendars, boxplot, strip, histogram and waterfall (buildOption.js)
@@ -34,7 +35,7 @@ export function nameValue(props, rows, keys, ctx) {
             top: props.title ? 56 : 28,
             bottom: legend.show && legend.bottom !== undefined ? 40 : 8,
             labelLayout: { hideOverlap: true },
-            itemStyle: { borderRadius: type === "donut" ? 4 : 0, borderWidth: 1 },
+            itemStyle: { borderRadius: type === "donut" ? RADII.small : 0, borderWidth: 1 },
             label,
             labelLine: { show: label.show !== false },
             emphasis: { focus: "self", scale: true, scaleSize: 6 }
@@ -242,7 +243,7 @@ export function histogram(props, rows, keys, ctx) {
         title: titleOf(props),
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, confine: true },
         grid: { left: 12, right: 24, ...plotTop(props, { titled: 70, untitled: 50, above: EDGE_LABEL }), bottom: 20, containLabel: true },
-        xAxis: { type: "category", data: counts.map((_, i) => label(i)), name: props.xTitle || displayName(vKey, props.y), nameLocation: "middle", nameGap: 28, axisLabel: { hideOverlap: true } },
+        xAxis: { type: "category", data: counts.map((_, i) => label(i)), name: props.xTitle || displayName(vKey, props.y), nameLocation: "middle", nameGap: SPACES.section, axisLabel: { hideOverlap: true } },
         yAxis: { type: "value", name: props.yTitle || ctx.texts.count, minInterval: 1 },
         toolbox: toolboxOf(props, false, ctx),
         series: [{

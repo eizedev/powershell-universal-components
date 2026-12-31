@@ -1,22 +1,23 @@
+import { FONT_SIZES } from "./look.js";
+
 /*
- * Text sizes from the app's theme. An app stylesheet sets --psu-chart-font-size (e.g. 14px); every text
- * of a chart then grows or shrinks by the same factor against ECharts' base of 12 px: axis labels,
- * legend, data labels, tooltip, titles, and the smaller sizes the width rules use in narrow charts
- * (responsive() in responsive.js), so a phone still gets smaller text than a wide screen.
- *
- * Without the property the option is returned unchanged.
+ * Text sizes of a chart, by the job of each text (look.js FONT_SIZES). --psu-chart-font-size is the app's text
+ * size; every text grows or shrinks with it. What the app sets for one text, in -Options or in
+ * -LightTheme/-DarkTheme, stays.
  */
 
-export const BASE_FONT = 12;
+// the size of most texts in a chart, and of its title, at the default text size
+export const BASE_FONT = FONT_SIZES.small;
 const MIN_FONT = 8;
 const MAX_FONT = 32;
 
-// ECharts' own sizes where an option leaves them out (ECharts 6.1): these are filled in before
-// scaling, so the factor reaches them and the layout code (layout.js) reads the size that is drawn
-export const TITLE = 18;
-const TOOLTIP = 14;
+export const TITLE = FONT_SIZES.title;
 const AXES = ["xAxis", "yAxis", "radiusAxis", "angleAxis", "singleAxis", "parallelAxis"];
 const SERIES_LABELS = ["label", "endLabel", "edgeLabel", "upperLabel"];
+// series whose labels ECharts gives a size of its own when the option has none
+const OWN_LABELS = new Set(["sankey", "treemap", "sunburst", "tree", "graph", "chord", "funnel", "pie"]);
+// charts that place their names close to each other: smaller text on a phone
+const DENSE = new Set(["heatmap", "gauge", "sunburst", "chord", "parallel", "tree", "treemap", "radar", "sankey"]);
 
 /*
  * A length an app stylesheet asks for, in px: px or a bare number, rem/em against the root's font
@@ -55,38 +56,87 @@ function scaled(value, factor) {
     return out;
 }
 
-// sets `obj[key].fontSize` to `size` when it has none; returns the (copied) object
-function withDefault(obj, key, size) {
-    if (!isPlainObject(obj)) return obj;
-    const part = isPlainObject(obj[key]) ? obj[key] : {};
-    return part.fontSize === undefined ? { ...obj, [key]: { ...part, fontSize: size } } : obj;
-}
-
 function mapList(v, fn) {
     if (v === undefined || v === null) return v;
     return Array.isArray(v) ? v.map(fn) : fn(v);
 }
 
-// ECharts' defaults written into the parts of the option that exist
-function withDefaults(option) {
-    const o = { ...option, textStyle: { ...(option.textStyle || {}), fontSize: (option.textStyle && option.textStyle.fontSize) ?? BASE_FONT } };
-    o.title = mapList(o.title, (t) => withDefault(withDefault(t, "textStyle", TITLE), "subtextStyle", BASE_FONT));
-    o.legend = mapList(o.legend, (l) => withDefault(l, "textStyle", BASE_FONT));
-    if (o.tooltip) o.tooltip = mapList(o.tooltip, (t) => withDefault(t, "textStyle", TOOLTIP));
-    for (const axis of AXES) {
-        o[axis] = mapList(o[axis], (a) => withDefault(withDefault(a, "axisLabel", BASE_FONT), "nameTextStyle", BASE_FONT));
-    }
-    o.radar = mapList(o.radar, (r) => withDefault(r, "axisName", BASE_FONT));
-    o.series = list(o.series).map((s) => SERIES_LABELS.reduce((acc, key) => (isPlainObject(acc[key]) ? withDefault(acc, key, BASE_FONT) : acc), s));
-    return o;
+// `obj` with a size for its part `key`, unless the app gave one: in the option, or in its theme (`themed`)
+function filled(obj, key, size, themed) {
+    if (!isPlainObject(obj)) return obj;
+    const part = isPlainObject(obj[key]) ? obj[key] : {};
+    return part.fontSize === undefined ? { ...obj, [key]: { ...part, fontSize: themed?.[key]?.fontSize ?? size } } : obj;
 }
 
 /*
- * The option with its text sizes for a base size `size` (px): unchanged for the default of 12 px or
- * a missing size, otherwise ECharts' defaults filled in and every size multiplied by size / 12.
+ * The text sizes of a chart in px. narrow: it is at or below its narrow width; size: the app's text size;
+ * dense: it places its names close to each other.
  */
-export function scaleFonts(option, size) {
-    const factor = size ? size / BASE_FONT : 1;
-    if (!option || !Number.isFinite(factor) || factor === 1) return option;
-    return scaled(withDefaults(option), factor);
+export function textSizes(narrow, size, dense = false) {
+    const factor = size > 0 ? size / FONT_SIZES.normal : 1;
+    const pick = (wide, small) => Math.round((narrow ? small : wide) * factor * 10) / 10;
+    const { normal, small, title, titleNarrow, figure, figureNarrow } = FONT_SIZES;
+    return {
+        text: pick(small, FONT_SIZES.narrow),
+        plot: pick(small, dense ? FONT_SIZES.dense : FONT_SIZES.narrow),
+        title: pick(title, titleNarrow),
+        figure: pick(figure, figureNarrow),
+        tooltip: pick(normal, normal)
+    };
+}
+
+const isDense = (option) => Boolean(option.matrix || option.radar || DENSE.has(list(option.series)[0]?.type));
+
+function sizedSeries(s, sizes, theme) {
+    if (!isPlainObject(s)) return s;
+    const themed = theme[s.type];
+    let out = s;
+    // the values in a heatmap's cells go by the cell (cellText.js)
+    const labels = s.type === "heatmap" ? [] : SERIES_LABELS;
+    for (const key of labels) if (isPlainObject(s[key]) || (key === "label" && OWN_LABELS.has(s.type))) out = filled(out, key, sizes.plot, themed);
+    if (s.type === "heatmap" && themed?.label?.fontSize) out = filled(out, "label", undefined, themed);
+    if (s.type === "gauge") {
+        out = filled(filled(filled(out, "axisLabel", sizes.plot, themed), "detail", sizes.figure, themed), "title", sizes.plot, themed);
+    }
+    for (const mark of ["markPoint", "markLine", "markArea"]) if (isPlainObject(out[mark])) out = { ...out, [mark]: filled(out[mark], "label", sizes.plot, theme[mark]) };
+    return out;
+}
+
+/** The one text size an app set for the whole chart, in -Options or its theme. */
+export const wholeSize = (option, theme) => option?.textStyle?.fontSize ?? theme?.textStyle?.fontSize;
+
+/*
+ * The option with a size for every text. narrow: the chart is at or below its narrow width (responsive.js);
+ * size: the app's text size in px (--psu-chart-font-size); theme: the app's own ECharts theme for the mode.
+ */
+export function sizeText(option, { narrow = false, size, theme } = {}) {
+    if (!option) return option;
+    const factor = size > 0 ? size / FONT_SIZES.normal : 1;
+    const own = isPlainObject(theme) ? theme : {};
+    const o = factor === 1 ? { ...option } : scaled(option, factor);
+    const sizes = textSizes(narrow, size, isDense(o));
+    // one size the app set for the whole chart goes for all its texts but titles and the values of a gauge
+    const whole = wholeSize(o, own);
+    if (whole > 0) Object.assign(sizes, { text: whole, plot: whole });
+    o.textStyle = filled(o, "textStyle", sizes.plot, own).textStyle;
+    // the titles of -Facet cells come after the chart's own, and are text
+    const titles = o.facetLayout ? (o.facetLayout.title ? 1 : 0) : Infinity;
+    let place = 0;
+    o.title = mapList(o.title, (t) => filled(filled(t, "textStyle", place++ < titles ? sizes.title : sizes.plot, own.title), "subtextStyle", sizes.text, own.title));
+    o.legend = mapList(o.legend, (l) => filled(filled(l, "textStyle", sizes.text, own.legend), "pageTextStyle", sizes.text, own.legend));
+    if (o.tooltip) o.tooltip = mapList(o.tooltip, (t) => filled(t, "textStyle", sizes.tooltip, own.tooltip));
+    for (const key of ["visualMap", "dataZoom"]) o[key] = mapList(o[key], (part) => filled(part, "textStyle", sizes.text, own[key]));
+    for (const axis of AXES) {
+        const themed = (a) => own[`${a.type ?? "category"}Axis`] ?? own[axis];
+        o[axis] = mapList(o[axis], (a) => (isPlainObject(a) ? filled(filled(a, "axisLabel", sizes.plot, themed(a)), "nameTextStyle", sizes.plot, themed(a)) : a));
+    }
+    if (isPlainObject(o.matrix)) {
+        const side = (key) => (isPlainObject(o.matrix[key]) ? { [key]: filled(o.matrix[key], "label", sizes.plot, own.matrix?.[key]) } : {});
+        o.matrix = { ...o.matrix, ...side("x"), ...side("y") };
+    }
+    o.radar = mapList(o.radar, (r) => filled(r, "axisName", sizes.plot, own.radar));
+    o.calendar = mapList(o.calendar, (c) => filled(c, "yearLabel", sizes.title, own.calendar));
+    o.series = mapList(o.series, (s) => sizedSeries(s, sizes, own));
+    for (const key of Object.keys(o)) if (o[key] === undefined) delete o[key];
+    return o;
 }
