@@ -119,6 +119,14 @@ test("the names in a treemap and a sunburst suit the fill ECharts draws, whateve
     }
 });
 
+test("a dimmed bar's label suits the dimmed colour, however the colour is written", { skip }, () => {
+    const colors = colorsOf("light");
+    const label = (fill, opacity, background = "#ffffff") => insideLabelColors({ color: [fill], series: [{ type: "bar", name: "a", label: { show: true, position: "inside" }, data: [{ value: 1, itemStyle: { opacity } }] }] }, colors.palette, colors.text, background, colors, echarts).series[0].data[0].label.color;
+    for (const navy of ["#000080", "navy", "hsl(240, 100%, 25%)"]) assert.equal(label(navy, 0.2), contrastingText(blend("#000080", "#ffffff", 0.2)), navy);
+    assert.equal(label("rgba(0, 0, 0, 0.3)", 0.5), contrastingText("#d9d9d9"), "the colour's own alpha counts too");
+    assert.equal(label("#15755433", 0.9, "white"), contrastingText("#ffffff"), "a page given as a name");
+});
+
 test("a label given as text is filled in as ECharts does, and the colour of a single cell stays", { skip }, () => {
     const text = (label, data) => {
         const colors = colorsOf("light");

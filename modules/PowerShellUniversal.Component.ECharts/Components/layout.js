@@ -461,10 +461,10 @@ function isInside(label) {
 }
 
 // bars with an opacity of their own: the label colour for their fill as drawn over the page
-function translucentLabels(data, fill, background, textOn) {
-    if (!Array.isArray(data) || !background) return data;
+function translucentLabels(data, fill, textOn) {
+    if (!Array.isArray(data)) return data;
     const opacityOf = (d) => (d && typeof d === "object" && d.itemStyle && typeof d.itemStyle.opacity === "number" ? d.itemStyle.opacity : 1);
-    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(blend(fill, background, opacityOf(d)))) : d)) : data;
+    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(fill, opacityOf(d))) : d)) : data;
 }
 
 // the label of one data item: its own position wins over the series'
@@ -473,18 +473,20 @@ function itemLabel(series, item) {
     return own ? { ...(series.label || {}), ...own } : series.label;
 }
 
-// a fill as the eye sees it, in a form contrast.js reads: any colour ECharts can draw, a translucent one over
-// the page; undefined for what is no colour, such as a gradient
-function seenFill(fill, background, colorTool) {
-    const drawn = typeof fill === "string" ? colorTool.parse(fill) : undefined;
-    return drawn ? blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]) : undefined;
+// a fill at an opacity as the eye sees it, in a form contrast.js reads: any colour ECharts can draw, a
+// translucent one over the page; undefined for what is no colour, such as a gradient
+function seenFill(fill, background, colorTool, opacity = 1) {
+    const read = (color) => (typeof color === "string" ? colorTool.parse(color) : undefined);
+    const opaque = (rgba) => rgba && colorTool.stringify(rgba.slice(0, 3), "rgb");
+    const drawn = read(fill);
+    return drawn && blend(opaque(drawn), opaque(read(background)), drawn[3] * opacity);
 }
 
-// textOn: the darker or the lighter text token, whichever contrasts more with a fill; lift: a colour made
-// lighter as ECharts does. Without the library, both read hex and rgb() only
+// textOn: the darker or the lighter text token, whichever contrasts more with a fill (at an opacity); lift: a
+// colour made lighter as ECharts does. Without the library, both read hex and rgb() only
 function fillTools(background, theme, echarts) {
-    const read = echarts ? (fill) => seenFill(fill, background, echarts.color) : (fill) => fill;
-    return { textOn: (fill) => contrastingText(read(fill), theme.fillTextDark, theme.fillTextLight), lift: echarts ? echarts.color.lift : lighten };
+    const seen = echarts ? (fill, opacity) => seenFill(fill, background, echarts.color, opacity) : (fill, opacity = 1) => blend(fill, background, opacity);
+    return { textOn: (fill, opacity) => contrastingText(seen(fill, opacity), theme.fillTextDark, theme.fillTextLight), lift: echarts ? echarts.color.lift : lighten };
 }
 
 /*
@@ -614,7 +616,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
             const color = textOn(fill);
             if (!color) return s;
             changed = true;
-            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background, textOn) };
+            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, textOn) };
         }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;
