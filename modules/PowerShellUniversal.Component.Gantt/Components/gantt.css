@@ -482,7 +482,7 @@
     --wx-sidebar-close-icon: var(--udgt-muted);
 }
 
-/* ---- SVAR: rules on its classes. tests/browser/site.spec.mjs fails when an update renames one ------- */
+/* ---- SVAR: rules on its classes. tests/browser/site-gantt*.spec.mjs fail when an update renames one -- */
 /* its icons, drawn from the module's paths (svarIcons.css) instead of its font */
 .udgt [class*="wxi-"]::before {
     content: "";

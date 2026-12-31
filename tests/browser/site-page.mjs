@@ -7,12 +7,19 @@ import { readFileSync } from "node:fs";
 // the pages of the built site, as paths ("/echarts/bars/")
 export const pages = [...readFileSync(new URL("../../site/sitemap.xml", import.meta.url), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
 
+// the live examples of the built site by id, with the props of their components
+export const examples = JSON.parse(readFileSync(new URL("../../site/assets/charts/examples.json", import.meta.url), "utf8"));
+const perspectiveCharts = Object.keys(examples).filter((id) => examples[id].component === "perspective" && examples[id].props.plugin !== "Datagrid");
+
 // every example placeholder with what the tests compare (the ECharts instance hangs on its element)
 export function examplesState(page) {
-    return page.evaluate(() => [...document.querySelectorAll(".psu-example")].map((el) => {
+    return page.evaluate((perspectiveCharts) => [...document.querySelectorAll(".psu-example")].map((el) => {
         const id = el.getAttribute("data-example");
         if (el.querySelector("perspective-viewer")) {
-            return { id, perspective: true };
+            // Perspective: the viewer shows a grid before it switches to a chart, so a chart counts once its canvas is there
+            const content = perspectiveCharts.includes(id) ? "canvas" : "td";
+            const drawn = [...el.querySelectorAll("perspective-viewer > *")].some((part) => (part.shadowRoot ?? part).querySelector(content));
+            return drawn ? { id, perspective: true } : { id, pending: true };
         }
         // the pivot report and its placeholder are drawn into a shadow root of the example
         const pivot = el.shadowRoot;
@@ -68,7 +75,7 @@ export function examplesState(page) {
             // the text an empty chart shows in place of series (-EmptyText)
             empty: [].concat(o.graphic || []).flatMap((g) => [].concat(g.elements || g)).map((g) => g.style && g.style.text).find(Boolean) || null
         };
-    }));
+    }), perspectiveCharts);
 }
 
 // errors of the page itself; the repository facts in the header come from api.github.com, which may
@@ -92,6 +99,9 @@ export function collectErrors(page) {
 export async function examplesRendered(page) {
     const count = await page.locator(".psu-example").count();
     await expect.poll(async () => (await examplesState(page)).filter((e) => !e.pending).length, { timeout: 30000 }).toBe(count);
+    // a Perspective chart loads the script that paints it after its canvas is there. A page left before that
+    // makes the browser report an error (#81, #607)
+    await page.evaluate(() => Promise.all([...document.querySelectorAll("perspective-viewer")].map((viewer) => viewer.flush())));
     return count;
 }
 

@@ -2,7 +2,8 @@
 // every page renders, sizes itself to its container and draws values. What a module's examples do is in
 // site-<module>.spec.mjs. Build first: docs/site/Build-Site.ps1, then zensical build (see docs/development/index.md).
 import { test, expect } from "@playwright/test";
-import { pages, examplesState, collectErrors, examplesRendered, openPage, centredAtRest } from "./site-page.mjs";
+import { readFileSync } from "node:fs";
+import { pages, examples, examplesState, collectErrors, examplesRendered, openPage, centredAtRest } from "./site-page.mjs";
 
 test("the site has its pages", () => {
     expect(pages.length).toBeGreaterThan(20);
@@ -43,6 +44,8 @@ test("Try it live: one live example per module, in module order, the calendar wi
 });
 
 test("Try it live: a link to a module ends at its heading once every example is drawn, and lets the reader scroll away", async ({ page }) => {
+    // five loads of the page with every module: a busy machine needs more than a minute
+    test.setTimeout(120000);
     for (const id of ["pivot", "survey", "barcode"]) {
         await page.goto("about:blank");
         await page.goto(`/try/#${id}`);
@@ -165,41 +168,53 @@ test("Try it live: a link to a page of the app shows where it goes instead of op
     await expect(page.locator(".psu-example[data-select] + .psu-event")).toHaveText(/In your app this link opens \/ops\/changes\/CHG0041872\./);
 });
 
-test("every example on every page renders and draws values, without errors", async ({ page }) => {
-    test.setTimeout(240000);
-    const errors = collectErrors(page);
-    // an example shown twice (on its page and on Try it live) counts once
-    const shown = new Set();
-    for (const path of pages) {
-        await openPage(page, path);
-        for (const e of await examplesState(page)) {
-            shown.add(e.id);
-            if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour) continue;
-            if (e.barcode) {
-                expect(e.drawn, `${path} ${e.id} draws a code`).toBe(true);
-                continue;
+// the examples on the pages of the built site, before any script runs
+const placeholders = (path) => [...readFileSync(new URL(`../../site${path}index.html`, import.meta.url), "utf8").matchAll(/data-example="([^"]+)"/g)].map((m) => m[1]);
+
+test("every example is on a page", () => {
+    // Build-Site.ps1 fails without one; this checks the built site
+    expect([...new Set(pages.flatMap(placeholders))].sort()).toEqual(Object.keys(examples).sort());
+});
+
+// every page of the site, one test per section ("/echarts/..."): they run side by side and name the module
+const sections = Map.groupBy(pages, (path) => path.split("/")[1]);
+test.describe("the pages of", () => {
+    test.describe.configure({ mode: "parallel" });
+
+    for (const [section, paths] of sections) {
+        test(`${section || "the start page"} load without errors, and every example draws values`, async ({ page }) => {
+            test.setTimeout(120000);
+            const errors = collectErrors(page);
+            for (const path of paths) {
+                await openPage(page, path);
+                const shown = await examplesState(page);
+                expect(shown.map((e) => e.id), path).toEqual(placeholders(path));
+                for (const e of shown) {
+                    if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour) continue;
+                    if (e.barcode) {
+                        expect(e.drawn, `${path} ${e.id} draws a code`).toBe(true);
+                        continue;
+                    }
+                    if (e.pivot) {
+                        // the one-line example has no start view: the report shows its first steps instead of values
+                        if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
+                        else expect(e.cells + (e.chart ? 1 : 0), `${path} ${e.id} draws values`).toBeGreaterThan(0);
+                        continue;
+                    }
+                    // an example without rows shows its -EmptyText instead of series
+                    if (e.id === "when-there-is-nothing-to-show") expect(e.empty, e.id).toBe("No failed jobs today");
+                    else {
+                        expect(e.series, `${path} ${e.id}`).toBeGreaterThan(0);
+                        expect(e.points, `${path} ${e.id} draws values`).toBeGreaterThan(0);
+                    }
+                    expect(Math.abs(e.width - e.canvasWidth), `${e.id} canvas follows its container`).toBeLessThanOrEqual(2);
+                }
+                // the survey form keeps an empty message box ready, so a screen reader announces its first message
+                await expect(page.locator(".psu-example [role=alert]:not(.udsv-sr:empty), .psu-example-error")).toHaveCount(0);
             }
-            if (e.pivot) {
-                // the one-line example has no start view: the report shows its first steps instead of values
-                if (e.id === "pivot-report-from-a-web-api") expect(e.firstSteps, `${path} ${e.id} shows its first steps`).toBe(true);
-                else expect(e.cells + (e.chart ? 1 : 0), `${path} ${e.id} draws values`).toBeGreaterThan(0);
-                continue;
-            }
-            // an example without rows shows its -EmptyText instead of series
-            if (e.id === "when-there-is-nothing-to-show") expect(e.empty, e.id).toBe("No failed jobs today");
-            else {
-                expect(e.series, `${path} ${e.id}`).toBeGreaterThan(0);
-                expect(e.points, `${path} ${e.id} draws values`).toBeGreaterThan(0);
-            }
-            expect(Math.abs(e.width - e.canvasWidth), `${e.id} canvas follows its container`).toBeLessThanOrEqual(2);
-        }
-        // the survey form keeps an empty message box ready, so a screen reader announces its first message
-        await expect(page.locator(".psu-example [role=alert]:not(.udsv-sr:empty), .psu-example-error")).toHaveCount(0);
+            expect(errors).toEqual([]);
+        });
     }
-    // every example of examples.json is on a page (Build-Site.ps1 fails otherwise; this checks the built site)
-    const all = await page.evaluate(() => fetch("/assets/charts/examples.json").then((r) => r.json()));
-    expect(shown.size).toBe(Object.keys(all).length);
-    expect(errors).toEqual([]);
 });
 
 test("Reference: a placeholder of the help, such as <Name>, is text and no HTML tag", async ({ page }) => {
