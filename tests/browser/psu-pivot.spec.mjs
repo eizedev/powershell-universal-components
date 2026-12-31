@@ -877,11 +877,11 @@ test.describe("pivot showcase on PSU", () => {
         const canvas = report.locator("[data-testid=pivot-chart] canvas");
         await expect(canvas).toBeVisible({ timeout: 15000 });
         // first drawn in PSU's first series colour, then the app's stylesheet arrives late
-        await expect.poll(() => chartPixels(canvas, "#2a78d6"), { timeout: 10000 }).toBeGreaterThan(100);
+        await expect.poll(() => chartPixels(canvas, "#1771be"), { timeout: 10000 }).toBeGreaterThan(100);
         await page.addStyleTag({ content: ':root, .ud-pivot-report [data-pk-theme="light"] { --psu-chart-1: #003b6f; }' });
         // the drawn canvas, not the DOM: the bars change colour while the page stays light
         await expect.poll(() => chartPixels(canvas, "#003b6f"), { timeout: 10000 }).toBeGreaterThan(100);
-        expect(await chartPixels(canvas, "#2a78d6")).toBe(0);
+        expect(await chartPixels(canvas, "#1771be")).toBe(0);
         await expect(report).toHaveAttribute("data-pk-theme", "light");
     });
 
@@ -956,7 +956,7 @@ test.describe("pivot showcase on PSU", () => {
             return workbookScaleColors(download);
         };
         // dark: the workbook gets the light theme's colours, PSU's heat colours
-        expect(await exportScale()).toEqual(["EAF1FB", "2A78D6"]);
+        expect(await exportScale()).toEqual(["E6EFF8", "1771BE"]);
         // the stylesheet as docs/pivot/themes.md writes it, one stylesheet of the app
         await page.addStyleTag({
             content: ':root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-heat-low: #e6eef7; --psu-pivot-heat-high: #003b6f; } :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-heat-low: #1a2533; --psu-pivot-heat-high: #6fa8dc; }'

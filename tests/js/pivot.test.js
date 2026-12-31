@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 // the WCAG contrast arithmetic of the ECharts module (labels on fills), used here on the theme tokens
 import { contrastRatio, parseColor } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 
+import { defaultsOf } from "./stylesheet.js";
+
 const mod = await import("../../modules/PowerShellUniversal.Component.Pivot/Components/prepare.js");
 
 test("restoreRows: PowerShell's column names back, values as they are", () => {
@@ -538,11 +540,20 @@ test("stored view: blocked, full or broken storage is ignored", () => {
     assert.equal(mod.writeStoredView(throwing, "/p#1", "null", {}), false);
 });
 
+test("colorsByName: -ColorMap's list as pivotkit's pairs, any name safe as a key", () => {
+    const list = [{ name: "Failed", light: "#c62828", dark: "#e53935" }, null, { light: "#000000" }, { name: "__proto__", light: "red", dark: "red" }];
+    const map = mod.colorsByName(list);
+    assert.deepEqual(Object.entries(map), [["Failed", ["#c62828", "#e53935"]], ["__proto__", ["red", "red"]]]);
+    assert.equal(Object.getPrototypeOf(map), Object.prototype);
+    for (const none of [undefined, null, [], {}, "x"]) assert.equal(mod.colorsByName(none), undefined);
+});
+
 // ---- the PSU theme bridge ------------------------------------------------------------------------
 
 const css = readFileSync(new URL("../../modules/PowerShellUniversal.Component.Pivot/Components/psu.css", import.meta.url), "utf8");
 const themesDoc = readFileSync(new URL("../../docs/pivot/themes.md", import.meta.url), "utf8");
 const themePropertiesDoc = readFileSync(new URL("../../docs/pivot/theme-properties.md", import.meta.url), "utf8");
+const BASE_VALUES = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
 const WRAPPER = ".ud-pivot-report";
 const LIGHT = ".ud-pivot-report .pk-root";
 const DARK = '.ud-pivot-report .pk-root[data-pk-theme="dark"]';
@@ -645,6 +656,19 @@ for (const mode of ["light", "dark"]) {
         for (const surface of ["--pk-surface", "--pk-surface-2", "--pk-surface-3", "--pk-surface-raised", "--pk-total", "--pk-total-strong", "--pk-accent-soft", "--pk-drop", "--pk-note"]) {
             assert.ok(contrastRatio(parseColor(t["--pk-input-border"]), parseColor(t[surface])) >= 3, `edge of a text field on ${surface}`);
             assert.ok(contrastRatio(parseColor(t["--pk-rule"]), parseColor(t[surface])) >= 3, `rule between a menu's groups on ${surface}`);
+        }
+    });
+
+    test(`theme bridge (${mode}): the shared colour row, with readable numbers on the colour scale`, () => {
+        const t = tokensOf(mode);
+        const shared = defaultsOf(BASE_VALUES, mode === "dark" ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
+        assert.deepEqual(Array.from({ length: 8 }, (_, i) => t[`--pk-chart-${i + 1}`]), Array.from({ length: 8 }, (_, i) => shared[`type-${i + 1}`]), "shared/css/base-values.css, --psu-default-type-*");
+        assert.deepEqual([t["--pk-heat-low"], t["--pk-heat-high"]], [shared["amount-1"], shared["amount-3"]], "an amount in the shared steps");
+        // pivotkit's table shows a scale's colour at 48 % on the surface (its table.css)
+        const surface = parseColor(t["--pk-surface"]);
+        for (const end of ["low", "high"]) {
+            const cell = parseColor(t[`--pk-scale-${end}`]).map((v, i) => v * 0.48 + surface[i] * 0.52);
+            assert.ok(contrastRatio(over(t["--pk-text"], `rgb(${cell.slice(0, 3).map(Math.round).join(", ")})`), cell) >= 4.5, `numbers on the scale's ${end} end`);
         }
     });
 
@@ -781,7 +805,9 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
         // pivotkit's own declarations sit on the same element: they fill what the bridge leaves to them
         const t = tokensOf(mode, pk);
         for (const name of Object.keys(PK_TILES).filter((n) => n.startsWith("--pk-chart-tile-"))) {
-            assert.equal(t[name], substitute(pk[name], {}, { ...pk, ...t }, new Set()), `${name} as pivotkit has it`);
+            // the dark row's tiles are pale, so their labels are near-black
+            const expected = mode === "dark" && name === "--pk-chart-tile-text" ? "#1f2328" : substitute(pk[name], {}, { ...pk, ...t }, new Set());
+            assert.equal(t[name], expected, `${name} as pivotkit has it, but the dark labels`);
             assert.equal(tokensOf(mode, { ...pk, [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
         }
         assert.equal(tokensOf(mode, { ...pk, "--psu-pivot-weight-strong": "700" })["--pk-chart-tile-weight"], "700", "the labels' weight follows --psu-pivot-weight-strong");

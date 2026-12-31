@@ -1,7 +1,7 @@
 function Get-UDPivotDisplayProp {
     <#
     .SYNOPSIS
-        The props of New-UDPivotReport for how the report looks: tips, info buttons, panels, label,
+        The props of New-UDPivotReport for how the report looks: fixed colours, tips, info buttons, panels, label,
         height, loading indicator, texts, class and style.
     .PARAMETER Bound
         New-UDPivotReport's $PSBoundParameters.
@@ -14,6 +14,8 @@ function Get-UDPivotDisplayProp {
     [OutputType([hashtable])]
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Bound)
     $props = @{}
+    # no list of known names: a reader can put any field on the chart, so none is reported as unknown
+    if ($Bound['ColorMap']) { $props['colorMap'] = ConvertTo-PSUComponentColorMap -ColorMap $Bound['ColorMap'] -Command 'New-UDPivotReport' }
     $tips = $Bound['Tips']
     if ($tips) {
         if ($tips.Count -gt 1 -and ($tips -contains 'On' -or $tips -contains 'Off')) { throw '-Tips: On or Off alone, or a list of tip ids.' }

@@ -60,7 +60,7 @@ export default function PsuPivotReport(props) {
     const { view, setView, remember, fileRef, hostView, shownKey } = useStoredView(props, latest);
     const { fileShown, onViewChange, onDataLoad } = useLoadedFile(latest, { setView, remember, fileRef, hostView, shownKey });
     const { shownTemplates, store, onSaveTemplate, onDeleteTemplate, onPublishTemplate } = useTemplateEndpoints(props, latest, fileShown);
-    const { fieldDefaults, chartOptions, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
+    const { fieldDefaults, chartOptions, colorMap, tips, help, helpTopics, docsUrl, helpLink, source, schemaUrl, exportData, labels } = useReportOptions(props);
     // where My views are kept: in the browser, or on the server
     const templateStore = fileShown || String(props.templateStore || "").toLowerCase() === "browser" ? "browser" : undefined;
     const hasShared = shownTemplates.some((t) => t.scope === "shared");
@@ -119,6 +119,8 @@ export default function PsuPivotReport(props) {
                 exportData={exportData}
                 fieldDefaults={fieldDefaults}
                 chartOptions={chartOptions}
+                // -ColorMap: a fixed colour per series or slice name; the reader's own choice wins
+                colorMap={colorMap}
                 tips={tips}
                 // -Help, -HelpTopics with -HelpQuestions, -HelpDocs, -HelpLink: undefined keeps pivotkit's default
                 help={help}

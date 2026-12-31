@@ -5,6 +5,22 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-ColorMap` gives a name a fixed colour in the report's chart, such as red for Failed, with the same map as in
+  the chart, calendar and Gantt modules.
+
+### Changed
+
+- The chart has the first eight colours of the row all modules share, which are easier to tell apart. Colours your
+  stylesheet sets stay.
+- The heatmap and a colour scale without own colours run from the first to the third of the four blues of the chart
+  module's heatmap.
+- In dark mode, a treemap's labels are near-black. The bright default tiles keep their colours, dark tiles of your own are
+  drawn lighter.
+- To keep dark tiles in dark mode, set `--psu-pivot-chart-tile-text: #ffffff` there. Bright tiles are then drawn darker.
+- The notice about missing saved views has the shared warning colour of light mode, in dark mode too.
+
 ## [0.21.1] - 2026-12-30
 
 ### Security

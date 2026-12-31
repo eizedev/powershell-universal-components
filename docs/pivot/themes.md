@@ -100,10 +100,11 @@ properties per mode:
 :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-type-string: #a99dff; --psu-pivot-type-number: #5fd3a3; --psu-pivot-type-date: #f2a65a; --psu-pivot-type-boolean: #f08cc6; }
 ```
 
-A treemap writes its labels in `--psu-pivot-chart-tile-text`, white by default. A tile on which that
+A treemap writes its labels in `--psu-pivot-chart-tile-text`, by default white in light mode and
+near-black in dark. A tile on which that
 colour does not reach 4.6:1 is drawn darker for light text and lighter for dark text, only as far as
-the contrast needs. To keep every tile's colour as set, turn this off. The white text is then
-unreadable on pale tiles: set with it a text colour that reads on every tile of your palette, here a
+the contrast needs. To keep every tile's colour as set, turn this off. The default text can then be
+unreadable on some tiles: set with it a text colour that reads on every tile of your palette, here a
 dark one for a pale palette:
 
 ```css
@@ -137,6 +138,40 @@ A view whose colour scale has colours of its own keeps them. Readers pick such c
 menu, Highlight, Colour scale, **Colours**: **Low blue, high orange**, **Low blue, high red** or
 **Low red, high green** ([the colours](views.md#the-start-view-view)). Only **Theme colours, light to
 dark** follows the three properties above.
+
+## Fixed colours per name
+
+The series colours go by position, so a name's colour depends on what else the chart shows. `-ColorMap`
+gives a name one colour, or one for light and one for dark:
+
+--8<-- "examples/a-fixed-colour-per-result.md"
+
+`New-UDEChart`, `New-UDEventCalendar` and `New-UDGantt` take the same map, so a name can look the same all over
+an app. A name counts as the chart shows it, without regard to case:
+
+- Bars, lines and areas: the names in the legend. The field stands alone in Columns, with one value. With the
+  field in Rows there is only one series, so its names colour nothing.
+- Pie, donut and treemap: the slices and tiles. The field stands alone in Rows.
+- Two fields or values together make a joined name such as `Failed / Sum of Cost`: write that name into the map.
+- Dates and empty values: the text the report shows, such as `02.01.2026` in a German report.
+- Heatmap: it has no names to colour.
+
+A colour a reader picks in Chart settings wins, and other names keep the colour of their position
+([what the exports take](https://pivotkit.eize.dev/concepts/charts/#fixed-colours)).
+
+## Where the report differs from the other modules
+
+The modules share [rules for colours](../development/module-standard.md#5-it-fits-the-app). The report differs here:
+
+| Where | What differs | Why |
+| --- | --- | --- |
+| Colour scale of a table | It ends at the third of the four shared blues | A number in a tinted cell stays readable |
+| Heatmap chart | It ends at the third of the four shared blues too, so its highest values are less dark than in an ECharts heatmap, or less pale in dark mode | Its highest colour is also the colour scale's, unless `--psu-pivot-scale-high` is set |
+| Treemap | A tile can be drawn darker or lighter, also in a colour the app sets | The label stays readable; [`--psu-pivot-chart-tile-contrast: 0`](#properties) keeps the colour |
+| Colour scales a reader picks | pivotkit's own colours, a fixed middle, and red to green as a choice | They come with pivotkit; the reader decides what high and low mean |
+| Files from [`Invoke-UDPivotReport`](reports.md) | pivotkit's own colours | The PSU server makes them without the app's stylesheet |
+| Notice about missing saved views | The warning colour of light mode in both modes; the other modules have a lighter one in the dark | It stands outside the report and its theme |
+| Messages about errors and warnings | pivotkit's red and amber | They are text and need more contrast than a fill |
 
 ## Light and dark
 

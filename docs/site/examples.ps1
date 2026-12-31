@@ -723,6 +723,15 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             }
         }
     }
+    @{ Section = 'Pivot'; Title = 'A fixed colour per result'; Text = '-ColorMap: Failed is always red and Success always green, wherever they stand in the chart; two colours give one per mode. The field is in Columns, so its names are the series.'; Code = {
+            $jobs = foreach ($server in 'srv-01', 'srv-02', 'srv-03', 'srv-04') {
+                foreach ($day in 1..12) { [pscustomobject]@{ Server = $server; Day = $day; Result = @('Success', 'Success', 'Warning', 'Success', 'Failed')[($day * [int]$server.Substring(4)) % 5] } }
+            }
+            New-UDPivotReport -Id 'pivot-colormap' -Data $jobs -Height 560px -Zones Folded -FieldList Collapsed -Tips Off -TimeZone UTC -View @{
+                rows = @('Server'); cols = @('Result'); values = @(@{ field = 'Day'; agg = 'count' }); display = 'chart'; chart = @{ type = 'bar'; stacked = $true }
+            } -ColorMap @{ Failed = '#c62828', '#e53935'; Warning = '#d97d00', '#fb8c00'; Success = '#157554', '#31bf6a' }
+        }
+    }
     @{ Section = 'Pivot'; Title = 'Placeholder while the data loads'; Text = 'What New-UDPivotReportPlaceholder shows in New-UDDynamic -LoadingComponent until the report arrives: pivotkit''s own skeleton of the report in its colours, moving unless the reader asked for reduced motion.'; Code = {
             New-UDPivotReportPlaceholder -Height 420px
         }
