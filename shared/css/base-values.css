@@ -37,6 +37,12 @@
     --psu-default-type-10: #688ca0;
     --psu-default-type-11: #74347a;
     --psu-default-type-12: #979653;
+    /* an amount, from few to many, for heatmaps and coloured table cells. A component that mixes them into its
+       surface, under text, stops at the third: the fourth is too strong or too pale there */
+    --psu-default-amount-1: #e6eff8;
+    --psu-default-amount-2: #8bb8de;
+    --psu-default-amount-3: #1771be;
+    --psu-default-amount-4: #0c3a63;
     /* good, warning and bad as fills and lines, always beside text or a symbol. Text about an error takes danger,
        which has the contrast for it */
     --psu-default-status-good: #157554;
@@ -101,6 +107,10 @@
     --psu-default-type-10: #688ca0;
     --psu-default-type-11: #bf7bc5;
     --psu-default-type-12: #8a8a57;
+    --psu-default-amount-1: #24303c;
+    --psu-default-amount-2: #2f5f8c;
+    --psu-default-amount-3: #4c93d6;
+    --psu-default-amount-4: #a9d3ff;
     --psu-default-status-good: #31bf6a;
     --psu-default-status-warning: #fb8c00;
     --psu-default-status-bad: #e53935;

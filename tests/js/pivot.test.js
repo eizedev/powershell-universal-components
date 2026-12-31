@@ -663,7 +663,7 @@ for (const mode of ["light", "dark"]) {
         const t = tokensOf(mode);
         const shared = defaultsOf(BASE_VALUES, mode === "dark" ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
         assert.deepEqual(Array.from({ length: 8 }, (_, i) => t[`--pk-chart-${i + 1}`]), Array.from({ length: 8 }, (_, i) => shared[`type-${i + 1}`]), "shared/css/base-values.css, --psu-default-type-*");
-        if (mode === "light") assert.equal(t["--pk-heat-high"], shared["type-1"], "an amount in steps of the first colour");
+        assert.deepEqual([t["--pk-heat-low"], t["--pk-heat-high"]], [shared["amount-1"], shared["amount-3"]], "an amount in the shared steps");
         // pivotkit's table shows a scale's colour at 48 % on the surface (its table.css)
         const surface = parseColor(t["--pk-surface"]);
         for (const end of ["low", "high"]) {

@@ -14,8 +14,7 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 - The chart has the first eight colours of the row all modules share, which are easier to tell apart. Colours your
   stylesheet sets stay.
-- In light mode, the heatmap and a colour scale without colours of its own run from a pale blue to the first of
-  these colours.
+- The heatmap and a colour scale without colours of its own run over the blue the chart module's heatmap has.
 - In dark mode, a treemap's labels are near-black, so the tiles keep their bright colours.
 - The notice about missing saved views has the modules' shared warning colour.
 
