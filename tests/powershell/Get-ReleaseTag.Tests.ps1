@@ -56,6 +56,27 @@ Describe 'Get-ReleaseTag.ps1' {
         Get-Answer $release 'release/Company.Chart-1.1.0' | Should -Be @('Company.Chart-v1.1.0', 'Company.Chart.Demo-v1.0.1')
     }
 
+    It 'names the tags of modules that do not belong together' {
+        $release = Merge-TestBranch {
+            Write-TestModule 'Company.New' '0.1.0' -Dated
+            Write-TestModule 'Company.Chart.Demo' '1.0.1' -Dated
+            Write-TestModule 'Company.Chart' '1.1.0' -Dated
+        }
+        Get-Answer $release 'release/chart-1.1.0' | Should -Be @('Company.Chart-v1.1.0', 'Company.Chart.Demo-v1.0.1', 'Company.New-v0.1.0')
+    }
+
+    It 'names only <Module> when it is released alone' -ForEach @{ Module = 'Company.Chart'; Branch = 'release/chart-1.0.1' }, @{ Module = 'Company.Chart.Demo'; Branch = 'release/chart.demo-1.0.1' } {
+        $release = Merge-TestBranch { Write-TestModule $Module '1.0.1' -Dated }
+        Get-Answer $release $Branch | Should -Be "$Module-v1.0.1"
+    }
+
+    It 'leaves out a version without a tag that another release left behind' {
+        Write-TestModule 'Company.Chart' '1.1.0' -Dated
+        Save-TestCommit 'a release that was withdrawn' | Out-Null
+        $release = Merge-TestBranch { Write-TestModule 'Company.New' '0.1.0' -Dated }
+        Get-Answer $release 'release/new-0.1.0' | Should -Be 'Company.New-v0.1.0'
+    }
+
     It 'takes the branch name <Branch>' -ForEach @{ Branch = 'release/chart-1.1.0' }, @{ Branch = 'release/chart-1.1.0-again' }, @{ Branch = 'release/Company.Chart-1.1.0-again2' } {
         $release = Merge-TestBranch { Write-TestModule 'Company.Chart' '1.1.0' -Dated }
         Get-Answer $release $Branch | Should -Be 'Company.Chart-v1.1.0'
@@ -141,24 +162,12 @@ Describe 'Get-ReleaseTag.ps1' {
         { Get-Answer $release 'release/chart-1.1.0' } | Should -Throw 'Company.New has the version 0.1.0, and the newest section*'
     }
 
-    It 'stops when the branch also brought the release of another module' {
-        $release = Merge-TestBranch { Write-TestModule 'Company.Chart' '1.1.0' -Dated; Write-TestModule 'Company.New' '0.1.0' -Dated }
-        { Get-Answer $release 'release/chart-1.1.0' } | Should -Throw '*also brought a release of Company.New.*'
-    }
-
-    It 'stops when the other module of the pair still waits for its tag' {
+    It 'stops when a second attempt brings only a part of the release' {
         Write-TestModule 'Company.Chart' '1.1.0' -Dated
-        Save-TestCommit 'an earlier attempt' | Out-Null
+        Write-TestModule 'Company.New' '0.1.0' -Dated
+        Save-TestCommit 'the first attempt' | Out-Null
         $release = Merge-TestBranch { Write-TestModule 'Company.Chart.Demo' '1.0.1' -Dated }
-        { Get-Answer $release 'release/chart.demo-1.0.1-again' } | Should -Throw 'Company.Chart has no tag for its newest version*'
-    }
-
-    It 'stops when the other module of the pair has a raised version without a section' {
-        Write-TestModule 'Company.Chart.Demo' '1.0.1'
-        Add-Content -LiteralPath (Join-Path $script:root 'modules' 'Company.Chart.Demo' 'CHANGELOG.md') -Value '## [1.0.0] - 2026-12-30'
-        Save-TestCommit 'an earlier attempt' | Out-Null
-        $release = Merge-TestBranch { Write-TestModule 'Company.Chart' '1.1.0' -Dated }
-        { Get-Answer $release 'release/chart-1.1.0-again' } | Should -Throw 'Company.Chart.Demo has no tag for its newest version*'
+        { Get-Answer $release 'release/chart.demo-1.0.1-again' } | Should -Throw 'No tag for the newest version of Company.Chart, Company.New, *'
     }
 
     It 'stops when the pull request releases nothing' {
