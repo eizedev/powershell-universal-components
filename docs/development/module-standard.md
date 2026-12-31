@@ -83,18 +83,30 @@ libraries in use. A renamed parameter keeps its old name as an alias.
   Where the original is better, such as in spacing, a hover effect or a readable label, fix it or say why the
   difference is wanted. The pull request shows both pictures.
 
-**Colours of types, and marks**
+**Colours**
 
+- Choose a colour by its job: telling things apart, an amount, two directions, or a status
+  ([why](../decisions/0016-a-colour-has-one-job.md)).
 - Types and data series take their colours from the shared row in `shared/css/base-values.css`, in its order.
   The row only grows at its end. Eight colours are easy to tell apart. With more types, names or a group
   "Other" have to help.
 - A type that needs a fixed colour gets it by name, with `-ColorMap`, not by its position.
+- An amount uses light to dark steps of one colour. Two directions, such as a temperature, use blue to red or
+  blue to orange, with a neutral middle the app can set. Nothing else gets a gradient.
+- Good, warning and bad have shared colours of their own (`--psu-default-status-*` in the same file), always with
+  text or a symbol.
+- Shapes that show data in a chart, such as bars and slices, have the full colour. The tint is for events and
+  tasks in the calendar and the Gantt module.
+
+**Items and marks**
+
 - An item with text, such as an event or a task, has a tint of its colour, a fine border in the full colour
   and the normal text colour.
 - A selected item has a solid ring in the accent colour. It must stand out on an item of the same colour too.
 - Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
   Buttons and fields keep the solid outline.
-- A module may differ. Its page on themes says where and why.
+
+A module may differ from the rules for colours, items and marks. Its page on themes says where and why.
 
 ### 6. Room to work
 
