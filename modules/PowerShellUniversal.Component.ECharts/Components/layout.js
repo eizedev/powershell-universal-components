@@ -1,4 +1,3 @@
-import { color as colorTool, format as textFormat } from "echarts/core";
 import { DARK_TEXT, LIGHT_TEXT, blend, contrastRatio, textOn as contrastingText, lighten, parseColor } from "./contrast.js";
 import { EXTREMES } from "./fillText.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
@@ -479,7 +478,7 @@ function itemLabel(series, item) {
  * two, and on a fill between them, where neither reaches 4.5:1, black or white. fill: as ECharts drew it,
  * which may be translucent over `background`.
  */
-function inkOn(fill, background, inks) {
+function inkOn(fill, background, inks, colorTool) {
     const drawn = colorTool.parse(fill);
     if (!drawn) return 0;
     const seen = parseColor(blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]));
@@ -489,22 +488,22 @@ function inkOn(fill, background, inks) {
 }
 
 // a formatter given as text, as ECharts fills it in: {a}, {b}, {c}, then a column as {@[2]}, {@2} or {@value}
-function fillTemplate(template, p) {
+function fillTemplate(template, p, textFormat) {
     const values = list(p.value);
     const column = (name) => (/^\[?\d+\]?$/.test(name) ? values[Number(name.replace(/[[\]]/g, ""))] : values[(p.dimensionNames || []).indexOf(name)]);
     return textFormat.formatTpl(template, p).replace(/\{@([^{}]+)\}/g, (_, name) => String(column(name) ?? ""));
 }
 
 // the values in the cells of a heatmap: each text takes its colour from the fill ECharts drew, when it draws it
-function cellLabels(s, theme, background) {
+function cellLabels(s, theme, background, echarts) {
     const format = s.label && s.label.formatter;
     // a text with styles of its own, {name|text}, has its colours
-    if (!(s.label && s.label.show) || theme.cellText || /\{[^{}|]+\|/.test(typeof format === "string" ? format : "")) return s;
+    if (!echarts || !(s.label && s.label.show) || theme.cellText || /\{[^{}|]+\|/.test(typeof format === "string" ? format : "")) return s;
     const inks = [parseColor(theme.fillTextDark) ? theme.fillTextDark : DARK_TEXT, parseColor(theme.fillTextLight) ? theme.fillTextLight : LIGHT_TEXT, ...EXTREMES];
     const styled = (p) => {
-        const text = typeof format === "function" ? format(p) : fillTemplate(format || "{@value}", p);
+        const text = typeof format === "function" ? format(p) : fillTemplate(format || "{@value}", p, echarts.format);
         if (p.data && p.data.label && p.data.label.color) return text;
-        const ink = inkOn(p.color, background, inks);
+        const ink = inkOn(p.color, background, inks, echarts.color);
         // a style of ECharts' rich text ends at the line and at a brace
         return String(text).replace(/[^}\n]+/g, (part) => `{ink${ink}|${part}}`);
     };
@@ -569,8 +568,9 @@ function treeLabels(s, colors, textOn) {
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
  * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
  * lines to funnel labels outside their stages.
+ * `echarts` is the library, which reads the colours and templates of heatmap cells; without it they stay as they are.
  */
-export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {})) {
+export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {}), echarts = undefined) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
     // the darker or the lighter text token, whichever contrasts more with the fill
@@ -620,7 +620,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background) : treeLabels(s, colors, textOn);
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn);
         changed = changed || labelled !== s;
         return labelled;
     });

@@ -2,14 +2,17 @@
 // heatmaps and calendars (Components/themes.js, colorScale.js). Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as echarts from "../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js";
+import { existsSync, readFileSync } from "node:fs";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
 import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
 
+// what ECharts draws: run without skips by the build job in ci.yml, which installs the module's packages
+const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
+const skip = existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed";
+const echarts = skip ? undefined : await import(echartsUrl);
 const BASE = readFileSync(new URL("../../shared/css/base-values.css", import.meta.url), "utf8");
 const colorsOf = (mode, tokens = {}, custom) => chartColors(mode, undefined, custom, tokens);
 const cells = (values) => values.map((v, i) => ({ X: `x${i}`, Y: "y", V: v }));
@@ -31,7 +34,7 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         assert.ok(away[0] < 1.5 && away.at(-1) > 9, String(away));
     });
 
-    test(`${mode}: a heatmap without a scale is drawn in the theme's colours`, () => {
+    test(`${mode}: a heatmap without a scale is drawn in the theme's colours`, { skip }, () => {
         const name = ensureTheme(echarts, mode, undefined, undefined, {});
         const chart = echarts.init(null, name, { renderer: "svg", ssr: true, width: 700, height: 300 });
         chart.setOption({ ...heatmap([0, 100], {}, { mode }), animation: false });
@@ -58,12 +61,12 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         [4.5, { options: { visualMap: { type: "piecewise", splitNumber: 3 } } }], [4.5, { options: { visualMap: { inRange: { color: ["navy", "gold"] } } } }]
     ];
     for (const [limit, props, custom] of readable) {
-        test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)} ${JSON.stringify(custom ?? "")}`, () => {
+        test(`${mode}: the values in the cells are readable on the fill ECharts draws: ${JSON.stringify(props)} ${JSON.stringify(custom ?? "")}`, { skip }, () => {
             const colors = colorsOf(mode, {}, custom);
             const option = heatmap(Array.from({ length: 21 }, (_, i) => i * 5), { dataLabels: true, noToolbar: true, ...props }, { mode, colors });
             const name = ensureTheme(echarts, mode, undefined, custom, {});
             const chart = echarts.init(null, name, { renderer: "svg", ssr: true, width: 900, height: 300 });
-            chart.setOption({ ...insideLabelColors(option, colors.palette, colors.text, card, colors), animation: false });
+            chart.setOption({ ...insideLabelColors(option, colors.palette, colors.text, card, colors, echarts), animation: false });
             const seen = [];
             // each cell's rectangle with the text drawn on it
             chart.getZr().storage.getDisplayList(true).forEach((el) => {
@@ -82,10 +85,10 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     }
 }
 
-test("a value outside the handles goes with its cell; a preset range and a moved handle alike", () => {
+test("a value outside the handles goes with its cell; a preset range and a moved handle alike", { skip }, () => {
     const chart = echarts.init(null, ensureTheme(echarts, "light", undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 300 });
     const colors = colorsOf("light");
-    chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }), colors.palette, colors.text, "#ffffff", colors), animation: false });
+    chart.setOption({ ...insideLabelColors(heatmap([0, 50, 100], { dataLabels: true, noToolbar: true }), colors.palette, colors.text, "#ffffff", colors, echarts), animation: false });
     const opacities = () => chart.getZr().storage.getDisplayList(true).filter((el) => el.type === "rect" && el.getTextContent?.()?.style.text).map((el) => [el.style.opacity ?? 1, el.getTextContent().style.opacity ?? 1]);
     assert.deepEqual(opacities(), [[1, 1], [1, 1], [1, 1]]);
     chart.dispatchAction({ type: "selectDataRange", visualMapIndex: 0, selected: [0, 60] });
@@ -93,7 +96,7 @@ test("a value outside the handles goes with its cell; a preset range and a moved
     chart.dispose();
 });
 
-test("the names in a treemap and a sunburst suit the fill ECharts draws, whatever the order of the data", () => {
+test("the names in a treemap and a sunburst suit the fill ECharts draws, whatever the order of the data", { skip }, () => {
     const sizes = [["small", 2], ["largest", 40], ["middle", 20], ["same", 20], ["next", 12], ["last", 6]];
     const data = sizes.flatMap(([group, n]) => [{ group, part: `${group}-1`, n }, { group, part: `${group}-2`, n: n / 2 }]);
     for (const mode of ["light", "dark"]) {
@@ -102,7 +105,7 @@ test("the names in a treemap and a sunburst suit the fill ECharts draws, whateve
             const colors = colorsOf(mode);
             const built = buildOption({ chartType, data, path: ["group", "part"], y: ["n"], options, colorMap }, { locale: "en-US" });
             const chart = echarts.init(null, ensureTheme(echarts, mode, undefined, undefined, {}), { renderer: "svg", ssr: true, width: 900, height: 600 });
-            chart.setOption({ ...insideLabelColors(built, colors.palette, colors.text, "#ffffff", colors), animation: false });
+            chart.setOption({ ...insideLabelColors(built, colors.palette, colors.text, "#ffffff", colors, echarts), animation: false });
             const drawn = chart.getZr().storage.getDisplayList(true).map((el) => [el.style.fill, el.getTextContent?.()]).filter(([, text]) => /-[12]/.test(text?.style.text || ""));
             chart.dispose();
             assert.ok(drawn.length >= 6, `${chartType}: ${drawn.length} names`);
@@ -111,7 +114,7 @@ test("the names in a treemap and a sunburst suit the fill ECharts draws, whateve
     }
 });
 
-test("a label given as text is filled in as ECharts does, and the colour of a single cell stays", () => {
+test("a label given as text is filled in as ECharts does, and the colour of a single cell stays", { skip }, () => {
     const text = (label, data) => {
         const colors = colorsOf("light");
         const option = heatmap([12], { dataLabels: true, noToolbar: true, options: { series: [{ label, ...(data && { data }) }] } });
@@ -123,7 +126,7 @@ test("a label given as text is filled in as ECharts does, and the colour of a si
             chart.dispose();
             return { text: parts.map((c) => c.style.text).join(""), color: parts[0].style.fill };
         };
-        return [drawn(option), drawn(insideLabelColors(option, colors.palette, colors.text, "#ffffff", colors))];
+        return [drawn(option), drawn(insideLabelColors(option, colors.palette, colors.text, "#ffffff", colors, echarts))];
     };
     for (const formatter of ["{@[2]} %", "{@2}", "{c}", "{c0}", "{a0}{b0}", "{b}: {a}", "{@value}", "plain"]) {
         const [own, styled] = text({ formatter });
@@ -132,16 +135,16 @@ test("a label given as text is filled in as ECharts does, and the colour of a si
     assert.equal(text({}, [{ value: [0, 0, 12], label: { color: "#ff0000" } }])[1].color, "#ff0000");
 });
 
-test("a text of several lines or with braces keeps its characters in a cell", () => {
+test("a text of several lines or with braces keeps its characters in a cell", { skip }, () => {
     const colors = colorsOf("light");
-    const s = insideLabelColors({ ...heatmap([1], { dataLabels: true }), series: [{ type: "heatmap", data: [[0, 0, 1]], label: { show: true, formatter: () => "a}b\nc" } }] }, colors.palette, colors.text, "#ffffff", colors).series[0];
+    const s = insideLabelColors({ ...heatmap([1], { dataLabels: true }), series: [{ type: "heatmap", data: [[0, 0, 1]], label: { show: true, formatter: () => "a}b\nc" } }] }, colors.palette, colors.text, "#ffffff", colors, echarts).series[0];
     assert.equal(s.label.formatter({ color: "#ffffff" }), "{ink0|a}}{ink0|b}\n{ink0|c}");
 });
 
-test("a text colour the app's theme or -Options sets stays", () => {
+test("a text colour the app's theme or -Options sets stays", { skip }, () => {
     const label = (props, custom) => {
         const colors = colorsOf("light", {}, custom);
-        const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }, { colors }), colors.palette, colors.text, "#ffffff", colors).series[0];
+        const s = insideLabelColors(heatmap([0, 100], { dataLabels: true, ...props }, { colors }), colors.palette, colors.text, "#ffffff", colors, echarts).series[0];
         return s.label.rich ? "by fill" : s.label.color;
     };
     assert.equal(label({}, { heatmap: { label: { color: "#ff00ff" } } }), undefined, "the theme's colour is drawn");
