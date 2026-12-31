@@ -13,7 +13,7 @@ const BROWSER = [...SOURCES, "build/new-module/component/Components/**", "docs/s
 
 export default [
     // what is installed or generated (.gitignore)
-    { ignores: ["**/node_modules/", "**/dist/", "output/", "site/", "docs/site/generated/", "docs/assets/charts/", "docs/assets/images/", "test-results/", "playwright-report/"] },
+    { ignores: ["**/node_modules/", "**/dist/", "output/", "site/", "docs/site/generated/", "docs/assets/charts/", "docs/assets/images/", "test-results/", "playwright-report/", ".stryker-tmp/", "reports/"] },
     js.configs.recommended,
     {
         files: ["**/*.{js,jsx,mjs}"],

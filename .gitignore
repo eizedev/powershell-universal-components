@@ -17,3 +17,6 @@ test-results/
 # Pester's result file of a local run
 testResults.xml
 playwright-report/
+# StrykerJS: its copy of the repository and its report
+.stryker-tmp/
+reports/
