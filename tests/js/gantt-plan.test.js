@@ -251,6 +251,24 @@ test("slow answers show although new questions keep coming, and never after a ne
     assert.deepEqual(t.log, ["first, more to come", "third"]);
 });
 
+test("a question without an answer holds up the next one for ten seconds, on the clock of the page", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    let calls = 0;
+    // as planLoad.js makes them: without a clock of the test's own
+    const questions = createQuestions({ idle: async () => {}, begun: () => 0 });
+    const loader = { ask: () => { calls += 1; return new Promise(() => {}); }, show: () => {}, fail: () => {} };
+    const settled = async () => { for (let turn = 0; turn < 20; turn++) await null; };
+    questions.ask("", loader);
+    await settled();
+    questions.ask("", loader);
+    t.mock.timers.tick(9999);
+    await settled();
+    assert.equal(calls, 1);
+    t.mock.timers.tick(1);
+    await settled();
+    assert.equal(calls, 2);
+});
+
 test("a failed question says so only when no other one follows", async () => {
     const t = asked();
     await t.ask();

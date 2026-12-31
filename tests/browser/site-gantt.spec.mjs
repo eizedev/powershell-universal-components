@@ -56,12 +56,13 @@ test("Gantt: with the keyboard alone, a task moves and is deleted after a questi
     await page.keyboard.press("Alt+Shift+ArrowDown");
     await expect.poll(async () => (await app.read()).tasks.map((t) => t.id).join("")).toBe("pbacd");
     await expect(saving(chart)).toHaveText("");
-    await app.mode({ ms: 3000 });
+    await app.mode({ ms: "held" });
     await page.keyboard.press("Delete");
     await expect(chart.getByRole("alertdialog")).toContainText("Alpha");
     await chart.getByRole("alertdialog").getByRole("button", { name: "Delete" }).press("Enter");
     await expect(saving(chart)).toHaveText("Saving…");
     await expect(chart).not.toContainText("Deleted.");
+    await app.finish();
     await expect(chart).toContainText("Deleted.");
     expect((await app.read()).tasks.map((t) => t.id).join("")).toBe("pbcd");
 });

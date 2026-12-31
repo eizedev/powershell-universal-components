@@ -136,12 +136,12 @@ test("Try it live: More to try leads to every example of the site, each heading 
     // examples under one heading share its entry
     expect(new Set(links.map(String)).size).toBe(links.length);
     const found = new Set();
-    // one load per page; the placeholders are in the page's HTML before any component draws
+    // read from the HTML of each page, without opening it: the placeholders are there before any component draws
     for (const [path, hashes] of Map.groupBy(links, (url) => url.pathname)) {
-        await page.goto(path, { waitUntil: "domcontentloaded" });
         for (const { hash } of hashes) {
             // the examples between the link's heading (or the page title) and the next heading of its level or higher
-            const ids = await page.evaluate((hash) => {
+            const ids = await page.evaluate(async ([path, hash]) => {
+                const document = new DOMParser().parseFromString(await (await fetch(path)).text(), "text/html");
                 const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : document.querySelector(".md-content h1");
                 if (!target) return null;
                 const level = Number(target.tagName.slice(1));
@@ -150,7 +150,7 @@ test("Try it live: More to try leads to every example of the site, each heading 
                     out.push(...[...(n.matches(".psu-example") ? [n] : n.querySelectorAll(".psu-example"))].map((e) => e.dataset.example));
                 }
                 return out;
-            }, hash);
+            }, [path, hash]);
             expect(ids?.length, `${path}${hash}`).toBeGreaterThan(0);
             ids.forEach((id) => found.add(id));
         }
