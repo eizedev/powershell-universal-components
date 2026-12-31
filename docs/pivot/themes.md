@@ -162,6 +162,7 @@ The modules share [rules for colours](../development/module-standard.md#5-it-fit
 | Heatmap and colour scale | They end at the third of the four shared blues | A number in a table's tinted cell stays readable |
 | Treemap | A tile can be drawn darker or lighter, also in a colour the app sets | The label stays readable; [`--psu-pivot-chart-tile-contrast: 0`](#properties) keeps the colour |
 | Colour scales a reader picks | pivotkit's own colours, a fixed middle, and red to green as a choice | They come with pivotkit; the reader decides what high and low mean |
+| Files from [`Invoke-UDPivotReport`](reports.md) | pivotkit's own colours | The PSU server makes them without the app's stylesheet |
 | Messages about errors and warnings | pivotkit's red and amber | They are text and need more contrast than a fill |
 
 ## Light and dark
