@@ -1,0 +1,47 @@
+name: Mutation testing
+
+# Once a month: how many small changes to the .js files of shared/js do the unit tests miss
+# (build/mutation/stryker.config.js)? Only a report, no check of a pull request: the table is in the run's summary,
+# each change in the HTML report beside it.
+
+on:
+  schedule:
+    - cron: "23 2 1 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  mutation:
+    # not in a fork
+    if: github.repository == 'eizedev/powershell-universal-components'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Mutation testing
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --no-audit --no-fund --ignore-scripts --prefix build/mutation
+          set -o pipefail
+          build/mutation/node_modules/.bin/stryker run build/mutation/stryker.config.js | tee "$RUNNER_TEMP/mutation.txt"
+      - name: Summary
+        # the table of the files at the end of the output
+        run: |
+          {
+            echo '```text'
+            sed -n '/^-*|/,$p' "$RUNNER_TEMP/mutation.txt" | grep '|'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 90
