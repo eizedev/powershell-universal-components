@@ -7,13 +7,13 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ### Added
 
-- `-ColorMap` gives a name a fixed colour in the report's chart, such as red for Failed. The map is the one
-  `New-UDEChart`, `New-UDEventCalendar` and `New-UDGantt` take.
+- `-ColorMap` gives a name a fixed colour in the report's chart, such as red for Failed, with the same map as in
+  the chart, calendar and Gantt modules.
 
 ### Changed
 
-- The chart's eight colours are the first eight of the row the calendar and the Gantt chart have. They are
-  easier to tell apart, also with a colour vision deficiency. Colours your stylesheet sets stay.
+- The chart has the first eight colours of the row all modules share, which are easier to tell apart. Colours your
+  stylesheet sets stay.
 - In light mode, the heatmap and a colour scale without colours of its own run from a pale blue to the first of
   these colours.
 - In dark mode, a treemap's labels are near-black, so the tiles keep their bright colours.

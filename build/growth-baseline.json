@@ -6,7 +6,7 @@
             "docs/development/module-standard.md": [233],
             "docs/index.md": [353]
         },
-        "totalLines": 12304
+        "totalLines": 12322
     },
     "javascript": {
         "complexity": {
@@ -27,12 +27,13 @@
             "docs/site/examples.ps1": [698],
             "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1400],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
-            "tests/powershell/Pivot.Tests.ps1": [506],
+            "tests/powershell/Pivot.Tests.ps1": [512],
             "tests/powershell/PivotReport.Tests.ps1": [1408],
             "tests/powershell/PivotTemplates.Tests.ps1": [650]
         },
         "functions": {
-            "New-UDEChart": [129]
+            "New-UDEChart": [129],
+            "New-UDPivotReport": [101]
         }
     }
 }
