@@ -817,7 +817,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                         [pscustomobject]@{ Date = $day.ToString('yyyy-MM-dd'); Kind = $kind }
                     }
                     New-UDEChart -Locale en-GB -Data $plan -Type calendar -X Date -Y Kind -Height 240px -Options @{
-                        visualMap = @{ type = 'piecewise'; pieces = @(@{ value = 0; color = 'rgba(128,128,128,0.15)'; label = 'normal' }, @{ value = 1; color = '#42a5f5'; label = 'maintenance window' }, @{ value = 2; color = '#ab47bc'; label = 'patch day' }, @{ value = 3; color = '#e53935'; label = 'change freeze' }) }
+                        visualMap = @{ type = 'piecewise'; itemWidth = 10; itemGap = 6; pieces = @(@{ value = 0; color = 'rgba(128,128,128,0.15)'; label = 'normal' }, @{ value = 1; color = '#42a5f5'; label = 'maintenance' }, @{ value = 2; color = '#ab47bc'; label = 'patches' }, @{ value = 3; color = '#e53935'; label = 'freeze' }) }
                         tooltip   = @{ show = $false }
                     }
                 }
@@ -1169,33 +1169,44 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -Content {
-                New-UDCard -Title 'Network path: firewall > core > access switch ports > ESXi uplinks > port groups > VMs (layered graph; ports on the lines, hover for VLAN and load)' -Content {
+                New-UDCard -Title 'Network path with the ports on the lines (layered graph; click a line or a device for its interfaces)' -Content {
                     $nrng = [System.Random]::new(23)
                     $link = { param($From, $To, $Kind, $ToKind, $Ports, $Vlan, $Speed)
                         [pscustomobject]@{ From = $From; To = $To; Kind = $Kind; ToKind = $ToKind; Ports = $Ports; Vlan = $Vlan; Speed = $Speed; LoadPct = $nrng.Next(3, 92) } }
+                    # a host has its two uplinks on neighbouring switches, so no line with ports crosses another
                     $net = @(
                         & $link 'Internet' 'fw-cluster-01' 'WAN' 'Firewall' 'wan1' '' '1 Gbit/s'
-                        & $link 'fw-cluster-01' 'core-sw-01' 'Firewall' 'Core switch' 'port9 > Te1/0/1' 'trunk' '10 Gbit/s'
-                        & $link 'fw-cluster-01' 'core-sw-02' 'Firewall' 'Core switch' 'port10 > Te1/0/1' 'trunk' '10 Gbit/s'
-                        foreach ($acc in 1..3) {
-                            & $link 'core-sw-01' ('acc-sw-{0:00}' -f $acc) 'Core switch' 'Access switch' ('Te1/0/{0} > Te1/1/1' -f (10 + $acc)) 'trunk' '10 Gbit/s'
-                            & $link 'core-sw-02' ('acc-sw-{0:00}' -f $acc) 'Core switch' 'Access switch' ('Te1/0/{0} > Te1/1/2' -f (10 + $acc)) 'trunk' '10 Gbit/s'
+                        & $link 'fw-cluster-01' 'core-stack-01' 'Firewall' 'Core switch' 'port9 > Te1/0/1' 'trunk' '10 Gbit/s'
+                        foreach ($acc in 1..4) {
+                            & $link 'core-stack-01' "acc-sw-0$acc" 'Core switch' 'Access switch' "Te1/0/1$acc > Te1/1/1" 'trunk' '10 Gbit/s'
                         }
-                        foreach ($esx in 1..4) {
-                            $acc = 1 + ($esx - 1) % 3
-                            & $link ('acc-sw-{0:00}' -f $acc) ('esx-{0:00}' -f $esx) 'Access switch' 'ESXi host' ('Gi1/0/{0} > vmnic0' -f (10 + $esx)) '100,120,130' '10 Gbit/s'
-                            & $link ('acc-sw-{0:00}' -f (1 + $acc % 3)) ('esx-{0:00}' -f $esx) 'Access switch' 'ESXi host' ('Gi1/0/{0} > vmnic1' -f (10 + $esx)) '100,120,130' '10 Gbit/s'
+                        foreach ($esx in 1..3) {
+                            & $link "acc-sw-0$esx" "esx-0$esx" 'Access switch' 'ESXi host' "Gi1/0/1$esx > vmnic0" '120,130' '1 Gbit/s'
+                            & $link "acc-sw-0$($esx + 1)" "esx-0$esx" 'Access switch' 'ESXi host' "Gi1/0/2$esx > vmnic1" '120,130' '1 Gbit/s'
                         }
-                        foreach ($esx in 1..4) {
-                            foreach ($pg in 'PG-Server-120', 'PG-DMZ-130') { & $link ('esx-{0:00}' -f $esx) $pg 'ESXi host' 'Port group' '' ($pg -replace '\D', '') '' }
+                        foreach ($esx in 1..3) {
+                            foreach ($pg in 'PG-Server-120', 'PG-DMZ-130') { & $link "esx-0$esx" $pg 'ESXi host' 'Port group' '' ($pg -replace '\D', '') '' }
                         }
                         foreach ($vm in 1..8) {
                             $pg = if ($vm -le 6) { 'PG-Server-120' } else { 'PG-DMZ-130' }
-                            & $link $pg ('vm-{0:00}' -f $vm) 'Port group' 'VM' '' ($pg -replace '\D', '') '10 Gbit/s (vmxnet3)'
+                            & $link $pg "vm-0$vm" 'Port group' 'VM' '' ($pg -replace '\D', '') '10 Gbit/s (vmxnet3)'
                         }
                     )
                     New-UDEChart -Locale en-GB -Data $net -Type graph -Layout Layered -Source From -Target To -GroupBy Kind -TargetGroup ToKind -EdgeLabel Ports -Undirected `
-                        -TooltipTemplate "{From} > {To}`nPorts: {Ports}`nVLAN: {Vlan}`nSpeed: {Speed}`nLoad: {LoadPct:percent100:0}" -Height 620px
+                        -TooltipTemplate "{From} > {To}`nPorts: {Ports}`nVLAN: {Vlan}`nSpeed: {Speed}`nLoad: {LoadPct:percent100:0}" -Height 620px -OnClick {
+                            # a line sends its row, a device only its name
+                            $row = $EventData.row
+                            $links = @($net | Where-Object { if ($row) { $_.From -eq $row.From -and $_.To -eq $row.To } else { $EventData.name -in $_.From, $_.To } })
+                            if (-not $links) { return }
+                            $title = if ($row) { "$($links[0].From) > $($links[0].To)" } else { "Interfaces of $($EventData.name)" }
+                            Show-UDModal -FullWidth -MaxWidth md -Header { New-UDTypography -Variant h6 -Text $title } -Content {
+                                $columns = 'From', 'Interface', 'To', 'Remote', 'VLAN', 'Speed', 'Load' | ForEach-Object { New-UDTableColumn -Property $_ -Title $_ }
+                                New-UDTable -Dense -Columns $columns -Data @($links | ForEach-Object {
+                                        $port, $remote = $_.Ports -split ' > '
+                                        [pscustomobject]@{ From = $_.From; Interface = $port; To = $_.To; Remote = $remote; VLAN = $_.Vlan; Speed = $_.Speed; Load = "$($_.LoadPct) %" }
+                                    })
+                            }
+                        }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
