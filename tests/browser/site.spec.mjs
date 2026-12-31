@@ -180,11 +180,13 @@ test("Try it live: a link to a module ends at its heading once every example is 
     await page.waitForLoadState("networkidle");
     await page.mouse.move(20, 400);
     // a busy WebKit moves the page first and tells it of the wheel later. Until then the page still holds its heading,
-    // and can take a turn back once: wait until it knows, and turn again when that happened
+    // and can take a turn back once, also a moment after the top was in view: wait until it knows and stands still,
+    // and turn again when that happened
     await page.evaluate(() => { window.turned = new Promise((done) => window.addEventListener("wheel", () => done(true), { once: true, passive: true })); });
     await expect(async () => {
         await page.mouse.wheel(0, -10000);
         await page.evaluate(() => window.turned);
+        await page.waitForTimeout(500);
         await expect(page.locator("h2#echarts")).toBeInViewport({ timeout: 2000 });
     }).toPass({ timeout: 20000 });
     await page.locator(".psu-example").last().evaluate((el) => { el.style.minHeight = "3000px"; });
@@ -2913,15 +2915,31 @@ test("Media: a number keeps what Set-UDElement set through a remount, and a new 
 
 test("Media: the small pictures follow the keyboard, and the row stays whole", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await openPage(page, "/media/carousel/");
-    const example = page.locator('[data-example="where-is-the-picture-i-look-for"]');
+    const { example, psu } = await openInPsu(page, "/media/carousel/", "where-is-the-picture-i-look-for", "carousel");
     const small = example.locator(".udmd-thumbnail button");
     await small.first().focus();
     // Safari goes to buttons with Option and Tab
     for (let i = 1; i < await small.count(); i += 1) await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(small.last()).toBeFocused();
-    await expect(small.last()).toBeInViewport({ ratio: 0.9 });
-    expect(await example.locator(".udmd-thumbnails").evaluate((e) => e.scrollLeft)).toBe(0);
+    // pictures further up that load late push the row down, and WebKit does not make up for it: bring the page back
+    // to the row. That does not move the row itself, so the last picture is in view only when the row followed
+    const row = example.locator(".udmd-thumbnails");
+    await expect(async () => {
+        await row.scrollIntoViewIfNeeded();
+        await expect(small.last()).toBeInViewport({ ratio: 0.9, timeout: 1000 });
+    }).toPass({ timeout: 10000 });
+    expect(await row.evaluate((e) => e.scrollLeft)).toBe(0);
+    // another size of the window leaves it in view, though the row belongs to the first slide; with a fixed height
+    // the carousel and the row take the new size in another order
+    for (const [height, ...widths] of [[undefined, 360], ["300px", 844, 320]]) {
+        await psu("set", { height });
+        for (const width of widths) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.waitForTimeout(500);
+            await row.scrollIntoViewIfNeeded();
+            await expect(small.last(), `${width} pixels wide, height ${height}`).toBeInViewport({ ratio: 0.9 });
+        }
+    }
     await page.keyboard.press("Enter");
     await expect(small.last()).toHaveAttribute("aria-current", "true");
 });
@@ -3406,16 +3424,22 @@ test("Media: with -HandleOnly a click beside the line leaves it, and with -MoveO
     await slider.scrollIntoViewIfNeeded();
     const { x, y, width, height } = await slider.boundingBox();
     const at = async () => (await psu("state")).position;
-    await psu("set", { handleOnly: true });
+    // the library listens with the new settings only after the page is drawn with them, which the label shows
+    let turn = 0;
+    const set = async (props) => {
+        const beforeLabel = `Before ${turn += 1}`;
+        await psu("set", { ...props, beforeLabel });
+        await expect(example.getByText(beforeLabel, { exact: true })).toBeAttached();
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+    };
+    await set({ handleOnly: true });
     await page.mouse.click(x + width * 0.2, y + height / 2);
     expect(await at()).toBe(50);
-    await psu("set", { handleOnly: false, keyboardStep: 20 });
-    // the library takes the new step a moment after the props
-    await page.waitForTimeout(200);
+    await set({ handleOnly: false, keyboardStep: 20 });
     await example.getByRole("slider").focus();
     await page.keyboard.press("ArrowRight");
     await expect.poll(at).toBe(70);
-    await psu("set", { moveOnHover: true });
+    await set({ moveOnHover: true });
     await page.mouse.move(x + width * 0.3, y + height / 2, { steps: 4 });
     await expect.poll(at).toBeLessThan(35);
 });
