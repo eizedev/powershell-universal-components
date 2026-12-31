@@ -67,6 +67,11 @@ jobs:
           if ($Matches.module -notin (Get-ChildItem modules -Directory).Name) { throw "No module $($Matches.module) in this repository." }
           "module=$($Matches.module)" >> $env:GITHUB_OUTPUT
           "version=$($Matches.version)" >> $env:GITHUB_OUTPUT
+      # CI audits only what a pull request changes, and a weakness can become known after that
+      - name: No known weakness in the module's packages
+        env:
+          MODULE: ${{ steps.tag.outputs.module }}
+        run: node build/audit.js "modules/$MODULE"
       - name: Tests
         shell: pwsh
         run: |

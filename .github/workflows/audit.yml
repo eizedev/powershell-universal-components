@@ -1,0 +1,53 @@
+name: Audit
+
+# Once a day: known weaknesses in the packages of every lock file (build/audit.js). It keeps one issue with
+# the packages to update, and closes it when nothing is left. So a new weakness is known within a day and stops no work
+# it has nothing to do with. ci.yml audits a pull request that changes packages, release.yml the module it releases.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    # not in a fork, and by hand only on main: the issue is about main
+    if: github.repository == 'eizedev/powershell-universal-components' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Audit
+        # installs nothing: npm audit reads the lock files only
+        run: node build/audit.js --all --issue "$RUNNER_TEMP/issue.md"
+      - name: One issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Packages to update"
+        run: |
+          text="$RUNNER_TEMP/issue.md"
+          open=$(gh issue list --state open --author "github-actions[bot]" --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [ -s "$text" ]; then
+            if [ -n "$open" ]; then
+              gh issue edit "$open" --body-file "$text"
+            else
+              gh issue create --title "$TITLE" --label dependencies --body-file "$text"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open"
+          fi
