@@ -14,7 +14,7 @@ refuses to load on another version of PowerShell Universal (PSU). But nobody has
 | --- | --- | --- |
 | Barcode | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 | ECharts | 2026.3 and 2027.1 | 2026.3.5 and 2027.1.2 |
-| EventCalendar | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
+| EventCalendar | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
 | Gantt | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 | Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
 | Perspective | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
@@ -49,7 +49,7 @@ of Devolutions name the version that has the fix, which can be a newer line than
 | pivotkit-server, for `Invoke-UDPivotReport -Engine Rest` | what [Reports from a pivotkit-server](pivot/reports-server.md) names | pivotkit-server 0.10.0, 0.11.0, 0.11.1, 0.13.0 and 0.15.0 | Pester against the real server: 0.10.0 on every pull request with the token tests, the others by hand with every opt-in test ([Development](development/index.md#report-command-against-the-real-pivotkit)) |
 
 The enlarged event calendar sits between PSU's app bar and its modals by stacking level, as PSU
-2026.2 and 2026.3 draw them (`--psu-calendar-enlarged-layer`, [Themes and layout](eventcalendar/themes.md));
+2026.2, 2026.3 and 2027.1 draw them (`--psu-calendar-enlarged-layer`, [Themes and layout](eventcalendar/themes.md));
 Escape leaves a modal over it alone, found by `aria-modal`.
 
 Not tested: the Safari app, iOS and Android browsers. Only the video player of the media module was also tried by hand on an iPhone. Windows PowerShell 5.1 does not load the

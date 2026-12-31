@@ -12,6 +12,7 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 - `-ColorMap @{ Failed = '#c62828'; Backup = '#1771be', '#71b7ff' }` gives a type a fixed colour, as in the ECharts module.
 - `--psu-calendar-event-border-width` sets the border of the events; `0px` draws none.
 - `--psu-calendar-event-gap` sets the gap inside the ring of a selected or focused event.
+- The module is tested with PowerShell Universal 2027.1 too.
 
 ### Changed
 
