@@ -33,12 +33,12 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-rule` | - | line between a menu's groups | `#808080` | `#858585` |
 | `--psu-pivot-total` | - | subtotals | `#f5f6f8` | `#262626` |
 | `--psu-pivot-total-strong` | - | the grand total | `#eaecef` | `#303030` |
-| `--psu-pivot-heat-low` | - | heatmap chart, lowest value | `#e6eff8` | `#24303c` |
-| `--psu-pivot-heat-high` | - | heatmap chart, highest value | `#1771be` | `#71b7ff` |
+| `--psu-pivot-heat-low` | - | heatmap chart, lowest value | `#e6eff8` | `#1d2735` |
+| `--psu-pivot-heat-high` | - | heatmap chart, highest value | `#1771be` | `#3987e5` |
 | `--psu-pivot-chart-other` | - | the grey slice "Other (n)" a pie or donut without a legend puts its smallest slices into; without a value, in the light theme the muted text, in the dark a fixed grey | `rgba(0, 0, 0, 0.62)` | `#6b7280` |
-| `--psu-pivot-scale-low` | `--psu-pivot-heat-low` | colour scale of a value without colours of its own, lowest | `#e6eff8` | `#24303c` |
+| `--psu-pivot-scale-low` | `--psu-pivot-heat-low` | colour scale of a value without colours of its own, lowest | `#e6eff8` | `#1d2735` |
 | `--psu-pivot-scale-mid` | - | colour scale of a value, middle: set, the scale has three colours | none | none |
-| `--psu-pivot-scale-high` | `--psu-pivot-heat-high` | colour scale of a value without colours of its own, highest | `#1771be` | `#71b7ff` |
+| `--psu-pivot-scale-high` | `--psu-pivot-heat-high` | colour scale of a value without colours of its own, highest | `#1771be` | `#3987e5` |
 | `--psu-pivot-type-string`, `--psu-pivot-type-number`, `--psu-pivot-type-date`, `--psu-pivot-type-boolean` | `--psu-pivot-muted`, `--psu-chart-muted` | the icon of a text, number, date or yes/no field and its pill in the empty report | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
 | `--psu-pivot-zone-rows` | - | the Rows zone: its icons, its marks in the field list, its fields' names in the table's header | `#1d5fcc` | `#8db4ff` |
 | `--psu-pivot-zone-columns` | - | the Columns zone, the same parts | `#a85a00` | `#f2b559` |
@@ -51,7 +51,7 @@ in its row; without any, the report keeps the default of its mode.
 | `--psu-pivot-sort-arrow-rest` | `--psu-pivot-muted`, `--psu-chart-muted` | the up-down mark behind every other header that sorts | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
 | `--psu-pivot-field-hover` | `--psu-pivot-surface` | a field in the field list on hover | `#ffffff` | `#1f1f1f` |
 | `--psu-pivot-chart-reference` | `--psu-pivot-muted`, `--psu-chart-muted` | the chart's reference lines that belong to no series | `rgba(0, 0, 0, 0.62)` | `rgba(255, 255, 255, 0.64)` |
-| `--psu-pivot-chart-tile-text` | - | a treemap's labels on its tiles | `#ffffff` | `#ffffff` |
+| `--psu-pivot-chart-tile-text` | - | a treemap's labels on its tiles | `#ffffff` | `#1f2328` |
 | `--psu-pivot-chart-tile-contrast` | - | the contrast a treemap tile keeps behind its labels; `0` keeps every tile's colour ([themes](themes.md)) | `4.6` | `4.6` |
 | `--psu-pivot-chart-tile-size` | - | text size of a treemap's labels | the chart's text size | the chart's text size |
 | `--psu-pivot-chart-tile-weight` | `--psu-pivot-weight-strong` | font weight of a tile's name in a treemap; the tile's value line takes `--psu-pivot-weight-normal` | `600` | `600` |

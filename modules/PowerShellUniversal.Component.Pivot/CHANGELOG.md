@@ -14,7 +14,9 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 - The chart's eight colours are the first eight of the row the calendar and the Gantt chart have. They are
   easier to tell apart, also with a colour vision deficiency. Colours your stylesheet sets stay.
-- The heatmap and a colour scale without colours of its own run from a pale blue to the first of these colours.
+- In light mode, the heatmap and a colour scale without colours of its own run from a pale blue to the first of
+  these colours.
+- In dark mode, a treemap's labels are near-black, so the tiles keep their bright colours.
 - The notice about missing saved views has the modules' shared warning colour.
 
 ## [0.21.1] - 2026-12-30

@@ -18,7 +18,8 @@
  * primary #90caf9. pivotkit's own defaults are tinted blue-grey; here the surfaces, borders and rules
  * are PSU's neutral greys and the accent is MUI's primary. The series colours are the first eight of the
  * row the modules share (--psu-default-type-* in shared/css/base-values.css; a test compares them), and the
- * heatmap runs from a pale blue to the first of them. The font weights are pivotkit's own
+ * light heatmap runs from a pale blue to the first of them; the dark one keeps pivotkit's deeper blue, which stays
+ * blue in a table's tinted cells. The font weights are pivotkit's own
  * (pivotkit-react's styles.css), repeated here because a property cannot fall back to the value it
  * replaces. The colour scale is the heatmap's: it says "more", not "good" or "bad". The report picks light or dark from
  * <html data-theme> itself (data-pk-theme on its root); the dark defaults below are written for that
@@ -153,10 +154,12 @@
     --psu-default-note: #212c37;
     --psu-default-total: #262626;
     --psu-default-total-strong: #303030;
-    --psu-default-heat-low: #24303c;
-    --psu-default-heat-high: #71b7ff;
+    --psu-default-heat-low: #1d2735;
+    --psu-default-heat-high: #3987e5;
     /* pivotkit's own grey of the slice "Other (n)" in the dark; the light one is the muted text */
     --psu-default-chart-other: #6b7280;
+    /* the dark row is pale: white labels would need its tiles much darker */
+    --psu-default-chart-tile-text: #1f2328;
     --psu-default-chart-1: #71b7ff;
     --psu-default-chart-2: #ffbc82;
     --psu-default-chart-3: #2dac88;

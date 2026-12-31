@@ -663,7 +663,7 @@ for (const mode of ["light", "dark"]) {
         const t = tokensOf(mode);
         const shared = defaultsOf(BASE_VALUES, mode === "dark" ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
         assert.deepEqual(Array.from({ length: 8 }, (_, i) => t[`--pk-chart-${i + 1}`]), Array.from({ length: 8 }, (_, i) => shared[`type-${i + 1}`]), "shared/css/base-values.css, --psu-default-type-*");
-        assert.equal(t["--pk-heat-high"], shared["type-1"], "an amount in steps of the first colour");
+        if (mode === "light") assert.equal(t["--pk-heat-high"], shared["type-1"], "an amount in steps of the first colour");
         // pivotkit's table shows a scale's colour at 48 % on the surface (its table.css)
         const surface = parseColor(t["--pk-surface"]);
         for (const end of ["low", "high"]) {
@@ -805,7 +805,9 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
         // pivotkit's own declarations sit on the same element: they fill what the bridge leaves to them
         const t = tokensOf(mode, pk);
         for (const name of Object.keys(PK_TILES).filter((n) => n.startsWith("--pk-chart-tile-"))) {
-            assert.equal(t[name], substitute(pk[name], {}, { ...pk, ...t }, new Set()), `${name} as pivotkit has it`);
+            // the dark row's tiles are pale, so their labels are near-black
+            const expected = mode === "dark" && name === "--pk-chart-tile-text" ? "#1f2328" : substitute(pk[name], {}, { ...pk, ...t }, new Set());
+            assert.equal(t[name], expected, `${name} as pivotkit has it, but the dark labels`);
             assert.equal(tokensOf(mode, { ...pk, [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
         }
         assert.equal(tokensOf(mode, { ...pk, "--psu-pivot-weight-strong": "700" })["--pk-chart-tile-weight"], "700", "the labels' weight follows --psu-pivot-weight-strong");

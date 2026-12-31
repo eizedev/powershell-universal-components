@@ -100,10 +100,11 @@ properties per mode:
 :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-type-string: #a99dff; --psu-pivot-type-number: #5fd3a3; --psu-pivot-type-date: #f2a65a; --psu-pivot-type-boolean: #f08cc6; }
 ```
 
-A treemap writes its labels in `--psu-pivot-chart-tile-text`, white by default. A tile on which that
+A treemap writes its labels in `--psu-pivot-chart-tile-text`, by default white in light mode and
+near-black in dark. A tile on which that
 colour does not reach 4.6:1 is drawn darker for light text and lighter for dark text, only as far as
-the contrast needs. To keep every tile's colour as set, turn this off. The white text is then
-unreadable on pale tiles: set with it a text colour that reads on every tile of your palette, here a
+the contrast needs. To keep every tile's colour as set, turn this off. The default text can then be
+unreadable on some tiles: set with it a text colour that reads on every tile of your palette, here a
 dark one for a pale palette:
 
 ```css
