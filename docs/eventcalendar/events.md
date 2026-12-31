@@ -114,14 +114,35 @@ export include them. Use `-DetailContent` for what they cannot show.
 ## When a script fails
 
 The script of `-LoadEvents`, `-DetailContent` or `-OnDelete` fails when it throws, or when a command
-stops it with `-ErrorAction Stop`. `Write-Error` alone does not count. The error goes to the app's
-log, and the calendar shows a message instead:
+stops it with `-ErrorAction Stop`. `Write-Error` alone does not count. The calendar then shows a message of
+its own:
 
 - over the grid: "The events could not be loaded." (label `loadFailed`);
 - over the grid after Delete: `"Ops meeting" could not be deleted.` (label `deleteFailed`, where
   `{title}` stands for the event's title). It goes away when the reader clicks, closes or deletes an
   event, or when `Set-UDEventCalendarData` sends new ones or runs with `-Reload`;
 - in the panel: "The details could not be loaded." (label `detailFailed`).
+
+PowerShell Universal also shows the text of an error to the reader, in a red message. This holds for every
+handler on this page, and for `Write-Error` and commands that only report an error too. The text can name
+servers or accounts. Stop at every error, write it to the log and throw a fixed text that is meant for the
+reader:
+
+```powershell
+-LoadEvents {
+    # without Stop, catch misses errors a command only reports; a function from a module needs -ErrorAction
+    $ErrorActionPreference = 'Stop'
+    try {
+        $runs = Get-JobRun -From $EventData.start -To $EventData.end -ErrorAction Stop
+        $runs | ConvertTo-UDEventCalendarData -Title Job -Resource Server -Type State
+    } catch {
+        Write-PSULog -Feature App -Level Error -Message "Job runs: $_"
+        throw 'The job list is not available right now.'
+    }
+}
+```
+
+`New-PSUApp -DisableErrorToast` turns the red messages off for the whole app.
 
 ## Security
 
@@ -132,6 +153,7 @@ log, and the calendar shows a message instead:
   property.
 - The panel writes every value as text. Links open only app paths, `http(s)` and `mailto`.
   Any other link shows its text only, and `ConvertTo-UDEventCalendarData` warns.
+- Readers see the text of errors, unless your script [replaces it](#when-a-script-fails).
 - `$EventData` comes from the browser. Treat it like user input:
   - the reader chooses every value in it, ids included. Check that they may see the event before
     `-OnEventClick`, `-OnAction` or `-DetailContent` shows more of it;
