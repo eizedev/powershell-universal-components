@@ -198,7 +198,7 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
   until the tag matches the locked version and a digest is pinned.
 - A new `@event-calendar/core` version (also a Dependabot pull request) is checked against what the
   EventCalendar module takes from it: `tests/js/eventcalendar-upstream.test.js` (exports, options,
-  callbacks, methods, theme keys, views) and the calendar tests in `tests/browser/site.spec.mjs` (the
+  callbacks, methods, theme keys, views) and `tests/browser/site-eventcalendar.spec.mjs` (the
   `udec-ec-*` classes the `theme` option adds, `--ec-header-height` and `--ec-sidebar-width`) must
   pass. Read the release notes for changed defaults of the options in `Components/options.js` and
   look at the demo's month, week and timeline pages before the merge.
