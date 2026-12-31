@@ -131,7 +131,11 @@ test.describe("Gantt demo showcase on PSU", () => {
         await page.goto(`${base}/migration`);
         const chart = page.locator("#migration");
         await openDetails(chart);
-        await row(chart, "Order the hardware").click();
+        // a moment after a click the library moves the focus into the table, and can take it away from "Edit". A press of
+        // the mouse focuses the cell at once, so the test could not tell when that move is over: click without a press
+        const task = row(chart, "Order the hardware");
+        await task.dispatchEvent("click");
+        await expect(task.getByRole("gridcell").first()).toBeFocused();
         const panel = chart.locator(".udgt-panel");
         await panel.getByRole("button", { name: "Edit", exact: true }).press("Enter");
         const form = chart.getByRole("dialog", { name: "Edit task" });

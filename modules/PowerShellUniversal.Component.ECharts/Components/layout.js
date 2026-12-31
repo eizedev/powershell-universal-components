@@ -1,4 +1,5 @@
-import { blend, textOn as contrastingText, lighten } from "./contrast.js";
+import { DARK_TEXT, LIGHT_TEXT, blend, contrastRatio, textOn as contrastingText, lighten, parseColor } from "./contrast.js";
+import { EXTREMES } from "./fillText.js";
 import { BASE_FONT, TITLE } from "./fonts.js";
 import { END_NAME_GAP, TOOLBOX_MARGIN, endNameOf, endNameRoom, isPlainObject, mergeOptions } from "./optionParts.js";
 import { SIZES, chartColors } from "./themes.js";
@@ -460,10 +461,10 @@ function isInside(label) {
 }
 
 // bars with an opacity of their own: the label colour for their fill as drawn over the page
-function translucentLabels(data, fill, background, textOn) {
-    if (!Array.isArray(data) || !background) return data;
+function translucentLabels(data, fill, textOn) {
+    if (!Array.isArray(data)) return data;
     const opacityOf = (d) => (d && typeof d === "object" && d.itemStyle && typeof d.itemStyle.opacity === "number" ? d.itemStyle.opacity : 1);
-    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(blend(fill, background, opacityOf(d)))) : d)) : data;
+    return data.some((d) => opacityOf(d) < 1) ? data.map((d) => (opacityOf(d) < 1 ? withLabelColor(d, textOn(fill, opacityOf(d))) : d)) : data;
 }
 
 // the label of one data item: its own position wins over the series'
@@ -472,20 +473,123 @@ function itemLabel(series, item) {
     return own ? { ...(series.label || {}), ...own } : series.label;
 }
 
+// a fill at an opacity as the eye sees it, in a form contrast.js reads: any colour ECharts can draw, a
+// translucent one over the page; undefined for what is no colour, such as a gradient
+function seenFill(fill, background, colorTool, opacity = 1) {
+    const read = (color) => (typeof color === "string" ? colorTool.parse(color) : undefined);
+    const opaque = (rgba) => rgba && colorTool.stringify(rgba.slice(0, 3), "rgb");
+    const drawn = read(fill);
+    return drawn && blend(opaque(drawn), opaque(read(background)), drawn[3] * opacity);
+}
+
+// textOn: the darker or the lighter text token, whichever contrasts more with a fill (at an opacity); lift: a
+// colour made lighter as ECharts does. Without the library, both read hex and rgb() only
+function fillTools(background, theme, echarts) {
+    const seen = echarts ? (fill, opacity) => seenFill(fill, background, echarts.color, opacity) : (fill, opacity = 1) => blend(fill, background, opacity);
+    return { textOn: (fill, opacity) => contrastingText(seen(fill, opacity), theme.fillTextDark, theme.fillTextLight), lift: echarts ? echarts.color.lift : lighten };
+}
+
+/*
+ * The place in `inks` (dark, light, black, white) of the text colour for a cell: the better one of the first
+ * two, and on a fill between them, where neither reaches 4.5:1, black or white. fill: as ECharts drew it,
+ * which may be translucent over `background`.
+ */
+function inkOn(fill, background, inks, colorTool) {
+    const seen = parseColor(seenFill(fill, background, colorTool));
+    if (!seen) return 0;
+    const ratios = inks.map((ink) => contrastRatio(parseColor(ink), seen));
+    const better = (a, b) => (ratios[a] >= ratios[b] ? a : b);
+    return ratios[better(0, 1)] >= 4.5 ? better(0, 1) : better(2, 3);
+}
+
+// a formatter given as text, as ECharts fills it in: {a}, {b}, {c}, then a column as {@[2]}, {@2} or {@value}
+function fillTemplate(template, p, textFormat) {
+    const values = list(p.value);
+    const column = (name) => (/^\[?\d+\]?$/.test(name) ? values[Number(name.replace(/[[\]]/g, ""))] : values[(p.dimensionNames || []).indexOf(name)]);
+    return textFormat.formatTpl(template, p).replace(/\{@([^{}]+)\}/g, (_, name) => String(column(name) ?? ""));
+}
+
+// the values in the cells of a heatmap: each text takes its colour from the fill ECharts drew, when it draws it
+function cellLabels(s, theme, background, echarts) {
+    const format = s.label && s.label.formatter;
+    // a text with styles of its own, {name|text}, has its colours
+    if (!echarts || !(s.label && s.label.show) || theme.cellText || /\{[^{}|]+\|/.test(typeof format === "string" ? format : "")) return s;
+    const inks = [parseColor(theme.fillTextDark) ? theme.fillTextDark : DARK_TEXT, parseColor(theme.fillTextLight) ? theme.fillTextLight : LIGHT_TEXT, ...EXTREMES];
+    const styled = (p) => {
+        const text = typeof format === "function" ? format(p) : fillTemplate(format || "{@value}", p, echarts.format);
+        if (p.data && p.data.label && p.data.label.color) return text;
+        const ink = inkOn(p.color, background, inks, echarts.color);
+        // a style of ECharts' rich text ends at the line and at a brace
+        return String(text).replace(/[^}\n]+/g, (part) => `{ink${ink}|${part}}`);
+    };
+    return { ...s, label: { ...s.label, formatter: styled, rich: { ...s.label.rich, ...Object.fromEntries(inks.map((color, i) => [`ink${i}`, { color }])) } } };
+}
+
+// the value of a tree's node: its own, or the sum of the nodes below it
+function nodeValue(node) {
+    const own = Number(list(node.value)[0]);
+    return node.value !== undefined && node.value !== null && Number.isFinite(own) ? own : (node.children || []).reduce((sum, child) => sum + nodeValue(child), 0);
+}
+
+/*
+ * The palette colour of each top-level node: ECharts hands them out in the order it draws, largest first.
+ * A treemap counts every tile. A sunburst goes by name, also for a node with a colour of its own when a
+ * ring outside it has none: that ring takes the node's palette colour.
+ */
+function topColors(s, colors) {
+    const nodes = s.data || [];
+    const values = nodes.map(nodeValue);
+    const order = nodes.map((_, i) => i);
+    const sorted = s.sort === undefined || (s.type === "sunburst" ? s.sort !== null : Boolean(s.sort));
+    // of two equal ones, a treemap draws the later one first, a sunburst the earlier one; ascending the other way round
+    const tie = s.type === "sunburst" ? 1 : -1;
+    if (s.sort === "asc") order.sort((a, b) => values[a] - values[b] || (b - a) * tie);
+    else if (sorted) order.sort((a, b) => values[b] - values[a] || (a - b) * tie);
+    const byName = paletteByName(colors);
+    const picks = (node) => !itemColor(node) || (node.children || []).some(picks);
+    const picked = [];
+    order.forEach((node, place) => {
+        if (s.type === "treemap") picked[node] = colors[place % colors.length];
+        else if (picks(nodes[node])) picked[node] = byName(String(nodes[node].name ?? node));
+    });
+    return picked;
+}
+
+// the names in the tiles of a treemap and the rings of a sunburst; another series stays as it is
+function treeLabels(s, colors, textOn, lift) {
+    if (s.type !== "treemap" && s.type !== "sunburst") return s;
+    const top = topColors(s, colors);
+    const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
+    const treeHeight = height(s.data);
+    const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
+        let fill = itemColor(n) || (depth === 1 ? top[i] : inherited);
+        // the rings outside a sunburst's first one start from its palette colour, also when it has its own
+        const passed = s.type !== "sunburst" ? fill : depth === 1 ? top[i] : inherited;
+        // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
+        // the root it adds above the data; measured: the second of two rings 25 % lighter)
+        if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lift(inherited, ((depth - 1) / treeHeight) * 0.5);
+        // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
+        const node = withLabelColor(n, textOn(fill));
+        return n.children ? { ...node, children: walk(n.children, depth + 1, passed) } : node;
+    });
+    return { ...s, data: walk(s.data, 1) };
+}
+
 /*
  * Labels drawn on a fill (stacked bars, funnel stages, pie slices with inside labels, treemap tiles,
- * sunburst rings) get the text colour with the higher contrast to that fill. The fills are the
- * palette colours ECharts assigns: per data item for funnel and pie, per top-level node for treemap
+ * sunburst rings, heatmap cells) get the text colour with the higher contrast to that fill. The fills are the
+ * palette colours ECharts assigns: per data item for funnel and pie, per top-level node, by size, for treemap
  * (children keep it) and sunburst (deeper rings lighter, as ECharts draws them). A bar drawn at an
  * opacity of its own (the dimmed bars of -Type pareto) is read as its fill over `background`, the page.
  * `theme` (themes.js chartColors) holds the two text colours on fills and the muted colour of the
  * lines to funnel labels outside their stages.
+ * `echarts` is the library, which reads any colour it can draw (a CSS name, hsl(), a translucent one) and the
+ * templates of heatmap cells. Without it, only hex and rgb() fills count and heatmap cells stay as they are.
  */
-export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {})) {
+export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {}), echarts = undefined) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
-    // the darker or the lighter text token, whichever contrasts more with the fill
-    const textOn = (fill) => contrastingText(fill, theme.fillTextDark, theme.fillTextLight);
+    const { textOn, lift } = fillTools(background, theme, echarts);
     let changed = false;
     // ECharts gives a series the palette colour of its name, in the order the names first appear, so
     // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
@@ -512,7 +616,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
             const color = textOn(fill);
             if (!color) return s;
             changed = true;
-            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, background, textOn) };
+            return { ...s, label: { ...s.label, color }, data: translucentLabels(s.data, fill, textOn) };
         }
         if ((s.type === "funnel" || s.type === "pie") && Array.isArray(s.data)) {
             if (!isInside(s.label)) return s;
@@ -531,24 +635,9 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        if (s.type === "treemap" || s.type === "sunburst") {
-            const pick = paletteByName(colors);
-            const height = (nodes) => (nodes || []).reduce((h, n) => Math.max(h, 1 + height(n.children)), 0);
-            const treeHeight = height(s.data);
-            const walk = (nodes, depth, inherited) => (nodes || []).map((n, i) => {
-                let fill = itemColor(n) || (depth === 1 ? pick(String(n.name ?? i)) : inherited);
-                const own = fill;
-                // ECharts: sunburst rings below the first are lighter by depth (its tree height counts
-                // the root it adds above the data; measured: the second of two rings 25 % lighter)
-                if (s.type === "sunburst" && depth > 1 && !itemColor(n)) fill = lighten(inherited, ((depth - 1) / treeHeight) * 0.5);
-                // (a treemap's group headers sit on the gap colour of the theme, not on the fill: left alone)
-                const node = withLabelColor(n, textOn(fill));
-                return n.children ? { ...node, children: walk(n.children, depth + 1, s.type === "sunburst" ? own : fill) } : node;
-            });
-            changed = true;
-            return { ...s, data: walk(s.data, 1) };
-        }
-        return s;
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn, lift);
+        changed = changed || labelled !== s;
+        return labelled;
     });
     return changed ? { ...option, series: Array.isArray(option.series) ? series : series[0] } : option;
 }

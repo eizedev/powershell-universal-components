@@ -18,6 +18,10 @@ export const CHART_TOKENS = Object.freeze({
     // waterfall steps up and down
     rise: "--psu-chart-rise",
     fall: "--psu-chart-fall",
+    // the cells of a heatmap or calendar, from the lowest value over the middle to the highest
+    scaleLow: "--psu-chart-scale-low",
+    scaleMid: "--psu-chart-scale-mid",
+    scaleHigh: "--psu-chart-scale-high",
     // behind -Band, -MarkArea and axis breaks, and the edge of an axis break
     shade: "--psu-chart-shade",
     shadeBorder: "--psu-chart-shade-border",

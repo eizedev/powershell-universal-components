@@ -854,8 +854,8 @@ test("corporate design: CSS tokens and a custom theme over the module's theme", 
     const css = { "--psu-chart-1": "#003366", "--psu-chart-3": "#ff6600", "--psu-chart-text": "#111111" };
     const tokens = readCssTokens((name) => css[name] || "");
     const t = themeObject("light", { text: "#999999" }, undefined, tokens);
-    assert.deepEqual(t.color.slice(0, 3), ["#003366", "#b6d634", "#ff6600"], "CSS colours replace their positions, the others stay");
-    assert.equal(t.color.length, 9);
+    assert.deepEqual(t.color.slice(0, 3), ["#003366", "#d97d00", "#ff6600"], "CSS colours replace their positions, the others stay");
+    assert.equal(t.color.length, 12);
     assert.equal(t.textStyle.color, "#111111", "CSS text colour wins over the page's");
     const custom = { color: ["#123456"], title: { textStyle: { fontWeight: "bold" } } };
     const c = themeObject("dark", {}, custom, {});
@@ -1006,8 +1006,9 @@ test("insideLabelColors: labels on funnel stages, treemap tiles and sunburst rin
     const tm = insideLabelColors(buildOption({ chartType: "treemap", data: tree, path: ["Team", "P"], y: ["N"] }, { locale: "en-US" }), ["#A8B7C4", "#003452"]);
     // group headers sit on the theme's gap colour, not on the tile: their colour stays the theme's
     assert.equal(tm.series[0].data[0].upperLabel, undefined);
-    assert.equal(tm.series[0].data[0].children[0].label.color, "#1f2430");
-    assert.equal(tm.series[0].data[1].children[0].label.color, "#ffffff");
+    // the largest group takes the first colour, wherever it stands in the data
+    assert.equal(tm.series[0].data[0].children[0].label.color, "#ffffff");
+    assert.equal(tm.series[0].data[1].children[0].label.color, "#1f2430");
     // sunburst: the outer ring is lighter (a quarter of the way to white, as ECharts draws it), here
     // light enough for dark text
     const sb = insideLabelColors(buildOption({ chartType: "sunburst", data: tree, path: ["Team", "P"], y: ["N"] }, { locale: "en-US" }), ["#4D7186"]);

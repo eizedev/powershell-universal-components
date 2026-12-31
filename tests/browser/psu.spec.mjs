@@ -32,15 +32,15 @@ test.describe("linked charts on PSU", () => {
         const errors = collectPageErrors(page, test.info());
         await page.goto(`${base.replace(/\/$/, "")}/technical`);
         const card = page.locator(".MuiCard-root", { hasText: "Linked charts" }).first();
-        await card.scrollIntoViewIfNeeded();
         await expect.poll(() => card.evaluate((el) => [...el.querySelectorAll("div")].filter((d) => d.echarts).length), { timeout: 30000 }).toBe(2);
         const tips = () => card.evaluate((el) => [...el.querySelectorAll("div")].filter((d) => d.echarts).map((d) => {
             const t = [...d.querySelectorAll("div")].find((x) => x.style.zIndex === "9999999" && getComputedStyle(x).display !== "none" && getComputedStyle(x).opacity !== "0");
             return t ? t.innerText : "";
         }));
-        // the middle of bar 100 in the second chart
-        const p = await card.evaluate((el) => {
+        // the middle of bar 100 in the second chart, which it brings into the window first
+        const bar = () => card.evaluate((el) => {
             const d = [...el.querySelectorAll("div")].filter((x) => x.echarts)[1];
+            d.scrollIntoView({ block: "center", behavior: "instant" });
             const c = d.echarts;
             const v = c.getOption().series[0].data[100];
             const value = v && typeof v === "object" && !Array.isArray(v) ? v.value : v;
@@ -48,7 +48,9 @@ test.describe("linked charts on PSU", () => {
             const box = d.getBoundingClientRect();
             return { x: box.left + x, y: box.top + y };
         });
+        // the charts above it get their height late and push it down, also out of the window: so each try measures again
         await expect(async () => {
+            const p = await bar();
             await page.mouse.move(p.x - 10, p.y);
             await page.mouse.move(p.x, p.y, { steps: 3 });
             await expect.poll(async () => (await tips())[1], { timeout: 1000 }).toContain("Errors");

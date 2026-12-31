@@ -123,7 +123,7 @@ function axisValue(chart, axisIndex, value) {
 function pageStyled(option, { theme, tokens, rootPx, background, colors }, own) {
     const trends = styleTrends(option, theme.color, trendStyle(tokens), own, rootPx);
     const drawn = stylePareto(trends, theme, paretoStyle(tokens), own.options, styleValues("pareto", own.paretoStyle, rootPx));
-    return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background, colors);
+    return insideLabelColors(drawn, theme.color, theme.textStyle && theme.textStyle.color, background, colors, echarts);
 }
 
 // linked charts: same -Group share tooltip, zoom and legend; a removed group unlinks the chart. `made` changes

@@ -17,6 +17,7 @@ updates:
       - "/docs/site"
       # the pivotkit-server of the user-token tests: a bump moves docs/compatibility.md with it
       - "/tests/pivotkit-server"
+      - "/build/mutation"
     schedule:
       interval: "weekly"
     cooldown:
@@ -34,6 +35,9 @@ updates:
       # SurveyJS's packages are released together and must have the same version
       survey:
         patterns: ["survey-core", "survey-react-ui"]
+      # StrykerJS's packages are released together and must have the same version
+      stryker:
+        patterns: ["@stryker-mutator/*"]
     # React must stay at the version PSU provides at runtime (18.3.1 in PSU 2026.3)
     ignore:
       - dependency-name: "react"

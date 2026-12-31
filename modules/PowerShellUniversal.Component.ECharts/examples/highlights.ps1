@@ -2,7 +2,7 @@
 # The start page's screenshots assets/screenshot-highlights-*.png and screenshot-job-details-*.png show this app.
 # the label of the average at the start of its line, where the bars are lower
 $labelAtStart = @{ series = @(@{ markLine = @{ label = @{ position = 'insideStartTop' } } }) }
-$colors = @{ Success = '#43a047'; Warning = '#fb8c00'; Failed = '#e53935' }
+$colors = @{ Success = '#157554', '#31bf6a'; Warning = '#d97d00', '#fb8c00'; Failed = '#c62828', '#e53935' }
 New-UDApp -Title 'Backup operations' -Content {
     $random = [System.Random]::new(11)
     $night = (Get-Date).Date.AddDays(-1).AddHours(21)

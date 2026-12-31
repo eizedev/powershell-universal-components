@@ -153,6 +153,17 @@ an app. It counts for series, slices and treemap tiles, without regard to case. 
 Chart settings wins, and other names keep the colour of their position
 ([what counts and what the exports take](https://pivotkit.eize.dev/concepts/charts/#fixed-colours)).
 
+## Where the report differs from the other modules
+
+The modules share [rules for colours](../development/module-standard.md#5-it-fits-the-app). The report differs here:
+
+| Where | What differs | Why |
+| --- | --- | --- |
+| Heatmap and colour scale, dark mode | A deeper blue than the first series colour | The pale blue looks grey in a table's tinted cells |
+| Treemap | A tile can be drawn darker or lighter, also in a colour the app sets | The label stays readable; [`--psu-pivot-chart-tile-contrast: 0`](#properties) keeps the colour |
+| Colour scales a reader picks | pivotkit's own colours, a fixed middle, and red to green as a choice | They come with pivotkit; the reader decides what high and low mean |
+| Messages about errors and warnings | pivotkit's red and amber | They are text and need more contrast than a fill |
+
 ## Light and dark
 
 Excel and print are light also from a dark app; the HTML report is light on paper and on a light screen

@@ -1,0 +1,15 @@
+{
+  "name": "psu-components-mutation-testing",
+  "private": true,
+  "type": "module",
+  "description": "StrykerJS for the monthly report. A folder of its own, so that nobody else installs it.",
+  "devDependencies": {
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/tap-runner": "10.3.0"
+  },
+  "overrides": {
+    "glob": "15.0.20",
+    "minimatch": "11.0.31",
+    "qs": "6.17.2"
+  }
+}
