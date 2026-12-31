@@ -420,7 +420,7 @@
 .udec .udec-ec-toolbar { display: none; }
 /* a control reached with Tab is scrolled clear of the sticky header and resource column. EventCalendar
    sets their sizes as --ec-header-height and --ec-sidebar-width on this element; they are not in its
-   documented list, so the fallback is no padding, and tests/browser/site.spec.mjs fails when an update
+   documented list, so the fallback is no padding, and tests/browser/site-eventcalendar.spec.mjs fails when an update
    stops setting them */
 .udec .udec-ec-main { border: 0; scroll-padding-top: var(--ec-header-height, 0); scroll-padding-inline-start: var(--ec-sidebar-width, 0); }
 

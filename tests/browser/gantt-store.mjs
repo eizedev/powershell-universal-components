@@ -35,7 +35,9 @@ export async function open(page, path, example) {
 /**
  * An editable chart with a plan of its own and an app around it that stores each change, as a script would.
  * mode says how the next scripts end ("ok", "fail": the script threw, "lost": the connection broke), how
- * long they run and whether they send the stored plan back (Set-UDGanttData). remount() is what PSU does
+ * long they run and whether they send the stored plan back (Set-UDGanttData). With "held" in place of
+ * the milliseconds, a script or an answer runs until the test calls finish(), so the test can check the state in
+ * between on any machine. remount() is what PSU does
  * on a theme switch: a new component with the props of the command. keeps says what the app stores besides
  * the tasks: the dates of phases that had none, and a changed dependency in the tasks' own column (dependsOn).
  */
@@ -47,6 +49,10 @@ export async function openWithStore(page) {
         const { setState } = fiber.memoizedProps;
         const outer = fiber.return.memoizedProps;
         const app = window.app = { count: 0 };
+        // the running scripts and answers the test ends itself
+        const held = [];
+        const after = (ms) => new Promise((done) => { if (ms === "held") held.push(done); else setTimeout(done, ms); });
+        app.finish = () => held.splice(0).forEach((done) => done());
         const failed = JSON.stringify([{ type: "error", errorRecords: [{}] }]);
         const mount = () => {
             const { Component } = outer;
@@ -66,7 +72,7 @@ export async function openWithStore(page) {
             app.running += 1;
             app.most = Math.max(app.most, app.running);
             app.calls += 1;
-            await new Promise((done) => setTimeout(done, ms));
+            await after(ms);
             app.running -= 1;
             if (end === "lost") throw new Error("offline");
             if (end === "ok") store();
@@ -93,7 +99,7 @@ export async function openWithStore(page) {
             const [now, late] = [JSON.stringify(read()), app.late.shift() ?? 0];
             app.asks += 1;
             app.waiting += 1;
-            await new Promise((done) => setTimeout(done, late));
+            await after(late);
             app.waiting -= 1;
             return now;
         };
@@ -143,7 +149,9 @@ export async function openWithStore(page) {
             await page.waitForFunction(() => document.getElementById(window.app.id)?.querySelector(".wx-bar, [data-empty]"));
         },
         mode: (mode) => page.evaluate((m) => { window.app.mode = { end: "ok", ms: 20, rows: false, ...m }; }, mode),
-        /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each. */
+        /** Ends the scripts and answers that are held. */
+        finish: () => page.evaluate(() => window.app.finish()),
+        /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each, or are "held". */
         reload: (late = []) => page.evaluate((l) => window.app.reload(l), late),
         /** The stored tasks as the app sends them: those of a phase that loads on demand are not in it. */
         rows: () => page.evaluate(() => window.app.rows(window.app.tasks)),

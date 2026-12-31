@@ -1,6 +1,6 @@
 // How the tour module's controllers use driver.js: what a reader's clicks, a script's commands and other parts of
 // the page lead to. driver.js is a stand-in here that records its calls, so no page and no package is needed;
-// the real one runs in tests/browser/site.spec.mjs. Run: node --test tests/js/
+// the real one runs in tests/browser/site-tour.spec.mjs. Run: node --test tests/js/
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";

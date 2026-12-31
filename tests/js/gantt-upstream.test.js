@@ -3,7 +3,7 @@
 // files what it changes there. A Dependabot pull request that bumps the package fails here with the names
 // that are gone. Needs the module's packages: skipped where they are not installed, run without skips by
 // the build job in ci.yml. The DOM side (the wx-* classes the stylesheet names) is checked in
-// tests/browser/site.spec.mjs.
+// tests/browser/site-gantt.spec.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

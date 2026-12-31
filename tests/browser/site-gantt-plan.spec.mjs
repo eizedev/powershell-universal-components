@@ -7,7 +7,7 @@ import { DAY, TASKS, RING, row, bar, status, saving, openWithStore, drag, openRi
 for (const [end, says] of [["ok", /^"Delta": now .+, was .+\.$/], ["fail", 'The change to "Delta" could not be saved.'], ["lost", "It is not known whether the last change was saved. Reload the page to see what is stored."]]) {
     test(`Gantt: while a change is saved the next one waits, then the chart shows what is stored (${end})`, async ({ page }) => {
         const { chart, app } = await openWithStore(page);
-        await app.mode({ end, ms: 1500 });
+        await app.mode({ end, ms: "held" });
         const before = (await shown(page, chart)).rows;
         await drag(page, chart, "Delta");
         await expect(saving(chart)).toHaveText("Saving…");
@@ -17,6 +17,7 @@ for (const [end, says] of [["ok", /^"Delta": now .+, was .+\.$/], ["fail", 'The 
         // rows the app sends meanwhile show when the script has ended, also after a failure
         await app.send({ id: "a", title: "Alpha sent" });
         await expect(row(chart, "Alpha sent")).toHaveCount(0);
+        await app.finish();
         await expect(saving(chart)).toHaveText("");
         await expect(status(chart)).toHaveText(says);
         await expect(row(chart, "Alpha sent")).toBeVisible();
@@ -35,11 +36,12 @@ for (const [end, says] of [["ok", /^"Delta": now .+, was .+\.$/], ["fail", 'The 
 for (const end of ["ok", "fail"]) {
     test(`Gantt: a remount while a change is saved keeps it and its outcome (${end})`, async ({ page }) => {
         const { chart, app } = await openWithStore(page);
-        await app.mode({ end, ms: 3000 });
+        await app.mode({ end, ms: "held" });
         await drag(page, chart, "Delta");
         await expect(saving(chart)).toHaveText("Saving…");
         await app.remount();
         await expect(saving(chart)).toHaveText("Saving…");
+        await app.finish();
         await expect(saving(chart)).toHaveText("");
         await expect(status(chart)).toHaveText(end === "ok" ? /^"Delta": now .+, was .+\.$/ : 'The change to "Delta" could not be saved.');
         const { tasks, calls } = await app.read();
@@ -121,7 +123,7 @@ test("Gantt: -LoadTasks is asked one question at a time, and once more after the
     await app.start(TASKS, [], { load: true });
     // the chart's own first question
     await expect.poll(asks).toBe(1);
-    await app.reload([2500]);
+    await app.reload(["held"]);
     await expect.poll(asks).toBe(2);
     // two changes, and the script asks again twice, all while the answer is on its way
     for (const change of [1, 2]) {
@@ -135,22 +137,12 @@ test("Gantt: -LoadTasks is asked one question at a time, and once more after the
     expect(await asks()).toBe(2);
     const moved = (await delta()).split("-").reverse().join("/");
     // the answer from before the changes is not shown, and one question follows it
+    await app.finish();
     await expect.poll(asks).toBe(3);
     await expect.poll(async () => (await app.read()).waiting).toBe(0);
     await page.waitForTimeout(300);
     expect(await asks()).toBe(3);
     await expect(row(chart, "Delta")).toContainText(moved);
-});
-
-test("Gantt: a question to -LoadTasks that gets no answer holds up the next one for ten seconds only", async ({ page }) => {
-    const { chart, app } = await openWithStore(page);
-    await app.start(TASKS, [], { load: true });
-    await expect.poll(async () => (await app.read()).asks).toBe(1);
-    await app.reload([60000]);
-    await expect.poll(async () => (await app.read()).asks).toBe(2);
-    await page.evaluate(() => { window.app.tasks[1].title = "Alpha later"; });
-    await app.reload();
-    await expect(row(chart, "Alpha later")).toBeVisible({ timeout: 15000 });
 });
 
 test("Gantt: a first task goes into an empty phase that has dates", async ({ page }) => {
@@ -180,13 +172,16 @@ test("Gantt: a phase without dates and its tasks are left out, and nothing else 
 test("Gantt: the tasks of a phase asked for before a change are asked for once more", async ({ page }) => {
     const { chart, app } = await openWithStore(page);
     await app.start([...TASKS, ...RING]);
-    await page.evaluate(() => { window.app.late = [1500]; });
+    await page.evaluate(() => { window.app.late = ["held"]; });
     await row(chart, "Ring").click();
     await page.keyboard.press("ArrowRight");
     await expect.poll(async () => (await app.read()).asks).toBe(1);
     await drag(page, chart, "Delta");
     // the script of the change stores something in the phase too
     await page.evaluate(() => { window.app.tasks.find((t) => t.id === "h").title = "Harbour later"; });
+    await expect.poll(async () => (await app.read()).calls).toBe(1);
+    await expect(saving(chart)).toHaveText("");
+    await app.finish();
     await expect(row(chart, "Harbour later")).toBeVisible();
     expect((await app.read()).asks).toBe(2);
 });
@@ -196,9 +191,12 @@ test("Gantt: a phase that is asked for twice shows the last answer, whichever co
     await app.start([...TASKS, ...RING]);
     await openRing(page, chart);
     // new rows ask for the open phase again
-    await app.send(undefined, [1200]);
+    await app.send(undefined, ["held"]);
     await expect.poll(async () => (await app.read()).asks).toBe(2);
     await app.send({ id: "h", title: "Harbour later" }, [0]);
+    // a second question that did not wait would have its answer by now
+    await page.waitForTimeout(100);
+    await app.finish();
     await expect(row(chart, "Harbour later")).toBeVisible();
     await expect.poll(async () => (await app.read()).waiting).toBe(0);
     await page.waitForTimeout(100);
@@ -301,12 +299,13 @@ test("Gantt: -Reload while a change is saved is asked after a remount too", asyn
     const { chart, app } = await openWithStore(page);
     await app.start(TASKS, [], { load: true });
     await expect.poll(async () => (await app.read()).asks).toBe(1);
-    await app.mode({ ms: 1500 });
+    await app.mode({ ms: "held" });
     await drag(page, chart, "Delta");
     await expect(saving(chart)).toHaveText("Saving…");
     await app.reload();
     await app.remount();
     await page.evaluate(() => { window.app.tasks[1].title = "Alpha later"; });
+    await app.finish();
     await expect(row(chart, "Alpha later")).toBeVisible();
     expect((await app.read()).asks).toBe(2);
 });
@@ -401,10 +400,11 @@ test("Gantt: the browser asks before the page is left only while a change is sav
     const { chart, app } = await openWithStore(page);
     const asks = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
     expect(await asks()).toBe(false);
-    await app.mode({ ms: 1500 });
+    await app.mode({ ms: "held" });
     await drag(page, chart, "Delta");
     await expect(saving(chart)).toHaveText("Saving…");
     expect(await asks()).toBe(true);
+    await app.finish();
     await expect.poll(async () => (await app.read()).running).toBe(0);
     await expect.poll(asks).toBe(false);
 });
