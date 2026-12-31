@@ -61,8 +61,8 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-event-tint` | | how much of the type colour an event's background takes (a percentage) |
 | `--psu-calendar-event-border-width` | | the border of an event in its type colour; `0px` draws none |
 | `--psu-calendar-history-bar` | `--psu-calendar-accent` | runs within the plan |
-| `--psu-calendar-history-slow` | | runs over the plan |
-| `--psu-calendar-history-failed` | | failed runs |
+| `--psu-calendar-history-slow` | | runs over the plan; by default the shared orange of a status |
+| `--psu-calendar-history-failed` | | failed runs, striped; by default the shared red of a status |
 | `--psu-calendar-shadow` | | the shadow of the Export menu (a `box-shadow` value) |
 
 An event is a chip in a tint of its type colour, with a fine border in the full colour. The type filter's swatches are the legend.

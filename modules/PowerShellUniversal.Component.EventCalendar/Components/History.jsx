@@ -7,7 +7,7 @@ import { labelShown, labelStep, runForKey } from "./historyAxis.js";
  * label, or labels.runs); a legend names the states, the planned line carries its value, each bar shows
  * a tip with its date, value and state on hover and on keyboard focus, and the date labels thin out to
  * what fits the width. The bars are one Tab stop: it lands on the newest run, and the arrow keys, Home
- * and End move between the runs (roving tabindex). Each state has its own fill (eventcalendar.css), so it does not rest on colour.
+ * and End move between the runs (roving tabindex). Each state has its own colour (eventcalendar.css), and a failed run is striped.
  */
 
 function useLabelStep(axis, count) {

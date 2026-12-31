@@ -37,3 +37,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0013](0013-a-form-module-next-to-psus-own-form.md) | A form module next to PSU's own form | accepted | 2026-12-23 |
 | [0014](0014-a-survey-definition-runs-no-code.md) | A survey definition runs no code | accepted | 2026-12-23 |
 | [0015](0015-tours-are-remembered-in-the-browser.md) | Tours are remembered in the browser | accepted | 2026-12-25 |
+| [0016](0016-a-colour-has-one-job.md) | A colour has one job | accepted | 2026-12-30 |

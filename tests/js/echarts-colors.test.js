@@ -25,6 +25,7 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
     test(`${mode}: the series colours are the shared row, and stand out from the card`, () => {
         const shared = defaultsOf(BASE, mode === "dark" ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
         assert.deepEqual(colors.palette, Array.from({ length: 12 }, (_, i) => shared[`type-${i + 1}`]));
+        assert.deepEqual([colors.rise, colors.fall], [shared["status-good"], shared["status-bad"]]);
         assert.deepEqual([...colors.palette, colors.rise, colors.fall].filter((c) => contrast(rgba(c), rgba(card)) < 3), []);
     });
 

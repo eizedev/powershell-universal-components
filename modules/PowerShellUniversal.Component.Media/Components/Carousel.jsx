@@ -50,15 +50,24 @@ const clickable = (act) => ({
     onClick: (e) => { if (e.currentTarget.contains(e.target) && !e.target.closest(CONTROLS)) act(); }
 });
 
+/**
+ * The row does not scroll by itself (media.css), so Swiper brings the small picture that has the focus into view.
+ * With a new size, the row takes its own measures and the carousel turns it back to the slide on show, in either
+ * order: so both call this.
+ */
+function showFocused(row) {
+    if (!row || row.destroyed) return;
+    const at = row.slides.findIndex((slide) => slide.querySelector(":focus-visible"));
+    if (at >= 0 && !row.slides[at].classList.contains("swiper-slide-fully-visible")) row.slideTo(at);
+}
+
 function Thumbnails({ slides, props, labels, carousel, swiper, onSwiper }) {
-    // the row does not scroll by itself (media.css), so Swiper brings what gets the focus into view
-    const reach = ({ target }, i) => { if (target.matches(":focus-visible") && !target.closest(".swiper-slide-fully-visible")) swiper?.slideTo(i); };
     return (
-        <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper}>
+        <Swiper {...THUMBNAILS} className="udmd-thumbnails" onSwiper={onSwiper} onResize={showFocused} onUpdate={showFocused}>
             {slides.map((slide, i) => {
                 const source = mediaSource(slide.thumbnail || slide.image, props.allowedUrl, document.baseURI);
                 return <SwiperSlide key={slide.id ?? i} className="udmd-thumbnail">
-                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onFocus={(e) => reach(e, i)} onClick={() => carousel.go(i)}><Picture source={source} note={slide.title || i + 1} /></button>
+                    <button type="button" aria-label={fill(labels.goTo, { number: i + 1 })} aria-current={i === carousel.index ? "true" : undefined} onFocus={() => showFocused(swiper)} onClick={() => carousel.go(i)}><Picture source={source} note={slide.title || i + 1} /></button>
                 </SwiperSlide>;
             })}
         </Swiper>
@@ -93,7 +102,11 @@ export default function Carousel(props) {
                 // without a button in it, the arrow keys need a place to begin
                 tabIndex={controls === "none" ? 0 : undefined}
             >
-                <Swiper {...options} {...carousel.handlers} initialSlide={slideIndex(props.index, slides.length)} thumbs={{ swiper: thumbs && !thumbs.destroyed ? thumbs : null }}>
+                <Swiper
+                    {...options} {...carousel.handlers}
+                    onResize={() => showFocused(thumbs)} onUpdate={(s) => { carousel.handlers.onUpdate(s); showFocused(thumbs); }}
+                    initialSlide={slideIndex(props.index, slides.length)} thumbs={{ swiper: thumbs && !thumbs.destroyed ? thumbs : null }}
+                >
                     {slides.map((slide, i) => (
                         <SwiperSlide key={slide.id ?? i} role="group" aria-roledescription={labels.slideRole} aria-label={fill(labels.slide, { number: i + 1, count: slides.length })} {...(props.onClick ? clickable(() => click(slide, i)) : {})}>
                             {props.onClick ? <button type="button" className="udmd-sr" aria-label={slide.title || slide.alt || fill(labels.slide, { number: i + 1, count: slides.length })} onClick={() => click(slide, i)} /> : null}

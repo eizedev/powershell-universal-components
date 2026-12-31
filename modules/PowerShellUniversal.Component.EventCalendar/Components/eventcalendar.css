@@ -47,6 +47,8 @@
     --psu-default-calendar-type-10: #688ca0;
     --psu-default-calendar-type-11: #74347a;
     --psu-default-calendar-type-12: #979653;
+    --psu-default-calendar-status-warning: #d97d00;
+    --psu-default-calendar-status-bad: #c62828;
     --psu-default-calendar-font-size: max(14px, 1em);
     --psu-default-calendar-font-size-small: 13px;
     --psu-default-calendar-font-size-title: 18px;
@@ -96,6 +98,8 @@
     --psu-default-calendar-type-10: #688ca0;
     --psu-default-calendar-type-11: #bf7bc5;
     --psu-default-calendar-type-12: #8a8a57;
+    --psu-default-calendar-status-warning: #fb8c00;
+    --psu-default-calendar-status-bad: #e53935;
 }
 /* end of the base values */
 
@@ -106,8 +110,6 @@
     --psu-default-calendar-now: #d84315;
     --psu-default-calendar-event-tint: 24%;
     --psu-default-calendar-selected-width: 3px; /* own: the ring stands apart from the fine border of a blue event */
-    --psu-default-calendar-history-slow: #b7791f;
-    --psu-default-calendar-history-failed: #c62828;
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
        font (the documentation site's grows on wide windows) while the panel and slots stay */
     --psu-default-calendar-height: 680px;
@@ -135,8 +137,6 @@
     --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-now: #ff8a65;
     --psu-default-calendar-event-tint: 30%;
-    --psu-default-calendar-history-slow: #f6c35b;
-    --psu-default-calendar-history-failed: #ef9a9a;
     color-scheme: dark;
 }
 
@@ -162,8 +162,8 @@
     --udec-event-gap: var(--psu-calendar-event-gap, var(--psu-default-calendar-event-gap));
     --udec-event-border-width: var(--psu-calendar-event-border-width, var(--psu-default-calendar-event-border-width));
     --udec-history-bar: var(--psu-calendar-history-bar, var(--udec-accent));
-    --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-history-slow));
-    --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-history-failed));
+    --udec-history-slow: var(--psu-calendar-history-slow, var(--psu-default-calendar-status-warning));
+    --udec-history-failed: var(--psu-calendar-history-failed, var(--psu-default-calendar-status-bad));
     --udec-shadow: var(--psu-calendar-shadow, var(--psu-default-calendar-shadow));
     --udec-scrollbar: var(--psu-calendar-scrollbar, var(--udec-border-strong));
     --udec-font-size: var(--psu-calendar-font-size, var(--psu-chart-font-size, var(--psu-default-calendar-font-size)));
@@ -711,11 +711,14 @@
 .udec .udec-history-key-planned { height: 0; border-radius: 0; border-top: var(--udec-focus-width) dashed var(--udec-muted); }
 .udec .udec-history { position: relative; display: flex; align-items: flex-end; gap: var(--udec-space-1); height: var(--udec-history-height); margin-top: var(--udec-space-4); border-bottom: var(--udec-line-width) solid var(--udec-border); }
 .udec .udec-history-run { flex: 1; min-width: 0; border-radius: var(--udec-radius-small) var(--udec-radius-small) 0 0; cursor: default; }
-/* each state has its own fill: within the plan solid, over it solid in its colour, failed hollow, so
-   the state does not rest on colour alone */
+/* every run has the full colour of its state, and its tip names it. A failed run is striped too, and its border
+   shows a run of 0 */
 .udec .udec-history-ok { background: var(--udec-history-bar); }
 .udec .udec-history-slow { background: var(--udec-history-slow); }
-.udec .udec-history-failed { border: var(--udec-focus-width) solid var(--udec-history-failed); border-bottom: 0; background: color-mix(in srgb, var(--udec-history-failed) var(--udec-event-tint), var(--udec-background)); }
+.udec .udec-history-failed {
+    border: var(--udec-focus-width) solid var(--udec-history-failed); border-bottom: 0;
+    background: repeating-linear-gradient(var(--udec-history-failed) 0 var(--udec-space-1), var(--udec-background) var(--udec-space-1) calc(var(--udec-space-1) * 1.25));
+}
 .udec .udec-history-planned { position: absolute; inset-inline: 0; border-top: var(--udec-focus-width) dashed var(--udec-muted); pointer-events: none; }
 .udec .udec-history-planned span { position: absolute; inset-inline-end: 0; bottom: 0; padding: 0 var(--udec-space-1); background: var(--udec-background); color: var(--udec-muted); font-size: var(--udec-font-size-small); }
 .udec .udec-history-tip {
