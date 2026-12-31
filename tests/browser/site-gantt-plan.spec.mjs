@@ -194,6 +194,8 @@ test("Gantt: a phase that is asked for twice shows the last answer, whichever co
     await app.send(undefined, ["held"]);
     await expect.poll(async () => (await app.read()).asks).toBe(2);
     await app.send({ id: "h", title: "Harbour later" }, [0]);
+    // a second question that did not wait would have its answer by now
+    await page.waitForTimeout(100);
     await app.finish();
     await expect(row(chart, "Harbour later")).toBeVisible();
     await expect.poll(async () => (await app.read()).waiting).toBe(0);

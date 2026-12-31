@@ -35,9 +35,9 @@ export async function open(page, path, example) {
 /**
  * An editable chart with a plan of its own and an app around it that stores each change, as a script would.
  * mode says how the next scripts end ("ok", "fail": the script threw, "lost": the connection broke), how
- * long they run and whether they send the stored plan back (Set-UDGanttData). A script whose ms is "held", and
- * an answer that comes after "held", run until finish(): the test sees what is meanwhile however slow the
- * machine is, and waits no longer than that. remount() is what PSU does
+ * long they run and whether they send the stored plan back (Set-UDGanttData). With "held" in place of
+ * the milliseconds, a script or an answer runs until the test calls finish(), so the test can check the state in
+ * between on any machine. remount() is what PSU does
  * on a theme switch: a new component with the props of the command. keeps says what the app stores besides
  * the tasks: the dates of phases that had none, and a changed dependency in the tasks' own column (dependsOn).
  */
@@ -151,7 +151,7 @@ export async function openWithStore(page) {
         mode: (mode) => page.evaluate((m) => { window.app.mode = { end: "ok", ms: 20, rows: false, ...m }; }, mode),
         /** Ends the scripts and answers that are held. */
         finish: () => page.evaluate(() => window.app.finish()),
-        /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each. */
+        /** Set-UDGanttData -Reload; the next answers come after so many milliseconds each, or are "held". */
         reload: (late = []) => page.evaluate((l) => window.app.reload(l), late),
         /** The stored tasks as the app sends them: those of a phase that loads on demand are not in it. */
         rows: () => page.evaluate(() => window.app.rows(window.app.tasks)),

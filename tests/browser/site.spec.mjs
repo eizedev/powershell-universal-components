@@ -176,13 +176,13 @@ test("every example is on a page", () => {
     expect([...new Set(pages.flatMap(placeholders))].sort()).toEqual(Object.keys(examples).sort());
 });
 
-// every page of the site, one test per section ("/echarts/..."): they run side by side and name the module
+// every page of the site, one test per section ("/echarts/..."): they run side by side and name the section
 const sections = Map.groupBy(pages, (path) => path.split("/")[1]);
-test.describe("the pages of", () => {
+test.describe("every page", () => {
     test.describe.configure({ mode: "parallel" });
 
     for (const [section, paths] of sections) {
-        test(`${section || "the start page"} load without errors, and every example draws values`, async ({ page }) => {
+        test(`${section || "start page"}: no errors, and every example draws values`, async ({ page }) => {
             test.setTimeout(120000);
             const errors = collectErrors(page);
             for (const path of paths) {
