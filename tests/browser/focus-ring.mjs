@@ -1,7 +1,7 @@
 // Whether every control of a component shows its whole focus ring: Tab walks through the component, and
 // for each control the ring's pixels are read from a screenshot at three points of each of its four edges.
 // An ancestor that clips the ring (overflow), or a neighbour painted over it, shows another colour
-// there. The component itself must not overflow. Used by site.spec.mjs and the PSU specs.
+// there. The component itself must not overflow. Used by the specs of the site and the PSU specs.
 import { unzlibSync } from "fflate";
 
 /** A PNG as { width, height, pixel(x, y) -> [r, g, b] }: 8-bit RGB or RGBA, not interlaced (Playwright's). */

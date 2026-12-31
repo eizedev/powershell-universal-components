@@ -2,7 +2,7 @@
 // parts and the classes of their elements) still exists in the installed version. A Dependabot pull request that
 // bumps the package fails here with the names that are gone, instead of shipping a tour that ignores a call or
 // lost its look. Needs the module's packages: skipped where they are not installed, run without skips by the
-// build job in ci.yml. How it behaves in a page is checked in tests/browser/site.spec.mjs.
+// build job in ci.yml. How it behaves in a page is checked in tests/browser/site-tour.spec.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

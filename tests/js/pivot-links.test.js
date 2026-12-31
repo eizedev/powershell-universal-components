@@ -2,7 +2,7 @@
 // limits (#105, #116). These tests use the pivot module's packages (pivotkit-core, pivotkit-report):
 // they run after `npm ci` in modules/PowerShellUniversal.Component.Pivot and are skipped without it
 // (CI's unit-test job installs the root only; the pivot module's build job runs this file after
-// its npm ci, and the browser job's site spec covers the built bundle).
+// its npm ci, and the browser job's site-pivot spec covers the built bundle).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -23,7 +23,7 @@ async function createLink({ source = "tickets", key = "tickets", view }) {
     return new URL(result.url);
 }
 
-test("the site spec's link fixtures are what create_link writes today", { skip }, async () => {
+test("the site-pivot spec's link fixtures are what create_link writes today", { skip }, async () => {
     const { readFileSync } = await import("node:fs");
     const fixtures = JSON.parse(readFileSync(new URL("../browser/fixtures/pivot-links.json", import.meta.url), "utf8"));
     const { OPERATIONS } = await import(new URL("node_modules/pivotkit-report/src/operations.js", moduleDir));

@@ -3,7 +3,7 @@
 // Dependabot pull request that bumps the package fails here with the names that are gone, instead of
 // shipping a calendar that silently ignores an option. Needs the module's packages: skipped where they
 // are not installed, run without skips by the build job in ci.yml. The DOM side (the classes the theme
-// option adds, EventCalendar's own size variables) is checked in tests/browser/site.spec.mjs.
+// option adds, EventCalendar's own size variables) is checked in tests/browser/site-eventcalendar.spec.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -59,7 +59,7 @@ test("every theme key the module extends and every view it offers is in the inst
 });
 
 // set inline by EventCalendar on its main element, not in its stylesheet's documented list; the site
-// test checks them in the page (tests/browser/site.spec.mjs)
+// test checks them in the page (tests/browser/site-eventcalendar.spec.mjs)
 const INLINE_SIZES = ["--ec-header-height", "--ec-sidebar-width"];
 
 test("every --ec-* property the module's stylesheet sets or reads is one EventCalendar's stylesheet uses", { skip }, () => {
