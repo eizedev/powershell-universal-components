@@ -1,5 +1,5 @@
 // pivotkit's menus in levels, shared by the pivot specs: the documentation site
-// (site.spec.mjs) and the showcase on a PSU instance (psu-pivot.spec.mjs). A report is the locator of
+// (site-pivot.spec.mjs) and the showcase on a PSU instance (psu-pivot.spec.mjs). A report is the locator of
 // its .pk-root; the menus are rendered next to it (on the site inside the example's shadow root), so
 // they are found from the page.
 import { expect } from "@playwright/test";
