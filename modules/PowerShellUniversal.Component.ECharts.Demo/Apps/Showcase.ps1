@@ -52,9 +52,9 @@ New-UDEndpoint -Schedule (New-UDEndpointSchedule -Every $liveSeconds -Second -Co
 #endregion
 
 # one colour per state in every chart, whichever states the data of a chart has (-ColorMap)
-# light and dark shade per state: at least 3:1 against the page in both themes
-$stateColors = @{ Success = '#2e7d32', '#66bb6a'; Finished = '#2e7d32', '#66bb6a'; Warning = '#b26a00', '#ffa726'; Failed = '#c62828', '#ef5350' }
-$supportColors = @{ 'Supported' = '#43a047'; 'Mainstream ended' = '#fdd835'; 'Extended support' = '#fb8c00'; 'End of life' = '#e53935' }
+# the shared colours of a status, light and dark; the values below for one colour in both themes come from them too
+$stateColors = @{ Success = '#157554', '#31bf6a'; Finished = '#157554', '#31bf6a'; Warning = '#d97d00', '#fb8c00'; Failed = '#c62828', '#e53935' }
+$supportColors = @{ 'Supported' = '#157554', '#31bf6a'; 'Mainstream ended' = '#1771be', '#71b7ff'; 'Extended support' = '#d97d00', '#fb8c00'; 'End of life' = '#c62828', '#e53935' }
 
 New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
 
@@ -151,7 +151,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $neg = $rng.Next(5, 35)
                     [pscustomobject]@{ Question = $q; 'Disagree' = - $neg; 'Rather disagree' = - $rng.Next(5, 20); 'Rather agree' = $rng.Next(15, 35); 'Agree' = $rng.Next(20, 50) }
                 }
-                New-UDEChart -Locale en-GB -Data $survey -Type bar -Horizontal -X Question -Y 'Disagree', 'Rather disagree', 'Rather agree', 'Agree' -Stacked -Height 340px -Palette '#c62828', '#ef9a9a', '#a5d6a7', '#2e7d32'
+                New-UDEChart -Locale en-GB -Data $survey -Type bar -Horizontal -X Question -Y 'Disagree', 'Rather disagree', 'Rather agree', 'Agree' -Stacked -Height 340px -Palette '#c0392f', '#e8a09a', '#8bb8de', '#1771be'
             }
             Add-ChartCard 'Select columns with the brush (toolbox), the range comes back as a toast' 6 {
                 $daily = foreach ($d in 0..29) { [pscustomobject]@{ Day = (Get-Date).Date.AddDays(-29 + $d); Changes = $rng.Next(3, 40) } }
@@ -174,7 +174,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 New-UDEChart -Locale en-GB -Data $many -Type bar -X Server -Y CPU, RAM -Format percent100 -Zoom Both -Height 340px -MarkLine @{ value = 85; name = 'Threshold'; color = '#e53935' }
             }
             Add-ChartCard 'Rounded corners and a target line through -Options' 6 {
-                New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Closed -Height 300px -MarkLine @{ value = 250; name = 'Target'; color = '#43a047' } -Options @{ series = @(@{ itemStyle = @{ borderRadius = @(6, 6, 0, 0) }; barWidth = '45%' }) }
+                New-UDEChart -Locale en-GB -Data $statusRows -Type bar -X Team -Y Closed -Height 300px -MarkLine @{ value = 250; name = 'Target'; color = '#157554' } -Options @{ series = @(@{ itemStyle = @{ borderRadius = @(6, 6, 0, 0) }; barWidth = '45%' }) }
             }
             Add-ChartCard 'Monthly trend as stacked bars, close together' 6 {
                 $trend = foreach ($m in $months) { [pscustomobject]@{ Month = $m; IaaS = $rng.Next(200, 400); PaaS = $rng.Next(80, 200); SaaS = $rng.Next(120, 260) } }
@@ -568,8 +568,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             [pscustomobject]@{ Hour = '{0:00}:00' -f $h; Link = $l; Utilisation = [math]::Round(8 + 70 * $day * (0.6 + 0.4 * $rng.NextDouble()) + $(if ($h -eq 2) { 55 } else { 0 }), 0) }  # 02:00 backup traffic
                         }
                     }
-                    New-UDEChart -Locale en-GB -Data $util -Type heatmap -X Hour -Y Link -Value Utilisation -Min 0 -Max 100 -Format percent100 -Height 340px `
-                        -Options @{ visualMap = @{ inRange = @{ color = @('#1b5e20', '#fdd835', '#e53935') } } }
+                    New-UDEChart -Locale en-GB -Data $util -Type heatmap -X Hour -Y Link -Value Utilisation -Min 0 -Max 100 -Format percent100 -Height 340px
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -677,7 +676,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
                 New-UDCard -Title 'Changes and incidents per service, last 7 days (size = users affected)' -Content {
                     New-UDEChart -Locale en-GB -Data $changes -Type events -X Service -Start Time -GroupBy Kind -Size Users -Height 420px `
-                        -ColorMap @{ Deployment = '#1565c0', '#64b5f6'; Change = '#9a5b00', '#ffb74d'; Incident = '#d32f2f', '#ef5350' }
+                        -ColorMap @{ Deployment = '#1565c0', '#64b5f6'; Change = '#9a5b00', '#ffb74d'; Incident = '#c62828', '#e53935' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 6 -Content {
@@ -698,7 +697,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 4 -Content {
                 New-UDCard -Title 'SLA this month (grade gauge)' -Content {
                     New-UDEChart -Locale en-GB -Type gauge -GaugeStyle Grade -Data @([pscustomobject]@{ Name = 'SLA'; Value = 98.7 }) -X Name -Y Value -Min 90 -Max 100 -Format 'percent100:1' -Height 280px `
-                        -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' }
+                        -Thresholds @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#d97d00' }, @{ value = 100; color = '#157554' }
                 }
             }
             New-UDGrid -Item -ExtraSmallSize 12 -MediumSize 8 -Content {
@@ -728,7 +727,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     $lat = foreach ($i in 0..287) { $t = $t0.AddMinutes(5 * $i); [pscustomobject]@{ Time = $t; 'Latency ms' = [math]::Round(80 + 30 * [math]::Sin($i / 20) + $rng.Next(0, 15) + $(if ($i -ge 130 -and $i -le 150) { 400 } else { 0 })) } }
                     # the line turns red where it is above the SLA
                     New-UDEChart -Locale en-GB -Data $lat -Type area -X Time -Y 'Latency ms' -Height 320px -MarkLine @{ value = 250; name = 'SLA'; color = '#e53935' } `
-                        -Thresholds @{ value = 250; color = '#43a047' }, @{ value = 100000; color = '#e53935' } `
+                        -Thresholds @{ value = 250; color = '#157554' }, @{ value = 100000; color = '#e53935' } `
                         -MarkArea @{ from = $t0.AddMinutes(650).ToString('o'); to = $t0.AddMinutes(755).ToString('o'); name = 'Incident INC-4711'; color = 'rgba(229,57,53,0.15)' }
                 }
             }
@@ -799,7 +798,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                 New-UDCard -Title 'Backup success rate per day (red below 95 %, orange below 99 %)' -Content {
                     $rate = foreach ($d in -179..0) { [pscustomobject]@{ Date = $today.AddDays($d).ToString('yyyy-MM-dd'); Success = [math]::Round(100 - [math]::Pow($rng.NextDouble(), 6) * 9, 2) } }
                     New-UDEChart -Locale en-GB -Data $rate -Type calendar -X Date -Y Success -Format 'percent100:2' -Height 260px -Options @{
-                        visualMap = @{ type = 'piecewise'; pieces = @(@{ lt = 95; color = '#e53935'; label = '< 95 %' }, @{ gte = 95; lt = 99; color = '#fb8c00'; label = '95 - 99 %' }, @{ gte = 99; color = '#43a047'; label = '>= 99 %' }) }
+                        visualMap = @{ type = 'piecewise'; pieces = @(@{ lt = 95; color = '#e53935'; label = '< 95 %' }, @{ gte = 95; lt = 99; color = '#d97d00'; label = '95 - 99 %' }, @{ gte = 99; color = '#157554'; label = '>= 99 %' }) }
                     }
                 }
             }
@@ -958,8 +957,7 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                             }
                         }
                     }
-                    New-UDEChart -Locale en-GB -Data $coverage -Type heatmap -X Source -Y Class -Value Coverage -Format 'percent100:0' -DataLabels -Min 60 -Max 100 -Height 360px `
-                        -Options @{ visualMap = @{ inRange = @{ color = '#e53935', '#fb8c00', '#fdd835', '#43a047' } } } -OnClick {
+                    New-UDEChart -Locale en-GB -Data $coverage -Type heatmap -X Source -Y Class -Value Coverage -Format 'percent100:0' -DataLabels -Min 60 -Max 100 -Height 360px -OnClick {
                         $Session:GapFilter = @{ Class = $EventData.row.class; Source = $EventData.row.source }
                         Sync-UDElement -Id 'gap-table'
                     }

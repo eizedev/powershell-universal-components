@@ -5,9 +5,26 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-ColorScale Blue`, `BlueOrange` or `BlueRed` sets the colours of a heatmap or calendar.
+- `-ColorScaleMidpoint 10` says which value is neutral, such as 0 for deviations from a plan. Without it, the middle stays halfway.
+- `--psu-chart-scale-low`, `-mid` and `-high` set these colours for all charts.
+
 ### Changed
 
+- The default series colours are a new set of twelve, shared with the calendar and the Gantt chart. Colours an app sets stay.
+- Colours repeat after twelve series, not nine. An app that sets only `--psu-chart-1` to `-9` gets three default ones after them ([#755](https://github.com/eizedev/powershell-universal-components/issues/755)).
+- Rising and falling waterfall steps have a green and a red that readers with a red-green deficiency can tell apart.
+- A cell of a heatmap without a value is empty instead of striped, so it does not look like a low value.
+- Heatmaps and calendars go from light to dark blue. In the dark theme low values are dark and high ones light, no longer the other way round.
 - The code behind `-ColorMap` is now shared with the calendar; charts look and behave as before.
+
+### Fixed
+
+- The values `-DataLabels` writes into a heatmap take dark or light text to suit each cell (`--psu-chart-fill-text-dark`, `-light`).
+- The names in a treemap and a sunburst suit the colour they stand on. Dark text could stand on a dark tile when the data was not sorted by size.
+- Labels on bars, slices, tiles and rings also suit a colour given as a name, with `hsl()` or translucent, such as `yellow` in `-ColorMap`.
 
 ## [0.6.0] - 2026-12-29
 

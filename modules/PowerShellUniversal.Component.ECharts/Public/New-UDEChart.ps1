@@ -115,7 +115,7 @@ function New-UDEChart {
         (arc coloured by -Thresholds, with a needle).
     .PARAMETER Thresholds
         Upper bounds with colours, ascending:
-        @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#fb8c00' }, @{ value = 100; color = '#43a047' }
+        @{ value = 95; color = '#e53935' }, @{ value = 99; color = '#d97d00' }, @{ value = 100; color = '#157554' }
         For -GaugeStyle Grade the bands of the dial; for line and area each stretch of the line in the
         colour of its band (e.g. red above an SLA), above the last bound in the last colour.
     .PARAMETER TargetGroup
@@ -171,8 +171,8 @@ function New-UDEChart {
     .PARAMETER ColorMap
         A fixed colour per category name, for every chart type: series names (-Y columns, -GroupBy
         values, gantt groups) and data item names (pie and funnel slices, treemap and sunburst nodes,
-        sankey and graph nodes). @{ Failed = '#E3000F'; Success = '#287233' }; two colours for light and
-        dark mode: @{ Failed = '#E3000F', '#FF6B6B' }. Names match without regard to case; categories
+        sankey and graph nodes). @{ Failed = '#c62828'; Success = '#157554' }; two colours for light and
+        dark mode: @{ Failed = '#c62828', '#e53935' }. Names match without regard to case; categories
         not in the map keep the palette. Colours are hex, rgb(), rgba(), hsl(), hsla() or CSS names.
     .PARAMETER Legend
         Bottom, Top, Left, Right or None. Default: Bottom when there is more than one series.
@@ -206,6 +206,12 @@ function New-UDEChart {
         Lower bound (gauge, heatmap/calendar colour scale, radar).
     .PARAMETER Max
         Upper bound (gauge, heatmap/calendar colour scale, radar).
+    .PARAMETER ColorScale
+        Colours of a heatmap's or calendar's values. Blue (default) goes from few to many. BlueOrange and
+        BlueRed have a neutral middle, for values with two directions such as temperatures.
+    .PARAMETER ColorScaleMidpoint
+        The value with the neutral colour, e.g. 0 for deviations from a plan. Without -ColorScale it
+        uses BlueRed, or the colours the app's theme or stylesheet sets. Default for BlueOrange and BlueRed: halfway between the lowest and highest value.
     .PARAMETER YMin
         Lower bound of the value axis.
     .PARAMETER YMax
@@ -495,6 +501,8 @@ function New-UDEChart {
         [ValidateSet('Auto', 'Category', 'Time', 'Value')][string]$XAxisType = 'Auto',
         [Nullable[double]]$Min,
         [Nullable[double]]$Max,
+        [ValidateSet('Blue', 'BlueOrange', 'BlueRed')][string]$ColorScale,
+        [Nullable[double]]$ColorScaleMidpoint,
         [Nullable[double]]$YMin,
         [Nullable[double]]$YMax,
         [ValidateRange(1, 500)][int]$Bins,

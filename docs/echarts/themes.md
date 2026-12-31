@@ -7,7 +7,12 @@ description: "Themes of New-UDEChart: light and dark with the app, an ECharts th
 Light and dark follow the app's theme switch (`-Theme Auto`); `-Theme Light` or `Dark` pins one.
 The zoom, the series hidden in the legend and a brushed range stay when the theme switches.
 `-Palette` sets the series colours, `-Decal` adds patterns for colour-blind readers and print (off by
-default). The default palette is not checked for contrast.
+default).
+
+The twelve default colours are those of the [event calendar](../eventcalendar/themes.md) and the
+[Gantt chart](../gantt/themes.md), in the same order. They stand out from the page in both themes. The first
+eight are easy to tell apart, also with a colour vision deficiency. With more series, direct labels, a group
+"Other" or a [heatmap](heatmaps.md) read better.
 
 A corporate design comes in two ways, both optional.
 
@@ -69,10 +74,13 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-font-size` | base text size, see below | - | `-Options` |
-| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars) | - | `-Options` |
+| `--psu-chart-fill-text-dark` | text on light fills (pie, funnel, treemap, sunburst, stacked bars, gantt bars, heatmap cells) | - | `-Options` |
 | `--psu-chart-fill-text-light` | text on dark fills | - | `-Options` |
 | `--psu-chart-rise` | rising waterfall steps | - | `-PositiveColor` |
 | `--psu-chart-fall` | falling waterfall steps | - | `-NegativeColor` |
+| `--psu-chart-scale-low` | the lowest value of a [heatmap or calendar](heatmaps.md#colours) | - | `-ColorScale` |
+| `--psu-chart-scale-mid` | its middle; unset, low goes straight to high, or over a neutral grey with `-ColorScaleMidpoint` | - | `-ColorScale` |
+| `--psu-chart-scale-high` | its highest value | - | `-ColorScale` |
 | `--psu-chart-shade` | `-Band`, `-MarkArea` without a colour, axis breaks | - | `-MarkArea` `color`; else `-Options` |
 | `--psu-chart-shade-border` | edge of axis breaks | - | `-Options` |
 | `--psu-chart-fullscreen-background` | behind a chart on the whole screen (default: the page's background) | - | - |
@@ -80,7 +88,7 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-trend-color` | colour of every `-Trend` line; unset, a moving average takes its series' colour | - | `-TrendStyle` `Color` |
 | `--psu-chart-trend-width` | line width of `-Trend` lines in `px`, a bare number or `rem`/`em` of the root font size, up to 20 px after conversion, else left out (default 1.5) | - | `-TrendStyle` `Width` |
 | `--psu-chart-trend-dash` | `-Trend` lines: `solid`, `dashed` (default), `dotted`, or dash and gap lengths in px (`6 3`) | - | `-TrendStyle` `Dash` |
-| `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis (default `6px`) | - | `-Options` |
+| `--psu-chart-facet-title-gap` | room between a `-Facet` cell's title and the top label of its value axis, from 0 to 64 px, else left out (default `6px`) | - | `-Options` |
 | `--psu-chart-axis-name-max` | the most of the chart's width `-XTitle` at the end of the x axis takes, as a percentage from `0%` to `100%` (default `30%`); a longer name ends in an ellipsis | - | `-Options` |
 | `--psu-chart-pareto-line-color` | `-Type pareto`: colour of the cumulative share line and its points (default: the text colour) | - | `-ParetoStyle` `LineColor` |
 | `--psu-chart-pareto-line-width` | its width in `px`, up to 20 (default 2) | - | `-ParetoStyle` `LineWidth` |
@@ -91,13 +99,9 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-pareto-threshold-dash` | its line type, as `--psu-chart-trend-dash` (default `dashed`) | - | `-ParetoStyle` `ThresholdDash` |
 | `--psu-chart-pareto-dim-opacity` | opacity of the bar fill after the threshold, 0 to 1 (default 0.5); value labels keep theirs | - | `-ParetoStyle` `DimOpacity` |
 
-The [event calendar](../eventcalendar/themes.md) reads `--psu-chart-1` ... `--psu-chart-12`, `-text`,
-`-muted`, `-grid`, `-accent` and `-font-size` too, under its own `--psu-calendar-*` properties. The
-[survey form](../survey/themes.md) reads `-accent`, `-text`, `-muted`, `-grid`, `-error` and `-font-size`, under its `--psu-survey-*` properties. The
-[media components](../media/themes.md) read `-accent`, `-text`, `-muted`, `-grid`, `-rise`, `-fall` and `-font-size`, under their `--psu-media-*` properties. The
-[Gantt chart](../gantt/themes.md) reads `-accent`, `-text`, `-muted`, `-grid`, `-font-size` and the series colours, under its `--psu-gantt-*` properties.
-A [tour](../tour/themes.md) reads `-accent`, `-text`, `-muted` and `-font-size`, under its `--psu-tour-*` properties.
-A [barcode](../barcode/themes.md) reads the same four for its frame and buttons, under its `--psu-barcode-*` properties.
+The other modules read some of these under properties of their own. Which ones is on their pages:
+[event calendar](../eventcalendar/themes.md), [survey form](../survey/themes.md), [media](../media/themes.md),
+[Gantt chart](../gantt/themes.md), [tour](../tour/themes.md) and [barcode](../barcode/themes.md).
 
 "Parameter that wins" names the parameter of a chart that wins over the property. `-LightTheme` and
 `-DarkTheme` reach the colours through the ECharts theme, which the module's own drawings, such as the
@@ -107,8 +111,8 @@ draws them outside ECharts.
 Of the two text colours on fills, each label takes the one with the better contrast to its fill; a
 `label.color` set in `-Options` for a series or an item wins. The "no data" text and the lines to
 funnel labels outside their stages take `--psu-chart-muted`; waterfall totals and a gauge's arc
-without `-Thresholds` take the first palette colour. The two text colours on fills take `#rgb`,
-`#rrggbb`, `rgb()` or `rgba()`, which the contrast check reads; anything else keeps their default.
+without `-Thresholds` take the first palette colour. The text colours on fills and the scale's colours take
+`#rgb`, `#rrggbb`, `rgb()` or `rgba()`, which the module can compute with; anything else keeps the default.
 The rise, fall, shade, full-screen and error tokens take any CSS colour ECharts draws (also names
 and `hsl()`). Of `-LightTheme` and `-DarkTheme`, only the palette and the text colour reach these
 colours, not their other keys.
@@ -120,10 +124,6 @@ Every length takes `px`, a bare number, or `rem` and `em`, which count against t
 32 px. Axis labels, legend, data labels, tooltips and titles grow
 or shrink by the same factor (14 px: titles 21 px instead of 18), also the smaller sizes of narrow
 charts ([Layout](layout.md)).
-
-`--psu-chart-facet-title-gap` takes a length from 0 to 64 px; a value it cannot read or outside that range keeps the default of 6 px. The title band above each
-`-Facet` cell grows with the cell title's text and with the value axis labels, so title and labels stay
-apart at any base size.
 
 `--psu-chart-axis-name-max` takes only a percentage from `0%` to `100%` (`.5%` reads as `0.5%`); any
 other value keeps the default of 30 %. `0%` leaves no room and hides the name. The name takes at
