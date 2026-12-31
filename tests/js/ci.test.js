@@ -52,9 +52,9 @@ test("CI runs every growth guard in a step of its own", () => {
     }
 });
 
-// lint, unit tests and audit each have a step of their own after the install, and a failing one does
+// lint and unit tests each have a step of their own after the install, and a failing one does
 // not hide the result of the next
-test("CI installs without scripts, then lints, tests and audits in steps of their own", () => {
+test("CI installs without scripts, then lints and tests in steps of their own", () => {
     const steps = jobOf("ci.yml", "javascript").steps;
     const install = stepRunning(steps, "npm ci ");
     assert.ok(install !== -1, "the javascript job does not run npm ci");
@@ -64,19 +64,51 @@ test("CI installs without scripts, then lints, tests and audits in steps of thei
         assert.ok(at > install, `the javascript job does not run ${command} after the install`);
         assert.deepEqual(commandsOf(steps[at]), [command], `${command} has a step of its own`);
     }
-    for (const command of ["npm test", "npm audit "]) {
-        assert.equal(steps[stepRunning(steps, command)].if, "${{ !cancelled() }}", `the step of ${command} is skipped when an earlier step failed`);
-    }
+    assert.equal(steps[stepRunning(steps, "npm test")].if, "${{ !cancelled() }}", "the step of npm test is skipped when an earlier step failed");
 });
 
-// npm audit reads one lock file: the repository's, each module's and the site's are audited, and one
-// with findings does not stop the others from being read
-test("CI audits every lock file of the repository at level high", () => {
-    const steps = jobOf("ci.yml", "javascript").steps;
-    const commands = commandsOf(steps[stepRunning(steps, "status=0")]);
-    assert.ok(commands.includes("for lock in $(git ls-files '*package-lock.json'); do"), "the audit does not loop over every tracked package-lock.json");
-    assert.ok(commands.includes('npm audit --audit-level=high --prefix "$(dirname "$lock")" || status=1'), "the audit is not npm audit --audit-level=high in each lock file's folder");
-    assert.equal(commands.at(-1), 'exit "$status"', "the audit step does not fail when one lock file has findings");
+// A known weakness holds up what it belongs to and nothing else (build/audit.js)
+test("a pull request audits the packages it changes, a release its module, and a daily run every lock file", () => {
+    const { steps } = jobOf("ci.yml", "javascript");
+    const audit = steps[stepRunning(steps, "node build/audit.js")];
+    assert.deepEqual(commandsOf(audit), ["node build/audit.js --changed"]);
+    assert.equal(audit.if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
+    assert.equal(steps.find((step) => step.uses?.startsWith("actions/checkout@")).with["fetch-depth"], 2, "without its first parent, the audit cannot tell what the pull request changes");
+
+    const release = jobOf("release.yml", "prepare").steps;
+    const module = release[stepRunning(release, "node build/audit.js")];
+    assert.deepEqual(commandsOf(module), ['node build/audit.js "modules/$MODULE"']);
+    assert.equal(module.env.MODULE, "${{ steps.tag.outputs.module }}");
+    assert.equal(module.if, undefined, "the release can skip the audit");
+    assert.equal(module["continue-on-error"], undefined, "the release goes on with a known weakness");
+
+    assert.equal(workflow("audit.yml").on.schedule.length, 1);
+    const daily = jobOf("audit.yml", "audit");
+    assert.deepEqual(daily.permissions, { contents: "read", issues: "write" });
+    assert.ok(stepRunning(daily.steps, "node build/audit.js --all --issue ") !== -1, "the daily run does not audit every lock file");
+});
+
+// One issue: opened, kept current, closed. Run with a stand-in for gh that writes down what it is asked
+test("the daily audit keeps one issue: it opens it, brings it up to date and closes it", () => {
+    const { steps } = jobOf("audit.yml", "audit");
+    const step = steps[stepRunning(steps, 'text="$RUNNER_TEMP/issue.md"')];
+    const calls = (text, open) => {
+        const folder = mkdtempSync(join(tmpdir(), "audit-"));
+        try {
+            writeFileSync(join(folder, "issue.md"), text);
+            writeFileSync(join(folder, "gh"), `#!/bin/sh\ncase "$*" in *"list --state open --author github-actions[bot] "*) echo "${open}";; *) echo "$*" >> "${folder}/calls";; esac\n`, { mode: 0o755 });
+            writeFileSync(join(folder, "calls"), "");
+            const run = spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env: { PATH: `${folder}:${process.env.PATH}`, RUNNER_TEMP: folder, TITLE: step.env.TITLE } });
+            assert.equal(run.status, 0, run.stderr);
+            return readFileSync(join(folder, "calls"), "utf8").replaceAll(folder, "").trim();
+        } finally {
+            rmSync(folder, { recursive: true, force: true });
+        }
+    };
+    assert.equal(calls("found", ""), "issue create --title Packages to update --label dependencies --body-file /issue.md");
+    assert.equal(calls("found", "12"), "issue edit 12 --body-file /issue.md");
+    assert.equal(calls("", "12"), "issue close 12");
+    assert.equal(calls("", ""), "");
 });
 
 // a newer push replaces the run of a pull request; a run of main always finishes, because a release
