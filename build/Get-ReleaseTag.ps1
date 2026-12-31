@@ -9,10 +9,11 @@
     its CHANGELOG. The version alone does not tell: a new module can stand on main with it long before
     its first release. What it added is read from its own branch, since the commit on main can hold another
     release that came in meanwhile. So the branch's commits must be there: fetch refs/pull/<number>/head first.
+    A release can bring one module, a component module with its showcase app, or any others together.
     It stops when anything does not fit, since a tag starts a publication: the branch must name one of
-    the released modules with its version, only its showcase app or component module may come with it and
-    neither may be left without its tag, a module's version and its newest dated section must agree, and a
-    tag that is there already must be on this commit.
+    the released modules with its version, a module's version and its newest dated section must agree, and
+    a tag that is there already must be on this commit. A second attempt (-again) must leave no other
+    module without its tag.
 .PARAMETER Commit
     The newest commit the pull request brought to main.
 .PARAMETER PullHead
@@ -97,14 +98,11 @@ if (-not $named) {
 
 $sha = Invoke-Git 'rev-parse', "$Commit^{commit}"
 $known = @(Invoke-Git 'tag', '--list')
-$component = @($named)[0] -replace '\.Demo$'
-$pair = $component, "$component.Demo" | Where-Object { $now[$_].Dated }
-$foreign = $released | Where-Object { $_ -notin $pair }
-if ($foreign) { throw ('{0} also brought a release of {1}. Push the tags by hand if it is meant to.' -f $Branch, ($foreign -join ', ')) }
-$forgotten = $pair | Where-Object {
-    $_ -notin $released -and ($now[$_].Version -ne $now[$_].Dated -or ('{0}-v{1}' -f $_, $now[$_].Dated) -cnotin $known)
+# a second attempt can bring only a part of the release: the rest would stay without a tag unnoticed
+$forgotten = $now.Keys | Sort-Object | Where-Object { $_ -notin $released -and $now[$_].Dated -and ('{0}-v{1}' -f $_, $now[$_].Dated) -cnotin $known }
+if ($forgotten -and $Branch -match '-again\d*$') {
+    throw ('No tag for the newest version of {0}, and {1} did not bring it. If it belongs to this release, push its tags by hand. If its own release still runs, run this again after it.' -f ($forgotten -join ', '), $Branch)
 }
-if ($forgotten) { throw ('{0} has no tag for its newest version, and {1} did not bring it. Finish both, then push the tags by hand.' -f ($forgotten -join ', '), $Branch) }
 $missing = foreach ($module in $released) {
     $tag = '{0}-v{1}' -f $module, $now[$module].Version
     # what release.yml takes as a tag

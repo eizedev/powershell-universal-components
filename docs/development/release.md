@@ -15,10 +15,11 @@ followed by a pivot module release that pins the new pivotkit versions.
 ### 1. The release pull request
 
 A maintainer collects the changes of a release on a local branch `release/<Module>-x.y.z`, one commit
-per change, and has the finished branch reviewed as a whole. It can hold a component module and its
-showcase app. After the walk of step 2 it goes up as one draft pull request; a later fix is a commit
-of its own. When the branch conflicts with `main`, the maintainer builds it anew on `main` and opens a
-new pull request from `release/<Module>-x.y.z-again`. A contributor's pull request is merged by itself and does not wait for a release.
+per change, and has the finished branch reviewed as a whole. It can bring one module, a component module
+with its showcase app, or several others together, and has the name of one of them. After the walk of
+step 2 it goes up as one draft pull request; a later fix is a commit of its own. When the branch
+conflicts with `main`, the maintainer builds it anew on `main` and opens a new pull request from
+`release/<Module>-x.y.z-again`. A contributor's pull request is merged by itself and does not wait for a release.
 
 The branch also prepares the version:
 
@@ -73,14 +74,15 @@ the name of its branch. A module counts as released when the pull request added 
 version to its CHANGELOG.
 
 When that workflow is switched off, or stops and the release is right, push the tags by hand after CI has
-passed:
+passed, one at a time, since GitHub starts no release run when more than three arrive at once:
 
 ```bash
 git tag <Module>-vx.y.z <release commit> && git push origin <Module>-vx.y.z
 ```
 
 **A fix after the merge**, because CI cannot pass or something is found before the approval, goes up from
-`release/<Module>-x.y.z-again`. The tags then belong on the newest commit of that pull request:
+`release/<Module>-x.y.z-again`, with the module and version of the first branch. The tags then belong on
+the newest commit of that pull request. The workflow stops when this one leaves another module without its tag:
 
 1. A version that is in the gallery already keeps its tag, and its fix is a new patch version in a
    release of its own. The steps below are for the other modules of the release.
