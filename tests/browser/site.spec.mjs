@@ -229,12 +229,16 @@ test("Reference: a placeholder of the help, such as <Name>, is text and no HTML 
 
 // Zensical's instant navigation swaps the page without a reload and removes the <style> elements a
 // script added to <head>; the components' chunks are loaded only once
-async function switchPage(page, href) {
+async function leaveTo(page, href) {
     const old = await page.locator(".psu-example").first().elementHandle();
     await page.locator(`nav.md-nav a[href$="${href}"]`).first().click();
     await page.waitForURL(`**/${href}`);
     // the address can change before the content: wait until the old page's examples are gone
     await page.waitForFunction((el) => !el.isConnected, old);
+}
+
+async function switchPage(page, href) {
+    await leaveTo(page, href);
     return examplesRendered(page);
 }
 
@@ -259,7 +263,9 @@ test("Event calendar, Perspective and Survey keep their styles when the site swi
     expect(await page.locator(".udsv").first().evaluate((form) => getComputedStyle(form).getPropertyValue("--udsv-accent").trim())).not.toBe("");
     // Perspective's themes name the viewer's theme in a property of their own
     await openPage(page, "/perspective/");
-    await switchPage(page, "perspective/view/");
+    // a chart can stay empty after such a switch (#795), so this waits only for the first view, a table
+    await leaveTo(page, "perspective/view/");
+    await expect(page.locator("perspective-viewer").first().locator("perspective-viewer-datagrid td").first()).toBeVisible({ timeout: 30000 });
     const themeName = page.locator("perspective-viewer").first().evaluate((v) => getComputedStyle(v).getPropertyValue("--psp-theme-name"));
     expect(await themeName).not.toBe("");
     expect(errors).toEqual([]);
