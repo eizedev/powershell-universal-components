@@ -480,6 +480,13 @@ function seenFill(fill, background, colorTool) {
     return drawn ? blend(colorTool.stringify(drawn.slice(0, 3), "rgb"), background, drawn[3]) : undefined;
 }
 
+// textOn: the darker or the lighter text token, whichever contrasts more with a fill; lift: a colour made
+// lighter as ECharts does. Without the library, both read hex and rgb() only
+function fillTools(background, theme, echarts) {
+    const read = echarts ? (fill) => seenFill(fill, background, echarts.color) : (fill) => fill;
+    return { textOn: (fill) => contrastingText(read(fill), theme.fillTextDark, theme.fillTextLight), lift: echarts ? echarts.color.lift : lighten };
+}
+
 /*
  * The place in `inks` (dark, light, black, white) of the text colour for a cell: the better one of the first
  * two, and on a fill between them, where neither reaches 4.5:1, black or white. fill: as ECharts drew it,
@@ -580,8 +587,7 @@ function treeLabels(s, colors, textOn, lift) {
 export function insideLabelColors(option, palette, text, background, theme = chartColors("light", undefined, undefined, {}), echarts = undefined) {
     const colors = Array.isArray(option && option.color) && option.color.length ? option.color : palette;
     if (!option || !Array.isArray(colors) || !colors.length) return option;
-    // the darker or the lighter text token, whichever contrasts more with the fill
-    const textOn = (fill) => contrastingText(echarts ? seenFill(fill, background, echarts.color) : fill, theme.fillTextDark, theme.fillTextLight);
+    const { textOn, lift } = fillTools(background, theme, echarts);
     let changed = false;
     // ECharts gives a series the palette colour of its name, in the order the names first appear, so
     // series of the same name (one per -Facet cell) share a colour; a series without a name gets its own
@@ -627,7 +633,7 @@ export function insideLabelColors(option, palette, text, background, theme = cha
                 })
             };
         }
-        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn, echarts ? echarts.color.lift : lighten);
+        const labelled = s.type === "heatmap" ? cellLabels(s, theme, background, echarts) : treeLabels(s, colors, textOn, lift);
         changed = changed || labelled !== s;
         return labelled;
     });
