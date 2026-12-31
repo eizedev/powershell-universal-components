@@ -1415,8 +1415,8 @@ async function signIn(browser, who) {
         await page.locator("input[type=text]:visible, input:not([type]):visible").first().fill(who.user);
         const password = page.locator("input[type=password]:visible").first();
         await password.fill(who.password);
-        // Enter sends the form wherever its button is: a click in Firefox once left the page as it was, with the form
-        // filled in. A form that is not sent fails here, a sign-in PSU refuses fails at the report below
+        // Enter sends the form wherever its button is: a click in Firefox once left the page as it was, with the
+        // form filled in. A form that is not sent fails here, and a sign-in PSU refuses in the lines after it
         await Promise.all([
             page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.includes("/signin/"), { timeout: 30000 }),
             password.press("Enter")
