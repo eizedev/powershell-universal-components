@@ -158,6 +158,7 @@ nav = [
   { "Development" = [
     { "Build and test" = "development/index.md" },
     { "Module standard" = "development/module-standard.md" },
+    { "The shared look" = "development/shared-look.md" },
     { "Releases" = "development/release.md" },
     { "A pivotkit change on PSU" = "development/pivotkit-changes.md" },
     { "Decisions" = "decisions/index.md" },

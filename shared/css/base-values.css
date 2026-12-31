@@ -18,10 +18,15 @@
     --psu-default-muted: rgba(0, 0, 0, 0.62);
     --psu-default-border: #e0e0e0;
     --psu-default-border-strong: #c4c4c4;
-    --psu-default-accent: #1976d2;
+    /* the edge of a text field or a select, which needs 3:1; the borders above are for frames */
+    --psu-default-border-field: #808080;
+    --psu-default-accent: #176bc4;
     /* text and icons on an accent fill, such as the active view */
     --psu-default-on-accent: #ffffff;
     --psu-default-danger: #c62828;
+    /* orange and green as text or as a symbol on a tint of themselves; status-* and type-* are for areas */
+    --psu-default-orange-text: #9a5700;
+    --psu-default-green-text: #0b785c;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     /* the colours of entry types, by position. The first eight stay apart in both modes, also with a colour
        vision deficiency: tests/js/base-values.test.js measures it */
@@ -37,12 +42,19 @@
     --psu-default-type-10: #688ca0;
     --psu-default-type-11: #74347a;
     --psu-default-type-12: #979653;
+    /* dark text on a fill of these colours; white is the light one. One of the two reaches 4.5:1 on every type */
+    --psu-default-on-fill: #1a1d23;
     /* an amount, from few to many, for heatmaps and coloured table cells. A component that mixes them into its
        surface, under text, stops at the third: the fourth is too strong or too pale there */
     --psu-default-amount-1: #e6eff8;
     --psu-default-amount-2: #8bb8de;
     --psu-default-amount-3: #1771be;
     --psu-default-amount-4: #0c3a63;
+    /* two directions, such as a temperature: blue over a neutral middle to orange or red */
+    --psu-default-direction-blue: #1771be;
+    --psu-default-direction-middle: #e4e6e9;
+    --psu-default-direction-orange: #d97d00;
+    --psu-default-direction-red: #c8372d;
     /* good, warning and bad as fills and lines, always beside text or a symbol. Text about an error takes danger,
        which has the contrast for it */
     --psu-default-status-good: #157554;
@@ -52,16 +64,25 @@
     --psu-default-font-size: max(14px, 1em);
     --psu-default-font-size-small: 13px;
     --psu-default-font-size-title: 18px;
+    /* a component up to 520 px wide: its text, text in a dense drawing such as a tree or a gauge, its title */
+    --psu-default-font-size-narrow: 12px;
+    --psu-default-font-size-dense: 11px;
+    --psu-default-font-size-title-narrow: 16px;
     --psu-default-line-height: 1.5;
     --psu-default-weight-strong: 600;
     --psu-default-radius: 8px;
     --psu-default-radius-small: 4px;
     /* chips, lighter than the buttons */
     --psu-default-filter-radius: 999px;
+    /* the steps of every distance: 2, 4, 6, 8, 12, 16, 24 and 32 px */
+    --psu-default-space-hairline: 2px;
+    --psu-default-space-tight: 6px;
     --psu-default-space-1: 4px;
     --psu-default-space-2: 8px;
     --psu-default-space-3: 12px;
     --psu-default-space-4: 16px;
+    --psu-default-space-5: 24px;
+    --psu-default-space-6: 32px;
     --psu-default-control-height: 36px;
     --psu-default-touch-size: 44px;
     --psu-default-icon-size: 16px;
@@ -91,9 +112,12 @@
     --psu-default-muted: rgba(255, 255, 255, 0.64);
     --psu-default-border: #3a3a3a;
     --psu-default-border-strong: #535353;
+    --psu-default-border-field: #858585;
     --psu-default-accent: #90caf9;
     --psu-default-on-accent: #0b1a2b;
     --psu-default-danger: #ef9a9a;
+    --psu-default-orange-text: #ffbc82;
+    --psu-default-green-text: #2fb08c;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     --psu-default-type-1: #71b7ff;
     --psu-default-type-2: #ffbc82;
@@ -111,6 +135,10 @@
     --psu-default-amount-2: #2f5f8c;
     --psu-default-amount-3: #4c93d6;
     --psu-default-amount-4: #a9d3ff;
+    --psu-default-direction-blue: #4c93d6;
+    --psu-default-direction-middle: #3a3d42;
+    --psu-default-direction-orange: #f09a3e;
+    --psu-default-direction-red: #e8605a;
     --psu-default-status-good: #31bf6a;
     --psu-default-status-warning: #fb8c00;
     --psu-default-status-bad: #e53935;

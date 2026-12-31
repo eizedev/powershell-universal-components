@@ -7,6 +7,7 @@ All notable changes to PowerShellUniversal.Component.Media. Format:
 
 ### Changed
 
+- The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
 - Corners are 8 instead of 4 pixels round and small text is 13 instead of 12 pixels, as in the other modules. Lines of text stand slightly further apart.
 - Body text grows with an app that sets a larger font.
 - The code behind `-Labels` is shared with the event calendar and the Gantt module; nothing changes for apps ([#644](https://github.com/eizedev/powershell-universal-components/issues/644)).

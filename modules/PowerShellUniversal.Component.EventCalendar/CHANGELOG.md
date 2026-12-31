@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+### Changed
+
+- The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
+
 ## [0.1.2] - 2026-12-31
 
 ### Added

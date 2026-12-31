@@ -57,7 +57,9 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   format resolver; a module that uses it pins `fflate` in its own `package.json`). Compiled into each module's bundle; never a runtime dependency between modules.
   Text contrast on fills serves only the ECharts module and lives in its `Components/`.
 - `shared/css/base-values.css` - the default look the modules share, light and dark. `node build/base-values.js` writes it into the
-  stylesheets that have the block for it; run it after a change ([module standard](docs/development/module-standard.md#5-it-fits-the-app)).
+  stylesheets that have the block for it; run it after a change. `npm run standard` fails for a default that is none of these
+  values, so a change to this file changes the standard and needs a maintainer ([The shared look](docs/development/shared-look.md)). A correction
+  in one module that holds for all of them goes into the standard in the same change; one that holds only there is an exception with its reason.
 - `shared/powershell/` - PowerShell used by several modules (data conversion with its C# converter in
   `RowConverter.cs`, asset registration, compiling a `.cs` file under a versioned type name), one
   function per file. `build/Copy-SharedCode.ps1` copies it with the `.cs` files into each built module's

@@ -161,7 +161,7 @@ A colour a reader picks in Chart settings wins, and other names keep the colour 
 
 ## Where the report differs from the other modules
 
-The modules share [rules for colours](../development/module-standard.md#5-it-fits-the-app). The report differs here:
+The modules share [rules for colours](../development/shared-look.md#colours). The report differs here:
 
 | Where | What differs | Why |
 | --- | --- | --- |
