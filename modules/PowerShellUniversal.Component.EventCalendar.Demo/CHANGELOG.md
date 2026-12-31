@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Fixed
 
 - The components show English texts and formats in every browser, like the rest of the app ([#614](https://github.com/eizedev/powershell-universal-components/issues/614)).
@@ -31,7 +33,8 @@ All notable changes to PowerShellUniversal.Component.EventCalendar.Demo. Format:
 
 - `New-UDEventCalendarShowcase`: an app with operations, team and rooms pages and generated data ([#440](https://github.com/eizedev/powershell-universal-components/issues/440)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.2...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.3...HEAD
+[0.1.3]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.2...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.3
 [0.1.2]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.2
 [0.1.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0...PowerShellUniversal.Component.EventCalendar.Demo-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.EventCalendar.Demo-v0.1.0

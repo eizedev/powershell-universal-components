@@ -94,6 +94,7 @@ one for dark. It works as in the [charts](../echarts/themes.md#fixed-colours-per
 - Give every type of the calendar a colour there. A type without one keeps the colour of its position,
   which can be the same as a colour of the map.
 - Names match without regard to case. A name that no type has gives a warning.
+- With `-LoadEvents`, give `-Types` too: the calendar takes no types from events that arrive later.
 - A colour name the browser does not know leaves the type the colour of its position.
 - A colour in `-ColorMap` wins over the properties on this page.
 

@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
 ### Added
 
 - `-ColorScale Blue`, `BlueOrange` or `BlueRed` sets the colours of a heatmap or calendar.
@@ -317,7 +319,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - Labels inside funnel stages, pie slices, treemap tiles and sunburst rings take dark or white text,
   whichever contrasts more with the fill, so they stay readable on palettes with dark and light colours.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.0...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.1...HEAD
+[0.6.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.6.0...PowerShellUniversal.Component.ECharts-v0.6.1
 [0.6.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.1...PowerShellUniversal.Component.ECharts-v0.6.0
 [0.5.1]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.5.0...PowerShellUniversal.Component.ECharts-v0.5.1
 [0.5.0]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.ECharts-v0.4.0...PowerShellUniversal.Component.ECharts-v0.5.0
