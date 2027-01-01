@@ -14,6 +14,7 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 - The text at a line from `-MarkLine`, such as a target or an average, can be read over bars and other lines.
 - `-Type gantt`: after a click, `$EventData.value` starts with the name of the lane instead of a date in 1970.
 - `-Type candlestick`: the volume bars start at zero, so the smallest one is no longer missing.
+- Excel export: in a column of type `boolean`, the texts `False` and `0` become FALSE instead of TRUE. Texts other than true, false and numbers stay text.
 - `-Type matrix`: in a narrow chart, the last value of a cell stands above its line, so the line has the whole width of the cell.
 - `-Type calendar`: with several years, a year with only a few days has weeks as wide as those of the other years, instead of filling the width.
 

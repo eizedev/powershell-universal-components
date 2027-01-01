@@ -93,6 +93,16 @@ function numberOf(value, column) {
     return Number.isFinite(n) ? n : null;
 }
 
+/** The value as true or false for a column of booleans, or null when it stays text. A type the app names also takes texts and numbers. */
+function booleanOf(value, column) {
+    if (typeof value === "boolean") return value;
+    if (column.guessed) return null;
+    const text = String(value).trim().toLowerCase();
+    if (text === "true" || text === "false") return text === "true";
+    const n = numberOf(value, column);
+    return n === null ? null : n !== 0;
+}
+
 /** The decimal mark a locale writes with Latin digits, the only ones a CSV's numbers have. */
 function decimalMark(locale) {
     const part = new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(1.5).find((p) => p.type === "decimal");
@@ -241,11 +251,12 @@ function stylesXml(currencies) {
 
 function cellXml(ref, value, column) {
     const { type, style, guessed } = column;
+    const truth = type === "boolean" ? booleanOf(value, column) : null;
     if (value === null || value === undefined || value === "") {
         return "";
     }
-    if (type === "boolean" && (!guessed || typeof value === "boolean")) {
-        return `<c r="${ref}" t="b"><v>${value ? 1 : 0}</v></c>`;
+    if (truth !== null) {
+        return `<c r="${ref}" t="b"><v>${truth ? 1 : 0}</v></c>`;
     }
     if (DATE_TYPES.includes(type)) {
         const serial = guessed && typeof value === "number" ? null : excelDate(value);
