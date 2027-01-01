@@ -215,13 +215,15 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
                     # ends on the newest ticket's day, not today: the data ends yesterday and stays in
                     # $Cache: for days, so counting up to today would show days without data as zeros
                     $lastDay = ($tickets.Created | Measure-Object -Maximum).Maximum.Date
+                    # counted once for all days: a search through every ticket per day takes seconds
+                    $opened = @{}
+                    foreach ($ticket in $tickets) { $opened[$ticket.Created.Date] += 1 }
                     $perDay = foreach ($offset in 0..59) {
                         $now = $lastDay.AddDays(-59 + $offset)
-                        $before = $now.AddDays(-60)
                         [pscustomobject]@{
                             Day      = 'Day {0}' -f ($offset + 1)
-                            Current  = @($tickets | Where-Object { $_.Created.Date -eq $now }).Count
-                            Previous = @($tickets | Where-Object { $_.Created.Date -eq $before }).Count
+                            Current  = [int]$opened[$now]
+                            Previous = [int]$opened[$now.AddDays(-60)]
                         }
                     }
                     New-UDEChart -Locale en-GB -Data $perDay -Type line -X Day -Y Current, Previous -Smooth -Height 260px -MarkLine average `
@@ -948,12 +950,21 @@ New-UDApp -Title 'ECharts for PowerShell Universal' -Pages @(
         New-UDGrid -Container -Content {
             New-UDGrid -Item -ExtraSmallSize 12 -LargeSize 7 -Content {
                 New-UDCard -Title 'Coverage: share of assets each source knows (click a cell: lists the gaps, sets the Class filter in the table)' -Content {
+                    # counted in one pass over the assets, not once per class and source
+                    $due = @{}
+                    $known = @{}
+                    foreach ($asset in $assets) {
+                        foreach ($src in $asset.Expected) {
+                            $key = '{0}|{1}' -f $asset.Class, $src
+                            $due[$key] += 1
+                            if ($src -in $asset.Sources) { $known[$key] += 1 }
+                        }
+                    }
                     $coverage = foreach ($class in ($assets.Class | Select-Object -Unique)) {
-                        $ofClass = @($assets | Where-Object Class -EQ $class)
                         foreach ($src in $sourceNames) {
-                            $due = @($ofClass | Where-Object { $src -in $_.Expected })
-                            if ($due.Count) {
-                                [pscustomobject]@{ Source = $src; Class = $class; Coverage = [math]::Round(100 * @($due | Where-Object { $src -in $_.Sources }).Count / $due.Count, 1) }
+                            $key = "$class|$src"
+                            if ($due[$key]) {
+                                [pscustomobject]@{ Source = $src; Class = $class; Coverage = [math]::Round(100 * [int]$known[$key] / $due[$key], 1) }
                             }
                         }
                     }

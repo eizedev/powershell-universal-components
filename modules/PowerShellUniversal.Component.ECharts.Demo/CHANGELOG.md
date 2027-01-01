@@ -5,6 +5,10 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- The Ticket report and Data platform pages open faster: they count their rows once instead of once per day or source.
+
 ## [0.7.0] - 2026-12-31
 
 ### Changed
