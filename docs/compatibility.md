@@ -13,13 +13,13 @@ refuses to load on another version of PowerShell Universal (PSU). But nobody has
 | Module | Supported lines | Tested with |
 | --- | --- | --- |
 | Barcode | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
-| ECharts | 2026.3 and 2027.1 | 2026.3.5 and 2027.1.2 |
-| EventCalendar | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
+| ECharts | 2026.3 and 2027.1 | 2026.3.6 and 2027.1.2 |
+| EventCalendar | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.6 and 2027.1.2 |
 | Gantt | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
-| Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
-| Perspective | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.5 |
-| Pivot | 2026.3 and 2027.1 | 2026.3.5 and 2027.1.2 |
-| Survey | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.5 and 2027.1.2 |
+| Media | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.6 and 2027.1.2 |
+| Perspective | 2026.2 and 2026.3 | 2026.2.5 and 2026.3.6 |
+| Pivot | 2026.3 and 2027.1 | 2026.3.6 and 2027.1.2 |
+| Survey | 2026.2, 2026.3 and 2027.1 | 2026.2.5, 2026.3.6 and 2027.1.2 |
 | Tour | 2026.2 and 2027.1 | 2026.2.5 and 2027.1.2 |
 
 A line is the first two numbers of a version, such as 2026.3. The table holds for the newest release of each module, tested
@@ -35,8 +35,11 @@ From its next minor release on, a module supports the two lines that are newest 
 
 A demo module supports what its component module supports.
 
-Run the newest line that your modules support. The [security advisories](https://devolutions.net/security/advisories/)
-of Devolutions name the version that has the fix, which can be a newer line than yours.
+Run the newest line that all your modules support, in its newest version. The
+[release notes](https://devolutions.net/powershell-universal/release-notes/) of PSU list the security fixes of each
+version; the [security advisories](https://devolutions.net/security/advisories/) may name only the newest line.
+The fixes of [DEVO-2026-0052](https://devolutions.net/security/advisories/DEVO-2026-0052/) are in 2026.3.6 and 2027.1.1.
+For 2026.2 there is no version with them: leave that line as soon as your modules support a newer one.
 
 ## Everything else
 
