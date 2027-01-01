@@ -32,11 +32,13 @@ shows the `$EventData` it would send instead.
 | `-OnZoom` | `from`, `to`, `start`, `end` |
 | `-OnLegendChange` | `name`, `selected` |
 
-Pareto charts and `-Facet` cells fill some `-OnClick` keys their own way:
+Some charts fill `-OnClick` keys their own way:
 
 - `-Type pareto`: `dataIndex` is the rank, 0 for the largest bar, and `row` is the category's first
   row (with `-GroupBy`: of the category and group). A click on the cumulative share line sends its
   `value`, the share in percent, and no `row`.
+- `-Type gantt`: `value` holds the name of the lane, the start, the end and the label. Start and end are
+  milliseconds since 1970, so take the times from `row`. The same goes for the time of `-Type events` with a line per lane.
 - `-Facet`: `row` is the row behind the clicked item, so its `-Facet` column names the cell.
   `dataIndex` counts within the cell, `seriesIndex` across all cells, and `seriesName` is the same in
   every cell. The cells have no zoom and no range selection, so `-OnZoom` and `-OnSelect` do not fire.

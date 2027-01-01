@@ -12,6 +12,7 @@ import { insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
+import { clickValue, rangeValue } from "./eventValue.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
 import { defaultLocale, formatter } from "../../../shared/js/formatters.js";
@@ -95,24 +96,6 @@ function outerStyle(props, full, colors) {
     return full
         ? { ...Object.fromEntries(Object.entries(props.style || {}).filter(([name]) => name.startsWith("--"))), width: "100vw", height: "100vh", boxSizing: "border-box", padding: 16, background: colors.fullscreenBackground }
         : { ...(props.style || {}), width: props.width || (props.style && props.style.width) || "100%" };
-}
-
-/*
- * Values from ECharts events turned into something PowerShell can use: time axis values (epoch ms)
- * become ISO strings, category indices become the category names.
- */
-function axisValue(chart, axisIndex, value) {
-    const option = chart.getOption();
-    const axes = option.xAxis || [];
-    const axis = axes[axisIndex || 0] || {};
-    if (axis.type === "time" && typeof value === "number") {
-        return new Date(value).toISOString();
-    }
-    if (axis.type === "category" && Array.isArray(axis.data) && typeof value === "number") {
-        const item = axis.data[Math.max(0, Math.min(axis.data.length - 1, Math.round(value)))];
-        return item && typeof item === "object" ? item.value : item;
-    }
-    return value;
 }
 
 /*
@@ -304,7 +287,7 @@ export default function EChart(props) {
                 seriesIndex: p.seriesIndex,
                 dataIndex: p.dataIndex,
                 name: p.name,
-                value: Array.isArray(p.value) ? p.value.map((v, i) => (i === 0 ? axisValue(chart, 0, v) : v)) : p.value,
+                value: clickValue(chart.getOption(), p.seriesIndex, p.value),
                 row: pickColumns(rowOf(data, p), latest.current.eventColumns)
             };
             remember({ selected: payload });
@@ -318,7 +301,7 @@ export default function EChart(props) {
                 return;
             }
             const [a, b] = area.coordRange;
-            const payload = { from: axisValue(chart, 0, a), to: axisValue(chart, 0, b) };
+            const payload = rangeValue(chart.getOption(), a, b);
             remember({ range: payload });
             call("onSelect", payload);
         };
@@ -327,7 +310,7 @@ export default function EChart(props) {
             if (!dz) {
                 return;
             }
-            const payload = { from: axisValue(chart, 0, dz.startValue), to: axisValue(chart, 0, dz.endValue), start: dz.start, end: dz.end };
+            const payload = { ...rangeValue(chart.getOption(), dz.startValue, dz.endValue), start: dz.start, end: dz.end };
             remember({ zoom: payload });
             call("onZoom", payload);
         };
