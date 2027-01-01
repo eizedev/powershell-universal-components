@@ -438,6 +438,13 @@ test("sankey links and candlestick with volume", () => {
     assert.deepEqual(c.series[0].data[0].value, [1, 2, 0.5, 3]);
 });
 
+test("candlestick: the volume bars start at zero, the prices near the lowest one", () => {
+    const data = [1, 2, 3, 4, 5].map((i) => ({ date: `D${i}`, open: 10, close: 11, low: 9, high: 12, volume: 1000 + 100 * i }));
+    const scaled = (rows) => buildOption({ chartType: "candlestick", data: rows, x: "date" }, {}).yAxis.map((a) => a.scale);
+    assert.deepEqual(scaled(data), [true, false]);
+    assert.deepEqual([scaled(data.map((d) => ({ ...d, volume: undefined })).map((d) => JSON.parse(JSON.stringify(d))))].flat(), [true]);
+});
+
 test("candlestick writes an object on the x axis as text, so it is no style that loads an image", () => {
     const styled = { value: "Mon", textStyle: { backgroundColor: { image: "https://example.com/x.png" } } };
     const price = { open: 1, close: 2, low: 0.5, high: 3 };
