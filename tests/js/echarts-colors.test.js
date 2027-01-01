@@ -224,4 +224,10 @@ test("the text at a mark line has a ground in the colour of the surface that let
     assert.equal(ground("light", {}), "rgba(255,255,255,0.75)");
     assert.equal(ground("dark", {}), "rgba(42,42,42,0.75)");
     assert.equal(ground("light", {}, { markLine: { label: { backgroundColor: "transparent" } } }), "transparent", "the app's theme wins");
+    assert.equal(ground("light", {}, { markLine: { label: { color: "#eee" } } }), "rgba(26,29,35,0.75)", "light text of the app's theme");
+    const label = (own) => buildOption({ chartType: "bar", data: [{ m: "A", n: 1 }], x: "m", y: ["n"], markLine: [{ value: 1 }], options: { series: [{ markLine: { label: own } }] } }, {}).series[0].markLine.label;
+    assert.equal(label({ color: "#fff" }).backgroundColor, "rgba(26,29,35,0.75)", "white text of -Options");
+    assert.equal(label({ color: "white" }).backgroundColor, "transparent", "a name cannot be judged");
+    assert.equal(label({ color: "#fff", backgroundColor: "#123456" }).backgroundColor, "#123456");
+    assert.equal(label({ position: "end" }).backgroundColor, undefined, "the theme's ground stays");
 });

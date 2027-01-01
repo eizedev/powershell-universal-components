@@ -528,7 +528,12 @@ test("calendar: every year has weeks of the same width, also one with a single d
     const echarts = await import("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js");
     const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 1000, height: 420 });
     chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 1000, height: 420 }));
-    const weeks = [0, 1, 2].map((i) => chart.getModel().getComponent("calendar", i).coordinateSystem.getCellWidth());
+    const widths = () => [0, 1, 2].map((i) => chart.getModel().getComponent("calendar", i).coordinateSystem.getCellWidth());
+    const weeks = widths();
+    for (const own of [{ right: "5%" }, { left: "center", right: 20 }, { right: 300 }]) {
+        chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"], options: { calendar: own } }, { width: 1000, height: 420 }), true);
+        assert.ok(widths().every((week) => week > 0), `drawn with the app's own place ${JSON.stringify(own)}`);
+    }
     chart.dispose();
     assert.ok(weeks.every((week) => Math.abs(week - weeks[0]) < 0.1), `width of a week per year: ${weeks}`);
 });
@@ -546,6 +551,9 @@ test("matrix: the last value goes above its line where the cell is too narrow fo
     assert.ok(narrow.grid[0].right < wide.grid[0].right, "the line takes the room");
     assert.equal(at(330, {}, 130).series[0].endLabel.show, true, "rows too low for a value above the line");
     assert.equal(at(330, { cellType: "bar" }).matrix.body, undefined, "bars have no last value");
+    const long = (value, format = "currency:EUR") => at(330, { data: data.map((d) => ({ ...d, value })), format }).matrix.body;
+    assert.ok(long(127.5).data.every((cell) => textWidth(cell.value, long(127.5).label.fontSize) <= 330 / 6), "a long value is whole");
+    assert.equal(long(123456789, "percent").data.length, 0, "one that cannot be whole is left out");
     for (const options of [{ grid: { right: 30 } }, { series: [{ endLabel: { show: true } }] }, { matrix: { body: { data: [] } } }]) {
         assert.equal(at(330, { options }).series[0].endLabel.show, true, `the app's own ${Object.keys(options)} stays`);
     }

@@ -70,7 +70,7 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-muted` | secondary text (axis labels and names, subtitles) | secondary text, chart labels | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-axis` | axis lines and ticks | borders of controls and panels, chart axes | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-grid` | split lines | lines between table cells, chart grid lines | `-LightTheme`, `-DarkTheme` |
-| `--psu-chart-tooltip` | tooltip background | - | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-tooltip` | tooltip background, and the ground behind the text at a mark line | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-font-size` | the app's text size, which the sizes of a chart follow, see below | - | `-Options` |

@@ -17,5 +17,5 @@ export function sizedOption(option, rules, size, { tokens, theme, user }) {
     const narrow = rulesAt(rules, size.width).length > 0;
     const sized = sizeText(optionForWidth(option, rules, size.width), { narrow, size: tokens.fontSize, theme });
     const placed = fitTree(fitPlot(sized, size, user, chartSizes(tokens)), size, user, theme);
-    return fitNames(fitCells(alignVolume(fitMatrixValues(fitHeaders(fitCalendars(placed, size, user), size, user, theme), size, user)), size), size, user);
+    return fitNames(fitCells(alignVolume(fitMatrixValues(fitHeaders(fitCalendars(placed, size, user), size, user, theme), size, user, theme)), size), size, user);
 }

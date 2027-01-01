@@ -2,7 +2,7 @@ import { plotOf } from "./axisNames.js";
 import { wholeSize } from "./fonts.js";
 import { FONT_SIZES, SPACES } from "./look.js";
 import { isPlainObject } from "./optionParts.js";
-import { widest, wordsOf } from "./textWidth.js";
+import { textWidth, widest, wordsOf } from "./textWidth.js";
 
 /*
  * The values in the cells of a heatmap stand there at the largest size that fits, from the size of the other
@@ -53,26 +53,31 @@ export function fitHeaders(option, { width }, user, theme) {
 
 /*
  * The last value of each line in a matrix. It stands beside the line; where that leaves the line less room than
- * the value itself has, it goes above the line, which then takes the whole width of its cell.
+ * the value itself has, it goes above the line, which then takes the whole width of its cell. A value that does
+ * not fit whole in the smallest size is left out, since a cut number reads as another one; the tooltip has it.
+ * What the app set for these parts stays, in -Options (user) and in its theme.
  */
-export function fitMatrixValues(option, { width, height }, user) {
-    const { matrix, series } = option;
-    const own = user?.grid || user?.matrix?.body || list(user?.series).some((s) => s?.endLabel);
-    if (own || !matrix || !list(series).some((s) => s.endLabel?.show) || !(width > 0 && height > 0)) return option;
+export function fitMatrixValues(option, { width, height }, user, theme) {
+    const { matrix, grid } = option;
+    const own = user?.grid || user?.matrix?.body || theme?.matrix?.body || theme?.line?.endLabel || list(user?.series).some((s) => s?.endLabel);
+    if (own || !matrix || !(width > 0 && height > 0)) return option;
+    const lines = list(option.series).filter((s, i) => s.endLabel?.show && grid[i]);
     const sides = [matrix.left, matrix.right, matrix.top, matrix.bottom, matrix.x?.levelSize, matrix.y?.levelSize];
-    if (!sides.every(Number.isFinite)) return option;
+    if (!lines.length || !sides.every(Number.isFinite)) return option;
     const [left, right, top, bottom, head, names] = sides;
     const column = (width - left - right - names) / matrix.x.data.length;
     const row = (height - top - bottom - head) / matrix.y.data.length;
-    const normal = series[0].endLabel.fontSize ?? FONT_SIZES.small;
+    const normal = lines[0].endLabel.fontSize ?? FONT_SIZES.small;
     const above = normal + SPACES.normal;
     if (column - SPACES.tight - VALUE_ROOM >= VALUE_ROOM || row < 2 * above) return option;
-    const data = series.map((s, i) => ({ coord: option.grid[i].coord, value: s.endLabel.formatter() }));
-    const fontSize = Math.max(FONT_SIZES.cell, Math.min(normal, (column - SPACES.normal) / widest(data.map((cell) => cell.value), 1)));
+    const room = column - SPACES.half;
+    const data = option.series.flatMap((s, i) => (lines.includes(s) ? [{ coord: grid[i].coord, value: s.endLabel.formatter() }] : []));
+    const fontSize = Math.max(FONT_SIZES.cell, Math.min(normal, Math.floor(room / widest(data.map((cell) => cell.value), 1))));
+    const shown = data.filter((cell) => textWidth(cell.value, fontSize) <= room);
     return {
         ...option,
-        matrix: { ...matrix, body: { ...matrix.body, data, label: { position: "insideTop", distance: SPACES.half, fontSize, overflow: "truncate" } } },
-        grid: option.grid.map((cell) => ({ ...cell, right: SPACES.tight, top: above })),
-        series: series.map((s) => ({ ...s, endLabel: { ...s.endLabel, show: false } }))
+        matrix: { ...matrix, body: { ...matrix.body, data: shown, label: { position: "insideTop", distance: SPACES.half, fontSize, overflow: "none" } } },
+        grid: grid.map((cell) => ({ ...cell, right: SPACES.tight, top: above })),
+        series: option.series.map((s) => (lines.includes(s) ? { ...s, endLabel: { ...s.endLabel, show: false } } : s))
     };
 }

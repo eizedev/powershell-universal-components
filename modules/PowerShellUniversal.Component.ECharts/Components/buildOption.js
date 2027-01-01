@@ -6,12 +6,12 @@ import { nameValue, heatmap, calendar, boxplot, strip, histogram, waterfall } fr
 import { html, joinHtml, trusted } from "./html.js";
 import { FONT_SIZES } from "./look.js";
 import { sankey, graph, matrixChart, treeChart, gantt, treeDiagram, chord, parallel, themeRiver } from "./network.js";
-import { LARGE, CARTESIAN, list, mergeOptions, normalize } from "./optionParts.js";
+import { LARGE, CARTESIAN, groundLineLabels, list, mergeOptions, normalize } from "./optionParts.js";
 import { pareto } from "./pareto.js";
 import { candlestick, gauge, radar, polarChart, bump } from "./polar.js";
 import { compileTemplate, columnsTemplate } from "./template.js";
 import { textsFor } from "./texts.js";
-import { chartColors } from "./themes.js";
+import { chartColors, groundUnder } from "./themes.js";
 import { withColorScale } from "./colorScale.js";
 import { resolveTooltipMode } from "./tooltipMode.js";
 
@@ -203,6 +203,6 @@ export function buildOption(props, ctx = {}) {
         // an empty chart says so instead of showing bare axes
         option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: FONT_SIZES.normal, fill: colors.muted } };
     }
-    const merged = mergeOptions(normalize(option), props.options);
+    const merged = groundLineLabels(mergeOptions(normalize(option), props.options), (text) => groundUnder(text, colors.tooltip));
     return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors, option.visualMap) : merged;
 }

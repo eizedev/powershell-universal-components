@@ -5,7 +5,7 @@
 
 // text by its job. normal is the app's text size: --psu-chart-font-size replaces it, and all others keep
 // their ratio to it. Up to the narrow width a chart takes narrow, one that packs its names closely dense.
-// figure: the value in a gauge. cell: the smallest value in the cells of a heatmap, where all of them stay
+// figure: the value in a gauge. cell: the smallest value in the cells of a heatmap, where all of them stay, and of a matrix
 export const FONT_SIZES = Object.freeze({ normal: 14, small: 13, narrow: 12, dense: 11, title: 18, titleNarrow: 16, figure: 24, figureNarrow: 18, cell: 8 });
 
 // the distances between parts of a chart

@@ -3,7 +3,7 @@ import { FILL_TEXT } from "./fillText.js";
 import { RADII, SPACES } from "./look.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "../../../shared/js/colorMap.js";
-import { parseColor } from "./contrast.js";
+import { contrastRatio, parseColor, textOn } from "./contrast.js";
 import { fadeColors, rangeColors } from "./colorScale.js";
 
 /*
@@ -227,7 +227,7 @@ function themeFor(c, psu) {
         visualMap: { textStyle: { color: text } },
         calendar: { dayLabel: { color: c.muted }, monthLabel: { color: c.muted }, yearLabel: { color: c.muted }, itemStyle: { color: "transparent", borderColor: c.split }, splitLine: { lineStyle: { color: c.axis } } },
         // a line's label lies over bars and other lines: its ground keeps it readable and lets their values show through
-        markLine: { label: { color: text, backgroundColor: seeThrough(c.tooltip, 0.75), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
+        markLine: { label: { color: text, backgroundColor: groundUnder(text, c.tooltip), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
         markArea: { label: { color: text } },
         // labels outside a shape take the page's text colour, without the light outline ECharts draws
         pie: { label: { color: text, textBorderWidth: 0 } },
@@ -273,10 +273,16 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground, fontFamily: custom?.textStyle?.fontFamily || psuTheme?.fontFamily };
 }
 
-// a colour that lets what lies under it show through; one that cannot be read (a CSS name) stays as it is
-function seeThrough(color, opacity) {
-    const rgb = parseColor(color);
-    return rgb ? `rgba(${rgb.join(",")},${opacity})` : color;
+// the contrast small text needs with what it stands on (WCAG 2, AA)
+const READABLE = 4.5;
+
+// the ground of a label in `text`, which lets what lies under it show through: the surface's colour, or a dark or
+// light one where the text would not stand out on that; none for a text colour this cannot read (a CSS name)
+export function groundUnder(text, surface) {
+    const [own, below] = [parseColor(text), parseColor(surface)];
+    if (!own) return "transparent";
+    const ground = below && contrastRatio(own, below) >= READABLE ? below : parseColor(textOn(text));
+    return `rgba(${ground.join(",")},0.75)`;
 }
 
 // the visualMap of -LightTheme/-DarkTheme as the charts draw it
@@ -307,7 +313,10 @@ export function themeObject(mode, psuTheme, custom, tokens = {}) {
     const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
     if (!custom || typeof custom !== "object") return theme;
     const visualMap = drawnScale(custom);
-    return deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
+    const merged = deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
+    const own = custom.markLine?.label;
+    if (own?.color && own.backgroundColor === undefined) merged.markLine.label.backgroundColor = groundUnder(own.color, merged.tooltip.backgroundColor);
+    return merged;
 }
 
 // the tokens the theme is made of: colours and font size; the style groups (STYLE_TOKENS) style series
