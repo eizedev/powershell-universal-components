@@ -51,9 +51,11 @@ chart's data:
 
 - `.selected`: the last `-OnClick` `$EventData`, with its `row` (`-EventColumns` limits it).
 - `.range`: the last `-OnSelect` range, without rows. It is `$null` after the reader removes the selection with a click.
+  A parallel chart shows all lines again when a window opens, and its range is `$null` then.
 - `.zoom`: the last `-OnZoom` `$EventData`.
 
-Each one is `$null` until the reader has clicked, selected or zoomed.
+Each one is `$null` until the reader has clicked, selected or zoomed. Restore in the toolbox
+sets `.range` and `.zoom` back to `$null`. It does not run `-OnZoom` or `-OnSelect`.
 
 ### Click and range selection
 

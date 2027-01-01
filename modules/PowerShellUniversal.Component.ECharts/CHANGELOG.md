@@ -12,6 +12,9 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 ### Fixed
 
 - The text at a line from `-MarkLine`, such as a target or an average, can be read over bars and other lines.
+- A switch to lines, bars or a stack in the toolbox stays when a window opens, the theme changes or new rows come. Restore undoes it.
+- `Get-UDElement` still returns the last click, range and zoom of a chart after a window opened or the theme changed.
+  After Restore, range and zoom are `$null`. A parallel chart shows all lines again after a window, so its range is `$null` too.
 - `-Type gantt`: after a click, `$EventData.value` starts with the name of the lane instead of a date in 1970.
 - `-Type candlestick`: the volume bars start at zero, so the smallest one is no longer missing.
 - Excel export: in a column of type `boolean`, the texts `False` and `0` become FALSE instead of TRUE. Texts other than true, false and numbers stay text.

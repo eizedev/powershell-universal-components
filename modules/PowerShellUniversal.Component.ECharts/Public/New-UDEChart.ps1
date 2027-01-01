@@ -377,7 +377,8 @@ function New-UDEChart {
         Runs when a bar, point or slice is clicked. $EventData: seriesName, seriesIndex, dataIndex,
         name, value, row (the clicked data row, when the chart has fewer than 20000 points). For pareto
         dataIndex is the rank (0 for the largest bar) and row the category's first row (with -GroupBy:
-        of the category and group); the cumulative share line sends no row.
+        of the category and group); the cumulative share line sends no row. For gantt, take the times from
+        row: value holds the name of the lane, then start and end as milliseconds since 1970.
     .PARAMETER OnSelect
         Runs when a range is selected with -Brush. $EventData: from, to (ISO dates on a time axis,
         category names on a category axis, numbers otherwise). For parallel, after dragging along an

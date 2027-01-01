@@ -239,30 +239,6 @@ test("ECharts: an updated chart is the chart built fresh from the new rows, seri
     }
 });
 
-test("ECharts: the toolbox's line and bar switch is undone by the next update", needsEcharts, async () => {
-    const echarts = await import(echartsUrl);
-    const chart = chartOf(echarts);
-    const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
-    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
-    // what the switch sets (ECharts' toolbox/feature/MagicType.js): another type on each series, by its id
-    chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, type: "bar" })) });
-    assert.ok(chart.getOption().series.every((s) => s.type === "bar"));
-    draw(chart, buildOption({ ...props, data: minute(9, 1) }, {}));
-    assert.ok(chart.getOption().series.every((s) => s.type === "line"));
-});
-
-test("ECharts: the toolbox's stack switch is undone by the next update, as the tooltip expects", needsEcharts, async () => {
-    const echarts = await import(echartsUrl);
-    const chart = chartOf(echarts);
-    const props = { chartType: "line", x: "time", y: ["load"], groupBy: "team" };
-    draw(chart, buildOption({ ...props, data: minute(9) }, {}));
-    // what the switch sets (ECharts' toolbox/feature/MagicType.js): a stack on each series, by its id
-    chart.setOption({ series: chart.getModel().getSeries().map((s) => ({ id: s.id, stack: "__ec_magicType_stack__" })) });
-    assert.ok(chart.getOption().series.every((s) => s.stack));
-    draw(chart, buildOption({ ...props, data: minute(9, 1) }, {}));
-    assert.ok(chart.getOption().series.every((s) => !s.stack));
-});
-
 // #404 and #405: a chart that starts with -Data @() and then gets rows
 test("ECharts: a chart started without rows keeps no \"No data\" text and a view the theme switch can read", needsEcharts, async () => {
     const echarts = await import(echartsUrl);

@@ -1,16 +1,17 @@
 /*
  * What the reader did to a chart and a theme change must not undo: the zoom, the series hidden in the
- * legend and the brushed range. ECharts' setTheme builds the chart from its option again and drops
+ * legend, the brushed range and the toolbox's switch to line, bar or stack (typeSwitch.js). ECharts' setTheme builds the chart from its option again and drops
  * them, and PSU mounts the component again on the first light/dark switch after a page loads (the
  * hand-over below covers every remount of a chart with the same id in the same task). Both read the
  * view before and set it again afterwards, with silent actions, so no -OnZoom, -OnSelect or
- * -OnLegendChange fires. A toolbox switch to line, bar or stack is not kept: the option is set anew.
+ * -OnLegendChange fires.
  * The option itself is set here too (setOptionForWidth): which parts are replaced and which merged,
  * and when the view is set again because other width rules apply.
  */
 import { createHandOver } from "../../../shared/js/handOver.js";
 import { rulesAt } from "./responsive.js";
 import { withSeriesIds } from "./seriesIds.js";
+import { applySwitch, readSwitch, switchStays, takeSwitch } from "./typeSwitch.js";
 
 // the view of a living chart, or null when there is nothing to keep (also before its first option,
 // when ECharts has no model yet)
@@ -27,7 +28,8 @@ export function readView(chart) {
     const brushModel = model.getComponent("brush");
     // the range in data values and the grid it is drawn in; ECharts computes the pixels again
     const brush = ((brushModel && brushModel.areas) || []).map((a) => ({ brushType: a.brushType, coordRange: a.coordRange, panelId: a.panelId }));
-    return zoom.length || Object.keys(legend).length || brush.length ? { zoom, legend, brush } : null;
+    const switched = readSwitch(chart);
+    return zoom.length || Object.keys(legend).length || brush.length || switched ? { zoom, legend, brush, ...(switched && { switched }) } : null;
 }
 
 export function applyView(chart, view) {
@@ -35,6 +37,11 @@ export function applyView(chart, view) {
         return;
     }
     const silent = { silent: true };
+    // first: it draws the series again
+    if (view.switched) {
+        takeSwitch(chart, view.switched);
+        applySwitch(chart);
+    }
     if (view.zoom.length) {
         chart.dispatchAction({ type: "dataZoom", batch: view.zoom }, silent);
     }
@@ -88,6 +95,8 @@ function keepBranches(chart, option, source) {
  * legend and title sizes) that the option without them leaves out, and merged they would stay (#395).
  * dataZoom stays merged, so zoom and slider are kept.
  * `source`, the built option, tells a new width from new data (keepBranches).
+ * The reader's switch to line, bar or stack is set again on top (typeSwitch.js); the option alone is then not
+ * drawn first (lazyUpdate), so a live chart does not draw its lines in anew with every update.
  * `restyled` (another style of -Type events) draws anew: the other style's axes and zoom go entirely.
  */
 export function setOptionForWidth(chart, option, { width, rules = [], restyled = false, source }) {
@@ -97,8 +106,10 @@ export function setOptionForWidth(chart, option, { width, rules = [], restyled =
     drawnRules.set(chart, { applied, parts: partsOf(rules) });
     const view = anew && !restyled ? readView(chart) : null;
     const replaced = anew ? [...new Set([...REPLACED, ...before.parts, ...partsOf(rules)])] : REPLACED;
-    chart.setOption(withSeriesIds(keepBranches(chart, option, source)), restyled ? { notMerge: true } : { replaceMerge: replaced });
-    applyView(chart, view);
+    const switched = switchStays(chart, option);
+    chart.setOption(withSeriesIds(keepBranches(chart, option, source)), restyled ? { notMerge: true } : { replaceMerge: replaced, lazyUpdate: switched });
+    if (switched) applySwitch(chart);
+    applyView(chart, view && { ...view, switched: undefined });
 }
 
 // PSU's remount (handOver.js): PSU mounts the new chart before it sets the new data-theme, so both

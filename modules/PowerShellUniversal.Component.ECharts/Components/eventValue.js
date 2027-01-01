@@ -1,3 +1,5 @@
+import { pickColumns } from "../../../shared/js/columns.js";
+
 /*
  * Values from ECharts events turned into something PowerShell can use: a time (epoch ms) on a time axis
  * becomes an ISO string, the index of a category its name.
@@ -29,4 +31,19 @@ export function clickValue(option, seriesIndex, value) {
 export function rangeValue(option, from, to) {
     const axis = option.xAxis?.[0];
     return { from: axisValue(axis, from), to: axisValue(axis, to) };
+}
+
+// the data rows of the lines a parallel chart still shows after the reader dragged along an axis, and whether any is left out
+export function shownLines(chart, data, columns) {
+    const rows = [];
+    let filtered = false;
+    chart.getModel().eachSeriesByType("parallel", (series) => {
+        const raw = series.getRawData();
+        filtered = filtered || series.getRawIndicesByActiveState("inactive").length > 0;
+        series.getRawIndicesByActiveState("active").forEach((i) => {
+            const row = data[raw.getRawDataItem(i)?.rowIndex];
+            if (row) rows.push(pickColumns(row, columns));
+        });
+    });
+    return { filtered, rows };
 }

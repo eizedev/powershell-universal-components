@@ -96,6 +96,10 @@ test.describe("Get-UDElement on PSU", () => {
         await read.click();
         await expect(log).toContainText(/"zoom":\{/, { timeout: 15000 });
         for (const part of [/"from":"[A-Z][a-z]{2}"/, /"to":"[A-Z][a-z]{2}"/, /"start":[\d.eE+-]+/, /"end":[\d.eE+-]+/]) await expect(log).toContainText(part);
+        // Restore shows the whole chart again, so there is no zoom to return
+        await chart.evaluate((el) => [...el.querySelectorAll("div")].find((x) => x.echarts).echarts.dispatchAction({ type: "restore" }));
+        await read.click();
+        await expect(log).toContainText('"zoom":null', { timeout: 15000 });
         expect(errors).toEqual([]);
     });
 });

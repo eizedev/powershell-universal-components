@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { eventsForHeight } from "../../modules/PowerShellUniversal.Component.ECharts/Components/events.js";
-import { clickValue, rangeValue } from "../../modules/PowerShellUniversal.Component.ECharts/Components/eventValue.js";
+import { clickValue, rangeValue, shownLines } from "../../modules/PowerShellUniversal.Component.ECharts/Components/eventValue.js";
 
 const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/dist/echarts.esm.min.mjs", import.meta.url);
 const skip = existsSync(echartsUrl) ? false : "the ECharts module's packages are not installed";
@@ -47,4 +47,15 @@ test("a selected or zoomed range is ISO text on a time axis and names on a categ
     assert.deepEqual(rangeValue({ xAxis: [{ type: "time" }] }, ms(from), ms(to)), { from, to });
     assert.deepEqual(rangeValue({ xAxis: [{ type: "category", data: ["Mon", "Tue"] }] }, -0.4, 7), { from: "Mon", to: "Tue" });
     assert.deepEqual(rangeValue({}, 1, 2), { from: 1, to: 2 });
+});
+
+test("dragging along an axis of a parallel chart sends the rows of the lines still shown, in their columns", { skip }, () => {
+    const data = [{ Host: "a", Cpu: 10, Ram: 20 }, { Host: "b", Cpu: 50, Ram: 60 }, { Host: "c", Cpu: 90, Ram: 30 }];
+    const chart = echarts.init(null, undefined, { renderer: "svg", ssr: true, width: 700, height: 300 });
+    chart.setOption(buildOption({ chartType: "parallel", data, x: "Host", y: ["Cpu", "Ram"] }, {}));
+    assert.equal(shownLines(chart, data).filtered, false);
+    chart.dispatchAction({ type: "axisAreaSelect", parallelAxisId: chart.getModel().getComponent("parallelAxis", 0).id, intervals: [[40, 100]] });
+    chart.renderToSVGString();
+    assert.deepEqual(shownLines(chart, data, ["Host"]), { filtered: true, rows: [{ Host: "b" }, { Host: "c" }] });
+    chart.dispose();
 });
