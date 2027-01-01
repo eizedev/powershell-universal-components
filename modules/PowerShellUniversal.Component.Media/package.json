@@ -16,7 +16,7 @@
     "yet-another-react-lightbox": "3.33.2"
   },
   "devDependencies": {
-    "@babel/core": "8.1.5",
+    "@babel/core": "8.1.9",
     "@babel/preset-env": "8.1.5",
     "@babel/preset-react": "8.1.5",
     "babel-loader": "10.1.1",
