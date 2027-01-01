@@ -27,6 +27,7 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         assert.deepEqual(colors.palette, Array.from({ length: 12 }, (_, i) => shared[`type-${i + 1}`]));
         assert.deepEqual(colors.scales.blue, [1, 2, 3, 4].map((i) => shared[`amount-${i}`]), "an amount in the shared steps");
         assert.deepEqual([colors.rise, colors.fall], [shared["status-good"], shared["status-bad"]]);
+        assert.equal(colors.groundOpacity, Number(defaultsOf(BASE, ":root", "--psu-default-")["ground-opacity"]));
         assert.deepEqual([...colors.palette, colors.rise, colors.fall].filter((c) => contrast(rgba(c), rgba(card)) < 3), []);
     });
 
@@ -223,6 +224,8 @@ test("the text at a mark line has a ground in the colour of the surface that let
     const ground = (mode, tokens, custom) => themeObject(mode, undefined, custom, tokens).markLine.label.backgroundColor;
     assert.equal(ground("light", {}), "rgba(255,255,255,0.75)");
     assert.equal(ground("dark", {}), "rgba(42,42,42,0.75)");
+    const set = (value) => ground("light", readCssTokens((name) => (name === "--psu-chart-ground-opacity" ? value : "")));
+    assert.deepEqual([set("0.5"), set("0"), set("2")], ["rgba(255,255,255,0.5)", "rgba(255,255,255,0)", "rgba(255,255,255,0.75)"], "the app's token, when it is valid");
     assert.equal(ground("light", {}, { markLine: { label: { backgroundColor: "transparent" } } }), "transparent", "the app's theme wins");
     assert.equal(ground("light", {}, { markLine: { label: { color: "#eee" } } }), "rgba(26,29,35,0.75)", "light text of the app's theme");
     const label = (own, props) => buildOption({ ...props, chartType: "bar", data: [{ m: "A", n: 1 }], x: "m", y: ["n"], markLine: [{ value: 1 }], options: { series: [{ markLine: { label: own } }] } }, {}).series[0].markLine.label;

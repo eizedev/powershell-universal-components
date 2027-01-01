@@ -18,8 +18,8 @@ import { fadeColors, rangeColors } from "./colorScale.js";
  */
 
 // the same in both modes: text on fills (the darker and the lighter choice, contrast.js), the shade behind
-// bands, mark areas and axis breaks
-const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)" };
+// bands, mark areas and axis breaks, and how much the ground behind a text in the drawing covers (shared/css/base-values.css)
+const BOTH = { groundOpacity: 0.75, fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)" };
 /*
  * palette: the row of colours all modules share (shared/css/base-values.css, in its order; a test compares them).
  * rise and fall: good and bad, for waterfall steps. scales (-ColorScale): blue from few to many, which the
@@ -137,7 +137,8 @@ export function readCssTokens(read) {
     const out = {};
     for (const [key, name] of Object.entries(CHART_TOKENS)) {
         const v = read(name);
-        if (v) out[key] = v;
+        const valid = v && key === "groundOpacity" ? opacity(v) : v;
+        if (valid || valid === 0) out[key] = valid;
     }
     // --psu-chart-N replaces the N-th series colour only; positions without a property keep theirs
     const palette = [];
@@ -227,7 +228,7 @@ function themeFor(c, psu) {
         visualMap: { textStyle: { color: text } },
         calendar: { dayLabel: { color: c.muted }, monthLabel: { color: c.muted }, yearLabel: { color: c.muted }, itemStyle: { color: "transparent", borderColor: c.split }, splitLine: { lineStyle: { color: c.axis } } },
         // a line's label lies over bars and other lines: its ground keeps it readable and lets their values show through
-        markLine: { label: { color: text, backgroundColor: groundUnder(text, c.tooltip), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
+        markLine: { label: { color: text, backgroundColor: groundUnder(text, c.tooltip, c.groundOpacity), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
         markArea: { label: { color: text } },
         // labels outside a shape take the page's text colour, without the light outline ECharts draws
         pie: { label: { color: text, textBorderWidth: 0 } },
@@ -280,12 +281,12 @@ const NAMED = { white: FILL_TEXT.light, black: FILL_TEXT.dark };
 
 // the ground of a label in `text`, which lets what lies under it show through: the surface's colour, or a dark or
 // light one where the text would not stand out on that
-export function groundUnder(text, surface) {
+export function groundUnder(text, surface, opacity) {
     const ink = NAMED[String(text).toLowerCase()] ?? text;
     const [own, below] = [parseColor(ink), parseColor(surface)];
     const ground = below && (!own || contrastRatio(own, below) >= READABLE) ? below : parseColor(textOn(ink));
     if (!ground) return "transparent";
-    return `rgba(${ground.join(",")},0.75)`;
+    return `rgba(${ground.join(",")},${opacity})`;
 }
 
 // the visualMap of -LightTheme/-DarkTheme as the charts draw it
@@ -313,12 +314,13 @@ function scalesOf(scales, custom, tokens) {
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
  */
 export function themeObject(mode, psuTheme, custom, tokens = {}) {
-    const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
+    const colors = chartColors(mode, psuTheme, undefined, tokens);
+    const theme = themeFor(colors, psuTheme);
     if (!custom || typeof custom !== "object") return theme;
     const visualMap = drawnScale(custom);
     const merged = deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
     const own = custom.markLine?.label;
-    if (own?.color && own.backgroundColor === undefined) merged.markLine.label.backgroundColor = groundUnder(own.color, merged.tooltip.backgroundColor);
+    if (own?.color && own.backgroundColor === undefined) merged.markLine.label.backgroundColor = groundUnder(own.color, merged.tooltip.backgroundColor, colors.groundOpacity);
     return merged;
 }
 

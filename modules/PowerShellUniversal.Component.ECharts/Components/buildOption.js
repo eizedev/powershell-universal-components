@@ -150,7 +150,7 @@ export const CHART_TYPES = [...CARTESIAN, ...Object.keys(BUILDERS)];
 
 // a ground for the texts at mark lines that -Options colours, unless the app's theme sets one
 function withLineGrounds(option, theme, colors) {
-    return theme?.markLine?.label?.backgroundColor ? option : groundLineLabels(option, (text) => groundUnder(text, colors.tooltip));
+    return theme?.markLine?.label?.backgroundColor ? option : groundLineLabels(option, (text) => groundUnder(text, colors.tooltip, colors.groundOpacity));
 }
 
 /*

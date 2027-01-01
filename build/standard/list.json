@@ -75,6 +75,8 @@
             "fixed-value: symbolSize: 8": 2,
             "fixed-value: symbolSize: 9": 1,
             "fixed-value: text: 400px": 1,
+            "hidden-value: borderWidth: 1.5": 1,
+            "hidden-value: opacity: 0.25": 1,
             "off-standard: BOTH.shade: rgba(128, 128, 128, 0.14)": 1,
             "off-standard: BOTH.shadeBorder: rgba(128, 128, 128, 0.35)": 1,
             "off-standard: EXTREMES: #000000": 1,
@@ -188,6 +190,7 @@
     },
     "rules": [
         "fixed-value",
+        "hidden-value",
         "off-standard",
         "page-tokens",
         "parameters"

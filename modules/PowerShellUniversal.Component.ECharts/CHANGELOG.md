@@ -5,9 +5,13 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `--psu-chart-ground-opacity` sets how much the ground behind the text at a line covers.
+
 ### Fixed
 
-- The text at a line from `-MarkLine`, such as a target or an average, can be read where bars or other lines lie under it.
+- The text at a line from `-MarkLine`, such as a target or an average, can be read over bars and other lines.
 - `-Type matrix`: in a narrow chart, the last value of a cell stands above its line, so the line has the whole width of the cell.
 - `-Type calendar`: with several years, a year with only a few days has weeks as wide as those of the other years, instead of filling the width.
 

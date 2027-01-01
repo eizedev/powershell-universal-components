@@ -182,16 +182,18 @@ Set a rule to `done` only after you looked at the built component.
 `npm run standard` reads the code of every module and prints each gap with its file and line.
 `npm run standard -- Gantt` shows one module. It finds:
 
-- fixed design values in code and stylesheets, outside the tokens' defaults
-- a default for a colour, a text size, a corner or a space that is none of the shared values (`off-standard`)
+- fixed design values in code and stylesheets, outside the tokens' defaults; also in a composed colour, in an argument such as
+  `fade(color, 0.75)` or inside a function of a file of defaults (`hidden-value`)
+- a default for a colour, a text size, a corner, a space or the ground behind text that is none of the shared values (`off-standard`)
 - tokens read from the page instead of the component
 - a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
 
 Two tests look at the rest: `tests/js/module-complete.test.js` finds a module without its pages, live examples, film, pictures,
 README section or demo, and a film without its app or its scene, and `tests/powershell/DemoLanguage.Tests.ps1` a component in a demo app without `-Locale`.
 
-The script reads names and values, not intent. A number in a constant with a neutral name, or one that is computed,
-passes. A green result also says nothing about how a component looks or feels.
+The script reads names and values, not intent. It misses what it cannot follow: a number in a constant or parameter with a
+neutral name, the result of a calculation, two hex digits added to a colour, and a function called under another name or
+through an object that only points to it. A green result also says nothing about how a component looks or feels.
 
 **Known gaps.** `build/standard/list.json` holds what the modules lack today. Each gap counts over all modules, so code
 can move to another file or to `shared/`. CI fails when a change adds a gap. When a change closes one, `node build/standard/check.js --update`

@@ -3,10 +3,10 @@
         "pages": {
             "README.md": [272],
             "docs/development/index.md": [152],
-            "docs/development/module-standard.md": [214],
+            "docs/development/module-standard.md": [215],
             "docs/index.md": [353]
         },
-        "totalLines": 12459
+        "totalLines": 12472
     },
     "javascript": {
         "complexity": {
