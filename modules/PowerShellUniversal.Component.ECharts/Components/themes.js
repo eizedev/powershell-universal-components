@@ -3,7 +3,7 @@ import { FILL_TEXT } from "./fillText.js";
 import { RADII, SPACES } from "./look.js";
 import { CHART_TOKENS, FONT_SIZE_TOKEN, SIZE_TOKENS, SERIES_TOKENS, STYLE_TOKENS, TOKEN_NAMES } from "../../../shared/js/chartTokens.js";
 import { isColor } from "../../../shared/js/colorMap.js";
-import { parseColor } from "./contrast.js";
+import { contrastRatio, parseColor, textOn } from "./contrast.js";
 import { fadeColors, rangeColors } from "./colorScale.js";
 
 /*
@@ -18,8 +18,8 @@ import { fadeColors, rangeColors } from "./colorScale.js";
  */
 
 // the same in both modes: text on fills (the darker and the lighter choice, contrast.js), the shade behind
-// bands, mark areas and axis breaks
-const BOTH = { fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)" };
+// bands, mark areas and axis breaks, and how much the ground behind a text in the drawing covers (shared/css/base-values.css)
+const BOTH = { groundOpacity: 0.75, fillTextDark: FILL_TEXT.dark, fillTextLight: FILL_TEXT.light, shade: "rgba(128,128,128,0.14)", shadeBorder: "rgba(128,128,128,0.35)" };
 /*
  * palette: the row of colours all modules share (shared/css/base-values.css, in its order; a test compares them).
  * rise and fall: good and bad, for waterfall steps. scales (-ColorScale): blue from few to many, which the
@@ -137,7 +137,8 @@ export function readCssTokens(read) {
     const out = {};
     for (const [key, name] of Object.entries(CHART_TOKENS)) {
         const v = read(name);
-        if (v) out[key] = v;
+        const valid = v && key === "groundOpacity" ? opacity(v) : v;
+        if (valid || valid === 0) out[key] = valid;
     }
     // --psu-chart-N replaces the N-th series colour only; positions without a property keep theirs
     const palette = [];
@@ -226,7 +227,8 @@ function themeFor(c, psu) {
         dataZoom: { textStyle: { color: c.muted }, borderColor: c.axis },
         visualMap: { textStyle: { color: text } },
         calendar: { dayLabel: { color: c.muted }, monthLabel: { color: c.muted }, yearLabel: { color: c.muted }, itemStyle: { color: "transparent", borderColor: c.split }, splitLine: { lineStyle: { color: c.axis } } },
-        markLine: { label: { color: text } },
+        // a line's label lies over bars and other lines: its ground keeps it readable and lets their values show through
+        markLine: { label: { color: text, backgroundColor: groundUnder(text, c.tooltip, c.groundOpacity), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
         markArea: { label: { color: text } },
         // labels outside a shape take the page's text colour, without the light outline ECharts draws
         pie: { label: { color: text, textBorderWidth: 0 } },
@@ -238,7 +240,7 @@ function themeFor(c, psu) {
         graph: { label: { color: text, textBorderWidth: 0 }, edgeLabel: { color: c.muted, textBorderWidth: 0 }, lineStyle: { color: c.muted } },
         tree: { label: { color: text, textBorderWidth: 0 }, lineStyle: { color: c.axis }, itemStyle: { borderColor: c.accent } },
         chord: { label: { color: text, textBorderWidth: 0 } },
-        matrix: { x: { label: { color: text }, itemStyle: { borderColor: c.axis } }, y: { label: { color: text }, itemStyle: { borderColor: c.axis } }, body: { itemStyle: { borderColor: c.split } }, backgroundStyle: { borderColor: c.axis } },
+        matrix: { x: { label: { color: text }, itemStyle: { borderColor: c.axis } }, y: { label: { color: text }, itemStyle: { borderColor: c.axis } }, body: { label: { color: text }, itemStyle: { borderColor: c.split } }, backgroundStyle: { borderColor: c.axis } },
         sunburst: { label: { textBorderWidth: 0 } },
         gauge: { axisLabel: { color: c.muted }, detail: { color: text }, title: { color: c.muted }, splitLine: { lineStyle: { color: c.muted } }, axisTick: { lineStyle: { color: c.muted } } },
         // ECharts fills boxplot boxes white, which glares on a dark page
@@ -272,6 +274,21 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground, fontFamily: custom?.textStyle?.fontFamily || psuTheme?.fontFamily };
 }
 
+// the contrast small text needs with what it stands on (WCAG 2, AA)
+const READABLE = 4.5;
+// the CSS names that can vanish on a surface; parseColor reads no names
+const NAMED = { white: FILL_TEXT.light, black: FILL_TEXT.dark };
+
+// the ground of a label in `text`, which lets what lies under it show through: the surface's colour, or a dark or
+// light one where the text would not stand out on that
+export function groundUnder(text, surface, opacity) {
+    const ink = NAMED[String(text).toLowerCase()] ?? text;
+    const [own, below] = [parseColor(ink), parseColor(surface)];
+    const ground = below && (!own || contrastRatio(own, below) >= READABLE) ? below : parseColor(textOn(ink));
+    if (!ground) return "transparent";
+    return `rgba(${ground.join(",")},${opacity})`;
+}
+
 // the visualMap of -LightTheme/-DarkTheme as the charts draw it
 function drawnScale(custom) {
     const visualMap = custom?.visualMap;
@@ -297,10 +314,14 @@ function scalesOf(scales, custom, tokens) {
  * corporate variant (tokens and custom theme hashed), re-registered when PSU's colours change.
  */
 export function themeObject(mode, psuTheme, custom, tokens = {}) {
-    const theme = themeFor(chartColors(mode, psuTheme, undefined, tokens), psuTheme);
+    const colors = chartColors(mode, psuTheme, undefined, tokens);
+    const theme = themeFor(colors, psuTheme);
     if (!custom || typeof custom !== "object") return theme;
     const visualMap = drawnScale(custom);
-    return deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
+    const merged = deepMerge(theme, visualMap ? { ...custom, visualMap } : custom);
+    const own = custom.markLine?.label;
+    if (own?.color && own.backgroundColor === undefined) merged.markLine.label.backgroundColor = groundUnder(own.color, merged.tooltip.backgroundColor, colors.groundOpacity);
+    return merged;
 }
 
 // the tokens the theme is made of: colours and font size; the style groups (STYLE_TOKENS) style series

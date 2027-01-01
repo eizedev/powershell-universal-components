@@ -87,6 +87,8 @@
     --psu-default-touch-size: 44px;
     --psu-default-icon-size: 16px;
     --psu-default-swatch-size: 0.75em;
+    /* text over a drawing or a picture: how much of it the ground behind the text covers */
+    --psu-default-ground-opacity: 0.75;
     --psu-default-line-width: 1px;
     --psu-default-focus-width: 2px;
     --psu-default-selected-width: 2px;

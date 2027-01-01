@@ -2,6 +2,7 @@
 // breakpoints, and the colours from the --psu-chart-* tokens. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { rulesAt } from "../../modules/PowerShellUniversal.Component.ECharts/Components/responsive.js";
 import { sizedOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/sizedOption.js";
@@ -521,6 +522,50 @@ test("calendar: years never cover each other, also in a chart too low for them",
     const data = [2022, 2023, 2024, 2025, 2026].map((year) => ({ day: `${year}-06-01`, n: 1 }));
     const { calendar } = atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 800, height: 300 });
     calendar.slice(1).forEach((c, i) => assert.ok(c.top >= calendar[i].top + 7 * calendar[i].cellSize[1] + 13, `year ${i + 2}`));
+});
+
+const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
+test("calendar: every year has weeks of the same width, also one with a single day", { skip: !existsSync(echartsUrl) && "the ECharts module's packages are not installed" }, async () => {
+    const data = ["2025-03-01", "2026-06-01", "2026-12-31", "2027-01-01"].map((day, n) => ({ day, n }));
+    const echarts = await import(echartsUrl);
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 1000, height: 420 });
+    chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 1000, height: 420 }));
+    const widths = () => [0, 1, 2].map((i) => chart.getModel().getComponent("calendar", i).coordinateSystem.getCellWidth());
+    const weeks = widths();
+    for (const own of [{ right: "5%" }, { left: "center", right: 20 }, { right: 300 }]) {
+        chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"], options: { calendar: own } }, { width: 1000, height: 420 }), true);
+        assert.ok(widths().every((week) => week > 0), `drawn with the app's own place ${JSON.stringify(own)}`);
+    }
+    chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"], options: { calendar: { left: 80 } } }, { width: 1000, height: 420 }), true);
+    assert.ok(widths().every((week) => Math.abs(week - widths()[0]) < 0.1), "also with the app's own place in px");
+    chart.dispose();
+    assert.ok(weeks.every((week) => Math.abs(week - weeks[0]) < 0.1), `width of a week per year: ${weeks}`);
+});
+
+test("matrix: the last value goes above its line where the cell is too narrow for both", () => {
+    const data = Array.from({ length: 6 }, (_, i) => `K${i}`).flatMap((kpi) => ["A", "B"].flatMap((customer) => [1, 2].map((week) => ({ kpi, customer, week, value: 90 + week }))));
+    const props = { chartType: "matrix", data, y: ["customer"], groupBy: "kpi", x: "week", value: "value" };
+    const at = (width, extra, height = 400) => atSize({ ...props, ...extra }, { width, height });
+    const wide = at(1100);
+    assert.equal(wide.matrix.body, undefined);
+    assert.equal(wide.series[0].endLabel.show, true);
+    const narrow = at(330);
+    assert.deepEqual(narrow.matrix.body.data[0], { coord: ["K0", "A"], value: "92" });
+    assert.ok(narrow.series.every((s) => !s.endLabel.show), "the value stands there once");
+    assert.ok(narrow.grid[0].right < wide.grid[0].right, "the line takes the room");
+    assert.equal(at(330, {}, 130).series[0].endLabel.show, true, "rows too low for a value above the line");
+    assert.equal(at(330, { cellType: "bar" }).matrix.body, undefined, "bars have no last value");
+    const long = (value, format = "currency:EUR") => at(330, { data: data.map((d) => ({ ...d, value })), format }).matrix.body;
+    assert.ok(long(127.5).data.every((cell) => textWidth(cell.value, long(127.5).label.fontSize) <= 330 / 6), "a long value is whole");
+    assert.equal(long(123456789, "percent").data.length, 0, "one that cannot be whole is left out");
+    const themed = (theme) => sizedOption(buildOption(props, {}), [], { width: 330, height: 400 }, { tokens: {}, theme }).matrix.body;
+    assert.equal(themed({ line: { endLabel: { color: "#123456" } } }).label.color, "#123456", "the theme's colour goes with the value");
+    assert.equal(themed({ matrix: { body: { itemStyle: { borderColor: "#123456" } } } }).data.length, 12);
+    const mixed = at(330, { data: data.map((d) => ({ ...d, value: d.kpi === "K0" ? 123456789 : 0.5 })), format: "percent" }).matrix.body;
+    assert.deepEqual([mixed.data.length, mixed.label.fontSize], [10, at(330, { data: data.map((d) => ({ ...d, value: 0.5 })), format: "percent" }).matrix.body.label.fontSize], "a value left out does not shrink the others");
+    for (const options of [{ grid: { right: 30 } }, { series: [{ endLabel: { show: true } }] }, { matrix: { body: { data: [] } } }]) {
+        assert.equal(at(330, { options }).series[0].endLabel.show, true, `the app's own ${Object.keys(options)} stays`);
+    }
 });
 
 test("the first name along the x axis starts at its bar when half of it would reach over the edge", () => {

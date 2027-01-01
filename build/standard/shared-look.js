@@ -1,5 +1,5 @@
 // The values of the shared look (shared/css/base-values.css), and whether a module's default is one of them.
-// A name says what a value is for: a font size, a corner, a distance, the height of a control. Colours are
+// A name says what a value is for: a font size, a corner, a distance, the opacity of a ground, the height of a control. Colours are
 // found by their notation. For the module standard's check (check.js).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ const KINDS = Object.freeze({
     "font size": /(font|text|title|small)-?sizes?(-|$)/,
     corner: /(^|-)radi(us|i)(-|$)/,
     control: /(^|-)(control|button|touch)-?(height|size|target)(-|$)/,
+    "ground opacity": /(^|-)ground-opacity(-|$)/,
     distance: /(^|-)(space|gap|padding|margin|distance)s?(-|$)/,
 });
 /** Shadows are no part of the shared scales yet. */

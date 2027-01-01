@@ -9,6 +9,10 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 - The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
 
+### Fixed
+
+- Excel export: in a column of type `boolean`, the texts `False` and `0` become FALSE instead of TRUE. Texts other than true, false and numbers stay text.
+
 ## [0.1.2] - 2026-12-31
 
 ### Added

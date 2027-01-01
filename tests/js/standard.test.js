@@ -10,7 +10,7 @@ import { workflow } from "./workflow.js";
 
 const A = "modules/PowerShellUniversal.Component.A";
 
-const LOOK = ":root { --psu-default-text: #101010; --psu-default-muted: rgba(0, 0, 0, 0.6); --psu-default-font-size: max(14px, 1em); --psu-default-radius: 8px; --psu-default-space-2: 8px; --psu-default-space-3: 12px; --psu-default-control-height: 36px; }";
+const LOOK = ":root { --psu-default-text: #101010; --psu-default-muted: rgba(0, 0, 0, 0.6); --psu-default-font-size: max(14px, 1em); --psu-default-radius: 8px; --psu-default-space-2: 8px; --psu-default-space-3: 12px; --psu-default-control-height: 36px; --psu-default-ground-opacity: 0.75; }";
 
 /** A repository with the given files, removed after the test. */
 function repository(t, files) {
@@ -68,6 +68,37 @@ test("a default outside the shared look is a gap, in a stylesheet and in the def
     assert.deepEqual(await inJs("export const FONT_SIZES = { normal: 14, tiny: 9 };"), ["off-standard: FONT_SIZES.tiny: 9"]);
     assert.deepEqual(await inJs('export const LIGHT = { text: "#101010", axis: "#c9cdd4" };'), ["off-standard: LIGHT.axis: #c9cdd4"]);
     assert.deepEqual(await inJs("export const SPACES = { normal: 8, wide: 12 };"), []);
+});
+
+test("a fixed value does not hide in a composed colour, in an argument or inside a function of the defaults", async (t) => {
+    const E = "modules/PowerShellUniversal.Component.ECharts/Components";
+    const found = async (code, file = `${E}/themes.js`, more = {}) => gapsOf(repository(t, { [file]: code, ...more }));
+    // the two lines that once passed the check, in the file of defaults and elsewhere
+    const line = 'export function under(c) { return `rgba(${c.join(",")},0.75)`; }';
+    for (const file of [`${E}/themes.js`, `${A}/Components/View.jsx`]) assert.deepEqual(await found(line, file), ["hidden-value: colour: 0.75"], file);
+    assert.deepEqual(await found("function seeThrough(color, opacity) { return [color, opacity]; }\nexport const theme = (c) => ({ ground: seeThrough(c.tooltip, 0.75) });"), ["hidden-value: seeThrough(opacity): 0.75"]);
+    assert.deepEqual(await found('import { fade } from "./fade.js";\nexport const a = (c) => fade(c, 0.4);', `${A}/Components/View.jsx`, { [`${A}/Components/fade.js`]: "export const fade = (color, opacity) => [color, opacity];" }), ["hidden-value: fade(opacity): 0.4"]);
+    assert.deepEqual(await found('export const a = (c) => "rgba(" + c + ", 0.5)";', `${A}/Components/View.jsx`), ["hidden-value: colour: 0.5"]);
+    // the same value in other notations
+    const colours = { '`color-mix(in srgb, var(--type-5) 75%, ${c})`': "75%", '`rgba(${c},${0.75})`': "0.75", '`oklch(${c} / 0.75)`': "0.75", '["rgba(", c, ",0.75)"].join("")': "0.75", '"rgba(" + c + `,${0.75})`': "0.75", '`rgba(${c},${c.dark ? 0.4 : 0.75})`': "0.4, 0.75", '`rgba(${c},${c.strong ?? 0.75})`': "0.75", '[`rgba(${c},0.75)`, c].join(";")': "0.75" };
+    for (const [code, value] of Object.entries(colours)) assert.deepEqual(await found(`export const a = (c) => ${code};`, `${A}/Components/View.jsx`), [`hidden-value: colour: ${value}`], code);
+    // another function of that name, or a comment, does not hide the parameter
+    const twice = { [`${A}/Components/fade.js`]: "export const fade = (color, opacity) => [color, opacity];", [`${A}/Components/other.js`]: "// function fade(x, y)\nexport function fade(x, y) { return [x, y]; }" };
+    assert.deepEqual(await found("const fade = (list, at) => list[at];\nexport const a = (list) => fade(list, 2);", `${A}/Components/View.jsx`, twice), [], "the function of the same file counts");
+    for (const made of ["const h = { fade(color, opacity) { return [color, opacity]; } };", "const h = { fade: (color, opacity) => [color, opacity] };", "class H { fade(color, opacity) { return [color, opacity]; } }\nconst h = new H();"]) {
+        assert.deepEqual(await found(`${made}\nexport const a = (c) => h.fade(c, 0.4);`, `${A}/Components/View.jsx`), ["hidden-value: fade(opacity): 0.4"], made);
+    }
+    assert.deepEqual(await found("const seen = new Map();\nexport const a = (c) => seen.fade(c, 3);", `${A}/Components/View.jsx`, twice), [], "a method of something else with that name");
+    // a method and a function of the same name are two things, in both directions
+    assert.deepEqual(await found('import { fade } from "./fade.js";\nexport const o = { fade(x) { return x; } };\nexport const a = (c) => fade(c, 0.4);', `${A}/Components/View.jsx`, { [`${A}/Components/fade.js`]: twice[`${A}/Components/fade.js`] }), ["hidden-value: fade(opacity): 0.4"]);
+    const method = { [`${A}/Components/o.js`]: "export const o = { pick(key, color) { return [key, color]; } };" };
+    assert.deepEqual(await found('import { pick } from "library";\nexport const a = () => pick(2, 3);', `${A}/Components/View.jsx`, method), []);
+    assert.deepEqual(await found('import { o } from "./o.js";\nexport const a = () => o.pick(2, 3);', `${A}/Components/View.jsx`, method), ["hidden-value: pick(color): 3"]);
+    assert.deepEqual(await found('import * as library from "library";\nexport const a = () => library.pick(2, 3);', `${A}/Components/View.jsx`, method), []);
+    assert.deepEqual(await found('import * as f from "./fade.js";\nexport const a = (c) => f.fade(c, 0.4);', `${A}/Components/View.jsx`, twice), ["hidden-value: fade(opacity): 0.4"]);
+    assert.deepEqual(await found("export const theme = () => ({ lineStyle: { opacity: 0.25 } });"), ["hidden-value: opacity: 0.25"]);
+    for (const good of ["export const under = (c, opacity) => `rgba(${c.join(\",\")},${opacity})`;", "export const LIGHT = { text: \"#101010\" };", "export const a = (c) => `#${c}`;", "export const a = (x) => Math.round(x * 0.5);"]) assert.deepEqual(await found(good), [], good);
+    assert.deepEqual(await found("export const BOTH = { groundOpacity: 0.6 };"), ["off-standard: BOTH.groundOpacity: 0.6"], "an own default stands beside the shared one");
 });
 
 test("tokens read from the page instead of the component are a gap", async (t) => {

@@ -3,10 +3,10 @@
         "pages": {
             "README.md": [272],
             "docs/development/index.md": [152],
-            "docs/development/module-standard.md": [214],
+            "docs/development/module-standard.md": [216],
             "docs/index.md": [353]
         },
-        "totalLines": 12428
+        "totalLines": 12476
     },
     "javascript": {
         "complexity": {
@@ -16,15 +16,14 @@
             "modules/PowerShellUniversal.Component.ECharts/Components/cartesian.js Arrow function": [32]
         },
         "lines": {
-            "Function 'EChart'": [237],
-            "Function 'cartesian'": [258],
-            "modules/PowerShellUniversal.Component.ECharts/Components/EChart.jsx Arrow function": [127]
+            "Function 'EChart'": [214],
+            "Function 'cartesian'": [258]
         }
     },
     "powershell": {
         "files": {
             "docs/site/examples.ps1": [714],
-            "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1407],
+            "modules/PowerShellUniversal.Component.ECharts.Demo/Apps/Showcase.ps1": [1416],
             "modules/PowerShellUniversal.Component.Pivot.Demo/Apps/Showcase.ps1": [305],
             "tests/powershell/Pivot.Tests.ps1": [512],
             "tests/powershell/PivotReport.Tests.ps1": [1408],

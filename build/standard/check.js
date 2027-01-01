@@ -35,7 +35,7 @@ const DESIGN = new RegExp(`^(${[
 ].join("|")})$`);
 
 /** The names of constants and of a function's defaults that hold one, such as LABEL_SIZE or borderRadius. */
-const DESIGN_CONSTANT = /((font|label|text|title|icon|symbol)Size|colou?r|radius|padding|margin|.gap|opacity|fontWeight|lineHeight|(line|stroke|border|bar|item)Width|itemHeight|shadowBlur)$/i;
+const DESIGN_CONSTANT = /((font|label|text|title|icon|symbol)Size|colou?r|radius|padding|margin|.gap|opacity|alpha|fontWeight|lineHeight|(line|stroke|border|bar|item)Width|itemHeight|shadowBlur)$/i;
 
 /** Words and shapes that are no design value: 0 and 1 switch something off and on. */
 const SHAPE = /^(-?[01]|0px|1px|50%|100%|none|auto|normal|inherit|initial|unset|transparent|currentColor|source|self)$/i;
@@ -49,6 +49,7 @@ const RENAMED = Object.freeze({ FileName: "ExportFileName", NoToolbox: "NoToolba
 
 const ADVICE = Object.freeze({
     "fixed-value": "Take the value from a CSS token: its default stands in the module's --psu-default-* block (in ECharts, themes.js for colours and look.js for sizes), and the themes page lists it. A constant in code is still a fixed value.",
+    "hidden-value": "A number in a composed colour, in an argument such as fade(color, 0.75) or inside a function of a file of defaults is a fixed value too. Declare it once with the defaults, under a name; a value several modules need goes into shared/css/base-values.css.",
     "off-standard": "Take a shared value: shared/css/base-values.css has the colours, font sizes, corners, distances and control heights of every module. A comment beside the value is no permission.",
     "page-tokens": "Read tokens from the component's own element, so a class or -Style on one component works.",
     parameters: "Use the shared name (docs/development/module-standard.md, Parameters) and keep the old one as [Alias()].",
@@ -87,6 +88,49 @@ function fixed(node) {
     }
 }
 
+/** The list in `[a, b].join(",")`, or nothing. */
+const joined = (node) => (node.type === "CallExpression" && node.callee.property?.name === "join" && node.callee.object.type === "ArrayExpression" ? node.callee.object.elements : undefined);
+
+/** The text of a template, of strings added up or of a joined list, with "\0" for each computed part: "rgba(\0,0.75)". */
+function composed(node) {
+    if (node?.type === "TemplateLiteral") return node.quasis.map((part, i) => (part.value.cooked ?? "") + (i < node.expressions.length ? composed(node.expressions[i]) : "")).join("");
+    if (node?.type === "BinaryExpression" && node.operator === "+") return composed(node.left) + composed(node.right);
+    if (node && joined(node)) return joined(node).map(composed).join(node.arguments[0] ? composed(node.arguments[0]) : ",");
+    if (node?.type === "ConditionalExpression") return `${composed(node.consequent)} ${composed(node.alternate)}`;
+    if (node?.type === "LogicalExpression") return `${composed(node.left)} ${composed(node.right)}`;
+    return node?.type === "Literal" ? String(node.value) : "\0";
+}
+
+/** The colour functions in a text, each with what its parentheses hold: "rgba(\0,0.75)", "color-mix(in srgb, var(--x) 75%, \0)". */
+function colourFunctions(text) {
+    return [...text.matchAll(/\b(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|color|color-mix)\(/gi)].map(({ index }) => {
+        let open = 0;
+        for (let at = index; at < text.length; at++) {
+            if (text[at] === "(") open++;
+            if (text[at] === ")" && --open === 0) return text.slice(index, at + 1);
+        }
+        return text.slice(index);
+    });
+}
+
+/** The numbers written into colours that are computed otherwise: "0.75" in "rgba(\0,0.75)". */
+const inComposedColour = (text) => colourFunctions(text).filter((colour) => colour.includes("\0")).flatMap((colour) => colour.match(/(?<![\w.#-])\d*\.?\d+%?/g) ?? []).filter((n) => !SHAPE.test(n));
+
+/** Collects the parameters of every function by its name and file, so a value given to one is known by its job. A method stands as ".name". */
+const collectorFor = (parameters) => ({
+    create({ filename }) {
+        const keep = (name, { params }) => parameters.set(name, [...(parameters.get(name) ?? []), { filename, names: params.map((p) => p.left?.name ?? p.name) }]);
+        return {
+            FunctionDeclaration: (n) => { if (n.id) keep(n.id.name, n); },
+            VariableDeclarator: (n) => { if (/Function/.test(n.init?.type)) keep(n.id.name, n.init); },
+            // h = { fade(color, opacity) {}, dim: (color, opacity) => ... } and the methods of a class
+            "Property, MethodDefinition": (n) => { if (/Function/.test(n.value?.type)) keep(`.${n.key.name ?? n.key.value}`, n.value); },
+        };
+    },
+});
+
+const inFunction = (node) => { for (let at = node.parent; at; at = at.parent) if (/Function/.test(at.type)) return true; return false; };
+
 /** The names a value stands under, from its constant down to its key: "FONT_SIZES.small". */
 function pathOf(node) {
     const names = [];
@@ -98,13 +142,22 @@ function pathOf(node) {
 }
 
 /** The ESLint rule that reports a gap as "<check>: <what>". The defaults of the tokens are held against the shared look. */
-const ruleFor = (look) => ({
+const ruleFor = (look, parameters) => ({
     create(context) {
         const defaults = TOKEN_DEFAULTS.test(context.filename.replaceAll("\\", "/"));
+        const hidden = (node, name, values) => { if (values.length > 0) context.report({ node, message: `hidden-value: ${name}: ${values.join(", ")}` }); };
+        /** A whole composed text, not its parts. */
+        const colour = (node) => {
+            let whole = node;
+            while (["BinaryExpression", "TemplateLiteral", "ConditionalExpression", "LogicalExpression"].includes(whole.parent.type)) whole = whole.parent;
+            const inList = whole.parent.type === "ArrayExpression" && joined(whole.parent.parent.parent ?? whole);
+            if (whole === node && !inList) hidden(node, "colour", inComposedColour(composed(node)));
+        };
         const reported = [];
         const report = (node, name, value, names = DESIGN) => {
-            const values = !defaults && names.test(camel(String(name ?? ""))) ? fixed(value) : [];
+            const values = names.test(camel(String(name ?? ""))) ? fixed(value) : [];
             if (values.length === 0) return;
+            if (defaults) return inFunction(node) ? hidden(node, name, values) : undefined;
             reported.push(value.range);
             context.report({ node, message: `fixed-value: ${name}: ${values.join(", ")}` });
         };
@@ -114,7 +167,9 @@ const ruleFor = (look) => ({
             if (values.length > 0) context.report({ node, message: `fixed-value: text: ${values.join(", ")}` });
         };
         const nameOf = (key) => key?.name ?? key?.value;
+        const imported = new Set();
         return {
+            ImportDeclaration: (n) => { if (n.source.value.startsWith(".")) n.specifiers.forEach(({ local }) => imported.add(local.name)); },
             Property: (n) => report(n, nameOf(n.key), n.value),
             JSXAttribute: (n) => report(n, nameOf(n.name), n.value),
             VariableDeclarator: (n) => report(n, n.id.name, n.init, DESIGN_CONSTANT),
@@ -126,11 +181,26 @@ const ruleFor = (look) => ({
                 const off = name ? offStandard(look, name, n.value) : [];
                 if (off.length > 0) context.report({ node: n, message: `off-standard: ${name}: ${off.join(", ")}` });
             },
+            "TemplateLiteral, BinaryExpression, ConditionalExpression": colour,
             TemplateElement: (n) => text(n, n.value.cooked ?? ""),
             AssignmentExpression: (n) => report(n, nameOf(n.left.property) ?? n.left.name, n.right),
             // s.label.fontSize || 12
-            LogicalExpression: (n) => { if (n.left.type === "MemberExpression" && !["Property", "VariableDeclarator"].includes(n.parent.type)) report(n, nameOf(n.left.property), n.right); },
+            LogicalExpression: (n) => { colour(n); if (n.left.type === "MemberExpression" && !["Property", "VariableDeclarator"].includes(n.parent.type)) report(n, nameOf(n.left.property), n.right); },
             CallExpression(n) {
+                if (joined(n)) colour(n);
+                const called = n.callee.name ?? n.callee.property?.name;
+                const kept = (name) => parameters.get(name) ?? [];
+                const here = ({ filename }) => filename === context.filename;
+                // fade() is the function of this file, or every one of that name elsewhere. h.fade() is a method of this
+                // file, or what the imported h can hold; the method of anything else, such as map.set(), is not known
+                const all = n.callee.type === "Identifier" ? kept(called) : [...kept(`.${called}`), ...(imported.has(n.callee.object?.name) ? kept(called) : [])];
+                const own = imported.has(n.callee.object?.name) ? [] : all.filter(here);
+                const meant = own.length > 0 || (n.callee.type !== "Identifier" && !imported.has(n.callee.object?.name)) ? own : all;
+                n.arguments.forEach((value, i) => {
+                    const name = meant.map(({ names }) => names[i]).find((one) => DESIGN_CONSTANT.test(one ?? ""));
+                    // a word such as "font-size" is no value: another function of that name takes it
+                    if (name) hidden(value, `${called}(${name})`, fixed(value).filter((v) => /^[-.\d#]|\(/.test(v)));
+                });
                 const text = n.arguments[0] && context.sourceCode.getText(n.arguments[0]);
                 const page = text === "document.documentElement" || (n.arguments[0]?.type === "Identifier" && /(const|let) \w+ = document\.documentElement\b/.test(context.sourceCode.text) && new RegExp(`(const|let) ${text} = document\\.documentElement\\b`).test(context.sourceCode.text));
                 if ((n.callee.name ?? n.callee.property?.name) === "getComputedStyle" && page) context.report({ node: n, message: "page-tokens: getComputedStyle(<html>)" });
@@ -145,8 +215,10 @@ const moduleOf = (path) => (path.startsWith("modules/") ? path.split("/")[1].rep
 
 async function scriptGaps(dir, look) {
     const { ESLint } = await import("eslint");
-    const eslint = new ESLint({ cwd: dir, overrideConfigFile: true, allowInlineConfig: false, errorOnUnmatchedPattern: false, overrideConfig: { files: ["**/*.{js,jsx,mjs}"], languageOptions: LANGUAGE_OPTIONS, plugins: { standard: { rules: { gaps: ruleFor(look) } } }, rules: { "standard/gaps": "error" } } });
-    const results = await eslint.lintFiles(CODE);
+    const linter = (rule) => new ESLint({ cwd: dir, overrideConfigFile: true, allowInlineConfig: false, errorOnUnmatchedPattern: false, overrideConfig: { files: ["**/*.{js,jsx,mjs}"], languageOptions: LANGUAGE_OPTIONS, plugins: { standard: { rules: { gaps: rule } } }, rules: { "standard/gaps": "error" } } });
+    const parameters = new Map();
+    await linter(collectorFor(parameters)).lintFiles(CODE);
+    const results = await linter(ruleFor(look, parameters)).lintFiles(CODE);
     return results.flatMap(({ filePath, messages }) => messages.map((m) => {
         if (m.fatal) throw new Error(`standard: ${posix(dir, filePath)}: ${m.message}`);
         return { file: posix(dir, filePath), line: m.line, gap: m.message };

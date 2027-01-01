@@ -62,6 +62,9 @@ test("textOn: the text colour with the higher WCAG contrast to the fill", async 
     assert.equal(textOn("steelblue"), undefined);
     assert.equal(textOn({ type: "linear" }), undefined);
     assert.ok(contrastRatio(parseColor("#000"), parseColor("#fff")) > 20.9);
+    // only commas: ECharts mixes the colours of a scale itself and takes the form with spaces for black
+    assert.deepEqual(parseColor("rgb(255,255,255)"), [255, 255, 255]);
+    assert.equal(parseColor("rgb(255 255 255)"), undefined);
     // as ECharts' lift(): half way to white, rounded down
     assert.equal(lighten("#003452", 0.5), "#7f99a8");
 });

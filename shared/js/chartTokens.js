@@ -10,6 +10,8 @@ export const CHART_TOKENS = Object.freeze({
     split: "--psu-chart-grid",
     tooltip: "--psu-chart-tooltip",
     tooltipBorder: "--psu-chart-tooltip-border",
+    // how much the ground behind a text in the drawing covers, from 0 to 1
+    groundOpacity: "--psu-chart-ground-opacity",
     accent: "--psu-chart-accent",
     // text on a coloured fill (pie slices, funnel stages, treemap tiles, stacked bars, gantt bars):
     // the one of the two with the higher contrast to the fill

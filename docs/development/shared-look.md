@@ -53,8 +53,18 @@ A wide screen comes first. Where a drawing gets too narrow for its text:
 - If they do not fit, turn them or leave some out. Do not let them overlap or run over the edge.
 - Numbers stay. They get smaller before they go, in the cells of a heatmap down to 8 px. A number stands there
   whole or not at all: a cut one reads as another number.
+- Where a cell is too narrow for a small drawing and its value side by side, the value stands above the drawing.
 - What is left out stays reachable, such as in a tooltip on a tap.
 - Text keeps its size when a drawing is scaled to its room.
+
+## Text over a drawing
+
+Text that has to stand on a chart or a picture, such as the name of a target line, gets a ground of its own:
+
+- The ground has the colour of the surface and covers it by `--psu-default-ground-opacity`, so the values under it still
+  show through. In ECharts an app changes that with `--psu-chart-ground-opacity`.
+- A text that would not stand out on that colour gets a dark or light ground. A ground the app sets stays.
+- First look for a place where the text covers nothing.
 
 ## Items and marks
 

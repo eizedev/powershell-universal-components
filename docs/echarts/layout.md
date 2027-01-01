@@ -25,7 +25,8 @@ Where they do not fit, a heatmap and a waterfall turn them, and other charts lea
 in the `axisLabel` of `-Options` wins.
 
 A treemap shows an amount only where it fits whole, and shortens a text without a number that is too long; the tooltip has both.
-A matrix makes the names above its columns smaller, down to 11 px, before a word breaks. Calendars of several
+A matrix makes the names above its columns smaller, down to 11 px, before a word breaks. In narrow cells
+the last value stands above its line, and a value too long for its cell is only in the tooltip. Calendars of several
 years share the height of the chart: their days get lower, and months without room for their short name show
 its first letter. Give a chart with many years a larger `-Height`: the last years are cut off when it is too low.
 
@@ -60,7 +61,7 @@ chart itself, not of the window, set the rules:
 | axis labels, legend, data labels | 13 px | 12 px, or 11 px where names stand close together, such as in a gauge or a tree; in a tree down to 8 px, so that fewer names cover each other |
 | title | 18 px | 16 px |
 | the value of a gauge | 24 px | 18 px |
-| values in the cells of a heatmap | as large as the cell allows, from 13 down to 8 px | the same |
+| values in the cells of a heatmap or a narrow matrix | as large as the cell allows, from 13 down to 8 px | the same |
 
 A size set in `-Options`, `-LightTheme` or `-DarkTheme` stays as it is at every width. One in their `textStyle` goes for
 all texts of the chart but titles, the years beside a calendar, tooltips and the value of a gauge. With `--psu-chart-font-size`

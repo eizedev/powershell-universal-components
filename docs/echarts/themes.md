@@ -5,7 +5,7 @@ description: "Themes of New-UDEChart: light and dark with the app, an ECharts th
 # Themes and corporate design
 
 Light and dark follow the app's theme switch (`-Theme Auto`); `-Theme Light` or `Dark` pins one.
-The zoom, the series hidden in the legend and a brushed range stay when the theme switches.
+The zoom, the series hidden in the legend, a brushed range and a switch to lines, bars or a stack stay when the theme switches.
 `-Palette` sets the series colours, `-Decal` adds patterns for colour-blind readers and print (off by
 default).
 
@@ -70,7 +70,8 @@ Values that are the same in light and dark also fit into `-Style`:
 | `--psu-chart-muted` | secondary text (axis labels and names, subtitles) | secondary text, chart labels | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-axis` | axis lines and ticks | borders of controls and panels, chart axes | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-grid` | split lines | lines between table cells, chart grid lines | `-LightTheme`, `-DarkTheme` |
-| `--psu-chart-tooltip` | tooltip background | - | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-tooltip` | tooltip background, and the ground behind the text at a mark line; a text colour of your own (as `#rgb`, `#rrggbb`, `rgb(r, g, b)`, `white` or `black`) that would not stand out on it gets a dark or light ground; other notations are not checked | - | `-LightTheme`, `-DarkTheme` |
+| `--psu-chart-ground-opacity` | how much the ground behind the text at a mark line covers, from 0 to 1 (default 0.75) | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-tooltip-border` | tooltip border | - | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-accent` | accent (toolbox buttons, selections) | primary buttons, focus ring, highlights | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-font-size` | the app's text size, which the sizes of a chart follow, see below | - | `-Options` |

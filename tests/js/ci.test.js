@@ -440,6 +440,12 @@ test("the build job runs the tests that need a module's packages, and a skip fai
         assert.ok(step, `no step runs the ${module} module's package tests through build/test-without-skips.js`);
         for (const file of files) assert.ok(commandsOf(step)[0].split(" ").includes(file), `${file} is not in the ${module} step`);
     }
+    // a test that skips without a module's packages and stands in no step never runs; the site's also needs webpack (#841)
+    const run = new Set(steps.flatMap((s) => commandsOf(s)).filter((line) => line.startsWith("node build/test-without-skips.js ")).flatMap((line) => line.split(" ").slice(2)));
+    const folder = new URL("tests/js/", root);
+    const needed = readdirSync(folder).filter((name) => name.endsWith(".test.js") && /the \w+ module's packages are not installed/.test(readFileSync(new URL(name, folder), "utf8")));
+    assert.ok(needed.length > 5);
+    assert.deepEqual(needed.filter((name) => !["ci.test.js", "site-css.test.js"].includes(name) && !run.has(`tests/js/${name}`)), [], "these tests run in no step");
     const { skippedOf } = await import("../../build/test-without-skips.js");
     assert.equal(skippedOf("# pass 3\n# skipped 2\n# todo 0"), 2);
     assert.equal(skippedOf("# pass 3\n# skipped 0\n"), 0);

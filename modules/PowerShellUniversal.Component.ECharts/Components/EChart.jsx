@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
 import { buildOption, dataRows, rowOf, responsive, tooltipTracksHover, layoutKeyOf } from "./buildOption";
 import { tooltipState } from "./tooltipMode";
@@ -12,12 +12,15 @@ import { insideLabelColors } from "./layout";
 import { styleTrends } from "./trendStyle";
 import { stylePareto } from "./pareto";
 import { eventsForChart } from "./events.js";
+import { keepSwitch, switchedSeries } from "./typeSwitch.js";
+import { forgetOnRestore } from "./elementAnswer.js";
+import { useElementState } from "./useElementState.js";
+import { clickValue, rangeValue, shownLines } from "./eventValue.js";
 import { registerLocales, echartsLocale } from "./locales";
 import { usePsuTheme, effectiveMode } from "../../../shared/js/psuTheme";
 import { defaultLocale, formatter } from "../../../shared/js/formatters.js";
 import { toCsv, toXlsxBytes, download, safeFileName } from "../../../shared/js/exporter";
 import { pickColumns } from "../../../shared/js/columns";
-import { answerStateRequests } from "../../../shared/js/elementState";
 import { useLatest } from "../../../shared/js/useLatest";
 
 // Toolbox icons (SVG paths, 0..24 box): a sheet with "CSV" lines and a grid for Excel
@@ -98,24 +101,6 @@ function outerStyle(props, full, colors) {
 }
 
 /*
- * Values from ECharts events turned into something PowerShell can use: time axis values (epoch ms)
- * become ISO strings, category indices become the category names.
- */
-function axisValue(chart, axisIndex, value) {
-    const option = chart.getOption();
-    const axes = option.xAxis || [];
-    const axis = axes[axisIndex || 0] || {};
-    if (axis.type === "time" && typeof value === "number") {
-        return new Date(value).toISOString();
-    }
-    if (axis.type === "category" && Array.isArray(axis.data) && typeof value === "number") {
-        const item = axis.data[Math.max(0, Math.min(axis.data.length - 1, Math.round(value)))];
-        return item && typeof item === "object" ? item.value : item;
-    }
-    return value;
-}
-
-/*
  * The last steps before an option is drawn, in the page's style: the -Trend lines (trendStyle.js),
  * the parts of -Type pareto with the chart's -ParetoStyle (pareto.js stylePareto), and labels on fills in
  * the text colour with the most contrast (layout.js insideLabelColors), read on the card (the page in
@@ -157,23 +142,7 @@ export default function EChart(props) {
     const latest = useLatest(props);
     // zoom, legend and brush of the chart this one replaces after PSU's light/dark switch (viewState.js)
     const handedView = useRef(null);
-    // Get-UDElement: the last click, range and zoom, kept only here: PSU 2026.2 and 2026.3 ask for them
-    // synchronously and answer from this copy (shared/js/elementState.js). Not in the component's state:
-    // withComponentFeatures passes that back as props, where `zoom` replaced -Zoom (#399), and each
-    // click or zoom would build and draw the option again
-    const elementState = useRef({});
-    const remember = useCallback((part) => {
-        elementState.current = { ...elementState.current, ...part };
-    }, []);
-    useEffect(() => {
-        const pubsub = typeof window !== "undefined" ? window.UniversalDashboard : undefined;
-        elementState.current = {};
-        // only these, never the props: they hold every row
-        return answerStateRequests(pubsub, props.id, () => {
-            const { selected, range, zoom } = elementState.current;
-            return { id: props.id, selected, range, zoom };
-        });
-    }, [props.id]);
+    const remember = useElementState(props.id);
     // -TooltipMode Auto: the element under the pointer, read by the tooltip formatter
     const tipState = useRef(null);
     if (tipState.current === null) {
@@ -279,8 +248,8 @@ export default function EChart(props) {
         setOptionForWidth(chart, pageStyled(fitTiles(placed, chart, colors.fontFamily), page, { options: props.options, trendStyle: props.trendStyle, paretoStyle: props.paretoStyle }), { width, rules: option.rules, restyled, source: option.value });
         applyView(chart, handedView.current);
         handedView.current = null;
-        // the series are as built again (a toolbox switch to line, bar or stack is gone)
-        tipState.current.live = null;
+        // the series as built, or as the reader switched them in the toolbox
+        tipState.current.live = switchedSeries(chart);
     }, [option, layoutKey, mode, psuTheme, customTheme, colors.fontFamily, tokens, props.options, props.trendStyle, props.paretoStyle, full]);
 
     useLinkedCharts(chartRef, props.group, `${props.renderer} ${locale} ${ready}`);
@@ -304,7 +273,7 @@ export default function EChart(props) {
                 seriesIndex: p.seriesIndex,
                 dataIndex: p.dataIndex,
                 name: p.name,
-                value: Array.isArray(p.value) ? p.value.map((v, i) => (i === 0 ? axisValue(chart, 0, v) : v)) : p.value,
+                value: clickValue(chart.getOption(), p.seriesIndex, p.value),
                 row: pickColumns(rowOf(data, p), latest.current.eventColumns)
             };
             remember({ selected: payload });
@@ -318,7 +287,7 @@ export default function EChart(props) {
                 return;
             }
             const [a, b] = area.coordRange;
-            const payload = { from: axisValue(chart, 0, a), to: axisValue(chart, 0, b) };
+            const payload = rangeValue(chart.getOption(), a, b);
             remember({ range: payload });
             call("onSelect", payload);
         };
@@ -327,7 +296,7 @@ export default function EChart(props) {
             if (!dz) {
                 return;
             }
-            const payload = { from: axisValue(chart, 0, dz.startValue), to: axisValue(chart, 0, dz.endValue), start: dz.start, end: dz.end };
+            const payload = { ...rangeValue(chart.getOption(), dz.startValue, dz.endValue), start: dz.start, end: dz.end };
             remember({ zoom: payload });
             call("onZoom", payload);
         };
@@ -340,18 +309,7 @@ export default function EChart(props) {
         const onAxisArea = () => {
             clearTimeout(areaTimer);
             areaTimer = setTimeout(() => {
-                const data = dataRows(latest.current.data);
-                const rows = [];
-                let filtered = false;
-                chart.getModel().eachSeriesByType("parallel", (series) => {
-                    const raw = series.getRawData();
-                    const inactive = series.getRawIndicesByActiveState("inactive");
-                    filtered = filtered || inactive.length > 0;
-                    series.getRawIndicesByActiveState("active").forEach((i) => {
-                        const item = raw.getRawDataItem(i);
-                        if (item && item.rowIndex !== undefined && data[item.rowIndex]) rows.push(pickColumns(data[item.rowIndex], latest.current.eventColumns));
-                    });
-                });
+                const { filtered, rows } = shownLines(chart, dataRows(latest.current.data), latest.current.eventColumns);
                 // rows: the selected data rows (all rows when nothing is selected); at most 1000
                 const payload = { filtered, count: rows.length, rows: rows.slice(0, 1000) };
                 remember({ range: { filtered, count: rows.length } });
@@ -392,20 +350,18 @@ export default function EChart(props) {
             tip.hover = null;
         };
         // the toolbox switched line, bar or stack: the tooltip follows the series as drawn now
-        // (stack totals, the gap of stacked bars); Restore and every new option bring the built ones back
-        const onMagicType = () => {
-            tip.live = (chart.getOption().series || []).map((s) => ({ type: s.type, stack: s.stack || undefined }));
-        };
-        const onRestore = () => {
-            tip.live = null;
+        // (stack totals, the gap of stacked bars); Restore brings the built ones back
+        const onSwitch = (e) => {
+            tip.live = keepSwitch(chart, e);
         };
         if (tracks) {
             chart.on("mouseover", onOver);
             chart.on("mouseout", onOut);
             chart.on("globalout", onGlobalOut);
         }
-        chart.on("magictypechanged", onMagicType);
-        chart.on("restore", onRestore);
+        chart.on("magictypechanged", onSwitch);
+        chart.on("restore", onSwitch);
+        const stopForgetting = forgetOnRestore(chart, remember);
         chart.on("axisareaselected", onAxisArea);
         chart.on("click", onClick);
         chart.on("brushEnd", onBrush);
@@ -416,8 +372,9 @@ export default function EChart(props) {
             chart.off("mouseover", onOver);
             chart.off("mouseout", onOut);
             chart.off("globalout", onGlobalOut);
-            chart.off("magictypechanged", onMagicType);
-            chart.off("restore", onRestore);
+            chart.off("magictypechanged", onSwitch);
+            chart.off("restore", onSwitch);
+            stopForgetting();
             chart.off("axisareaselected", onAxisArea);
             chart.off("click", onClick);
             chart.off("brushEnd", onBrush);

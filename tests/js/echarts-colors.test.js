@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { blend, textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
-import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { chartColors, ensureTheme, readCssTokens, themeObject } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
 
 // what ECharts draws: run without skips by the build job in ci.yml, which installs the module's packages
@@ -27,6 +27,7 @@ for (const [mode, card] of [["light", "#ffffff"], ["dark", "#1f1f1f"]]) {
         assert.deepEqual(colors.palette, Array.from({ length: 12 }, (_, i) => shared[`type-${i + 1}`]));
         assert.deepEqual(colors.scales.blue, [1, 2, 3, 4].map((i) => shared[`amount-${i}`]), "an amount in the shared steps");
         assert.deepEqual([colors.rise, colors.fall], [shared["status-good"], shared["status-bad"]]);
+        assert.equal(colors.groundOpacity, Number(defaultsOf(BASE, ":root", "--psu-default-")["ground-opacity"]));
         assert.deepEqual([...colors.palette, colors.rise, colors.fall].filter((c) => contrast(rgba(c), rgba(card)) < 3), []);
     });
 
@@ -217,4 +218,21 @@ test("the page's scale colours are the default, -ColorScale wins, and a theme's 
     // the theme builder writes visualMap.color, high first
     const themed = colorsOf("light", tokens, { visualMap: { color: ["#d94e5d", "#50a3ba"] } });
     assert.deepEqual([themed.scale, themed.midpointScale], [["#50a3ba", "#d94e5d"], ["#50a3ba", "#d94e5d"]]);
+});
+
+test("the text at a mark line has a ground in the colour of the surface that lets the values under it show through", () => {
+    const ground = (mode, tokens, custom) => themeObject(mode, undefined, custom, tokens).markLine.label.backgroundColor;
+    assert.equal(ground("light", {}), "rgba(255,255,255,0.75)");
+    assert.equal(ground("dark", {}), "rgba(42,42,42,0.75)");
+    const set = (value) => ground("light", readCssTokens((name) => (name === "--psu-chart-ground-opacity" ? value : "")));
+    assert.deepEqual([set("0.5"), set("0"), set("2")], ["rgba(255,255,255,0.5)", "rgba(255,255,255,0)", "rgba(255,255,255,0.75)"], "the app's token, when it is valid");
+    assert.equal(ground("light", {}, { markLine: { label: { backgroundColor: "transparent" } } }), "transparent", "the app's theme wins");
+    assert.equal(ground("light", {}, { markLine: { label: { color: "#eee" } } }), "rgba(26,29,35,0.75)", "light text of the app's theme");
+    const label = (own, props) => buildOption({ ...props, chartType: "bar", data: [{ m: "A", n: 1 }], x: "m", y: ["n"], markLine: [{ value: 1 }], options: { series: [{ markLine: { label: own } }] } }, {}).series[0].markLine.label;
+    assert.equal(label({ color: "#fff" }).backgroundColor, "rgba(26,29,35,0.75)", "white text of -Options");
+    assert.equal(label({ color: "white" }).backgroundColor, "rgba(26,29,35,0.75)");
+    assert.equal(label({ color: "red" }).backgroundColor, "rgba(255,255,255,0.75)", "other names stand on the surface");
+    assert.equal(label({ color: "#fff" }, { lightTheme: { markLine: { label: { backgroundColor: "#000" } } } }).backgroundColor, undefined, "the ground of the app's theme stays");
+    assert.equal(label({ color: "#fff", backgroundColor: "#123456" }).backgroundColor, "#123456");
+    assert.equal(label({ position: "end" }).backgroundColor, undefined, "the theme's ground stays");
 });

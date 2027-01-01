@@ -54,7 +54,8 @@ export function candlestick(props_, rows, keys, ctx) {
         ? [{ left: 12, right: 24, ...plotTop(props, { titled: 76, untitled: 56, above: EDGE_LABEL }), bottom: zoomMode(props).slider ? "31%" : "28%", containLabel: true }, { left: 12, right: 24, ...volumePlace, containLabel: true }]
         : [gridOf(props, legend)];
     const xAxis = grids.map((_, i) => ({ type: "category", data: xs, gridIndex: i, axisLabel: { show: i === grids.length - 1, hideOverlap: true, formatter: xText }, axisPointer: { label: { formatter: ({ value }) => xText(value) } }, boundaryGap: true }));
-    const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: true, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { hideOverlap: true, formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
+    // the prices start near the lowest one, the volume bars at zero
+    const yAxis = grids.map((_, i) => ({ type: "value", gridIndex: i, scale: i === 0, axisLabel: i === 0 ? (fmt ? { formatter: (v) => fmt(v) } : {}) : { hideOverlap: true, formatter: (v) => compact(v) }, splitNumber: i === 0 ? 5 : 2 }));
     const series = [{
         type: "candlestick",
         name: props.title || ctx.texts.price,

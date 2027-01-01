@@ -229,6 +229,14 @@ test("XLSX is a zip with typed cells", () => {
 
 const sheetFiles = (...args) => Object.fromEntries(Object.entries(unzipSync(toXlsxBytes(...args))).map(([name, bytes]) => [name, strFromU8(bytes)]));
 
+test("toXlsxBytes: a column of type boolean writes TRUE or FALSE for true, false and numbers, and keeps other texts", () => {
+    const cells = (values, definition) => [...sheetFiles(values.map((v) => ({ done: v })), definition)["xl/worksheets/sheet1.xml"].matchAll(/<c r="A(?!1")\d+"[^>]*>.*?<\/c>/g)].map(([c]) => (/t="b"/.test(c) ? /<v>1/.test(c) : c.replace(/<[^>]+>/g, "")));
+    const named = [{ field: "done", type: "boolean" }];
+    assert.deepEqual(cells(["False", "true", " FALSE ", "0", "1", 0, 1, false, true, "open"], named), [false, true, false, false, true, false, true, false, true, "open"]);
+    // without a type only real booleans are some
+    assert.deepEqual(cells([true, false, "False", 0]), [true, false, "False", "0"]);
+});
+
 test("a workbook without a column has no empty list of column widths, which its format forbids", () => {
     assert.doesNotMatch(sheetFiles([], null)["xl/worksheets/sheet1.xml"], /<cols>/);
     assert.match(sheetFiles([{ a: 1 }], null)["xl/worksheets/sheet1.xml"], /<cols><col /);
