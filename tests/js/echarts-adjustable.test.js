@@ -2,6 +2,7 @@
 // breakpoints, and the colours from the --psu-chart-* tokens. Run: node --test tests/js/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { buildOption, responsive, optionForWidth, breakpoints, widthBand, layoutKeyOf, withoutUserKeys, NARROW, TINY } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { rulesAt } from "../../modules/PowerShellUniversal.Component.ECharts/Components/responsive.js";
 import { sizedOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/sizedOption.js";
@@ -523,9 +524,10 @@ test("calendar: years never cover each other, also in a chart too low for them",
     calendar.slice(1).forEach((c, i) => assert.ok(c.top >= calendar[i].top + 7 * calendar[i].cellSize[1] + 13, `year ${i + 2}`));
 });
 
-test("calendar: every year has weeks of the same width, also one with a single day", async () => {
+const echartsUrl = new URL("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js", import.meta.url);
+test("calendar: every year has weeks of the same width, also one with a single day", { skip: !existsSync(echartsUrl) && "the ECharts module's packages are not installed" }, async () => {
     const data = ["2025-03-01", "2026-06-01", "2026-12-31", "2027-01-01"].map((day, n) => ({ day, n }));
-    const echarts = await import("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js");
+    const echarts = await import(echartsUrl);
     const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 1000, height: 420 });
     chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 1000, height: 420 }));
     const widths = () => [0, 1, 2].map((i) => chart.getModel().getComponent("calendar", i).coordinateSystem.getCellWidth());
