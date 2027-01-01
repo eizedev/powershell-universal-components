@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Added
 
 - `--psu-chart-ground-opacity` sets how much the ground behind the text at a line covers.

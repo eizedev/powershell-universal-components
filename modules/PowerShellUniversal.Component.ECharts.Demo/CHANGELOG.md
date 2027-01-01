@@ -5,9 +5,15 @@ All notable changes to PowerShellUniversal.Component.ECharts.Demo. Format:
 
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Fixed
 
 - The Ticket report and Data platform pages open faster: they count their rows once instead of once per day or source.
+
+### Changed
+
+- Needs ECharts 0.7.1, with texts on lines that can be read and a service review whose values fit a phone.
 
 ## [0.7.0] - 2026-12-31
 
