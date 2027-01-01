@@ -24,6 +24,8 @@
     /* text and icons on an accent fill, such as the active view */
     --psu-default-on-accent: #ffffff;
     --psu-default-danger: #c62828;
+    /* the line at the current time or day */
+    --psu-default-now: #d84315;
     /* orange and green as text or as a symbol on a tint of themselves; status-* and type-* are for areas */
     --psu-default-orange-text: #9a5700;
     --psu-default-green-text: #0b785c;
@@ -68,6 +70,11 @@
     --psu-default-font-size-narrow: 12px;
     --psu-default-font-size-dense: 11px;
     --psu-default-font-size-title-narrow: 16px;
+    /* one large number, such as on a tile or in a gauge, in three sizes, and in a narrow drawing */
+    --psu-default-font-size-figure-small: 24px;
+    --psu-default-font-size-figure: 32px;
+    --psu-default-font-size-figure-large: 48px;
+    --psu-default-font-size-figure-narrow: 18px;
     --psu-default-line-height: 1.5;
     --psu-default-weight-strong: 600;
     --psu-default-radius: 8px;
@@ -84,6 +91,7 @@
     --psu-default-space-5: 24px;
     --psu-default-space-6: 32px;
     --psu-default-control-height: 36px;
+    /* the room a finger gets on a touch screen; a toolbar's button keeps its height and takes the gaps around it */
     --psu-default-touch-size: 44px;
     --psu-default-icon-size: 16px;
     --psu-default-swatch-size: 0.75em;
@@ -118,6 +126,7 @@
     --psu-default-accent: #90caf9;
     --psu-default-on-accent: #0b1a2b;
     --psu-default-danger: #ef9a9a;
+    --psu-default-now: #ff8a65;
     --psu-default-orange-text: #ffbc82;
     --psu-default-green-text: #2fb08c;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);

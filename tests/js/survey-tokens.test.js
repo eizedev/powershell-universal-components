@@ -40,6 +40,7 @@ for (const [mode, v] of [["light", LIGHT], ["dark", DARK]]) {
         check("a button's label", "accent", "card");
         check("a button's label", "accent", "background");
         check("text on the accent", "on-accent", "accent");
+        for (const under of ["card", "field"]) if (contrast(rgba(v["border-field"]), rgba(v[under])) < 3) failures.push(`the edge of a field on ${under}`);
         assert.deepEqual(failures, []);
     });
 }

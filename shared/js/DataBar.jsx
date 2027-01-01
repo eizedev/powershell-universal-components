@@ -12,12 +12,13 @@ import { useRowFit } from "./useRowFit.js";
  * class prefix, `Icon` its icon component (Icon.jsx).
  */
 
-/** A button with an icon and a text a narrow row hides; data-tip shows the text then. */
-export function Command({ prefix, Icon, icon, label, className = "", ...rest }) {
+/** A button with an icon and a text a narrow row hides; data-tip shows the text then. `marked` puts a dot on it. */
+export function Command({ prefix, Icon, icon, label, marked, className = "", ...rest }) {
     return (
         <button type="button" className={`${prefix}-button ${prefix}-command ${className}`} data-tip={label} {...rest}>
             <Icon name={icon} />
             <span className={`${prefix}-label`}>{label}</span>
+            {marked && <i className={`${prefix}-mark`} aria-hidden="true" />}
         </button>
     );
 }

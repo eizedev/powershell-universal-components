@@ -24,6 +24,9 @@ stand in `shared/css/base-values.css`. How they reach a component and how an app
   `--psu-default-green-text`. The colours of the row are made for areas and are too pale for text.
 - A chart writes on its colours in white or in `--psu-default-on-fill`, whichever has the better contrast with the
   fill. A module that only tints a surface keeps its normal text; Gantt takes black or white on a phase.
+- The edge of what the reader fills in or switches takes `--psu-default-border-field`, which reaches 3:1. Cards and
+  buttons keep the lighter borders.
+- The line at the current time or day takes `--psu-default-now`.
 - Good, warning and bad have shared colours of their own (`--psu-default-status-*` in the same file), always with
   text or a symbol.
 - Shapes that show data in a chart, such as bars and slices, have the full colour. The tint is for events and
@@ -38,11 +41,23 @@ The steps stand in `shared/css/base-values.css`. A value between two steps takes
 | Text | 14 px; small text and text in a chart 13 px; at a width of up to 520 px 12 px, and 11 px where little room is left |
 | Titles | 18 px, narrow 16 px |
 | Corners | 8 px for surfaces, 4 px for small parts, fully round for chips |
-| Buttons and fields | 36 px high, 44 px on a touch screen |
+| One large number, such as on a tile or in a gauge | 24, 32 and 48 px, in a narrow drawing 18 px |
+| Buttons and fields | 36 px high; on a touch screen a finger gets 44 px ([how](#touch-screens)) |
 | Spacing | 2, 4, 6, 8, 12, 16, 24 and 32 px |
 
 Text grows with the app's font. A chart draws on a canvas and grows with `--psu-chart-font-size` instead. The buttons
 of its toolbox are symbols of 16 px, 24 px from one to the next.
+
+## Touch screens
+
+A finger needs 44 px (`--psu-default-touch-size`), under `@media (pointer: coarse)`:
+
+- A button in a toolbar keeps its look. An invisible area around it takes the tap, over the gaps of 8 px to its neighbours.
+  So the toolbar takes no more room on a phone.
+- A field is 44 px high, and so are the buttons of a Survey form, since a form has the room. The choices in a list
+  stand 44 px apart.
+
+With a mouse nothing changes.
 
 ## Little room
 

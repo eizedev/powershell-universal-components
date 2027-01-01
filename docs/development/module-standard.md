@@ -185,6 +185,7 @@ Set a rule to `done` only after you looked at the built component.
 - fixed design values in code and stylesheets, outside the tokens' defaults; also in a composed colour, in an argument such as
   `fade(color, 0.75)` or inside a function of a file of defaults (`hidden-value`)
 - a default for a colour, a text size, a corner, a space or the ground behind text that is none of the shared values (`off-standard`)
+- a button or field of the shared height without a rule for [touch screens](shared-look.md#touch-screens) (`touch`)
 - tokens read from the page instead of the component
 - a command that takes `-Id` but not `-ClassName` and `-Style`, and a parameter with one of the old names above
 

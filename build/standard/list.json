@@ -80,12 +80,7 @@
             "off-standard: BOTH.shade: rgba(128, 128, 128, 0.14)": 1,
             "off-standard: BOTH.shadeBorder: rgba(128, 128, 128, 0.35)": 1,
             "off-standard: EXTREMES: #000000": 1,
-            "off-standard: FONT_SIZES.figure: 24": 1,
             "page-tokens: getComputedStyle(<html>)": 1
-        },
-        "EventCalendar": {
-            "off-standard: calendar-now: #d84315": 1,
-            "off-standard: calendar-now: #ff8a65": 1
         },
         "Gantt": {
             "fixed-value: text: 13px": 2,
@@ -97,15 +92,11 @@
             "off-standard: gantt-marker: #5b6f82": 1,
             "off-standard: gantt-marker: #9fb3c6": 1,
             "off-standard: gantt-summary: #5e6670": 1,
-            "off-standard: gantt-summary: #89929a": 1,
-            "off-standard: gantt-today: #d84315": 1,
-            "off-standard: gantt-today: #ff8a65": 1
+            "off-standard: gantt-summary: #89929a": 1
         },
         "Media": {
             "off-standard: media-backdrop: #000000": 1,
-            "off-standard: media-font-size-number-large: 48px": 1,
             "off-standard: media-font-size-number-small: 22px": 1,
-            "off-standard: media-font-size-number: 32px": 1,
             "off-standard: media-good: #2e7d32": 1,
             "off-standard: media-good: #81c784": 1,
             "off-standard: media-overlay: rgba(0, 0, 0, 0.72)": 1
@@ -193,6 +184,7 @@
         "hidden-value",
         "off-standard",
         "page-tokens",
-        "parameters"
+        "parameters",
+        "touch"
     ]
 }

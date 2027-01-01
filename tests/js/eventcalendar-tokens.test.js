@@ -76,6 +76,7 @@ for (const dark of [false, true]) {
         const v = defaults(dark);
         const background = rgba(v.background);
         assert.ok(contrast(over(rgba(v.muted), background), background) >= 4.5);
+        for (const name of ["now", "border-field"]) assert.ok(contrast(rgba(v[name]), background) >= 3, name);
     });
     test(`${dark ? "dark" : "light"}: the selected view's text reaches 4.5:1 on its accent fill`, () => {
         const v = defaults(dark);

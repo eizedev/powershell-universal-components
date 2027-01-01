@@ -54,7 +54,8 @@ Write `0px` with its unit, not `0`: the form calculates with it.
 | `--psu-survey-on-accent` | | text and icons on the accent |
 | `--psu-survey-text` | `--psu-chart-text` | text |
 | `--psu-survey-muted` | `--psu-chart-muted` | notes under a label, placeholders |
-| `--psu-survey-border` | `--psu-chart-grid` | borders |
+| `--psu-survey-border` | `--psu-chart-grid` | borders of buttons, and lines |
+| `--psu-survey-border-field` | `--psu-survey-border` | borders of what the reader fills in or switches |
 | `--psu-survey-background` | | the page behind the form |
 | `--psu-survey-surface` | | buttons and opened lists |
 | `--psu-survey-card` | | the card of a field or group |
@@ -69,6 +70,7 @@ Write `0px` with its unit, not `0`: the form calculates with it.
 | `--psu-survey-font-family` | the app's | text |
 | `--psu-survey-font-size` (falls back to `--psu-chart-font-size`) | `max(14px, 1em)` | text; headings follow it |
 | `--psu-survey-control-height` | `36px` | the height of fields and buttons |
+| `--psu-survey-touch-size` | `44px` | their least height on a touch screen |
 | `--psu-survey-card-padding` | `16px` | the space inside a card |
 | `--psu-survey-radius`, `--psu-survey-radius-small` | `8px`, `4px` | the corners of cards, and of small buttons |
 | `--psu-survey-space-1` ... `--psu-survey-space-4` | `4px`, `8px`, `12px`, `16px` | the spacing, from inside a control to between cards |

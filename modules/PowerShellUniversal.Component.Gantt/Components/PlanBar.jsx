@@ -52,7 +52,7 @@ export default function PlanBar({ api, labels, views, view, onView, canAdd, lock
         <>
             <div ref={row} className="udgt-bar udgt-view-bar">
                 <div className="udgt-group udgt-bar-start">
-                    {narrow && <Command prefix="udgt" Icon={Icon} icon="tools" label={filtered ? labels.toolsFiltered : labels.tools} className={filtered ? "udgt-filtered" : ""}
+                    {narrow && <Command prefix="udgt" Icon={Icon} icon="tools" label={filtered ? labels.toolsFiltered : labels.tools} marked={filtered}
                         aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} />}
                     {tools && canAdd && <Command prefix="udgt" Icon={Icon} icon="plus" label={labels.add} aria-disabled={locked || undefined} onClick={actions.add} />}
                     {!narrow && chartTools}

@@ -6,7 +6,12 @@ import DarkTheme from "survey-core/themes/default-dark";
  * the page's body.
  */
 const CARD_BORDER = "inset 0 0 0 1px var(--udsv-card-border)";
+const FIELDS = ["formbox", "checkbox-false", "radio-false", "toggle-false", "boolean"];
+/** What the reader fills in or switches has a stronger edge than a button or a card. */
+const FIELD_BORDERS = Object.fromEntries(FIELDS.flatMap((field) => ["default", "hovered", "readonly"]
+    .map((state) => [`--sjs2-color-component-${field}-${state}-border`, "var(--udsv-border-field)"])));
 const TOKENS = {
+    ...FIELD_BORDERS,
     "--sjs2-color-project-brand-600": "var(--udsv-accent)",
     "--sjs2-color-project-brand-400": "var(--udsv-accent)",
     "--sjs2-color-fg-brand-on-primary": "var(--udsv-on-accent)",

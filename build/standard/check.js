@@ -52,6 +52,7 @@ const ADVICE = Object.freeze({
     "hidden-value": "A number in a composed colour, in an argument such as fade(color, 0.75) or inside a function of a file of defaults is a fixed value too. Declare it once with the defaults, under a name; a value several modules need goes into shared/css/base-values.css.",
     "off-standard": "Take a shared value: shared/css/base-values.css has the colours, font sizes, corners, distances and control heights of every module. A comment beside the value is no permission.",
     "page-tokens": "Read tokens from the component's own element, so a class or -Style on one component works.",
+    touch: "On a touch screen a finger needs 44 px: under @media (pointer: coarse) give the control that size, or an invisible area of it (docs/development/shared-look.md, Touch screens).",
     parameters: "Use the shared name (docs/development/module-standard.md, Parameters) and keep the old one as [Alias()].",
 });
 
@@ -254,6 +255,31 @@ function defaultGaps(dir, modules, look) {
         }));
 }
 
+/** The last class of each selector in a list, ".a .b:hover, .a :is(.c, .d)" as .b, .c and .d; a pseudo-element counts for its element. */
+const controlsOf = (selector) => selector.replace(/:not\([^()]*\)/g, "").split(/,/).map((one) => one.match(/\.[\w-]+/g)?.at(-1)).filter(Boolean);
+
+/** What makes the place for a finger larger: a size, an area around it, its padding, or the shared height itself. */
+const SIZES = /^(--[\w-]+-control-height|(min-)?(height|width|block-size|inline-size)|inset(-block|-inline)?|padding(-block|-top|-bottom)?)$/;
+
+/**
+ * Controls of a module that have the shared height but no rule for a touch screen with the touch size. Such a rule names
+ * the control, or it raises the height of all of them at their token.
+ */
+function touchGaps(dir, modules) {
+    return modules.map((module) => join(dir, "modules", module, "Components")).filter((folder) => existsSync(folder)).flatMap((folder) =>
+        readdirSync(folder, { recursive: true }).filter((name) => name.endsWith(".css")).flatMap((name) => {
+            const all = declarations(readFileSync(join(folder, name), "utf8"));
+            const forFinger = all.filter(({ around, prop, value }) => around.some((rule) => /^@media.*\(pointer:\s*coarse\)/.test(rule) && !/\bnot\b/.test(rule)) && /var\(--[\w-]*touch-/.test(value) && SIZES.test(prop));
+            if (forFinger.some(({ prop }) => /^--[\w-]+-control-height$/.test(prop))) return [];
+            const covered = new Set(forFinger.flatMap(({ selector }) => controlsOf(selector)));
+            const seen = new Set();
+            return all.filter(({ selector, prop, value }) => !/::(before|after)/.test(selector) && /^(min-)?(height|block-size)$/.test(prop) && /^var\(--[\w-]+-control-height\)$/.test(value))
+                .flatMap(({ selector, line }) => controlsOf(selector).map((control) => ({ control, line })))
+                .filter(({ control }) => !covered.has(control) && !seen.has(control) && seen.add(control))
+                .map(({ control, line }) => ({ file: posix(dir, join(folder, name)), line, gap: `touch: ${control}` }));
+        }));
+}
+
 /** The parameters of a function's param block, by the line they stand on. */
 function parametersOf(source, start) {
     const open = source.indexOf("(", source.slice(start).search(/\bparam\s*\(/i) + start);
@@ -295,7 +321,7 @@ function parameterGaps(dir, modules) {
 export async function measure(dir = root) {
     const modules = readdirSync(join(dir, "modules")).filter((name) => name.startsWith(PREFIX));
     const look = sharedLook(dir);
-    const gaps = [...await scriptGaps(dir, look), ...stylesheetGaps(dir, modules), ...defaultGaps(dir, modules, look), ...parameterGaps(dir, modules)];
+    const gaps = [...await scriptGaps(dir, look), ...stylesheetGaps(dir, modules), ...defaultGaps(dir, modules, look), ...touchGaps(dir, modules), ...parameterGaps(dir, modules)];
     return gaps.map((gap) => ({ module: moduleOf(gap.file), ...gap }));
 }
 
