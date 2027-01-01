@@ -39,8 +39,8 @@ export function fitCalendars(option, { width, height }, user) {
     const room = height - top - scaleRoom(option.visualMap, fontSize);
     const cell = Math.max(LOWEST, Math.min(highest, Math.floor((room - (count - 1) * BETWEEN) / (DAYS * count))));
     const step = count > 1 ? Math.max(DAYS * cell + fontSize + SPACES.tight, Math.min(calendars[1].top - top, cell < highest ? DAYS * cell + BETWEEN : Infinity, Math.floor((room - DAYS * cell) / (count - 1)))) : 0;
-    // a year of a few days is not stretched over the whole width beside a full one; places the app set stay
-    const even = count > 1 && Number.isFinite(left) && Number.isFinite(right) && !list(user?.calendar).some((c) => ["left", "right", "width"].some((key) => c[key] !== undefined));
+    // a year of a few days is not stretched over the whole width beside a full one; places in per cent stay as they are
+    const even = count > 1 && Number.isFinite(left) && Number.isFinite(right) && !list(user?.calendar).some((c) => c.width !== undefined);
     const week = (width - left - right) / Math.max(...calendars.map((c) => weeksOf(c.range)));
     const letters = week * WEEKS_PER_MONTH < textWidth("May ", fontSize) && monthLabel?.formatter === undefined && monthLabel?.nameMap === undefined;
     const placed = calendars.map((c, i) => ({

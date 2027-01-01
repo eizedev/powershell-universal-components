@@ -534,6 +534,8 @@ test("calendar: every year has weeks of the same width, also one with a single d
         chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"], options: { calendar: own } }, { width: 1000, height: 420 }), true);
         assert.ok(widths().every((week) => week > 0), `drawn with the app's own place ${JSON.stringify(own)}`);
     }
+    chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"], options: { calendar: { left: 80 } } }, { width: 1000, height: 420 }), true);
+    assert.ok(widths().every((week) => Math.abs(week - widths()[0]) < 0.1), "also with the app's own place in px");
     chart.dispose();
     assert.ok(weeks.every((week) => Math.abs(week - weeks[0]) < 0.1), `width of a week per year: ${weeks}`);
 });
@@ -554,6 +556,11 @@ test("matrix: the last value goes above its line where the cell is too narrow fo
     const long = (value, format = "currency:EUR") => at(330, { data: data.map((d) => ({ ...d, value })), format }).matrix.body;
     assert.ok(long(127.5).data.every((cell) => textWidth(cell.value, long(127.5).label.fontSize) <= 330 / 6), "a long value is whole");
     assert.equal(long(123456789, "percent").data.length, 0, "one that cannot be whole is left out");
+    const themed = (theme) => sizedOption(buildOption(props, {}), [], { width: 330, height: 400 }, { tokens: {}, theme }).matrix.body;
+    assert.equal(themed({ line: { endLabel: { color: "#123456" } } }).label.color, "#123456", "the theme's colour goes with the value");
+    assert.equal(themed({ matrix: { body: { itemStyle: { borderColor: "#123456" } } } }).data.length, 12);
+    const mixed = at(330, { data: data.map((d) => ({ ...d, value: d.kpi === "K0" ? 123456789 : 0.5 })), format: "percent" }).matrix.body;
+    assert.deepEqual([mixed.data.length, mixed.label.fontSize], [10, at(330, { data: data.map((d) => ({ ...d, value: 0.5 })), format: "percent" }).matrix.body.label.fontSize], "a value left out does not shrink the others");
     for (const options of [{ grid: { right: 30 } }, { series: [{ endLabel: { show: true } }] }, { matrix: { body: { data: [] } } }]) {
         assert.equal(at(330, { options }).series[0].endLabel.show, true, `the app's own ${Object.keys(options)} stays`);
     }

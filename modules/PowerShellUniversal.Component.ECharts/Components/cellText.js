@@ -59,7 +59,8 @@ export function fitHeaders(option, { width }, user, theme) {
  */
 export function fitMatrixValues(option, { width, height }, user, theme) {
     const { matrix, grid } = option;
-    const own = user?.grid || user?.matrix?.body || theme?.matrix?.body || theme?.line?.endLabel || list(user?.series).some((s) => s?.endLabel);
+    const bodies = [user, theme].map((from) => from?.matrix?.body);
+    const own = user?.grid || bodies.some((body) => body?.label || body?.data) || list(user?.series).some((s) => s?.endLabel);
     if (own || !matrix || !(width > 0 && height > 0)) return option;
     const lines = list(option.series).filter((s, i) => s.endLabel?.show && grid[i]);
     const sides = [matrix.left, matrix.right, matrix.top, matrix.bottom, matrix.x?.levelSize, matrix.y?.levelSize];
@@ -72,11 +73,13 @@ export function fitMatrixValues(option, { width, height }, user, theme) {
     if (column - SPACES.tight - VALUE_ROOM >= VALUE_ROOM || row < 2 * above) return option;
     const room = column - SPACES.half;
     const data = option.series.flatMap((s, i) => (lines.includes(s) ? [{ coord: grid[i].coord, value: s.endLabel.formatter() }] : []));
-    const fontSize = Math.max(FONT_SIZES.cell, Math.min(normal, Math.floor(room / widest(data.map((cell) => cell.value), 1))));
-    const shown = data.filter((cell) => textWidth(cell.value, fontSize) <= room);
+    const shown = data.filter((cell) => textWidth(cell.value, FONT_SIZES.cell) <= room);
+    const fontSize = Math.max(FONT_SIZES.cell, Math.min(normal, Math.floor(room / widest(shown.map((cell) => cell.value), 1))));
+    const { color, fontWeight } = theme?.line?.endLabel ?? {};
+    const look = { ...(color ? { color } : {}), ...(fontWeight ? { fontWeight } : {}) };
     return {
         ...option,
-        matrix: { ...matrix, body: { ...matrix.body, data: shown, label: { position: "insideTop", distance: SPACES.half, fontSize, overflow: "none" } } },
+        matrix: { ...matrix, body: { ...matrix.body, data: shown, label: { position: "insideTop", distance: SPACES.half, fontSize, overflow: "none", ...look } } },
         grid: grid.map((cell) => ({ ...cell, right: SPACES.tight, top: above })),
         series: option.series.map((s) => (lines.includes(s) ? { ...s, endLabel: { ...s.endLabel, show: false } } : s))
     };

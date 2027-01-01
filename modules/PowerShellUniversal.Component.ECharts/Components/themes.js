@@ -275,13 +275,16 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
 
 // the contrast small text needs with what it stands on (WCAG 2, AA)
 const READABLE = 4.5;
+// the CSS names that can vanish on a surface; parseColor reads no names
+const NAMED = { white: FILL_TEXT.light, black: FILL_TEXT.dark };
 
 // the ground of a label in `text`, which lets what lies under it show through: the surface's colour, or a dark or
-// light one where the text would not stand out on that; none for a text colour this cannot read (a CSS name)
+// light one where the text would not stand out on that
 export function groundUnder(text, surface) {
-    const [own, below] = [parseColor(text), parseColor(surface)];
-    if (!own) return "transparent";
-    const ground = below && contrastRatio(own, below) >= READABLE ? below : parseColor(textOn(text));
+    const ink = NAMED[String(text).toLowerCase()] ?? text;
+    const [own, below] = [parseColor(ink), parseColor(surface)];
+    const ground = below && (!own || contrastRatio(own, below) >= READABLE) ? below : parseColor(textOn(ink));
+    if (!ground) return "transparent";
     return `rgba(${ground.join(",")},0.75)`;
 }
 

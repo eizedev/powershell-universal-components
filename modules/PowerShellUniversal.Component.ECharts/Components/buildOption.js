@@ -148,6 +148,11 @@ const BUILDERS = {
 
 export const CHART_TYPES = [...CARTESIAN, ...Object.keys(BUILDERS)];
 
+// a ground for the texts at mark lines that -Options colours, unless the app's theme sets one
+function withLineGrounds(option, theme, colors) {
+    return theme?.markLine?.label?.backgroundColor ? option : groundLineLabels(option, (text) => groundUnder(text, colors.tooltip));
+}
+
 /*
  * ctx: { locale, exportIcons, mode, colors } - exportIcons { csv, xlsx (SVG paths), onCsv, onXlsx (handlers) }
  * turn on the CSV/Excel toolbox buttons; mode ("light" or "dark") picks the -ColorMap colours; colors
@@ -203,6 +208,6 @@ export function buildOption(props, ctx = {}) {
         // an empty chart says so instead of showing bare axes
         option.graphic = { type: "text", left: "center", top: "middle", silent: true, style: { text: props.emptyText || context.texts.noData, fontSize: FONT_SIZES.normal, fill: colors.muted } };
     }
-    const merged = groundLineLabels(mergeOptions(normalize(option), props.options), (text) => groundUnder(text, colors.tooltip));
+    const merged = withLineGrounds(mergeOptions(normalize(option), props.options), ctx.mode === "dark" ? props.darkTheme : props.lightTheme, colors);
     return type === "heatmap" || type === "calendar" ? withColorScale(merged, props, colors, option.visualMap) : merged;
 }

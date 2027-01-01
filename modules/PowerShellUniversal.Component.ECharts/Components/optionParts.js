@@ -418,11 +418,11 @@ export function markLineOf(props, horizontal, fmt) {
  * text in -Options gets one it can be read on, unless the app sets the ground too.
  */
 export function groundLineLabels(option, groundOf) {
-    const grounded = (part) => (part?.label?.color && part.label.backgroundColor === undefined ? { ...part, label: { ...part.label, backgroundColor: groundOf(part.label.color) } } : part);
+    const grounded = (part, line) => (part.label?.color && (part.label.backgroundColor ?? line?.label?.backgroundColor) === undefined ? { ...part, label: { ...part.label, backgroundColor: groundOf(part.label.color) } } : part);
     const series = list(option.series).map((s) => {
         if (!isPlainObject(s?.markLine)) return s;
         const line = grounded(s.markLine);
-        return { ...s, markLine: Array.isArray(line.data) ? { ...line, data: line.data.map((item) => (isPlainObject(item) ? grounded(item) : item)) } : line };
+        return { ...s, markLine: Array.isArray(line.data) ? { ...line, data: line.data.map((item) => (isPlainObject(item) ? grounded(item, s.markLine) : item)) } : line };
     });
     return option.series ? { ...option, series } : option;
 }
