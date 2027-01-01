@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-02
+
 ### Changed
 
 - The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
