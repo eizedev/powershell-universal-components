@@ -4,7 +4,8 @@ import { html, joinHtml, trusted } from "./html.js";
 import { num, scalar, axisTypeFor, unique, displayName, valueFormatter, labelFormatter, titleOf, plotTop, legendOf, gridOf, dataZoomOf, toolboxOf, markAreaOf, maxOf, hierarchy, naturalOrder, toMs } from "./optionParts.js";
 import { timeAxisLabel } from "./timeaxis.js";
 import { textOn } from "./contrast.js";
-import { RADII } from "./look.js";
+import { VALUE_ROOM } from "./cellText.js";
+import { RADII, SPACES } from "./look.js";
 
 // sankey, graph, matrix, treemap and sunburst, tree, chord, parallel, themeriver and gantt (buildOption.js)
 
@@ -167,7 +168,7 @@ export function matrixChart(props, rows, keys, ctx) {
             if (cell.length === 0) return;
             const i = grid.length;
             const [lo, hi] = extent.get(cc);
-            grid.push({ coordinateSystem: "matrix", coord: [cc, rc], left: 6, right: cellType === "bar" ? 6 : 44, top: 6, bottom: 6 });
+            grid.push({ coordinateSystem: "matrix", coord: [cc, rc], left: SPACES.tight, right: cellType === "bar" ? SPACES.tight : VALUE_ROOM, top: SPACES.tight, bottom: SPACES.tight });
             xAxis.push({ gridIndex: i, type: xType === "time" ? "time" : "category", show: false, boundaryGap: cellType === "bar" });
             // bars start at zero; lines use the column's range, so 96 % vs 99 % is visible
             const pad = hi > lo ? (hi - lo) * 0.15 : Math.abs(hi) * 0.05 || 1;

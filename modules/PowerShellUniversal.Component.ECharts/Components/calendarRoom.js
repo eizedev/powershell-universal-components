@@ -44,6 +44,8 @@ export function fitCalendars(option, { width, height }, user) {
     const letters = week * WEEKS_PER_MONTH < textWidth("May ", fontSize) && monthLabel?.formatter === undefined && monthLabel?.nameMap === undefined;
     const placed = calendars.map((c, i) => ({
         ...c,
+        // ECharts ignores the width of a week when both sides are given
+        ...(count > 1 ? { right: undefined } : {}),
         top: top + i * step,
         cellSize: [count > 1 ? week : c.cellSize[0], cell],
         ...(letters ? { monthLabel: { ...c.monthLabel, formatter: ({ nameMap }) => String(nameMap).slice(0, 1) } } : {}),

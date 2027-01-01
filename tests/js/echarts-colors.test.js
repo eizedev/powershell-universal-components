@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { buildOption } from "../../modules/PowerShellUniversal.Component.ECharts/Components/buildOption.js";
 import { blend, textOn as contrastingText } from "../../modules/PowerShellUniversal.Component.ECharts/Components/contrast.js";
 import { insideLabelColors } from "../../modules/PowerShellUniversal.Component.ECharts/Components/layout.js";
-import { chartColors, ensureTheme, readCssTokens } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
+import { chartColors, ensureTheme, readCssTokens, themeObject } from "../../modules/PowerShellUniversal.Component.ECharts/Components/themes.js";
 import { contrast, defaultsOf, over, rgba } from "./stylesheet.js";
 
 // what ECharts draws: run without skips by the build job in ci.yml, which installs the module's packages
@@ -217,4 +217,11 @@ test("the page's scale colours are the default, -ColorScale wins, and a theme's 
     // the theme builder writes visualMap.color, high first
     const themed = colorsOf("light", tokens, { visualMap: { color: ["#d94e5d", "#50a3ba"] } });
     assert.deepEqual([themed.scale, themed.midpointScale], [["#50a3ba", "#d94e5d"], ["#50a3ba", "#d94e5d"]]);
+});
+
+test("the text at a mark line has a ground in the colour of the surface that lets the values under it show through", () => {
+    const ground = (mode, tokens, custom) => themeObject(mode, undefined, custom, tokens).markLine.label.backgroundColor;
+    assert.equal(ground("light", {}), "rgba(255,255,255,0.75)");
+    assert.equal(ground("dark", {}), "rgba(42,42,42,0.75)");
+    assert.equal(ground("light", {}, { markLine: { label: { backgroundColor: "transparent" } } }), "transparent", "the app's theme wins");
 });

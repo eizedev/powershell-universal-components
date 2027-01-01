@@ -226,7 +226,8 @@ function themeFor(c, psu) {
         dataZoom: { textStyle: { color: c.muted }, borderColor: c.axis },
         visualMap: { textStyle: { color: text } },
         calendar: { dayLabel: { color: c.muted }, monthLabel: { color: c.muted }, yearLabel: { color: c.muted }, itemStyle: { color: "transparent", borderColor: c.split }, splitLine: { lineStyle: { color: c.axis } } },
-        markLine: { label: { color: text } },
+        // a line's label lies over bars and other lines: its ground keeps it readable and lets their values show through
+        markLine: { label: { color: text, backgroundColor: seeThrough(c.tooltip, 0.75), padding: [SPACES.hairline, SPACES.half], borderRadius: RADII.small } },
         markArea: { label: { color: text } },
         // labels outside a shape take the page's text colour, without the light outline ECharts draws
         pie: { label: { color: text, textBorderWidth: 0 } },
@@ -238,7 +239,7 @@ function themeFor(c, psu) {
         graph: { label: { color: text, textBorderWidth: 0 }, edgeLabel: { color: c.muted, textBorderWidth: 0 }, lineStyle: { color: c.muted } },
         tree: { label: { color: text, textBorderWidth: 0 }, lineStyle: { color: c.axis }, itemStyle: { borderColor: c.accent } },
         chord: { label: { color: text, textBorderWidth: 0 } },
-        matrix: { x: { label: { color: text }, itemStyle: { borderColor: c.axis } }, y: { label: { color: text }, itemStyle: { borderColor: c.axis } }, body: { itemStyle: { borderColor: c.split } }, backgroundStyle: { borderColor: c.axis } },
+        matrix: { x: { label: { color: text }, itemStyle: { borderColor: c.axis } }, y: { label: { color: text }, itemStyle: { borderColor: c.axis } }, body: { label: { color: text }, itemStyle: { borderColor: c.split } }, backgroundStyle: { borderColor: c.axis } },
         sunburst: { label: { textBorderWidth: 0 } },
         gauge: { axisLabel: { color: c.muted }, detail: { color: text }, title: { color: c.muted }, splitLine: { lineStyle: { color: c.muted } }, axisTick: { lineStyle: { color: c.muted } } },
         // ECharts fills boxplot boxes white, which glares on a dark page
@@ -270,6 +271,12 @@ export function chartColors(mode, psuTheme, custom, tokens = {}) {
     const customText = custom && custom.textStyle && custom.textStyle.color;
     const text = customText || tokens.text || (psuTheme && psuTheme.text) || base.text;
     return { ...base, ...themeTokens(tokens), ...scalesOf(base.scales, custom, tokens), cellText: custom?.heatmap?.label?.color, palette: own, text, textToken: tokens.text, fullscreenBackground, fontFamily: custom?.textStyle?.fontFamily || psuTheme?.fontFamily };
+}
+
+// a colour that lets what lies under it show through; one that cannot be read (a CSS name) stays as it is
+function seeThrough(color, opacity) {
+    const rgb = parseColor(color);
+    return rgb ? `rgba(${rgb.join(",")},${opacity})` : color;
 }
 
 // the visualMap of -LightTheme/-DarkTheme as the charts draw it

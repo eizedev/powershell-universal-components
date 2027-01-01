@@ -523,6 +523,34 @@ test("calendar: years never cover each other, also in a chart too low for them",
     calendar.slice(1).forEach((c, i) => assert.ok(c.top >= calendar[i].top + 7 * calendar[i].cellSize[1] + 13, `year ${i + 2}`));
 });
 
+test("calendar: every year has weeks of the same width, also one with a single day", async () => {
+    const data = ["2025-03-01", "2026-06-01", "2026-12-31", "2027-01-01"].map((day, n) => ({ day, n }));
+    const echarts = await import("../../modules/PowerShellUniversal.Component.ECharts/node_modules/echarts/index.js");
+    const chart = echarts.init(null, null, { renderer: "svg", ssr: true, width: 1000, height: 420 });
+    chart.setOption(atSize({ chartType: "calendar", data, x: "day", y: ["n"] }, { width: 1000, height: 420 }));
+    const weeks = [0, 1, 2].map((i) => chart.getModel().getComponent("calendar", i).coordinateSystem.getCellWidth());
+    chart.dispose();
+    assert.ok(weeks.every((week) => Math.abs(week - weeks[0]) < 0.1), `width of a week per year: ${weeks}`);
+});
+
+test("matrix: the last value goes above its line where the cell is too narrow for both", () => {
+    const data = Array.from({ length: 6 }, (_, i) => `K${i}`).flatMap((kpi) => ["A", "B"].flatMap((customer) => [1, 2].map((week) => ({ kpi, customer, week, value: 90 + week }))));
+    const props = { chartType: "matrix", data, y: ["customer"], groupBy: "kpi", x: "week", value: "value" };
+    const at = (width, extra, height = 400) => atSize({ ...props, ...extra }, { width, height });
+    const wide = at(1100);
+    assert.equal(wide.matrix.body, undefined);
+    assert.equal(wide.series[0].endLabel.show, true);
+    const narrow = at(330);
+    assert.deepEqual(narrow.matrix.body.data[0], { coord: ["K0", "A"], value: "92" });
+    assert.ok(narrow.series.every((s) => !s.endLabel.show), "the value stands there once");
+    assert.ok(narrow.grid[0].right < wide.grid[0].right, "the line takes the room");
+    assert.equal(at(330, {}, 130).series[0].endLabel.show, true, "rows too low for a value above the line");
+    assert.equal(at(330, { cellType: "bar" }).matrix.body, undefined, "bars have no last value");
+    for (const options of [{ grid: { right: 30 } }, { series: [{ endLabel: { show: true } }] }, { matrix: { body: { data: [] } } }]) {
+        assert.equal(at(330, { options }).series[0].endLabel.show, true, `the app's own ${Object.keys(options)} stays`);
+    }
+});
+
 test("the first name along the x axis starts at its bar when half of it would reach over the edge", () => {
     const label = (first) => {
         const data = [first, ...Array.from({ length: 19 }, (_, i) => `N${i}`)].map((name) => ({ name, n: 1 }));

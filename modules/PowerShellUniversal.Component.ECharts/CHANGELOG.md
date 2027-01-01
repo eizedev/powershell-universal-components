@@ -5,6 +5,12 @@ All notable changes to PowerShellUniversal.Component.ECharts. Format:
 
 ## [Unreleased]
 
+### Fixed
+
+- The text at a line from `-MarkLine`, such as a target or an average, can be read where bars or other lines lie under it.
+- `-Type matrix`: in a narrow chart, the last value of a cell stands above its line, so the line has the whole width of the cell.
+- `-Type calendar`: with several years, a year with only a few days is no longer stretched over the whole width.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
