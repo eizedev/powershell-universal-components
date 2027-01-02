@@ -11,11 +11,11 @@ description: "New-UDCommandPalette - one search for a whole PSU app: Ctrl+K open
 actions and searches on the server, in several systems at once. It is built on [kbar](https://github.com/timc1/kbar).
 
 <figure class="psu-film" markdown>
-<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-light.webp" aria-label="Film: a helpdesk finds servers, customers and tickets from any page" aria-describedby="film-palette">
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-light.webp" aria-label="Film: a helpdesk finds servers, people, customers and tickets from any page" aria-describedby="film-palette">
 <source src="../assets/films/commandpalette-light.webm" type="video/webm">
 Your browser cannot play this film. The caption below says what it shows.
 </video>
-<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-dark.webp" aria-label="Film: a helpdesk finds servers, customers and tickets from any page" aria-describedby="film-palette">
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-dark.webp" aria-label="Film: a helpdesk finds servers, people, customers and tickets from any page" aria-describedby="film-palette">
 <source src="../assets/films/commandpalette-dark.webm" type="video/webm">
 Your browser cannot play this film. The caption below says what it shows.
 </video>

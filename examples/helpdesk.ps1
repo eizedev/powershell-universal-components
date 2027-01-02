@@ -84,6 +84,7 @@ $pages = @(
     New-UDPage -Name 'Server' -Url '/servers/:server' -Content {
         $shown = $servers | Where-Object Name -EQ $server
         New-UDElement -Tag div -Attributes $frame -Content {
+            $tour
             if ($shown) {
                 New-UDStack -Direction row -Spacing 2 -AlignItems center -Content {
                     New-UDTypography -Variant h5 -Text $shown.Name
@@ -96,10 +97,14 @@ $pages = @(
                 }
                 New-UDElement -Tag div -Attributes @{ style = @{ marginTop = '24px' } } -Content {
                     New-UDTypography -Variant h6 -Text 'Today'
-                    New-UDTable -Data @($events | Where-Object Server -EQ $shown.Name) -Columns @(
-                        New-UDTableColumn -Property Time -Title 'Time'
-                        New-UDTableColumn -Property Event -Title 'Event'
-                    )
+                    $today = @($events | Where-Object Server -EQ $shown.Name)
+                    if ($today) {
+                        New-UDTable -Data $today -Columns @(
+                            New-UDTableColumn -Property Time -Title 'Time'
+                            New-UDTableColumn -Property Event -Title 'Event'
+                        )
+                    }
+                    else { New-UDTypography -Text 'Nothing happened.' }
                 }
             }
             else { New-UDAlert -Severity warning -Text 'There is no such server.' }
@@ -116,6 +121,7 @@ New-UDApp -Title 'Helpdesk' -Pages $pages -HeaderContent {
                 New-UDForm -Content {
                     New-UDTextbox -Id 'title' -Label 'What happened?' -FullWidth
                 } -SubmitText 'Create' -OnSubmit {
+                    # your app creates the ticket here
                     Hide-UDModal
                     Show-UDToast -Message "INC-2042 is open: $($EventData.title)" -Duration 6000
                 }
@@ -145,7 +151,7 @@ New-UDApp -Title 'Helpdesk' -Pages $pages -HeaderContent {
             $people | Where-Object { "$($_.Name) $($_.Team) $($_.Phone)" -like "*$text*" } | ForEach-Object {
                 New-UDCommandItem -Text $_.Name -Description $_.Team -Icon (New-UDIcon -Icon User) -Details ([ordered]@{ Phone = $_.Phone; Room = $_.Room; 'E-mail' = $_.Mail }) -Items @(
                     New-UDCommandItem -Text 'Copy the phone number' -Description $_.Phone -CopyText $_.Phone
-                    New-UDCommandItem -Text 'Write an e-mail' -Description $_.Mail -Href "mailto:$($_.Mail)"
+                    New-UDCommandItem -Text 'Copy the e-mail address' -Description $_.Mail -CopyText $_.Mail
                 )
             }
         }
