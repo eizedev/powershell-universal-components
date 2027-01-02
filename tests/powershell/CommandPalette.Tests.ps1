@@ -56,7 +56,7 @@ Describe 'New-UDCommandPalette' {
         $source.description | Should -Be 'By name'
         , $source.examples | Should -BeOfType ([array])
     }
-    It 'refuses the prefix <_>, and says why' -ForEach '?', '?a', 'a b', 'a:' {
+    It 'refuses the prefix <_>, and says why' -ForEach '?', '?a', 'a b', 'a:', "srv`n" {
         { New-UDCommandSource -Name 'Servers' -Prefix $_ -OnSearch { } } | Should -Throw '*opens the help*'
     }
     It 'refuses two sources with one name or one prefix' {

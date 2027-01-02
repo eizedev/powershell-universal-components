@@ -393,6 +393,16 @@
     padding: var(--udcommandpalette-space-2) calc(var(--udcommandpalette-space-4) - var(--udcommandpalette-row-inset));
     border-radius: var(--udcommandpalette-row-radius);
     cursor: pointer;
+    scroll-margin-block: var(--udcommandpalette-space-1);
+}
+
+/* without a heading above it, or as the last one, a row keeps off the line around the list */
+.udcommandpalette-list > :first-child > .udcommandpalette-row:first-child {
+    margin-block-start: var(--udcommandpalette-space-1);
+}
+
+.udcommandpalette-list > :last-child > .udcommandpalette-row:last-child {
+    margin-block-end: var(--udcommandpalette-space-1);
 }
 
 .udcommandpalette-row-line {
