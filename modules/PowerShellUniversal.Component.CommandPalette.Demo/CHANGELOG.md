@@ -5,8 +5,11 @@ All notable changes to PowerShellUniversal.Component.CommandPalette.Demo. Format
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
 ### Added
 
 - `New-UDCommandPaletteShowcase`.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/main/modules/PowerShellUniversal.Component.CommandPalette.Demo
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.CommandPalette.Demo-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.CommandPalette.Demo-v0.1.0

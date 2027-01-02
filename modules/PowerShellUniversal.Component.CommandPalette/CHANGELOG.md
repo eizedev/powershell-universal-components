@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.CommandPalette. Format:
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
 ### Added
 
 - `New-UDCommandPalette`: one search for an app with Ctrl+K: its pages, actions (`-Items`) and searches on the server (`-Sources`).
@@ -13,4 +15,5 @@ All notable changes to PowerShellUniversal.Component.CommandPalette. Format:
 - `Out-UDCommandData`: the total number of hits, and a page that shows all of them.
 - `Show-UDCommandPalette` and `Hide-UDCommandPalette`: open the palette from a script, also with a text, and close it.
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/commits/main/modules/PowerShellUniversal.Component.CommandPalette
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.CommandPalette-v0.1.0...HEAD
+[0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.CommandPalette-v0.1.0
