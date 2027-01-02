@@ -54,8 +54,8 @@ async function showCard(page, content, theme) {
         .card { box-sizing: border-box; width: 1240px; min-height: 190px; padding: 44px 48px; border-radius: 12px;
             background: ${colour.card}; color: ${colour.text}; box-shadow: 0 2px 12px #0003 }
         pre { margin: 0; font: 500 23px/1.9 ui-monospace, Menlo, monospace }
-        .install { font: 20px/1.5 system-ui, sans-serif } .install pre { font-size: 20px }
-        h1 { margin: 0 0 24px; font-size: 30px } p { margin: 20px 0 0 }
+        .install { font: 27px/1.5 system-ui, sans-serif } .install pre { font-size: 29px; line-height: 1.6 }
+        h1 { margin: 0 0 32px; font-size: 42px } p { margin: 32px 0 8px }
         .command { color: ${colour.command} } .parameter { color: ${colour.parameter} } .variable { color: ${colour.variable} }
         i { border-left: 2px solid; margin-left: 1px }
         </style>${content}`);
@@ -85,9 +85,9 @@ async function showInstall(page, { module, command }, theme, recorder) {
     await recorder.leaveOut(() => showCard(page, "", theme));
     // the browser sends a picture only when the page changes, so the card comes once the recorder is on again
     await page.evaluate((html) => document.body.insertAdjacentHTML("beforeend", html), `<div class="card install">
-        <h1>Try it on your own server</h1>
-        <p>1. Install the demo app, in PowerShell as administrator. The module comes with it.</p>
-        ${code(`Install-PSResource -Name PowerShellUniversal.Component.${module}.Demo -Scope AllUsers`)}
+        <h1>Try the demo app on your own server</h1>
+        <p>1. Install it, in PowerShell as administrator. The module comes with it.</p>
+        ${code(`Install-PSResource -Scope AllUsers \`\n    -Name PowerShellUniversal.Component.${module}.Demo`)}
         <p>2. Create an app with this one line.</p>
         ${code(command)}
         </div>`);

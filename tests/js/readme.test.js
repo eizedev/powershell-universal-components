@@ -43,8 +43,15 @@ test("the section of a module with a demo app says how to start it, above its pi
     assert.ok(demos.includes("Gantt"), "known demo module missing");
     for (const name of demos) {
         const text = sectionOf(name).text.split("<picture>")[0];
-        for (const part of [`/packages/${PREFIX}${name}.Demo)`, `\`${showcaseOf(name)}\``, "(#try-a-demo-app)"]) assert.ok(text.includes(part), `${name}: ${part}`);
+        for (const part of [`[${PREFIX}${name}.Demo](https://www.powershellgallery.com/packages/${PREFIX}${name}.Demo)`, `\`${showcaseOf(name)}\``, "(#try-a-demo-app)"]) assert.ok(text.includes(part), `${name}: ${part}`);
     }
+});
+
+test("the README names no demo app and no command that does not exist", () => {
+    const demos = components.filter((name) => modules.includes(`${name}.Demo`));
+    const named = readme.match(/PowerShellUniversal\.Component\.\w+\.Demo|New-UD\w+Showcase/g);
+    const known = demos.flatMap((name) => [`${PREFIX}${name}.Demo`, showcaseOf(name)]);
+    assert.deepEqual(named.filter((name) => !known.includes(name)), []);
 });
 
 test("a film ends with the demo app of its module", () => {
