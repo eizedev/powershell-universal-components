@@ -17,6 +17,7 @@ body:
         - Perspective
         - Survey
         - Tour
+        - CommandPalette
         - Several or the site
     validations:
       required: true

@@ -102,7 +102,8 @@ Values that are the same in light and dark also fit into `-Style`:
 
 The other modules read some of these under properties of their own. Which ones is on their pages:
 [event calendar](../eventcalendar/themes.md), [survey form](../survey/themes.md), [media](../media/themes.md),
-[Gantt chart](../gantt/themes.md), [tour](../tour/themes.md) and [barcode](../barcode/themes.md).
+[Gantt chart](../gantt/themes.md), [tour](../tour/themes.md), [barcode](../barcode/themes.md) and
+[command palette](../commandpalette/themes.md).
 
 "Parameter that wins" names the parameter of a chart that wins over the property. `-LightTheme` and
 `-DarkTheme` reach the colours through the ECharts theme, which the module's own drawings, such as the

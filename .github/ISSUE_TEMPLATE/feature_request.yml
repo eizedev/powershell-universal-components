@@ -21,6 +21,7 @@ body:
         - Survey
         - Tour
         - A new module
+        - CommandPalette
         - Several or the site
     validations:
       required: true

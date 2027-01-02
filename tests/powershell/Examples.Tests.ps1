@@ -19,7 +19,7 @@ BeforeAll {
     $script:psu = @(
         'Hide-UDModal', 'Invoke-UDRedirect', 'New-UDAlert', 'New-UDApp', 'New-UDButton', 'New-UDCard', 'New-UDChip', 'New-UDContainer', 'New-UDDynamic'
         'New-UDElement', 'New-UDGrid', 'New-UDIcon', 'New-UDLink', 'New-UDPage', 'New-UDSelect', 'New-UDSelectOption', 'New-UDStack', 'New-UDTable'
-        'New-UDTableColumn', 'New-UDTextbox', 'New-UDTypography', 'Set-UDElement', 'Show-UDModal', 'Show-UDToast', 'Sync-UDElement'
+        'New-UDTableColumn', 'New-UDTextbox', 'New-UDTypography', 'Set-UDClipboard', 'Set-UDElement', 'Show-UDModal', 'Show-UDToast', 'Sync-UDElement'
     )
 
     function Get-ExampleCommand([string]$Path) {

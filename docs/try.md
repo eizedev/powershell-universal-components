@@ -1,6 +1,6 @@
 ---
 title: Try it live
-description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel, a Gantt chart, a guided tour and a QR code to click, filter and fill in."
+description: "The PowerShell Universal components running live in your browser, without a PSU server: a chart, a pivot report, an event calendar, a Perspective datagrid, a form, a carousel, a Gantt chart, a guided tour, a QR code and a command palette to click, filter and fill in."
 hide:
   - toc
 ---
@@ -111,3 +111,13 @@ How does a phone open the page of a device? Point its camera at the code, or sav
 [The code and how it works](barcode/index.md#how-does-a-phone-open-the-page-of-a-device) · [Barcode overview](barcode/index.md)
 
 --8<-- "examples/more-barcode.md"
+
+## Command palette
+
+How does one search find servers, people and tickets? Click Search and type web. The tickets take two seconds, and the others do not wait.
+
+<div class="psu-example" data-example="how-does-one-search-find-servers-people-and-tickets"></div>
+
+[The code and how it works](commandpalette/search.md#how-does-one-search-find-servers-people-and-tickets) · [Command palette overview](commandpalette/index.md)
+
+--8<-- "examples/more-commandpalette.md"

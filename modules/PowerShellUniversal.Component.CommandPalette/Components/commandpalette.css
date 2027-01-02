@@ -1,0 +1,462 @@
+/*
+ * The component's look. Every visual value is a token: literals live only in the --psu-default-commandpalette-*
+ * declarations: the base values the modules share, and the module's own, which go below them (light, then
+ * dark). A value of its own in the place of a base value needs its reason: build/base-values.js.
+ * Three layers, the first one set wins:
+ *   1. --psu-commandpalette-*  set by the app's stylesheet: on :root for all components, on a class for one;
+ *   2. --psu-chart-*   the properties the other modules read, so one palette themes them all;
+ *   3. --psu-default-commandpalette-* below: PSU's own look, per mode.
+ * The rules use only the resolved values, --udcommandpalette-*.
+ */
+
+/* base values for .udcommandpalette as --psu-default-commandpalette-*: written by `node build/base-values.js`, change nothing here */
+.udcommandpalette {
+    --psu-default-commandpalette-background: #ffffff;
+    --psu-default-commandpalette-hover: #f3f5f8;
+    --psu-default-commandpalette-text: rgba(0, 0, 0, 0.87);
+    --psu-default-commandpalette-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-commandpalette-border: #e0e0e0;
+    --psu-default-commandpalette-border-field: #808080;
+    --psu-default-commandpalette-accent: #176bc4;
+    --psu-default-commandpalette-danger: #c62828;
+    --psu-default-commandpalette-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-commandpalette-font-size: max(14px, 1em);
+    --psu-default-commandpalette-font-size-small: 13px;
+    --psu-default-commandpalette-line-height: 1.5;
+    --psu-default-commandpalette-weight-strong: 600;
+    --psu-default-commandpalette-radius: 8px;
+    --psu-default-commandpalette-radius-small: 4px;
+    --psu-default-commandpalette-filter-radius: 999px;
+    --psu-default-commandpalette-space-1: 4px;
+    --psu-default-commandpalette-space-2: 8px;
+    --psu-default-commandpalette-space-3: 12px;
+    --psu-default-commandpalette-space-4: 16px;
+    --psu-default-commandpalette-control-height: 36px;
+    --psu-default-commandpalette-touch-size: 44px;
+    --psu-default-commandpalette-icon-size: 16px;
+    --psu-default-commandpalette-line-width: 1px;
+    --psu-default-commandpalette-focus-width: 2px;
+}
+:root[data-theme="dark"] .udcommandpalette {
+    --psu-default-commandpalette-background: #1f1f1f;
+    --psu-default-commandpalette-hover: #303030;
+    --psu-default-commandpalette-text: rgba(255, 255, 255, 0.87);
+    --psu-default-commandpalette-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-commandpalette-border: #3a3a3a;
+    --psu-default-commandpalette-border-field: #858585;
+    --psu-default-commandpalette-accent: #90caf9;
+    --psu-default-commandpalette-danger: #ef9a9a;
+    --psu-default-commandpalette-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+/* end of the base values */
+
+/* ---- the module's own defaults ------------------------------------------------------------------ */
+.udcommandpalette {
+    --psu-default-commandpalette-width: 640px;
+    --psu-default-commandpalette-top: 12vh;
+    --psu-default-commandpalette-backdrop: transparent;
+    --psu-default-commandpalette-row-height: 44px;
+    /* the list's greatest height; the window keeps its place while answers arrive */
+    --psu-default-commandpalette-list-height: min(400px, 50vh);
+    /* the window's width while it shows details beside the list, and their share of it */
+    --psu-default-commandpalette-width-details: 860px;
+    --psu-default-commandpalette-details-share: 38%;
+    --psu-default-commandpalette-field-width: 12em;
+    --psu-default-commandpalette-spin-duration: 0.8s;
+    /* above PSU's modals (1300), since the shortcut works there too, and below its toasts (1400) */
+    --psu-default-commandpalette-layer: 1350;
+    /* an iPhone zooms into a field with smaller text */
+    --psu-default-commandpalette-field-font-size-touch: 16px;
+}
+
+/* ---- the resolved values ----------------------------------------------------------------------- */
+.udcommandpalette {
+    --udcommandpalette-background: var(--psu-commandpalette-background, var(--psu-default-commandpalette-background));
+    --udcommandpalette-text: var(--psu-commandpalette-text, var(--psu-chart-text, var(--psu-default-commandpalette-text)));
+    --udcommandpalette-muted: var(--psu-commandpalette-muted, var(--psu-chart-muted, var(--psu-default-commandpalette-muted)));
+    --udcommandpalette-border: var(--psu-commandpalette-border, var(--psu-default-commandpalette-border));
+    --udcommandpalette-hover: var(--psu-commandpalette-hover, var(--psu-default-commandpalette-hover));
+    --udcommandpalette-accent: var(--psu-commandpalette-accent, var(--psu-chart-accent, var(--psu-default-commandpalette-accent)));
+    --udcommandpalette-font-size: var(--psu-commandpalette-font-size, var(--psu-chart-font-size, var(--psu-default-commandpalette-font-size)));
+    --udcommandpalette-font-size-small: var(--psu-commandpalette-font-size-small, var(--psu-default-commandpalette-font-size-small));
+    --udcommandpalette-weight-strong: var(--psu-commandpalette-weight-strong, var(--psu-default-commandpalette-weight-strong));
+    --udcommandpalette-line-height: var(--psu-commandpalette-line-height, var(--psu-default-commandpalette-line-height));
+    --udcommandpalette-radius: var(--psu-commandpalette-radius, var(--psu-default-commandpalette-radius));
+    --udcommandpalette-radius-small: var(--psu-commandpalette-radius-small, var(--psu-default-commandpalette-radius-small));
+    --udcommandpalette-shadow: var(--psu-commandpalette-shadow, var(--psu-default-commandpalette-shadow));
+    --udcommandpalette-space-1: var(--psu-commandpalette-space-1, var(--psu-default-commandpalette-space-1));
+    --udcommandpalette-space-2: var(--psu-commandpalette-space-2, var(--psu-default-commandpalette-space-2));
+    --udcommandpalette-space-3: var(--psu-commandpalette-space-3, var(--psu-default-commandpalette-space-3));
+    --udcommandpalette-space-4: var(--psu-commandpalette-space-4, var(--psu-default-commandpalette-space-4));
+    --udcommandpalette-line-width: var(--psu-commandpalette-line-width, var(--psu-default-commandpalette-line-width));
+    --udcommandpalette-border-field: var(--psu-commandpalette-border-field, var(--psu-default-commandpalette-border-field));
+    --udcommandpalette-focus-width: var(--psu-commandpalette-focus-width, var(--psu-default-commandpalette-focus-width));
+    --udcommandpalette-control-height: var(--psu-commandpalette-control-height, var(--psu-default-commandpalette-control-height));
+    --udcommandpalette-icon-size: var(--psu-commandpalette-icon-size, var(--psu-default-commandpalette-icon-size));
+    --udcommandpalette-width: var(--psu-commandpalette-width, var(--psu-default-commandpalette-width));
+    --udcommandpalette-top: var(--psu-commandpalette-top, var(--psu-default-commandpalette-top));
+    --udcommandpalette-backdrop: var(--psu-commandpalette-backdrop, var(--psu-default-commandpalette-backdrop));
+    --udcommandpalette-row-height: var(--psu-commandpalette-row-height, var(--psu-default-commandpalette-row-height));
+    --udcommandpalette-field-font-size-touch: var(--psu-commandpalette-field-font-size-touch, var(--psu-default-commandpalette-field-font-size-touch));
+    --udcommandpalette-field-width: var(--psu-commandpalette-field-width, var(--psu-default-commandpalette-field-width));
+    --udcommandpalette-layer: var(--psu-commandpalette-layer, var(--psu-default-commandpalette-layer));
+    --udcommandpalette-list-height: var(--psu-commandpalette-list-height, var(--psu-default-commandpalette-list-height));
+    --udcommandpalette-width-details: var(--psu-commandpalette-width-details, var(--psu-default-commandpalette-width-details));
+    --udcommandpalette-details-share: var(--psu-commandpalette-details-share, var(--psu-default-commandpalette-details-share));
+    --udcommandpalette-spin-duration: var(--psu-commandpalette-spin-duration, var(--psu-default-commandpalette-spin-duration));
+    --udcommandpalette-danger: var(--psu-commandpalette-danger, var(--psu-default-commandpalette-danger));
+    --udcommandpalette-filter-radius: var(--psu-commandpalette-filter-radius, var(--psu-default-commandpalette-filter-radius));
+    --udcommandpalette-touch-size: var(--psu-commandpalette-touch-size, var(--psu-default-commandpalette-touch-size));
+    --udcommandpalette-font-family: var(--psu-commandpalette-font-family, inherit);
+    color: var(--udcommandpalette-text);
+    font-family: var(--udcommandpalette-font-family);
+    font-size: var(--udcommandpalette-font-size);
+    line-height: var(--udcommandpalette-line-height);
+}
+
+/* ---- the button in the page -------------------------------------------------------------------- */
+.udcommandpalette-open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--udcommandpalette-space-2);
+    height: var(--udcommandpalette-control-height);
+    padding: 0 var(--udcommandpalette-space-3);
+    color: var(--udcommandpalette-text);
+    background: var(--udcommandpalette-background);
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border-field);
+    border-radius: var(--udcommandpalette-radius);
+    font: inherit;
+    cursor: pointer;
+}
+
+.udcommandpalette-open:hover,
+.udcommandpalette-back:hover {
+    background: var(--udcommandpalette-hover);
+}
+
+.udcommandpalette-open:focus-visible {
+    outline: var(--udcommandpalette-focus-width) solid var(--udcommandpalette-accent);
+    outline-offset: var(--udcommandpalette-focus-width);
+}
+
+.udcommandpalette-icon {
+    flex: none;
+    width: var(--udcommandpalette-icon-size);
+    height: var(--udcommandpalette-icon-size);
+}
+
+.udcommandpalette-keys {
+    display: inline-flex;
+    flex: none;
+    gap: var(--udcommandpalette-space-1);
+}
+
+.udcommandpalette-keys kbd {
+    padding: 0 var(--udcommandpalette-space-1);
+    color: var(--udcommandpalette-muted);
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    border-radius: var(--udcommandpalette-radius-small);
+    font-family: inherit;
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+/* ---- the window -------------------------------------------------------------------------------- */
+.udcommandpalette-layer {
+    z-index: var(--udcommandpalette-layer);
+    box-sizing: border-box;
+    padding: var(--udcommandpalette-top) var(--udcommandpalette-space-4) var(--udcommandpalette-space-4);
+    background: var(--udcommandpalette-backdrop);
+}
+
+.udcommandpalette-window {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--udcommandpalette-width);
+    overflow: hidden;
+    background: var(--udcommandpalette-background);
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    border-radius: var(--udcommandpalette-radius);
+    box-shadow: var(--udcommandpalette-shadow);
+}
+
+.udcommandpalette-wide {
+    max-width: max(var(--udcommandpalette-width), var(--udcommandpalette-width-details));
+}
+
+.udcommandpalette-field {
+    display: flex;
+    align-items: center;
+    gap: var(--udcommandpalette-space-3);
+    padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
+    border-bottom: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+}
+
+.udcommandpalette-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    font: inherit;
+}
+
+.udcommandpalette-input::placeholder {
+    color: var(--udcommandpalette-muted);
+    opacity: 1;
+}
+
+.udcommandpalette-back {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--udcommandpalette-space-1);
+    min-width: 0;
+    max-width: 50%;
+    padding: var(--udcommandpalette-space-1) var(--udcommandpalette-space-2) var(--udcommandpalette-space-1) var(--udcommandpalette-space-1);
+    color: var(--udcommandpalette-muted);
+    background: transparent;
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    border-radius: var(--udcommandpalette-radius-small);
+    font: inherit;
+    font-size: var(--udcommandpalette-font-size-small);
+    cursor: pointer;
+}
+
+.udcommandpalette-where {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.udcommandpalette-question {
+    margin: 0;
+    padding: var(--udcommandpalette-space-4) var(--udcommandpalette-space-4) var(--udcommandpalette-space-2);
+    font-weight: var(--udcommandpalette-weight-strong);
+}
+
+.udcommandpalette-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--udcommandpalette-space-2);
+    padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4) var(--udcommandpalette-space-1);
+    color: var(--udcommandpalette-muted);
+    font-size: var(--udcommandpalette-font-size-small);
+    font-weight: var(--udcommandpalette-weight-strong);
+}
+
+.udcommandpalette-body {
+    display: flex;
+    min-height: 0;
+}
+
+.udcommandpalette-list {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    max-height: var(--udcommandpalette-list-height);
+    overflow-y: auto;
+}
+
+.udcommandpalette-beside {
+    flex: 0 0 var(--udcommandpalette-details-share);
+    box-sizing: border-box;
+    max-height: var(--udcommandpalette-list-height);
+    padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
+    overflow-y: auto;
+    /* a shade at the lower edge while there is more below: the first layer moves with the text and covers it at the end */
+    background:
+        linear-gradient(transparent, var(--udcommandpalette-background) 70%) bottom / 100% var(--udcommandpalette-row-height) no-repeat local,
+        linear-gradient(transparent, var(--udcommandpalette-border)) bottom / 100% var(--udcommandpalette-space-4) no-repeat scroll;
+    border-inline-start: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+}
+
+.udcommandpalette-beside-title {
+    margin: 0 0 var(--udcommandpalette-space-2);
+    font-weight: var(--udcommandpalette-weight-strong);
+    overflow-wrap: anywhere;
+}
+
+.udcommandpalette-details {
+    display: grid;
+    gap: var(--udcommandpalette-space-2);
+    margin: 0;
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+.udcommandpalette-details dt {
+    color: var(--udcommandpalette-muted);
+}
+
+.udcommandpalette-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.udcommandpalette-row .udcommandpalette-long {
+    grid-column: 1 / -1;
+}
+
+.udcommandpalette-row .udcommandpalette-details {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--udcommandpalette-field-width)), 1fr));
+    padding-top: var(--udcommandpalette-space-2);
+}
+
+.udcommandpalette-row {
+    box-sizing: border-box;
+    padding: var(--udcommandpalette-space-2) var(--udcommandpalette-space-4);
+    border-inline-start: var(--udcommandpalette-focus-width) solid transparent;
+    cursor: pointer;
+}
+
+.udcommandpalette-row-line {
+    display: flex;
+    align-items: center;
+    gap: var(--udcommandpalette-space-3);
+    min-height: calc(var(--udcommandpalette-row-height) - 2 * var(--udcommandpalette-space-2));
+}
+
+.udcommandpalette-step {
+    color: var(--udcommandpalette-accent);
+}
+
+.udcommandpalette-active {
+    background: var(--udcommandpalette-hover);
+    border-inline-start-color: var(--udcommandpalette-accent);
+}
+
+.udcommandpalette-row-icon {
+    flex: none;
+    width: var(--udcommandpalette-icon-size);
+    text-align: center;
+}
+
+.udcommandpalette-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.udcommandpalette-muted {
+    color: var(--udcommandpalette-muted);
+}
+
+.udcommandpalette-small {
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+.udcommandpalette-total {
+    font-weight: normal;
+}
+
+.udcommandpalette-failed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--udcommandpalette-space-1);
+    color: var(--udcommandpalette-danger);
+}
+
+.udcommandpalette-spinner {
+    box-sizing: border-box;
+    width: var(--udcommandpalette-space-3);
+    height: var(--udcommandpalette-space-3);
+    border: var(--udcommandpalette-focus-width) solid var(--udcommandpalette-border);
+    border-top-color: var(--udcommandpalette-accent);
+    border-radius: 50%;
+    animation: udcommandpalette-spin var(--udcommandpalette-spin-duration) linear infinite;
+}
+
+@keyframes udcommandpalette-spin {
+    to { transform: rotate(1turn); }
+}
+
+/* ---- how to search, below the empty field ------------------------------------------------------ */
+.udcommandpalette-tips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--udcommandpalette-space-2);
+    padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
+    color: var(--udcommandpalette-muted);
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+.udcommandpalette-tip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--udcommandpalette-space-1);
+    padding: var(--udcommandpalette-space-1) var(--udcommandpalette-space-3);
+    color: var(--udcommandpalette-text);
+    background: transparent;
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    border-radius: var(--udcommandpalette-filter-radius);
+    font: inherit;
+    cursor: pointer;
+}
+
+.udcommandpalette-tip:hover {
+    background: var(--udcommandpalette-hover);
+}
+
+.udcommandpalette-tip kbd {
+    color: var(--udcommandpalette-muted);
+    font-family: inherit;
+}
+
+/* only for a screen reader */
+.udcommandpalette-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.udcommandpalette-message {
+    margin: 0;
+    color: var(--udcommandpalette-muted);
+}
+
+.udcommandpalette-message:not(:empty, .udcommandpalette-hidden) {
+    padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
+}
+
+.udcommandpalette-hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--udcommandpalette-space-4);
+    padding: var(--udcommandpalette-space-2) var(--udcommandpalette-space-4);
+    color: var(--udcommandpalette-muted);
+    border-top: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+/* a finger has no keys */
+@media (hover: none) {
+    .udcommandpalette-hints,
+    .udcommandpalette-keys {
+        display: none;
+    }
+
+    .udcommandpalette-input {
+        font-size: var(--udcommandpalette-field-font-size-touch);
+    }
+}
+
+@media (pointer: coarse) {
+    .udcommandpalette-tip,
+    .udcommandpalette-open {
+        min-height: var(--udcommandpalette-touch-size);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .udcommandpalette-spinner {
+        animation-duration: calc(4 * var(--udcommandpalette-spin-duration));
+    }
+}

@@ -43,7 +43,7 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
 - `modules/<Module>/` - one component module: `Components/` (React/JavaScript), `<Module>.psm1`,
   `<Module>.psd1`, `package.json` + `package-lock.json`, `examples/`, `README.md`, `CHANGELOG.md`.
   `standard.json` says how far a component module follows the module standard, `library.json` what its library can do.
-  A split module (ECharts, Pivot, EventCalendar, Survey, Media, Gantt, Tour and Barcode) has `Public/` and `Private/` with one function per file. A module
+  A split module (ECharts, Pivot, EventCalendar, Survey, Media, Gantt, Tour, Barcode and CommandPalette) has `Public/` and `Private/` with one function per file. A module
   with rules of its own has an `AGENTS.md` in its folder; read it before changing that module. Perspective and the demo modules have one or three functions, still in the `.psm1`.
   A module without `package.json` is PowerShell only (the demo modules with their app in `Apps/`).
   A module's `Build.psd1` names files from elsewhere in the repository the build copies into it (the
@@ -77,8 +77,8 @@ The modules form one product. Judge code, tests, docs and these rules as a whole
   `Version:` and `Source:` lines with each version bump of that package, or the build stops.
 - `docs/` - the documentation site (Zensical, `zensical.toml`, shared design of eizedev/brand): the pages
   as Markdown, the complete documentation of every module. `docs/site/` builds its live parts:
-  `examples.ps1`, `examples-eventcalendar.ps1`, `examples-survey.ps1`, `examples-media.ps1`, `examples-gantt.ps1`, `examples-tour.ps1` and `examples-barcode.ps1` (code and chart from one source, run with the real
-  `New-UDEChart`/`New-UDPivotReport`/`New-UDEventCalendar`/`New-UDPerspective`/`New-UDSurvey`/`New-UDGantt`/`New-UDTour`/`New-UDBarcode` or the media module's commands by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
+  `examples.ps1`, `examples-eventcalendar.ps1`, `examples-survey.ps1`, `examples-media.ps1`, `examples-gantt.ps1`, `examples-tour.ps1`, `examples-barcode.ps1` and `examples-commandpalette.ps1` (code and chart from one source, run with the real
+  `New-UDEChart`/`New-UDPivotReport`/`New-UDEventCalendar`/`New-UDPerspective`/`New-UDSurvey`/`New-UDGantt`/`New-UDTour`/`New-UDBarcode`/`New-UDCommandPalette` or the media module's commands by `Build-Site.ps1`, which writes the snippets the pages include with `--8<-- "examples/<id>.md"`),
   `src/charts.jsx` (draws the modules' own components into the pages) and its own `package.json`. A new
   parameter or chart type belongs on the page that owns its topic, with an example there. Zensical's
   `llmstxt` plugin writes `llms.txt`, `llms-full.txt` and a Markdown file per page from the pages in the
@@ -181,12 +181,12 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
   module's `psu.css`, and documented on `docs/echarts/themes.md`) are the contract between the modules
   and an app's stylesheet: a token is added to the page and the reader together, and renaming or
   removing one is a breaking change in every module. A module's own tokens (`--psu-pivot-*`,
-  `--psu-calendar-*`, `--psu-survey-*`, `--psu-media-*`, `--psu-gantt-*`, `--psu-tour-*`, `--psu-barcode-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
+  `--psu-calendar-*`, `--psu-survey-*`, `--psu-media-*`, `--psu-gantt-*`, `--psu-tour-*`, `--psu-barcode-*`, `--psu-commandpalette-*`) fall back to the matching `--psu-chart-*` token (decision 0012).
   - Every visual value a reader sees and an app's design may change comes from a token, also when it
     is set from code: colours, font sizes and weights, font families, radii, sizes, gaps, opacity and
     line styles. Literals live only in the tokens' defaults: `shared/css/base-values.css`, the `LIGHT`/`DARK` values in the ECharts
     module's `Components/themes.js`, the `--psu-default-*` blocks of the pivot module's `psu.css`
-    (its AGENTS.md) and of the calendar's, the survey's, the media module's, the Gantt chart's, the tour's and the barcode's stylesheet. Shapes such as `50%` circles and `0`, and layout steps computed from the data,
+    (its AGENTS.md) and of the calendar's, the survey's, the media module's, the Gantt chart's, the tour's, the barcode's and the command palette's stylesheet. Shapes such as `50%` circles and `0`, and layout steps computed from the data,
     are not theme values.
   - A value an app sets per chart (a threshold, a height) also gets a parameter of its own; `-Options`
     is the escape hatch, not that parameter. The parameter wins, the token is the app-wide default
@@ -215,6 +215,8 @@ of a [pivotkit](https://github.com/eizedev/pivotkit) release are checked in the 
 - A new `@bwip-js/browser` version (also a Dependabot pull request) needs `node build/barcode-gs1.js`
   and a look at the licences in `build/licenses/@bwip-js/`.
   `tests/js/barcode*.test.js` must pass: they read each type back and compare what PowerShell accepts with what the library draws.
+- A new `kbar` version (also a Dependabot pull request) is checked against what the CommandPalette module takes from it:
+  `tests/js/commandpalette-upstream.test.js` (exports, state, options, how it matches) must pass, and the demo's browser test on PSU too.
 - A demo module requires a minimum version of its component module: raise it when the showcase uses a
   new feature (a Pester test checks that the version exists).
 - A demo app should stay plain PSU around the component: PSU's own commands and their parameters, as in the

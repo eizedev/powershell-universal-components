@@ -277,6 +277,42 @@ export const SCENES = {
         },
     },
 
+    commandpalette: {
+        app: "helpdesk",
+        path: "tickets",
+        ready: ".udcommandpalette-open",
+        command:
+            "New-UDCommandPalette -Id 'palette' -Pages $pages -Sources `\n" +
+            "    (New-UDCommandSource -Name 'Servers' -OnSearch $findServer),`\n" +
+            "    (New-UDCommandSource -Name 'Tickets' -OnSearch $findTicket)",
+        async play(reader, { page }) {
+            const option = (name) => page.getByRole("option", { name });
+            // what answers first is selected, so the way to an entry differs
+            const select = async (name) => {
+                const [from, to] = await page.getByRole("option").evaluateAll((all, text) =>
+                    [all.findIndex((one) => one.ariaSelected === "true"), all.findIndex((one) => one.textContent.includes(text))], name);
+                for (let i = from; i !== to; i += Math.sign(to - from)) await reader.press(to > from ? "ArrowDown" : "ArrowUp", 500);
+            };
+            await reader.wait(1800);
+            await reader.press("Control+K", 900);
+            await reader.write("web", 400);
+            await option("Web shop shows an error").waitFor();
+            await reader.wait(2200);
+            await select("srv-web02");
+            await reader.wait(2200);
+            await reader.press("ArrowRight", 1500);
+            await reader.press("Enter", 1900);
+            await reader.press("ArrowDown", 700);
+            await reader.press("Enter", 300);
+            await page.getByText("srv-web02 restarts.").waitFor();
+            await reader.wait(2400);
+            await reader.press("Control+K", 800);
+            await reader.write("00:00:5e:00:53:21", 300);
+            await option("srv-sql01").waitFor();
+            await reader.wait(3200);
+        },
+    },
+
     tour: {
         app: "machine-portal",
         path: "machines",

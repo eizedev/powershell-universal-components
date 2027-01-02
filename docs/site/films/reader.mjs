@@ -20,6 +20,19 @@ function drawRing({ x, y }) {
     ring.animate(frames, { duration: 650, fill: "forwards" }).finished.then(() => ring.remove());
 }
 
+/** Shows which keys are pressed, at the lower edge. Runs in the page. */
+function drawKeys(keys) {
+    const label = document.createElement("div");
+    label.textContent = keys;
+    label.style.cssText = `position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 22px;border-radius:10px;
+        background:#1976d2;color:#fff;font:600 24px/1.3 system-ui;z-index:2147483647;pointer-events:none`;
+    document.documentElement.append(label);
+    label.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 950, fill: "forwards" }).finished.then(() => label.remove());
+}
+
+/** What is printed on a key. */
+const PRINTED = { Control: "Ctrl", ArrowDown: "\u2193", ArrowUp: "\u2191", ArrowRight: "\u2192", ArrowLeft: "\u2190" };
+
 /** Scrolls until an element is `top` pixels below the upper edge. Runs in the page. */
 function scrollSmoothly(element, top) {
     const from = scrollY;
@@ -100,6 +113,20 @@ export class Reader {
         await this.page.mouse.click(this.at.x, this.at.y, { clickCount: replace ? 3 : 1 });
         await this.wait(200);
         await this.page.keyboard.type(text, { delay: 65 });
+        await this.wait(wait);
+    }
+
+    /** Presses keys such as Control+K, and shows them. */
+    async press(keys, wait = 600) {
+        await this.page.evaluate(drawKeys, keys.split("+").map((key) => PRINTED[key] ?? key).join(" + "));
+        await this.wait(250);
+        await this.page.keyboard.press(keys);
+        await this.wait(wait);
+    }
+
+    /** Types into the field that has the focus. */
+    async write(text, wait = 400) {
+        await this.page.keyboard.type(text, { delay: 110 });
         await this.wait(wait);
     }
 

@@ -1,7 +1,7 @@
 import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { library } from "./library.js";
-import { linkOf, openPage } from "./pages.js";
+import { linkOf, openPage } from "../../../shared/js/pages.js";
 import { classesOf, setStyle } from "./popover.js";
 import { onSignal, startTour } from "./signals.js";
 import { doneItems, isCurrent, storeOf } from "./storage.js";

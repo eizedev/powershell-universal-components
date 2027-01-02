@@ -57,6 +57,11 @@
 // Only those are taken then:
 //
 //   PSU_BARCODE_DEMO_URL=https://psu.example.com/barcode node docs/site/screenshots.mjs
+//
+// The command palette showcase app for docs/commandpalette/, the README and the start page
+// (commandpalette-showcase-*): set PSU_COMMANDPALETTE_DEMO_URL to the app on a PSU instance (New-UDCommandPaletteShowcase).
+//
+//   PSU_COMMANDPALETTE_DEMO_URL=https://psu.example.com/palette node docs/site/screenshots.mjs
 import { chromium, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { CSV, fileOf, pickFile } from "../../tests/browser/pivot-import.mjs";
@@ -74,6 +79,7 @@ const mediaDemo = (process.env.PSU_MEDIA_DEMO_URL || "").replace(/\/$/, "");
 const ganttDemo = (process.env.PSU_GANTT_DEMO_URL || "").replace(/\/$/, "");
 const tourDemo = (process.env.PSU_TOUR_DEMO_URL || "").replace(/\/$/, "");
 const barcodeDemo = (process.env.PSU_BARCODE_DEMO_URL || "").replace(/\/$/, "");
+const paletteDemo = (process.env.PSU_COMMANDPALETTE_DEMO_URL || "").replace(/\/$/, "");
 const calendarDemo = (process.env.PSU_EVENTCALENDAR_DEMO_URL || "").replace(/\/$/, "");
 
 // ---- the site's live examples ----------------------------------------------------------------------
@@ -818,6 +824,67 @@ async function barcodeShots(browser) {
     }
 }
 
+// ---- the command palette showcase app on PSU ----------------------------------------------------------
+const hit = (page, name) => page.getByRole("dialog").getByRole("option").filter({ hasText: name }).first();
+// file name (without -light/-dark), what the reader typed, and what happened then
+const PALETTE_SHOTS = [
+    ["commandpalette-showcase-start", "", async () => {}],
+    ["commandpalette-showcase-search", "web", async (page) => {
+        await expect(hit(page, "srv-web01")).toBeVisible({ timeout: 15000 });
+        await expect(page.getByRole("dialog").getByRole("group", { name: "Tickets" }).getByRole("option")).toHaveCount(2, { timeout: 15000 });
+        await page.keyboard.press("ArrowDown");
+        await expect(hit(page, "srv-web01")).toHaveAttribute("aria-selected", "true");
+    }],
+    ["commandpalette-showcase-server", "srv:web02", async (page) => {
+        await expect(hit(page, "srv-web02")).toBeVisible({ timeout: 15000 });
+        await page.keyboard.press("ArrowRight");
+        await expect(hit(page, "Copy the IP address")).toBeVisible();
+    }],
+    ["commandpalette-showcase-confirm", "restart all", async (page) => {
+        await expect(hit(page, "Restart all web servers")).toHaveAttribute("aria-selected", "true");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    }],
+];
+
+async function openPalette(page) {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog").getByRole("combobox")).toBeFocused();
+}
+
+async function paletteShots(browser) {
+    for (const mode of ["light", "dark"]) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: "en-GB", reducedMotion: "reduce" });
+        // the keys of a PC, also when this runs on a Mac
+        await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Win32" }));
+        try {
+            // used before, so the palette has something to offer
+            for (const name of ["People", "Servers"]) {
+                await page.goto(`${paletteDemo}/overview`);
+                await expect(page.locator(".udcommandpalette-open")).toBeVisible({ timeout: 40000 });
+                await openPalette(page);
+                await page.keyboard.type(name);
+                await expect(hit(page, name)).toHaveAttribute("aria-selected", "true");
+                await page.keyboard.press("Enter");
+                await expect(page).toHaveURL(new RegExp(name.toLowerCase()));
+            }
+            for (const [name, text, prepare] of PALETTE_SHOTS) {
+                await page.goto(`${paletteDemo}/overview`);
+                await expect(page.locator(".udcommandpalette-open")).toBeVisible({ timeout: 40000 });
+                await setTheme(page, mode);
+                await openPalette(page);
+                await page.keyboard.type(text);
+                await prepare(page);
+                await page.waitForTimeout(600);
+                await page.screenshot({ path: `${out}${name}-${mode}.png`, animations: "disabled" });
+                console.log(`${name}-${mode}.png`);
+            }
+        } finally {
+            await page.close();
+        }
+    }
+}
+
 const browser = await chromium.launch();
 try {
     if (demo) await demoShots(browser);
@@ -839,7 +906,8 @@ try {
     }
     if (tourDemo) await tourDemoShots(browser);
     if (barcodeDemo) await barcodeShots(browser);
-    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo && !tourDemo && !barcodeDemo) await siteShots(browser);
+    if (paletteDemo) await paletteShots(browser);
+    if (!demo && !echartsDemo && !echartsHighlights && !calendarDemo && !surveyDemo && !mediaDemo && !ganttDemo && !tourDemo && !barcodeDemo && !paletteDemo) await siteShots(browser);
 } finally {
     await browser.close();
 }

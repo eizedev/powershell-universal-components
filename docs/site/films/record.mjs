@@ -122,6 +122,8 @@ async function record(name, theme, base) {
     const browser = await chromium.launch();
     try {
         const page = await browser.newPage({ viewport: SIZE, colorScheme: theme });
+        // the keys of a PC, also when this runs on a Mac
+        await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Win32" }));
         page.setDefaultTimeout(12000);
         const app = `${base}/${scene.app}`;
         const first = page.locator(scene.ready).first();
