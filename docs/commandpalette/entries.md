@@ -4,7 +4,9 @@ description: "Pages and actions of a PSU command palette: the app's pages with t
 
 # Pages and actions
 
-The browser searches pages and entries at once, without the server. A typing mistake or a missing accent does no harm.
+The browser searches pages and entries at once, without the server. A missing accent does no harm, and in a
+typed word of five letters or more neither does one wrong, missing or extra letter: `srvers` finds Servers. Two swapped letters
+count as two mistakes, which needs about ten letters. The hits of a [source](search.md) are what its script finds.
 
 ## The pages of the app
 
