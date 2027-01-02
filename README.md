@@ -190,6 +190,25 @@ Built on [bwip-js](https://github.com/metafloor/bwip-js), an open-source barcode
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#barcode) · [Docs](https://powershell-universal-components.eize.dev/barcode/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode)<br>Showcase app with device labels, a delivery, all types and your own content: [Docs](https://powershell-universal-components.eize.dev/barcode/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo)
 
+### Command palette
+
+**One search for the whole app.** `New-UDCommandPalette` opens with Ctrl+K and finds the app's pages, runs actions and searches your servers,
+people or tickets on the server. Several systems are searched at once, and a slow one does not hold up the others.
+A hit shows its details and what can be done with it.
+Built on [kbar](https://github.com/timc1/kbar), an open-source command menu for React.
+
+<a href="https://powershell-universal-components.eize.dev/assets/readme/commandpalette-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/commandpalette-dark.webp"><img src="docs/assets/readme/commandpalette-light.webp" alt="A helpdesk app, recorded: Ctrl+K opens the palette. Three letters find servers, people, a customer and tickets at once, while a slow archive still searches. A hit leads to the page of its server. A ticket opens in a modal, and a button there takes it. The key ? shows what can be searched and all keys, and g then s leads to the servers. A click on an IP address finds the three servers that share it. At the end the palette changes the design and starts a tour" width="100%"></picture></a>
+
+<sub>The whole app: [helpdesk.ps1](examples/helpdesk.ps1)</sub>
+
+<a href="https://powershell-universal-components.eize.dev/assets/commandpalette-showcase-search-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/commandpalette-showcase-search-dark.png"><img src="docs/assets/commandpalette-showcase-search-light.png" alt="Command palette: the search for web found servers, a customer and tickets at once, and the details of the selected server stand beside the list" width="100%"></picture></a>
+
+<a href="https://powershell-universal-components.eize.dev/assets/commandpalette-showcase-server-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/commandpalette-showcase-server-dark.png"><img src="docs/assets/commandpalette-showcase-server-light.png" alt="Command palette: what can be done with a server: open it, copy its IP address or restart it" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/commandpalette-showcase-confirm-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/commandpalette-showcase-confirm-dark.png"><img src="docs/assets/commandpalette-showcase-confirm-light.png" alt="Command palette: the palette asks before it restarts two servers, and Cancel is selected" width="32%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/commandpalette-showcase-start-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/commandpalette-showcase-start-dark.png"><img src="docs/assets/commandpalette-showcase-start-light.png" alt="Command palette: the open palette with what was used last, and the prefixes that search in one place only" width="32%"></picture></a>
+
+[Try it live](https://powershell-universal-components.eize.dev/try/#command-palette) · [Docs](https://powershell-universal-components.eize.dev/commandpalette/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette)<br>Showcase app with an IT portal: [Docs](https://powershell-universal-components.eize.dev/commandpalette/demo/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo)
+
 ## One app, five modules
 
 **It works outside IT too.** A joinery takes a new order in a form. The chart, the plan and the key figures follow, and a click on the piece shows

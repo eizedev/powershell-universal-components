@@ -2,7 +2,7 @@ import { callEndpoint } from "../../../shared/js/endpointAnswer.js";
 import { labelsOf } from "./labels.js";
 import { LEFT, onEscape } from "./leave.js";
 import { library, stopRunning } from "./library.js";
-import { currentPage, isOnPage, openPage } from "./pages.js";
+import { currentPage, isOnPage, openPage } from "../../../shared/js/pages.js";
 import { drawRing } from "./ring.js";
 import { onSignal, signal as tell } from "./signals.js";
 import { canCorrect, isReady, isWrong, offerNext, watchSilent } from "./steps.js";

@@ -122,6 +122,8 @@ async function record(name, theme, base) {
     const browser = await chromium.launch();
     try {
         const page = await browser.newPage({ viewport: SIZE, colorScheme: theme });
+        // the keys of a PC, also when this runs on a Mac
+        await page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "Win32" }));
         page.setDefaultTimeout(12000);
         const app = `${base}/${scene.app}`;
         const first = page.locator(scene.ready).first();
@@ -152,7 +154,7 @@ async function record(name, theme, base) {
         }
         await first.waitFor();
         await page.mouse.move(reader.at.x, reader.at.y);
-        await scene.play(reader, { page, cut });
+        await scene.play(reader, { page, cut, theme });
         await page.waitForTimeout(900);
         recorder.save();
         console.log(`${name} ${theme}: ${recorder.frames.length} frames, ${Math.round((recorder.frames.at(-1).time - recorder.frames[0].time) / 1000)} s`);

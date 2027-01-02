@@ -19,6 +19,7 @@ body:
         - Survey
         - Tour
         - A new module
+        - CommandPalette
         - Several or the site
   - type: textarea
     id: need

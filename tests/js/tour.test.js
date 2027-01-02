@@ -2,7 +2,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { LABEL_KEYS, labelsOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/labels.js";
-import { addressOf, currentPage, isOnPage, linkOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/pages.js";
+import { addressOf, currentPage, isOnPage, linkOf } from "../../shared/js/pages.js";
 import { eventsOf, isKey, valueRule } from "../../modules/PowerShellUniversal.Component.Tour/Components/rules.js";
 import { doneItems, endJourney, firstStep, isDismissed, readJourney, saveJourney, saveRebuild, storeOf } from "../../modules/PowerShellUniversal.Component.Tour/Components/storage.js";
 import { asHtml, asPattern, fill } from "../../modules/PowerShellUniversal.Component.Tour/Components/text.js";

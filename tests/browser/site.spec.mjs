@@ -13,7 +13,7 @@ test("the site has its pages", () => {
 });
 
 test("every live example is labelled as live, and the start page and each module overview lead to Try it live", async ({ page }) => {
-    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"], ["/gantt/", "gantt"], ["/tour/", "tour"], ["/barcode/", "barcode"]]) {
+    for (const [path, section] of [["/echarts/", "echarts"], ["/pivot/", "pivot"], ["/eventcalendar/", "event-calendar"], ["/perspective/", "perspective"], ["/survey/", "survey"], ["/media/", "media"], ["/gantt/", "gantt"], ["/tour/", "tour"], ["/barcode/", "barcode"], ["/commandpalette/", "command-palette"]]) {
         const count = await openPage(page, path);
         expect(count, path).toBeGreaterThan(0);
         await expect(page.locator(".psu-example-label + .psu-example"), path).toHaveCount(count);
@@ -30,9 +30,9 @@ test("every live example is labelled as live, and the start page and each module
 
 test("Try it live: one live example per module, in module order, the calendar with a job and its run history open", async ({ page }) => {
     const count = await openPage(page, "/try/");
-    expect(count).toBe(9);
-    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media", "gantt", "tour", "barcode"]);
-    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(9);
+    expect(count).toBe(10);
+    expect(await page.locator(".md-content h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual(["echarts", "pivot", "event-calendar", "perspective", "survey", "media", "gantt", "tour", "barcode", "command-palette"]);
+    await expect(page.locator(".psu-example-label + .psu-example")).toHaveCount(10);
     const calendar = page.locator(".psu-example[data-select] .udec");
     await expect(calendar.locator(".udec-panel-title")).toHaveText("Backup databases");
     // the run history inside the panel's visible part, not below its fold
@@ -91,13 +91,13 @@ test("Try it live: a link to a module holds its heading while an example takes l
     await page.goto("/try/#survey", { waitUntil: "domcontentloaded" });
     // without the browser's own scroll anchoring, which hides the problem where it exists
     await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
-    await expect(page.locator(".psu-example")).toHaveCount(9);
+    await expect(page.locator(".psu-example")).toHaveCount(10);
     await examplesRendered(page);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("h2#survey")).toBeInViewport();
     await page.unroute("**/assets/charts/*.js");
     await page.goto("about:blank");
-    expect(await openPage(page, "/try/#100%")).toBe(9);
+    expect(await openPage(page, "/try/#100%")).toBe(10);
 });
 
 test("Try it live: the examples show the same English texts in a German browser", async ({ browser }) => {
@@ -190,7 +190,7 @@ test.describe("every page", () => {
                 const shown = await examplesState(page);
                 expect(shown.map((e) => e.id), path).toEqual(placeholders(path));
                 for (const e of shown) {
-                    if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour) continue;
+                    if (e.perspective || e.placeholder || e.calendar || e.survey || e.media || e.gantt || e.tour || e.palette) continue;
                     if (e.barcode) {
                         expect(e.drawn, `${path} ${e.id} draws a code`).toBe(true);
                         continue;

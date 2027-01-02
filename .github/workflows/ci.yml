@@ -150,7 +150,7 @@ jobs:
     strategy:
       matrix:
         # every folder in modules/ (tests/js/ci.test.js checks it)
-        module: ["PowerShellUniversal.Component.Barcode", "PowerShellUniversal.Component.Barcode.Demo", "PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Gantt", "PowerShellUniversal.Component.Gantt.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
+        module: ["PowerShellUniversal.Component.Barcode", "PowerShellUniversal.Component.Barcode.Demo", "PowerShellUniversal.Component.CommandPalette", "PowerShellUniversal.Component.CommandPalette.Demo", "PowerShellUniversal.Component.ECharts", "PowerShellUniversal.Component.ECharts.Demo", "PowerShellUniversal.Component.EventCalendar", "PowerShellUniversal.Component.EventCalendar.Demo", "PowerShellUniversal.Component.Gantt", "PowerShellUniversal.Component.Gantt.Demo", "PowerShellUniversal.Component.Media", "PowerShellUniversal.Component.Media.Demo", "PowerShellUniversal.Component.Perspective", "PowerShellUniversal.Component.Pivot", "PowerShellUniversal.Component.Pivot.Demo", "PowerShellUniversal.Component.Survey", "PowerShellUniversal.Component.Survey.Demo", "PowerShellUniversal.Component.Tour", "PowerShellUniversal.Component.Tour.Demo"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,6 +185,9 @@ jobs:
       - name: driver.js still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Tour'
         run: node build/test-without-skips.js tests/js/tour-upstream.test.js
+      - name: kbar still offers what the module uses (upgrade guard)
+        if: matrix.module == 'PowerShellUniversal.Component.CommandPalette'
+        run: node build/test-without-skips.js tests/js/commandpalette-upstream.test.js
       # zxing-wasm, which reads the codes back, is a package of the repository's root
       - name: Every barcode reads back as what the app wrote, and bwip-js still offers what the module uses (upgrade guard)
         if: matrix.module == 'PowerShellUniversal.Component.Barcode'

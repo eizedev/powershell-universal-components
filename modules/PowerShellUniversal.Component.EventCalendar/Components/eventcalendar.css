@@ -33,6 +33,7 @@
     --psu-default-calendar-border-strong: #c4c4c4;
     --psu-default-calendar-border-field: #808080;
     --psu-default-calendar-accent: #176bc4;
+    --psu-default-calendar-highlight-share: 12%;
     --psu-default-calendar-on-accent: #ffffff;
     --psu-default-calendar-danger: #c62828;
     --psu-default-calendar-now: #d84315;
@@ -87,6 +88,7 @@
     --psu-default-calendar-border-strong: #535353;
     --psu-default-calendar-border-field: #858585;
     --psu-default-calendar-accent: #90caf9;
+    --psu-default-calendar-highlight-share: 18%;
     --psu-default-calendar-on-accent: #0b1a2b;
     --psu-default-calendar-danger: #ef9a9a;
     --psu-default-calendar-now: #ff8a65;
@@ -111,7 +113,7 @@
 /* ---- the module's own defaults, light --------------------------------------------------------- */
 .udec {
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 6%, var(--udec-background));
-    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 12%, var(--udec-background));
+    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) var(--psu-default-calendar-highlight-share), var(--udec-background));
     --psu-default-calendar-event-tint: 24%;
     --psu-default-calendar-selected-width: 3px; /* own: the ring stands apart from the fine border of a blue event */
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
@@ -138,7 +140,6 @@
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] .udec {
     --psu-default-calendar-today: color-mix(in srgb, var(--udec-accent) 9%, var(--udec-background));
-    --psu-default-calendar-highlight: color-mix(in srgb, var(--udec-accent) 18%, var(--udec-background));
     --psu-default-calendar-event-tint: 30%;
     color-scheme: dark;
 }

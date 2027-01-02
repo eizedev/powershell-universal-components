@@ -1,10 +1,10 @@
 # What the modules are (and are not)
 
 The modules add charts, a datagrid, a pivot report builder, an event calendar, a Gantt chart, forms,
-pictures, videos and key figures, guided tours, and QR codes and barcodes to PowerShell Universal (PSU) apps.
+pictures, videos and key figures, guided tours, QR codes and barcodes, and a search for the whole app to PowerShell Universal (PSU) apps.
 Each is a PowerShell module you install on its own. You pass the data as it comes, from SQL, REST
 or any PowerShell command, and the component draws it in the browser. A form works the other way: a
-reader fills it in, and your script gets the answers. A tour explains the app around it. This page says who the
+reader fills it in, and your script gets the answers. A tour explains the app around it, and a command palette leads through it. This page says who the
 modules are for, what they are not, and what a change delivers. The [README](README.md) lists the
 modules.
 
@@ -22,7 +22,7 @@ I check every change against these three roles.
 
 | Not | Instead |
 | --- | --- |
-| A chart, pivot, calendar, Gantt, grid, form, tour or barcode engine of their own | Apache ECharts, pivotkit, EventCalendar, SVAR React Gantt, Perspective, SurveyJS, Swiper, Video.js, driver.js and bwip-js draw. The modules connect them to PSU |
+| A chart, pivot, calendar, Gantt, grid, form, tour, barcode or command palette engine of their own | Apache ECharts, pivotkit, EventCalendar, SVAR React Gantt, Perspective, SurveyJS, Swiper, Video.js, driver.js, bwip-js and kbar draw. The modules connect them to PSU |
 | A replacement for PSU's own forms | `New-UDForm` and `New-UDStepper` stay the choice for a form whose fields are always the same and that takes one entry ([when they are enough](docs/survey/index.md#next-to-psus-own-form)) |
 | A replacement for PSU's own cards and pictures | `New-UDCard` and `New-UDImage` stay the choice for one card and one picture ([when they are enough](docs/media/index.md#next-to-psus-own-components)) |
 | Access control for data | remove the rows and columns a reader must not see before `-Data` |

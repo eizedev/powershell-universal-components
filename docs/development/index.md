@@ -38,8 +38,8 @@ adds to the page with those of the bundle before: the bundles use webpack's buil
 The pages are Markdown in `docs/`, built with [Zensical](https://zensical.org/) and the shared design of
 [eizedev/brand](https://github.com/eizedev/brand). Each example is defined once, in
 `docs/site/examples.ps1`, for the event calendar in `docs/site/examples-eventcalendar.ps1`, whose dates
-follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, for the media module in `docs/site/examples-media.ps1`, for the Gantt chart in `docs/site/examples-gantt.ps1`, for the tour in `docs/site/examples-tour.ps1`, and for the barcode in `docs/site/examples-barcode.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
-`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey`, `New-UDGantt`, `New-UDTour`, `New-UDBarcode` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
+follow the day of the build, for the survey in `docs/site/examples-survey.ps1`, for the media module in `docs/site/examples-media.ps1`, for the Gantt chart in `docs/site/examples-gantt.ps1`, for the tour in `docs/site/examples-tour.ps1`, for the barcode in `docs/site/examples-barcode.ps1`, and for the command palette in `docs/site/examples-commandpalette.ps1`. `docs/site/Build-Site.ps1` runs each one with the real `New-UDEChart`,
+`New-UDPivotReport`, `New-UDEventCalendar`, `New-UDPerspective`, `New-UDSurvey`, `New-UDGantt`, `New-UDTour`, `New-UDBarcode`, `New-UDCommandPalette` or the media module's commands, writes its code and a placeholder into `docs/site/generated/examples/<id>.md`
 (pages include it with `--8<-- "examples/<id>.md"`), the props into `examples.json` and builds
 `charts.js`, which draws the modules' own components into the placeholders. The reference comes from
 the comment-based help the same way.
@@ -74,6 +74,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | What PSU provides | Stubs in `Build-Site.ps1`: the `[Endpoint]` type, `New-UDDynamic` (draws its `-Content`), a signed-in reader with the role `Administrator` (`$User`, `$Roles`) and `$Repository`. |
 | The pivot report on a page | Drawn into a shadow root of its placeholder, with the module's stylesheets inside it, so the page's typography stays outside. |
 | The lists of a survey form | No server runs `-LoadOptions` here: the build runs each list script once for every answer it can get (`Get-SurveyListAnswer.ps1`), and the page picks the list of the reader's answer. The answers a list depends on must come from fields with options. |
+| The searches of a command palette | No server runs `-OnSearch` here: the build runs each search once with an empty text (`Get-CommandSearchAnswer.ps1`), and `src/commandpalette.js` filters the hits by what the reader types, after the time the script took. |
 | The drawings and the film of the media examples | Files in `docs/assets/media/`, made for this repository, so they need no licence note. `Build.psd1` of the media showcase app copies them into it. |
 | The page a tour explains | An example of the tour module returns several components. `TourExample.ps1` has stand-ins for the PSU ones, `src/tour.jsx` draws them. The build runs a button's `-OnClick` once, and a click on the page sends the commands it gave. |
 | Images on a page | The shared design's `image-zoom.js` (eizedev/brand) opens a content image alone in a `<dialog>` after a click: Escape, the close button, a click beside it and back close it. `charts.jsx` gives the examples the class `no-zoom`, so a click on their images stays theirs. |
@@ -88,6 +89,7 @@ of these sections; `tests/js/llms-sections.test.js` fails otherwise.
 | The Gantt chart alone for the README, the start page and its own pages (`gantt-*`), and a page of its showcase app (`gantt-showcase-*`) | `PSU_GANTT_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDGanttShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 | The tour showcase screenshots (`tour-showcase-*`), also in the README and on the start page | `PSU_TOUR_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDTourShowcase` on a PSU instance, without the panels with its code, light and dark, into `docs/assets/`. |
 | The barcode showcase screenshots (`barcode-showcase-*`), also in the README and on the start page, and a code with its menu open (`barcode-save-*`) | `PSU_BARCODE_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDBarcodeShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
+| The command palette showcase screenshots (`commandpalette-showcase-*`), also in the README and on the start page | `PSU_COMMANDPALETTE_DEMO_URL=<app url> node docs/site/screenshots.mjs` against `New-UDCommandPaletteShowcase` on a PSU instance, light and dark, into `docs/assets/`. |
 
 ## Browser tests on PSU
 
@@ -101,6 +103,7 @@ $env:PSU_MEDIA_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu
 $env:PSU_GANTT_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-gantt-demo.spec   # New-UDGanttShowcase
 $env:PSU_TOUR_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-tour-demo.spec   # New-UDTourShowcase
 $env:PSU_BARCODE_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-barcode-demo.spec   # New-UDBarcodeShowcase
+$env:PSU_COMMANDPALETTE_DEMO_URL = '<app url>'; npm run test:browser -- tests/browser/psu-commandpalette-demo.spec   # New-UDCommandPaletteShowcase
 $env:PSU_PIVOT_ROWS_URL = '<app url>'; npm run test:browser -- tests/browser/psu-pivot-rows.spec   # a report with -Uri -Source and a pivotkit-server behind it
 ```
 

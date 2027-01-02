@@ -19,9 +19,10 @@ Install-PSResource -Name PowerShellUniversal.Component.Media
 Install-PSResource -Name PowerShellUniversal.Component.Gantt
 Install-PSResource -Name PowerShellUniversal.Component.Tour
 Install-PSResource -Name PowerShellUniversal.Component.Barcode
+Install-PSResource -Name PowerShellUniversal.Component.CommandPalette
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media), [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt), [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour), [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media), [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt), [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour), [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode), [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
 zip on GitHub has that layout). Then use the module's command in any app; PSU loads the component
@@ -133,6 +134,8 @@ A tour explains the app itself, such as on a reader's first visit: [Tour](tour/i
 
 A QR code takes a phone to a page, and a barcode a number to a hand scanner: [Barcode](barcode/index.md).
 
+One search with Ctrl+K for pages, actions and your servers, people or tickets: [Command palette](commandpalette/index.md).
+
 ### How the modules convert data
 
 Every module that shows data converts the rows the same way, without a call per cell. A DataTable of 1000 rows or more
@@ -156,3 +159,4 @@ Each showcase app is a module. Install it with `Install-PSResource`, and use its
 | [Gantt](gantt/demo.md): a change, a migration, a rollout and a roadmap | [PowerShellUniversal.Component.Gantt.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo) | `New-UDGanttShowcase` |
 | [Tour](tour/demo.md): a machine portal that explains itself | [PowerShellUniversal.Component.Tour.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo) | `New-UDTourShowcase` |
 | [Barcode](barcode/demo.md): device labels, a delivery, all types, your own content | [PowerShellUniversal.Component.Barcode.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo) | `New-UDBarcodeShowcase` |
+| [Command palette](commandpalette/demo.md): an IT portal with servers, people, customers and tickets | [PowerShellUniversal.Component.CommandPalette.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo) | `New-UDCommandPaletteShowcase` |

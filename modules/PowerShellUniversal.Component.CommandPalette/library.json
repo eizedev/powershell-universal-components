@@ -1,0 +1,56 @@
+{
+  "library": "kbar",
+  "groups": [
+    {
+      "name": "An entry (Action)",
+      "parts": [
+        { "name": "name", "state": "parameter", "parameter": "-Text of New-UDCommandItem" },
+        { "name": "id", "state": "parameter", "parameter": "-Name" },
+        { "name": "shortcut", "state": "parameter", "parameter": "-Shortcut" },
+        { "name": "keywords", "state": "parameter", "parameter": "-Keywords" },
+        { "name": "section", "state": "parameter", "parameter": "-Section, and -SectionOrder of the palette" },
+        { "name": "icon", "state": "parameter", "parameter": "-Icon" },
+        { "name": "subtitle", "state": "parameter", "parameter": "-Description" },
+        { "name": "perform", "state": "parameter", "parameter": "-OnClick, -Href, -CopyText" },
+        { "name": "parent", "state": "parameter", "parameter": "-Items" },
+        { "name": "priority", "state": "later" }
+      ]
+    },
+    {
+      "name": "Options of the provider",
+      "parts": [
+        { "name": "toggleShortcut", "state": "parameter", "parameter": "-Shortcut, -NoShortcut" },
+        { "name": "animations", "state": "parameter", "parameter": "-NoAnimation; the times with -Options" },
+        { "name": "disableScrollbarManagement", "state": "options" },
+        { "name": "disableDocumentLock", "state": "options" },
+        { "name": "callbacks.onOpen", "state": "later" },
+        { "name": "callbacks.onClose", "state": "later" },
+        { "name": "callbacks.onQueryChange", "state": "parameter", "parameter": "-OnSearch, -Sources" },
+        { "name": "callbacks.onSelectAction", "state": "parameter", "parameter": "-OnClick" },
+        { "name": "enableHistory", "state": "out", "why": "undoing needs a second function per action in the browser; a script on the server cannot be taken back" }
+      ]
+    },
+    {
+      "name": "State and commands (useKBar)",
+      "parts": [
+        { "name": "toggle", "state": "parameter", "parameter": "Show-UDCommandPalette, Hide-UDCommandPalette" },
+        { "name": "setSearch", "state": "parameter", "parameter": "-Search of Show-UDCommandPalette" },
+        { "name": "disable", "state": "out", "why": "-Shortcut and -NoShortcut decide when the keys work" }
+      ]
+    },
+    {
+      "name": "Parts",
+      "parts": [
+        { "name": "KBarProvider", "state": "parameter", "parameter": "New-UDCommandPalette" },
+        { "name": "KBarPortal", "state": "parameter", "parameter": "New-UDCommandPalette" },
+        { "name": "KBarPositioner", "state": "parameter", "parameter": "the token --psu-commandpalette-top" },
+        { "name": "KBarAnimator", "state": "parameter", "parameter": "-NoAnimation" },
+        { "name": "useMatches", "state": "parameter", "parameter": "New-UDCommandPalette" },
+        { "name": "useRegisterActions", "state": "parameter", "parameter": "-Items, -Pages" },
+        { "name": "KBarSearch", "state": "out", "why": "the module's own field handles prefixes, a back button and a source that is searched" },
+        { "name": "KBarResults", "state": "out", "why": "the module's own list has groups with a state, which a screen reader hears, and details beside it" },
+        { "name": "useDeepMatches", "state": "out", "why": "the old name of useMatches" }
+      ]
+    }
+  ]
+}

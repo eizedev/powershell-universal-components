@@ -21,6 +21,8 @@
     /* the edge of a text field or a select, which needs 3:1; the borders above are for frames */
     --psu-default-border-field: #808080;
     --psu-default-accent: #176bc4;
+    /* what is selected or highlighted in a list or a table: how much of the accent its ground takes */
+    --psu-default-highlight-share: 12%;
     /* text and icons on an accent fill, such as the active view */
     --psu-default-on-accent: #ffffff;
     --psu-default-danger: #c62828;
@@ -30,6 +32,8 @@
     --psu-default-orange-text: #9a5700;
     --psu-default-green-text: #0b785c;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    /* the shade over the page behind a dialog */
+    --psu-default-dialog-backdrop: rgba(0, 0, 0, 0.4);
     /* the colours of entry types, by position. The first eight stay apart in both modes, also with a colour
        vision deficiency: tests/js/base-values.test.js measures it */
     --psu-default-type-1: #1771be;
@@ -124,12 +128,14 @@
     --psu-default-border-strong: #535353;
     --psu-default-border-field: #858585;
     --psu-default-accent: #90caf9;
+    --psu-default-highlight-share: 18%;
     --psu-default-on-accent: #0b1a2b;
     --psu-default-danger: #ef9a9a;
     --psu-default-now: #ff8a65;
     --psu-default-orange-text: #ffbc82;
     --psu-default-green-text: #2fb08c;
     --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --psu-default-dialog-backdrop: rgba(0, 0, 0, 0.6);
     --psu-default-type-1: #71b7ff;
     --psu-default-type-2: #ffbc82;
     --psu-default-type-3: #2dac88;

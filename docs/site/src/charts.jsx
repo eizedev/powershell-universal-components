@@ -14,8 +14,8 @@
  * own headings, field list and admin panel, which PSU's pages leave alone. Perspective's viewer has a
  * shadow root of its own; ECharts draws on a canvas.
  *
- * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart, the media module, the tour and the barcode go into the page, as
- * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js, media.js, tour.jsx and barcode.js say why), inside the example's own placeholder: the site's instant navigation
+ * Perspective's themes and the stylesheets of the event calendar, the survey form, the Gantt chart, the media module, the tour, the barcode and the command palette go into the page, as
+ * in PSU (perspective.js, eventcalendar.js, survey.js, gantt.js, media.js, tour.jsx, barcode.js and commandpalette.js say why), inside the example's own placeholder: the site's instant navigation
  * removes the <style> elements a script added to <head>, and a chunk, loaded once, would not add them again.
  */
 import React, { useCallback, useState } from "react";
@@ -31,7 +31,7 @@ const EVENTS = {
 };
 // where this script was loaded from: examples.json and the lazy chunks lie next to it
 const base = new URL(".", document.currentScript ? document.currentScript.src : window.location.href).href;
-// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media, tour, barcode) from the same folder
+// webpack loads lazy chunks (Perspective, pivot, event calendar, survey form, Gantt chart, media, tour, barcode, command palette) from the same folder
 // eslint-disable-next-line no-undef
 __webpack_public_path__ = base;
 
@@ -104,10 +104,14 @@ function noteAppLinks(el) {
             return;
         }
         event.preventDefault();
-        const code = document.createElement("code");
-        code.textContent = link.getAttribute("href");
-        showNote(el, "In your app this link opens ", code, ".");
+        noteAddress(el, link.getAttribute("href"));
     });
+}
+
+function noteAddress(el, address) {
+    const code = document.createElement("code");
+    code.textContent = address;
+    showNote(el, "In your app this link opens ", code, ".");
 }
 
 // the site is in English, so its examples are too, whatever the reader's browser speaks; -Locale wins.
@@ -126,8 +130,9 @@ function withEvents(source, el) {
     return props;
 }
 
-function propsOf(example, el, { listScripts, renderer }) {
-    const props = withEvents({ ...example.props, ...listScripts?.(example.props, example.answers) }, el);
+function propsOf(example, el, { listScripts, standIns, renderer }) {
+    const show = { event: (name, data) => showEvent(el, name, data), link: (address) => noteAddress(el, address) };
+    const props = withEvents({ ...example.props, ...listScripts?.(example.props, example.answers), ...standIns?.(example.props, example.answers, show) }, el);
     // an example of the tour module holds several components, each with its own events
     if (example.component === "tour") props.onEvent = (name, data) => showEvent(el, name, data);
     return renderer ? { ...props, render: renderer((part) => withEvents(part, el)) } : props;
@@ -177,6 +182,10 @@ const COMPONENTS = {
     barcode: async () => {
         const m = await import(/* webpackChunkName: "barcode" */ "./barcode.js");
         return { Component: m.default, pageStyles: m.pageStyles };
+    },
+    commandpalette: async () => {
+        const m = await import(/* webpackChunkName: "commandpalette" */ "./commandpalette.js");
+        return { Component: m.default, pageStyles: m.pageStyles, standIns: m.standIns };
     },
     pivot: async () => {
         const m = await import(/* webpackChunkName: "pivot" */ "./pivot.js");

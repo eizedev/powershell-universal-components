@@ -1,4 +1,4 @@
-import { safeUrl } from "../../../shared/js/address.js";
+import { safeUrl } from "./address.js";
 
 /*
  * The pages of a PSU app. PSU's router works below the app's own address (window.baseUrl, such as /shop) and

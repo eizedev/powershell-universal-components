@@ -155,6 +155,15 @@ nav = [
     { "Commands and parameters" = "barcode/reference.md" },
     { "Showcase app (demo)" = "barcode/demo.md" },
   ] },
+  { "Command palette" = [
+    { "Overview" = "commandpalette/index.md" },
+    { "Pages and actions" = "commandpalette/entries.md" },
+    { "Search on the server" = "commandpalette/search.md" },
+    { "Many readers and slow systems" = "commandpalette/load.md" },
+    { "Look and texts" = "commandpalette/themes.md" },
+    { "Commands and parameters" = "commandpalette/reference.md" },
+    { "Showcase app (demo)" = "commandpalette/demo.md" },
+  ] },
   { "Development" = [
     { "Build and test" = "development/index.md" },
     { "Module standard" = "development/module-standard.md" },
@@ -183,12 +192,13 @@ PowerShellUniversal.Component.Perspective (`New-UDPerspective`, the Perspective 
 PowerShellUniversal.Component.Survey (`New-UDSurvey`, forms whose fields depend on each other, built on the SurveyJS Form Library),
 PowerShellUniversal.Component.Gantt (`New-UDGantt`, a Gantt chart and roadmap with editing, built on SVAR React Gantt),
 PowerShellUniversal.Component.Tour (`New-UDTour`, guided tours, hints and a checklist, built on driver.js),
+PowerShellUniversal.Component.CommandPalette (`New-UDCommandPalette`, one search for pages, actions and searches on the server, built on kbar),
 PowerShellUniversal.Component.Barcode (`New-UDBarcode`, QR codes and barcodes, built on bwip-js) and
 PowerShellUniversal.Component.Media (`New-UDCarousel`, `New-UDGallery`, `New-UDImageCompare`, `New-UDNumber` and
 `New-UDVideo`: carousels, galleries, before and after, key figures and videos), plus the showcase apps PowerShellUniversal.Component.ECharts.Demo,
 PowerShellUniversal.Component.Pivot.Demo, PowerShellUniversal.Component.EventCalendar.Demo,
 PowerShellUniversal.Component.Survey.Demo, PowerShellUniversal.Component.Media.Demo,
-PowerShellUniversal.Component.Gantt.Demo, PowerShellUniversal.Component.Tour.Demo and PowerShellUniversal.Component.Barcode.Demo. Data goes in as it comes from SQL (DataTable), REST or
+PowerShellUniversal.Component.Gantt.Demo, PowerShellUniversal.Component.Tour.Demo, PowerShellUniversal.Component.Barcode.Demo and PowerShellUniversal.Component.CommandPalette.Demo. Data goes in as it comes from SQL (DataTable), REST or
 PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every page listed here in one file.
 """
 
@@ -203,6 +213,7 @@ PowerShell objects. Not affiliated with Devolutions. llms-full.txt holds every p
 "Gantt module" = ["gantt/*.md"]
 "Tour module" = ["tour/*.md"]
 "Barcode module" = ["barcode/*.md"]
+"CommandPalette module" = ["commandpalette/*.md"]
 "Development (build, test, release)" = ["development/*.md"]
 "Decisions" = ["decisions/*.md"]
 

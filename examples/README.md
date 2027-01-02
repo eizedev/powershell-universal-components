@@ -12,6 +12,7 @@ The apps behind the films in the [README](../README.md). Each one is a single fi
 | [server-order.ps1](server-order.ps1) | A form for one or more servers, checked by PowerShell | Survey | [Film](https://powershell-universal-components.eize.dev/assets/readme/survey-light.webp) |
 | [server-rooms.ps1](server-rooms.ps1) | A carousel that sets key figures, before and after, a gallery and a video | Media | [Film](https://powershell-universal-components.eize.dev/assets/readme/media-light.webp) |
 | [data-centre-move.ps1](data-centre-move.ps1) | The delivery is late: which task does that move? | Gantt | [Film](https://powershell-universal-components.eize.dev/assets/readme/gantt-light.webp) |
+| [helpdesk.ps1](helpdesk.ps1) | Someone calls about a server: one search from any page leads to the server, the ticket or the customer | CommandPalette, Tour | [Film](https://powershell-universal-components.eize.dev/assets/readme/commandpalette-light.webp) |
 | [machine-portal.ps1](machine-portal.ps1) | A checklist and a tour for the first day | Tour | [Film](https://powershell-universal-components.eize.dev/assets/readme/tour-light.webp) |
 
 ## Try one

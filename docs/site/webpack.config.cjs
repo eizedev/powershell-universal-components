@@ -5,10 +5,10 @@ const playerLanguages = require("../../modules/PowerShellUniversal.Component.Med
 /*
  * The live examples of the documentation site: charts.js mounts the modules' own React components (the
  * same files PSU loads) into the Zensical pages, with React and ReactDOM bundled here - in PSU they come
- * from the page. Perspective, the pivot report, the event calendar, the survey form, the Gantt chart, the media components, the tour and the barcode are lazy chunks
- * (perspective.js, pivot.js, eventcalendar.js, survey.js, gantt.js, media.js, tour.jsx, barcode.js), loaded only by a page that shows them; each carries its stylesheets as text, which charts.jsx puts into the page
+ * from the page. Perspective, the pivot report, the event calendar, the survey form, the Gantt chart, the media components, the tour, the barcode and the command palette are lazy chunks
+ * (perspective.js, pivot.js, eventcalendar.js, survey.js, gantt.js, media.js, tour.jsx, barcode.js, commandpalette.js), loaded only by a page that shows them; each carries its stylesheets as text, which charts.jsx puts into the page
  * itself (see there). Packages resolve from this folder first, then from the modules' own
- * node_modules (Perspective, pivotkit, EventCalendar, SurveyJS, SVAR React Gantt, Swiper and the other media libraries, driver.js, bwip-js), so every package keeps the version pinned in its module's lock
+ * node_modules (Perspective, pivotkit, EventCalendar, SurveyJS, SVAR React Gantt, Swiper and the other media libraries, driver.js, bwip-js, kbar), so every package keeps the version pinned in its module's lock
  * file. CSS is webpack's own, configured as in build/webpack.base.cjs.
  */
 const repoRoot = path.resolve(__dirname, "..", "..");
@@ -22,6 +22,7 @@ const ganttModules = path.join(repoRoot, "modules", "PowerShellUniversal.Compone
 const escapeIds = require(path.join(ganttModules, "..", "escapeIds.cjs"));
 const tourModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Tour", "node_modules");
 const barcodeModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.Barcode", "node_modules");
+const paletteModules = path.join(repoRoot, "modules", "PowerShellUniversal.Component.CommandPalette", "node_modules");
 const freeFonts = require(path.join(barcodeModules, "..", "freeFonts.cjs"));
 
 module.exports = {
@@ -75,7 +76,7 @@ module.exports = {
                     // webpack 5.113 writes a CSS module that is not concatenated into its importer
                     // (pivotkit's, in another chunk) as module.exports = "...", while the importer reads
                     // its default export and gets undefined
-                    // Perspective's themes and the styles of the event calendar, the survey form, the Gantt chart, the media module, the tour and the barcode as text too: charts.jsx keeps
+                    // Perspective's themes and the styles of the event calendar, the survey form, the Gantt chart, the media module, the tour, the barcode and the command palette as text too: charts.jsx keeps
                     // them next to the component, where the site's instant navigation does not remove them
                     // as it does the <style>s webpack injects into <head>
                     {
@@ -87,7 +88,8 @@ module.exports = {
                             path.join(repoRoot, "modules", "PowerShellUniversal.Component.Gantt", "Components"),
                             mediaModules, path.join(repoRoot, "modules", "PowerShellUniversal.Component.Media", "Components"),
                             path.join(tourModules, "driver.js", "dist"), path.join(repoRoot, "modules", "PowerShellUniversal.Component.Tour", "Components"),
-                            path.join(repoRoot, "modules", "PowerShellUniversal.Component.Barcode", "Components")
+                            path.join(repoRoot, "modules", "PowerShellUniversal.Component.Barcode", "Components"),
+                            path.join(repoRoot, "modules", "PowerShellUniversal.Component.CommandPalette", "Components")
                         ],
                         type: "asset/source"
                     },
@@ -99,7 +101,7 @@ module.exports = {
     plugins: [playerLanguages(IgnorePlugin)],
     experiments: { asyncWebAssembly: false, syncWebAssembly: false, css: true },
     optimization: { minimizeOptions: { css: false } },
-    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, surveyModules, ganttModules, mediaModules, tourModules, barcodeModules, "node_modules"] },
+    resolve: { extensions: [".js", ".jsx", ".mjs"], modules: [siteModules, perspectiveModules, pivotModules, calendarModules, surveyModules, ganttModules, mediaModules, tourModules, barcodeModules, paletteModules, "node_modules"] },
     resolveLoader: { modules: [siteModules, "node_modules"] },
     performance: { hints: false }
 };

@@ -53,6 +53,8 @@ export function examplesState(page) {
             const picture = el.querySelector(".udbarcode-picture");
             return { id, barcode: true, drawn: Boolean(picture?.querySelector("path") && picture.getBoundingClientRect().height) };
         }
+        // the command palette: its button, until a reader opens it
+        if (el.querySelector(".udcommandpalette-open")) return { id, palette: true };
         // the small page an example of the tour module explains
         if (el.querySelector(".psu-parts")) {
             return { id, tour: true, parts: el.querySelectorAll(".psu-parts > *").length };

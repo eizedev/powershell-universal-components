@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: "Custom components for PowerShell Universal apps: charts, pivot reports, calendars, Gantt charts, datagrids, forms, media, guided tours, QR codes and barcodes."
+description: "Custom components for PowerShell Universal apps: charts, pivot reports, calendars, Gantt charts, datagrids, forms, media, guided tours, QR codes, barcodes and a command palette."
 ---
 
 # Components for PowerShell Universal apps
@@ -42,6 +42,7 @@ PowerShell.
 - [**Gantt**](gantt/index.md)<br>`New-UDGantt`: a plan with dependencies and a roadmap that readers can edit.
 - [**Tour**](tour/index.md)<br>`New-UDTour`: guided tours, highlights, hints and a checklist that explain an app to its readers.
 - [**Barcode**](barcode/index.md)<br>`New-UDBarcode`: QR codes and barcodes for links, labels and parcels, with your logo.
+- [**Command palette**](commandpalette/index.md)<br>`New-UDCommandPalette`: one search with Ctrl+K for pages, actions and your own systems.
 
 </div>
 
@@ -312,6 +313,36 @@ A content the type cannot hold, such as an umlaut in Code 128, is refused before
 
 [Barcode overview](barcode/index.md){ .md-button .md-button--primary }
 [Showcase app (demo)](barcode/demo.md){ .md-button }
+
+## Command palette
+
+**One search for the whole app.**
+`New-UDCommandPalette` opens with Ctrl+K, on [kbar](https://github.com/timc1/kbar). It finds the app's pages, runs
+actions, and searches your servers, people or tickets on the server.
+
+```powershell
+Install-PSResource -Name PowerShellUniversal.Component.CommandPalette
+```
+
+In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette).
+
+Several systems are searched at once, and a slow one does not hold up the others:
+
+![The app in the light theme: the search for web found servers, a customer and tickets at once, and the details of the selected server stand beside the list](assets/commandpalette-showcase-search-light.png#only-light)
+![The app in the dark theme: the search for web found servers, a customer and tickets at once, and the details of the selected server stand beside the list](assets/commandpalette-showcase-search-dark.png#only-dark)
+
+A hit brings what can be done with it:
+
+![The app in the light theme: what can be done with a server: open it, copy its IP address or restart it](assets/commandpalette-showcase-server-light.png#only-light)
+![The app in the dark theme: what can be done with a server: open it, copy its IP address or restart it](assets/commandpalette-showcase-server-dark.png#only-dark)
+
+An action can ask first:
+
+![The app in the light theme: the palette asks before it restarts two servers, and Cancel is selected](assets/commandpalette-showcase-confirm-light.png#only-light)
+![The app in the dark theme: the palette asks before it restarts two servers, and Cancel is selected](assets/commandpalette-showcase-confirm-dark.png#only-dark)
+
+[Command palette overview](commandpalette/index.md){ .md-button .md-button--primary }
+[Showcase app (demo)](commandpalette/demo.md){ .md-button }
 
 ## One app, five modules
 

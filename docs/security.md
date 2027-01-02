@@ -84,9 +84,11 @@ the most an Excel cell holds.
 - **Tour** calls only the PSU server. An app's own `-Content` can load more, such as pictures.
 - **Barcode** draws in the browser, and no content of a code leaves it. The browser loads a `-Logo` from the PSU server and from the
   addresses in `-AllowedUrl` only; an allowed server may redirect elsewhere.
+- **Command palette** calls only its app's own script blocks (`-OnSearch`, `-OnClick`); a link in it opens when a reader chooses it.
 - **The showcase apps**, from the PSU server: the ECharts showcase's Public data page calls five public
   web services ([ECharts showcase](demo.md)); the Pivot showcase only when its Live data switch is on
-  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt, tour and barcode showcases make none.
+  ([Pivot showcase](pivot/demo.md#public-data-offline-or-live)); the event calendar, survey, media, Gantt, tour and barcode showcases make none, and the command palette showcase asks
+  the API of GitHub only when a reader chooses Newest PowerShell.
 
 ## Each module
 
@@ -99,3 +101,4 @@ the most an Excel cell holds.
 - [Gantt: security](gantt/events.md#security)
 - [Tour: security](tour/events.md#security)
 - [Barcode: security](barcode/use.md#security)
+- [Command palette: security](commandpalette/search.md#security)

@@ -73,6 +73,9 @@ Each module wraps a library and offers what that library offers.
   ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/tour/themes/#keyboard-and-screen-readers)).
 - **Barcode**: a code is a picture with a name for screen readers, from `-Label` or its type and content
   ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/barcode/themes/#keyboard-and-screen-readers)).
+- **Command palette**: everything works with the keyboard alone, and the focus stays in its text field. A screen reader hears the selected
+  entry, how many hits a source has, and when one does not answer
+  ([Keyboard and screen readers](https://powershell-universal-components.eize.dev/commandpalette/themes/#keyboard-and-screen-readers)).
 
 ## How it is checked
 
@@ -113,7 +116,7 @@ The PowerShell Universal versions and browsers under
 - The Gantt chart is not tested with a screen reader. Its right-click menu is for a pointer only; everything in it also has
   a key, a button or a field in the form.
 - On a phone, a long title in the Gantt chart's table is cut off. The detail panel shows it in full.
-- The tour and barcode modules are not tested with a screen reader.
+- The tour, barcode and command palette modules are not tested with a screen reader.
 - The Perspective viewer is not tested with a keyboard or a screen reader here.
 
 ## Report a barrier
