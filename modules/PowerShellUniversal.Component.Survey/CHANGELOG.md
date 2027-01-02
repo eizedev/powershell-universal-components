@@ -5,9 +5,15 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-02
+
 ### Changed
 
 - The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
+- What a reader fills in or switches has a stronger edge, with a contrast of 3:1 or more. `--psu-survey-border-field` sets it. Colours an app sets stay.
+- On a touch screen fields and buttons are 44 px high. `--psu-survey-touch-size` sets it. The choices in a list stand 44 px apart.
+- In a narrow form the buttons below it are as high as its fields. They were 54 px high.
+- With a mouse a drop-down is as high as a text field. It was a few pixels higher.
 
 ## [0.1.1] - 2026-12-30
 

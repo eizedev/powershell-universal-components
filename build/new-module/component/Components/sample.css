@@ -25,6 +25,7 @@
     --psu-default-sample-space-2: 8px;
     --psu-default-sample-space-4: 16px;
     --psu-default-sample-control-height: 36px;
+    --psu-default-sample-touch-size: 44px;
     --psu-default-sample-icon-size: 16px;
     --psu-default-sample-line-width: 1px;
     --psu-default-sample-focus-width: 2px;
@@ -58,6 +59,7 @@
     --udsample-line-width: var(--psu-sample-line-width, var(--psu-default-sample-line-width));
     --udsample-focus-width: var(--psu-sample-focus-width, var(--psu-default-sample-focus-width));
     --udsample-control-height: var(--psu-sample-control-height, var(--psu-default-sample-control-height));
+    --udsample-touch-size: var(--psu-sample-touch-size, var(--psu-default-sample-touch-size));
     --udsample-icon-size: var(--psu-sample-icon-size, var(--psu-default-sample-icon-size));
     --udsample-enlarged-layer: var(--psu-sample-enlarged-layer, var(--psu-default-sample-enlarged-layer));
     --udsample-font-family: var(--psu-sample-font-family, inherit);
@@ -119,6 +121,23 @@
     border: 0;
     border-radius: var(--udsample-radius-small);
     cursor: pointer;
+}
+
+/* a finger needs more room than the button shows: an area around it that nobody sees */
+@media (pointer: coarse) {
+    .udsample-button {
+        position: relative;
+    }
+
+    .udsample-button::before {
+        position: absolute;
+        inset: min(0%, (100% - var(--udsample-touch-size)) / 2);
+        content: "";
+    }
+
+    .udsample-toolbar {
+        gap: var(--udsample-space-2);
+    }
 }
 
 .udsample-icon {

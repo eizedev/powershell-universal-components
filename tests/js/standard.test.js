@@ -195,3 +195,17 @@ test("every exception in the list has a reason", () => {
     const { exceptions } = JSON.parse(readFileSync(new URL("../../build/standard/list.json", import.meta.url), "utf8"));
     for (const [module, values] of Object.entries(exceptions)) for (const [gap, { count: n, reason }] of Object.entries(values)) assert.ok(n > 0 && reason?.length > 10, `${module}: ${gap}`);
 });
+
+test("a control of the shared height needs a rule for a touch screen", async (t) => {
+    const css = (extra) => ({ [`${A}/Components/a.css`]: `.a .a-button, .a .a-close { min-height: var(--a-control-height); }\n.a .a-grip::after { height: var(--a-control-height); }\n${extra}` });
+    const touch = async (extra) => (await gapsOf(repository(t, css(extra)))).filter((gap) => gap.startsWith("touch:"));
+    assert.deepEqual(await touch(""), ["touch: .a-button", "touch: .a-close"]);
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a .a-bar { width: var(--a-touch-size); } }"), ["touch: .a-button", "touch: .a-close"], "a rule for something else is none");
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a :is(.a-button, .a-close) { margin: var(--a-touch-size); } }"), ["touch: .a-button", "touch: .a-close"], "nor is one that makes no control larger");
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a .a-button { padding-block: calc((var(--a-touch-size) - 1lh) / 2); } }"), ["touch: .a-close"], "padding makes a control larger");
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a .a-button { padding-inline: var(--a-touch-size); } }"), ["touch: .a-button", "touch: .a-close"], "but not higher when it is at its sides");
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a .a-button { min-height: var(--a-touch-size); } }"), ["touch: .a-close"]);
+    assert.deepEqual(await touch("@media not (pointer: coarse) { .a :is(.a-button, .a-close) { min-height: var(--a-touch-size); } }"), ["touch: .a-button", "touch: .a-close"]);
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a :is(.a-button, .a-close)::before { inset: min(0%, (100% - var(--a-touch-size)) / 2); } }"), []);
+    assert.deepEqual(await touch("@media (pointer: coarse) { .a { --a-control-height: max(36px, var(--a-touch-size)); } }"), []);
+});

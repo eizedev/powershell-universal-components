@@ -64,6 +64,6 @@ for (const dark of [false, true]) {
         for (const ground of ["background", "surface"]) assert.ok(contrast(over(rgba(v.muted), rgba(v[ground])), rgba(v[ground])) >= 4.5, `muted on ${ground}`);
         assert.ok(contrast(rgba(v.danger), background) >= 4.5, "danger");
         assert.ok(contrast(rgba(v["on-accent"]), rgba(v.accent)) >= 4.5, "on-accent");
-        for (const name of ["today", "marker", "link"]) assert.ok(contrast(rgba(v[name]), background) >= 3, name);
+        for (const name of ["now", "marker", "link", "border-field"]) assert.ok(contrast(rgba(v[name]), background) >= 3, name);
     });
 }

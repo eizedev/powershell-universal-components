@@ -19,6 +19,7 @@
     --psu-default-survey-text: rgba(0, 0, 0, 0.87);
     --psu-default-survey-muted: rgba(0, 0, 0, 0.62);
     --psu-default-survey-border: #e0e0e0;
+    --psu-default-survey-border-field: #808080;
     --psu-default-survey-accent: #176bc4;
     --psu-default-survey-on-accent: #ffffff;
     --psu-default-survey-font-size: max(14px, 1em);
@@ -29,6 +30,7 @@
     --psu-default-survey-space-3: 12px;
     --psu-default-survey-space-4: 16px;
     --psu-default-survey-control-height: 36px;
+    --psu-default-survey-touch-size: 44px;
 }
 :root[data-theme="dark"] :is(.udsv, .sd-theme-root) {
     --psu-default-survey-background: #1f1f1f;
@@ -37,6 +39,7 @@
     --psu-default-survey-text: rgba(255, 255, 255, 0.87);
     --psu-default-survey-muted: rgba(255, 255, 255, 0.64);
     --psu-default-survey-border: #3a3a3a;
+    --psu-default-survey-border-field: #858585;
     --psu-default-survey-accent: #90caf9;
     --psu-default-survey-on-accent: #0b1a2b;
 }
@@ -44,7 +47,7 @@
 
 /* ---- the module's own defaults, light --------------------------------------------------------- */
 :is(.udsv, .sd-theme-root) {
-    --psu-default-survey-border: #c4c4c4; /* own: the edge of a field or a button, stronger than a frame */
+    --psu-default-survey-border: #c4c4c4; /* own: the edge of a button, stronger than a frame */
     --psu-default-survey-surface: #ffffff; /* own: buttons and lists on a card, no toolbar */
     /*
      * Each question and group stands on a card. An app that wants none sets --psu-survey-card and
@@ -64,7 +67,7 @@
 
 /* ---- the module's own defaults, dark ---------------------------------------------------------- */
 :root[data-theme="dark"] :is(.udsv, .sd-theme-root) {
-    --psu-default-survey-border: #5c5c5c; /* own: the edge of a field or a button, stronger than a frame */
+    --psu-default-survey-border: #5c5c5c; /* own: the edge of a button, stronger than a frame */
     --psu-default-survey-surface: #1f1f1f; /* own: buttons and lists on a card, no toolbar */
     --psu-default-survey-card: #1f1f1f;
     --psu-default-survey-card-border: #3a3a3a;
@@ -80,6 +83,7 @@
     --udsv-text: var(--psu-survey-text, var(--psu-chart-text, var(--psu-default-survey-text)));
     --udsv-muted: var(--psu-survey-muted, var(--psu-chart-muted, var(--psu-default-survey-muted)));
     --udsv-border: var(--psu-survey-border, var(--psu-chart-grid, var(--psu-default-survey-border)));
+    --udsv-border-field: var(--psu-survey-border-field, var(--psu-survey-border, var(--psu-chart-grid, var(--psu-default-survey-border-field))));
     --udsv-background: var(--psu-survey-background, var(--psu-default-survey-background));
     --udsv-surface: var(--psu-survey-surface, var(--psu-default-survey-surface));
     --udsv-card: var(--psu-survey-card, var(--psu-default-survey-card));
@@ -96,7 +100,66 @@
     --udsv-space-3: var(--psu-survey-space-3, var(--psu-default-survey-space-3));
     --udsv-space-4: var(--psu-survey-space-4, var(--psu-default-survey-space-4));
     --udsv-control-height: var(--psu-survey-control-height, var(--psu-default-survey-control-height));
+    --udsv-touch-size: var(--psu-survey-touch-size, var(--psu-default-survey-touch-size));
     --udsv-width: var(--psu-survey-width, var(--psu-default-survey-width));
+}
+
+/* fields and buttons are higher on a touch screen: a form has the room */
+@media (pointer: coarse) {
+    .udsv,
+    .sd-theme-root {
+        --udsv-control-height: max(var(--psu-survey-control-height, var(--psu-default-survey-control-height)), var(--udsv-touch-size));
+    }
+
+    /* SurveyJS's small buttons: add, remove and choose a file; the ones inside a field have the field around them */
+    .udsv :is(.udsv-button, .sd-paneldynamic__btn, .sd-matrixdynamic__btn, .sd-file__choose-btn) {
+        box-sizing: border-box;
+        min-height: var(--udsv-touch-size);
+    }
+
+    /* choices as buttons: the frame around them has the height */
+    .udsv .sv-button-group {
+        box-sizing: border-box;
+        min-height: var(--udsv-touch-size);
+    }
+
+    .udsv .sv-button-group__item {
+        box-sizing: border-box;
+        min-height: calc(var(--udsv-touch-size) - 2 * var(--udsv-space-1));
+    }
+
+    /* each choice of a list has the height, and all of it takes the tap; a single box with its text stays as it is */
+    .udsv .sd-item:not(.sd-item--preview, .sd-checkbox--label-rendered) {
+        box-sizing: border-box;
+        align-items: center;
+        min-height: var(--udsv-touch-size);
+        padding-block: var(--udsv-space-1);
+    }
+
+    /* Safari adds room around each part of a date or time, which makes these fields higher than the others */
+    .udsv ::-webkit-datetime-edit,
+    .udsv ::-webkit-datetime-edit-year-field,
+    .udsv ::-webkit-datetime-edit-month-field,
+    .udsv ::-webkit-datetime-edit-day-field,
+    .udsv ::-webkit-datetime-edit-week-field,
+    .udsv ::-webkit-datetime-edit-hour-field,
+    .udsv ::-webkit-datetime-edit-minute-field,
+    .udsv ::-webkit-datetime-edit-second-field,
+    .udsv ::-webkit-datetime-edit-millisecond-field,
+    .udsv ::-webkit-datetime-edit-meridiem-field {
+        padding-block: 0;
+    }
+
+    .udsv .sd-selectbase__label {
+        position: relative;
+    }
+
+    .udsv .sd-selectbase__label::before {
+        position: absolute;
+        inset-block: min(0%, (100% - var(--udsv-touch-size)) / 2);
+        inset-inline: 0;
+        content: "";
+    }
 }
 
 /*
@@ -184,15 +247,38 @@
     padding: 0;
 }
 
+/* the icons in a field leave its height alone, as its text does */
+.udsv .sd-formbox__group .sd-action {
+    padding-block: var(--sjs2-layout-component-input-medium-content-padding-vertical);
+}
+
 /* an error stands close to the field it belongs to */
 .udsv .sd-question__container {
     row-gap: var(--udsv-space-2);
+}
+
+/* the edge of a field where SurveyJS draws a card's or a button's: where a file goes, where to sign, a rating, a slider */
+.udsv :is(.sd-file__decorator, .sjs_sp_container, .sd-rating__item-smiley:not(.sd-rating__item-smiley--readonly), .sd-rating__item-star:not(.sd-rating__item-star--readonly)) {
+    --sjs2-color-component-input-default-line: var(--udsv-border-field);
+}
+
+.udsv .sd-rating__item {
+    --sjs2-border-effect-surface-default: inset 0 0 0 1px var(--udsv-border-field);
+}
+
+.udsv .sd-slider__thumb {
+    --sjs2-border-effect-trigger-default: 0 0 0 1px var(--udsv-border-field);
 }
 
 /* SurveyJS's own red is too dark on a dark page */
 .udsv .sd-question__required-text,
 .udsv .sd-panel__required-text {
     color: var(--udsv-error);
+}
+
+/* SurveyJS makes the buttons of a narrow form higher than its fields; theme.js sets this height for the others */
+.udsv .sd-root-modern--mobile .sd-body__navigation .sd-action {
+    padding-block: calc((var(--udsv-control-height) - 1.5 * var(--udsurvey-text-size)) / 2);
 }
 
 /* ---- the review: every answer once more, close together -------------------------------------------- */

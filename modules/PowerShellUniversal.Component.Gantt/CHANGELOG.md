@@ -5,9 +5,14 @@ All notable changes to PowerShellUniversal.Component.Gantt. Format:
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-02
+
 ### Changed
 
 - The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
+- The search field and the task form's fields have a stronger edge, with a contrast of 3:1 or more. `--psu-gantt-border-field` sets it.
+  Without it they follow `--psu-gantt-border` or `--psu-chart-grid`. The form's fields no longer follow `--psu-gantt-border-strong`.
+- On a touch screen buttons and the search field take a tap on 44 px and look the same. The task form's fields are 44 px high.
 
 ### Fixed
 

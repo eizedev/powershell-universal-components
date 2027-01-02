@@ -29,9 +29,11 @@
     --psu-default-gantt-muted: rgba(0, 0, 0, 0.62);
     --psu-default-gantt-border: #e0e0e0;
     --psu-default-gantt-border-strong: #c4c4c4;
+    --psu-default-gantt-border-field: #808080;
     --psu-default-gantt-accent: #176bc4;
     --psu-default-gantt-on-accent: #ffffff;
     --psu-default-gantt-danger: #c62828;
+    --psu-default-gantt-now: #d84315;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     --psu-default-gantt-type-1: #1771be;
     --psu-default-gantt-type-2: #d97d00;
@@ -79,9 +81,11 @@
     --psu-default-gantt-muted: rgba(255, 255, 255, 0.64);
     --psu-default-gantt-border: #3a3a3a;
     --psu-default-gantt-border-strong: #535353;
+    --psu-default-gantt-border-field: #858585;
     --psu-default-gantt-accent: #90caf9;
     --psu-default-gantt-on-accent: #0b1a2b;
     --psu-default-gantt-danger: #ef9a9a;
+    --psu-default-gantt-now: #ff8a65;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     --psu-default-gantt-type-1: #71b7ff;
     --psu-default-gantt-type-2: #ffbc82;
@@ -103,7 +107,6 @@
     --psu-default-gantt-tint: 24%;
     --psu-default-gantt-progress-tint: 46%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 12%, var(--udgt-background));
-    --psu-default-gantt-today: #d84315;
     --psu-default-gantt-marker: #5b6f82;
     --psu-default-gantt-free-time: rgba(0, 0, 0, 0.035);
     --psu-default-gantt-link: #7d8590;
@@ -140,7 +143,6 @@
     --psu-default-gantt-tint: 30%;
     --psu-default-gantt-progress-tint: 42%;
     --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
-    --psu-default-gantt-today: #ff8a65;
     --psu-default-gantt-marker: #9fb3c6;
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
@@ -158,6 +160,7 @@
     --udgt-muted: var(--psu-gantt-muted, var(--psu-chart-muted, var(--psu-default-gantt-muted)));
     --udgt-border: var(--psu-gantt-border, var(--psu-chart-grid, var(--psu-default-gantt-border)));
     --udgt-border-strong: var(--psu-gantt-border-strong, var(--psu-default-gantt-border-strong));
+    --udgt-border-field: var(--psu-gantt-border-field, var(--psu-gantt-border, var(--psu-chart-grid, var(--psu-default-gantt-border-field))));
     --udgt-frame: var(--psu-gantt-frame, var(--udgt-border));
     --udgt-selected: var(--psu-gantt-selected, var(--udgt-accent));
     --udgt-toolbar: var(--psu-gantt-toolbar, var(--udgt-surface));
@@ -198,7 +201,7 @@
     --udgt-tint: var(--psu-gantt-tint, var(--psu-default-gantt-tint));
     --udgt-progress-tint: var(--psu-gantt-progress-tint, var(--psu-default-gantt-progress-tint));
     --udgt-highlight: var(--psu-gantt-highlight, var(--psu-default-gantt-highlight));
-    --udgt-today: var(--psu-gantt-today, var(--psu-default-gantt-today));
+    --udgt-today: var(--psu-gantt-today, var(--psu-default-gantt-now));
     --udgt-marker: var(--psu-gantt-marker, var(--psu-default-gantt-marker));
     --udgt-free-time: var(--psu-gantt-free-time, var(--psu-default-gantt-free-time));
     --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
@@ -290,6 +293,18 @@
 .udgt .udgt-search:focus-within { z-index: var(--udgt-focus-layer); }
 .udgt .udgt-button-danger { color: var(--udgt-danger); }
 
+/* on a touch screen a finger gets more room than a control shows: the gaps around it take the tap too, over the
+   ground of the next row */
+@media (pointer: coarse) {
+    .udgt :is(.udgt-button, .udgt-type-toggle, .udgt-chip, .udgt-close) { position: relative; }
+    .udgt :is(.udgt-button, .udgt-type-toggle, .udgt-chip, .udgt-close)::before { content: ""; position: absolute; z-index: 1; inset: min(0%, (100% - var(--udgt-touch-size)) / 2); }
+    /* behind the field, so that a tap still sets the cursor in the text */
+    .udgt .udgt-search { z-index: 1; }
+    .udgt .udgt-search input { position: relative; }
+    .udgt .udgt-search .udgt-icon { z-index: 1; }
+    .udgt .udgt-search::before { content: ""; position: absolute; inset: min(0%, (100% - var(--udgt-touch-size)) / 2); }
+}
+
 /* ---- icons (Icon.jsx) ---------------------------------------------------------------------------- */
 /* min-width too: WebKit leaves an inline SVG sized only by width out of the min-content width of the
    button around it, so a toolbar row measured as fitting while its buttons cut their texts */
@@ -350,7 +365,7 @@
 .udgt .udgt-search { position: relative; display: flex; align-items: center; flex: 0 1 var(--udgt-search-width); min-width: var(--udgt-search-min-width); max-width: var(--udgt-search-max-width); }
 /* the magnifier inside the field, before the text */
 .udgt .udgt-search .udgt-icon { position: absolute; inset-inline-start: var(--udgt-space-3); color: var(--udgt-muted); pointer-events: none; }
-.udgt .udgt-search input { width: 100%; padding: 0 var(--udgt-space-3) 0 calc(2 * var(--udgt-space-3) + var(--udgt-icon-size)); appearance: none; cursor: text; }
+.udgt .udgt-search input { width: 100%; padding: 0 var(--udgt-space-3) 0 calc(2 * var(--udgt-space-3) + var(--udgt-icon-size)); border-color: var(--udgt-border-field); appearance: none; cursor: text; }
 .udgt .udgt-search input::placeholder { color: var(--udgt-muted); opacity: 1; }
 .udgt .udgt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .udgt .udgt-types, .udgt .udgt-actions, .udgt .udgt-chips { display: flex; flex-wrap: wrap; gap: var(--udgt-space-2); }
@@ -634,10 +649,11 @@
 .udgt .udgt-field-pair:empty { display: none; }
 .udgt .udgt-input {
     width: 100%; min-width: 0; min-height: var(--udgt-control-height); margin: 0; padding: 0 var(--udgt-space-2);
-    border: var(--udgt-line-width) solid var(--udgt-border-strong); border-radius: var(--udgt-radius);
+    border: var(--udgt-line-width) solid var(--udgt-border-field); border-radius: var(--udgt-radius);
     background: var(--udgt-background); color: var(--udgt-text); font: inherit; font-size: var(--udgt-font-size); color-scheme: light;
 }
 :root[data-theme="dark"] .udgt .udgt-input { color-scheme: dark; }
+@media (pointer: coarse) { .udgt .udgt-input { min-height: max(var(--udgt-control-height), var(--udgt-touch-size)); } }
 .udgt .udgt-input[aria-invalid] { border-color: var(--udgt-danger); }
 .udgt :is(.udgt-input, .udgt-text-button):focus-visible { outline: var(--udgt-focus-width) solid var(--udgt-accent); outline-offset: var(--udgt-line-width); }
 .udgt .udgt-field-error { margin: 0; overflow-wrap: anywhere; color: var(--udgt-danger); font-size: var(--udgt-font-size-small); }
@@ -730,7 +746,7 @@
 /* its lines all start at the same edge */
 .udgt .udgt-tools .udgt-bar-end { justify-content: flex-start; margin-inline-start: 0; }
 /* a search or filter is on while its field may be closed: a dot, which the button's name says too */
-.udgt .udgt-filtered::before { content: ""; position: absolute; inset: var(--udgt-space-1) var(--udgt-space-1) auto auto; width: var(--udgt-space-2); height: var(--udgt-space-2); border-radius: 50%; background: var(--udgt-accent); }
+.udgt .udgt-mark { position: absolute; inset: var(--udgt-space-1) var(--udgt-space-1) auto auto; width: var(--udgt-space-2); height: var(--udgt-space-2); border-radius: 50%; background: var(--udgt-accent); }
 
 /* ---- detail panel ------------------------------------------------------------------------------ */
 .udgt .udgt-panel {

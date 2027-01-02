@@ -392,3 +392,56 @@ test("an app's font size without a unit counts as pixels, as in the charts", asy
     await openForm(page, { elements: [text("a")] }, { css: ":root { --psu-chart-font-size: 20; }" });
     await expect(field(page, "a")).toHaveCSS("font-size", "20px");
 });
+
+const dates = ["date", "time", "datetime-local", "month", "week"];
+
+test("on a touch screen every field and button is 44 px high, and a tap above a choice takes it", async ({ browser, browserName }) => {
+    test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const choices = ["red", "blue"];
+    await openForm(page, { elements: [
+        text("t"), ...dates.map((inputType) => text(inputType, { inputType })), { type: "dropdown", name: "d", choices }, { type: "buttongroup", name: "bg", choices }, { type: "checkbox", name: "cb", choices },
+        { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }
+    ] });
+    const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sd-navigation__complete-btn");
+    await expect(controls.first()).toBeVisible();
+    const heights = await controls.evaluateAll((all) => all.filter((e) => e.offsetWidth > 0).map((e) => [e.className.split(" ").slice(0, 2).join(" "), Math.round(e.getBoundingClientRect().height)]));
+    expect(heights.length).toBeGreaterThan(7);
+    expect(heights.filter(([, height]) => height !== 44)).toEqual([]);
+    const left = (name) => page.locator(`#form [data-name=${name}] .sd-item__decorator`).first().evaluate((e) => Math.round(e.getBoundingClientRect().x));
+    expect(await left("one")).toBe(await left("cb"));
+    const tops = await page.locator("#form [data-name=cb] .sd-selectbase__label").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y));
+    expect(tops[1] - tops[0]).toBeGreaterThanOrEqual(44);
+    const choice = page.locator("#form [data-name=cb] label", { hasText: "blue" });
+    await choice.scrollIntoViewIfNeeded();
+    const box = await choice.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y - 4);
+    await expect(page.getByRole("checkbox", { name: "blue" })).toBeChecked();
+    await context.close();
+});
+
+test("with a mouse a drop-down is as high as a text field, at every size of text", async ({ page }) => {
+    await openForm(page, { elements: [text("t"), { type: "dropdown", name: "d", choices: ["red"], defaultValue: "red" }] });
+    for (const size of [14, 16]) {
+        await page.addStyleTag({ content: `body { font-size: ${size}px; }` });
+        for (const name of ["t", "d"]) await expect(page.locator(`#form [data-name=${name}] .sd-formbox`)).toHaveCSS("height", "36px");
+    }
+});
+
+for (const [name, css, colour] of [["the edge of a field", "", "rgb(128, 128, 128)"], ["the app's colour for borders", ":root { --psu-survey-border: #ff0000; }", "rgb(255, 0, 0)"]]) {
+    test(`everything a reader fills in or switches has ${name}`, async ({ page }) => {
+        const choices = ["red", "blue"];
+        const edges = { t: ".sd-formbox", d: ".sd-formbox", cb: ".sd-item__decorator", rg: ".sd-item__decorator", bool: ".sd-boolean__switch, .sd-boolean", bg: ".sv-button-group", rate: ".sd-rating__item", smile: ".sd-rating__item-smiley", stars: ".sd-rating__item-star svg", s: ".sd-slider__thumb", sign: ".sjs_sp_container", f: ".sd-file__decorator" };
+        const definition = { elements: [
+            text("t"), { type: "dropdown", name: "d", choices }, { type: "checkbox", name: "cb", choices }, { type: "radiogroup", name: "rg", choices }, { type: "boolean", name: "bool" }, { type: "buttongroup", name: "bg", choices },
+            { type: "rating", name: "rate" }, { type: "rating", name: "smile", rateType: "smileys" }, { type: "rating", name: "stars", rateType: "stars" }, { type: "slider", name: "s" }, { type: "signaturepad", name: "sign" }, { type: "file", name: "f" }
+        ] };
+        await openForm(page, definition, { css });
+        for (const [question, part] of Object.entries(edges)) {
+            const shown = page.locator(`#form [data-name=${question}]`).locator(part).first();
+            const styles = await shown.evaluate((element) => { const { boxShadow, borderTopColor, borderTopWidth, stroke } = getComputedStyle(element); return `${boxShadow} ${stroke} ${borderTopWidth === "0px" ? "" : borderTopColor}`; });
+            expect.soft(styles, question).toContain(colour);
+        }
+    });
+}

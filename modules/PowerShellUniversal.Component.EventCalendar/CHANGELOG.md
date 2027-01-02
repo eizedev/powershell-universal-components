@@ -5,9 +5,14 @@ All notable changes to PowerShellUniversal.Component.EventCalendar. Format:
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-02
+
 ### Changed
 
 - The default accent is a slightly darker blue, which is easier to read as text. Colours an app sets stay.
+- The search field has a stronger edge, with a contrast of 3:1 or more. `--psu-calendar-border-field` sets it.
+  Without it the field follows `--psu-calendar-border` or `--psu-chart-grid`, as before.
+- On a touch screen buttons and the search field take a tap on 44 px and look the same. `--psu-calendar-touch-size` sets it.
 
 ### Fixed
 

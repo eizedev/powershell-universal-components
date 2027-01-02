@@ -1,7 +1,7 @@
 // Reads a module's stylesheet: its declarations, and the literals outside the token defaults. For the
 // module standard (check.js) and the token tests (tests/js/*-tokens.test.js).
 
-/** The declarations of a stylesheet with their rule's selector and line; at-rule conditions are not declarations. */
+/** The declarations of a stylesheet with their rule's selector, the rules around it and the line; at-rule conditions are not declarations. */
 export function declarations(text) {
     const source = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
     const stack = [];
@@ -17,7 +17,7 @@ export function declarations(text) {
             const decl = source.slice(start, i);
             const colon = decl.indexOf(":");
             if (colon !== -1 && stack.length && !stack.at(-1).startsWith("@")) {
-                out.push({ selector: stack.at(-1), prop: decl.slice(0, colon).trim(), value: decl.slice(colon + 1).trim(), line: lineAt(start + decl.search(/\S/)) });
+                out.push({ selector: stack.at(-1), around: stack.slice(0, -1), prop: decl.slice(0, colon).trim(), value: decl.slice(colon + 1).trim(), line: lineAt(start + decl.search(/\S/)) });
             }
             if (ch === "}") stack.pop();
             start = i + 1;

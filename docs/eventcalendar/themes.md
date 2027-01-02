@@ -49,6 +49,7 @@ To set every calendar of an app, put the properties into its stylesheet:
 | `--psu-calendar-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-calendar-frame` | `--psu-calendar-border` | the frame around the calendar |
 | `--psu-calendar-border-strong` | | the border of a hovered control, the tip of a run |
+| `--psu-calendar-border-field` | `--psu-calendar-border` | the border of the search field |
 | `--psu-calendar-scrollbar` | `--psu-calendar-border-strong` | the scrollbars' thumb |
 | `--psu-calendar-accent` | `--psu-chart-accent` | the selected view's fill, focus, highlights |
 | `--psu-calendar-on-accent` | | text and icon on the selected view's fill |
@@ -110,6 +111,7 @@ one for dark. It works as in the [charts](../echarts/themes.md#fixed-colours-per
 | `--psu-calendar-radius`, `--psu-calendar-radius-small` | rounded corners of the frame and controls, of events and chips |
 | `--psu-calendar-space-1` ... `--psu-calendar-space-4` | the spacing scale, from the gap inside a control to the space between blocks (4, 8, 12 and 16 px) |
 | `--psu-calendar-control-height` | every button and the search field |
+| `--psu-calendar-touch-size` | the room a finger gets around a button and the search field on a touch screen |
 | `--psu-calendar-height` | the calendar's height when `-Height` is not given |
 | `--psu-calendar-panel-width` | the detail panel's width beside the calendar |
 | `--psu-calendar-panel-collapsed-width` | the strip a collapsed panel leaves |

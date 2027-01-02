@@ -30,7 +30,7 @@ for (const { path, text } of using) {
 test("ECharts draws on a canvas with the shared sizes, each in its own role", () => {
     const shared = Object.fromEntries(declarations(BASE).map(({ prop, value }) => [prop.replace("--psu-default-", ""), Number(/(\d+)px/.exec(value)?.[1])]));
     const roles = {
-        normal: "font-size", small: "font-size-small", narrow: "font-size-narrow", dense: "font-size-dense", title: "font-size-title", titleNarrow: "font-size-title-narrow",
+        normal: "font-size", small: "font-size-small", narrow: "font-size-narrow", dense: "font-size-dense", title: "font-size-title", figure: "font-size-figure-small", figureNarrow: "font-size-figure-narrow", titleNarrow: "font-size-title-narrow",
         hairline: "space-hairline", tight: "space-tight", half: "space-1", wide: "space-3", wider: "space-4", section: "space-5", row: "space-6"
     };
     const drawn = { ...SPACES, ...FONT_SIZES };

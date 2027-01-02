@@ -40,6 +40,7 @@ To set every chart of an app, put the properties into its stylesheet:
 | `--psu-gantt-muted` | `--psu-chart-muted` | labels and secondary text |
 | `--psu-gantt-border` | `--psu-chart-grid` | grid lines and borders |
 | `--psu-gantt-border-strong` | | the border of a hovered control |
+| `--psu-gantt-border-field` | `--psu-gantt-border` | the border of the search field and of the form's fields |
 | `--psu-gantt-frame` | `--psu-gantt-border` | the frame around the chart |
 | `--psu-gantt-scrollbar` | `--psu-gantt-border-strong` | the scrollbars' thumb |
 | `--psu-gantt-accent` | `--psu-chart-accent` | the active view, focus, tasks without a type |
@@ -97,7 +98,7 @@ works as in the [calendar](../eventcalendar/themes.md#how-does-a-type-keep-its-c
 | `--psu-gantt-filter-radius` | the corners of the type filter's toggles |
 | `--psu-gantt-space-1` ... `--psu-gantt-space-4` | the spacing scale (4, 8, 12 and 16 px) |
 | `--psu-gantt-control-height` | every button and the search field |
-| `--psu-gantt-touch-size` | the area around a bar's point, and the width of a short bar, that takes a finger |
+| `--psu-gantt-touch-size` | the room a finger gets on a touch screen: around a button, the search field and a bar's point, as the width of a short bar and as the height of the form's fields |
 | `--psu-gantt-height` | the height when `-Height` is not given |
 | `--psu-gantt-row-height`, `--psu-gantt-roadmap-row-height` | a row of the plan and of the roadmap, in pixels |
 | `--psu-gantt-scale-height` | a row of the time scale, in pixels |
