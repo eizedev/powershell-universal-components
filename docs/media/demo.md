@@ -12,7 +12,7 @@ an app needs one line.
 Install-PSResource -Name PowerShellUniversal.Component.Media.Demo   # installs the media module too
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 App content (admin console > Apps > create, or a script):
 

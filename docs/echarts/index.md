@@ -24,7 +24,7 @@ Your browser cannot play this film. The caption below says what it shows.
 Install-PSResource -Name PowerShellUniversal.Component.ECharts
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#echarts){ .md-button }
 

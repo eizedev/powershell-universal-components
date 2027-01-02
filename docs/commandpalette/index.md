@@ -39,7 +39,7 @@ Install-PSResource -Name PowerShellUniversal.Component.CommandPalette
 
 Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette).
+In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#command-palette){ .md-button }
 

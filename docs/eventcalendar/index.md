@@ -42,7 +42,7 @@ Install-PSResource -Name PowerShellUniversal.Component.EventCalendar
 
 Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar).
+In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#event-calendar){ .md-button }
 

@@ -12,7 +12,7 @@ Install it, and an app needs one line.
 Install-PSResource -Name PowerShellUniversal.Component.CommandPalette.Demo   # installs the command palette and tour modules too
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo).
+In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 App content (admin console > Apps > create, or a script):
 

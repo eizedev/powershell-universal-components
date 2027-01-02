@@ -37,7 +37,7 @@ Install-PSResource -Name PowerShellUniversal.Component.Gantt
 
 Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#gantt){ .md-button }
 

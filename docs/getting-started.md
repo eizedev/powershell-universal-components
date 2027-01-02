@@ -22,6 +22,9 @@ Install-PSResource -Name PowerShellUniversal.Component.Barcode
 Install-PSResource -Name PowerShellUniversal.Component.CommandPalette
 ```
 
+These commands install for your own account. PSU as a Windows service runs under the system account by default and does not
+find the modules there: add `-Scope AllUsers`, in PowerShell as administrator (on Linux with `sudo pwsh`).
+
 In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts), [PowerShellUniversal.Component.Pivot](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot), [PowerShellUniversal.Component.EventCalendar](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar), [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective), [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey), [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media), [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt), [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour), [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode), [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette).
 
 Or copy a built module folder into `Modules/<Module>/<version>/` of your PSU repository (the release
@@ -147,7 +150,7 @@ conversion more slowly.
 
 ## Try everything
 
-Each showcase app is a module. Install it with `Install-PSResource`, and use its command as an app's content:
+Each showcase app is a module. Install it with `Install-PSResource` ([for which account](#install)), and use its command as an app's content:
 
 | Showcase app | Module in the PowerShell Gallery | Command |
 | --- | --- | --- |

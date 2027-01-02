@@ -14,7 +14,7 @@ tens of thousands of rows stay fast.
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#perspective){ .md-button }
 
