@@ -2,7 +2,7 @@ import * as answers from "../../../shared/js/endpointAnswer.js";
 import { parseJson } from "./reserved.js";
 
 const { partsOf } = answers;
-export const { isFailure } = answers;
+export const { isFailure, notRun } = answers;
 
 /** What an endpoint returned, without the keys a form must not carry (reserved.js). */
 export const parseAnswer = (answer) => answers.parseAnswer(answer, parseJson);

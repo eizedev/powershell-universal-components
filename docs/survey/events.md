@@ -73,9 +73,12 @@ output of the script: put it into a variable, or write `$null =` before the comm
 
 ## When a script fails
 
-When `-OnFinish` or `-OnValidateStep` ends with an error, the form stays filled, says that it did not work, and
-the reader can try again. A failed list shows its own message:
-[A list that depends on an answer](dependencies.md#a-list-that-depends-on-an-answer).
+When `-OnFinish` or `-OnValidateStep` ends with an error, the form stays filled and says that it did not work. The reader
+can try again. [A failed list](dependencies.md#a-list-that-depends-on-an-answer) shows its own message below its field.
+
+**In an old tab no script runs**, because [PSU keeps only the pages a session used last](../pivot/saved-view.md#when-psu-forgets-an-open-page).
+Finish, and Next with `-OnValidateStep`, then say that nothing was sent. A list that cannot load says so below its field.
+The answers stay until the reload, so the reader can note them down. `-OnStepChange` saves no [draft](#save-and-restore-a-draft) there, and the form does not say so.
 
 **A command that only writes an error does not end the script.** The form then says that all went well. Put
 `$ErrorActionPreference = 'Stop'` at the top, so every error counts:
@@ -153,9 +156,6 @@ New-UDSurvey -Id 'order' -Content {
 | `-ReloadOptions` | loads all lists again, for example after a new entry in your database |
 
 `Get-UDElement -Id 'order'` returns `context` with the visible answers and `currentStep`.
-
-The form keeps its answers and its step when the reader switches between light and dark, and when it stands in
-a modal that PSU draws again.
 
 ## Security
 

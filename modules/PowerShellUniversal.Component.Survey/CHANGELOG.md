@@ -5,6 +5,14 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [Unreleased]
 
+### Added
+
+- `-Labels` takes `pageGone`, the message for a page that PSU no longer knows.
+
+### Fixed
+
+- A form in an old tab, whose page PSU no longer knows, said that the answers had been sent. It now says that nothing was sent and keeps them ([#622](https://github.com/eizedev/powershell-universal-components/issues/622)).
+
 ## [0.1.2] - 2027-01-02
 
 ### Changed

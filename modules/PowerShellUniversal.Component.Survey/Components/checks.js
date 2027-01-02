@@ -1,4 +1,4 @@
-import { callEndpoint, errorsIn, isFailure } from "./answer.js";
+import { callEndpoint, errorsIn, isFailure, notRun } from "./answer.js";
 import { goToStep } from "./model.js";
 import { answersUpTo, currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
@@ -30,7 +30,8 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, kept
         const failed = listsOf(page).find((q) => q.isVisibleInSurvey && lists.stateOf(q)?.state === "failed");
         if (!failed) return true;
         goToStep(survey, page);
-        ui.focus.status(failed);
+        if (lists.stateOf(failed).isPageGone) report([{ field: "", message: labels.pageGone }]);
+        else ui.focus.status(failed);
         return false;
     }
 
@@ -67,7 +68,8 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, kept
                 if (await stepIsValid(page)) continue;
                 return false;
             }
-            const errors = isFailure(answer) ? [{ field: "", message: labels.checkFailed }] : errorsIn(answer);
+            const hasFailed = isFailure(answer) || notRun(answer);
+            const errors = hasFailed ? [{ field: "", message: notRun(answer) ? labels.pageGone : labels.checkFailed }] : errorsIn(answer);
             if (!errors.length) {
                 accepted.set(page.name, answersOf(page));
                 return true;

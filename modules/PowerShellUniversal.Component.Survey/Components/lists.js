@@ -1,4 +1,4 @@
-import { callEndpoint, isFailure } from "./answer.js";
+import { callEndpoint, isFailure, notRun } from "./answer.js";
 import { HIDE_EMPTY } from "./definition.js";
 import { createHolding, dropUnoffered } from "./listAnswers.js";
 import { createListStates, isShown, parentsOf } from "./listStates.js";
@@ -11,7 +11,7 @@ import { entryAnswers, visibleAnswers } from "./snapshot.js";
  *
  *   waiting   an answer it depends on is missing
  *   loading   the script runs; the newest request counts, late answers of older ones are dropped
- *   failed    the script failed; the reader can try again
+ *   failed    the script failed, or PSU no longer knows the page (isPageGone); the reader can try again
  *   loaded    the options are there, possibly none
  *
  * An answer the field does not show is none (listAnswers.js).
@@ -95,7 +95,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         const payload = { Context: visibleAnswers(survey), ...(entry.panel ? { Item: entryAnswers(entry.panel) } : {}) };
         callEndpoint(endpoint(entry.source.prop), payload).then((answer) => {
             if (turn !== entry.turn || entries.get(question) !== entry) return;
-            if (isFailure(answer)) entry.state = "failed";
+            if (isFailure(answer) || notRun(answer)) Object.assign(entry, { state: "failed", isPageGone: notRun(answer) });
             else show(question, entry, withoutReserved((Array.isArray(answer) ? answer : [answer]).filter((c) => c !== null && c !== undefined)));
             update();
         });

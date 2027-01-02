@@ -61,7 +61,7 @@ Two lists that wait for each other are an error when the app loads. Next waits u
 are there.
 
 **When the script fails.** The reader sees "The list could not be loaded." and Try again. The error text
-goes to PSU's log only.
+goes to PSU's log only. In an old tab [the line says to reload the page](events.md#when-a-script-fails) instead.
 
 **What the script can use.** It sees the variables of the app and of the page, and the functions of the app.
 Define such a function at the top of the app's own script, above `New-UDApp`. A list script does not see a function you

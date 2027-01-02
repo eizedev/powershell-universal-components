@@ -194,6 +194,16 @@ test("a list that failed: Try again under the field, tied to it for screen reade
     await expect(box).not.toHaveAttribute("aria-describedby", new RegExp(id));
 });
 
+test("a list in an old tab says to reload the page, and offers no Try again", async ({ page }) => {
+    await openForm(page, { elements: [{ type: "dropdown", name: "list", title: "list" }] }, {
+        lists: [{ field: "list", group: "", prop: "options1", dependsOn: [], itemDependsOn: [] }],
+        scripts: { options1: () => ({}) }
+    });
+    const status = page.locator("#form .udsv-status-error");
+    await expect(status).toContainText("The server no longer knows this page.");
+    await expect(status.getByRole("button")).toHaveCount(0);
+});
+
 // without -Id the form gets a GUID, and most of them start with a digit
 for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "survey-network", "order.new: 1 #a", "a\"]'\\b", "-1"]) {
     test(`a form works with any -Id: ${id}`, async ({ page }) => {

@@ -48,7 +48,7 @@ function New-UDSurvey {
         The language of the form's own texts, e.g. de. Default: the browser's.
     .PARAMETER Labels
         Texts of the form's own controls, any of: back, next, review, edit, required, loading, waiting,
-        listFailed, retry, checkFailed, finishFailed, finished, notAllowed, step, select, add, remove.
+        listFailed, retry, checkFailed, finishFailed, pageGone, finished, notAllowed, step, select, add, remove.
         notAllowed takes {address}, step takes {number}, {count} and {name}.
     .PARAMETER ClassName
         CSS class of the outer element.

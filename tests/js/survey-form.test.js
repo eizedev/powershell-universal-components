@@ -528,3 +528,38 @@ test("the ids of a form's elements are valid in a selector for every -Id, and di
     }
     assert.equal(prefixes.size, ids.length);
 });
+
+test("a script PSU did not run is no success: nothing was sent, no step is passed, no list is empty", { skip }, async () => {
+    const gone = /^Nothing was sent\. .* reload the page\.$/;
+    const form = await formOf(TWO_STEPS, { scripts: { onFinish: () => "{}" }, context: { name: "x" }, activeStep: "two" });
+    for (const count of [1, 2]) {
+        await form.finish();
+        assert.deepEqual([form.called("onFinish").length, form.survey.state, form.answers().name], [count, "running", "x"]);
+        assert.match(form.said.at(-1), gone);
+    }
+    form.survey.prevPage();
+    assert.equal(form.step(), "one", "the reader can go back to note down the answers");
+
+    const step = await formOf(TWO_STEPS, { scripts: { onValidateStep: () => ({}) }, context: { name: "x" }, labels: { pageGone: "Gone" } });
+    await step.next();
+    assert.deepEqual([step.step(), step.said], ["one", ["Gone"]]);
+
+    for (const answer of [{}, new Error("x")]) {
+        const silent = await formOf(TWO_STEPS, { scripts: { onValidateStep: () => { if (answer instanceof Error) throw answer; return answer; } }, context: { name: "x" }, labels: { pageGone: "", checkFailed: "" } });
+        await silent.next();
+        assert.equal(silent.step(), "one", "an empty text lets no step pass");
+    }
+
+    const lists = await formOf({ elements: [list("site", { hideIfChoicesEmpty: true })] }, { sources: [source("site", "sites")], scripts: { sites: () => ({}) } });
+    await settle(10);
+    assert.deepEqual([lists.state("site"), lists.field("site").isVisible], ["failed", true]);
+    await lists.finish();
+    assert.match(lists.said.at(-1), gone, "Try again cannot help there, a reload does");
+
+    for (const answer of [[], [{}], "[]", "[{}]", null]) {
+        const sent = await formOf(TWO_STEPS, { scripts: { onValidateStep: () => answer, onFinish: () => answer }, context: { name: "x" } });
+        await sent.next();
+        await sent.finish();
+        assert.deepEqual(sent.said, [{ components: null }], `${JSON.stringify(answer)} comes from a script that ran`);
+    }
+});
