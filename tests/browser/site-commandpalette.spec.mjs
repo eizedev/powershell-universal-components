@@ -64,14 +64,19 @@ test("Command palette: an action asks first, Cancel is selected, and arrows lead
     await expect(field).toHaveValue("design");
 });
 
-test("Command palette: inside an entry the first row is selected, whatever was typed before", async ({ page }) => {
+/** Gives the example two entries that start alike; one has an entry of its own that fits the same text. */
+async function withAlikeEntries(page) {
     await page.route("**/examples.json*", async (route) => {
         const response = await route.fetch();
         const examples = await response.json();
         examples[ACTIONS].props.items = [{ text: "Google", items: [{ text: "Maps" }, { text: "Google Mail" }] }, { text: "Go live", confirmText: "Go live now?", onClick: "__event__" }];
         await route.fulfill({ response, json: examples });
     });
-    const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
+    return openExample(page, "/commandpalette/entries/", ACTIONS);
+}
+
+test("Command palette: inside an entry the first row is selected, whatever was typed before", async ({ page }) => {
+    const { dialog, field, entry } = await withAlikeEntries(page);
     await field.fill("google");
     await expect(entry("Google")).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("ArrowRight");
@@ -86,18 +91,19 @@ test("Command palette: inside an entry the first row is selected, whatever was t
 });
 
 test("Command palette: the same text typed again starts at the first hit", async ({ page }) => {
-    const { dialog, field } = await openExample(page, "/commandpalette/", PAGES);
+    const { dialog, field } = await withAlikeEntries(page);
     const rows = dialog.getByRole("option");
-    await field.fill("s");
-    await expect(rows.nth(1)).toBeVisible();
+    await field.fill("go");
+    await expect(rows).toHaveCount(3);
     await expect(rows.first()).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("ArrowDown");
     await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
     await field.fill("");
+    await expect(rows).not.toHaveCount(3);
+    // the palette takes up the empty text a moment after the list
     await page.waitForTimeout(400);
-    await field.fill("s");
-    await expect(rows.nth(1)).toBeVisible();
-    await page.waitForTimeout(400);
+    await field.fill("go");
+    await expect(rows).toHaveCount(3);
     await expect(rows.first()).toHaveAttribute("aria-selected", "true");
 });
 
