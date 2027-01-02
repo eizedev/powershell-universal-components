@@ -8,12 +8,15 @@ import { parseAnswer } from "./answer.js";
  */
 function setAnswers(survey, lists, context) {
     lists.release();
-    const answers = fittingAnswers(survey, context);
+    const answers = Object.entries(fittingAnswers(survey, context));
     // twice: the first pass may clear an answer that follows another one (-ClearOn, -ClearDependent)
     for (let pass = 0; pass < 2; pass++) {
-        for (const [name, value] of Object.entries(answers)) {
-            if (JSON.stringify(survey.getValue(name) ?? null) !== JSON.stringify(value)) survey.setValue(name, value);
-        }
+        lists.give(() => {
+            // one after the other: setting one may clear the next (-ClearOn)
+            for (const [name, value] of answers) {
+                if (JSON.stringify(survey.getValue(name) ?? null) !== JSON.stringify(value)) survey.setValue(name, value);
+            }
+        });
         // before the lists ask their scripts, which get the answers
         clearUnseen(survey, lists.fieldsWithList());
         lists.update({ isGiven: true });

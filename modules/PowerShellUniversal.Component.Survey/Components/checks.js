@@ -1,5 +1,6 @@
 import { callEndpoint, errorsIn, isFailure, notRun } from "./answer.js";
 import { goToStep } from "./model.js";
+import { withInner } from "./restore.js";
 import { answersUpTo, currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
 
 /*
@@ -14,7 +15,7 @@ import { answersUpTo, currentStep, visibleAnswers, visibleSteps } from "./snapsh
  * `kept` is what `keep` returned before a remount
  */
 export function createChecks(survey, { lists, endpoint, labels, ui, report, kept }) {
-    const listsOf = (page) => page.getNestedQuestions ? page.getNestedQuestions(false) : page.questions;
+    const listsOf = (page) => withInner(page.questions);
     /** Of each step -OnValidateStep accepted, its answers and those of the steps before it, by which it may judge. */
     const accepted = new Map(kept?.accepted);
     /** What -OnValidateStep was asked on the way that is being checked: step to { context, answer }. */
@@ -25,7 +26,7 @@ export function createChecks(survey, { lists, endpoint, labels, ui, report, kept
     /** Waits until no list of a step loads any more; false when one failed. */
     async function listsReady(page) {
         lists.update();
-        await lists.until(() => !listsOf(page).some(lists.isPending));
+        await lists.until(() => !listsOf(page).some((q) => lists.isPending(q)));
         if (survey.isDisposed) return false;
         const failed = listsOf(page).find((q) => q.isVisibleInSurvey && lists.stateOf(q)?.state === "failed");
         if (!failed) return true;

@@ -70,7 +70,7 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     lists = createLists(survey, { sources, clearDependent: Boolean(props.clearDependent), endpoint, urls, onChange: () => ui.lists() });
     lists.take(kept?.lists);
     const answers = kept?.data ?? fittingAnswers(survey, parseAnswer(props.context), { isChecked: true });
-    if (Object.keys(answers).length) survey.mergeData(answers);
+    if (Object.keys(answers).length) lists.give(() => survey.mergeData(answers));
     if (!kept) clearUnseen(survey, lists.fieldsWithList());
     lists.update();
     const start = findStep(survey, kept?.step ?? props.activeStep);
