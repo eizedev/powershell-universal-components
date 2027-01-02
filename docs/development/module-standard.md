@@ -110,7 +110,8 @@ Which colour, text size, corner, spacing and button height a component takes is 
 
 ### 9. Complete when it ships
 
-- A demo module with plain PSU around the component, showing it together with other PSU components.
+- A demo module with plain PSU around the component, showing it together with other PSU components. The module's section
+  in the README names it with its command, above the film. The table of contents there links the section.
 - Live examples on this site and under "Try it live". The first one is simple.
 - A themes page that shows both ways: all components of an app, and one component by its class.
 - A quick start, and a page that shows how to work with the component, not only its parameters.
@@ -119,6 +120,7 @@ Which colour, text size, corner, spacing and button height a component takes is 
 - A film at the top of the module's section in the README, light and dark:
     - It tells one short story from start to result, such as a question and its answer. It is no list of features.
     - It shows the whole window of an app and may start with the command it uses. The app is a file in `examples/`.
+    - It ends with how to install the demo app. `record.mjs` adds that to a scene that names its `demo`.
     - Where readers only look at the component, pictures are enough. A maintainer decides that.
     - How to record one, and when again: [This site](index.md#this-site).
 - Pictures in the README, on the start page and on the module's pages, light and dark:
