@@ -122,6 +122,22 @@ test.describe("command palette showcase on PSU", () => {
         await expect(group(page, "Customers").getByRole("option")).toHaveCount(1, { timeout: 15000 });
     });
 
+    test("the help opens inside a hit, and the hit is still there on the way back", async ({ page }) => {
+        await visit(page);
+        await search(page, "srv:web02");
+        await expect(group(page, "Servers").getByRole("option")).toHaveCount(1, { timeout: 15000 });
+        await page.keyboard.press("ArrowRight");
+        await expect(entry(page, "Copy the IP address")).toBeVisible();
+        await page.keyboard.press("?");
+        await expect(dialog(page)).toContainText("Keys in the palette");
+        await page.keyboard.press("Backspace");
+        await expect(entry(page, "Copy the IP address")).toBeVisible();
+        await page.keyboard.press("Backspace");
+        await expect(field(page)).toHaveValue("srv:web02");
+        await field(page).fill("people");
+        await expect(entry(page, "People")).toBeVisible();
+    });
+
     test("sources without a hit stand below the list", async ({ page }) => {
         await visit(page);
         await search(page, "meyer");

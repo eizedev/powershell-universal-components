@@ -276,7 +276,9 @@ test("the search finds the help and its parts by their words, and not by two let
     assert.deepEqual([pages("shortcuts"), pages("keys"), pages("help"), pages("ke"), pages("server")], [["shortcuts"], ["keys"], ["help"], [], []]);
     assert.deepEqual(["the", "this", "app", "you"].flatMap(pages), [], "a word inside a heading is an ordinary search");
     assert.deepEqual(pages("Keys in the"), ["keys"]);
-    assert.equal(helpFor("shortcuts", helpOf(), labels)[0].step, "");
+    const first = (text, hits, searching) => firstRow([...hits, ...helpFor(text, helpOf(), labels)], searching)?.id;
+    const hit = { id: "hit", text: "Keyser" };
+    assert.deepEqual([first("shortcuts", [], true), first("key", [], true), first("key", [hit], true), first("key", [], false)], ["find/shortcuts", undefined, "hit", "find/shortcuts"], "the beginning of a word gives way to hits");
 });
 
 test("a copied text from the data is no HTML in PSU's message, whether the browser copies or not", async (t) => {

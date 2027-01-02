@@ -94,6 +94,27 @@ test("Command palette: the help opens from a group and from a question, and lead
     await expect(entry("Cancel")).toHaveAttribute("aria-selected", "true");
 });
 
+test("Command palette: the help opens from a hit too, and the hit is still there afterwards", async ({ page }) => {
+    await page.route("**/examples.json*", async (route) => {
+        const response = await route.fetch();
+        const examples = await response.json();
+        for (const { items } of Object.values(examples[SEARCH].answers)) for (const hit of items) hit.items = [{ text: "Restart it" }];
+        await route.fulfill({ response, json: examples });
+    });
+    const { dialog, field, entry } = await openExample(page, "/commandpalette/search/", SEARCH);
+    await field.fill("srv:web01");
+    await expect(entry("srv-web01")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(entry("Restart it")).toBeVisible();
+    await dialog.getByRole("button", { name: "Help", exact: true }).click();
+    await expect(dialog).toContainText("Keys in the palette");
+    await page.keyboard.press("Backspace");
+    await expect(entry("Restart it")).toBeVisible();
+    await page.keyboard.press("Backspace");
+    await expect(field).toHaveValue("srv:web01");
+    await expect(entry("srv-web01")).toBeVisible();
+});
+
 test("Command palette: a click right after the question appeared does not answer it", async ({ page }) => {
     const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
     await field.fill("reboot");

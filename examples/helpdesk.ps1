@@ -9,7 +9,7 @@
 # - The palette stands in the header, so Ctrl+K (Cmd+K on a Mac) opens it on every page. -Pages brings the pages of the app.
 # - Each New-UDCommandSource searches in one place, here in a list. In your app, ask a database, a directory or an API.
 #   They run at the same time, and no one waits for the slowest.
-# - -Description and -Examples say what can be searched in one place, there and in the help (the key ?).
+# - -Description and -Examples say what can be searched in one place, once the reader chose it. The help (the key ?) has the description too.
 # - -Details shows what the helpdesk needs to know. -Items offers what it can do. -ConfirmText asks first.
 # - An IP address in the table of servers opens the palette with a search for it.
 

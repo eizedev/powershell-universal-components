@@ -55,7 +55,7 @@ function tipsOf({ palette, sources, query, chosen, text, elsewhere }) {
 
 /** The list of a page of the help, or what was found. */
 function listOf({ palette, sources, labels, asked, inside, page, text, parts, groups, found, recent, matches }) {
-    if (page && !inside) return helpSections({ parts, page, text, size: palette.helpGroupSize ?? 8, labels });
+    if (page) return helpSections({ parts, page, text, size: palette.helpGroupSize ?? 8, labels });
     const { query, prefixOnly } = asked;
     return sectionsFor({
         results: matches,
@@ -92,7 +92,7 @@ function viewOf(shown) {
         tips: tipsOf({ palette, sources, query: asked.query, chosen, text, elsewhere }),
         hasHelp: !palette.noHelp,
         // the help is read, not counted
-        message: page && !inside && sections.length ? "" : messageOf(sections, { query: asked.query, inside: elsewhere, searching, labels })
+        message: page && sections.length ? "" : messageOf(sections, { query: asked.query, inside: elsewhere, searching, labels })
     };
 }
 
@@ -106,9 +106,10 @@ function Palette({ palette, labels, shortcut }) {
         root: state.currentRootActionId ?? null,
         actions: state.actions
     }));
-    const inside = root ? known[root]?.entry ?? null : null;
-    const place = usePlace(kbar, { open, text, root, inside });
+    const place = usePlace(kbar, { open, text, root });
     const { chosen, page, forced } = place;
+    // a page of the help lies above the entry it was opened in
+    const inside = root && !page ? known[root]?.entry ?? null : null;
 
     // the next opening starts with an empty field. Not at the opening itself: an entry's shortcut opens inside that entry
     const reset = useCallback(() => { kbar.setSearch(""); kbar.setCurrentRootAction(null); }, [kbar]);
@@ -131,7 +132,7 @@ function Palette({ palette, labels, shortcut }) {
 
     const hasDetails = sources.length > 0 || own.some((entry) => entry.details.length);
     const parts = useMemo(() => (palette.noHelp ? NONE : helpParts({ palette, sources, own, hasDetails, labels })), [palette, sources, own, hasDetails, labels]);
-    const actions = useActions({ kbar, place, palette, text, query: asked.query, free: !text && (Boolean(inside) || !page), retry, perform, reset });
+    const actions = useActions({ kbar, place, palette, text, query: asked.query, retry, perform, reset });
     useShortcuts(own, open, palette.shortcutDelay ?? 400, actions.run);
 
     useCommands(id, (command, search) => {

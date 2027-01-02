@@ -63,7 +63,7 @@ function New-UDCommandPalette {
     .PARAMETER NoRecent
         Remembers and shows no last used entries.
     .PARAMETER NoHints
-        Shows no hints on how to search and which keys there are.
+        Shows no hints on how to search and which keys there are, and no button Help.
     .PARAMETER NoHelp
         Turns off the help, which ? in the empty field opens: what the reader can search, the keys, and the entries with -InHelp.
     .PARAMETER CloseOnNewTab
