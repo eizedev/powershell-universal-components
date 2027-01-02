@@ -566,12 +566,12 @@
     font-family: inherit;
 }
 
-/* a finger has no keys */
+/* a finger has no keys; the help names them, and the prefixes */
 @media (hover: none) {
     .udcommandpalette-hint,
     .udcommandpalette-help kbd,
     .udcommandpalette-hints:not(:has(.udcommandpalette-help)),
-    .udcommandpalette-keys {
+    .udcommandpalette-keys:not(.udcommandpalette-explains .udcommandpalette-keys) {
         display: none;
     }
 

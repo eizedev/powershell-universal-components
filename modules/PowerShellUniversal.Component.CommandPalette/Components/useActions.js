@@ -7,7 +7,7 @@ import { HELP } from "./help.js";
  * @param {object} now.kbar kbar's query
  * @param {object} now.place usePlace.js
  * @param {{ text: string }} now.query what the reader searches
- * @param {boolean} now.free the field is empty and the reader is at the start, where ? opens the help
+ * @param {boolean} now.free the field is empty and no page of the help is open, so ? opens it
  * @param {(name: string) => void} now.retry asks a source again
  * @param {(entry: object, newTab?: boolean) => void} now.perform does what an entry is for
  * @param {() => void} now.reset

@@ -23,7 +23,7 @@ export function List({ id, label, sections, inside, inline, selection, labels, r
     return (
         <div id={`${id}-list`} role="listbox" aria-label={label} className="udcommandpalette-list">
             {sections.map((section) => (
-                <div key={section.key} role="group" className={section.apart ? "udcommandpalette-apart" : undefined} aria-label={section.heading || label} aria-busy={section.state === "searching" || undefined}>
+                <div key={section.key} role="group" className={[section.apart && "udcommandpalette-apart", section.key.startsWith("help/") && "udcommandpalette-explains"].filter(Boolean).join(" ") || undefined} aria-label={section.heading || label} aria-busy={section.state === "searching" || undefined}>
                     <Heading section={section} labels={labels} />
                     {section.rows.map((entry) => <Row key={entry.id} id={id} entry={entry} active={entry.id === selection.active?.id} path={path(entry)} inline={inline} then={labels.then} render={render} selection={selection} />)}
                 </div>

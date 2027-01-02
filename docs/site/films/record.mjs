@@ -154,7 +154,7 @@ async function record(name, theme, base) {
         }
         await first.waitFor();
         await page.mouse.move(reader.at.x, reader.at.y);
-        await scene.play(reader, { page, cut });
+        await scene.play(reader, { page, cut, theme });
         await page.waitForTimeout(900);
         recorder.save();
         console.log(`${name} ${theme}: ${recorder.frames.length} frames, ${Math.round((recorder.frames.at(-1).time - recorder.frames[0].time) / 1000)} s`);

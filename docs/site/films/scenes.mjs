@@ -285,7 +285,7 @@ export const SCENES = {
             "New-UDCommandPalette -Id 'palette' -Pages $pages -Sources `\n" +
             "    (New-UDCommandSource -Name 'Servers' -OnSearch $findServer),`\n" +
             "    (New-UDCommandSource -Name 'Tickets' -OnSearch $findTicket)",
-        async play(reader, { page }) {
+        async play(reader, { page, theme }) {
             const option = (name) => page.getByRole("option", { name });
             // what answers first is selected, so the way to an entry differs
             const select = async (name) => {
@@ -293,23 +293,62 @@ export const SCENES = {
                     [all.findIndex((one) => one.ariaSelected === "true"), all.findIndex((one) => one.textContent.includes(text))], name);
                 for (let i = from; i !== to; i += Math.sign(to - from)) await reader.press(to > from ? "ArrowDown" : "ArrowUp", 500);
             };
-            await reader.wait(1800);
-            await reader.press("Control+K", 900);
-            await reader.write("web", 400);
+            const field = page.locator(".udcommandpalette-input");
+            const find = async (text, wait) => {
+                await reader.press("Control+K", 700);
+                await field.waitFor();
+                await reader.write(text, wait);
+            };
+            await reader.wait(1500);
+            // one word searches everywhere, and the slow archive holds up nobody
+            await find("web", 300);
             await option("Web shop shows an error").waitFor();
-            await reader.wait(2200);
+            await reader.wait(2400);
             await select("srv-web02");
-            await reader.wait(2200);
-            await reader.press("ArrowRight", 1500);
-            await reader.press("Enter", 1900);
-            await reader.press("ArrowDown", 700);
+            await reader.wait(1700);
+            await reader.press("ArrowRight", 1300);
+            await reader.press("Enter", 1700);
+            await reader.press("ArrowDown", 600);
             await reader.press("Enter", 300);
             await page.getByText("srv-web02 restarts.").waitFor();
-            await reader.wait(2400);
-            await reader.press("Control+K", 800);
-            await reader.write("00:00:5e:00:53:21", 300);
-            await option("srv-sql01").waitFor();
-            await reader.wait(3200);
+            await reader.wait(1600);
+            // one system only: what can be searched there, and examples
+            await find("cust:", 1700);
+            await reader.click(reader.button("Northwind"), { wait: 500 });
+            await page.getByText("Sam Hill").waitFor();
+            await reader.wait(1800);
+            await reader.escape(3);
+            // tickets open in tabs behind this one
+            await find("inc:web", 300);
+            await option("Webcam does not start").waitFor();
+            await reader.wait(1100);
+            await reader.press("Control+Enter", 800);
+            await reader.press("ArrowDown", 500);
+            await reader.press("Control+Enter", 1400);
+            await reader.escape(3);
+            // the help knows the keys, and one of them leads to the servers
+            await reader.press("Control+K", 700);
+            await reader.press("?", 3200);
+            await reader.escape(3);
+            await reader.press("g s", 300);
+            await page.getByText("203.0.113.53").first().waitFor();
+            await reader.wait(1600);
+            await reader.click(page.getByText("203.0.113.53").first(), { wait: 300, before: 600 });
+            await option("srv-dns03").waitFor();
+            await reader.wait(1300);
+            await reader.press("ArrowDown", 800);
+            await reader.press("ArrowDown", 1500);
+            await reader.escape(3);
+            const other = theme === "dark" ? "light" : "dark";
+            await find(other, 900);
+            await reader.press("Enter", 300);
+            await page.locator(`html[data-theme="${other}"]`).waitFor();
+            await reader.wait(1900);
+            await find("tour", 900);
+            await reader.press("Enter", 300);
+            await page.locator(".driver-popover-next-btn").first().waitFor();
+            await reader.wait(2600);
+            await reader.click(page.locator(".driver-popover-next-btn").first(), { wait: 2200, before: 400 });
         },
     },
 

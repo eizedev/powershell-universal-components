@@ -92,6 +92,7 @@ Text that has to stand on a chart or a picture, such as the name of a target lin
 - A button has the fine border of a frame (`--psu-default-border`), also one that looks like a search field and opens a dialog.
   The darker edge (`--psu-default-border-field`) is for what the reader types into or chooses from.
 - A dialog shades the page behind it (`--psu-default-dialog-backdrop`) and has the surface, border, corners and shadow of a menu.
+  A tour shades more, because it points at one place of the page.
 - Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
   Buttons and fields keep the solid outline.
 

@@ -10,7 +10,7 @@ import { stepEntry } from "./view.js";
 /** The first page. The others have the name of their part. */
 export const HELP = "help";
 
-/** What a reader types to find a part, besides the words of its heading. */
+/** What a reader types to find a part, besides its heading. */
 const WORDS = { [HELP]: ["help"], shortcuts: ["shortcuts", "hotkeys", "keybindings", "bindings", "keyboard"], keys: ["keys", "keybindings", "keyboard"] };
 
 /** An own entry in the help. `of` is the entry itself: one can stand in two parts. */
@@ -74,15 +74,13 @@ export function helpSections({ parts, page, text, size, labels }) {
 /** What stands over a page of the help. */
 export const pageTitle = (parts, page, labels) => parts.find((part) => part.name === page)?.heading ?? labels.help;
 
-const wordsOf = (value) => value.toLowerCase().split(/[\s,]+/).filter(Boolean);
-
 /** The parts a reader looks for in the normal search, such as "shortcuts": an entry each, which opens that page. */
 export function helpFor(text, parts, labels) {
-    const typed = wordsOf(text);
+    const typed = text.trim().toLowerCase();
     // two letters begin too many words
-    if (typed.join("").length < 3) return [];
+    if (typed.length < 3) return [];
     return [{ name: HELP, heading: labels.help }, ...parts.filter((part) => Object.hasOwn(WORDS, part.name))]
-        .filter(({ name, heading }) => typed.every((word) => [...WORDS[name], ...wordsOf(heading)].some((known) => known.startsWith(word))))
+        .filter(({ name, heading }) => [...WORDS[name], heading.toLowerCase()].some((known) => known.startsWith(typed)))
         // a hit of the search like any other, not a step that waits until nothing else can come
         .map(({ name, heading }) => ({ ...pageEntry(name, heading, ""), step: "", source: HELP }));
 }

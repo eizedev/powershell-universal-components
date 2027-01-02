@@ -21,10 +21,11 @@ function useTyped(text, onText) {
 
 /**
  * The text field. All keys of the palette arrive here.
- * @param {{ id: string, label: string, text: string, level: string, active: object | null, canGoBack: boolean, selection: object, onText: Function, onBack: Function, onOpen: Function, onPage: Function, inputRef: Function }} props
+ * @param {{ id: string, label: string, text: string, level: string, active: object | null, canGoBack: boolean, described: string | undefined, selection: object, onText: Function, onBack: Function, onOpen: Function, onPage: Function, inputRef: Function }} props
  *   level: changes when the reader goes into an entry or back
+ *   described: the id of the text that says how to search here
  */
-export function SearchField({ id, label, text, level, active, canGoBack, selection, onText, onBack, onOpen, onPage, inputRef }) {
+export function SearchField({ id, label, text, level, active, canGoBack, described, selection, onText, onBack, onOpen, onPage, inputRef }) {
     const field = useRef(null);
     const [typed, type] = useTyped(text, onText);
     // who walks through the list goes on in it with the left and the right arrow; who types moves the cursor with them
@@ -45,7 +46,7 @@ export function SearchField({ id, label, text, level, active, canGoBack, selecti
         Enter: (event) => selection.enter({ newTab: event.ctrlKey || event.metaKey }),
         // it would leave the window
         Tab: () => {},
-        // nothing to go into, or nowhere to go back to: the key does nothing, or the next one would move the cursor
+        // for who walks, a key with nothing to go into or back to does nothing
         ArrowRight: () => (walks.current || (active?.hasItems && atEnd()) ? active?.hasItems && void onOpen(active) : false),
         ArrowLeft: () => (walks.current || (canGoBack && atStart()) ? canGoBack && void onBack() : false),
         // who holds the key down to clear the text does not want to leave
@@ -66,6 +67,7 @@ export function SearchField({ id, label, text, level, active, canGoBack, selecti
             aria-expanded={Boolean(active)}
             aria-controls={`${id}-list`}
             aria-activedescendant={active ? `${id}-row-${active.id}` : undefined}
+            aria-describedby={described}
             aria-autocomplete="list"
             autoComplete="off"
             autoCapitalize="off"

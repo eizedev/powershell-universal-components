@@ -112,10 +112,10 @@ export function Dialog({ palette, labels, view, actions, modifier }) {
                         {where
                             ? <button type="button" tabIndex={-1} className="udcommandpalette-back" aria-label={`${labels.back}: ${where}`} title={labels.back} onClick={actions.back}><Icon name="chevronLeft" /><span className="udcommandpalette-where">{where}</span></button>
                             : <Icon name="search" />}
-                        <SearchField id={id} label={label} text={text} level={level} active={selection.active} canGoBack={Boolean(where)} selection={selection} onText={actions.type} onBack={actions.back} onOpen={actions.open} onPage={turn} inputRef={actions.inputRef} />
+                        <SearchField id={id} label={label} text={text} level={level} active={selection.active} canGoBack={Boolean(where)} described={tips ? `${id}-tips` : undefined} selection={selection} onText={actions.type} onBack={actions.back} onOpen={actions.open} onPage={turn} inputRef={actions.inputRef} />
                     </div>
                     {inside?.question && <p className="udcommandpalette-question" role="alert">{inside.question}</p>}
-                    {tips && <Tips tips={tips} labels={labels} actions={actions} />}
+                    {tips && <div id={`${id}-tips`}><Tips tips={tips} labels={labels} actions={actions} /></div>}
                     <div className="udcommandpalette-body">
                         <List id={id} label={labels.name} sections={sections} inside={inside} inline={!beside} selection={selection} labels={labels} render={palette.render} />
                         {column && <Beside entry={selection.active} labels={labels} asideRef={aside} />}

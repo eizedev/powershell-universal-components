@@ -11,15 +11,15 @@ description: "New-UDCommandPalette - one search for a whole PSU app: Ctrl+K open
 actions and searches on the server, in several systems at once. It is built on [kbar](https://github.com/timc1/kbar).
 
 <figure class="psu-film" markdown>
-<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-light.webp" aria-label="Film: a server is found from any page and restarted" aria-describedby="film-palette">
+<video class="only-light" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-light.webp" aria-label="Film: a helpdesk finds servers, customers and tickets from any page" aria-describedby="film-palette">
 <source src="../assets/films/commandpalette-light.webm" type="video/webm">
 Your browser cannot play this film. The caption below says what it shows.
 </video>
-<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-dark.webp" aria-label="Film: a server is found from any page and restarted" aria-describedby="film-palette">
+<video class="only-dark" controls muted playsinline preload="none" width="1440" height="900" poster="../assets/films/commandpalette-dark.webp" aria-label="Film: a helpdesk finds servers, customers and tickets from any page" aria-describedby="film-palette">
 <source src="../assets/films/commandpalette-dark.webm" type="video/webm">
 Your browser cannot play this film. The caption below says what it shows.
 </video>
-<figcaption id="film-palette">Film without sound: a command adds a search to an app. In the app, Ctrl+K opens the palette. Three letters find servers, tickets and customers. The details of a server stand beside the list, and its restart asks first. Then a MAC address finds another server. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/helpdesk.ps1">helpdesk.ps1</a>.</figcaption>
+<figcaption id="film-palette">Film without sound: a command adds a search to an app. In the app, Ctrl+K opens the palette. Three letters find servers, a customer and tickets at once, while a slow archive still searches. A server is restarted after a question. A prefix shows what can be searched in one place. Two tickets open in new tabs, and the palette stays open. The key ? shows the help, and g then s leads to the servers. A click on an IP address finds the three servers that share it. At the end the palette changes the design and starts a tour. The whole app: <a href="https://github.com/eizedev/powershell-universal-components/blob/HEAD/examples/helpdesk.ps1">helpdesk.ps1</a>.</figcaption>
 </figure>
 
 ![The command palette in the light theme: the search for web found two servers, a customer and two tickets; beside the list stand the details of the selected server](../assets/commandpalette-showcase-search-light.png#only-light)

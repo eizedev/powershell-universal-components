@@ -65,8 +65,9 @@ So the first search raises the number .NET starts at once by `-MaxConcurrentSear
 whole PSU process, all its apps included. It is no setting of PSU and is written nowhere: after a restart of PSU it is
 gone, until the next search. A thread that waits costs a little memory and no computing power.
 
-`-NoThreadIncrease` leaves the number alone. Use it when you set the number yourself, for example with
-[.NET's own variable](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading) for PSU's process. With several palettes, set it on
+`-NoThreadIncrease` leaves the number alone. Use it when you set the number yourself. With .NET 10 and later
+the environment variable [`DOTNET_ThreadPool_ForceMinWorkerThreads`](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading)
+of PSU's process does it. Its value is hexadecimal: `10` means 16 threads. With several palettes, set it on
 each: the first one without the switch raises the number for all.
 
 This is not PSU's limit of 25 scripts. [That one](#raise-psus-limit) stays as it is.

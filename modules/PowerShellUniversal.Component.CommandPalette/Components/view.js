@@ -1,7 +1,6 @@
 /*
  * What the list shows, from top to bottom, as sections: { key, heading, state, total, rows }. `apart` draws a rule
- * above one,
- * `quiet` leaves out that it still searches.
+ * above one, `quiet` leaves out that it still searches.
  */
 import { fill } from "../../../shared/js/labels.js";
 

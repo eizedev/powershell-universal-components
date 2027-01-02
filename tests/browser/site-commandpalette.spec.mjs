@@ -64,6 +64,36 @@ test("Command palette: an action asks first, Cancel is selected, and arrows lead
     await expect(field).toHaveValue("design");
 });
 
+test("Command palette: the help opens from a group and from a question, and leads back into it", async ({ page }) => {
+    const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
+    const help = dialog.getByRole("button", { name: "Help", exact: true });
+    await field.fill("design");
+    await expect(entry("Design")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(entry("Light")).toBeVisible();
+    await help.click();
+    await expect(dialog).toContainText("Keys in the palette");
+    await expect(entry("Light")).toHaveCount(0);
+    await page.keyboard.press("Backspace");
+    await expect(entry("Light")).toBeVisible();
+    await page.keyboard.press("?");
+    await expect(dialog).toContainText("Keys in the palette");
+    await page.keyboard.press("Backspace");
+    await expect(entry("Light")).toBeVisible();
+    await page.keyboard.press("Backspace");
+    await expect(field).toHaveValue("design");
+
+    await field.fill("reboot");
+    await expect(entry("Restart the web shop")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await help.click();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await page.keyboard.press("Backspace");
+    await expect(dialog.getByRole("alert")).toContainText("Restart it now?");
+    await expect(entry("Cancel")).toHaveAttribute("aria-selected", "true");
+});
+
 test("Command palette: a click right after the question appeared does not answer it", async ({ page }) => {
     const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
     await field.fill("reboot");
@@ -111,5 +141,9 @@ test("Command palette: on a phone it fills the width, and a finger has room", as
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     expect(box.width).toBeGreaterThan(340);
+    // the hints on keys are gone, and the help still names them
+    await field.fill("");
+    await dialog.getByRole("button", { name: "Help", exact: true }).click();
+    await expect(entry("Up and down the list").locator("kbd").first()).toBeVisible();
     await context.close();
 });

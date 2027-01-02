@@ -197,7 +197,7 @@ people or tickets on the server. Several systems are searched at once, and a slo
 A hit shows its details and what can be done with it.
 Built on [kbar](https://github.com/timc1/kbar), an open-source command menu for React.
 
-<a href="https://powershell-universal-components.eize.dev/assets/readme/commandpalette-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/commandpalette-dark.webp"><img src="docs/assets/readme/commandpalette-light.webp" alt="A helpdesk app, recorded: Ctrl+K opens the palette. Three letters find two servers, a customer and two tickets. The details of a server say that it does not answer. Its restart asks first. Then a MAC address finds another server" width="100%"></picture></a>
+<a href="https://powershell-universal-components.eize.dev/assets/readme/commandpalette-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/commandpalette-dark.webp"><img src="docs/assets/readme/commandpalette-light.webp" alt="A helpdesk app, recorded: Ctrl+K opens the palette. Three letters find servers, a customer and tickets at once, while a slow archive still searches. A server is restarted after a question. A prefix shows what can be searched in one place. Two tickets open in new tabs, and the palette stays open. The key ? shows the help, and g then s leads to the servers. A click on an IP address finds the three servers that share it. At the end the palette changes the design and starts a tour" width="100%"></picture></a>
 
 <sub>The whole app: [helpdesk.ps1](examples/helpdesk.ps1)</sub>
 

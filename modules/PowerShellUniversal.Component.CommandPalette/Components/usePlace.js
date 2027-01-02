@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 /**
  * Where in the palette the reader is: inside an entry, on a page of the help, or in one source. Each remembers what stood
- * in the field before, for the way back. Each opening starts anew.
+ * in the field before, for the way back, and the help also the entry it was opened in. Each opening starts anew.
  * @param {object} kbar kbar's query
  * @param {{ open: boolean, text: string, root: string | null, inside: object | null }} now inside: the entry kbar is in
  */
@@ -38,8 +38,10 @@ export function usePlace(kbar, { open, text, root, inside }) {
             kbar.setCurrentRootAction(entry.id);
         },
         openPage(name) {
-            setPage({ name, text, from: page });
+            setPage({ name, text, from: page, root });
             goTo("", null);
+            // kbar would stay in the entry, which goes before a page
+            kbar.setCurrentRootAction(null);
         },
         /** value: what to search there */
         choose(name, value) {
@@ -55,6 +57,7 @@ export function usePlace(kbar, { open, text, root, inside }) {
             } else if (page) {
                 setPage(page.from);
                 goTo(page.text, `help/${page.name}`);
+                kbar.setCurrentRootAction(page.root);
             } else {
                 setChosen(null);
                 goTo(text, `source/${chosen}`);

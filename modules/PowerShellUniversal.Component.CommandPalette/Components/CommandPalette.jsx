@@ -91,7 +91,8 @@ function viewOf(shown) {
         level: inside?.id ?? (page ? `help/${page}` : chosen ? `in/${chosen}` : ""),
         tips: tipsOf({ palette, sources, query: asked.query, chosen, text, elsewhere }),
         hasHelp: !palette.noHelp,
-        message: messageOf(sections, { query: asked.query, inside: elsewhere, searching, labels })
+        // the help is read, not counted
+        message: page && !inside && sections.length ? "" : messageOf(sections, { query: asked.query, inside: elsewhere, searching, labels })
     };
 }
 
@@ -130,7 +131,7 @@ function Palette({ palette, labels, shortcut }) {
 
     const hasDetails = sources.length > 0 || own.some((entry) => entry.details.length);
     const parts = useMemo(() => (palette.noHelp ? NONE : helpParts({ palette, sources, own, hasDetails, labels })), [palette, sources, own, hasDetails, labels]);
-    const actions = useActions({ kbar, place, palette, text, query: asked.query, free: !text && !inside && !page, retry, perform, reset });
+    const actions = useActions({ kbar, place, palette, text, query: asked.query, free: !text && (Boolean(inside) || !page), retry, perform, reset });
     useShortcuts(own, open, palette.shortcutDelay ?? 400, actions.run);
 
     useCommands(id, (command, search) => {

@@ -43,7 +43,7 @@ function New-UDCommandSource {
     param(
         [Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Name,
         [Parameter(Mandatory, Position = 1)][Endpoint]$OnSearch,
-        [ValidatePattern('^[^\s:?][^\s:]*$', ErrorMessage = 'The prefix "{0}" does not work: it has no spaces and no colon, and does not begin with ?, which opens the help.')][string]$Prefix,
+        [ValidatePattern('^[^\s:?][^\s:]*\z', ErrorMessage = 'The prefix "{0}" does not work: it has no spaces and no colon, and does not begin with ?, which opens the help.')][string]$Prefix,
         [string]$Description,
         [string[]]$Examples,
         [object]$Icon,

@@ -27,7 +27,7 @@ Without a button, readers on a phone or with a mouse have no way in. Give them o
 
 ## The help
 
-`?` in the empty field opens it, and so does the button **Help** in the window's last line. Typing `shortcuts`, `keys` or `help` finds it too.
+`?` in the empty field opens it, and so does the button **Help** in the window's last line, which `-NoHints` leaves out. Typing `shortcuts`, `keys` or `help` finds it too.
 It shows, as far as there is something:
 
 1. the keys of your entries, from `-Shortcut`

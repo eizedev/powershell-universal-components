@@ -116,11 +116,12 @@ export class Reader {
         await this.wait(wait);
     }
 
-    /** Presses keys such as Control+K, and shows them. */
+    /** Presses keys such as Control+K, or one after the other such as "g s", and shows them. */
     async press(keys, wait = 600) {
-        await this.page.evaluate(drawKeys, keys.split("+").map((key) => PRINTED[key] ?? key).join(" + "));
+        const steps = keys.split(" ");
+        await this.page.evaluate(drawKeys, steps.map((step) => step.split("+").map((key) => PRINTED[key] ?? key).join(" + ")).join(" then "));
         await this.wait(250);
-        await this.page.keyboard.press(keys);
+        for (const step of steps) await this.page.keyboard.press(step);
         await this.wait(wait);
     }
 

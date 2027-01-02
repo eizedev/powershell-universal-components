@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { carryOut } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/carryOut.js";
 import { flatten, stillFits, toAction } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/entries.js";
 import { isShort, readQuery, wantedOf } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/query.js";
 import { forgetRecent, readRecent, storageName, toKeep, withRecent, writeRecent } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/recent.js";
@@ -273,7 +274,29 @@ test("a part of the help with many entries is one line that opens them, and typi
 test("the search finds the help and its parts by their words, and not by two letters", () => {
     const pages = (text) => helpFor(text, helpOf(), labels).map((entry) => entry.page);
     assert.deepEqual([pages("shortcuts"), pages("keys"), pages("help"), pages("ke"), pages("server")], [["shortcuts"], ["keys"], ["help"], [], []]);
+    assert.deepEqual(["the", "this", "app", "you"].flatMap(pages), [], "a word inside a heading is an ordinary search");
+    assert.deepEqual(pages("Keys in the"), ["keys"]);
     assert.equal(helpFor("shortcuts", helpOf(), labels)[0].step, "");
+});
+
+test("a copied text from the data is no HTML in PSU's message, whether the browser copies or not", async (t) => {
+    const shown = [];
+    let works = true;
+    globalThis.window = { UniversalDashboard: { toaster: { show: ({ message }) => shown.push(message) } } };
+    const before = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const copied = [];
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { clipboard: { writeText: async (text) => { if (!works) throw new Error("no"); copied.push(text); } } } });
+    globalThis.document = { createElement: () => ({ style: {}, select() {}, remove() {} }), body: { append() {} }, execCommand: () => false };
+    t.after(() => { delete globalThis.window; delete globalThis.document; Object.defineProperty(globalThis, "navigator", before); });
+    const text = `<img src=x onerror="alert('1')"> & more`;
+    const [entry] = flatten([{ text: "Copy", copyText: text }], "item", texts);
+    const palette = { palette: {}, labels: { copied: "\"{text}\" is copied", copyFailed: "Not copied: {text}" } };
+    await carryOut(entry, palette);
+    works = false;
+    await carryOut(entry, palette);
+    const safe = "&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt; &amp; more";
+    assert.deepEqual(shown, [`&quot;${safe}&quot; is copied`, `Not copied: ${safe}`]);
+    assert.deepEqual(copied, [text], "the clipboard gets the text itself");
 });
 
 test("what was found before stays while it fits, also without accents", () => {

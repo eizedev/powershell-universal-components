@@ -41,7 +41,7 @@ unless an entry with its address sets a `-Role`.
 - `-ConfirmText` asks first. The answer **Cancel** is selected, so Enter alone does no harm.
 - `-Href` opens a page of the app, or a web address in a new tab. Ctrl+Enter opens both in a new tab, and the palette
   stays open for the next one. `-CloseOnNewTab` of the palette closes it.
-- `-CopyText` puts a text into the clipboard, without the server.
+- `-CopyText` puts a text into the clipboard as it is, line breaks too, without the server.
 - `-Items` makes a group: choosing it shows its entries.
 - `-Section` is the heading. `-SectionOrder` of the palette sets the order of all headings.
 

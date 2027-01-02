@@ -15,7 +15,7 @@ function New-UDCommandItem {
         A page of the app, such as /servers, or a web address, which opens in a new tab. Ctrl+Enter (Cmd+Enter on a Mac)
         opens both in a new tab, and the palette stays open.
     .PARAMETER CopyText
-        A text the browser puts into the clipboard, without a script on the server.
+        A text the browser puts into the clipboard as it is, line breaks too, without a script on the server.
     .PARAMETER Section
         The heading the entry stands under. A hit stands under the name of its source.
     .PARAMETER Keywords
