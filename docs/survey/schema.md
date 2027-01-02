@@ -36,6 +36,18 @@ HTML. Files cannot be uploaded, and rich text (`richtext`) is not supported: a d
 error. The answer to a signature is a picture as text; only `-OnFinish` gets it. When the definition copies a
 signature into another value, for example with `calculatedValues` or a trigger, every script gets that copy.
 
+Readers sort a `ranking` by dragging, or with the arrow keys. With `rankDropdownEnabled` each entry also gets a list to
+choose its rank from, which is easier on a phone:
+
+```powershell
+New-UDSurvey -Definition @{
+    elements = @(
+        @{ type = 'ranking'; name = 'prevention'; title = 'What would have helped most?'; rankDropdownEnabled = $true
+            choices = 'An earlier alert', 'A tested rollback', 'Better documentation' }
+    )
+}
+```
+
 ## Mistakes are found when the app loads
 
 A key, type or function that SurveyJS does not know, a broken expression, and two fields of one name are errors

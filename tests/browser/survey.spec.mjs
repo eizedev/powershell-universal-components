@@ -412,9 +412,9 @@ test("on a touch screen every field and button is 44 px high, and a tap above a 
     const choices = ["red", "blue"];
     await openForm(page, { elements: [
         text("t"), ...dates.map((inputType) => text(inputType, { inputType })), { type: "dropdown", name: "d", choices }, { type: "buttongroup", name: "bg", choices }, { type: "checkbox", name: "cb", choices },
-        { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }
+        { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }, { type: "ranking", name: "rank", choices, rankDropdownEnabled: true }
     ] });
-    const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sd-navigation__complete-btn");
+    const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sv-ranking-item__rank-dropdown-control, .sd-navigation__complete-btn");
     await expect(controls.first()).toBeVisible();
     const heights = await controls.evaluateAll((all) => all.filter((e) => e.offsetWidth > 0).map((e) => [e.className.split(" ").slice(0, 2).join(" "), Math.round(e.getBoundingClientRect().height)]));
     expect(heights.length).toBeGreaterThan(7);
@@ -484,4 +484,40 @@ test("a currency mask shows its prefix and suffix, and the script gets the numbe
     await expect(field(page, "budget")).toHaveValue("EUR 1,234 net");
     await button(page, "Finish").click();
     await expect.poll(() => calls.at(-1)?.data.Context).toEqual({ budget: 1234 });
+});
+
+test("a ranking is sorted by dragging, with the arrow keys and from the list of each entry", async ({ page }) => {
+    const choices = ["red", "green", "blue"];
+    const { calls } = await openForm(page, { elements: [{ type: "ranking", name: "plain", choices, defaultValue: choices }, { type: "ranking", name: "listed", choices, defaultValue: choices, rankDropdownEnabled: true }] }, { scripts: { onFinish: () => [{ type: "ud-survey-error", field: "", message: "Again" }] } });
+    const entries = (name) => page.locator(`#form [data-name=${name}] .sv-ranking-item`);
+    const entry = (name, label) => entries(name).filter({ hasText: label });
+    const sent = async (name) => {
+        const count = calls.length;
+        await button(page, "Finish").click();
+        await expect.poll(() => calls.length).toBe(count + 1);
+        // the form moves the focus there last
+        await expect(page.getByRole("alert")).toBeFocused();
+        return calls.at(-1).data.Context[name];
+    };
+    await expect(page.getByRole("button", { name: "Rank for" })).toHaveCount(3);
+
+    await page.getByRole("button", { name: "Rank for blue" }).click();
+    await page.locator(".sv-popup, .sd-list, .sv-list").getByText("1", { exact: true }).click();
+    await expect(entries("listed").first()).toContainText("blue");
+    expect(await sent("listed")).toEqual(["blue", "red", "green"]);
+
+    await entry("plain", "red").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(entries("plain").first()).toContainText("green");
+    expect(await sent("plain")).toEqual(["green", "red", "blue"]);
+
+    const from = await entry("plain", "blue").boundingBox();
+    const to = await entry("plain", "green").boundingBox();
+    await page.mouse.move(from.x + 60, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 60, from.y, { steps: 5 });
+    await page.mouse.move(to.x + 60, to.y + 4, { steps: 15 });
+    await page.mouse.up();
+    await expect(entries("plain").first()).toContainText("blue");
+    expect(await sent("plain")).toEqual(["blue", "green", "red"]);
 });

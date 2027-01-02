@@ -8,6 +8,7 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 ### Added
 
 - `-Labels` takes `pageGone`, the message for a page that PSU no longer knows.
+- On a touch screen the buttons for choosing a rank (`rankDropdownEnabled` of a ranking in a JSON definition) are 44 px high, like the others.
 
 ### Fixed
 

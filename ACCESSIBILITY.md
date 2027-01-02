@@ -111,7 +111,7 @@ The PowerShell Universal versions and browsers under
   screen, Tab can move to the page's controls behind it; Escape or the button leaves the large view
   ([#461](https://github.com/eizedev/powershell-universal-components/issues/461)).
 - The survey form is not tested with a screen reader. The field types that only a definition offers, such as a drawn
-  signature, a ranking or a matrix, are not checked with a keyboard either.
+  signature or a matrix, are not checked with a keyboard either. A ranking is sorted with the arrow keys.
 - The media components are not tested with a screen reader.
 - The Gantt chart is not tested with a screen reader. Its right-click menu is for a pointer only; everything in it also has
   a key, a button or a field in the form.
