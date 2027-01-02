@@ -38,7 +38,7 @@ A click on a value shows the rows behind it:
       [versioning](https://pivotkit.eize.dev/versioning/) and
       [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/).
 
-Install it on the PSU server, pass the rows to `-Data`, and the report is there. Everything runs in
+Install it on the PSU server ([for all users](../getting-started.md#install) if PSU runs as the default service), pass the rows to `-Data`, and the report is there. Everything runs in
 the browser; the server is only asked for what the [event parameters](events.md) do.
 
 ```powershell

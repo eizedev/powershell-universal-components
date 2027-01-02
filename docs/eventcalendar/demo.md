@@ -12,7 +12,7 @@ as a module. Install it, and an app needs one line.
 Install-PSResource -Name PowerShellUniversal.Component.EventCalendar.Demo   # installs the calendar module too
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo).
+In the PowerShell Gallery: [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 App content (admin console > Apps > create, or a script):
 

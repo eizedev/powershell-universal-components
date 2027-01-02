@@ -39,7 +39,7 @@ Install-PSResource -Name PowerShellUniversal.Component.Tour
 
 Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#tour){ .md-button }
 

@@ -75,7 +75,7 @@ full screen, light and dark theme, corporate themes.
 Install-PSResource -Name PowerShellUniversal.Component.ECharts
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 ![ECharts in the light theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-light.png#only-light)
 ![ECharts in the dark theme: backup jobs of a night as a gantt chart with one failed job, bars with a dashed average, a trend and pins on the highest and lowest month, and a labelled donut](assets/images/screenshot-highlights-dark.png#only-dark)
@@ -169,7 +169,7 @@ WebAssembly engine keeps large row counts fast.
 Install-PSResource -Name PowerShellUniversal.Component.Perspective
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Perspective](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Perspective). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 ![Perspective in the light theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-light.png#only-light)
 ![Perspective in the dark theme: 4,386 days as points, hours of sunshine against temperature, one chart per city](assets/perspective-weather-dark.png#only-dark)
@@ -190,7 +190,7 @@ request can order several servers, lists load from PowerShell to fit the answers
 Install-PSResource -Name PowerShellUniversal.Component.Survey
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 ![A survey form in the light theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-light.png#only-light)
 ![A survey form in the dark theme: an order of two servers, the second one for production with a maintenance window](assets/survey-form-order-dark.png#only-dark)
@@ -211,7 +211,7 @@ numbers that roll to their value. Each is one command and needs no card or style
 Install-PSResource -Name PowerShellUniversal.Component.Media
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Media](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 ![Media in the light theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-light.png#only-light)
 ![Media in the dark theme: a start page with a carousel from edge to edge, and below it three key figures and three cards with pictures](assets/media-showcase-start-dark.png#only-dark)
@@ -236,7 +236,7 @@ script saves each change.
 Install-PSResource -Name PowerShellUniversal.Component.Gantt
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Gantt](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 A short plan in days, one over months, and a roadmap over the quarters:
 
@@ -262,7 +262,7 @@ it. Highlights, hints and a checklist come with it.
 Install-PSResource -Name PowerShellUniversal.Component.Tour
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Tour](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 A tour leads through the app, step by step and from page to page:
 
@@ -296,7 +296,7 @@ a serial number for a hand scanner, a label for a parcel. With your logo and col
 Install-PSResource -Name PowerShellUniversal.Component.Barcode
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 ![The app in the light theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-light.png#only-light)
 ![The app in the dark theme: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode](assets/barcode-showcase-assets-dark.png#only-dark)
@@ -324,7 +324,7 @@ actions, and searches your servers, people or tickets on the server.
 Install-PSResource -Name PowerShellUniversal.Component.CommandPalette
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette).
+In the PowerShell Gallery: [PowerShellUniversal.Component.CommandPalette](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 Several systems are searched at once, and a slow one does not hold up the others:
 

@@ -12,7 +12,7 @@ Install it, and an app needs one line.
 Install-PSResource -Name PowerShellUniversal.Component.Barcode.Demo   # installs the barcode module too
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Barcode.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 App content (admin console > Apps > create, or a script):
 

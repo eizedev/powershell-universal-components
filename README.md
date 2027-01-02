@@ -250,7 +250,7 @@ and it installs the module it shows. You need what the [Quick start](#quick-star
 
 These are the two steps for the command palette. For another module, take the names from its section above.
 
-**1. Install it,** in PowerShell as administrator on the server:
+**1. Install it,** in PowerShell as administrator on the server. If PSU runs under your own account and not as the default service, leave out `-Scope AllUsers`; then you need no administrator.
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.CommandPalette.Demo -Scope AllUsers
@@ -277,7 +277,7 @@ New to PSU? Start with [its own guide](https://docs.devolutions.net/powershell-u
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/install-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/install-dark.png"><img src="docs/assets/readme/install-light.png" alt="The Discover tab of the PSU admin console after a search for the ECharts module, with the Install button beside it" width="100%"></picture></a>
 
-Or in PowerShell as administrator on the server:
+Or in PowerShell as administrator on the server. If PSU runs under your own account and not as the default service, leave out `-Scope AllUsers`; then you need no administrator.
 
 ```powershell
 Install-PSResource -Name PowerShellUniversal.Component.ECharts, PowerShellUniversal.Component.Pivot, PowerShellUniversal.Component.Media -Scope AllUsers

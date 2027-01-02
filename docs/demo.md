@@ -17,7 +17,7 @@ the Perspective module has example apps in its
 Install-PSResource -Name PowerShellUniversal.Component.ECharts.Demo   # installs the chart module too
 ```
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo).
+In the PowerShell Gallery: [PowerShellUniversal.Component.ECharts.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo). PSU does not find the module? [Install it for all users](getting-started.md#install).
 
 App content (admin console > Apps > create, or a script):
 

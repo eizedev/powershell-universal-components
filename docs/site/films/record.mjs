@@ -86,7 +86,7 @@ async function showInstall(page, { module, command }, theme, recorder) {
     // the browser sends a picture only when the page changes, so the card comes once the recorder is on again
     await page.evaluate((html) => document.body.insertAdjacentHTML("beforeend", html), `<div class="card install">
         <h1>Try the demo app on your own server</h1>
-        <p>1. Install it, in PowerShell as administrator. The module comes with it.</p>
+        <p>1. Install it, in PowerShell as administrator. The module comes with it.<br>If PSU runs under your own account, leave out -Scope AllUsers; then you need no administrator.</p>
         ${code(`Install-PSResource -Scope AllUsers \`\n    -Name PowerShellUniversal.Component.${module}.Demo`)}
         <p>2. Create an app with this one line.</p>
         ${code(command)}

@@ -40,7 +40,7 @@ Install-PSResource -Name PowerShellUniversal.Component.Survey
 
 Required versions of PowerShell Universal and PowerShell: [Compatibility](../compatibility.md).
 
-In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey).
+In the PowerShell Gallery: [PowerShellUniversal.Component.Survey](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey). PSU does not find the module? [Install it for all users](../getting-started.md#install).
 
 [Try it live](../try.md#survey){ .md-button }
 
